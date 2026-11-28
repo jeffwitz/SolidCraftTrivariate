@@ -264,7 +264,7 @@
             "selection": {
               "type": "array",
               "title": "Edges or boundary of a face",
-              "description": "Pick one edge or face on the finished solid. Qualified trivariate bodies use the Rust kernel; other SolidCraft bodies use the host B-rep operation.",
+              "description": "Pick edges and faces on the same finished solid. Qualified trivariate bodies use the Rust kernel; other SolidCraft bodies use the host B-rep operation.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -308,7 +308,7 @@
             "selection": {
               "type": "array",
               "title": "Edges or boundary of a face",
-              "description": "Pick one edge or face on the finished solid. Qualified trivariate bodies use the Rust kernel; other SolidCraft bodies use the host B-rep operation.",
+              "description": "Pick edges and faces on the same finished solid. Qualified trivariate bodies use the Rust kernel; other SolidCraft bodies use the host B-rep operation.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,

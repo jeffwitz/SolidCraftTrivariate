@@ -96,8 +96,7 @@ fn curve_distance(point: [f64; 3], controls: &[[i64; 4]]) -> Result<f64, &'stati
     for _ in 0..32 {
         let m1 = lo + (hi - lo) / 3.0;
         let m2 = hi - (hi - lo) / 3.0;
-        if distance(curve_point(controls, m1)?, point)
-            < distance(curve_point(controls, m2)?, point)
+        if distance(curve_point(controls, m1)?, point) < distance(curve_point(controls, m2)?, point)
         {
             hi = m2;
         } else {
@@ -270,10 +269,7 @@ fn kernel_edge_indices(
             }
             continue;
         }
-        if path.len() >= 32
-            || path_length >= selected.length + length_tol
-            || paths.len() > 1
-        {
+        if path.len() >= 32 || path_length >= selected.length + length_tol || paths.len() > 1 {
             continue;
         }
         for &edge_index in &adjacency[vertex] {
@@ -306,7 +302,10 @@ fn kernel_edge_indices(
     } else {
         Err(bad(
             "selection",
-            format!("curved SolidCraft edge maps to {} unique design-edge chains", paths.len()),
+            format!(
+                "curved SolidCraft edge maps to {} unique design-edge chains",
+                paths.len()
+            ),
         ))
     }
 }
@@ -403,6 +402,38 @@ fn kernel_face_selection(
     })
 }
 
+fn encode_kernel_selection(
+    target: solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
+) -> Result<Value, PluginError> {
+    use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
+    Ok(match target {
+        EdgeSelection::Edge {
+            block,
+            side,
+            loop_edge,
+        } => json!({"kind":"edge","block":block,"side":side,"loop_edge":loop_edge}),
+        EdgeSelection::EdgeChain { edges } => {
+            json!({"kind":"edges","edges":edges.into_iter().map(|e| json!({"block":e.block,"side":e.side,"loop_edge":e.loop_edge})).collect::<Vec<_>>()})
+        }
+        EdgeSelection::Face { feature } => {
+            json!({"kind":"face","feature":feature})
+        }
+        EdgeSelection::Group(items) => {
+            let items = items
+                .into_iter()
+                .map(encode_kernel_selection)
+                .collect::<Result<Vec<_>, _>>()?;
+            json!({"kind":"group","items":items})
+        }
+        EdgeSelection::Point { .. } => {
+            return Err(bad(
+                "selection",
+                "kernel edge resolver returned an incompatible selection kind",
+            ));
+        }
+    })
+}
+
 fn apply_kernel_treatment(
     body: &str,
     feature_id: u64,
@@ -423,25 +454,7 @@ fn apply_kernel_treatment(
             "kernel edge treatment accepts at most six decimal places in millimetres",
         ));
     }
-    let selection = match target {
-        solidcraft_trivariate::edge_treatment_plan::EdgeSelection::Edge {
-            block,
-            side,
-            loop_edge,
-        } => json!({"kind":"edge","block":block,"side":side,"loop_edge":loop_edge}),
-        solidcraft_trivariate::edge_treatment_plan::EdgeSelection::EdgeChain { edges } => {
-            json!({"kind":"edges","edges":edges.into_iter().map(|e| json!({"block":e.block,"side":e.side,"loop_edge":e.loop_edge})).collect::<Vec<_>>()})
-        }
-        solidcraft_trivariate::edge_treatment_plan::EdgeSelection::Face { feature } => {
-            json!({"kind":"face","feature":feature})
-        }
-        _ => {
-            return Err(bad(
-                "selection",
-                "kernel edge resolver returned an incompatible selection kind",
-            ));
-        }
-    };
+    let selection = encode_kernel_selection(target)?;
     let request = solidcraft_trivariate::json::parse(
         &json!({
             "selection":selection,
@@ -455,15 +468,20 @@ fn apply_kernel_treatment(
     )
     .map_err(|e| bad("selection", format!("trivariate {entry} was rejected: {e}")))?;
     let marker = json!({"schema":"solidcraft_trivariate_model_state_v1","state":"kernel_edge_treated_step_requires_reimport","feature_id":feature_id,"body":body,"operation":entry,"amount_mm":amount});
+    let path = format!("trivariate-model-{feature_id}.json");
+    let original = files::read_file(GRANT, &path)?;
     files::write_file(
         GRANT,
-        &format!("trivariate-model-{feature_id}.json"),
+        &path,
         &serde_json::to_vec(&marker).map_err(|e| bad("model", e))?,
     )?;
-    commands::run(
+    if let Err(error) = commands::run(
         "timeline.edit",
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
-    )?;
+    ) {
+        files::write_file(GRANT, &path, &original)?;
+        return Err(error);
+    }
     commands::run("view.visual_style", &json!({"style":"shaded"}).to_string())?;
     Ok(json!({"feature_id":feature_id,"updated":true,"kernel":"trivariate","operation":entry,"selection":"edge"}).to_string())
 }
@@ -1110,20 +1128,19 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
     let body = one_body(selection)?;
     body_exists(&body)?;
     let edges = edges(&body)?;
-    let selected_edges: Vec<u64> = if selection.iter().any(|s| s["type"] == "face") {
-        if selection.iter().any(|s| s["type"] == "edge") {
-            return Err(bad(
-                "selection",
-                "select either edges or faces in one operation",
-            ));
-        }
-        face_boundary_edges(selection, &faces(&body)?, &edges, &body)?
+    let (face_items, edge_items): (Vec<_>, Vec<_>) = selection
+        .iter()
+        .cloned()
+        .partition(|item| item["type"] == "face");
+    let host_faces = if face_items.is_empty() {
+        Vec::new()
     } else {
-        selection
-            .iter()
-            .map(|item| resolve_edge(item, &edges, &body))
-            .collect::<Result<_, _>>()?
+        faces(&body)?
     };
+    let mut selected_edges: BTreeSet<_> = edge_items
+        .iter()
+        .map(|item| resolve_edge(item, &edges, &body))
+        .collect::<Result<_, _>>()?;
     if let Some((feature_id, model)) = trivariate_operand(&body)? {
         if model
             .field("state")
@@ -1135,34 +1152,42 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                 "this trivariate body already has a kernel edge edit; reimport it as a new qualified trivariate operand before another edge operation",
             ));
         }
-        if selection.len() != 1 {
-            return Err(bad(
-                "selection",
-                "the native trivariate modifier currently accepts one edge or one design face per operation",
-            ));
+        use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
+        let mut targets = Vec::new();
+        for index in &selected_edges {
+            let edge = edges
+                .iter()
+                .find(|edge| edge.index == *index)
+                .ok_or_else(|| {
+                    bad(
+                        "selection",
+                        "selected edge is absent from SolidCraft topology",
+                    )
+                })?;
+            targets.push(kernel_edge_selection(&model, edge)?);
         }
-        let target = match selection[0].get("type").and_then(Value::as_str) {
-            Some("edge") if selected_edges.len() == 1 => {
-                let selected = edges
-                    .iter()
-                    .find(|edge| edge.index == selected_edges[0])
-                    .ok_or_else(|| {
-                        bad(
-                            "selection",
-                            "selected edge is absent from SolidCraft topology",
-                        )
-                    })?;
-                kernel_edge_selection(&model, selected)?
+        for face in &face_items {
+            let boundary =
+                face_boundary_edges(std::slice::from_ref(face), &host_faces, &edges, &body)?;
+            let target = kernel_face_selection(&model, &boundary, &edges)?;
+            if !targets.contains(&target) {
+                targets.push(target);
             }
-            Some("face") => kernel_face_selection(&model, &selected_edges, &edges)?,
-            _ => {
-                return Err(bad(
-                    "selection",
-                    "kernel modifier needs one explicit edge or one face",
-                ));
-            }
+        }
+        let target = if targets.len() == 1 {
+            targets.pop().expect("one resolved target")
+        } else {
+            EdgeSelection::Group(targets)
         };
         return apply_kernel_treatment(&body, feature_id, &model, target, entry, amount);
+    }
+    if !face_items.is_empty() {
+        selected_edges.extend(face_boundary_edges(
+            &face_items,
+            &host_faces,
+            &edges,
+            &body,
+        )?);
     }
     let commands_edges: Vec<Value> = selected_edges
         .iter()
@@ -1194,7 +1219,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         if let Ok(before) = body_metrics(&body) {
             if let Ok(plan) = stock_corner_plan(
                 &body,
-                selected_edges[0],
+                *selected_edges.first().expect("one selected edge"),
                 &edges,
                 before,
                 amount,
@@ -1298,8 +1323,7 @@ mod tests {
                     end: Some(end),
                     mid: Some(mid),
                 };
-                if kernel_edge_indices(&shell, &selected)
-                    .is_ok_and(|indices| indices == vec![i, j])
+                if kernel_edge_indices(&shell, &selected).is_ok_and(|indices| indices == vec![i, j])
                 {
                     resolved = true;
                     break 'pairs;

@@ -25,6 +25,8 @@ pub enum EdgeSelection {
     /// A single host edge whose topological representation spans several
     /// consecutive design-edge segments.
     EdgeChain { edges: Vec<EdgeReference> },
+    /// Apply a single treatment to a flat set of selections on the same solid.
+    Group(Vec<EdgeSelection>),
     /// Select an exact boundary vertex by homogeneous world coordinate `(xw,yw,zw,w)`.
     Point { homogeneous: [i128; 4] },
 }
@@ -113,6 +115,26 @@ pub fn resolve_edge_selection(
     shell: &BoundaryShell,
     selection: EdgeSelection,
 ) -> Result<EdgeTreatmentSelectionPlan, &'static str> {
+    if let EdgeSelection::Group(items) = &selection {
+        if items.is_empty() {
+            return Err("selected design group must not be empty");
+        }
+        let mut edges = BTreeSet::new();
+        let mut vertices = BTreeSet::new();
+        for item in items {
+            if matches!(item, EdgeSelection::Group(_)) {
+                return Err("nested design groups are not supported");
+            }
+            let plan = resolve_edge_selection(shell, item.clone())?;
+            edges.extend(plan.edges);
+            vertices.extend(plan.vertices);
+        }
+        return Ok(EdgeTreatmentSelectionPlan {
+            selection,
+            edges: edges.into_iter().collect(),
+            vertices: vertices.into_iter().collect(),
+        });
+    }
     let mut edge_uses = vec![Vec::new(); shell.edges.len()];
     for (face_index, face) in shell.faces.iter().enumerate() {
         for &(edge, _) in &face.loop_edges {
@@ -216,6 +238,7 @@ pub fn resolve_edge_selection(
             selected_vertices.insert(*vertex);
             seeds.extend(incident[*vertex].iter().copied());
         }
+        EdgeSelection::Group(_) => unreachable!("handled before segment resolution"),
     }
     if seeds.is_empty() {
         return Err("selection has no boundary edges to treat");

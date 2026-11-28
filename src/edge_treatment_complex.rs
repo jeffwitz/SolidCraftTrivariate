@@ -403,29 +403,44 @@ pub fn treat_model_selection(
 ) -> Result<TreatedColumn, &'static str> {
     use crate::edge_treatment_plan::{crease_plan, resolve_edge_selection};
     let shell = crate::boundary_shell::boundary_shell(model)?;
-    if let crate::edge_treatment_plan::EdgeSelection::Face { feature } = &selection {
-        let faces: Vec<_> = shell
-            .faces
-            .iter()
-            .filter(|f| &f.feature == feature)
-            .collect();
-        if !faces.is_empty() && faces.iter().all(|f| f.side == faces[0].side) {
-            let blocks = crate::bracket_json::decode_blocks(model)?;
-            let (axis, upper) = crate::bracket_json::decode_side_name(&faces[0].side)?;
-            let ids = faces.iter().map(|f| f.block.as_str()).collect();
-            return treat_rectangular_cap(&blocks, ids, axis, upper, treatment);
-        }
-    }
+    use crate::edge_treatment_plan::EdgeSelection;
     let plan = resolve_edge_selection(&shell, selection)?;
     let creases = crease_plan(&shell)?;
     let source = crate::bracket_json::decode_blocks(model)?;
-    let mut nurbs = std::collections::BTreeMap::new();
-    let mut columns = std::collections::BTreeMap::new();
+    let mut nurbs = BTreeMap::new();
+    let mut columns = BTreeMap::new();
+    let mut covered_edges = BTreeSet::new();
+    let mut treated_faces = BTreeSet::new();
+    let items = match &plan.selection {
+        EdgeSelection::Group(items) => items.as_slice(),
+        item => std::slice::from_ref(item),
+    };
+    for item in items {
+        let EdgeSelection::Face { feature } = item else {
+            continue;
+        };
+        if !treated_faces.insert(feature.as_str()) {
+            continue;
+        }
+        let faces: Vec<_> = shell.faces.iter().filter(|f| &f.feature == feature).collect();
+        if !faces.is_empty() && faces.iter().all(|f| f.side == faces[0].side) {
+            let (axis, upper) = crate::bracket_json::decode_side_name(&faces[0].side)?;
+            let ids = faces.iter().map(|f| f.block.as_str()).collect();
+            let cap = treat_rectangular_cap(&source, ids, axis, upper, treatment)?;
+            covered_edges.extend(resolve_edge_selection(&shell, item.clone())?.edges);
+            for (id, spans) in cap.volumes.into_iter().filter(|(_, spans)| spans.len() > 1) {
+                if columns.insert(id, spans).is_some() {
+                    return Err("selected treatments overlap on a source volume and require a shared junction");
+                }
+            }
+            nurbs.extend(cap.nurbs);
+        }
+    }
     let mut visited = BTreeSet::new();
     for e in plan
         .edges
         .into_iter()
-        .filter(|e| creases.segments.contains(e))
+        .filter(|e| creases.segments.contains(e) && !covered_edges.contains(e))
     {
         let rail = &shell.edges[e];
         let mut candidates = Vec::new();
@@ -642,16 +657,22 @@ pub fn column_nurbs(spans: &[BracketBlock], axis: usize) -> Result<ColumnNurbs, 
     })
 }
 
-/// Exchange a selected treatment for a complete set of tensor NURBS volumes.
-pub fn build_selected_nurbs(
-    model: &crate::json::Json,
-    request: &crate::json::Json,
-) -> Result<crate::json::Json, &'static str> {
-    use crate::edge_treatment::RationalLength;
+fn parse_treatment_selection(
+    selection: &crate::json::Json,
+) -> Result<crate::edge_treatment_plan::EdgeSelection, &'static str> {
     use crate::edge_treatment_plan::EdgeSelection;
-    use crate::json::{Json, object};
-    let selection = request.field("selection")?;
-    let target = match selection.field("kind")?.text()? {
+    if selection.field("kind")?.text()? == "group" {
+        let items = selection.field("items")?.items()?;
+        let mut targets = Vec::with_capacity(items.len());
+        for item in items {
+            if item.field("kind")?.text()? == "group" {
+                return Err("nested design groups are not supported");
+            }
+            targets.push(parse_treatment_selection(item)?);
+        }
+        return Ok(EdgeSelection::Group(targets));
+    }
+    Ok(match selection.field("kind")?.text()? {
         "edge" => EdgeSelection::Edge {
             block: selection.field("block")?.text()?.into(),
             side: selection.field("side")?.text()?.into(),
@@ -683,7 +704,17 @@ pub fn build_selected_nurbs(
             }
         }
         _ => return Err("unknown selection kind"),
-    };
+    })
+}
+
+/// Exchange a selected treatment for a complete set of tensor NURBS volumes.
+pub fn build_selected_nurbs(
+    model: &crate::json::Json,
+    request: &crate::json::Json,
+) -> Result<crate::json::Json, &'static str> {
+    use crate::edge_treatment::RationalLength;
+    use crate::json::{Json, object};
+    let target = parse_treatment_selection(request.field("selection")?)?;
     let [n, d] = request.field("size_mm")?.items()? else {
         return Err("expected rational size");
     };
@@ -745,41 +776,7 @@ pub fn export_selected_treatment_step(
     request: &crate::json::Json,
 ) -> Result<String, &'static str> {
     use crate::edge_treatment::RationalLength;
-    use crate::edge_treatment_plan::EdgeSelection;
-    let selection = request.field("selection")?;
-    let target = match selection.field("kind")?.text()? {
-        "edge" => EdgeSelection::Edge {
-            block: selection.field("block")?.text()?.into(),
-            side: selection.field("side")?.text()?.into(),
-            loop_edge: selection.field("loop_edge")?.number()?,
-        },
-        "edges" => EdgeSelection::EdgeChain {
-            edges: selection
-                .field("edges")?
-                .items()?
-                .iter()
-                .map(|edge| {
-                    Ok(crate::edge_treatment_plan::EdgeReference {
-                        block: edge.field("block")?.text()?.into(),
-                        side: edge.field("side")?.text()?.into(),
-                        loop_edge: edge.field("loop_edge")?.number()?,
-                    })
-                })
-                .collect::<Result<_, &'static str>>()?,
-        },
-        "face" => EdgeSelection::Face {
-            feature: selection.field("feature")?.text()?.into(),
-        },
-        "point" => {
-            let [x, y, z, w] = selection.field("homogeneous")?.items()? else {
-                return Err("expected four point coordinates");
-            };
-            EdgeSelection::Point {
-                homogeneous: [x.number()?, y.number()?, z.number()?, w.number()?],
-            }
-        }
-        _ => return Err("unknown selection kind"),
-    };
+    let target = parse_treatment_selection(request.field("selection")?)?;
     let [n, d] = request.field("size_mm")?.items()? else {
         return Err("expected rational size");
     };
@@ -825,44 +822,10 @@ pub fn apply_selected_model(
     request: &crate::json::Json,
 ) -> Result<crate::json::Json, &'static str> {
     use crate::edge_treatment::RationalLength;
-    use crate::edge_treatment_plan::EdgeSelection;
     use crate::json::Json;
     use std::collections::BTreeMap;
 
-    let selection = request.field("selection")?;
-    let target = match selection.field("kind")?.text()? {
-        "edge" => EdgeSelection::Edge {
-            block: selection.field("block")?.text()?.into(),
-            side: selection.field("side")?.text()?.into(),
-            loop_edge: selection.field("loop_edge")?.number()?,
-        },
-        "edges" => EdgeSelection::EdgeChain {
-            edges: selection
-                .field("edges")?
-                .items()?
-                .iter()
-                .map(|edge| {
-                    Ok(crate::edge_treatment_plan::EdgeReference {
-                        block: edge.field("block")?.text()?.into(),
-                        side: edge.field("side")?.text()?.into(),
-                        loop_edge: edge.field("loop_edge")?.number()?,
-                    })
-                })
-                .collect::<Result<_, &'static str>>()?,
-        },
-        "face" => EdgeSelection::Face {
-            feature: selection.field("feature")?.text()?.into(),
-        },
-        "point" => {
-            let [x, y, z, w] = selection.field("homogeneous")?.items()? else {
-                return Err("expected four point coordinates");
-            };
-            EdgeSelection::Point {
-                homogeneous: [x.number()?, y.number()?, z.number()?, w.number()?],
-            }
-        }
-        _ => return Err("unknown selection kind"),
-    };
+    let target = parse_treatment_selection(request.field("selection")?)?;
     let [n, d] = request.field("size_mm")?.items()? else {
         return Err("expected rational size");
     };

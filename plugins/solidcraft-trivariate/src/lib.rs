@@ -10,10 +10,10 @@ const SNAPSHOT_NAME: &str = "timeline.json";
 const DESCRIPTOR_SCHEMA: &str = "solidcraft_sketch_preview_v1";
 const MAX_DESCRIPTOR_BYTES: usize = 1_048_576;
 
-mod ribbon;
-mod face_spline;
 mod face_extrude;
+mod face_spline;
 mod fieldcraft_bridge;
+mod ribbon;
 
 struct Plugin;
 
@@ -253,6 +253,13 @@ fn insert_result() -> Result<String, PluginError> {
 }
 
 fn insert_step_content(step: &str) -> Result<String, PluginError> {
+    insert_step_content_with_model(step, None)
+}
+
+fn insert_step_content_with_model(
+    step: &str,
+    model: Option<&solidcraft_trivariate::json::Json>,
+) -> Result<String, PluginError> {
     let export = export_timeline()?;
     let command_list = export
         .pointer("/script/commands")
@@ -277,6 +284,9 @@ fn insert_step_content(step: &str) -> Result<String, PluginError> {
         "id": next_id,
         "suppressed": false
     });
+    if let Some(model) = model {
+        store_trivariate_model(next_id, model)?;
+    }
     let reply = commands::run("timeline.add", &json!({"feature": feature}).to_string())?;
     let result: Value = serde_json::from_str(&reply).map_err(|e| invalid("timeline.add", e))?;
     if result.get("feature").and_then(Value::as_u64) != Some(next_id) {
@@ -287,6 +297,14 @@ fn insert_step_content(step: &str) -> Result<String, PluginError> {
     }
     commands::run("view.visual_style", &json!({"style": "shaded"}).to_string())?;
     Ok(json!({"feature_id": next_id, "name": "Trivariate result"}).to_string())
+}
+
+fn store_trivariate_model(
+    feature_id: u64,
+    model: &solidcraft_trivariate::json::Json,
+) -> Result<(), PluginError> {
+    let path = format!("trivariate-model-{feature_id}.json");
+    files::write_file(GRANT, &path, model.to_string().as_bytes())
 }
 
 fn make_native_descriptor(source_id: u64) -> Result<Value, PluginError> {
@@ -430,7 +448,11 @@ fn build_recipe(params: &Value) -> Result<String, PluginError> {
     }
     .map_err(|e| invalid("model", e))?;
     files::write_file(GRANT, "result.step", step.as_bytes())?;
-    let inserted = insert_step_content(&step)?;
+    let inserted = if rim == "sharp" {
+        insert_step_content_with_model(&step, Some(&model))?
+    } else {
+        insert_step_content(&step)?
+    };
     let mut result: Value =
         serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;
     result["rim"] = json!(rim);
@@ -442,7 +464,8 @@ fn insert_audited_model(model: &solidcraft_trivariate::json::Json) -> Result<Str
     let step = solidcraft_trivariate::step_boundary::export_step(model)
         .map_err(|e| invalid("model", e))?;
     files::write_file(GRANT, "result.step", step.as_bytes())?;
-    insert_step_content(&step)
+    let inserted = insert_step_content_with_model(&step, Some(model))?;
+    Ok(inserted)
 }
 
 fn audit_model(model: &solidcraft_trivariate::json::Json) -> Result<(), PluginError> {

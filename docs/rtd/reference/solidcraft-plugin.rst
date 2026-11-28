@@ -43,22 +43,28 @@ the entry dialogs use the package's operation icons.
   On a rectangular sketch extrusion also identify the original sketch and height.
 * **Boolean** accepts the reference box and crossing cylinder as two viewport
   picks. The chosen operation updates the stock feature and suppresses the tool.
-* **Fillet** and **Chamfer** accept viewport picks on a single solid. Finish
-  the sketch and select an edge, several edges, or a face whose boundary
-  should be treated. Adjacent coplanar patches are grouped to exclude
-  internal partition seams. **Follow tangent edges** is enabled by default,
-  so a hole rim may continue across a face boundary. Clear the option to
-  use only the selected edges. If the
-  selected full-span outside edge meets a pocket on axis-aligned stock, the
-  Rust library can construct a swept corner cutter. Its profile uses a
-  quarter-circle for a fillet and a straight line at equal setbacks on the
-  two support planes for a chamfer. The plugin passes that profile and the
-  extrusion frame to SolidCraft, which cuts the selected B-rep. Run the
-  operation from the sharp parent when changing the dimension.
-  Enter the radius or distance in millimetres and run
-  the command. The edited solid can already contain extrusions and cuts.
-  SolidCraft creates a B-rep feature in the document timeline. The native
-  fixed-partition bore-rim demonstration remains available through Build Recipe.
+* **Fillet** and **Chamfer** accept viewport picks on a single solid. For a
+  sharp body created by the trivariate **Build Recipe** or **Extrude** command,
+  select one explicit edge. The plugin retrieves the exact rational model
+  sidecar, matches the selected SolidCraft edge by its world-space midpoint
+  and endpoints, and calls the Rust trivariate edge-treatment constructor.
+  The constructor returns the edited spans; the kernel sews their exact
+  boundary and the plugin replaces the STEP payload of the same import
+  feature. The host ``solid.fillet`` and ``solid.chamfer`` commands are not
+  used for these qualified trivariate edits. The radius or equal chamfer
+  setback is converted to a rational millimetre value with at most six decimal
+  places. A match that is missing or ambiguous, or a constructor refusal,
+  leaves the feature unchanged.
+
+  This first plugin connection accepts one edge or one complete design-face
+  selection on a sharp qualified parent at a time. Multiple selections and
+  chained trivariate treatments are not enabled yet. The
+  trivariate edit exports the result STEP but does not yet rebuild a reusable
+  exact design model for a second modifier; reopen the original sharp parent
+  when changing the size or trying another operation. Bodies without a saved
+  trivariate sidecar continue to use SolidCraft's native B-rep fillet and
+  chamfer commands. The fixed-partition bore-rim example also remains
+  available through **Build Recipe**.
 
 Sketch and extrusion
 --------------------

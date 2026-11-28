@@ -129,6 +129,8 @@ Boolean edits the box and suppresses the selected cylinder. The qualified
 Boolean operand pair is the tall box/cylinder example. Fillet and Chamfer accept edges or the boundary of a selected face on one body, including a body edited by multiple features. Finish the sketch, open the operation, click the selection field and pick in the viewport. Set the radius or distance in millimetres. **Follow tangent edges** is enabled by default so a rim can continue across a face boundary. Clear it for a strict selection. SolidCraft applies this selection to the host B-rep and records a feature in its timeline. The native reference bore-rim treatments remain available through Build Recipe.
 For a Boolean operation, activate the tool field and pick the cylinder. Each operation uses SolidCraft's original viewport and undo history.
 
+For bodies created by **Build Recipe** or the trivariate **Extrude** command, one explicit edge or face selection in **Fillet** or **Chamfer** is resolved against the exact saved trivariate boundary and sent to the Rust edge-treatment constructor. Edge picks require a unique midpoint and endpoint match; a face pick must match one complete design-face boundary. The plugin replaces the STEP payload of the same import feature; it does not call SolidCraft's `solid.fillet` or `solid.chamfer` for a qualified trivariate operation. A rejected or ambiguous match leaves the timeline feature unchanged. Multiple selections and chaining a second trivariate modifier onto the resulting STEP are not yet enabled. Bodies without a saved trivariate sidecar retain the SolidCraft host B-rep commands.
+
 ### Rounding or chamfering an outside corner that meets a pocket
 
 From the sharp parent, select the straight outside edge. In **Fillet** the value

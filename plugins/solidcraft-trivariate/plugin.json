@@ -264,7 +264,7 @@
             "selection": {
               "type": "array",
               "title": "Edges or boundary of a face",
-              "description": "Pick on the finished solid in the viewport. Uses SolidCraft B-rep edge treatment.",
+              "description": "Pick one edge or face on the finished solid. Qualified trivariate bodies use the Rust kernel; other SolidCraft bodies use the host B-rep operation.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -283,7 +283,7 @@
             "tangent_chain": {
               "type": "boolean",
               "title": "Follow tangent edges",
-              "description": "Continue along tangent pieces of the selected edge, including a rim split between adjacent faces. Clear to restrict the operation to the picked edges.",
+              "description": "For host B-rep bodies, continue along tangent edge pieces. Trivariate bodies follow the kernel design-edge chain; this option applies only to the host B-rep path.",
               "default": true
             }
           },
@@ -308,7 +308,7 @@
             "selection": {
               "type": "array",
               "title": "Edges or boundary of a face",
-              "description": "Pick on the finished solid in the viewport. Uses SolidCraft B-rep edge treatment.",
+              "description": "Pick one edge or face on the finished solid. Qualified trivariate bodies use the Rust kernel; other SolidCraft bodies use the host B-rep operation.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -327,7 +327,7 @@
             "tangent_chain": {
               "type": "boolean",
               "title": "Follow tangent edges",
-              "description": "Continue along tangent pieces of the selected edge, including a rim split between adjacent faces. Clear to restrict the operation to the picked edges.",
+              "description": "For host B-rep bodies, continue along tangent edge pieces. Trivariate bodies follow the kernel design-edge chain; this option applies only to the host B-rep path.",
               "default": true
             }
           },

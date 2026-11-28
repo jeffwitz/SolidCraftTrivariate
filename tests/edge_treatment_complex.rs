@@ -1,0 +1,384 @@
+use solidcraft_trivariate::{
+    bracket::bracket_blocks,
+    edge_treatment::{EdgeTreatment, RationalLength},
+    edge_treatment_complex::{CellEdge, treat_complex_cell_edge},
+};
+
+#[test]
+fn arbitrary_axis_affine_cell_edge_chamfer_is_exact_and_conforming() {
+    let mut controls = Vec::new();
+    for x in [0, 8] {
+        for y in [0, 6] {
+            for z in [0, 10] {
+                controls.push([x, y, z, 1]);
+            }
+        }
+    }
+    let source = vec![solidcraft_trivariate::bracket::BracketBlock {
+        id: "stock".into(),
+        degrees: [1, 1, 1],
+        controls,
+    }];
+    let extents = [8, 6, 10];
+    for (varying_axis, &edge_length) in extents.iter().enumerate() {
+        for mask in 0..4 {
+            let mut fixed_sides = [None; 3];
+            let transverse: Vec<_> = (0..3).filter(|&axis| axis != varying_axis).collect();
+            fixed_sides[transverse[0]] = Some(mask & 1 != 0);
+            fixed_sides[transverse[1]] = Some(mask & 2 != 0);
+            let result = treat_complex_cell_edge(
+                &source,
+                "stock",
+                CellEdge {
+                    varying_axis,
+                    fixed_sides,
+                },
+                EdgeTreatment::Chamfer {
+                    setback_x: RationalLength {
+                        numerator: 1,
+                        denominator: 4,
+                    },
+                    setback_y: RationalLength {
+                        numerator: 1,
+                        denominator: 4,
+                    },
+                },
+            )
+            .unwrap();
+            assert_eq!(result.blocks.len(), 2);
+            assert_eq!(result.interfaces, 1);
+            assert_eq!(result.exterior_sides, 10);
+            assert_eq!(
+                result.removed_volume_mm3.constant_numerator,
+                i128::from(edge_length)
+            );
+            assert_eq!(result.removed_volume_mm3.constant_denominator, 32);
+        }
+    }
+}
+
+#[test]
+fn bracket_partial_face_requires_propagation_and_is_rejected_atomically() {
+    let source = bracket_blocks().unwrap();
+    let result = treat_complex_cell_edge(
+        &source,
+        "arm_x_50_60_z0_10",
+        CellEdge {
+            varying_axis: 2,
+            fixed_sides: [Some(true), Some(false), None],
+        },
+        EdgeTreatment::Chamfer {
+            setback_x: RationalLength {
+                numerator: 1,
+                denominator: 4,
+            },
+            setback_y: RationalLength {
+                numerator: 1,
+                denominator: 4,
+            },
+        },
+    );
+    assert_eq!(source.len(), 36);
+    assert_eq!(
+        result.unwrap_err(),
+        "selected edge treatment requires conforming propagation across neighboring block faces"
+    );
+}
+
+use solidcraft_trivariate::RationalBezierMap;
+fn gauss_legendre(order: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut result = Vec::with_capacity(order);
+    for i in 0..order {
+        let mut x = (std::f64::consts::PI * (i as f64 + 0.75) / (order as f64 + 0.5)).cos();
+        let mut derivative = 0.0;
+        for _ in 0..32 {
+            let (mut p0, mut p1) = (1.0, x);
+            for degree in 2..=order {
+                let p =
+                    ((2 * degree - 1) as f64 * x * p1 - (degree - 1) as f64 * p0) / degree as f64;
+                p0 = p1;
+                p1 = p;
+            }
+            let pn = if order == 1 { x } else { p1 };
+            let pnm1 = if order == 1 { 1.0 } else { p0 };
+            derivative = order as f64 * (x * pn - pnm1) / (x * x - 1.0);
+            let next = x - pn / derivative;
+            if (next - x).abs() < 2e-16 {
+                x = next;
+                break;
+            }
+            x = next;
+        }
+        let weight = 2.0 / ((1.0 - x * x) * derivative * derivative);
+        result.push((x, weight));
+    }
+    result.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let nodes = result.iter().map(|(x, _)| (x + 1.0) / 2.0).collect();
+    let weights = result.iter().map(|(_, w)| w / 2.0).collect();
+    (nodes, weights)
+}
+
+fn integrated_volume(blocks: &[solidcraft_trivariate::bracket::BracketBlock], order: usize) -> f64 {
+    let (nodes, weights) = gauss_legendre(order);
+    blocks
+        .iter()
+        .map(|block| {
+            let map = RationalBezierMap::new(
+                block.degrees,
+                block.controls.iter().map(|p| p.map(|v| v as f64)).collect(),
+            )
+            .unwrap();
+            let mut volume = 0.0;
+            for (i, &u) in nodes.iter().enumerate() {
+                for (j, &v) in nodes.iter().enumerate() {
+                    for (k, &w) in nodes.iter().enumerate() {
+                        let [a, b, c] = map.evaluate([u, v, w]).unwrap().jacobian_columns;
+                        let det = a[0] * (b[1] * c[2] - b[2] * c[1])
+                            - b[0] * (a[1] * c[2] - a[2] * c[1])
+                            + c[0] * (a[1] * b[2] - a[2] * b[1]);
+                        volume += weights[i] * weights[j] * weights[k] * det;
+                    }
+                }
+            }
+            volume
+        })
+        .sum()
+}
+
+#[test]
+fn complete_parts_match_the_swept_removal() {
+    use solidcraft_trivariate::edge_treatment_complex::treat_through_edge;
+    let bracket = bracket_blocks().unwrap();
+    let isolated = vec![
+        bracket
+            .iter()
+            .find(|b| b.id == "arm_x_50_60_z0_10")
+            .unwrap()
+            .clone(),
+    ];
+    let size = RationalLength {
+        numerator: 1,
+        denominator: 4,
+    };
+    for (part, id, sides, length, count) in [
+        (
+            &bracket,
+            "arm_x_50_60_z0_10",
+            [Some(true), Some(false), None],
+            40.,
+            3,
+        ),
+        (
+            &bracket,
+            "arm_y_42_50_z0_10",
+            [Some(false), Some(true), None],
+            40.,
+            3,
+        ),
+        (
+            &isolated,
+            "arm_x_50_60_z0_10",
+            [Some(true), Some(false), None],
+            10.,
+            1,
+        ),
+    ] {
+        for (op, area) in [
+            (
+                EdgeTreatment::Fillet { radius: size },
+                (1. - std::f64::consts::PI / 4.) / 16.,
+            ),
+            (
+                EdgeTreatment::Chamfer {
+                    setback_x: size,
+                    setback_y: size,
+                },
+                1. / 32.,
+            ),
+        ] {
+            let result = treat_through_edge(
+                part,
+                id,
+                CellEdge {
+                    varying_axis: 2,
+                    fixed_sides: sides,
+                },
+                op,
+            )
+            .unwrap();
+            assert_eq!(result.volumes.len(), part.len());
+            assert_eq!(
+                result.volumes.iter().filter(|(_, s)| s.len() == 2).count(),
+                count
+            );
+            let mut loss = 0.;
+            for (b, (name, spans)) in part.iter().zip(result.volumes) {
+                assert_eq!(&b.id, &name);
+                if spans.len() == 1 {
+                    assert_eq!(&spans[0], b)
+                } else {
+                    loss += integrated_volume(std::slice::from_ref(b), 16)
+                        - integrated_volume(&spans, 16);
+                }
+            }
+            assert!((loss - length * area).abs() < 1e-7, "{id}: {loss}");
+        }
+    }
+}
+
+#[test]
+fn saved_bracket_point_selects_the_vertical_design_rail() {
+    use solidcraft_trivariate::{
+        edge_treatment_complex::treat_model_selection, edge_treatment_plan::EdgeSelection,
+        json::parse,
+    };
+    let model = parse(include_str!("references/filleted-bracket.model.json")).unwrap();
+    let result = treat_model_selection(
+        &model,
+        EdgeSelection::Point {
+            homogeneous: [60, 0, 10, 1],
+        },
+        EdgeTreatment::Fillet {
+            radius: RationalLength {
+                numerator: 1,
+                denominator: 4,
+            },
+        },
+    )
+    .unwrap();
+    assert_eq!(result.volumes.len(), 36);
+    assert_eq!(
+        result.volumes.iter().filter(|(_, s)| s.len() == 2).count(),
+        3
+    );
+}
+
+#[test]
+fn edited_bracket_fillet_and_chamfer_export_as_solid_boundaries() {
+    use solidcraft_trivariate::{
+        edge_treatment_complex::export_selected_treatment_step, json::parse,
+    };
+    let model = parse(include_str!("references/filleted-bracket.model.json")).unwrap();
+    for operation in ["fillet", "chamfer"] {
+        for selection in [
+            r#""selection":{"kind":"point","homogeneous":[60,0,10,1]}"#,
+            r#""selection":{"kind":"face","feature":"x60"}"#,
+        ] {
+            let request = parse(&format!(
+                "{{{selection},\"size_mm\":[1,4],\"operation\":\"{operation}\"}}"
+            ))
+            .unwrap();
+            let step = export_selected_treatment_step(&model, &request).unwrap();
+            assert!(step.contains("MANIFOLD_SOLID_BREP"));
+            assert!(step.contains("ADVANCED_FACE"));
+        }
+    }
+}
+
+#[test]
+fn plate_with_a_square_through_hole_accepts_both_modifiers() {
+    use solidcraft_trivariate::{
+        bracket::BracketBlock, edge_treatment_complex::treat_through_edge,
+    };
+    let mut plate = Vec::new();
+    for i in 0..3 {
+        for j in 0..3 {
+            if (i, j) == (1, 1) {
+                continue;
+            }
+            let mut controls = Vec::new();
+            for x in [10 * i, 10 * (i + 1)] {
+                for y in [10 * j, 10 * (j + 1)] {
+                    for z in [0, 4] {
+                        controls.push([x, y, z, 1]);
+                    }
+                }
+            }
+            plate.push(BracketBlock {
+                id: format!("{i}-{j}"),
+                degrees: [1; 3],
+                controls,
+            });
+        }
+    }
+    let size = RationalLength {
+        numerator: 1,
+        denominator: 2,
+    };
+    for (op, area) in [
+        (
+            EdgeTreatment::Fillet { radius: size },
+            0.25 * (1. - std::f64::consts::PI / 4.),
+        ),
+        (
+            EdgeTreatment::Chamfer {
+                setback_x: size,
+                setback_y: size,
+            },
+            0.125,
+        ),
+    ] {
+        let result = treat_through_edge(
+            &plate,
+            "2-1",
+            CellEdge {
+                varying_axis: 1,
+                fixed_sides: [Some(true), None, Some(true)],
+            },
+            op,
+        )
+        .unwrap();
+        let spans: Vec<_> = result.volumes.into_iter().flat_map(|(_, s)| s).collect();
+        assert_eq!(spans.len(), 11);
+        assert!((integrated_volume(&spans, 16) - (3200. - 30. * area)).abs() < 1e-7);
+    }
+}
+
+#[test]
+fn bracket_end_face_corner_overlap_is_counted_once() {
+    use solidcraft_trivariate::{
+        edge_treatment_complex::treat_model_selection, edge_treatment_plan::EdgeSelection,
+        json::parse,
+    };
+    let model = parse(include_str!("references/filleted-bracket.model.json")).unwrap();
+    let bracket = bracket_blocks().unwrap();
+    let size = RationalLength {
+        numerator: 1,
+        denominator: 4,
+    };
+    let r = 0.25_f64;
+    for (op, i1, i2) in [
+        (
+            EdgeTreatment::Fillet { radius: size },
+            r * r * (1. - std::f64::consts::PI / 4.),
+            r.powi(3) * (5. / 3. - std::f64::consts::PI / 2.),
+        ),
+        (
+            EdgeTreatment::Chamfer {
+                setback_x: size,
+                setback_y: size,
+            },
+            r * r / 2.,
+            r.powi(3) / 3.,
+        ),
+    ] {
+        let result = treat_model_selection(
+            &model,
+            EdgeSelection::Face {
+                feature: "x60".into(),
+            },
+            op,
+        )
+        .unwrap();
+        let mut loss = 0.;
+        assert_eq!(result.volumes.len(), 36);
+        assert_eq!(result.nurbs.len(), 3);
+        for (src, (_, s)) in bracket.iter().zip(result.volumes) {
+            if s.len() == 2 {
+                loss +=
+                    integrated_volume(std::slice::from_ref(src), 16) - integrated_volume(&s, 16);
+            }
+        }
+        assert!((loss - (2. * 48. * i1 - 4. * i2)).abs() < 1e-7, "{loss}");
+    }
+}

@@ -22,8 +22,18 @@ pub enum EdgeSelection {
         side: String,
         loop_edge: usize,
     },
+    /// A single host edge whose topological representation spans several
+    /// consecutive design-edge segments.
+    EdgeChain { edges: Vec<EdgeReference> },
     /// Select an exact boundary vertex by homogeneous world coordinate `(xw,yw,zw,w)`.
     Point { homogeneous: [i128; 4] },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EdgeReference {
+    pub block: String,
+    pub side: String,
+    pub loop_edge: usize,
 }
 
 /// Resolved boundary edges. Edge indices refer to the exact `BoundaryShell`
@@ -170,6 +180,26 @@ pub fn resolve_edge_selection(
                 .get(*loop_edge)
                 .ok_or("selected face edge ordinal is out of range")?;
             seeds.insert(*edge);
+        }
+        EdgeSelection::EdgeChain { edges: references } => {
+            if references.is_empty() {
+                return Err("selected design edge chain must not be empty");
+            }
+            for reference in references {
+                let matches: Vec<_> = shell
+                    .faces
+                    .iter()
+                    .filter(|face| face.block == reference.block && face.side == reference.side)
+                    .collect();
+                let [face] = matches.as_slice() else {
+                    return Err("selected block face does not exist or is ambiguous");
+                };
+                let (edge, _) = face
+                    .loop_edges
+                    .get(reference.loop_edge)
+                    .ok_or("selected face edge ordinal is out of range")?;
+                seeds.insert(*edge);
+            }
         }
         EdgeSelection::Point { homogeneous } => {
             let point = normalize_point(*homogeneous)?;

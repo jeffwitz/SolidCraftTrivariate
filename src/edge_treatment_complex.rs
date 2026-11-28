@@ -428,40 +428,65 @@ pub fn treat_model_selection(
         .filter(|e| creases.segments.contains(e))
     {
         let rail = &shell.edges[e];
-        let face = shell
+        let mut candidates = Vec::new();
+        for face in shell
             .faces
             .iter()
-            .find(|f| f.loop_edges.iter().any(|v| v.0 == e))
-            .ok_or("missing edge owner")?;
-        let block = source
-            .iter()
-            .find(|b| b.id == face.block)
-            .ok_or("unknown edge owner")?;
-        let bounds = affine_bounds(block)?;
-        let mut fixed = [None; 3];
-        for i in 0..3 {
-            fixed[i] = [false, true].into_iter().find(|&s| {
-                rail.controls.iter().all(|h| {
-                    i128::from(h[i]) == i128::from(bounds[i][usize::from(s)]) * i128::from(h[3])
-                })
-            });
+            .filter(|f| f.loop_edges.iter().any(|v| v.0 == e))
+        {
+            let block = source
+                .iter()
+                .find(|b| b.id == face.block)
+                .ok_or("unknown edge owner")?;
+            let Ok(bounds) = affine_bounds(block) else {
+                continue;
+            };
+            let mut fixed = [None; 3];
+            for i in 0..3 {
+                fixed[i] = [false, true].into_iter().find(|&s| {
+                    rail.controls.iter().all(|h| {
+                        i128::from(h[i])
+                            == i128::from(bounds[i][usize::from(s)]) * i128::from(h[3])
+                    })
+                });
+            }
+            let axes: Vec<_> = (0..3).filter(|&i| fixed[i].is_none()).collect();
+            if let [axis] = axes.as_slice() {
+                candidates.push((block.id.clone(), fixed, *axis));
+            }
         }
-        let axes: Vec<_> = (0..3).filter(|&i| fixed[i].is_none()).collect();
-        let [axis] = axes.as_slice() else {
-            return Err("selected crease requires a curved rail constructor");
-        };
-        if visited.contains(&(block.id.clone(), fixed)) {
+        candidates.sort();
+        candidates.dedup();
+        if !candidates.is_empty()
+            && candidates
+                .iter()
+                .all(|(block, fixed, _)| visited.contains(&(block.clone(), *fixed)))
+        {
             continue;
         }
-        let edited = treat_through_edge(
-            &source,
-            &block.id,
-            CellEdge {
-                varying_axis: *axis,
-                fixed_sides: fixed,
-            },
-            treatment,
-        )?;
+        let mut edited = None;
+        let mut last_error = "selected crease requires a curved rail constructor";
+        for (block_id, fixed, axis) in candidates {
+            if visited.contains(&(block_id.clone(), fixed)) {
+                continue;
+            }
+            match treat_through_edge(
+                &source,
+                &block_id,
+                CellEdge {
+                    varying_axis: axis,
+                    fixed_sides: fixed,
+                },
+                treatment,
+            ) {
+                Ok(result) => {
+                    edited = Some((result, fixed));
+                    break;
+                }
+                Err(error) => last_error = error,
+            }
+        }
+        let (edited, fixed) = edited.ok_or(last_error)?;
         nurbs.extend(edited.nurbs);
         for (id, spans) in edited.volumes.into_iter().filter(|(_, s)| s.len() > 1) {
             visited.insert((id.clone(), fixed));
@@ -632,6 +657,20 @@ pub fn build_selected_nurbs(
             side: selection.field("side")?.text()?.into(),
             loop_edge: selection.field("loop_edge")?.number()?,
         },
+        "edges" => EdgeSelection::EdgeChain {
+            edges: selection
+                .field("edges")?
+                .items()?
+                .iter()
+                .map(|edge| {
+                    Ok(crate::edge_treatment_plan::EdgeReference {
+                        block: edge.field("block")?.text()?.into(),
+                        side: edge.field("side")?.text()?.into(),
+                        loop_edge: edge.field("loop_edge")?.number()?,
+                    })
+                })
+                .collect::<Result<_, &'static str>>()?,
+        },
         "face" => EdgeSelection::Face {
             feature: selection.field("feature")?.text()?.into(),
         },
@@ -714,6 +753,20 @@ pub fn export_selected_treatment_step(
             side: selection.field("side")?.text()?.into(),
             loop_edge: selection.field("loop_edge")?.number()?,
         },
+        "edges" => EdgeSelection::EdgeChain {
+            edges: selection
+                .field("edges")?
+                .items()?
+                .iter()
+                .map(|edge| {
+                    Ok(crate::edge_treatment_plan::EdgeReference {
+                        block: edge.field("block")?.text()?.into(),
+                        side: edge.field("side")?.text()?.into(),
+                        loop_edge: edge.field("loop_edge")?.number()?,
+                    })
+                })
+                .collect::<Result<_, &'static str>>()?,
+        },
         "face" => EdgeSelection::Face {
             feature: selection.field("feature")?.text()?.into(),
         },
@@ -782,6 +835,20 @@ pub fn apply_selected_model(
             block: selection.field("block")?.text()?.into(),
             side: selection.field("side")?.text()?.into(),
             loop_edge: selection.field("loop_edge")?.number()?,
+        },
+        "edges" => EdgeSelection::EdgeChain {
+            edges: selection
+                .field("edges")?
+                .items()?
+                .iter()
+                .map(|edge| {
+                    Ok(crate::edge_treatment_plan::EdgeReference {
+                        block: edge.field("block")?.text()?.into(),
+                        side: edge.field("side")?.text()?.into(),
+                        loop_edge: edge.field("loop_edge")?.number()?,
+                    })
+                })
+                .collect::<Result<_, &'static str>>()?,
         },
         "face" => EdgeSelection::Face {
             feature: selection.field("feature")?.text()?.into(),

@@ -42,6 +42,7 @@ fn exchange_timestamp() -> Result<String, &'static str> {
 }
 
 struct Writer {
+    origin_z_mm: i64,
     next: usize,
     data: String,
 }
@@ -81,7 +82,8 @@ fn coord(p: [f64; 3]) -> String {
 fn step_text(s: &str) -> String {
     s.replace('\'', "''")
 }
-fn cartesian(w: &mut Writer, p: [f64; 3]) -> usize {
+fn cartesian(w: &mut Writer, mut p: [f64; 3]) -> usize {
+    p[2] += w.origin_z_mm as f64;
     w.entity(format!("CARTESIAN_POINT('',{})", coord(p)))
 }
 fn knots(degree: usize) -> String {
@@ -180,11 +182,20 @@ pub fn export_step(model: &Json) -> Result<String, &'static str> {
         .and_then(|p| p.field("method"))
         .and_then(Json::text)
         == Ok(crate::orthogonal_sketch_json::COMPACT_METHOD);
-    write_shell(shell, compact)
+    write_shell_in_frame(
+        shell,
+        compact,
+        crate::edge_treatment_complex::frame_origin_z_mm(model)?,
+    )
 }
 
-pub(crate) fn write_shell(shell: BoundaryShell, compact: bool) -> Result<String, &'static str> {
+pub(crate) fn write_shell_in_frame(
+    shell: BoundaryShell,
+    compact: bool,
+    origin_z_mm: i64,
+) -> Result<String, &'static str> {
     let mut w = Writer {
+        origin_z_mm,
         next: 11,
         data: String::new(),
     };
@@ -264,10 +275,16 @@ pub(crate) fn write_shell(shell: BoundaryShell, compact: bool) -> Result<String,
         .collect::<Vec<_>>();
     let outer = closed[0];
     let solids = if closed.len() == shell.exterior_count {
-        closed.iter().map(|outer| {
-            let id = w.entity(format!("MANIFOLD_SOLID_BREP('SolidCraft boundary',#{outer})"));
-            format!("#{id}")
-        }).collect::<Vec<_>>().join(",")
+        closed
+            .iter()
+            .map(|outer| {
+                let id = w.entity(format!(
+                    "MANIFOLD_SOLID_BREP('SolidCraft boundary',#{outer})"
+                ));
+                format!("#{id}")
+            })
+            .collect::<Vec<_>>()
+            .join(",")
     } else {
         let voids = closed[1..]
             .iter()
@@ -277,10 +294,13 @@ pub(crate) fn write_shell(shell: BoundaryShell, compact: bool) -> Result<String,
             })
             .collect::<Vec<_>>()
             .join(",");
-        let id = w.entity(format!("BREP_WITH_VOIDS('SolidCraft boundary',#{outer},({voids}))"));
+        let id = w.entity(format!(
+            "BREP_WITH_VOIDS('SolidCraft boundary',#{outer},({voids}))"
+        ));
         format!("#{id}")
     };
-    let origin = cartesian(&mut w, [0.0; 3]);
+    // The representation placement stays at world zero; only geometry is translated.
+    let origin = w.entity(format!("CARTESIAN_POINT('',{})", coord([0.0; 3])));
     let z_axis = w.entity("DIRECTION('',(0.,0.,1.))".into());
     let x_axis = w.entity("DIRECTION('',(1.,0.,0.))".into());
     let placement = w.entity(format!(
@@ -332,6 +352,15 @@ pub(crate) fn export_span_boundary(
     parent: &Json,
     recognize_cylinders: bool,
 ) -> Result<String, &'static str> {
+    export_span_boundary_in_frame(cells, parent, recognize_cylinders, 0)
+}
+
+pub(crate) fn export_span_boundary_in_frame(
+    cells: Vec<crate::bracket::BracketBlock>,
+    parent: &Json,
+    recognize_cylinders: bool,
+    origin_z_mm: i64,
+) -> Result<String, &'static str> {
     use crate::json::object;
     let design = parent.field("design_faces")?.items()?;
     let mut faces = Vec::new();
@@ -359,5 +388,5 @@ pub(crate) fn export_span_boundary(
     ]);
     let shell =
         crate::boundary_shell::shell_from_faces(&shell_input, &Json::Null, "fixed_partition_rims")?;
-    write_shell(shell, recognize_cylinders)
+    write_shell_in_frame(shell, recognize_cylinders, origin_z_mm)
 }

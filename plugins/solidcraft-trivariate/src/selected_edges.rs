@@ -26,15 +26,187 @@ fn trivariate_operand(
     let Some(id) = feature.get("id").and_then(Value::as_u64) else {
         return Ok(None);
     };
-    let path = format!("trivariate-model-{id}.json");
-    let Ok(bytes) = files::read_file(GRANT, &path) else {
+    let timeline = export_timeline()?;
+    let Some(feature) = timeline
+        .pointer("/script/commands")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|step| step.pointer("/params/feature"))
+        .find(|feature| feature["id"].as_u64() == Some(id) && feature["type"] == "import")
+    else {
+        // A SolidCraft body without a corresponding imported STEP feature is
+        // an ordinary host B-rep target. Do not associate it with a stale
+        // companion file merely because feature IDs happen to coincide.
         return Ok(None);
     };
-    let model = solidcraft_trivariate::json::parse(
-        std::str::from_utf8(&bytes).map_err(|e| bad("model", e))?,
-    )
-    .map_err(|e| bad("model", e))?;
+    let step = feature["step"]
+        .as_str()
+        .ok_or_else(|| bad("model", "selected import feature has no STEP data"))?;
+    let model = if let Some(value) = feature.get("solidcraft_trivariate_model") {
+        let model =
+            solidcraft_trivariate::json::parse(&value.to_string()).map_err(|e| bad("model", e))?;
+        model
+    } else if let Some(model) = step_embedded_model(step)? {
+        model
+    } else {
+        // The companion file is only an initial source model. Never trust it
+        // for an edited import unless it still reproduces the active STEP.
+        let path = format!("trivariate-model-{id}.json");
+        let Ok(bytes) = files::read_file(GRANT, &path) else {
+            return Ok(None);
+        };
+        solidcraft_trivariate::json::parse(
+            std::str::from_utf8(&bytes).map_err(|e| bad("model", e))?,
+        )
+        .map_err(|e| bad("model", e))?
+    };
+    let expected =
+        solidcraft_trivariate::edge_treatment_complex::export_audited_operand_step(&model)
+            .map_err(|e| bad("model", e))?;
+    if step_data(step) != step_data(&expected) {
+        return Err(bad(
+            "model",
+            "stored trivariate operand does not match the selected feature geometry",
+        ));
+    }
     Ok(Some((id, model)))
+}
+
+const MODEL_MARKER: &str = "/* SOLIDCRAFT_TRIVARIATE_MODEL_V1_PART:";
+const LEGACY_MODEL_MARKER: &str = "/* SOLIDCRAFT_TRIVARIATE_MODEL_V1:";
+const MODEL_CHUNK_HEX: usize = 512;
+const MAX_OPERAND_BYTES: usize = 2 * 1024 * 1024;
+
+fn step_data(step: &str) -> Option<&str> {
+    let start = step.find("\nDATA;\n")? + 1;
+    Some(&step[start..])
+}
+
+fn step_embedded_model(
+    step: &str,
+) -> Result<Option<solidcraft_trivariate::json::Json>, PluginError> {
+    let mut chunks = Vec::new();
+    for (start, _) in step.match_indices(MODEL_MARKER) {
+        let payload_start = start + MODEL_MARKER.len();
+        let end = step[payload_start..]
+            .find(" */")
+            .map(|offset| payload_start + offset)
+            .ok_or_else(|| bad("model", "incomplete embedded operand marker"))?;
+        let part = &step[payload_start..end];
+        let (ordinal, hex) = part
+            .split_once(':')
+            .ok_or_else(|| bad("model", "malformed embedded operand part"))?;
+        let (index, total) = ordinal
+            .split_once('/')
+            .ok_or_else(|| bad("model", "malformed embedded operand part number"))?;
+        let index = index.parse::<usize>().map_err(|e| bad("model", e))?;
+        let total = total.parse::<usize>().map_err(|e| bad("model", e))?;
+        if total == 0
+            || total > (MAX_OPERAND_BYTES * 2 / MODEL_CHUNK_HEX)
+            || index == 0
+            || index > total
+            || hex.is_empty()
+            || hex.len() > MODEL_CHUNK_HEX
+            || hex.len() % 2 != 0
+            || !hex.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return Err(bad(
+                "model",
+                "invalid embedded operand part bounds or encoding",
+            ));
+        }
+        chunks.push((index, total, hex.to_string()));
+    }
+    if !chunks.is_empty() {
+        chunks.sort_by_key(|part| part.0);
+        let total = chunks[0].1;
+        if chunks.len() != total
+            || chunks.iter().enumerate().any(|(position, part)| {
+                part.0 != position + 1
+                    || part.1 != total
+                    || (position + 1 < total && part.2.len() != MODEL_CHUNK_HEX)
+            })
+        {
+            return Err(bad(
+                "model",
+                "embedded operand parts are missing, duplicated or out of order",
+            ));
+        }
+        let hex = chunks.into_iter().map(|part| part.2).collect::<String>();
+        if hex.len() / 2 > MAX_OPERAND_BYTES {
+            return Err(bad("model", "embedded operand exceeds 2 MiB"));
+        }
+        let bytes = decode_hex(&hex)?;
+        let text = std::str::from_utf8(&bytes).map_err(|e| bad("model", e))?;
+        return solidcraft_trivariate::json::parse(text)
+            .map(Some)
+            .map_err(|e| bad("model", e));
+    }
+    let Some(start) = step.find(LEGACY_MODEL_MARKER) else {
+        return Ok(None);
+    };
+    let payload_start = start + LEGACY_MODEL_MARKER.len();
+    let end = step[payload_start..]
+        .find(" */")
+        .map(|offset| payload_start + offset)
+        .ok_or_else(|| bad("model", "incomplete embedded operand marker"))?;
+    let hex = &step[payload_start..end];
+    if hex.len() > MAX_OPERAND_BYTES * 2 {
+        return Err(bad("model", "embedded operand exceeds 2 MiB"));
+    }
+    let bytes = decode_hex(hex)?;
+    let text = std::str::from_utf8(&bytes).map_err(|e| bad("model", e))?;
+    solidcraft_trivariate::json::parse(text)
+        .map(Some)
+        .map_err(|e| bad("model", e))
+}
+
+fn decode_hex(hex: &str) -> Result<Vec<u8>, PluginError> {
+    if hex.len() % 2 != 0 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(bad("model", "invalid embedded operand marker"));
+    }
+    let bytes = hex
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| {
+            let digits = std::str::from_utf8(pair).map_err(|e| bad("model", e))?;
+            u8::from_str_radix(digits, 16).map_err(|e| bad("model", e))
+        })
+        .collect::<Result<Vec<_>, PluginError>>()?;
+    Ok(bytes)
+}
+
+fn embed_model_in_step(
+    step: &str,
+    model: &solidcraft_trivariate::json::Json,
+) -> Result<String, PluginError> {
+    let hex = model
+        .to_string()
+        .bytes()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    if hex.len() / 2 > MAX_OPERAND_BYTES {
+        return Err(bad("model", "embedded operand exceeds 2 MiB"));
+    }
+    let total = hex.len().div_ceil(MODEL_CHUNK_HEX);
+    let marker = hex
+        .as_bytes()
+        .chunks(MODEL_CHUNK_HEX)
+        .enumerate()
+        .map(|(index, chunk)| {
+            let payload = std::str::from_utf8(chunk).expect("hex chunk is ASCII");
+            format!("{MODEL_MARKER}{}/{}:{payload} */\n", index + 1, total)
+        })
+        .collect::<String>();
+    let index = step
+        .find("DATA;")
+        .ok_or_else(|| bad("model", "exported STEP has no DATA section"))?;
+    let mut output = String::with_capacity(step.len() + marker.len());
+    output.push_str(&step[..index]);
+    output.push_str(&marker);
+    output.push_str(&step[index..]);
+    Ok(output)
 }
 
 fn homogeneous_point(h: [i64; 4]) -> Result<[f64; 3], &'static str> {
@@ -489,12 +661,12 @@ fn encode_kernel_selection(
 }
 
 fn apply_kernel_treatment(
-    body: &str,
     feature_id: u64,
     model: &solidcraft_trivariate::json::Json,
     target: solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
     entry: &str,
     amount: f64,
+    tangent_chain: bool,
 ) -> Result<String, PluginError> {
     let scale = 1_000_000_i64;
     let numerator = (amount * scale as f64).round() as i64;
@@ -512,32 +684,21 @@ fn apply_kernel_treatment(
     let request = solidcraft_trivariate::json::parse(
         &json!({
             "selection":selection,
-            "size_mm":[numerator,scale],"operation":entry
+            "size_mm":[numerator,scale],"operation":entry,
+            "tangent_chain":tangent_chain
         })
         .to_string(),
     )
     .map_err(|e| bad("selection", e))?;
-    let step = solidcraft_trivariate::edge_treatment_complex::export_selected_treatment_step(
-        model, &request,
-    )
-    .map_err(|e| bad("selection", format!("trivariate {entry} was rejected: {e}")))?;
-    let marker = json!({"schema":"solidcraft_trivariate_model_state_v1","state":"kernel_edge_treated_step_requires_reimport","feature_id":feature_id,"body":body,"operation":entry,"amount_mm":amount});
-    let path = format!("trivariate-model-{feature_id}.json");
-    let original = files::read_file(GRANT, &path)?;
-    files::write_file(
-        GRANT,
-        &path,
-        &serde_json::to_vec(&marker).map_err(|e| bad("model", e))?,
-    )?;
-    if let Err(error) = commands::run(
+    let (next_model, step) =
+        solidcraft_trivariate::edge_treatment_complex::apply_selected_edit(model, &request)
+            .map_err(|e| bad("selection", format!("trivariate {entry} was rejected: {e}")))?;
+    let step = embed_model_in_step(&step, &next_model)?;
+    commands::run(
         "timeline.edit",
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
-    ) {
-        files::write_file(GRANT, &path, &original)?;
-        return Err(error);
-    }
-    commands::run("view.visual_style", &json!({"style":"shaded"}).to_string())?;
-    Ok(json!({"feature_id":feature_id,"updated":true,"kernel":"trivariate","operation":entry,"selection":"edge"}).to_string())
+    )?;
+    Ok(json!({"feature_id":feature_id,"updated":true,"kernel":"trivariate","operation":entry,"selection":"edge","operand_history":true}).to_string())
 }
 
 #[derive(Clone)]
@@ -1087,7 +1248,7 @@ fn stock_corner_plan(
     amount: f64,
     chamfer: bool,
 ) -> Result<solidcraft_trivariate::stock_corner::StockCornerPlan, &'static str> {
-    use solidcraft_trivariate::stock_corner::{Edge, Face, Input, Treatment, analyze};
+    use solidcraft_trivariate::stock_corner::{analyze, Edge, Face, Input, Treatment};
 
     let selected = edges
         .iter()
@@ -1196,22 +1357,28 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .map(|item| resolve_edge(item, &edges, &body))
         .collect::<Result<_, _>>()?;
     if let Some((feature_id, model)) = trivariate_operand(&body)? {
-        if model
-            .field("state")
-            .and_then(solidcraft_trivariate::json::Json::text)
-            .is_ok()
-        {
-            return Err(bad(
-                "selection",
-                "this trivariate body already has a kernel edge edit; reimport it as a new qualified trivariate operand before another edge operation",
-            ));
-        }
+        let geometry =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&model)
+                .map_err(|e| bad("model", e))?;
         use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
         let shell = solidcraft_trivariate::boundary_shell::boundary_shell(&model)
             .map_err(|e| bad("model", e))?;
+        let origin_z = solidcraft_trivariate::edge_treatment_complex::frame_origin_z_mm(&geometry)
+            .map_err(|e| bad("model", e))?;
+        let mut local_edges = edges.clone();
+        if origin_z != 0 {
+            for edge in &mut local_edges {
+                for p in [&mut edge.start, &mut edge.end, &mut edge.mid]
+                    .into_iter()
+                    .flatten()
+                {
+                    p[2] -= origin_z as f64;
+                }
+            }
+        }
         let mut targets = Vec::new();
         for index in &selected_edges {
-            let edge = edges
+            let edge = local_edges
                 .iter()
                 .find(|edge| edge.index == *index)
                 .ok_or_else(|| {
@@ -1225,7 +1392,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         for face in &face_items {
             let boundary =
                 face_boundary_edges(std::slice::from_ref(face), &host_faces, &edges, &body)?;
-            let target = kernel_face_selection(&shell, &boundary, &edges)?;
+            let target = kernel_face_selection(&shell, &boundary, &local_edges)?;
             if !targets.contains(&target) {
                 targets.push(target);
             }
@@ -1235,7 +1402,11 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         } else {
             EdgeSelection::Group(targets)
         };
-        return apply_kernel_treatment(&body, feature_id, &model, target, entry, amount);
+        let tangent_chain = params
+            .get("tangent_chain")
+            .and_then(Value::as_bool)
+            .unwrap_or(solidcraft_trivariate::stock_corner::DEFAULT_TANGENT_CHAIN);
+        return apply_kernel_treatment(feature_id, &model, target, entry, amount, tangent_chain);
     }
     if !face_items.is_empty() {
         selected_edges.extend(face_boundary_edges(
@@ -1468,26 +1639,20 @@ mod tests {
 
     #[test]
     fn rejects_empty_body_mixed_owner_and_malformed_selections() {
-        assert!(
-            one_body(&[])
-                .unwrap_err()
-                .to_string()
-                .contains("select at least one")
-        );
+        assert!(one_body(&[])
+            .unwrap_err()
+            .to_string()
+            .contains("select at least one"));
         let whole = json!([{"type":"body","body":"B"}]);
-        assert!(
-            one_body(whole.as_array().unwrap())
-                .unwrap_err()
-                .to_string()
-                .contains("not a whole body")
-        );
+        assert!(one_body(whole.as_array().unwrap())
+            .unwrap_err()
+            .to_string()
+            .contains("not a whole body"));
         let mixed = json!([{"type":"edge","body":"A"},{"type":"face","body":"B"}]);
-        assert!(
-            one_body(mixed.as_array().unwrap())
-                .unwrap_err()
-                .to_string()
-                .contains("one body")
-        );
+        assert!(one_body(mixed.as_array().unwrap())
+            .unwrap_err()
+            .to_string()
+            .contains("one body"));
     }
     #[test]
     fn point_witness_must_match_sparse_edge_index() {
@@ -1539,5 +1704,42 @@ mod tests {
             },
             1e-8
         ));
+    }
+
+    #[test]
+    fn embedded_operand_survives_step_roundtrip_and_is_inside_data_independent_history() {
+        let step =
+            "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=THING();\nENDSEC;\nEND-ISO-10303-21;\n";
+        let model =
+            solidcraft_trivariate::json::parse(r#"{"schema":"test","value":[1,2,3]}"#).unwrap();
+        let stored = embed_model_in_step(step, &model).unwrap();
+        assert_eq!(step_data(&stored), step_data(step));
+        assert_eq!(step_embedded_model(&stored).unwrap(), Some(model));
+    }
+
+    #[test]
+    fn invalid_embedded_operand_is_rejected() {
+        let step = "HEADER;\n/* SOLIDCRAFT_TRIVARIATE_MODEL_V1_PART:1/1:0g */\nDATA;\n";
+        assert!(step_embedded_model(step).is_err());
+    }
+
+    #[test]
+    fn embedded_operand_uses_bounded_independent_step_comments() {
+        let step =
+            "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=THING();\nENDSEC;\nEND-ISO-10303-21;\n";
+        let large = format!("{{\"payload\":\"{}\"}}", "x".repeat(2048));
+        let model = solidcraft_trivariate::json::parse(&large).unwrap();
+        let stored = embed_model_in_step(step, &model).unwrap();
+        let comments: Vec<_> = stored
+            .match_indices(MODEL_MARKER)
+            .map(|(start, _)| {
+                let end = stored[start..].find(" */").unwrap() + start + 3;
+                &stored[start..end]
+            })
+            .collect();
+        assert!(comments.len() > 1);
+        assert!(comments.iter().all(|comment| comment.len() <= 900));
+        assert_eq!(step_data(&stored), step_data(step));
+        assert_eq!(step_embedded_model(&stored).unwrap(), Some(model));
     }
 }

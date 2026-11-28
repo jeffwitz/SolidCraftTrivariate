@@ -1,0 +1,35 @@
+{
+  "entry": "chamfer",
+  "params": {
+    "selection": [
+      {
+        "type": "edge",
+        "body": "SolidCraft boundary",
+        "index": 33,
+        "point": [40.0, 0.0, 40.0]
+      }
+    ],
+    "distance_mm": 7,
+    "tangent_chain": true
+  },
+  "design": "ribbon-bracket-matched.sc",
+  "grants": {
+    "folders": [
+      {
+        "name": "companion",
+        "read": true,
+        "write": true,
+        "from": "companion-bracket"
+      }
+    ],
+    "command_groups": ["file"]
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 30674.7789255347
+      }
+    }
+  }
+}

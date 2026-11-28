@@ -273,6 +273,14 @@ pub fn plan_sketch(recipe: &Json) -> Result<Json, &'static str> {
 
 pub fn audit(model: &Json) -> Result<Json, &'static str> {
     match model.field("schema")?.text()? {
+        "audited_treated_block_complex_v1" => {
+            if model.field("solidcraft_operand").is_ok() {
+                let geometry = crate::edge_treatment_complex::audited_operand_geometry(model)?;
+                crate::edge_treatment_complex::audit_treated_model(&geometry)
+            } else {
+                Err("treated native geometry requires replayable operand history")
+            }
+        }
         "face_profile_extrusion_v1" => crate::face_profile_audit::audit(model),
         crate::curved_sketch_audit::FAMILY => crate::curved_sketch_audit::audit(model),
         super::affine_image::FAMILY => super::affine_image::audit(model),

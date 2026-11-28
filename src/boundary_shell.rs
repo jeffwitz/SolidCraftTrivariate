@@ -123,6 +123,7 @@ pub(crate) fn supports_source_method(method: &str) -> bool {
             | crate::nurbs_cross_json::METHOD
             | crate::nurbs_cross_json::BOUNDED_METHOD
             | crate::nurbs_cross_json::OVAL_METHOD
+            | "replayed_audited_treated_block_complex"
     )
 }
 

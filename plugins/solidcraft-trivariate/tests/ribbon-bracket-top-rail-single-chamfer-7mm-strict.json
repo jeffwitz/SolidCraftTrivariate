@@ -1,0 +1,37 @@
+{
+  "entry": "chamfer",
+  "params": {
+    "selection": [
+      {
+        "type": "edge",
+        "body": "SolidCraft boundary",
+        "index": 33,
+        "point": [40.0, 0.0, 40.0]
+      }
+    ],
+    "distance_mm": 7,
+    "tangent_chain": false
+  },
+  "design": "ribbon-bracket-matched.sc",
+  "grants": {
+    "folders": [
+      {
+        "name": "companion",
+        "read": true,
+        "write": true,
+        "from": "companion-bracket"
+      }
+    ],
+    "command_groups": ["file"]
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 32144.778925534698
+      }
+    },
+    "error": "invalid_input",
+    "message": "strict selection must include every segment of the matched exterior rail"
+  }
+}

@@ -1,7 +1,7 @@
 use solidcraft_trivariate::{
     bracket::bracket_blocks,
     edge_treatment::{EdgeTreatment, RationalLength},
-    edge_treatment_complex::{CellEdge, treat_complex_cell_edge},
+    edge_treatment_complex::{treat_complex_cell_edge, CellEdge},
 };
 
 #[test]
@@ -149,13 +149,11 @@ fn integrated_volume(blocks: &[solidcraft_trivariate::bracket::BracketBlock], or
 fn complete_parts_match_the_swept_removal() {
     use solidcraft_trivariate::edge_treatment_complex::treat_through_edge;
     let bracket = bracket_blocks().unwrap();
-    let isolated = vec![
-        bracket
-            .iter()
-            .find(|b| b.id == "arm_x_50_60_z0_10")
-            .unwrap()
-            .clone(),
-    ];
+    let isolated = vec![bracket
+        .iter()
+        .find(|b| b.id == "arm_x_50_60_z0_10")
+        .unwrap()
+        .clone()];
     let size = RationalLength {
         numerator: 1,
         denominator: 4,
@@ -273,6 +271,139 @@ fn edited_bracket_fillet_and_chamfer_export_as_solid_boundaries() {
             assert!(step.contains("ADVANCED_FACE"));
         }
     }
+}
+
+#[test]
+fn audited_native_operand_replays_two_independent_treatments() {
+    use solidcraft_trivariate::{
+        edge_treatment_complex::{
+            apply_selected_edit, apply_selected_model, audited_operand_geometry,
+        },
+        edge_treatment_plan::EdgeSelection,
+        json::{object, parse, Json},
+    };
+    fn cap_edges(model: &Json, inner: bool, upper: bool) -> EdgeSelection {
+        let shell = solidcraft_trivariate::boundary_shell::boundary_shell(model).unwrap();
+        let z = if upper { 40_i128 } else { 0_i128 };
+        let mut items = Vec::new();
+        for (index, edge) in shell.edges.iter().enumerate() {
+            let lies_on = |axis: usize, coordinate: i128| {
+                edge.controls
+                    .iter()
+                    .all(|p| i128::from(p[axis]) == coordinate * i128::from(p[3]))
+            };
+            if !lies_on(2, z) || (!inner && !lies_on(0, 0) && !lies_on(1, 0)) {
+                continue;
+            }
+            let owner = shell
+                .faces
+                .iter()
+                .filter(|face| !inner || face.feature == "inside_fillet")
+                .find_map(|face| {
+                    face.loop_edges
+                        .iter()
+                        .position(|use_| use_.0 == index)
+                        .map(|loop_edge| (face, loop_edge))
+                });
+            let Some((face, loop_edge)) = owner else {
+                continue;
+            };
+            items.push(EdgeSelection::Edge {
+                block: face.block.clone(),
+                side: face.side.clone(),
+                loop_edge,
+            });
+        }
+        assert_eq!(items.len(), if inner { 2 } else { 10 });
+        EdgeSelection::Group(items)
+    }
+    fn encode_selection(selection: EdgeSelection) -> Json {
+        match selection {
+            EdgeSelection::Group(items) => object([
+                ("kind", Json::String("group".into())),
+                (
+                    "items",
+                    Json::Array(items.into_iter().map(encode_selection).collect()),
+                ),
+            ]),
+            EdgeSelection::Edge {
+                block,
+                side,
+                loop_edge,
+            } => object([
+                ("kind", Json::String("edge".into())),
+                ("block", Json::String(block)),
+                ("side", Json::String(side)),
+                ("loop_edge", Json::Number(loop_edge.to_string())),
+            ]),
+            _ => unreachable!(),
+        }
+    }
+    fn request(selection: EdgeSelection, operation: &str) -> Json {
+        object([
+            ("selection", encode_selection(selection)),
+            ("size_mm", parse("[1,4]").unwrap()),
+            ("operation", Json::String(operation.into())),
+        ])
+    }
+    let source = parse(include_str!("references/filleted-bracket.model.json")).unwrap();
+    let first = request(cap_edges(&source, false, true), "chamfer");
+    let (edited_once, step_once) = apply_selected_edit(&source, &first).unwrap();
+    assert!(step_once.contains("MANIFOLD_SOLID_BREP"));
+    let second = request(cap_edges(&edited_once, true, false), "fillet");
+    let (edited_twice, step_twice) = apply_selected_edit(&edited_once, &second).unwrap();
+    assert!(step_twice.contains("MANIFOLD_SOLID_BREP"));
+    assert_eq!(
+        edited_twice
+            .field("solidcraft_operand")
+            .unwrap()
+            .field("operations")
+            .unwrap()
+            .items()
+            .unwrap()
+            .len(),
+        2
+    );
+    let replayed = audited_operand_geometry(&edited_twice).unwrap();
+    let direct = apply_selected_model(&edited_once, &second).unwrap();
+    let direct = audited_operand_geometry(&direct).unwrap();
+    assert_eq!(replayed, direct);
+    let replayed_step =
+        solidcraft_trivariate::edge_treatment_complex::export_audited_operand_step(&edited_twice)
+            .unwrap();
+    fn data(step: &str) -> &str {
+        &step[step.find("\nDATA;\n").unwrap()..]
+    }
+    assert_eq!(data(&replayed_step), data(&step_twice));
+    let snapshot = edited_twice.clone();
+    assert!(apply_selected_model(&edited_twice, &second).is_err());
+    assert_eq!(edited_twice, snapshot);
+}
+
+#[test]
+fn rejected_native_operand_edit_preserves_the_prior_payload() {
+    use solidcraft_trivariate::{
+        edge_treatment_complex::{apply_selected_model, audited_operand_geometry},
+        json::{parse, Json},
+    };
+    let source = parse(include_str!("references/filleted-bracket.model.json")).unwrap();
+    let accepted = parse(
+        r#"{"selection":{"kind":"point","homogeneous":[60,0,10,1]},"size_mm":[1,4],"operation":"chamfer"}"#,
+    ).unwrap();
+    let edited = apply_selected_model(&source, &accepted).unwrap();
+    let snapshot = edited.clone();
+    let rejected = parse(
+        r#"{"selection":{"kind":"face","feature":"missing"},"size_mm":[1,4],"operation":"fillet"}"#,
+    )
+    .unwrap();
+    assert!(apply_selected_model(&edited, &rejected).is_err());
+    assert_eq!(edited, snapshot);
+
+    let mut tampered = edited.clone();
+    if let Json::Object(fields) = &mut tampered {
+        fields.insert("blocks".into(), Json::Array(vec![]));
+    }
+    assert!(audited_operand_geometry(&tampered).is_err());
 }
 
 #[test]

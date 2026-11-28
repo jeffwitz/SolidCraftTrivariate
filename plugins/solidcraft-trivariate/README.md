@@ -126,10 +126,36 @@ Five modeling buttons occupy the plugin group. Extrusion reads an existing
 sketch. Choose Add or Remove on a planar face and enter the depth. Admitted profiles on rectangular stock with a certified outer partition produce a full trivariate result; on FieldCraft the trivariate tool is combined by the host. See [the face extrusion contract](../../docs/face-sketch-extrusion.md). Drill replaces a matching box with a centered through-bore. For a box
 created by sketch extrusion, enter its source sketch ID and extrusion height.
 Boolean edits the box and suppresses the selected cylinder. The qualified
-Boolean operand pair is the tall box/cylinder example. Fillet and Chamfer accept edges or the boundary of a selected face on one body, including a body edited by multiple features. Finish the sketch, open the operation, click the selection field and pick in the viewport. Set the radius or distance in millimetres. **Follow tangent edges** is enabled by default so a rim can continue across a face boundary. Clear it for a strict selection. SolidCraft applies this selection to the host B-rep and records a feature in its timeline. The native reference bore-rim treatments remain available through Build Recipe.
+Boolean operand pair is the tall box/cylinder example. Fillet and Chamfer accept edges or the boundary of a selected face on one body, including a body edited by multiple features. Finish the sketch, open the operation, click the selection field and pick in the viewport. Set the radius or distance in millimetres. **Follow tangent edges** is enabled by default so a rim can continue across a face boundary. Clear it for a strict selection. SolidCraft resolves the viewport selection on the displayed boundary. The plugin routes a body with a native operand to the Rust treatment constructor. The reference bore-rim treatments are also available through Build Recipe.
 For a Boolean operation, activate the tool field and pick the cylinder. Each operation uses SolidCraft's original viewport and undo history.
 
-For bodies created by **Build Recipe** or the trivariate **Extrude** command, one explicit edge or face selection in **Fillet** or **Chamfer** is resolved against the exact saved trivariate boundary and sent to the Rust edge-treatment constructor. Edge picks require a unique midpoint and endpoint match; a face pick must match one complete design-face boundary. The plugin replaces the STEP payload of the same import feature; it does not call SolidCraft's `solid.fillet` or `solid.chamfer` for a qualified trivariate operation. A rejected or ambiguous match leaves the timeline feature unchanged. Multiple selections and chaining a second trivariate modifier onto the resulting STEP are not yet enabled. Bodies without a saved trivariate sidecar retain the SolidCraft host B-rep commands.
+### Editing the matched bracket and returning to an earlier shape
+
+The workstation kit provides a matched SolidCraft document and its initial
+trivariate model. To start a writable session, run the following from the kit.
+
+```sh
+python3 scripts/open_matched_bracket.py solidcraft-trivariate-0.5.0.zip ./bracket-sessions
+```
+
+Each launch prints the path of the new document and gives it a private
+companion directory. With **Follow tangent edges** enabled, select one segment
+of a straight outside rail to treat its full length. The chain stops at the
+perpendicular corner. Pick one segment of each rail to include that corner,
+or select the curved inner return. Enter the fillet radius or chamfer
+setback in millimetres. The Rust constructor builds and checks the geometry
+before the plugin replaces the active import in one SolidCraft timeline edit.
+Use **Edit → Undo** (Ctrl+Z) to return to the preceding shape and **Edit →
+Redo** to restore the edit. A new edit from an earlier state starts a new
+history branch.
+
+The import carries its edited native operand with the boundary. Reopening the
+saved document recovers that operand. For an original import built with an
+older plugin, its matching source model must be available in the companion
+directory. A host body created without a trivariate operand uses the host
+B-rep tools. The regression protocol lists the specific bracket selections
+and dimensions used for qualification.
+[Bracket history and size regression](../../tests/regressions/bracket_top_rails/history-protocol.md)
 
 ### Rounding or chamfering an outside corner that meets a pocket
 

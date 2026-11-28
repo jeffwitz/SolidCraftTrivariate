@@ -99,8 +99,12 @@ fn tangent_chain_continues_only_the_seeded_exterior_rail_and_replays_its_flag() 
 
     let (edited, replayed_step) = apply_selected_edit(&source, &tangent_request).unwrap();
     let audited_step = export_audited_operand_step(&edited).unwrap();
+    let geometry = audited_operand_geometry(&edited).unwrap();
+    assert_eq!(source.field("blocks").unwrap().items().unwrap().len(), 36);
+    // Ten parent volumes receive an inserted axial break and split into two
+    // Bézier audit spans each. Their logical volume identities remain intact.
+    assert_eq!(geometry.field("blocks").unwrap().items().unwrap().len(), 46);
     assert_eq!(step_data(&audited_step), step_data(&replayed_step));
-    assert!(audited_operand_geometry(&edited).is_ok());
     assert!(edited
         .field("solidcraft_operand")
         .unwrap()

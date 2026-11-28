@@ -157,6 +157,8 @@ B-rep tools. The regression protocol lists the specific bracket selections
 and dimensions used for qualification.
 [Bracket history and size regression](../../tests/regressions/bracket_top_rails/history-protocol.md)
 
+[Bracket edge treatment by axial knot insertion](../../docs/results/bracket-edge-knot-insertion.md)
+
 ### Rounding or chamfering an outside corner that meets a pocket
 
 From the sharp parent, select the straight outside edge. In **Fillet** the value

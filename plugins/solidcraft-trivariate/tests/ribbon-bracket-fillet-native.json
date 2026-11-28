@@ -1,0 +1,40 @@
+{
+  "entry": "fillet",
+  "params": {
+    "selection": [
+      {
+        "type": "edge",
+        "body": "SolidCraft boundary",
+        "index": 48,
+        "point": [
+          60,
+          0,
+          20
+        ]
+      }
+    ],
+    "radius_mm": 0.25
+  },
+  "design": "ribbon-bracket-matched.sc",
+  "grants": {
+    "folders": [
+      {
+        "name": "companion",
+        "read": true,
+        "write": true,
+        "from": "companion-bracket"
+      }
+    ],
+    "command_groups": [
+      "file"
+    ]
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 32144.242420832372
+      }
+    }
+  }
+}

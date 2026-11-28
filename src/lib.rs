@@ -41,6 +41,7 @@ pub mod exact_bore;
 pub mod exact_bore_audit;
 pub mod edge_treatment;
 pub mod edge_treatment_plan;
+mod edge_treatment_return;
 pub mod edge_treatment_complex;
 pub mod edge_selection;
 pub mod face_constraints;

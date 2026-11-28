@@ -382,3 +382,102 @@ fn bracket_end_face_corner_overlap_is_counted_once() {
         assert!((loss - (2. * 48. * i1 - 4. * i2)).abs() < 1e-7, "{loss}");
     }
 }
+
+/// Replays the matched bracket geometry through the native selection path.
+/// A 90-degree miter subtracts the overlap of two strips on the convex corner.
+/// At the concave round return, the extra quarter-annular area has opposite sign.
+#[test]
+fn matched_bracket_cap_rails_keep_the_holes_and_remove_the_analytic_volume() {
+    use solidcraft_trivariate::{
+        boundary_shell::boundary_shell, edge_treatment_complex::treat_model_selection,
+        edge_treatment_plan::EdgeSelection, json::parse,
+    };
+    let model = parse(include_str!("references/filleted-bracket.model.json")).unwrap();
+    let source = bracket_blocks().unwrap();
+    let shell = boundary_shell(&model).unwrap();
+    for (inner, top) in [(false, true), (true, true), (true, false)] {
+        let z = if top { 40 } else { 0 };
+        let mut items = Vec::new();
+        for (index, edge) in shell.edges.iter().enumerate() {
+            let lies_on = |axis: usize, coordinate: i128| {
+                edge.controls
+                    .iter()
+                    .all(|p| i128::from(p[axis]) == coordinate * i128::from(p[3]))
+            };
+            if !lies_on(2, z) {
+                continue;
+            }
+            let owner = shell
+                .faces
+                .iter()
+                .filter(|f| !inner || f.feature == "inside_fillet")
+                .find_map(|f| {
+                    f.loop_edges
+                        .iter()
+                        .position(|e| e.0 == index)
+                        .map(|slot| (f, slot))
+                });
+            let Some((face, loop_edge)) = owner else {
+                continue;
+            };
+            if !inner && !lies_on(0, 0) && !lies_on(1, 0) {
+                continue;
+            }
+            items.push(EdgeSelection::Edge {
+                block: face.block.clone(),
+                side: face.side.clone(),
+                loop_edge,
+            });
+        }
+        assert_eq!(items.len(), if inner { 2 } else { 10 });
+        let target = if inner {
+            items.remove(0)
+        } else {
+            EdgeSelection::Group(items)
+        };
+        let size = RationalLength {
+            numerator: 250000,
+            denominator: 1000000,
+        };
+        let r: f64 = 0.25;
+        let pi = std::f64::consts::PI;
+        for (op, i1, i2) in [
+            (
+                EdgeTreatment::Fillet { radius: size },
+                r * r * (1. - pi / 4.),
+                r.powi(3) * (5. / 3. - pi / 2.),
+            ),
+            (
+                EdgeTreatment::Chamfer {
+                    setback_x: size,
+                    setback_y: size,
+                },
+                r * r / 2.,
+                r.powi(3) / 3.,
+            ),
+        ] {
+            let edited = treat_model_selection(&model, target.clone(), op).unwrap();
+            assert_eq!(edited.volumes.len(), source.len());
+            let mut loss = 0.;
+            for (old, (id, new)) in source.iter().zip(&edited.volumes) {
+                assert_eq!(&old.id, id);
+                if old.id.starts_with("hole_") {
+                    assert_eq!(new.as_slice(), std::slice::from_ref(old));
+                }
+                if new.as_slice() != std::slice::from_ref(old) {
+                    loss +=
+                        integrated_volume(std::slice::from_ref(old), 8) - integrated_volume(new, 8);
+                }
+            }
+            let expected = if inner {
+                (82. + 3. * pi) * i1 + pi * i2 / 4.
+            } else {
+                110. * i1 - i2
+            };
+            assert!(
+                (loss - expected).abs() < 2e-5,
+                "{inner}/{top}: {loss} vs {expected}"
+            );
+        }
+    }
+}

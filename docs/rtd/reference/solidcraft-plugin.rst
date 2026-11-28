@@ -192,3 +192,27 @@ display settings. Mechanical elements and rational volume spans are counted
 separately. The fixed-partition FieldCraft bore chamfer and fillet use their
 native boundary exports. The fillet has a singular contact rail; a successful
 display does not establish regularity there.
+
+Selecting bracket rails for a native edge edit
+----------------------------------------------
+
+In the matched 36-chart bracket document, pick a top outside rail or select
+both rails meeting at (0, 0, 40) mm. SolidCraft can report ten edge segments
+for these two rails. The plugin resolves the selection against one audited
+shell and sends it to the Rust operator in a single edit. The corner uses
+a miter shared by both treatment bands. At the inner bend, selecting the
+return at z = 0 or 40 mm also treats the straight tangent runs on both wings.
+The interlayer arcs at z = 10 and 30 mm are smooth seams on one wall.
+
+Fillet takes a radius in millimetres and Chamfer takes an equal setback.
+Both default to 0.25 mm. Each original design volume keeps its identity.
+An axial knot splits each of the ten affected cap-layer charts into two spans.
+For the fillet the axial parameter has zero speed at the terminal cap.
+Its speed is strictly positive in the interior, where the planar Jacobian
+factor is certified by a Bernstein bound. Mechanical qualification of that
+singular cap is a separate experiment.
+
+The native bracket operator admits the audited fixed and parameterized
+bracket families. The STEP replacement in SolidCraft supports one native edge
+edit per imported companion. Start each independent comparison from the
+original paired document and model.

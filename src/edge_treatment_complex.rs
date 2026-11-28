@@ -220,6 +220,220 @@ pub struct TreatedColumn {
     pub volumes: Vec<(String, Vec<BracketBlock>)>,
 }
 
+/// Rebuild a top or bottom cap of a product extrusion after an exact inset.
+/// `direction` returns a homogeneous XY displacement per millimetre in the
+/// common `direction_denominator` scale. Only control rows with a nonzero
+/// direction move; every parent remains a single logical volume with at most
+/// two Bezier spans.
+pub(crate) fn sweep_extruded_cap(
+    source: &[BracketBlock],
+    cap_z: i64,
+    upper_cap: bool,
+    size: crate::edge_treatment::RationalLength,
+    direction_denominator: i64,
+    round: bool,
+    direction: &dyn Fn([i64; 4]) -> [i128; 2],
+) -> Result<TreatedColumn, &'static str> {
+    if size.numerator <= 0
+        || size.denominator <= 0
+        || direction_denominator <= 0
+        || source.is_empty()
+    {
+        return Err("invalid cap sweep dimensions");
+    }
+    let mut n = i128::from(size.numerator);
+    let mut d = i128::from(size.denominator);
+    let r = i128::from(direction_denominator);
+    let mut g = n;
+    let mut b = d;
+    while b != 0 {
+        (g, b) = (b, g % b);
+    }
+    n /= g;
+    d /= g;
+    let scale = d.checked_mul(r).ok_or("cap sweep scale overflow")?;
+    let mut volumes = Vec::with_capacity(source.len());
+    let mut nurbs = std::collections::BTreeMap::new();
+
+    for block in source {
+        if block.controls.is_empty()
+            || block
+                .controls
+                .iter()
+                .all(|h| i128::from(h[2]) != i128::from(cap_z) * i128::from(h[3]))
+        {
+            volumes.push((block.id.clone(), vec![block.clone()]));
+            continue;
+        }
+        if block.degrees[2] != 1
+            || block.controls.len() != (block.degrees[0] + 1) * (block.degrees[1] + 1) * 2
+        {
+            return Err("cap sweep requires an axial product extrusion");
+        }
+        let [px, py, _] = block.degrees;
+        let at = |i: usize, j: usize, k: usize| block.controls[(i * (py + 1) + j) * 2 + k];
+        let base_z = block.controls[0][2] / block.controls[0][3];
+        let top_z = block.controls[1][2] / block.controls[1][3];
+        for i in 0..=px {
+            for j in 0..=py {
+                let a = at(i, j, 0);
+                let b = at(i, j, 1);
+                if a[0] != b[0]
+                    || a[1] != b[1]
+                    || a[3] != b[3]
+                    || i128::from(a[2]) != i128::from(base_z) * i128::from(a[3])
+                    || i128::from(b[2]) != i128::from(top_z) * i128::from(b[3])
+                {
+                    return Err("cap sweep source is not an exact axial extrusion");
+                }
+            }
+        }
+        let cap_plane = if upper_cap { top_z } else { base_z };
+        if cap_plane != cap_z {
+            volumes.push((block.id.clone(), vec![block.clone()]));
+            continue;
+        }
+        let cut = i128::from(cap_z)
+            .checked_mul(d)
+            .and_then(|v| {
+                if upper_cap {
+                    v.checked_sub(n)
+                } else {
+                    v.checked_add(n)
+                }
+            })
+            .ok_or("cap sweep coordinate overflow")?;
+        if (upper_cap && cut <= i128::from(base_z) * d)
+            || (!upper_cap && cut >= i128::from(top_z) * d)
+        {
+            return Err("cap sweep depth must fit strictly inside the top layer");
+        }
+
+        // Preserve the lower part of the original extrusion exactly. The
+        // rational cut is represented by a common positive homogeneous scale.
+        let mut base = Vec::with_capacity(block.controls.len());
+        for i in 0..=px {
+            for j in 0..=py {
+                let a = at(i, j, 0);
+                let w = i128::from(a[3]);
+                let z_ends = if upper_cap {
+                    [i128::from(base_z) * d, cut]
+                } else {
+                    [cut, i128::from(top_z) * d]
+                };
+                for z_num in z_ends {
+                    base.push([
+                        i64::try_from(i128::from(a[0]) * scale)
+                            .map_err(|_| "cap sweep control exceeds i64")?,
+                        i64::try_from(i128::from(a[1]) * scale)
+                            .map_err(|_| "cap sweep control exceeds i64")?,
+                        i64::try_from(z_num * w * r)
+                            .map_err(|_| "cap sweep control exceeds i64")?,
+                        i64::try_from(w * scale).map_err(|_| "cap sweep control exceeds i64")?,
+                    ]);
+                }
+            }
+        }
+        let base_block = BracketBlock {
+            id: format!("{}#{}", block.id, if upper_cap { 0 } else { 1 }),
+            degrees: block.degrees,
+            controls: base,
+        };
+
+        let top_degree = if round { 2 } else { 1 };
+        let profile_weights: &[i128] = match (round, upper_cap) {
+            (true, true) => &[1, 1, 2],
+            (true, false) => &[2, 1, 1],
+            (false, _) => &[1, 1],
+        };
+        let mut top = Vec::with_capacity((px + 1) * (py + 1) * (top_degree + 1));
+        for i in 0..=px {
+            for j in 0..=py {
+                let input = at(i, j, 0);
+                let disp = direction([input[0], input[1], cap_z * input[3], input[3]]);
+                for (k, &weight_factor) in profile_weights.iter().enumerate() {
+                    let mut h = [0_i128; 4];
+                    h[3] = i128::from(input[3]) * scale * weight_factor;
+                    h[0] = i128::from(input[0]) * scale * weight_factor;
+                    h[1] = i128::from(input[1]) * scale * weight_factor;
+                    let shifted_endpoint = if upper_cap { k == top_degree } else { k == 0 };
+                    if shifted_endpoint {
+                        let profile_numerator = if round { 2 * n } else { n };
+                        h[0] = h[0]
+                            .checked_add(disp[0] * profile_numerator)
+                            .ok_or("cap sweep coordinate overflow")?;
+                        h[1] = h[1]
+                            .checked_add(disp[1] * profile_numerator)
+                            .ok_or("cap sweep coordinate overflow")?;
+                    }
+                    let cap = i128::from(cap_z) * d;
+                    let z_numerator = match (round, upper_cap, k) {
+                        (true, true, 0) => cut,
+                        (true, true, 1) => cap,
+                        (true, true, _) => 2 * cap,
+                        (true, false, 0) => 2 * cap,
+                        (true, false, 1) => cap,
+                        (true, false, _) => cut,
+                        (false, true, 0) => cut,
+                        (false, true, _) => cap,
+                        (false, false, 0) => cap,
+                        (false, false, _) => cut,
+                    };
+                    h[2] = i128::from(input[3]) * r * z_numerator;
+                    let q =
+                        h.map(|v| i64::try_from(v).map_err(|_| "cap sweep control exceeds i64"));
+                    top.push([q[0]?, q[1]?, q[2]?, q[3]?]);
+                }
+            }
+        }
+        let mut degrees = block.degrees;
+        degrees[2] = top_degree;
+        let top_block = BracketBlock {
+            id: format!("{}#{}", block.id, if upper_cap { 1 } else { 0 }),
+            degrees,
+            controls: top,
+        };
+        let spans = if upper_cap {
+            vec![base_block, top_block]
+        } else {
+            vec![top_block, base_block]
+        };
+        let joined = column_nurbs(&spans, 2)?;
+        for (span_index, span) in spans.iter().enumerate() {
+            let mut proof_net = span.controls.clone();
+            if ((upper_cap && span_index == 1) || (!upper_cap && span_index == 0)) && round {
+                // The exact circle parameter has zero axial speed only at its
+                // final endpoint. Certify the unchanged XY determinant using
+                // a unit axial extrusion, then use the explicit positive
+                // derivative 2r(1-t²)/(1+t²)² on the open interval.
+                for (slot, h) in proof_net.iter_mut().enumerate() {
+                    let k = slot % (top_degree + 1);
+                    h[2] = i64::try_from(i128::from(h[3]) * k as i128)
+                        .map_err(|_| "cap sweep proof control exceeds i64")?;
+                }
+            }
+            let certificate = certify_spatial(span.degrees, &proof_net, Default::default());
+            if certificate.status != CertificateStatus::Valid {
+                return Err("cap sweep Jacobian factor has no positive Bernstein certificate");
+            }
+        }
+        nurbs.insert(block.id.clone(), joined);
+        volumes.push((block.id.clone(), spans));
+    }
+    let indexed: Vec<_> = volumes
+        .iter()
+        .flat_map(|(parent, spans)| {
+            spans.iter().enumerate().map(move |(index, span)| {
+                let mut cell = span.clone();
+                cell.id = format!("{parent}#{index}");
+                cell
+            })
+        })
+        .collect();
+    crate::fixed_span_topology::verify(source, &indexed)?;
+    Ok(TreatedColumn { volumes, nurbs })
+}
+
 /// Sweep an equal-distance treatment over the entire connected column of box
 /// cells. The backing face opposite the inset direction must be exterior.
 /// In the curved span the transverse abscissa is strictly increasing inside:
@@ -393,6 +607,115 @@ pub fn treat_through_edge(
     Ok(TreatedColumn { volumes, nurbs })
 }
 
+fn selected_cap_sweep(
+    model: &crate::json::Json,
+    shell: &crate::boundary_shell::BoundaryShell,
+    edges: &[usize],
+    source: &[BracketBlock],
+    treatment: EdgeTreatment,
+) -> Option<Result<TreatedColumn, &'static str>> {
+    use crate::edge_treatment_return::CircularReturn;
+    if !matches!(
+        model.field("schema").ok()?.text().ok()?,
+        "filleted_bracket_v1" | "parameterized_bracket_v1"
+    ) {
+        return None;
+    }
+    let mut x_rail = false;
+    let mut y_rail = false;
+    let mut return_edges = Vec::new();
+    let mut selected_x = BTreeSet::new();
+    let mut selected_y = BTreeSet::new();
+    for &index in edges {
+        let edge = shell.edges.get(index)?;
+        let on_plane = |axis: usize| {
+            edge.controls
+                .iter()
+                .all(|h| h[3] > 0 && h[axis] == 0 && i128::from(h[2]) == 40 * i128::from(h[3]))
+        };
+        if on_plane(0) {
+            x_rail = true;
+            selected_x.insert(index);
+        } else if on_plane(1) {
+            y_rail = true;
+            selected_y.insert(index);
+        } else {
+            return_edges.push(index);
+        }
+    }
+    let full_x: BTreeSet<_> = shell
+        .edges
+        .iter()
+        .enumerate()
+        .filter_map(|(i, edge)| {
+            edge.controls
+                .iter()
+                .all(|h| h[3] > 0 && h[0] == 0 && i128::from(h[2]) == 40 * i128::from(h[3]))
+                .then_some(i)
+        })
+        .collect();
+    let full_y: BTreeSet<_> = shell
+        .edges
+        .iter()
+        .enumerate()
+        .filter_map(|(i, edge)| {
+            edge.controls
+                .iter()
+                .all(|h| h[3] > 0 && h[1] == 0 && i128::from(h[2]) == 40 * i128::from(h[3]))
+                .then_some(i)
+        })
+        .collect();
+    if (x_rail && selected_x != full_x) || (y_rail && selected_y != full_y) {
+        return None;
+    }
+    let circular = if return_edges.is_empty() {
+        None
+    } else {
+        CircularReturn::identify(model, shell, &return_edges)
+    };
+    if !x_rail && !y_rail && circular.is_none() {
+        return None;
+    }
+    if !return_edges.is_empty() && circular.is_none() {
+        return None;
+    }
+    let upper = circular.as_ref().is_none_or(|c| c.upper);
+    if (x_rail || y_rail) && !upper {
+        return Some(Err("top rails cannot be combined with a lower return"));
+    }
+    let cap_z = if upper { 40 } else { 0 };
+    let (size, round) = match treatment {
+        EdgeTreatment::Fillet { radius } => (radius, true),
+        EdgeTreatment::Chamfer {
+            setback_x,
+            setback_y,
+        } if setback_x == setback_y => (setback_x, false),
+        EdgeTreatment::Chamfer { .. } => {
+            return Some(Err("cap sweep currently requires equal chamfer setbacks"));
+        }
+    };
+    let radius = circular.as_ref().map_or(1_i64, |c| c.radius);
+    let direction = |h: [i64; 4]| {
+        let mut v = [0_i128; 2];
+        let w = i128::from(h[3]);
+        if x_rail && h[0] == 0 {
+            v[0] += i128::from(radius) * w;
+        }
+        if y_rail && h[1] == 0 {
+            v[1] += i128::from(radius) * w;
+        }
+        if let Some(c) = &circular {
+            let q = c.direction(h);
+            v[0] += q[0];
+            v[1] += q[1];
+        }
+        v
+    };
+    Some(sweep_extruded_cap(
+        source, cap_z, upper, size, radius, round, &direction,
+    ))
+}
+
 /// Resolve a design face, edge or vertex on an audited model and edit all
 /// incident physical crease chains atomically. Disjoint columns may be edited
 /// together. Intersecting treatment bands require a vertex junction.
@@ -407,6 +730,9 @@ pub fn treat_model_selection(
     let plan = resolve_edge_selection(&shell, selection)?;
     let creases = crease_plan(&shell)?;
     let source = crate::bracket_json::decode_blocks(model)?;
+    if let Some(result) = selected_cap_sweep(model, &shell, &plan.edges, &source, treatment) {
+        return result;
+    }
     let mut nurbs = BTreeMap::new();
     let mut columns = BTreeMap::new();
     let mut covered_edges = BTreeSet::new();
@@ -422,7 +748,11 @@ pub fn treat_model_selection(
         if !treated_faces.insert(feature.as_str()) {
             continue;
         }
-        let faces: Vec<_> = shell.faces.iter().filter(|f| &f.feature == feature).collect();
+        let faces: Vec<_> = shell
+            .faces
+            .iter()
+            .filter(|f| &f.feature == feature)
+            .collect();
         if !faces.is_empty() && faces.iter().all(|f| f.side == faces[0].side) {
             let (axis, upper) = crate::bracket_json::decode_side_name(&faces[0].side)?;
             let ids = faces.iter().map(|f| f.block.as_str()).collect();
@@ -430,7 +760,9 @@ pub fn treat_model_selection(
             covered_edges.extend(resolve_edge_selection(&shell, item.clone())?.edges);
             for (id, spans) in cap.volumes.into_iter().filter(|(_, spans)| spans.len() > 1) {
                 if columns.insert(id, spans).is_some() {
-                    return Err("selected treatments overlap on a source volume and require a shared junction");
+                    return Err(
+                        "selected treatments overlap on a source volume and require a shared junction",
+                    );
                 }
             }
             nurbs.extend(cap.nurbs);
@@ -460,8 +792,7 @@ pub fn treat_model_selection(
             for i in 0..3 {
                 fixed[i] = [false, true].into_iter().find(|&s| {
                     rail.controls.iter().all(|h| {
-                        i128::from(h[i])
-                            == i128::from(bounds[i][usize::from(s)]) * i128::from(h[3])
+                        i128::from(h[i]) == i128::from(bounds[i][usize::from(s)]) * i128::from(h[3])
                     })
                 });
             }
@@ -511,7 +842,9 @@ pub fn treat_model_selection(
         }
     }
     if columns.is_empty() {
-        return Err("selection contains no physical crease");
+        return Err(
+            "selection contains no physical crease; the selected spans share a tangent surface",
+        );
     }
     let before = enumerate_faces(&source)?;
     let volumes: Vec<_> = source
@@ -576,12 +909,10 @@ pub fn column_nurbs(spans: &[BracketBlock], axis: usize) -> Result<ColumnNurbs, 
         return Err("expected two spans");
     };
     let deg = std::array::from_fn(|i| a.degrees[i].max(b.degrees[i]));
-    if !(1..=2).contains(&deg[axis])
-        || (0..3).any(|i| i != axis && (a.degrees[i] != 1 || b.degrees[i] != 1))
-    {
+    if !(1..=2).contains(&deg[axis]) || (0..3).any(|i| i != axis && a.degrees[i] != b.degrees[i]) {
         return Err("unsupported column degrees");
     }
-    let net = |block: &BracketBlock| -> Result<Vec<[i64; 4]>, &'static str> {
+    let net = |block: &BracketBlock| -> Result<Vec<[i128; 4]>, &'static str> {
         if ![1, 2].contains(&block.degrees[axis])
             || block.controls.len() != block.degrees.iter().map(|v| v + 1).product::<usize>()
         {
@@ -604,12 +935,19 @@ pub fn column_nurbs(spans: &[BracketBlock], axis: usize) -> Result<ColumnNurbs, 
                     } else {
                         (t / 2, t.div_ceil(2))
                     };
-                    let mut h = at(l);
-                    for (v, x) in h.iter_mut().zip(at(r)) {
-                        *v = v.checked_add(x).ok_or("degree elevation overflow")?;
-                    }
+                    let (first, second) = (at(l), at(r));
+                    let h = std::array::from_fn(|c| i128::from(first[c]) + i128::from(second[c]));
                     out.push(h);
                 }
+            }
+        }
+        let divisor = out.iter().flatten().copied().fold(0, gcd);
+        if divisor == 0 {
+            return Err("empty homogeneous column net");
+        }
+        for h in &mut out {
+            for c in h {
+                *c /= divisor;
             }
         }
         Ok(out)
@@ -617,7 +955,31 @@ pub fn column_nurbs(spans: &[BracketBlock], axis: usize) -> Result<ColumnNurbs, 
     let left = net(a)?;
     let right = net(b)?;
     let idx = |q: [usize; 3]| (q[0] * (deg[1] + 1) + q[1]) * (deg[2] + 1) + q[2];
-    let combine = |left: &[_], right: &[_]| -> Option<Vec<[i64; 4]>> {
+    // A homogeneous net may have a different common scale on either side.
+    // Match the gauges at the seam, then test every coefficient on that face.
+    fn gcd(mut a: i128, mut b: i128) -> i128 {
+        while b != 0 {
+            (a, b) = (b, a % b);
+        }
+        a.abs()
+    }
+    let combine = |left: &[[i128; 4]], right: &[[i128; 4]]| -> Option<Vec<[i64; 4]>> {
+        let mut seam = [0; 3];
+        seam[axis] = deg[axis];
+        let (lw, rw) = (left[idx(seam)][3], right[0][3]);
+        if lw <= 0 || rw <= 0 {
+            return None;
+        }
+        let common = gcd(lw, rw);
+        let rescale = |h: [i128; 4], factor: i128| -> Option<[i128; 4]> {
+            let [x, y, z, w] = h;
+            Some([
+                x.checked_mul(factor)?,
+                y.checked_mul(factor)?,
+                z.checked_mul(factor)?,
+                w.checked_mul(factor)?,
+            ])
+        };
         let mut dim = deg;
         dim[axis] *= 2;
         let mut out = Vec::new();
@@ -627,9 +989,9 @@ pub fn column_nurbs(spans: &[BracketBlock], axis: usize) -> Result<ColumnNurbs, 
                     let mut q = [i, j, k];
                     let t = q[axis];
                     q[axis] = t.min(deg[axis]);
-                    let l = left[idx(q)];
+                    let l = rescale(left[idx(q)], rw / common)?;
                     q[axis] = t.saturating_sub(deg[axis]);
-                    let r = right[idx(q)];
+                    let r = rescale(right[idx(q)], lw / common)?;
                     if t == deg[axis] && l != r {
                         return None;
                     }
@@ -637,7 +999,13 @@ pub fn column_nurbs(spans: &[BracketBlock], axis: usize) -> Result<ColumnNurbs, 
                 }
             }
         }
-        Some(out)
+        let divisor = out.iter().flatten().copied().fold(0, gcd);
+        out.into_iter()
+            .map(|h| {
+                let [x, y, z, w] = h.map(|v| i64::try_from(v / divisor).ok());
+                Some([x?, y?, z?, w?])
+            })
+            .collect()
     };
     let controls = combine(&left, &right)
         .or_else(|| combine(&right, &left))

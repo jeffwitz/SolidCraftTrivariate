@@ -152,8 +152,65 @@ fn kernel_edge_indices(
     if exact.len() > 1 {
         return Err(bad(
             "selection",
-            "selected host edge matches multiple kernel boundary edges",
+            format!(
+                "SolidCraft edge {} matches multiple kernel boundary edges",
+                selected.index
+            ),
         ));
+    }
+    // `model.edges` reports host curves after tessellating at 0.2% of the
+    // body's size. Curved host witnesses can therefore differ from the saved
+    // rational design edge. Apply that envelope only to a direct endpoint-pair
+    // candidate, never to the graph search for merged chains below.
+    let (lo, hi) = shell
+        .vertices
+        .iter()
+        .filter_map(|&v| shell_vertex_point(v))
+        .fold(
+            ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]),
+            |(mut lo, mut hi), p| {
+                for axis in 0..3 {
+                    lo[axis] = lo[axis].min(p[axis]);
+                    hi[axis] = hi[axis].max(p[axis]);
+                }
+                (lo, hi)
+            },
+        );
+    let body_size = (0..3)
+        .map(|axis| hi[axis] - lo[axis])
+        .fold(0.0_f64, f64::max);
+    let tessellation_envelope = (body_size * 2e-3).max(1e-3);
+    let direct: Vec<_> = shell
+        .edges
+        .iter()
+        .enumerate()
+        .filter_map(|(index, edge)| {
+            let p0 = homogeneous_point(*edge.controls.first()?).ok()?;
+            let p1 = homogeneous_point(*edge.controls.last()?).ok()?;
+            let same_endpoints = (distance(a, p0) <= tol && distance(b, p1) <= tol)
+                || (distance(a, p1) <= tol && distance(b, p0) <= tol);
+            if !same_endpoints {
+                return None;
+            }
+            let midpoint_error = curve_distance(witness, &edge.controls).ok()?;
+            let length_error = (curve_length(&edge.controls).ok()? - selected.length).abs();
+            (midpoint_error <= tessellation_envelope && length_error <= tessellation_envelope)
+                .then_some(index)
+        })
+        .collect();
+    match direct.as_slice() {
+        [index] => return Ok(vec![*index]),
+        [] => {}
+        _ => {
+            return Err(bad(
+                "selection",
+                format!(
+                    "SolidCraft edge {} matches {} design edges within the host tessellation envelope",
+                    selected.index,
+                    direct.len()
+                ),
+            ));
+        }
     }
     let axis = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     let length = axis.iter().map(|x| x * x).sum::<f64>().sqrt();
@@ -303,7 +360,8 @@ fn kernel_edge_indices(
         Err(bad(
             "selection",
             format!(
-                "curved SolidCraft edge maps to {} unique design-edge chains",
+                "curved SolidCraft edge {} maps to {} unique design-edge chains",
+                selected.index,
                 paths.len()
             ),
         ))
@@ -311,13 +369,11 @@ fn kernel_edge_indices(
 }
 
 fn kernel_edge_selection(
-    model: &solidcraft_trivariate::json::Json,
+    shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
     selected: &EdgeRow,
 ) -> Result<solidcraft_trivariate::edge_treatment_plan::EdgeSelection, PluginError> {
-    let shell = solidcraft_trivariate::boundary_shell::boundary_shell(model)
-        .map_err(|e| bad("model", e))?;
     use solidcraft_trivariate::edge_treatment_plan::{EdgeReference, EdgeSelection};
-    let edge_indices = kernel_edge_indices(&shell, selected)?;
+    let edge_indices = kernel_edge_indices(shell, selected)?;
     let mut references = Vec::new();
     for edge_index in edge_indices {
         let owner = shell
@@ -345,13 +401,11 @@ fn kernel_edge_selection(
 }
 
 fn kernel_face_selection(
-    model: &solidcraft_trivariate::json::Json,
+    shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
     boundary_indices: &[u64],
     host_edges: &[EdgeRow],
 ) -> Result<solidcraft_trivariate::edge_treatment_plan::EdgeSelection, PluginError> {
     use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
-    let shell = solidcraft_trivariate::boundary_shell::boundary_shell(model)
-        .map_err(|e| bad("model", e))?;
     let selected: BTreeSet<_> = boundary_indices
         .iter()
         .map(|id| {
@@ -359,7 +413,7 @@ fn kernel_face_selection(
                 .iter()
                 .find(|edge| edge.index == *id)
                 .ok_or_else(|| bad("selection", "selected face boundary edge is missing"))?;
-            Ok(kernel_edge_indices(&shell, host)?
+            Ok(kernel_edge_indices(shell, host)?
                 .into_iter()
                 .collect::<Vec<_>>())
         })
@@ -1153,6 +1207,8 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
             ));
         }
         use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
+        let shell = solidcraft_trivariate::boundary_shell::boundary_shell(&model)
+            .map_err(|e| bad("model", e))?;
         let mut targets = Vec::new();
         for index in &selected_edges {
             let edge = edges
@@ -1164,12 +1220,12 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                         "selected edge is absent from SolidCraft topology",
                     )
                 })?;
-            targets.push(kernel_edge_selection(&model, edge)?);
+            targets.push(kernel_edge_selection(&shell, edge)?);
         }
         for face in &face_items {
             let boundary =
                 face_boundary_edges(std::slice::from_ref(face), &host_faces, &edges, &body)?;
-            let target = kernel_face_selection(&model, &boundary, &edges)?;
+            let target = kernel_face_selection(&shell, &boundary, &edges)?;
             if !targets.contains(&target) {
                 targets.push(target);
             }
@@ -1238,6 +1294,83 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
 mod tests {
     use super::*;
     #[test]
+    fn real_matched_bracket_edges_resolve_to_unique_design_chains() {
+        let source = include_str!("../tests/fixtures/ribbon-matched-edges.json");
+        let rows: Value = serde_json::from_str(source).unwrap();
+        let edges: Vec<EdgeRow> = rows[0]["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| EdgeRow {
+                index: e["index"].as_u64().unwrap(),
+                name: e["name"].as_str().map(str::to_string),
+                length: e["length"].as_f64().unwrap(),
+                start: Some(vec3(&e["start"], "test").unwrap()),
+                end: Some(vec3(&e["end"], "test").unwrap()),
+                mid: Some(vec3(&e["mid"], "test").unwrap()),
+            })
+            .collect();
+        let model_source = include_str!("../../../tests/references/filleted-bracket.model.json");
+        let model = solidcraft_trivariate::json::parse(model_source).unwrap();
+        let shell = solidcraft_trivariate::boundary_shell::boundary_shell(&model).unwrap();
+        assert_eq!(edges.len(), 212);
+        let mut mapped = 0;
+        let mut curved = 0;
+        let mut failures = Vec::new();
+        for edge in edges {
+            if let (Some(a), Some(b)) = (edge.start, edge.end) {
+                if edge.length - distance(a, b) > 1e-5 {
+                    curved += 1;
+                }
+            }
+            match kernel_edge_indices(&shell, &edge) {
+                Ok(chain) if !chain.is_empty() => mapped += 1,
+                Ok(_) => failures.push((edge.index, "empty chain".to_string())),
+                Err(error) => failures.push((edge.index, error.to_string())),
+            }
+        }
+        assert_eq!(curved, 24);
+        assert_eq!(mapped, 212, "unmapped host edges: {failures:?}");
+        assert!(failures.is_empty());
+    }
+
+    #[test]
+    fn tessellated_edge_matching_rejects_duplicate_design_candidates_with_host_index() {
+        let source = include_str!("../tests/fixtures/ribbon-matched-edges.json");
+        let rows: Value = serde_json::from_str(source).unwrap();
+        let row = rows[0]["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["index"] == 152)
+            .unwrap();
+        let selected = EdgeRow {
+            index: 152,
+            name: row["name"].as_str().map(str::to_string),
+            length: row["length"].as_f64().unwrap(),
+            start: Some(vec3(&row["start"], "test").unwrap()),
+            end: Some(vec3(&row["end"], "test").unwrap()),
+            mid: Some(vec3(&row["mid"], "test").unwrap()),
+        };
+        let model_source = include_str!("../../../tests/references/filleted-bracket.model.json");
+        let model = solidcraft_trivariate::json::parse(model_source).unwrap();
+        let mut shell = solidcraft_trivariate::boundary_shell::boundary_shell(&model).unwrap();
+        let design_edge = kernel_edge_indices(&shell, &selected).unwrap()[0];
+        let candidate = &shell.edges[design_edge];
+        shell
+            .edges
+            .push(solidcraft_trivariate::boundary_shell::ShellEdge {
+                vertices: candidate.vertices,
+                controls: candidate.controls.clone(),
+            });
+        let error = kernel_edge_indices(&shell, &selected)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("edge 152"), "{error}");
+        assert!(error.contains("2 design edges"), "{error}");
+    }
+
+    #[test]
     fn host_edge_spanning_three_design_segments_resolves_as_one_chain() {
         let source = include_str!("../../../tests/references/filleted-bracket.model.json");
         let model = solidcraft_trivariate::json::parse(source).unwrap();
@@ -1262,7 +1395,7 @@ mod tests {
             })
             .sum();
         assert!((lengths - selected.length).abs() < 1e-10);
-        let selection = kernel_edge_selection(&model, &selected).unwrap();
+        let selection = kernel_edge_selection(&shell, &selected).unwrap();
         let solidcraft_trivariate::edge_treatment_plan::EdgeSelection::EdgeChain { edges } =
             selection
         else {

@@ -121,6 +121,65 @@
       "accepted": false,
       "refusal_stage": "timeline.add input decoding",
       "refusal": "invalid parameters for `timeline.add`: invalid feature: design file: missing field `pcurve`"
+    },
+    "R1.6-half-cylinder": {
+      "accepted": true,
+      "acceptance_scope": "ImportRecords host geometry; not an exact STEP round trip",
+      "closed": true,
+      "faces": 4,
+      "edges": 6,
+      "vertices": 4,
+      "expected_volume_mm3": 471.23889803846896,
+      "host_volume_mm3": 471.2388980384691,
+      "expected_area_mm2": 387.0353755551324,
+      "host_area_mm2": 387.0353755551325,
+      "host_face_types": {
+        "cylinder": 1,
+        "plane": 3
+      },
+      "selection": "PASS; all 4 faces and 6 edges selected exactly once",
+      "recompute_errors": 0,
+      "save_reopen": "PASS; topology and volume unchanged",
+      "step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 4,
+        "edges": 6,
+        "volume_mm3": 471.2176790635416,
+        "area_mm2": 387.0247660676687,
+        "volume_relative_difference": 4.5028063293774644e-05,
+        "area_relative_difference": 2.7412190548530213e-05,
+        "classification": "accepted with geometric change; exceeds 1e-9 exact-carrier threshold"
+      }
+    },
+    "R1.7-rational-arc-prism": {
+      "accepted": true,
+      "closed": true,
+      "faces": 5,
+      "edges": 9,
+      "vertices": 6,
+      "expected_volume_mm3": 235.61944901923448,
+      "host_volume_mm3": 235.61944901923445,
+      "expected_area_mm2": 253.5176877775662,
+      "host_area_mm2": 253.51768777756627,
+      "host_face_types": {
+        "cylinder": 1,
+        "plane": 4
+      },
+      "selection": "PASS; all 5 faces and 9 edges selected exactly once",
+      "recompute_errors": 0,
+      "save_reopen": "PASS; topology and volume unchanged",
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 5,
+        "edges": 9,
+        "volume_mm3": 235.61944901850393,
+        "area_mm2": 253.51768777720093
+      },
+      "construction": "quarter-cylinder prism; quadratic rational arc with weights 1, sqrt(1/2), 1"
     }
   },
   "independent_oracle": "R1.5 analytic formula from test_analytic_oracle.py; 4800-300*pi mm3 and 1760+70*pi mm2"

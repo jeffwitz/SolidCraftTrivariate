@@ -54,7 +54,8 @@ def main():
 
     binary = Path("/usr/bin/solidcraft-cli")
     sha = subprocess.check_output(["sha256sum", str(binary)], text=True).split()[0]
-    data = {
+    data = json.loads(MATRIX.read_text()) if MATRIX.exists() else {"cases": {}}
+    data.update({
         "host_version": "0.52.0",
         "source_revision": "unknown/not-exposed",
         "solidcraft_binary_sha256": sha,
@@ -63,29 +64,27 @@ def main():
             "python": sys.version.split()[0],
             "freecad_version": read("freecad-version.json")["version"],
         },
-        "cases": {
-            "R1.6-half-cylinder": {
-                "accepted": True,
-                "acceptance_scope": "ImportRecords host geometry; not an exact STEP round trip",
-                "closed": True,
-                "faces": 4,
-                "edges": 6,
-                "vertices": 4,
-                "expected_volume_mm3": expected_volume,
-                "host_volume_mm3": measure["volume_mm3"],
-                "expected_area_mm2": expected_area,
-                "host_area_mm2": measure["area_mm2"],
-                "host_face_types": measure["face_types"],
-                "selection": "PASS; all 4 faces and 6 edges selected exactly once",
-                "recompute_errors": 0,
-                "save_reopen": "PASS; topology and volume unchanged",
-                "step_readback": {
-                    **step,
-                    "volume_relative_difference": volume_rel,
-                    "area_relative_difference": area_rel,
-                    "classification": "accepted with geometric change; exceeds 1e-9 exact-carrier threshold",
-                },
-            }
+    })
+    data.setdefault("cases", {})["R1.6-half-cylinder"] = {
+        "accepted": True,
+        "acceptance_scope": "ImportRecords host geometry; not an exact STEP round trip",
+        "closed": True,
+        "faces": 4,
+        "edges": 6,
+        "vertices": 4,
+        "expected_volume_mm3": expected_volume,
+        "host_volume_mm3": measure["volume_mm3"],
+        "expected_area_mm2": expected_area,
+        "host_area_mm2": measure["area_mm2"],
+        "host_face_types": measure["face_types"],
+        "selection": "PASS; all 4 faces and 6 edges selected exactly once",
+        "recompute_errors": 0,
+        "save_reopen": "PASS; topology and volume unchanged",
+        "step_readback": {
+            **step,
+            "volume_relative_difference": volume_rel,
+            "area_relative_difference": area_rel,
+            "classification": "accepted with geometric change; exceeds 1e-9 exact-carrier threshold",
         },
     }
     MATRIX.write_text(json.dumps(data, indent=2) + "\n")

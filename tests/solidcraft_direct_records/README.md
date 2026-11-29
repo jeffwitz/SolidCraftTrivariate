@@ -49,6 +49,10 @@ this path for chamfer/fillet selection. The installed host tested was
 SolidCraft 0.51.2, built from upstream revision
 `765f26e0d1fc7c66a0d03ea2dae28ee3b65270b8`.
 
+The separate `run_extended_v052.sh` runner adds R1.6, R1.7, R1.13 and R1.14
+without changing the 0.51.2 baseline. R1.6's STEP conversion difference is
+kept distinct from its exact direct-record host measurement.
+
 ## Replaying another host version
 
 The runner accepts `SCT_DIRECT_RECORDS_VERSION`, `SCT_DIRECT_RECORDS_BUILD`,

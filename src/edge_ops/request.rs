@@ -417,9 +417,6 @@ pub fn offset_failure(reason: super::offset::OffsetRefusal) -> RequestFailure {
     let code = match reason {
         O::StoredCoefficientOverflow => RefusalCode::ArithmeticOverflow,
         O::ArithmeticFailure => RefusalCode::CertificateIndeterminate,
-        O::NormalNotPositiveOnClosedSpan | O::OutputWeightNotStrictlyPositive => {
-            RefusalCode::CertificateIndeterminate
-        }
         _ => RefusalCode::OffsetNotCertifiable,
     };
     failure(code, format!("planar offset: {reason:?}"))
@@ -434,4 +431,21 @@ pub fn approximation_failure(reason: super::offset_approx::ApproximationRefusal)
         _ => RefusalCode::OffsetNotCertifiable,
     };
     failure(code, format!("planar offset approximation: {reason:?}"))
+}
+
+/// Retain source-span context while mapping NURBS-layer refusals to the API.
+pub fn nurbs_offset_failure(reason: super::offset_nurbs::NurbsOffsetRefusal) -> RequestFailure {
+    use super::offset_nurbs::NurbsOffsetRefusal as N;
+    use crate::exact::nurbs::NurbsExtractionError as E;
+    let code = match reason {
+        N::EmptySourceIdentity => RefusalCode::LineageUnavailable,
+        N::Extraction(E::CoefficientOverflow) => RefusalCode::ArithmeticOverflow,
+        N::ExactOffset { reason, .. } => offset_failure(reason).code,
+        N::Approximation { reason, .. } => approximation_failure(reason).code,
+        N::JunctionUnsupported { .. } => RefusalCode::JunctionUnsupported {
+            kind: JunctionKind::UnsupportedCornerGeometry,
+        },
+        _ => RefusalCode::OffsetNotCertifiable,
+    };
+    failure(code, format!("NURBS offset: {reason:?}"))
 }

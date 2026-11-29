@@ -174,3 +174,27 @@ fn semantic_inventory_survives_rigid_changes_and_scaling_of_the_complex() {
         assert_eq!(signature(&moved), expected, "variant {variant}");
     }
 }
+
+#[test]
+fn nurbs_refusals_keep_original_span_context_and_public_code() {
+    use solidcraft_trivariate::edge_ops::{
+        offset::OffsetRefusal, offset_nurbs::NurbsOffsetRefusal, request::nurbs_offset_failure,
+        RefusalCode,
+    };
+    let failure = nurbs_offset_failure(NurbsOffsetRefusal::ExactOffset {
+        source_span_index: 3,
+        source_interval: [-2, 7],
+        reason: OffsetRefusal::StoredCoefficientOverflow,
+    });
+    assert_eq!(failure.code, RefusalCode::ArithmeticOverflow);
+    assert!(failure.details.explanation.contains("source_span_index: 3"));
+    assert!(failure.details.explanation.contains("[-2, 7]"));
+    let failure = nurbs_offset_failure(NurbsOffsetRefusal::JunctionUnsupported {
+        left_span: 0,
+        right_span: 1,
+    });
+    assert!(matches!(
+        failure.code,
+        RefusalCode::JunctionUnsupported { .. }
+    ));
+}

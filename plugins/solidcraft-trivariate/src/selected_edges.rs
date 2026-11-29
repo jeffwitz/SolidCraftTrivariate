@@ -692,7 +692,7 @@ fn apply_kernel_treatment(
     .map_err(|e| bad("selection", e))?;
     let (next_model, step) =
         solidcraft_trivariate::edge_treatment_complex::apply_selected_edit(model, &request)
-            .map_err(|e| bad("selection", format!("trivariate {entry} was rejected: {e}")))?;
+            .map_err(|e| bad("selection", format!("trivariate {entry} was rejected: {e} (feature {feature_id}, {amount} mm, selection {selection})")))?;
     let step = embed_model_in_step(&step, &next_model)?;
     commands::run(
         "timeline.edit",

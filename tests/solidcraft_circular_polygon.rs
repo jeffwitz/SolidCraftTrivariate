@@ -265,6 +265,45 @@ fn set_history_metadata(history: &mut Json, format: &str, version: &str) {
     about.insert("version".into(), Json::String(version.into()));
 }
 
+fn add_v75_left_profile_sides(history: &mut Json) {
+    let Json::Object(root) = history else {
+        panic!("host history must be an object");
+    };
+    let Json::Array(commands) = root.get_mut("commands").unwrap() else {
+        panic!("host commands must be an array");
+    };
+    let Json::Object(command) = &mut commands[1] else {
+        panic!("extrusion command must be an object");
+    };
+    let Json::Object(params) = command.get_mut("params").unwrap() else {
+        panic!("extrusion params must be an object");
+    };
+    let Json::Object(feature) = params.get_mut("feature").unwrap() else {
+        panic!("extrusion feature must be an object");
+    };
+    let Json::Object(profiles) = feature.get_mut("profiles").unwrap() else {
+        panic!("profile selection must be an object");
+    };
+    let Json::Array(loops) = profiles.get("loops").unwrap().clone() else {
+        panic!("profile loops must be an array");
+    };
+    let sides = loops
+        .iter()
+        .map(|loop_ids| {
+            let Json::Array(loop_ids) = loop_ids else {
+                panic!("profile loop must be an array");
+            };
+            Json::Array(
+                loop_ids
+                    .iter()
+                    .map(|curve| object([("curve", curve.clone()), ("side", s("left"))]))
+                    .collect(),
+            )
+        })
+        .collect();
+    profiles.insert("sides".into(), Json::Array(sides));
+}
+
 #[test]
 fn generated_solidcraft_0_51_2_history_imports() {
     let source = include_str!("references/solidcraft_circular_polygon_one_hole_v74.history.json");
@@ -288,6 +327,8 @@ fn circular_profile_import_rejects_mixed_or_unknown_host_metadata() {
         ("solidcraft/74", "0.48.1"),
         ("solidcraft/66", "0.51.2"),
         ("solidcraft/75", "0.51.3"),
+        ("solidcraft/74", "0.52.0"),
+        ("solidcraft/75", "0.51.2"),
     ] {
         let mut history = solidcraft_trivariate::json::parse(source).unwrap();
         set_history_metadata(&mut history, format, version);
@@ -298,6 +339,23 @@ fn circular_profile_import_rejects_mixed_or_unknown_host_metadata() {
             .unwrap_err();
         assert_eq!(error, "unsupported SolidCraft history metadata");
     }
+}
+
+#[test]
+fn solidcraft_0_52_0_history_imports_with_v75_metadata() {
+    let source = include_str!("references/solidcraft_circular_polygon_one_hole.history.json");
+    let mut history = solidcraft_trivariate::json::parse(source).unwrap();
+    set_history_metadata(&mut history, "solidcraft/75", "0.52.0");
+    add_v75_left_profile_sides(&mut history);
+    let model =
+        solidcraft_trivariate::solidcraft_circular_polygon::import_circular_polygon_timeline(
+            &history,
+        )
+        .unwrap();
+    assert_eq!(
+        model.field("schema").unwrap().text().unwrap(),
+        "polygon_circular_bores_v1"
+    );
 }
 
 #[test]

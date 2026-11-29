@@ -388,6 +388,7 @@ fn validate_extrude(
     sketch_id: usize,
     loops: &[ProfileLoop],
     newer: bool,
+    profile_sides: bool,
 ) -> Result<i32, &'static str> {
     crate::solidcraft_bridge::feature_keys(
         extrude,
@@ -448,7 +449,7 @@ fn validate_extrude(
     {
         return Ok(height);
     }
-    profile.keys(&["loops", "type"])?;
+    crate::solidcraft_bridge::validate_profile_side_records(profile, profile_sides)?;
     if text(profile.field("type")?)? != "curves" {
         return Err("ambiguous SolidCraft extrusion profile selection");
     }
@@ -603,7 +604,7 @@ fn extrusion_profiles(
     script: &Json,
     preview: bool,
 ) -> Result<(Vec<ProfileLoop>, i32), &'static str> {
-    let newer = crate::solidcraft_bridge::validate_history_metadata(script)
+    let (newer, profile_sides) = crate::solidcraft_bridge::validate_history_metadata(script)
         .map_err(|_| "unsupported SolidCraft timeline metadata")?;
     let commands = script.field("commands")?.items()?;
     let first = commands.first().ok_or("empty SolidCraft timeline")?;
@@ -633,7 +634,7 @@ fn extrusion_profiles(
         }
         _ => return Err("SolidCraft polygon import requires a sketch and extrusion"),
     };
-    let height = validate_extrude(extrude, sketch_id, &loops, newer)?;
+    let height = validate_extrude(extrude, sketch_id, &loops, newer, profile_sides)?;
     Ok((loops, height))
 }
 

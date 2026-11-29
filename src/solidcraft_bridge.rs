@@ -7,8 +7,8 @@ use crate::{
 };
 
 /// Validate the exact SolidCraft history releases admitted by the importers.
-/// Returns true for the sole newer release with an additional feature flag.
-pub(crate) fn validate_history_metadata(script: &Json) -> Result<bool, &'static str> {
+/// Returns true for admitted releases with the additional feature flag.
+pub(crate) fn validate_history_metadata(script: &Json) -> Result<(bool, bool), &'static str> {
     script.keys(&["about", "commands"])?;
     let about = script.field("about")?;
     about.keys(&["design", "format", "replay", "version"])?;
@@ -16,18 +16,19 @@ pub(crate) fn validate_history_metadata(script: &Json) -> Result<bool, &'static 
         about.field("format")?.text()?,
         about.field("version")?.text()?,
     );
-    let newer = match pair {
-        ("solidcraft/66", "0.48.1") => false,
-        ("solidcraft/74", "0.51.2") => true,
+    let (newer, profile_sides) = match pair {
+        ("solidcraft/66", "0.48.1") => (false, false),
+        ("solidcraft/74", "0.51.2") => (true, false),
+        ("solidcraft/75", "0.52.0") => (true, true),
         _ => return Err("unsupported SolidCraft history metadata"),
     };
     if about.field("design")?.text()?.is_empty() || about.field("replay")?.text()?.is_empty() {
         return Err("unsupported SolidCraft history metadata");
     }
-    Ok(newer)
+    Ok((newer, profile_sides))
 }
 
-/// Validate a feature's exact keys, allowing only the known v74 true flag.
+/// Validate a feature's exact keys, allowing only the known v74/v75 true flag.
 pub(crate) fn feature_keys(
     feature: &Json,
     required: &[&str],
@@ -49,6 +50,56 @@ pub(crate) fn feature_keys(
     if let Some(flag) = fields.get("least_face_piece_order") {
         if flag != &Json::Bool(true) {
             return Err("unsupported SolidCraft feature option");
+        }
+    }
+    Ok(())
+}
+
+/// Validate the directed side records added to SolidCraft 0.52 extrusion selections.
+pub(crate) fn validate_profile_side_records(
+    profiles: &Json,
+    profile_sides: bool,
+) -> Result<(), &'static str> {
+    if !profile_sides {
+        profiles.keys(&["loops", "type"])?;
+        return Ok(());
+    }
+    if profiles.field("sides").is_err() {
+        // SolidCraft 0.52 omits the side array for its default left-side selection.
+        profiles.keys(&["loops", "type"])?;
+        return Ok(());
+    }
+    profiles.keys(&["loops", "sides", "type"])?;
+    let loops = profiles.field("loops")?.items()?;
+    let sides = profiles.field("sides")?.items()?;
+    if loops.len() != sides.len() {
+        return Err("SolidCraft profile side selections differ from loops");
+    }
+    for (loop_ids, loop_sides) in loops.iter().zip(sides) {
+        let loop_ids = loop_ids.items()?;
+        let loop_sides = loop_sides.items()?;
+        if loop_ids.is_empty() || loop_ids.len() != loop_sides.len() {
+            return Err("SolidCraft profile side selections differ from loops");
+        }
+        let mut expected = std::collections::BTreeSet::new();
+        for curve in loop_ids {
+            if !expected.insert(curve.text()?) {
+                return Err("duplicate SolidCraft selected profile curve");
+            }
+        }
+        let mut found = std::collections::BTreeSet::new();
+        for side in loop_sides {
+            side.keys(&["curve", "side"])?;
+            let curve = side.field("curve")?.text()?;
+            if side.field("side")?.text()? != "left"
+                || !expected.contains(curve)
+                || !found.insert(curve)
+            {
+                return Err("unsupported SolidCraft selected profile side");
+            }
+        }
+        if found != expected {
+            return Err("SolidCraft profile side selections differ from loops");
         }
     }
     Ok(())

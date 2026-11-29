@@ -109,12 +109,13 @@ fn host_step_case(case: &Case) -> Json {
         ],
     );
     let extracted = json::parse(&fs::read_to_string(&extracted_history).unwrap()).unwrap();
+    let model = solidcraft_bridge::import_script(&extracted).unwrap();
     assert_eq!(
-        extracted, frozen_history,
-        "frozen history changed on host replay: {}",
+        model,
+        solidcraft_bridge::import_script(&frozen_history).unwrap(),
+        "host replay changed the imported design: {}",
         case.id
     );
-    let model = solidcraft_bridge::import_script(&extracted).unwrap();
     let legacy =
         json::parse(&fs::read_to_string(reference(&format!("{}.history.json", case.id))).unwrap())
             .unwrap();

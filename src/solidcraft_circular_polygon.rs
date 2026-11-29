@@ -356,6 +356,7 @@ fn validate_extrude(
     sketch_id: usize,
     line_ids: &BTreeSet<String>,
     newer: bool,
+    profile_sides: bool,
 ) -> Result<i32, &'static str> {
     crate::solidcraft_bridge::feature_keys(
         feature,
@@ -412,7 +413,7 @@ fn validate_extrude(
         return Err("SolidCraft extrusion height outside native range");
     }
     let profiles = feature.field("profiles")?;
-    profiles.keys(&["loops", "type"])?;
+    crate::solidcraft_bridge::validate_profile_side_records(profiles, profile_sides)?;
     if text(profiles.field("type")?)? != "curves" {
         return Err("circular profile selection must be explicit");
     }
@@ -433,7 +434,7 @@ fn validate_extrude(
 
 /// Import a canonical two-feature SolidCraft circle-sketch extrusion as G20.
 pub fn import_circular_polygon_timeline(script: &Json) -> Result<Json, &'static str> {
-    let newer = crate::solidcraft_bridge::validate_history_metadata(script)?;
+    let (newer, profile_sides) = crate::solidcraft_bridge::validate_history_metadata(script)?;
     let commands = script.field("commands")?.items()?;
     if commands.len() != 2 {
         return Err("SC6 accepts exactly one sketch and one extrusion");
@@ -441,7 +442,7 @@ pub fn import_circular_polygon_timeline(script: &Json) -> Result<Json, &'static 
     let sketch = timeline_feature(&commands[0], "sketch")?;
     let (vertices, line_ids, circles, sketch_id) = parse_profile(sketch, newer)?;
     let extrude = timeline_feature(&commands[1], "extrude")?;
-    let height = validate_extrude(extrude, sketch_id, &line_ids, newer)?;
+    let height = validate_extrude(extrude, sketch_id, &line_ids, newer, profile_sides)?;
     let bores = circles
         .into_iter()
         .map(|(id, center_mm, radius_mm, guard_mm)| {

@@ -549,6 +549,139 @@ fn real_v74_history_imports_and_mixed_or_unknown_metadata_refuses() {
 }
 
 #[test]
+fn solidcraft_0_52_0_polygon_history_validates_profile_sides() {
+    let source = include_str!("references/solidcraft-oriented-plane/v74/xz_polygon.history.json");
+    let mut history = solidcraft_trivariate::json::parse(source).unwrap();
+    let Json::Object(root) = &mut history else {
+        panic!("history must be an object")
+    };
+    let Json::Object(about) = root.get_mut("about").unwrap() else {
+        panic!("history metadata must be an object")
+    };
+    about.insert("format".into(), Json::String("solidcraft/75".into()));
+    about.insert("version".into(), Json::String("0.52.0".into()));
+    let Json::Array(commands) = root.get_mut("commands").unwrap() else {
+        panic!("host commands must be an array")
+    };
+    let Json::Object(sketch_command) = &mut commands[0] else {
+        panic!("sketch command must be an object")
+    };
+    let Json::Object(sketch_params) = sketch_command.get_mut("params").unwrap() else {
+        panic!("sketch params must be an object")
+    };
+    let Json::Object(sketch_feature) = sketch_params.get_mut("feature").unwrap() else {
+        panic!("sketch feature must be an object")
+    };
+    let Json::Object(plane) = sketch_feature.get_mut("plane").unwrap() else {
+        panic!("sketch plane must be an object")
+    };
+    plane.insert("name".into(), Json::String("XY".into()));
+
+    let Json::Object(extrude_command) = &mut commands[1] else {
+        panic!("extrusion command must be an object")
+    };
+    let Json::Object(extrude_params) = extrude_command.get_mut("params").unwrap() else {
+        panic!("extrusion params must be an object")
+    };
+    let Json::Object(extrude_feature) = extrude_params.get_mut("feature").unwrap() else {
+        panic!("extrusion feature must be an object")
+    };
+    let Json::Object(profiles) = extrude_feature.get_mut("profiles").unwrap() else {
+        panic!("profile selection must be an object")
+    };
+    let Json::Array(loops) = profiles.get("loops").unwrap().clone() else {
+        panic!("profile loops must be an array")
+    };
+    let sides = loops
+        .iter()
+        .map(|loop_ids| {
+            let Json::Array(loop_ids) = loop_ids else {
+                panic!("profile loop must be an array")
+            };
+            Json::Array(
+                loop_ids
+                    .iter()
+                    .map(|curve| {
+                        let Json::String(curve) = curve else {
+                            panic!("profile curve ID must be a string")
+                        };
+                        object([("curve", string(curve)), ("side", string("left"))])
+                    })
+                    .collect(),
+            )
+        })
+        .collect();
+    profiles.insert("sides".into(), Json::Array(sides));
+
+    let model = import_polygon_timeline(&history).unwrap();
+    assert_eq!(
+        model.field("schema").unwrap().text().unwrap(),
+        "polygon_prism_v1"
+    );
+
+    let mut default_left = history.clone();
+    let Json::Object(root) = &mut default_left else {
+        unreachable!()
+    };
+    let Json::Array(commands) = root.get_mut("commands").unwrap() else {
+        unreachable!()
+    };
+    let Json::Object(command) = &mut commands[1] else {
+        unreachable!()
+    };
+    let Json::Object(params) = command.get_mut("params").unwrap() else {
+        unreachable!()
+    };
+    let Json::Object(feature) = params.get_mut("feature").unwrap() else {
+        unreachable!()
+    };
+    let Json::Object(profiles) = feature.get_mut("profiles").unwrap() else {
+        unreachable!()
+    };
+    profiles.remove("sides");
+    assert_eq!(
+        import_polygon_timeline(&default_left)
+            .unwrap()
+            .field("schema")
+            .unwrap()
+            .text()
+            .unwrap(),
+        "polygon_prism_v1"
+    );
+
+    let mut unsupported_side = history;
+    let Json::Object(root) = &mut unsupported_side else {
+        unreachable!()
+    };
+    let Json::Array(commands) = root.get_mut("commands").unwrap() else {
+        unreachable!()
+    };
+    let Json::Object(command) = &mut commands[1] else {
+        unreachable!()
+    };
+    let Json::Object(params) = command.get_mut("params").unwrap() else {
+        unreachable!()
+    };
+    let Json::Object(feature) = params.get_mut("feature").unwrap() else {
+        unreachable!()
+    };
+    let Json::Object(profiles) = feature.get_mut("profiles").unwrap() else {
+        unreachable!()
+    };
+    let Json::Array(sides) = profiles.get_mut("sides").unwrap() else {
+        unreachable!()
+    };
+    let Json::Array(first_loop_sides) = &mut sides[0] else {
+        unreachable!()
+    };
+    let Json::Object(first_side) = &mut first_loop_sides[0] else {
+        unreachable!()
+    };
+    first_side.insert("side".into(), Json::String("right".into()));
+    assert!(import_polygon_timeline(&unsupported_side).is_err());
+}
+
+#[test]
 fn rejects_expressions_constraints_arcs_and_inconsistent_selection() {
     let good = make_history(&[vec![[0, 0], [16, 0], [16, 12], [0, 12]]], 8);
     for mutation in [

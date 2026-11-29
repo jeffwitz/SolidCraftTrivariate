@@ -55,8 +55,10 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 
 The coordinator owns frozen APIs, schema decisions, `lib.rs`, CLI dispatch,
 Makefile, `docs/STATUS.md`, integration and reports. The direct-record probe
-was committed to `main` at `864f152`; its synthetic scope and limits are
-recorded in the capability contract.
+was first committed to `main` at `864f152`; its synthetic scope and limits are
+recorded in the capability contract. The current host used for extended probes
+is SolidCraft 0.52.0 (`/usr/bin/solidcraft-cli`, SHA-256
+`b1bab82ffd952a23f734dd68b52d8768fc26aa051249bc91219c7b89327c6cb9`).
 
 The addendum is now active on `main` after coordinator commits `145d6d1`
 (design-B-rep and direct-record contract) and `73bd582` (analysis regularity
@@ -69,44 +71,47 @@ The owner approved strict sketch-lineage input v2 in
 explicit operation and segment IDs and adds no generated IDs or migration
 shim.
 
-Current addendum work:
-
-- Luna-F: R1.1-R1.5 direct-record baselines are measured and integrated;
-  continue R1.6-R1.14 and R2 reference-lifecycle probes, then the record
-  writer/plugin after the gates.
-- Luna-G: independent analytic expectations for R1.1-R1.5 and the first
-  recipe-only polygon topology oracle are integrated. Four strict v2 prism
-  fixtures have frozen expected topology; 111 v1 recipes are counted as
-  `LineageUnavailable`, with no generated identities.
-- Luna-B: implement strict `sketch_layers_v2` lineage on the polygon planner,
-  then design B-rep and topology-map work after the host gate.
-
 Agents use isolated branches based on current `origin/main` and do not update
 this file. The coordinator reviews ancestry and the full diff before every
-agent commit. Luna-G's independent closed-form oracle for R1.1-R1.5 and
-Luna-F's SolidCraft 0.51.2 baselines for the unit cube, rectangular
-through-hole, blind pocket, full cylinder and circular through-bore are
-integrated. All five closed bodies passed the in-scope analytic measures,
-selection, recompute and save/reopen checks; the four non-cube bodies also
-passed STEP readback. `face_origin`
-round-trips as source face indices but is not exposed as semantic identity;
-host-generated handles are not stable semantic names. R1.6-R1.14 and the R2
-reference-lifecycle scenarios remain open. Polygon planner lineage is not yet
-implemented: legacy input has only loop IDs and segment ordinals, which
-cannot safely serve as semantic identities. The strict v2 format is approved;
-threading IDs through the planner remains outstanding. See the blocker note
-and `docs/decisions/2026-11-29-sketch-lineage-input-v2.md`.
-The owner's D6 reference-rebinding proposal also remains pending explicit
-approval.
+agent commit. Strict `sketch_layers_v2` now requires `base_operation_id`, an
+`operation_id` for every cut and an `entity_ids` entry for every directed
+outline/cut segment. The polygon planner threads these explicit IDs through
+arrangement splits to each exterior V-rep patch. V1 geometry remains a valid
+V-rep, but receives no synthetic semantic IDs and is not eligible for design
+export.
+
+The independent black-box CLI campaign has replayed four v2 recipes and five
+invariance variants each (24 positive build/audit runs), plus an atomic
+`LineageUnavailable` refusal when an entity ID is missing. Its exact control-
+net volume oracle agrees with the CLI audit and recipe volume. This qualifies
+V-rep build/audit and patch lineage only; it does not qualify design faces,
+design edges, a `DesignTopologyMap` or design-B-rep export. The replayable
+evidence is in `tests/solidcraft_direct_records/vrep_evidence/` and
+`docs/cad/design-brep-v2-cli-vrep-results.md`.
+
+SolidCraft 0.52.0 direct-record probes have qualified R1.1-R1.8 and R1.13-R1.14
+to their recorded scopes. R1.6 and R1.8 are accepted by direct records but
+their STEP readbacks show measured geometric change; R1.7's rational circular
+prism is within the exact-carrier threshold. R1.9-R1.12 and reference-lifecycle
+scenarios R2 S2-S7 remain unmeasured. R2 S1 is exploratory and reports that a
+downstream immutable import-face certificate no longer exists after the
+record edit; it is not a qualified identity mechanism. `face_origin` remains
+an index, not a semantic identity. D6 has not been approved.
+
+The SolidCraft 0.52.0 history reader accepts `solidcraft/75` metadata and
+validates optional per-curve profile-side records when present. Both observed
+0.52 forms are covered: explicit `left` records and omission of the default
+left-side selection. Other side values and malformed or inconsistent records
+are refused. Replayed 0.52 histories are compared to frozen 0.51 histories by
+their imported native geometry, since the host now rewrites version metadata.
 
 ## Open blockers
 
-- The current SolidCraft 0.51.2 STEP import did not expose semantic STEP face
-  labels through `model.faces` or `model.edges`; this blocks STEP as the live
-  selection transport. A direct `ImportRecords` route has passed a synthetic
-  cube lifecycle probe (enumeration, selection, recompute, geometry edit,
-  undo/redo and save/reopen), but no kernel-produced design map has been
-  connected and no topology-changing edit has been qualified. See
+- SolidCraft drops semantic STEP face labels on import, so STEP remains a
+  portable exchange path and is not the live identity transport. Direct
+  `ImportRecords` geometry is now measured through R1.8 on SolidCraft 0.52.0,
+  but no kernel-produced design map has been connected and no topology-changing
+  reference lifecycle has been qualified. See
   `docs/blockers/2026-11-29-edge-step-label-persistence.md` and
   `docs/cad/solidcraft-direct-records-probe.md`. Do not use host-generated
   display names or geometric-only matching as semantic kernel provenance.
@@ -116,11 +121,11 @@ approval.
   `(operation, role, sketch entity)` lineage. Existing builders do not
   consistently preserve that tuple to the audited boundary, so missing
   provenance remains a typed export/selection blocker.
-- The strict `sketch_layers_v2` contract for explicit operation and directed
-  segment IDs is approved, but the polygon builder has not yet threaded those
-  IDs into its boundary patches. Do not derive them from coordinates or
-  normalized vertex order. V1 recipes do not receive generated IDs and are not
-  eligible for semantic design export.
+- The polygon builder threads explicit v2 operation/entity IDs into exterior
+  V-rep patches, but the design-B-rep grouping/export and bidirectional
+  `DesignTopologyMap` are not implemented. Do not derive identity from
+  coordinates or normalized vertex order. V1 recipes receive no generated IDs
+  and are not eligible for semantic design export.
 - The existing parametric NURBS constructor is an unintegrated, restricted
   port. Its certificate, circle admission, sampled frame and tolerance
   mismatch must be addressed before it can be reused.
@@ -133,15 +138,13 @@ approval.
 
 ## Current campaign stage
 
-P1 is active. The STEP-free probes establish a SolidCraft transport path for
-five simple bodies, not a design-export capability. Current gates are the
-remaining host vocabulary matrix R1.6-R1.14, the R2 identity decision and
-lineage threading under the approved strict v2 input. R1.1-R1.5 analytic
-expectations and host measurements are independently checked. The bounded
-oracle suite is available as `make check-design-brep` and is included in
-`make check`. The design export,
-`DesignTopologyMap`, and sidecar round-trip remain unimplemented. Do not wire
-P2 treatment requests into the SolidCraft ribbon before A1-A3 pass.
+P1 remains active. The host direct-record vocabulary has positive cases for
+R1.1-R1.8 and R1.13-R1.14; R1.9-R1.12 and R2 S2-S7 remain open. Strict polygon
+lineage is threaded and replayed, but the design B-rep exporter, record writer,
+sidecar map and plugin selection route are not implemented. `make
+check-design-brep` replays all 17 bounded analytic, lineage, and CLI-evidence
+checks and is included in `make check`. Do not wire P2 treatment requests into
+the SolidCraft ribbon before the identity and design-export gates pass.
 No generic chamfer/fillet coverage is claimed. Existing family paths remain
 historical evidence until admitted by the generic request and audit path.
 

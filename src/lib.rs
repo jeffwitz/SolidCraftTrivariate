@@ -158,6 +158,10 @@ pub mod nurbs_space;
 
 pub mod nurbs_multiloop;
 pub mod nurbs_edge_loops;
+pub mod edge_treatment;
+pub mod edge_treatment_complex;
+pub mod edge_treatment_plan;
+pub mod nurbs_edge_treatment;
 pub mod g2_cross_plate;
 pub mod g2_face_pocket;
 pub(crate) mod s3_pocket_guide;

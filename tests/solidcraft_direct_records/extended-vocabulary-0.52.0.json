@@ -177,9 +177,41 @@
         "faces": 5,
         "edges": 9,
         "volume_mm3": 235.61944901850393,
-        "area_mm2": 253.51768777720093
+        "area_mm2": 253.51768777720093,
+        "area_relative_difference": 1.4408296825428666e-12,
+        "classification": "exact within 1e-9"
       },
       "construction": "quarter-cylinder prism; quadratic rational arc with weights 1, sqrt(1/2), 1"
+    },
+    "R1.8-polynomial-cubic-prism": {
+      "accepted": true,
+      "closed": true,
+      "faces": 5,
+      "edges": 9,
+      "vertices": 6,
+      "expected_volume_mm3": 205.0,
+      "host_volume_mm3": 205.0,
+      "expected_area_mm2": 243.34266461491512,
+      "host_area_mm2": 243.34266461491475,
+      "host_face_types": {
+        "other": 1,
+        "plane": 4
+      },
+      "selection": "PASS; all 5 faces and 9 edges selected exactly once",
+      "recompute_errors": 0,
+      "save_reopen": "PASS; topology and volume unchanged",
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 5,
+        "edges": 9,
+        "volume_mm3": 205.0,
+        "area_mm2": 243.3426730816065,
+        "area_relative_difference": 3.479328788046537e-08,
+        "classification": "accepted with geometric change"
+      },
+      "construction": "cubic polynomial Bezier extrusion; arc length by composite Simpson n=4096 (7.43133316235404 mm)"
     }
   },
   "independent_oracle": "R1.5 analytic formula from test_analytic_oracle.py; 4800-300*pi mm3 and 1760+70*pi mm2"

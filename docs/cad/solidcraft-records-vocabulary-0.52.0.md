@@ -89,6 +89,18 @@ and save/reopen preserves topology and volume. FreeCAD/OCCT reads the exported
 STEP as a valid one-solid, one-shell body with matching counts; relative
 volume and area differences from the analytic values are below `4e-12`.
 
+R1.8 is a closed prism with a cubic polynomial Bézier outline arc (all
+homogeneous weights are one) and a tensor-product swept surface. SolidCraft
+accepts a closed body with 5 faces, 9 edges and 6 vertices. The independent
+polynomial line-integral oracle gives cross-section area `205/12` mm² and
+volume `205` mm³; the arc-length contribution is integrated independently by
+composite Simpson quadrature (`n=4096`) for the total area. All 14 face/edge
+selections resolve once, recomputation reports zero errors, and save/reopen
+preserves topology and volume. FreeCAD/OCCT reads a valid one-solid, one-shell
+STEP with the expected counts and volume. Its surface area differs by
+`3.48e-8` relative, so this is recorded as accepted with geometric change,
+not an exact STEP round trip.
+
 R1.6 tests a non-periodic rational half-cylinder with one cylindrical carrier,
 two planar caps and one planar diameter face. SolidCraft accepts the direct
 records as a closed body with 4 faces, 6 edges and 4 vertices. Host measures
@@ -110,6 +122,6 @@ R1.14 accepts the three tested vertex/edge tolerances (`1e-9`, `1e-8` and
 `1e-6` mm) with unchanged topology and measured geometry. Their full results
 are kept in `extended-vocabulary-0.52.0.json`.
 
-R1.8–R1.12 have not been measured on 0.52.0. R2 S1 is exploratory only and is
+R1.9–R1.12 have not been measured on 0.52.0. R2 S1 is exploratory only and is
 not included in this vocabulary matrix. No conclusion about full record
 vocabulary coverage or reference identity follows from these completed cases.

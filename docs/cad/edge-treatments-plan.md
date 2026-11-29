@@ -4,6 +4,9 @@
 **Baseline:** `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`
 **Normative contract:** [edge-treatments.md](../capabilities/edge-treatments.md)
 **Status:** [../STATUS.md](../STATUS.md)
+**P1 design-export extension:** [design-B-rep capability](../capabilities/design-brep.md)
+and [SolidCraft addendum](design-brep-solidcraft-addendum.md). Its A1-A3
+gates precede P2 ribbon wiring.
 
 This is an implementation and qualification plan for native chamfers and
 fillets plus the SolidCraft adapter. The owner decisions D1–D5 are fixed in

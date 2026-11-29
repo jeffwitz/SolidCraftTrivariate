@@ -1,11 +1,12 @@
 # Project status
 
-Updated: 2026-11-29. Integration target: `main`. The specification's inspected
-reference revision is `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; the actual
-`origin/main` execution base for this campaign was
-`24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. Luna branches are isolated from
-that base, and the coordinator reviews ancestry and the complete diff before
-authorizing each commit. P0 review is targeted for 2026-11-30.
+Updated: 2026-11-29. Integration target: `main`.
+The parent edge-treatment specification was inspected at
+`87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; its original execution base was
+`24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. The design-B-rep/SolidCraft
+addendum starts at `864f15264b9c5b29455b871a0974663866f1c1eb`. Luna branches
+start from the current `origin/main`; the coordinator reviews branch ancestry
+and the complete diff before authorizing each agent commit.
 
 ## Current goal
 
@@ -22,8 +23,10 @@ only in an opt-in diagnostic view. Knot insertion and spans used for geometry
 or integration are not new design solids. Report any necessary topology
 change explicitly.
 
-Read the normative [edge-treatment capability contract](capabilities/edge-treatments.md)
-and the ordered [implementation plan](cad/edge-treatments-plan.md).
+Read the normative [edge-treatment capability contract](capabilities/edge-treatments.md),
+the [design-B-rep capability contract](capabilities/design-brep.md), the
+[ordered implementation plan](cad/edge-treatments-plan.md) and the
+[design-B-rep/SolidCraft addendum](cad/design-brep-solidcraft-addendum.md).
 
 ## Fixed owner decisions
 
@@ -50,25 +53,25 @@ and the ordered [implementation plan](cad/edge-treatments-plan.md).
 
 ## Team and branches
 
-The coordinator owns the frozen API, `lib.rs`, `main.rs`, `Makefile`, plugin
-manifest, `docs/STATUS.md`, merges and reports. Reviewed local work on `main`
-currently includes the P0 audit foundations, the new-additions generality
-ratchet, and strict import support for the observed SolidCraft 0.51.2 history
-format. The 0.51.2 import commit also records the STEP face-label persistence
-blocker at `docs/blockers/2026-11-29-edge-step-label-persistence.md`. These
-changes have passed the current full `make check`; the frozen edge-campaign
-corpus and its final P0 manifest/replay are still pending integration.
+The coordinator owns frozen APIs, schema decisions, `lib.rs`, CLI dispatch,
+Makefile, `docs/STATUS.md`, integration and reports. The direct-record probe
+was committed to `main` at `864f152`; its synthetic scope and limits are
+recorded in the capability contract.
 
-Initial isolated branches:
+Current addendum work starts from that revision:
 
-- `codex/edge-foundations`: shared exact arithmetic, named tolerances,
-  family-independent complex audit and invariance harness.
-- `codex/edge-corpus`: frozen corpus, generated cases, independent oracles,
-  campaign runner and coverage report.
+- Luna-F: R1 SolidCraft `ImportRecords` vocabulary and R2 reference lifecycle
+  probes, then record writer/plugin after the gates.
+- Luna-G: independent analytic expectations, topology oracles and coverage
+  records; do not derive expectations from production builders.
+- Luna-B: builder-authored lineage for the polygon sketch planner, then design
+  B-rep and topology-map work after the R1.1-R1.5 host gate.
 
-After P0, launch `codex/edge-identification` and `codex/edge-curves`; then
-construction, section and plugin branches in dependency order. The first
-gate's required exit evidence and target date are listed above.
+Agents use isolated branches based on current `origin/main` and do not update
+this file. The coordinator reviews ancestry and the full diff before every
+agent commit. Bounded R1.1-R1.5 and polygon-lineage tasks are in progress;
+R2 waits for reviewed baseline through-hole and blind-pocket records. The
+owner's D6 reference-rebinding proposal remains pending explicit approval.
 
 ## Open blockers
 
@@ -99,12 +102,13 @@ gate's required exit evidence and target date are listed above.
 
 ## Current campaign stage
 
-P0 corpus and P1 identification/curve classification are in progress on
-`main`. No generic construction coverage is claimed yet. The source baseline
-includes multiple family-specific edge-treatment paths; their current
-behavior is historical evidence only until they pass through the generic
-request and audit path. The design-B-rep export and provenance map are kernel
-work; the plugin must not expose V-rep partition seams as design faces.
+P1 is active. The STEP-free cube probe establishes one SolidCraft transport
+path, not a design-export capability. Current gates are the host vocabulary
+matrix R1.1-R1.5 and lineage threading in the polygon planner. The design
+export, `DesignTopologyMap`, and sidecar round-trip remain unimplemented. Do
+not wire P2 treatment requests into the SolidCraft ribbon before A1-A3 pass.
+No generic chamfer/fillet coverage is claimed. Existing family paths remain
+historical evidence until admitted by the generic request and audit path.
 
 ## Deferred work
 

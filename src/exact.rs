@@ -1,5 +1,6 @@
 //! Shared checked arithmetic for exact geometric predicates.
 
+pub mod nurbs;
 pub(crate) mod polynomial;
 
 use std::cmp::Ordering;

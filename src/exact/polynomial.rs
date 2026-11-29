@@ -107,6 +107,110 @@ pub(crate) fn power_to_bernstein(
     Ok(out)
 }
 
+pub(crate) fn evaluate(power: &Polynomial, parameter: &BigRational) -> BigRational {
+    power
+        .iter()
+        .rev()
+        .fold(BigRational::zero(), |value, coefficient| {
+            value * parameter + coefficient
+        })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StrictPositivityError {
+    NonPositive,
+    BudgetExceeded,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct StrictPositivityCertificate {
+    pub leaves: usize,
+    pub max_depth: usize,
+}
+
+/// Certify strict positivity from Bernstein convex hulls, subdividing exactly
+/// at dyadic midpoints. Midpoint zeros/negative values disprove positivity;
+/// an exhausted budget is indeterminate.
+pub(crate) fn certify_strict_positive_bernstein(
+    controls: &[BigRational],
+    max_nodes: usize,
+    max_depth: usize,
+) -> Result<StrictPositivityCertificate, StrictPositivityError> {
+    if controls.is_empty() || max_nodes == 0 {
+        return Err(StrictPositivityError::BudgetExceeded);
+    }
+    let mut visited = 0;
+    let mut certificate = StrictPositivityCertificate {
+        leaves: 0,
+        max_depth: 0,
+    };
+    certify_positive_recursive(
+        controls,
+        0,
+        max_nodes,
+        max_depth,
+        &mut visited,
+        &mut certificate,
+    )?;
+    Ok(certificate)
+}
+
+fn certify_positive_recursive(
+    controls: &[BigRational],
+    depth: usize,
+    max_nodes: usize,
+    max_depth: usize,
+    visited: &mut usize,
+    certificate: &mut StrictPositivityCertificate,
+) -> Result<(), StrictPositivityError> {
+    *visited += 1;
+    if *visited > max_nodes {
+        return Err(StrictPositivityError::BudgetExceeded);
+    }
+    if controls.iter().all(Signed::is_positive) {
+        certificate.leaves += 1;
+        certificate.max_depth = certificate.max_depth.max(depth);
+        return Ok(());
+    }
+    if controls.first().is_none_or(|value| !value.is_positive())
+        || controls.last().is_none_or(|value| !value.is_positive())
+    {
+        return Err(StrictPositivityError::NonPositive);
+    }
+    let (left, right) = split_bernstein_half(controls);
+    if left.last().is_none_or(|value| !value.is_positive()) {
+        return Err(StrictPositivityError::NonPositive);
+    }
+    if depth >= max_depth {
+        return Err(StrictPositivityError::BudgetExceeded);
+    }
+    certify_positive_recursive(&left, depth + 1, max_nodes, max_depth, visited, certificate)?;
+    certify_positive_recursive(
+        &right,
+        depth + 1,
+        max_nodes,
+        max_depth,
+        visited,
+        certificate,
+    )
+}
+
+pub(crate) fn split_bernstein_half(controls: &[BigRational]) -> (Vec<BigRational>, Vec<BigRational>) {
+    let mut level = controls.to_vec();
+    let mut left = vec![level[0].clone()];
+    let mut right = vec![level[level.len() - 1].clone()];
+    while level.len() > 1 {
+        level = level
+            .windows(2)
+            .map(|pair| (&pair[0] + &pair[1]) / BigInt::from(2))
+            .collect();
+        left.push(level[0].clone());
+        right.push(level[level.len() - 1].clone());
+    }
+    right.reverse();
+    (left, right)
+}
+
 fn binomial(n: usize, k: usize) -> BigInt {
     let k = k.min(n - k);
     let mut value = BigInt::one();

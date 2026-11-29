@@ -7,10 +7,11 @@
 use crate::edge_ops::curves::RationalBezierSpan;
 use crate::edge_ops::RationalMeasure;
 use crate::exact::polynomial::{
-    add as add_poly, bernstein_to_power, common_factor as common_polynomial_factor,
-    degree as degree_of, derivative, exact_div as exact_div_poly, is_zero as is_zero_poly,
-    mul as mul_poly, polynomial_square_root, positive_bernstein, power_to_bernstein,
-    scale as scale_poly, sub as sub_poly, Polynomial as Poly,
+    add as add_poly, bernstein_to_power, certify_strict_positive_bernstein,
+    common_factor as common_polynomial_factor, degree as degree_of, derivative, evaluate,
+    exact_div as exact_div_poly, is_zero as is_zero_poly, mul as mul_poly, polynomial_square_root,
+    power_to_bernstein, scale as scale_poly, sub as sub_poly, Polynomial as Poly,
+    StrictPositivityError,
 };
 use num_bigint::BigInt;
 use num_integer::Integer;
@@ -21,6 +22,8 @@ use std::cmp::Ordering;
 type Q = BigRational;
 const MAX_SOURCE_DEGREE: usize = 12;
 const MAX_OUTPUT_DEGREE: usize = 35;
+const MAX_NORMAL_CERTIFICATE_NODES: usize = 4096;
+const MAX_NORMAL_CERTIFICATE_DEPTH: usize = 64;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OffsetSide {
@@ -55,6 +58,8 @@ pub struct OffsetCertificate {
     pub hodograph_degree: usize,
     pub normal_length_degree: usize,
     pub common_factor_degree: usize,
+    pub normal_positive_leaves: usize,
+    pub normal_positive_depth: usize,
     pub bound_mm: RationalMeasure,
     pub method: String,
     pub weight_certificate: WeightCertificate,
@@ -109,12 +114,27 @@ pub fn offset_planar_bezier(request: OffsetRequest) -> Result<OffsetOutput, Offs
     if is_zero_poly(&dx) && is_zero_poly(&dy) {
         return Err(OffsetRefusal::DegenerateHodograph);
     }
+    let zero = Q::zero();
+    let one = Q::one();
+    if (evaluate(&dx, &zero).is_zero() && evaluate(&dy, &zero).is_zero())
+        || (evaluate(&dx, &one).is_zero() && evaluate(&dy, &one).is_zero())
+    {
+        return Err(OffsetRefusal::DegenerateHodograph);
+    }
     let speed_sq = add_poly(&mul_poly(&dx, &dx), &mul_poly(&dy, &dy));
     let speed =
         polynomial_square_root(&speed_sq).ok_or(OffsetRefusal::NormalLengthNotPolynomialSquare)?;
-    if !positive_bernstein(&speed) {
-        return Err(OffsetRefusal::NormalNotPositiveOnClosedSpan);
-    }
+    let speed_bernstein = power_to_bernstein(&speed, degree_of(&speed))
+        .map_err(|_| OffsetRefusal::ArithmeticFailure)?;
+    let normal_positivity = certify_strict_positive_bernstein(
+        &speed_bernstein,
+        MAX_NORMAL_CERTIFICATE_NODES,
+        MAX_NORMAL_CERTIFICATE_DEPTH,
+    )
+    .map_err(|error| match error {
+        StrictPositivityError::NonPositive => OffsetRefusal::NormalNotPositiveOnClosedSpan,
+        StrictPositivityError::BudgetExceeded => OffsetRefusal::OffsetNotCertifiable,
+    })?;
     let normal_degree = degree_of(&speed);
     let (components, common_factor_degree) =
         offset_components(&request, &x, &y, &w, &dx, &dy, &speed)?;
@@ -141,6 +161,8 @@ pub fn offset_planar_bezier(request: OffsetRequest) -> Result<OffsetOutput, Offs
                 hodograph_degree: degree_of(&dx).max(degree_of(&dy)),
                 normal_length_degree: normal_degree,
                 common_factor_degree,
+                normal_positive_leaves: normal_positivity.leaves,
+                normal_positive_depth: normal_positivity.max_depth,
                 bound_mm: RationalMeasure {
                     numerator: 0,
                     denominator: 1,
@@ -423,6 +445,77 @@ mod tests {
         assert_eq!(
             offset_planar_bezier(nonplanar),
             Err(OffsetRefusal::NonPositiveWeight)
+        );
+    }
+
+    #[test]
+    fn zero_endpoint_hodograph_is_refused_as_degenerate_before_square_test() {
+        // B(t) = (t^2, t^3), whose planar hodograph vanishes at t=0.
+        let cusp = request(
+            vec![[0, 0, 0, 3], [0, 0, 0, 3], [1, 0, 0, 3], [3, 3, 0, 3]],
+            3,
+            1,
+        );
+        assert_eq!(
+            offset_planar_bezier(cusp),
+            Err(OffsetRefusal::DegenerateHodograph)
+        );
+    }
+
+    #[test]
+    fn strictly_positive_bernstein_polynomial_is_proved_by_exact_subdivision() {
+        use crate::exact::polynomial::{certify_strict_positive_bernstein, StrictPositivityError};
+
+        // (t - 1/2)^2 + 1/100 is positive, though its middle Bernstein
+        // coefficient on the full interval is negative.
+        let controls = [
+            Q::new(BigInt::from(13), BigInt::from(50)),
+            Q::new(BigInt::from(-12), BigInt::from(50)),
+            Q::new(BigInt::from(13), BigInt::from(50)),
+        ];
+        let certificate = certify_strict_positive_bernstein(&controls, 3, 8).unwrap();
+        assert_eq!(certificate.leaves, 2);
+        assert_eq!(certificate.max_depth, 1);
+        assert_eq!(
+            certify_strict_positive_bernstein(&controls, 1, 8),
+            Err(StrictPositivityError::BudgetExceeded)
+        );
+    }
+
+    #[test]
+    fn positive_ph_span_uses_subdivision_when_source_bernstein_hull_is_signed() {
+        // The speed is t^2 - t + 0.26: positive on [0,1], with one negative
+        // Bernstein control before subdivision.
+        let source = request(
+            vec![
+                [0, 0, 0, 150],
+                [13, 0, 0, 150],
+                [1, 0, 0, 150],
+                [14, 0, 0, 150],
+            ],
+            3,
+            1,
+        );
+        let output = offset_planar_bezier(source).unwrap();
+        let certificate = match output.kind {
+            OffsetKind::Exact { certificate } => certificate,
+        };
+        assert_eq!(certificate.normal_positive_leaves, 2);
+        assert_eq!(certificate.normal_positive_depth, 1);
+    }
+
+    #[test]
+    fn non_dyadic_double_root_exhausts_budget_as_indeterminate() {
+        use crate::exact::polynomial::{certify_strict_positive_bernstein, StrictPositivityError};
+
+        let controls = [
+            Q::new(BigInt::from(1), BigInt::from(9)),
+            Q::new(BigInt::from(-2), BigInt::from(9)),
+            Q::new(BigInt::from(4), BigInt::from(9)),
+        ];
+        assert_eq!(
+            certify_strict_positive_bernstein(&controls, 128, 5),
+            Err(StrictPositivityError::BudgetExceeded)
         );
     }
 }

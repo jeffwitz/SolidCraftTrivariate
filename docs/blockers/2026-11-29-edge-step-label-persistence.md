@@ -1,6 +1,6 @@
 # STEP face-label persistence in SolidCraft
 
-**Status:** blocked pending an explicit identity decision.
+**Status:** STEP label route blocked; direct-record transport passes a synthetic lifecycle probe; kernel lineage integration remains open.
 
 ## Observation
 
@@ -46,17 +46,32 @@ and `tests/live_top_rails/selection-27880.json` also contain generated
 face names, but neither records a STEP import and neither proves those names
 survive recomputation, splitting, edits, or STEP save/reopen.
 
-## Blocker and owner input
+## Direct internal-record probe
 
-No alternative identity scheme is selected here. In particular, geometric
-matching alone must not invent a host-to-design identity. The campaign needs
-either explicit topological lineage from the SolidCraft importer or an owner
-approved, experimentally qualified identity mechanism. Before relying on the
-generated `F*:face:<n>` names, qualify their persistence through recomputation,
-splitting, supported edits, and STEP save/reopen, then verify resolved
-identities within the host-reported tessellation tolerance.
+The STEP result does not rule out direct transport. On SolidCraft 0.51.2, a
+synthetic cube inserted via `timeline.add` as `type: "import"` with inline
+`ImportRecords` and an empty `step` field passed face/edge enumeration,
+selection, full recompute, a uniform-scale record edit, undo/redo and
+save/reopen. The reproduction and verifier are under
+`tests/solidcraft_direct_records/`; the observed result and exact limits are
+recorded in `docs/cad/solidcraft-direct-records-probe.md`.
 
-This evidence is limited to one host build and one import/build. No save/reopen,
-recomputation, split, or supported edit was tested. The probe does not establish
-whether labels are lost by STEP parsing or renamed by the host adapter, and it
-does not establish persistence of generated face/edge names.
+The probe map uses `(host feature ID, canonical records hash, record index)` to
+resolve synthetic semantic face/edge IDs. Hashing must use the serialized
+records read back from SolidCraft. The generated `F*:face:<n>` strings remain
+host selection handles, not semantic identities.
+
+## Remaining blocker
+
+The direct transport is not yet wired to a kernel-produced design B-rep or a
+real `DesignTopologyMap`. The probe did not test curved faces, face splitting,
+reordering or other topology-changing edits. Before relying on this route for
+chamfer/fillet selection, test the actual kernel design records, verify the
+sidecar map after recompute and save/reopen, and prove that topology changes
+either preserve semantic lineage or return an explicit refusal. Geometry-only
+matching must not invent an identity.
+
+The STEP observation remains limited to the imported test body and SolidCraft
+0.51.2: this host did not expose the semantic STEP labels in `model.faces` or
+`model.edges`. This blocks STEP as the live selection transport only; STEP
+remains useful for portable exchange and independent audits.

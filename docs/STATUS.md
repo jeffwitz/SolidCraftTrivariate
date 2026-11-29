@@ -45,7 +45,7 @@ and the ordered [implementation plan](cad/edge-treatments-plan.md).
 | Annulus rims | Family-specific paths exist | Qualify through generic operator with declared contact rails |
 | S3 stock rim and offset rail | Family-specific path exists | Use certified curve/frame construction or typed refusal |
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
-| SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels on import; host-generated names persist through the probed split/edit/save/reopen sequence but do not identify kernel design entities | Qualify direct internal geometry transfer for persistent design identity; STEP remains portable export. No generated-name or geometry-only fallback |
+| SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. A STEP-free `ImportRecords` cube probe passes face/edge enumeration, selection, recompute, topology-preserving edit, undo/redo and save/reopen; see `docs/cad/solidcraft-direct-records-probe.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 
 ## Team and branches
@@ -73,13 +73,14 @@ gate's required exit evidence and target date are listed above.
 ## Open blockers
 
 - The current SolidCraft 0.51.2 STEP import did not expose semantic STEP face
-  labels through `model.faces` or `model.edges`. The probe is recorded in
-  `docs/blockers/2026-11-29-edge-step-label-persistence.md`; it blocks STEP as
-  the live selection transport. Direct internal geometry transfer is now
-  being evaluated. Host-generated names persisted through the tested
-  recompute, split, edit and save/reopen sequence, but they are not semantic
-  kernel identities. Do not use them or geometric-only matching as a
-  substitute for provenance.
+  labels through `model.faces` or `model.edges`; this blocks STEP as the live
+  selection transport. A direct `ImportRecords` route has passed a synthetic
+  cube lifecycle probe (enumeration, selection, recompute, geometry edit,
+  undo/redo and save/reopen), but no kernel-produced design map has been
+  connected and no topology-changing edit has been qualified. See
+  `docs/blockers/2026-11-29-edge-step-label-persistence.md` and
+  `docs/cad/solidcraft-direct-records-probe.md`. Do not use host-generated
+  display names or geometric-only matching as semantic kernel provenance.
 - The current STEP writer exports one face per V-rep boundary patch and uses
   coarse labels such as `feature:block:side`; it is not the host design B-rep.
   The kernel needs a separate exact export using explicit

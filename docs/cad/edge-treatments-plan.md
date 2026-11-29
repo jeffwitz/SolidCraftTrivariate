@@ -87,13 +87,16 @@ entity IDs, not from block numbering. Edge selection resolves through the
 design-edge-to-V-rep map. The same design-face map can drive boundary
 conditions on all contributing patches.
 
-The plugin is not required to use STEP as its live geometry transport. Prefer
-SolidCraft's internal geometry API if it can receive exact design surfaces,
-loops, operation/entity identities and the V-rep mapping without changing
-their meaning. STEP remains the portable interchange/export path. The current
-SolidCraft 0.51.2 importer drops semantic STEP face labels, so that blocks the
-STEP-based selection route only. Do not substitute generated host names,
-indices or geometric-only matching for either transport.
+The plugin is not required to use STEP as its live geometry transport. A
+STEP-free SolidCraft 0.51.2 probe has shown that `timeline.add` accepts inline
+`ImportRecords`; its lifecycle and current limits are documented in
+`solidcraft-direct-records-probe.md`. The production route must additionally
+carry exact design surfaces, loops and a kernel-owned map between semantic
+operation/entity identities and host record indices. STEP remains the portable
+interchange/export path. SolidCraft drops semantic STEP face labels on import,
+so STEP is blocked only for live identity transport. Do not substitute
+generated host names, record indices without a hash-bound sidecar, or
+geometry-only matching for semantic provenance.
 
 ### 2.1 Classification
 

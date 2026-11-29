@@ -1,7 +1,7 @@
 # Direct SolidCraft ImportRecords probe
 
-This is a disposable host-integration probe, not a production design-B-rep
-exporter. It verifies a STEP-free route into SolidCraft 0.51.2 and records its
+These are disposable host-integration probes, not a production design-B-rep
+exporter. They verify a STEP-free route into SolidCraft 0.51.2 and record its
 current identity limits.
 
 ## Run
@@ -11,15 +11,16 @@ Requirements: `python3` from the standard library, `solidcraft-cli` 0.51.2 on
 
 ```sh
 sh tests/solidcraft_direct_records/run_probe.sh
+sh tests/solidcraft_direct_records/run_shape_probes.sh
 ```
 
-Generated inputs, SolidCraft responses, sidecars, the saved `.sc` document and
-`verification.json` are written under ignored `build/solidcraft-direct-records/`.
-No user document is opened or modified.
+Generated inputs, SolidCraft responses, sidecars, saved `.sc` documents, STEP
+files, FreeCAD readback and verification JSON are written under ignored
+`build/solidcraft-direct-records/`. No user document is opened or modified.
 
 ## What the probe checks
 
-The script creates a closed unit-cube `ImportRecords` object and inserts it via
+`run_probe.sh` creates a closed unit-cube `ImportRecords` object and inserts it via
 `timeline.add` with `type: "import"`, `step: ""` and inline `records`. No STEP
 file is read. It then checks the exposed faces and edges, face/edge selection,
 full recompute, an edit that doubles the cube, undo/redo, save/reopen and the
@@ -32,7 +33,16 @@ from SolidCraft matters because its serializer normalizes some integral-valued
 floats. The observed `F1:face:index` and paired edge names are host identities;
 the sidecar, not those display strings, supplies the synthetic semantic IDs.
 
-The probe is specifically not evidence for kernel-generated design lineage,
+`run_shape_probes.sh` adds the WP-R1.2–R1.5 rectangular through-hole, blind
+pocket, full cylinder and circular through-bore records. It checks analytic
+volume/area, topology, selection of every face and edge, recompute, save/reopen
+and independent STEP readback by FreeCAD/OCCT. It also varies `face_origin`
+(sequential, permuted and sparse u64 values), checks the host inspection
+schemas and verifies that string values are rejected. The tracked result matrix
+is `tests/solidcraft_direct_records/vocabulary.json`; the result discussion is
+`docs/cad/solidcraft-records-vocabulary.md`.
+
+These probes are not evidence for kernel-generated design lineage, general
 curved carriers, topology-changing edits, face splitting/reordering, or
 production persistence of semantic IDs. Those remain required before using
 this path for chamfer/fillet selection. The installed host tested was

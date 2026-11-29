@@ -39,7 +39,7 @@ check-edge-generality:
 	python3 scripts/check_edge_generality.py --base-ref "$${EDGE_GENERALITY_BASE:-origin/main}"
 
 check-design-brep:
-	python3 -m unittest discover -s tests/solidcraft_direct_records -p 'test_*oracle.py' -v
+	python3 -m unittest discover -s tests/solidcraft_direct_records -p 'test_*.py' -v
 
 check: check-edge-generality test demo check-design-brep check-published-geometry
 check-strict: refs check

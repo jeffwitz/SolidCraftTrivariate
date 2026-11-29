@@ -3,6 +3,8 @@
 //! These types describe a request and its complete outcome. Geometry
 //! constructors live in submodules and must not mutate the request operand.
 
+pub mod curves;
+
 use crate::json::Json;
 
 /// Exact rational scalar. Lengths in requests and bounds use millimeters;

@@ -1,4 +1,4 @@
-.PHONY: bootstrap refs test demo demo-native check check-strict check-published-geometry
+.PHONY: bootstrap refs test demo demo-native check check-strict check-published-geometry check-edge-generality
 bootstrap:
 	bash scripts/references.sh clone
 refs:
@@ -34,7 +34,11 @@ check-published-geometry: check-axial-knot-reduction
 	python3 scripts/check_gallery_geometry.py
 	python3 scripts/check_reference_geometry.py --cli target/release/solidcraft-trivariate
 	python3 tests/references/replay_geometry_recipes.py --cli target/release/solidcraft-trivariate --work build/reference-recipe-replay --output build/reference-recipe-replay.json
-check: test demo check-published-geometry
+check-edge-generality:
+	python3 scripts/check_edge_generality.py --self-test
+	python3 scripts/check_edge_generality.py --base-ref "$${EDGE_GENERALITY_BASE:-origin/main}"
+
+check: check-edge-generality test demo check-published-geometry
 check-strict: refs check
 
 .PHONY: check-cylinder-iga

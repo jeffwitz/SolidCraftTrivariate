@@ -254,6 +254,52 @@ fn real_solidcraft_circular_profiles_match_independent_step() {
     );
 }
 
+fn set_history_metadata(history: &mut Json, format: &str, version: &str) {
+    let Json::Object(root) = history else {
+        panic!("host history must be a JSON object")
+    };
+    let Json::Object(about) = root.get_mut("about").unwrap() else {
+        panic!("host history metadata must be an object")
+    };
+    about.insert("format".into(), Json::String(format.into()));
+    about.insert("version".into(), Json::String(version.into()));
+}
+
+#[test]
+fn generated_solidcraft_0_51_2_history_imports() {
+    let source = include_str!("references/solidcraft_circular_polygon_one_hole_v74.history.json");
+    let history = solidcraft_trivariate::json::parse(source).unwrap();
+    let model =
+        solidcraft_trivariate::solidcraft_circular_polygon::import_circular_polygon_timeline(
+            &history,
+        )
+        .unwrap();
+    assert_eq!(
+        model.field("schema").unwrap().text().unwrap(),
+        "polygon_circular_bores_v1"
+    );
+    assert_eq!(model.field("bores").unwrap().items().unwrap().len(), 1);
+}
+
+#[test]
+fn circular_profile_import_rejects_mixed_or_unknown_host_metadata() {
+    let source = include_str!("references/solidcraft_circular_polygon_one_hole.history.json");
+    for (format, version) in [
+        ("solidcraft/74", "0.48.1"),
+        ("solidcraft/66", "0.51.2"),
+        ("solidcraft/75", "0.51.3"),
+    ] {
+        let mut history = solidcraft_trivariate::json::parse(source).unwrap();
+        set_history_metadata(&mut history, format, version);
+        let error =
+            solidcraft_trivariate::solidcraft_circular_polygon::import_circular_polygon_timeline(
+                &history,
+            )
+            .unwrap_err();
+        assert_eq!(error, "unsupported SolidCraft history metadata");
+    }
+}
+
 #[test]
 fn frozen_real_host_fixture_imports_and_refusal_is_atomic() {
     let source = include_str!("references/solidcraft_circular_polygon_one_hole.history.json");

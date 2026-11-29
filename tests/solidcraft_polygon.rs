@@ -483,6 +483,72 @@ fn rejects_unclosed_fractional_and_unsupported_extrusions() {
 }
 
 #[test]
+fn real_v74_history_imports_and_mixed_or_unknown_metadata_refuses() {
+    let source = include_str!("references/solidcraft-oriented-plane/v74/xz_polygon.history.json");
+    let mut history = solidcraft_trivariate::json::parse(source).unwrap();
+    let Json::Object(root) = &mut history else {
+        panic!("history must be an object")
+    };
+    let Json::Array(commands) = root.get_mut("commands").unwrap() else {
+        panic!("host commands must be an array")
+    };
+    let Json::Object(command) = &mut commands[0] else {
+        panic!("command must be an object")
+    };
+    let Json::Object(params) = command.get_mut("params").unwrap() else {
+        panic!("params must be an object")
+    };
+    let Json::Object(feature) = params.get_mut("feature").unwrap() else {
+        panic!("feature must be an object")
+    };
+    let Json::Object(plane) = feature.get_mut("plane").unwrap() else {
+        panic!("plane must be an object")
+    };
+    plane.insert("name".into(), Json::String("XY".into()));
+    let model = import_polygon_timeline(&history).unwrap();
+    assert_eq!(
+        model.field("schema").unwrap().text().unwrap(),
+        "polygon_prism_v1"
+    );
+
+    let mut invalid_flag = history.clone();
+    let Json::Object(root) = &mut invalid_flag else {
+        unreachable!()
+    };
+    let Json::Array(commands) = root.get_mut("commands").unwrap() else {
+        unreachable!()
+    };
+    let Json::Object(command) = &mut commands[0] else {
+        unreachable!()
+    };
+    let Json::Object(params) = command.get_mut("params").unwrap() else {
+        unreachable!()
+    };
+    let Json::Object(feature) = params.get_mut("feature").unwrap() else {
+        unreachable!()
+    };
+    feature.insert("least_face_piece_order".into(), Json::Bool(false));
+    assert!(import_polygon_timeline(&invalid_flag).is_err());
+
+    for (format, version) in [
+        ("solidcraft/74", "0.48.1"),
+        ("solidcraft/66", "0.51.2"),
+        ("solidcraft/75", "0.51.3"),
+    ] {
+        let mut candidate = history.clone();
+        let Json::Object(candidate_root) = &mut candidate else {
+            unreachable!()
+        };
+        let Json::Object(about) = candidate_root.get_mut("about").unwrap() else {
+            unreachable!()
+        };
+        about.insert("format".into(), Json::String(format.into()));
+        about.insert("version".into(), Json::String(version.into()));
+        assert!(import_polygon_timeline(&candidate).is_err());
+    }
+}
+
+#[test]
 fn rejects_expressions_constraints_arcs_and_inconsistent_selection() {
     let good = make_history(&[vec![[0, 0], [16, 0], [16, 12], [0, 12]]], 8);
     for mutation in [

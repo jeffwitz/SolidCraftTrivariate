@@ -109,7 +109,7 @@ fn transform(plane: &str) -> Result<Json, &'static str> {
 /// Import a strict SC5/SC6 history on origin XZ or YZ and apply its verified
 /// right-handed G19 world transform. The input history is not modified.
 pub fn import_oriented_plane_timeline(script: &Json) -> Result<Json, &'static str> {
-    script.keys(&["about", "commands"])?;
+    crate::solidcraft_bridge::validate_history_metadata(script)?;
     let commands = script.field("commands")?.items()?;
     if commands.len() != 2 {
         return Err("SC7 accepts exactly the SC5/SC6 sketch and extrusion pair");

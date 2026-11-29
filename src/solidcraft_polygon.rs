@@ -136,8 +136,12 @@ fn signed_area2(vertices: &[Vertex]) -> i64 {
         .sum()
 }
 
-fn parse_loops(sketch_feature: &Json) -> Result<Vec<ProfileLoop>, &'static str> {
-    sketch_feature.keys(&["id", "name", "plane", "sketch", "suppressed", "type"])?;
+fn parse_loops(sketch_feature: &Json, newer: bool) -> Result<Vec<ProfileLoop>, &'static str> {
+    crate::solidcraft_bridge::feature_keys(
+        sketch_feature,
+        &["id", "name", "plane", "sketch", "suppressed", "type"],
+        newer,
+    )?;
     let sketch_id = feature_id(sketch_feature)?;
     if sketch_feature.field("name")?.text()?.is_empty() {
         return Err("empty SolidCraft sketch name");
@@ -383,19 +387,24 @@ fn validate_extrude(
     extrude: &Json,
     sketch_id: usize,
     loops: &[ProfileLoop],
+    newer: bool,
 ) -> Result<i32, &'static str> {
-    extrude.keys(&[
-        "body_names",
-        "extent",
-        "id",
-        "name",
-        "operation",
-        "param_names",
-        "profiles",
-        "sketch",
-        "suppressed",
-        "type",
-    ])?;
+    crate::solidcraft_bridge::feature_keys(
+        extrude,
+        &[
+            "body_names",
+            "extent",
+            "id",
+            "name",
+            "operation",
+            "param_names",
+            "profiles",
+            "sketch",
+            "suppressed",
+            "type",
+        ],
+        newer,
+    )?;
     let _ = feature_id(extrude)?;
     if extrude.field("name")?.text()?.is_empty() || text(extrude.field("type")?)? != "extrude" {
         return Err("invalid SolidCraft extrusion feature");
@@ -584,7 +593,7 @@ fn check_preview_coordinates(feature: &Json) -> Result<(), &'static str> {
 
 pub(crate) fn preview_contours(feature: &Json) -> Result<Vec<Vec<[i32; 2]>>, &'static str> {
     check_preview_coordinates(feature)?;
-    Ok(parse_loops(feature)?
+    Ok(parse_loops(feature, false)?
         .into_iter()
         .map(|profile| profile.vertices.into_iter().map(|v| v.xy_mm).collect())
         .collect())
@@ -594,16 +603,8 @@ fn extrusion_profiles(
     script: &Json,
     preview: bool,
 ) -> Result<(Vec<ProfileLoop>, i32), &'static str> {
-    script.keys(&["about", "commands"])?;
-    let about = script.field("about")?;
-    about.keys(&["design", "format", "replay", "version"])?;
-    if text(about.field("format")?)? != "solidcraft/66"
-        || text(about.field("version")?)? != "0.48.1"
-        || text(about.field("design")?)?.is_empty()
-        || text(about.field("replay")?)?.is_empty()
-    {
-        return Err("unsupported SolidCraft timeline metadata");
-    }
+    let newer = crate::solidcraft_bridge::validate_history_metadata(script)
+        .map_err(|_| "unsupported SolidCraft timeline metadata")?;
     let commands = script.field("commands")?.items()?;
     let first = commands.first().ok_or("empty SolidCraft timeline")?;
     let sketch = feature(first, "sketch")?;
@@ -611,7 +612,7 @@ fn extrusion_profiles(
     if preview {
         check_preview_coordinates(sketch)?;
     }
-    let loops = parse_loops(sketch)?;
+    let loops = parse_loops(sketch, newer)?;
     let extrude = match commands {
         [_, extrusion] => feature(extrusion, "extrude")?,
         [_, a, b] if preview => {
@@ -632,7 +633,7 @@ fn extrusion_profiles(
         }
         _ => return Err("SolidCraft polygon import requires a sketch and extrusion"),
     };
-    let height = validate_extrude(extrude, sketch_id, &loops)?;
+    let height = validate_extrude(extrude, sketch_id, &loops, newer)?;
     Ok((loops, height))
 }
 
@@ -655,7 +656,7 @@ pub fn extrude_source_sketch(
     let script = crate::solidcraft_preview::snapshot_script(input)?;
     let source = crate::solidcraft_preview::source_feature(script, source_id)?.0;
     check_preview_coordinates(source)?;
-    extrude_profiles(parse_loops(source)?, height)
+    extrude_profiles(parse_loops(source, false)?, height)
 }
 
 fn extrude_profiles(profiles: Vec<ProfileLoop>, height: i32) -> Result<Json, &'static str> {

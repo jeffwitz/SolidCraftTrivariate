@@ -6,6 +6,54 @@ use crate::{
     json::{object, Json},
 };
 
+/// Validate the exact SolidCraft history releases admitted by the importers.
+/// Returns true for the sole newer release with an additional feature flag.
+pub(crate) fn validate_history_metadata(script: &Json) -> Result<bool, &'static str> {
+    script.keys(&["about", "commands"])?;
+    let about = script.field("about")?;
+    about.keys(&["design", "format", "replay", "version"])?;
+    let pair = (
+        about.field("format")?.text()?,
+        about.field("version")?.text()?,
+    );
+    let newer = match pair {
+        ("solidcraft/66", "0.48.1") => false,
+        ("solidcraft/74", "0.51.2") => true,
+        _ => return Err("unsupported SolidCraft history metadata"),
+    };
+    if about.field("design")?.text()?.is_empty() || about.field("replay")?.text()?.is_empty() {
+        return Err("unsupported SolidCraft history metadata");
+    }
+    Ok(newer)
+}
+
+/// Validate a feature's exact keys, allowing only the known v74 true flag.
+pub(crate) fn feature_keys(
+    feature: &Json,
+    required: &[&str],
+    newer: bool,
+) -> Result<(), &'static str> {
+    if !newer {
+        return feature.keys(required);
+    }
+    let Json::Object(fields) = feature else {
+        return Err("expected JSON object");
+    };
+    if fields
+        .keys()
+        .any(|key| !required.contains(&key.as_str()) && key != "least_face_piece_order")
+        || required.iter().any(|key| !fields.contains_key(*key))
+    {
+        return Err("unexpected JSON object keys");
+    }
+    if let Some(flag) = fields.get("least_face_piece_order") {
+        if flag != &Json::Bool(true) {
+            return Err("unsupported SolidCraft feature option");
+        }
+    }
+    Ok(())
+}
+
 /// Convert a decimal JSON token to integral eighths of a millimeter, without a
 /// floating-point comparison or rounding onto the supported parameter lattice.
 fn eighths(x: &Json) -> Result<i64, &'static str> {

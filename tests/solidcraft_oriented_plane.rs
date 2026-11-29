@@ -27,6 +27,12 @@ fn reference(name: &str) -> std::path::PathBuf {
         .join(name)
 }
 
+fn reference_v74(name: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/references/solidcraft-oriented-plane/v74")
+        .join(name)
+}
+
 fn world_probes(case: &Case) -> Json {
     let z_mid = 3.0;
     let (material, void, exterior) = match case.plane {
@@ -75,9 +81,10 @@ fn host_step_case(case: &Case) -> Json {
     let work = root.join("build/solidcraft-sc7").join(case.id);
     fs::create_dir_all(&work).unwrap();
     let design = reference(&format!("{}.sc", case.id));
-    let frozen_history =
-        json::parse(&fs::read_to_string(reference(&format!("{}.history.json", case.id))).unwrap())
-            .unwrap();
+    let frozen_history = json::parse(
+        &fs::read_to_string(reference_v74(&format!("{}.history.json", case.id))).unwrap(),
+    )
+    .unwrap();
     let host_step = work.join("host.step");
     let extracted_history = work.join("history.json");
     let native_model = work.join("native.json");
@@ -108,6 +115,15 @@ fn host_step_case(case: &Case) -> Json {
         case.id
     );
     let model = solidcraft_bridge::import_script(&extracted).unwrap();
+    let legacy =
+        json::parse(&fs::read_to_string(reference(&format!("{}.history.json", case.id))).unwrap())
+            .unwrap();
+    assert_eq!(
+        model,
+        solidcraft_bridge::import_script(&legacy).unwrap(),
+        "host release changed the imported design: {}",
+        case.id
+    );
     assert_eq!(
         model.field("schema").unwrap().text().unwrap(),
         "affine_image_v1"
@@ -205,6 +221,16 @@ fn origin_xz_yz_histories_use_the_right_handed_g19_images() {
             model.field("schema").unwrap().text().unwrap(),
             "affine_image_v1"
         );
+        let newer = json::parse(
+            &fs::read_to_string(reference_v74(&format!("{}.history.json", case.id))).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            solidcraft_bridge::import_script(&newer).unwrap(),
+            model,
+            "v74 history changed the imported design: {}",
+            case.id
+        );
         assert_eq!(
             model
                 .field("source_model")
@@ -250,6 +276,29 @@ fn origin_xz_yz_histories_use_the_right_handed_g19_images() {
             }
         }
     }
+}
+
+#[test]
+fn oriented_plane_import_rejects_mixed_and_unknown_host_metadata() {
+    let history =
+        json::parse(&fs::read_to_string(reference("xz_polygon.history.json")).unwrap()).unwrap();
+    for (format, version) in [
+        ("solidcraft/74", "0.48.1"),
+        ("solidcraft/66", "0.51.2"),
+        ("solidcraft/75", "0.51.3"),
+    ] {
+        let Json::Object(mut root) = history.clone() else {
+            panic!("history must be an object")
+        };
+        let Json::Object(about) = root.get_mut("about").unwrap() else {
+            panic!("history metadata must be an object")
+        };
+        about.insert("format".into(), Json::String(format.into()));
+        about.insert("version".into(), Json::String(version.into()));
+        let candidate = Json::Object(root);
+        assert!(solidcraft_bridge::import_script(&candidate).is_err());
+    }
+    assert!(solidcraft_bridge::import_script(&history).is_ok());
 }
 
 #[test]

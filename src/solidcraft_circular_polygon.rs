@@ -115,8 +115,12 @@ fn signed_area2(vertices: &[Vertex]) -> i64 {
         .sum()
 }
 
-fn parse_profile(sketch_feature: &Json) -> Result<ParsedProfile, &'static str> {
-    sketch_feature.keys(&["id", "name", "plane", "sketch", "suppressed", "type"])?;
+fn parse_profile(sketch_feature: &Json, newer: bool) -> Result<ParsedProfile, &'static str> {
+    crate::solidcraft_bridge::feature_keys(
+        sketch_feature,
+        &["id", "name", "plane", "sketch", "suppressed", "type"],
+        newer,
+    )?;
     let sketch_id = feature_id(sketch_feature)?;
     if sketch_feature.field("name")?.text()?.is_empty()
         || sketch_feature.field("suppressed")? != &Json::Bool(false)
@@ -351,19 +355,24 @@ fn validate_extrude(
     feature: &Json,
     sketch_id: usize,
     line_ids: &BTreeSet<String>,
+    newer: bool,
 ) -> Result<i32, &'static str> {
-    feature.keys(&[
-        "body_names",
-        "extent",
-        "id",
-        "name",
-        "operation",
-        "param_names",
-        "profiles",
-        "sketch",
-        "suppressed",
-        "type",
-    ])?;
+    crate::solidcraft_bridge::feature_keys(
+        feature,
+        &[
+            "body_names",
+            "extent",
+            "id",
+            "name",
+            "operation",
+            "param_names",
+            "profiles",
+            "sketch",
+            "suppressed",
+            "type",
+        ],
+        newer,
+    )?;
     feature_id(feature)?;
     if text(feature.field("type")?)? != "extrude"
         || feature.field("suppressed")? != &Json::Bool(false)
@@ -424,24 +433,15 @@ fn validate_extrude(
 
 /// Import a canonical two-feature SolidCraft circle-sketch extrusion as G20.
 pub fn import_circular_polygon_timeline(script: &Json) -> Result<Json, &'static str> {
-    script.keys(&["about", "commands"])?;
-    let about = script.field("about")?;
-    about.keys(&["design", "format", "replay", "version"])?;
-    if text(about.field("design")?)?.is_empty()
-        || text(about.field("format")?)? != "solidcraft/66"
-        || text(about.field("version")?)? != "0.48.1"
-        || text(about.field("replay")?)?.is_empty()
-    {
-        return Err("unsupported SolidCraft history metadata");
-    }
+    let newer = crate::solidcraft_bridge::validate_history_metadata(script)?;
     let commands = script.field("commands")?.items()?;
     if commands.len() != 2 {
         return Err("SC6 accepts exactly one sketch and one extrusion");
     }
     let sketch = timeline_feature(&commands[0], "sketch")?;
-    let (vertices, line_ids, circles, sketch_id) = parse_profile(sketch)?;
+    let (vertices, line_ids, circles, sketch_id) = parse_profile(sketch, newer)?;
     let extrude = timeline_feature(&commands[1], "extrude")?;
-    let height = validate_extrude(extrude, sketch_id, &line_ids)?;
+    let height = validate_extrude(extrude, sketch_id, &line_ids, newer)?;
     let bores = circles
         .into_iter()
         .map(|(id, center_mm, radius_mm, guard_mm)| {

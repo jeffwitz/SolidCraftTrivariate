@@ -158,33 +158,49 @@ pub struct EdgeTreatmentComplexResult {
     pub common_length_denominator: i128,
 }
 
+/// Recover an axis-aligned affine box from a constant-weight tensor net.
+/// Degree-elevated representations are admitted only when every Bernstein
+/// control exactly matches the affine interpolation of its endpoint values.
 fn affine_bounds(block: &BracketBlock) -> Result<[[i64; 2]; 3], &'static str> {
-    if block.degrees != [1, 1, 1] || block.controls.len() != 8 {
-        return Err("selected edge treatment currently requires an affine HEX8 cell");
+    let degrees = block.degrees;
+    if degrees.contains(&0) {
+        return Err("selected edge treatment requires a noncollapsed affine cell");
     }
-    let weight = block.controls[0][3];
+    let shape = degrees.map(|degree| degree.checked_add(1));
+    let [Some(nu), Some(nv), Some(nw)] = shape else {
+        return Err("affine cell degree overflow");
+    };
+    if nu.checked_mul(nv).and_then(|n| n.checked_mul(nw)) != Some(block.controls.len()) {
+        return Err("selected edge treatment requires a complete tensor cell");
+    }
+
+    let first = block.controls[0];
+    let last = block.controls[block.controls.len() - 1];
+    let weight = first[3];
     if weight <= 0 || block.controls.iter().any(|h| h[3] != weight) {
         return Err("selected edge treatment requires a common positive cell weight");
     }
-    let mut bounds = [[i64::MAX, i64::MIN]; 3];
-    for h in &block.controls {
-        for axis in 0..3 {
-            let coordinate = h[axis];
-            if coordinate % weight != 0 {
-                return Err("selected edge treatment requires integral affine cell bounds");
-            }
-            let value = coordinate / weight;
-            bounds[axis][0] = bounds[axis][0].min(value);
-            bounds[axis][1] = bounds[axis][1].max(value);
+    let mut bounds = [[0; 2]; 3];
+    for axis in 0..3 {
+        if first[axis] % weight != 0 || last[axis] % weight != 0 {
+            return Err("selected edge treatment requires integral affine cell bounds");
+        }
+        bounds[axis] = [first[axis] / weight, last[axis] / weight];
+        if bounds[axis][0] >= bounds[axis][1] {
+            return Err("selected edge treatment requires an increasing Cartesian cell");
         }
     }
-    if bounds.iter().any(|[lo, hi]| lo >= hi) {
-        return Err("selected edge treatment requires a noncollapsed affine cell");
-    }
+    // The Bernstein coefficients of an affine coordinate form an arithmetic
+    // progression along its own axis and are constant along the other two.
     for (index, h) in block.controls.iter().enumerate() {
+        let indices = [index / nw / nv, index / nw % nv, index % nw];
         for axis in 0..3 {
-            if h[axis] / weight != bounds[axis][(index >> (2 - axis)) & 1] {
-                return Err("cell is not a Cartesian tensor box");
+            let delta = i128::from(last[axis]) - i128::from(first[axis]);
+            let offset = i128::from(h[axis]) - i128::from(first[axis]);
+            if offset.checked_mul(degrees[axis] as i128).ok_or("affine degree overflow")?
+                != delta.checked_mul(indices[axis] as i128).ok_or("affine degree overflow")?
+            {
+                return Err("selected rail or its continuation requires a non-Cartesian treatment");
             }
         }
     }

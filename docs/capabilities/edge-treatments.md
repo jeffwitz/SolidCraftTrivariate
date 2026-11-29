@@ -52,14 +52,19 @@ per-span bound. If the bound cannot be proved, refuse with
 ## Regularity policy
 
 The default for CAD edits is `geometric` mode. A Jacobian may vanish on a
-declared fillet contact rail; every other point of every modified closed span
-must have a strict certificate. An indeterminate whole-chart certificate is
-not a pass. Record the singular set in the report.
+declared fillet contact rail; certify strict regularity away from that rail
+and record the singular set. A zero Jacobian on the declared rail is not by itself a
+geometric rejection.
 
-`analysis` mode requires a strict positive-Jacobian certificate on every
-closed span. If it is unavailable, refuse with `AnalysisModeUnavailable`.
-This is the admission contract for this campaign. It does not assert that a
-zero Jacobian, by itself, makes every IGA integral invalid.
+Analysis admissibility is a separate, problem-specific qualification of the
+map, basis, integrals and quadrature. A strict positive-Jacobian certificate
+is sufficient evidence in many cases, but is not a universal prerequisite for
+IGA. For a singular map, qualify orientation, material coverage, integrability,
+finite stiffness contributions and numerical integration for the actual
+basis. Do not reject a solve solely because a strict closed-span certificate
+fails. If the needed evidence is unavailable, report an unresolved or typed
+refusal with the missing analysis condition; do not claim the map is
+admissible based only on sampling.
 
 ## Edge classes and construction order
 

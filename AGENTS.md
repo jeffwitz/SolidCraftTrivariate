@@ -91,22 +91,28 @@ engineering work, and do not publish a claim from capability tests.
 - Host input is quantized. "Exact" means exact on the quantized input; state
   it that way.
 
-## 5. Regularity modes
+## 5. Regularity and analysis modes
 
 Record three separate properties for every constructed body:
 
 1. **Geometric validity:** orientation, injectivity, boundary closure and
    material coverage for the admitted construction.
-2. **Map regularity:** CAD edit requests use geometric mode by default. It
-   permits a zero Jacobian only on the declared contact rail and requires a
-   strict certificate elsewhere. An indeterminate chart is not a pass.
-3. **Analysis admissibility:** analysis mode requires a strict positive-
-   Jacobian certificate on every closed span. Otherwise refuse with the
-   typed reason `AnalysisModeUnavailable`. This campaign admission rule is
-   not a general claim that every singular IGA map is invalid.
+2. **Map regularity:** CAD edit requests use geometric mode by default. A zero
+   Jacobian may occur on a declared contact rail; it is not by itself a
+   geometric rejection. Record the singular set and certify strict regularity away
+   from it. An incomplete result remains indeterminate.
+3. **Analysis admissibility:** qualify the actual parameter map, field space,
+   integrals and quadrature. A strict positive-Jacobian certificate is
+   sufficient evidence in many cases, but is not a universal prerequisite for
+   IGA. For a singular map, establish orientation, coverage, integrability,
+   finite stiffness contributions and numerical-integration behavior for the
+   admitted basis. A zero Jacobian alone, or failure of a strict closed-span
+   certificate alone, does not prove inadmissibility. Unsupported or
+   unqualified singular maps remain explicitly unresolved or refused with a
+   reason tied to the missing analysis evidence.
 
-Keep these statuses visible in reports and the host. Never weaken a
-certificate or accept an indeterminate whole-chart result.
+Keep these statuses visible in reports and the host. Never replace proof with
+sampling or claim that every singular map is admissible.
 
 ## 6. CAD host contract
 

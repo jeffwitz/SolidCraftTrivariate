@@ -237,8 +237,10 @@ operator.
 ### P3 — General curves and junctions
 
 Use certified rational offsets (including an S3 lip instance), then qualify
-miters and spherical corner junctions. Enable analysis mode only where strict
-closed-span certificates exist.
+miters and spherical corner junctions. Qualify analysis separately for the
+actual singular set, basis, integrability and quadrature; strict positive-
+Jacobian certificates are sufficient where available, not the sole
+admission route.
 
 ### P4 — SolidCraft plugin
 

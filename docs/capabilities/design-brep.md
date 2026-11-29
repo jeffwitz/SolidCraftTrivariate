@@ -94,9 +94,12 @@ not accepted as semantic identity.
 
 Design export and CAD display use the campaign's geometric-validity contract.
 A zero Jacobian on a declared contact rail is permitted by D4; it does not by
-itself disqualify the design B-rep or the SolidCraft transport. Analysis
-admissibility is reported separately and requires the strict certificate
-specified by D4. Do not infer that every singular IGA map is invalid.
+itself disqualify the design B-rep, SolidCraft transport or an IGA solve.
+Analysis admissibility is qualified separately from geometric export. A strict
+positive-Jacobian certificate is sufficient in many cases, not a universal
+prerequisite; singular maps require evidence for the actual field space,
+integrability, coverage and quadrature. Do not infer either that every
+singular map is admissible or that a zero alone invalidates it.
 
 ## Refusals
 

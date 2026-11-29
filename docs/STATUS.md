@@ -35,7 +35,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | D1 — ownership | The kernel owns native bodies. A host-only operation on one changes its visible status to `host only`. Mechanical solves require a native body. |
 | D2 — approximation | Certified approximation defaults to `APPROX = 1 µm`. It is configurable per request. A value above 10 µm requires an explicit request field. |
 | D3 — persistence | Store the native operand in a sidecar in the document companion directory, keyed by host feature identity and content hash. STEP carries only the key and hash. Continue reading legacy STEP-comment operands. |
-| D4 — regularity | CAD edits default to geometric mode: the Jacobian may vanish on a declared contact rail and nowhere else. Analysis mode requires a strict positive-Jacobian certificate on every closed span; otherwise return a typed refusal. This is the campaign admission policy, not a claim that every singular IGA map is invalid. |
+| D4 — regularity | CAD edits allow a zero Jacobian only on a declared contact rail and require strict regularity elsewhere. A zero there is not by itself a geometric or IGA rejection. Qualify analysis for the actual basis, integrability, coverage and quadrature; a strict positive-Jacobian certificate is sufficient in many cases, not universally necessary. |
 | D5 — order | Qualify lines and circular arcs first, certified offsets of general rational curves next, and vertex junctions last. |
 
 ## Capability matrix

@@ -8,7 +8,7 @@ root = Path(os.environ["SCT_DIRECT_RECORDS_OUT"])
 out = {}
 for name in [
     "ThroughRect", "BlindRect", "FullCylinder", "BoxBore", "HalfCylinder",
-    "R1.13-pcurves-present", "R1.14-tolerance-1e-9",
+    "RationalArcPrism", "R1.13-pcurves-present", "R1.14-tolerance-1e-9",
     "R1.14-tolerance-1e-8", "R1.14-tolerance-1e-6",
 ]:
     shape = Part.read(str(root / f"{name}.step"))

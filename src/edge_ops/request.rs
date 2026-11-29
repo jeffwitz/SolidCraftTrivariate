@@ -1,0 +1,426 @@
+//! Preflight for the frozen native request API. No volumetric construction is
+//! admitted here: successful classification is not an Accepted CAD operation.
+use super::*;
+use crate::{boundary_shell::BoundaryShell, bracket::BracketBlock, json::object};
+use num_rational::BigRational as Q;
+use num_traits::Zero;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RequestFailure {
+    pub code: RefusalCode,
+    pub details: RefusalDetails,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClassifiedChain {
+    pub adjacent_design_faces: [String; 2],
+    /// Only a unique connected component of a face pair currently has a
+    /// qualified piece identity. Multiple components are refused, not ranked
+    /// by coordinates, block identifiers or incidental shell order.
+    pub piece_index: usize,
+    pub class: EdgeClass,
+    pub partition_edges: Vec<usize>,
+}
+
+#[derive(Debug, Clone)]
+struct FaceSource {
+    name: String,
+    role: String,
+}
+
+fn failure(code: RefusalCode, explanation: impl Into<String>) -> RequestFailure {
+    RequestFailure {
+        code,
+        details: RefusalDetails {
+            crease_chains: Vec::new(),
+            measured_quantity: None,
+            explanation: explanation.into(),
+        },
+    }
+}
+
+/// Canonical semantic name; the tuple includes no block or host index.
+pub fn design_face_name(operation: &str, role: &str, entity: Option<&str>) -> String {
+    Json::Array(vec![
+        Json::String(operation.into()),
+        Json::String(role.into()),
+        entity.map(|s| Json::String(s.into())).unwrap_or(Json::Null),
+    ])
+    .to_string()
+}
+
+fn source(face: &Json) -> Result<FaceSource, &'static str> {
+    let lineage = face.field("lineage")?;
+    let operation = lineage.field("operation_id")?.text()?;
+    let role = lineage.field("role")?.text()?;
+    let entity = match lineage.field("sketch_entity_id") {
+        Ok(Json::Null) | Err(_) => None,
+        Ok(value) => Some(value.text()?),
+    };
+    let lateral = matches!(
+        role,
+        "lateral" | "pocket_wall" | "through_wall" | "bore_wall" | "treatment"
+    );
+    if operation.is_empty()
+        || entity.is_some_and(str::is_empty)
+        || (lateral && entity.is_none())
+        || !matches!(
+            role,
+            "cap_start"
+                | "cap_end"
+                | "pocket_floor"
+                | "lateral"
+                | "pocket_wall"
+                | "through_wall"
+                | "bore_wall"
+                | "treatment"
+        )
+    {
+        return Err("incomplete or unknown operation/entity lineage");
+    }
+    Ok(FaceSource {
+        name: design_face_name(operation, role, entity),
+        role: role.into(),
+    })
+}
+
+fn sources(model: &Json) -> Result<BTreeMap<(String, String), FaceSource>, RequestFailure> {
+    let rows = model
+        .field("design_faces")
+        .and_then(Json::items)
+        .map_err(|e| failure(RefusalCode::LineageUnavailable, e))?;
+    let mut result = BTreeMap::new();
+    for row in rows {
+        let parsed = (|| {
+            let key = (
+                row.field("block")?.text()?.to_owned(),
+                row.field("side")?.text()?.to_owned(),
+            );
+            Ok::<_, &'static str>((key, source(row)?))
+        })()
+        .map_err(|e| failure(RefusalCode::LineageUnavailable, e))?;
+        if result.insert(parsed.0, parsed.1).is_some() {
+            return Err(failure(
+                RefusalCode::LineageUnavailable,
+                "duplicate patch lineage",
+            ));
+        }
+    }
+    Ok(result)
+}
+
+fn point(h: [i64; 4]) -> [Q; 3] {
+    std::array::from_fn(|a| Q::new(h[a].into(), h[3].into()))
+}
+
+/// Coefficient identity for a straight orthogonal tensor extrusion along w.
+/// This sufficient predicate is conservative under nontrivial gauge changes.
+fn sweep(block: &BracketBlock) -> Option<[Q; 3]> {
+    let [p, q, r] = block.degrees;
+    if r == 0
+        || block.controls.len() != (p + 1) * (q + 1) * (r + 1)
+        || block.controls.iter().any(|h| h[3] <= 0)
+    {
+        return None;
+    }
+    let first = point(block.controls[0]);
+    let last = point(block.controls[r]);
+    let direction: [Q; 3] = std::array::from_fn(|a| &last[a] - &first[a]);
+    if direction.iter().all(Zero::is_zero) {
+        return None;
+    }
+    for row in block.controls.chunks(r + 1) {
+        let start = point(row[0]);
+        let plane = (0..3)
+            .map(|a| (&start[a] - &first[a]) * &direction[a])
+            .sum::<Q>();
+        if !plane.is_zero() {
+            return None;
+        }
+        for (k, h) in row.iter().enumerate() {
+            if h[3] != row[0][3] {
+                return None;
+            }
+            let actual = point(*h);
+            let t = Q::new(k.into(), r.into());
+            if (0..3).any(|a| actual[a] != &start[a] + &t * &direction[a]) {
+                return None;
+            }
+        }
+    }
+    Some(direction)
+}
+
+fn lateral(role: &str) -> bool {
+    matches!(
+        role,
+        "lateral" | "pocket_wall" | "through_wall" | "bore_wall"
+    )
+}
+
+fn edge_class(
+    shell: &BoundaryShell,
+    edge: usize,
+    uses: &[usize],
+    lineage: &[FaceSource],
+    directions: &BTreeMap<String, Option<[Q; 3]>>,
+) -> EdgeClass {
+    let [a, b] = uses else {
+        return EdgeClass::X;
+    };
+    let Some(Some(da)) = directions.get(&shell.faces[*a].block) else {
+        return EdgeClass::X;
+    };
+    let Some(Some(db)) = directions.get(&shell.faces[*b].block) else {
+        return EdgeClass::X;
+    };
+    if !crate::exact::rational_vectors_parallel(da, db) {
+        return EdgeClass::X;
+    }
+    let roles = [&lineage[*a].role[..], &lineage[*b].role[..]];
+    let points: Vec<_> = shell.edges[edge]
+        .controls
+        .iter()
+        .copied()
+        .map(point)
+        .collect();
+    let differences: Vec<[Q; 3]> = points
+        .iter()
+        .skip(1)
+        .map(|p| std::array::from_fn(|i| &p[i] - &points[0][i]))
+        .collect();
+    if roles.iter().all(|r| lateral(r))
+        && differences
+            .iter()
+            .all(|v| crate::exact::rational_vectors_parallel(v, da))
+    {
+        return EdgeClass::V;
+    }
+    if !differences
+        .iter()
+        .all(|v| (0..3).map(|i| &v[i] * &da[i]).sum::<Q>().is_zero())
+    {
+        return EdgeClass::X;
+    }
+    for (cap, wall) in [(roles[0], roles[1]), (roles[1], roles[0])] {
+        if lateral(wall) {
+            if matches!(cap, "cap_start" | "cap_end") {
+                return EdgeClass::C;
+            }
+            if cap == "pocket_floor" {
+                return EdgeClass::F;
+            }
+        }
+    }
+    EdgeClass::X
+}
+
+/// Inventory only. A class does not certify an offset, a junction or an edit.
+pub fn classify_model(model: &Json) -> Result<Vec<ClassifiedChain>, RequestFailure> {
+    crate::complex_audit::audit_native_model(model)
+        .map_err(|e| failure(RefusalCode::OperandNotNative, e))?;
+    let provenance = sources(model)?;
+    let report = object([
+        ("status", Json::String("valid".into())),
+        ("cavities", Json::Number("0".into())),
+    ]);
+    let shell = crate::boundary_shell::shell_from_faces_unclassified(
+        model,
+        &report,
+        "edge_request_preflight",
+    )
+    .map_err(|e| failure(RefusalCode::OperandNotNative, e))?;
+    let lineage = shell
+        .faces
+        .iter()
+        .map(|face| {
+            provenance
+                .get(&(face.block.clone(), face.side.clone()))
+                .cloned()
+                .ok_or_else(|| {
+                    failure(
+                        RefusalCode::LineageUnavailable,
+                        "boundary patch has no lineage",
+                    )
+                })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let blocks = crate::bracket_json::decode_blocks(model)
+        .map_err(|e| failure(RefusalCode::OperandNotNative, e))?;
+    let directions = blocks.iter().map(|b| (b.id.clone(), sweep(b))).collect();
+    let creases = crate::edge_treatment_plan::crease_plan(&shell)
+        .map_err(|e| failure(RefusalCode::UnsupportedEdgeClass, e))?;
+    let mut uses = vec![Vec::new(); shell.edges.len()];
+    for (f, face) in shell.faces.iter().enumerate() {
+        for &(e, _) in &face.loop_edges {
+            uses[e].push(f);
+        }
+    }
+    let mut groups: BTreeMap<[String; 2], Vec<(usize, EdgeClass)>> = BTreeMap::new();
+    for e in creases.segments {
+        let [a, b] = uses[e].as_slice() else {
+            return Err(failure(
+                RefusalCode::UnsupportedEdgeClass,
+                "non-manifold crease",
+            ));
+        };
+        if lineage[*a].name == lineage[*b].name {
+            continue;
+        }
+        let mut pair = [lineage[*a].name.clone(), lineage[*b].name.clone()];
+        pair.sort();
+        groups
+            .entry(pair)
+            .or_default()
+            .push((e, edge_class(&shell, e, &uses[e], &lineage, &directions)));
+    }
+    groups
+        .into_iter()
+        .map(|(pair, edges)| chain(&shell, pair, edges))
+        .collect()
+}
+
+fn chain(
+    shell: &BoundaryShell,
+    pair: [String; 2],
+    edges: Vec<(usize, EdgeClass)>,
+) -> Result<ClassifiedChain, RequestFailure> {
+    let mut remaining: BTreeSet<_> = edges.iter().map(|(e, _)| *e).collect();
+    let mut pending = vec![*remaining
+        .first()
+        .ok_or_else(|| failure(RefusalCode::HostIdentificationFailed, "empty chain"))?];
+    while let Some(e) = pending.pop() {
+        if !remaining.remove(&e) {
+            continue;
+        }
+        pending.extend(remaining.iter().copied().filter(|&other| {
+            shell.edges[other]
+                .vertices
+                .iter()
+                .any(|v| shell.edges[e].vertices.contains(v))
+        }));
+    }
+    if !remaining.is_empty() {
+        return Err(failure(
+            RefusalCode::HostIdentificationFailed,
+            "face pair has multiple components; stable piece lineage is unavailable",
+        ));
+    }
+    let class = edges[0].1;
+    let class = if edges.iter().all(|(_, c)| *c == class) {
+        class
+    } else {
+        EdgeClass::X
+    };
+    Ok(ClassifiedChain {
+        adjacent_design_faces: pair,
+        piece_index: 0,
+        class,
+        partition_edges: edges.into_iter().map(|(e, _)| e).collect(),
+    })
+}
+
+pub fn classify_request(
+    request: &EdgeTreatmentRequest,
+) -> Result<Vec<ClassifiedChain>, RequestFailure> {
+    let sizes = match request.operation {
+        EdgeOperation::Fillet { radius_mm } => [radius_mm, radius_mm],
+        EdgeOperation::Chamfer {
+            setback_first_mm,
+            setback_second_mm,
+        } => [setback_first_mm, setback_second_mm],
+    };
+    if sizes.iter().any(|s| !s.is_positive())
+        || request
+            .approximation_override_mm
+            .is_some_and(|s| !s.is_positive())
+    {
+        return Err(failure(
+            RefusalCode::OffsetNotCertifiable,
+            "sizes and approximation override must be positive rationals",
+        ));
+    }
+    if matches!(request.selection.target, SelectionTarget::Vertex { .. }) {
+        return Err(failure(
+            RefusalCode::JunctionUnsupported {
+                kind: JunctionKind::UnsupportedCornerGeometry,
+            },
+            "vertex junction construction is not qualified",
+        ));
+    }
+    if request.selection.include_tangent_chain == Some(true) {
+        return Err(failure(
+            RefusalCode::JunctionUnsupported {
+                kind: JunctionKind::UnsupportedCornerGeometry,
+            },
+            "cross-entity tangent-chain expansion is not qualified",
+        ));
+    }
+    let all = classify_model(&request.operand)?;
+    let selected: Vec<_> = all
+        .into_iter()
+        .filter(|c| match &request.selection.target {
+            SelectionTarget::Face { design_face } => c.adjacent_design_faces.contains(design_face),
+            SelectionTarget::Edge {
+                adjacent_design_faces,
+                piece_index,
+            } => {
+                let mut pair = adjacent_design_faces.clone();
+                pair.sort();
+                pair == c.adjacent_design_faces && *piece_index == c.piece_index
+            }
+            SelectionTarget::Vertex { .. } => false,
+        })
+        .collect();
+    if selected.is_empty() {
+        return Err(failure(
+            RefusalCode::HostIdentificationFailed,
+            "no crease matches the semantic selection",
+        ));
+    }
+    if selected.iter().any(|c| c.class == EdgeClass::X) {
+        return Err(failure(
+            RefusalCode::UnsupportedEdgeClass,
+            "selection is not a qualified orthogonal extrusion crease",
+        ));
+    }
+    Ok(selected)
+}
+
+/// Atomic API wiring for phase 2. Volume construction is deliberately gated.
+pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
+    let result = classify_request(&request);
+    let failed =
+        match result {
+            Err(error) => error,
+            Ok(chains) => {
+                let mut error = failure(RefusalCode::SectionPlannerRefused,
+                "classification succeeded; volume construction is not yet qualified or authorized");
+                error.details.crease_chains = chains
+                    .iter()
+                    .map(|c| format!("{:?}", c.adjacent_design_faces))
+                    .collect();
+                error
+            }
+        };
+    EdgeTreatmentOutcome::Refused {
+        code: failed.code,
+        details: failed.details,
+        previous_model: request.operand,
+    }
+}
+
+/// Stable public mapping; the precise layer reason is retained in details.
+pub fn offset_failure(reason: super::offset::OffsetRefusal) -> RequestFailure {
+    use super::offset::OffsetRefusal as O;
+    let code = match reason {
+        O::StoredCoefficientOverflow => RefusalCode::ArithmeticOverflow,
+        O::ArithmeticFailure => RefusalCode::CertificateIndeterminate,
+        O::NormalNotPositiveOnClosedSpan | O::OutputWeightNotStrictlyPositive => {
+            RefusalCode::CertificateIndeterminate
+        }
+        _ => RefusalCode::OffsetNotCertifiable,
+    };
+    failure(code, format!("planar offset: {reason:?}"))
+}

@@ -12,8 +12,8 @@ and the complete diff before authorizing each agent commit.
 
 Base cea5fd6. Plan: docs/cad/edge-treatments-nurbs-plan.md.
 Three Luna roles cover the offset operator, independent oracle, and lineage
-inventory. Coordinator owns arithmetic policy and integration. Phase 0 and
-planar offset foundations are active; volume construction awaits plan review.
+inventory. Coordinator owns arithmetic policy and integration. Phases 1 and 2
+are active; volume construction awaits review of the expanded proposal.
 Existing bracket treatment paths are frozen demonstrators. CI remains manual.
 Owner review of `154bddf` authorizes phases 1 and 2, including certified
 approximation, validity, provenance and frozen-API preflight. Volume phases
@@ -30,6 +30,17 @@ phase-1 qualification: approximation, clearance/curvature validity, junctions,
 representation-invariance coverage and solid/plugin integration are pending.
 The lineage inventory records reuse opportunities and incomplete propagation.
 Only targeted local checks were run; no full campaign or CI was requested.
+
+Follow-up: endpoint-zero speed has the correct degeneracy refusal; normal
+positivity uses exact bounded subdivision (eight targeted Rust tests). Frozen
+API preflight classifies orthogonal-extrusion creases from complete lineage
+and coefficient identities; the operation still refuses construction atomically.
+Fifty generated prism preflights and a pocket-floor case pass. Band/obstacle
+clearance bounds cover the ring interior, with unresolved intersections refused.
+Ten focused request/clearance tests pass, including native-complex rigid and
+scale invariance. Self-injectivity, tangent-chain
+expansion, real NURBS sketch provenance and volume construction remain separate
+qualification gates; no plugin capability is claimed by these checks.
 
 ## Bore selection after a limiting end fillet
 

@@ -5,6 +5,9 @@
 
 pub mod curves;
 pub mod offset;
+pub mod offset_clearance;
+pub mod request;
+pub use request::{classify_request, treat_edges};
 
 use crate::json::Json;
 
@@ -178,6 +181,7 @@ pub struct ConstructionReport {
 /// Typed refusal reasons. Extend only through the campaign coordinator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RefusalCode {
+    LineageUnavailable,
     OperandNotNative,
     HostIdentificationFailed,
     UnsupportedEdgeClass,

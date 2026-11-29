@@ -20,6 +20,45 @@ NURBS lineage completion and the recipe/plugin dispatcher remain pending.
 A mathematically exact offset can still be singular or self-intersecting;
 the primitive must not be used to approve a CAD edit before those gates exist.
 
+## Offset-band feature clearance
+
+`edge_ops::offset_clearance::certify_band_clearance` proves separation of a
+ruled band between two corresponding positive-weight rational curve spans
+from an obstacle curve. Exact control-hull boxes and dyadic subdivision cover
+the entire band, including its interior. The caller supplies the clearance
+margin, including construction envelopes if needed. A certificate records its
+method, margin, nodes and depth. Budget exhaustion returns
+`InteractionWithFeature` with unresolved parameter intervals; it is not a
+claim of collision. Invalid nets or margins return `OffsetNotCertifiable`.
+
+This operator is conservative and separate from offset generation. Apply it
+to every applicable source/offset/obstacle span pair. It does not establish
+self-injectivity, winding or the validity of the original loop arrangement.
+No solid may be admitted from this certificate alone.
+
+## Phase-2 preflight (construction gated)
+
+`edge_ops::request::classify_model` classifies creases of a structurally audited
+complex with complete operation/entity lineage. Its sufficient geometric
+predicate proves an orthogonal tensor extrusion along each block's w direction
+by coefficient identities. It recognizes V, C and F by actual sweep geometry
+and source roles; other creases are X. This does not prove injectivity, offset
+clearance, junction validity or constructibility.
+
+Semantic face names are canonical JSON triples `[operation_id, role, entity]`.
+Only one connected chain per face pair currently has a qualified piece index
+(0); disconnected pairs are refused rather than ordered geometrically.
+Cross-entity tangent-chain expansion and vertex selections remain explicit
+junction refusals. These names are a kernel preflight contract, not a qualified
+SolidCraft sidecar mapping. Missing lineage yields `LineageUnavailable`.
+
+`edge_ops::classify_request` resolves a face or edge request to this inventory.
+`edge_ops::treat_edges` now consumes the frozen request and returns an atomic
+outcome. Until volume phases are authorized and qualified, even successful
+preflight returns `SectionPlannerRefused` with the original operand unchanged.
+It never invokes a demonstrator or host fallback. The separate `offset_failure`
+function maps layer refusals to frozen public codes while retaining the cause.
+
 ## Goal
 
 Provide native chamfer and fillet operations on audited trivariate bodies and

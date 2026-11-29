@@ -363,3 +363,13 @@ mod tests {
         assert!(elevate_tensor_face([1, 1], vec![[i128::MAX; 4]; 4], 2).is_err());
     }
 }
+
+/// Exact parallelism of rational three-vectors (zero vectors included).
+pub(crate) fn rational_vectors_parallel(
+    a: &[num_rational::BigRational; 3],
+    b: &[num_rational::BigRational; 3],
+) -> bool {
+    [(0, 1), (0, 2), (1, 2)]
+        .iter()
+        .all(|&(i, j)| &a[i] * &b[j] == &a[j] * &b[i])
+}

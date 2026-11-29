@@ -350,6 +350,15 @@
               "default": 0,
               "minimum": 0
             },
+            "target_body": {
+              "type": "array",
+              "title": "Target body (Add or Remove from a free sketch plane)",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["body"]
+              }
+            },
             "height_mm": {
               "type": "number",
               "title": "Depth (mm)",

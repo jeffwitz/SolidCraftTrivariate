@@ -33,28 +33,85 @@ fn minus(a: V, b: V) -> V {
     std::array::from_fn(|i| a[i] - b[i])
 }
 
-fn frame(plane: &Value) -> Result<Frame, PluginError> {
-    let (o, x, y) = if plane["type"] == "face" {
-        let p = &plane["plane"];
-        (xyz(&p["origin"])?, xyz(&p["x_dir"])?, xyz(&p["y_dir"])?)
-    } else if plane["type"] == "origin" {
-        let (x, y) = match plane["name"].as_str() {
-            Some("XY") => ([1., 0., 0.], [0., 1., 0.]),
-            Some("XZ") => ([1., 0., 0.], [0., 0., -1.]),
-            Some("YZ") => ([0., 1., 0.], [0., 0., 1.]),
-            _ => return Err(invalid("plane", "unknown origin plane")),
-        };
-        ([0.; 3], x, y)
-    } else {
-        return Err(invalid(
-            "plane",
-            "select an origin plane or an attached planar face",
-        ));
-    };
+fn checked_frame(o: V, x: V, y: V) -> Result<Frame, PluginError> {
     if (dot(x, x) - 1.).abs() > 1e-9 || (dot(y, y) - 1.).abs() > 1e-9 || dot(x, y).abs() > 1e-9 {
         return Err(invalid("plane", "sketch frame is not orthonormal"));
     }
     Ok([o, x, y, cross(x, y)])
+}
+
+// SolidCraft 0.52 stores flipped and offset planes as wrappers around a base
+// plane. Resolve the authored reference; never guess support from nearby geometry.
+fn resolve_plane(plane: &Value, depth: usize) -> Result<(Frame, bool), PluginError> {
+    if depth > 8 {
+        return Err(invalid("plane", "plane reference nesting is too deep"));
+    }
+    match plane["type"].as_str() {
+        Some("face") => {
+            let p = &plane["plane"];
+            let f = checked_frame(xyz(&p["origin"])?, xyz(&p["x_dir"])?, xyz(&p["y_dir"])?)?;
+            Ok((f, true))
+        }
+        Some("origin") => {
+            let (x, y) = match plane["name"].as_str() {
+                Some("XY") => ([1., 0., 0.], [0., 1., 0.]),
+                Some("XZ") => ([1., 0., 0.], [0., 0., -1.]),
+                Some("YZ") => ([0., 1., 0.], [0., 0., 1.]),
+                _ => return Err(invalid("plane", "unknown origin plane")),
+            };
+            Ok((checked_frame([0.; 3], x, y)?, false))
+        }
+        Some("custom") => {
+            let p = &plane["plane"];
+            let f = checked_frame(xyz(&p["origin"])?, xyz(&p["x_dir"])?, xyz(&p["y_dir"])?)?;
+            Ok((f, false))
+        }
+        Some("flipped") => {
+            let (mut f, attached) = resolve_plane(&plane["base"], depth + 1)?;
+            f[2] = f[2].map(|v| -v);
+            f[3] = f[3].map(|v| -v);
+            Ok((f, attached))
+        }
+        Some("offset") => {
+            let (mut f, attached) = resolve_plane(&plane["base"], depth + 1)?;
+            let distance = plane["distance"]
+                .as_str()
+                .and_then(|s| s.parse::<f64>().ok())
+                .or_else(|| plane["distance"].as_f64())
+                .filter(|d| d.is_finite())
+                .ok_or_else(|| invalid("plane", "offset plane has no finite distance"))?;
+            for i in 0..3 {
+                f[0][i] += distance * f[3][i];
+            }
+            Ok((f, attached))
+        }
+        _ => Err(invalid(
+            "plane",
+            "select an origin plane or an attached planar face",
+        )),
+    }
+}
+
+fn face_reference(plane: &Value, depth: usize) -> Option<&Value> {
+    if depth > 8 {
+        return None;
+    }
+    if plane["type"] == "face" {
+        Some(plane)
+    } else {
+        face_reference(plane.get("base")?, depth + 1)
+    }
+}
+
+fn one_selected_body(value: &Value) -> Option<&str> {
+    let selection = match value {
+        Value::Array(rows) if rows.len() == 1 => &rows[0],
+        Value::Object(_) => value,
+        _ => return None,
+    };
+    (selection["type"] == "body")
+        .then(|| selection["name"].as_str())
+        .flatten()
 }
 
 fn flip(frame: &mut Frame, spans: &mut [Vec<V>]) {
@@ -191,21 +248,22 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
         .as_u64()
         .ok_or_else(|| invalid("sketch", "missing sketch id"))?;
     let plane = &sketch["plane"];
-    let attached = plane["type"] == "face";
-    let operation = match params
+    let attached = face_reference(plane, 0).is_some();
+    let requested_operation = params
         .get("operation")
         .and_then(Value::as_str)
-        .unwrap_or("auto")
-    {
+        .unwrap_or("auto");
+    let requested_operation = match requested_operation {
+        "remove" => "cut",
+        other => other,
+    };
+    let operation = match requested_operation {
         "auto" if attached => "add",
         "auto" | "new" => "new",
-        "add" if attached => "add",
-        "cut" if attached => "cut",
+        "add" => "add",
+        "cut" => "cut",
         _ => {
-            return Err(invalid(
-                "operation",
-                "this sketch has no supporting body face; use New body on an origin plane, or create the sketch on a planar face for Add/Remove material",
-            ));
+            return Err(invalid("operation", "choose auto, new, add, or remove"));
         }
     };
     let depth = params
@@ -230,18 +288,27 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             return insert_audited_model(&model);
         }
     }
-    let mut frame = frame(plane)?;
+    let (mut frame, resolved_attached) = resolve_plane(plane, 0)?;
+    if attached != resolved_attached {
+        return Err(invalid(
+            "plane",
+            "sketch attachment could not be resolved from its plane reference",
+        ));
+    }
     let mut spans = face_spline::spans(&sketch["sketch"]).map_err(|e| invalid("contour", e))?;
     let mut section = None;
     let mut target = "";
     let mut initial_volume = 0.;
     if attached {
-        target = plane
-            .pointer("/anchor/target/body")
+        let reference = face_reference(plane, 0)
+            .ok_or_else(|| invalid("face", "attached plane has no persistent face reference"))?;
+        let anchor = &reference["anchor"];
+        target = anchor
+            .pointer("/target/body")
             .and_then(Value::as_str)
             .ok_or_else(|| invalid("face", "missing owner"))?;
-        if plane
-            .pointer("/anchor/path")
+        if anchor
+            .pointer("/path")
             .and_then(Value::as_array)
             .is_some_and(|p| !p.is_empty())
         {
@@ -254,34 +321,50 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
         let rows = faces["faces"]
             .as_array()
             .ok_or_else(|| invalid("face", "missing face table"))?;
-        let name = plane
-            .pointer("/anchor/target/name")
+        let named = |name: &str| rows.iter().find(|row| row["name"] == name);
+        let support = anchor
+            .pointer("/target/name")
             .and_then(Value::as_str)
-            .ok_or_else(|| invalid("face", "missing face identity"))?;
-        let support = rows
-            .iter()
-            .find(|r| r["name"] == name)
-            .or_else(|| {
-                plane["name"]
-                    .as_str()
-                    .and_then(|alias| rows.iter().find(|r| r["name"] == alias))
-            })
+            .and_then(named)
+            .or_else(|| reference["name"].as_str().and_then(named))
             .ok_or_else(|| invalid("face", "support face no longer exists"))?;
         let normal = xyz(&support["plane_normal"])?;
         let sign = dot(frame[3], normal);
         if (sign.abs() - 1.).abs() > 1e-8
-            || dot(minus(xyz(&support["centroid"])?, frame[0]), normal).abs() > 1e-7
+            || dot(
+                minus(
+                    xyz(&support["centroid"])?,
+                    xyz(&reference["plane"]["origin"])?,
+                ),
+                normal,
+            )
+            .abs()
+                > 1e-7
         {
             return Err(invalid(
                 "face",
                 "attachment frame differs from the current face",
             ));
         }
-        if sign < 0. {
+        if sign < 0. && operation != "new" {
             flip(&mut frame, &mut spans);
         }
         initial_volume = volume(target)?;
         section = box_section(rows, &frame);
+    }
+    if operation != "new" {
+        let requested_target = params.get("target_body").and_then(one_selected_body);
+        if attached {
+            if requested_target.is_some_and(|chosen| chosen != target) {
+                return Err(invalid(
+                    "target_body",
+                    "selected target differs from the sketch's attached body",
+                ));
+            }
+        } else {
+            target = requested_target.ok_or_else(|| invalid("target_body", "Add/Remove from an origin plane requires one explicitly selected SolidCraft body"))?;
+            initial_volume = volume(target)?;
+        }
     }
     let mut stock_diagnostic = None;
     let mut stock_model = None;
@@ -355,7 +438,8 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
         )?;
     }
     let inserted: Value =
-        serde_json::from_str(&insert_step_content(&step)?).map_err(|e| invalid("import", e))?;
+        serde_json::from_str(&insert_step_content_with_model(&step, Some(&model))?)
+            .map_err(|e| invalid("import", e))?;
     let imported = inserted["feature_id"]
         .as_u64()
         .ok_or_else(|| invalid("import", "missing result feature"))?;
@@ -387,11 +471,18 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     } else {
         "tool"
     };
+    let body_status = if full || operation == "new" {
+        "native"
+    } else {
+        "native tool + host Boolean"
+    };
     let file = format!("face-{id}-{operation}-{imported}.{scope}.model.json");
     files::write_file(GRANT, &file, model.to_string().as_bytes())?;
+    let target_body_status = (operation != "new" && !full).then_some("host only");
     Ok(
-        json!({"sketch":id,"operation":operation,"trivariate_scope":scope,"stock_partition_diagnostic":stock_diagnostic,"model":file,
-              "body":final_body,"volume_mm3":final_volume})
+        json!({"sketch":id,"operation":operation,"trivariate_scope":scope,"body_status":body_status,
+              "target_body_status":target_body_status,
+              "stock_partition_diagnostic":stock_diagnostic,"model":file,"body":final_body,"volume_mm3":final_volume})
         .to_string(),
     )
 }

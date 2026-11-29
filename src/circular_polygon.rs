@@ -1,7 +1,7 @@
 //! Exact circular through-bores in a polygonal sheared prism.
 use crate::{
     bracket::BracketBlock,
-    perforated_prism::{build_perforated_prism, LoopProfile, PerforatedPrism},
+    perforated_prism::{LoopProfile, PerforatedPrism},
     polygon_prism::Vertex,
 };
 use std::collections::BTreeSet;
@@ -20,6 +20,12 @@ pub struct CircularPolygonPrism {
     pub bores: Vec<CircularPolygonBore>,
     pub height_mm: i32,
     pub top_shift_mm: [i32; 2],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CircularPolygonFaceSource {
+    Outer(String),
+    Bore(String),
 }
 
 const RING_GAUGE: i128 = 8;
@@ -145,6 +151,19 @@ fn quarter_net(
 pub fn build_circular_polygon_prism(
     recipe: &CircularPolygonPrism,
 ) -> Result<Vec<BracketBlock>, &'static str> {
+    build_circular_polygon_prism_with_sources(recipe, None).map(|(blocks, _)| blocks)
+}
+
+pub(crate) fn build_circular_polygon_prism_with_sources(
+    recipe: &CircularPolygonPrism,
+    outer_entity_ids: Option<&[String]>,
+) -> Result<
+    (
+        Vec<BracketBlock>,
+        Vec<(crate::incidence::BlockSide, CircularPolygonFaceSource)>,
+    ),
+    &'static str,
+> {
     if !(1..=4).contains(&recipe.bores.len())
         || recipe.outer.vertices.len() + 4 * recipe.bores.len() > 32
     {
@@ -205,25 +224,54 @@ pub fn build_circular_polygon_prism(
             vertices,
         });
     }
-    let mut blocks = build_perforated_prism(&PerforatedPrism {
-        outer: recipe.outer.clone(),
-        holes: guard_loops,
-        height_mm: recipe.height_mm,
-        top_shift_mm: recipe.top_shift_mm,
-    })?;
+    let mut edge_entities = std::collections::BTreeMap::new();
+    if let Some(entity_ids) = outer_entity_ids {
+        if entity_ids.len() != recipe.outer.vertices.len() {
+            return Err("circular_polygon_outer_entity_count_or_id");
+        }
+        for i in 0..recipe.outer.vertices.len() {
+            let a = &recipe.outer.vertices[i].id;
+            let b = &recipe.outer.vertices[(i + 1) % recipe.outer.vertices.len()].id;
+            let pair = if a < b {
+                (a.clone(), b.clone())
+            } else {
+                (b.clone(), a.clone())
+            };
+            if edge_entities.insert(pair, entity_ids[i].clone()).is_some() {
+                return Err("circular_polygon_duplicate_outer_edge_identity");
+            }
+        }
+    }
+    let (mut blocks, outer_sources) = crate::perforated_prism::build_perforated_prism_with_sources(
+        &PerforatedPrism {
+            outer: recipe.outer.clone(),
+            holes: guard_loops,
+            height_mm: recipe.height_mm,
+            top_shift_mm: recipe.top_shift_mm,
+        },
+        &edge_entities,
+    )?;
+    let mut source_sides = outer_sources
+        .into_iter()
+        .map(|(side, id)| (side, CircularPolygonFaceSource::Outer(id)))
+        .collect::<Vec<_>>();
     for bore in bores {
         for quadrant in 0..4 {
             for half in 0..2 {
-                blocks.push(quarter_net(
-                    bore,
-                    recipe.height_mm,
-                    recipe.top_shift_mm,
-                    quadrant,
-                    half,
-                )?);
+                let block =
+                    quarter_net(bore, recipe.height_mm, recipe.top_shift_mm, quadrant, half)?;
+                source_sides.push((
+                    crate::incidence::BlockSide {
+                        block: block.id.clone(),
+                        axis: 1,
+                        upper: true,
+                    },
+                    CircularPolygonFaceSource::Bore(bore.id.clone()),
+                ));
+                blocks.push(block);
             }
         }
     }
     blocks.sort_by(|a, b| a.id.cmp(&b.id));
-    Ok(blocks)
+    Ok((blocks, source_sides))
 }

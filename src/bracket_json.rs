@@ -380,6 +380,79 @@ pub(super) fn encode(family: &str, blocks: Vec<BracketBlock>, cert: &BracketCert
     ])
 }
 
+pub(super) fn encode_with_lineage(
+    family: &str,
+    blocks: Vec<BracketBlock>,
+    cert: &BracketCertificate,
+    lineage: &[(BlockSide, crate::sketch_arrangement::LineageKey)],
+) -> Result<Json, &'static str> {
+    let mut by_side = std::collections::BTreeMap::new();
+    for (side, key) in lineage {
+        if by_side.insert(side.clone(), key).is_some() {
+            return Err("design_lineage_duplicate_side");
+        }
+    }
+    if by_side.len() != cert.design_faces.len() {
+        return Err("design_lineage_exterior_count_mismatch");
+    }
+    let mut model = encode(family, blocks, cert);
+    let Json::Object(model_fields) = &mut model else {
+        return Err("design_lineage_model_not_object");
+    };
+    let Json::Array(faces) = model_fields
+        .get_mut("design_faces")
+        .ok_or("design_lineage_faces_missing")?
+    else {
+        return Err("design_lineage_faces_not_array");
+    };
+    for face in faces {
+        let Json::Object(fields) = face else {
+            return Err("design_lineage_face_not_object");
+        };
+        let side = BlockSide {
+            block: fields
+                .get("block")
+                .ok_or("design_lineage_block_missing")?
+                .text()?
+                .to_owned(),
+            axis: decode_side_name(
+                fields
+                    .get("side")
+                    .ok_or("design_lineage_side_missing")?
+                    .text()?,
+            )?
+            .0,
+            upper: decode_side_name(
+                fields
+                    .get("side")
+                    .ok_or("design_lineage_side_missing")?
+                    .text()?,
+            )?
+            .1,
+        };
+        let key = by_side
+            .get(&side)
+            .ok_or("design_lineage_exterior_side_missing")?;
+        let mut identity = vec![
+            ("operation_id", text(&key.operation_id)),
+            ("role", text(key.role.as_str())),
+        ];
+        if let Some(entity) = &key.sketch_entity_id {
+            identity.push(("sketch_entity_id", text(entity)));
+        }
+        fields.insert(
+            "lineage".into(),
+            Json::Object(
+                identity
+                    .into_iter()
+                    .map(|(k, v)| (k.to_owned(), v))
+                    .collect(),
+            ),
+        );
+    }
+    Ok(model)
+}
+
 pub(super) fn decode_blocks(model: &Json) -> Result<Vec<BracketBlock>, &'static str> {
     let mut blocks = Vec::new();
     for b in model.field("blocks")?.items()? {

@@ -106,9 +106,20 @@ fn ear(polygon: &[&Vertex], i: usize) -> bool {
 }
 
 pub(crate) fn append_triangle(
+    t: [&Vertex; 3],
+    recipe: &PolygonPrism,
+    blocks: &mut Vec<BracketBlock>,
+) {
+    let mut ignored_sources = Vec::new();
+    append_triangle_with_sources(t, recipe, blocks, None, &mut ignored_sources);
+}
+
+pub(crate) fn append_triangle_with_sources(
     mut t: [&Vertex; 3],
     recipe: &PolygonPrism,
     blocks: &mut Vec<BracketBlock>,
+    edge_entities: Option<&std::collections::BTreeMap<(String, String), String>>,
+    source_sides: &mut Vec<(crate::incidence::BlockSide, String)>,
 ) {
     let first = (0..3).min_by_key(|&i| &t[i].id).unwrap();
     t.rotate_left(first);
@@ -134,11 +145,33 @@ pub(crate) fn append_triangle(
                 6,
             ]);
         }
+        let block_id = format!("tri/{}/{}/{}/{}", t[0].id, t[1].id, t[2].id, a.id);
         blocks.push(BracketBlock {
-            id: format!("tri/{}/{}/{}/{}", t[0].id, t[1].id, t[2].id, a.id),
+            id: block_id.clone(),
             degrees: [1, 1, 1],
             controls,
         });
+        if let Some(edge_entities) = edge_entities {
+            let mut record = |axis: usize, first: &Vertex, second: &Vertex| {
+                let pair = if first.id < second.id {
+                    (first.id.clone(), second.id.clone())
+                } else {
+                    (second.id.clone(), first.id.clone())
+                };
+                if let Some(entity_id) = edge_entities.get(&pair) {
+                    source_sides.push((
+                        crate::incidence::BlockSide {
+                            block: block_id.clone(),
+                            axis,
+                            upper: false,
+                        },
+                        entity_id.clone(),
+                    ));
+                }
+            };
+            record(0, prev, a);
+            record(1, a, next);
+        }
     }
 }
 

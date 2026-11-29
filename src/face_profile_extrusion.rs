@@ -14,6 +14,7 @@ use crate::{
 };
 
 const FAMILY: &str = "face_profile_extrusion_v1";
+pub(crate) const LINEAGE_FAMILY: &str = "face_profile_extrusion_v2";
 const SCALE: f64 = 1_000_000_000.0;
 // A common gauge for halves through degree five and line elevation through degree five.
 const SPAN_SCALE: i128 = 480;
@@ -26,6 +27,10 @@ const MAX_PATCHES: usize = 1024;
 pub struct SectionPatch {
     pub degree: usize,
     pub controls: Vec<[i64; 3]>,
+    /// Builder-authored source curve identity; absent only on legacy V-rep builds.
+    pub source_entity_id: Option<String>,
+    /// Whether the source curve is the upper side of this patch's section axis.
+    pub source_side_upper: bool,
 }
 
 /// Extrusion request in a right-handed rigid sketch frame.
@@ -125,7 +130,12 @@ fn patch(outer: Vec<[i64; 3]>, inner: Vec<[i64; 3]>) -> Result<SectionPatch, &'s
     if controls.iter().any(|p| p[2] <= 0) {
         return Err("profile_patch_nonpositive_weight");
     }
-    Ok(SectionPatch { degree, controls })
+    Ok(SectionPatch {
+        degree,
+        controls,
+        source_entity_id: None,
+        source_side_upper: false,
+    })
 }
 fn verify_curve_row(row: &[[i64; 3]]) -> Result<(), &'static str> {
     if row.len() < 2 || row.iter().any(|p| p[2] <= 0) {
@@ -142,12 +152,23 @@ pub fn curved_ring_section(
     spans: &[Vec<[f64; 3]>],
     tolerance: f64,
 ) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
+    curved_ring_section_with_entities(spans, None, tolerance)
+}
+
+pub(crate) fn curved_ring_section_with_entities(
+    spans: &[Vec<[f64; 3]>],
+    entity_ids: Option<&[String]>,
+    tolerance: f64,
+) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
     if spans.is_empty()
         || spans.len() > MAX_PATCHES / 2
         || !tolerance.is_finite()
         || tolerance <= 0.0
     {
         return Err("face_profile_span_or_tolerance_range");
+    }
+    if entity_ids.is_some_and(|ids| ids.len() != spans.len()) {
+        return Err("face_profile_entity_count_mismatch");
     }
     let rows = spans
         .iter()
@@ -214,7 +235,8 @@ pub fn curved_ring_section(
             .rev()
             .map(|s| s.iter().rev().copied().collect())
             .collect::<Vec<_>>();
-        return curved_ring_section(&reversed, tolerance);
+        let reversed_ids = entity_ids.map(|ids| ids.iter().rev().cloned().collect::<Vec<_>>());
+        return curved_ring_section_with_entities(&reversed, reversed_ids.as_deref(), tolerance);
     }
     if area == 0.0 {
         return Err("profile_has_zero_or_ambiguous_orientation");
@@ -300,8 +322,15 @@ pub fn curved_ring_section(
         ];
         midpoints.push(mid);
         let (l, rr) = (left, right);
-        ring.push(patch(l, elevate_chord(a, mid, rows[i].len() - 1)?)?);
-        ring.push(patch(rr, elevate_chord(mid, b, rows[i].len() - 1)?)?);
+        let source_entity_id = entity_ids.map(|ids| ids[i].clone());
+        let mut left_patch = patch(l, elevate_chord(a, mid, rows[i].len() - 1)?)?;
+        left_patch.source_entity_id = source_entity_id.clone();
+        left_patch.source_side_upper = false;
+        ring.push(left_patch);
+        let mut right_patch = patch(rr, elevate_chord(mid, b, rows[i].len() - 1)?)?;
+        right_patch.source_entity_id = source_entity_id;
+        right_patch.source_side_upper = false;
+        ring.push(right_patch);
     }
     let mut core = Vec::with_capacity(rows.len());
     for i in 0..rows.len() {
@@ -319,6 +348,8 @@ pub fn curved_ring_section(
         core.push(SectionPatch {
             degree: 1,
             controls: vec![vi, prev, next, c],
+            source_entity_id: None,
+            source_side_upper: false,
         });
     }
     Ok((ring, core))
@@ -389,6 +420,39 @@ pub fn lift_sections(
 
 /// Build a native profile tool or delegate the enclosing-stock partition.
 pub fn build(r: &FaceProfileExtrusion) -> Result<Json, &'static str> {
+    build_internal(r, None)
+}
+
+pub(crate) fn build_with_lineage(
+    r: &FaceProfileExtrusion,
+    operation_id: &str,
+    entity_ids: &[String],
+) -> Result<Json, &'static str> {
+    validate_identity(operation_id)?;
+    if entity_ids.len() != r.spans.len() {
+        return Err("face_profile_entity_count_mismatch");
+    }
+    let mut unique = std::collections::BTreeSet::new();
+    for id in entity_ids {
+        validate_identity(id)?;
+        if !unique.insert(id) {
+            return Err("face_profile_duplicate_entity_id");
+        }
+    }
+    build_internal(r, Some((operation_id, entity_ids)))
+}
+
+fn validate_identity(id: &str) -> Result<(), &'static str> {
+    if id.trim().is_empty() || id.len() > 128 {
+        return Err("face_profile_invalid_lineage_identity");
+    }
+    Ok(())
+}
+
+fn build_internal(
+    r: &FaceProfileExtrusion,
+    lineage_input: Option<(&str, &[String])>,
+) -> Result<Json, &'static str> {
     if !r.thickness.is_finite()
         || r.thickness <= 0.0
         || !r.depth.is_finite()
@@ -402,14 +466,30 @@ pub fn build(r: &FaceProfileExtrusion) -> Result<Json, &'static str> {
     if frame_bound + 2.0 / SCALE > r.tolerance * 0.25 {
         return Err("face_frame_rationalization_exceeds_declared_tolerance");
     }
-    let (ring, core) = match curved_ring_section(&r.spans, r.tolerance) {
+    let entity_ids = lineage_input.map(|(_, ids)| ids);
+    let section = if let Some(ids) = entity_ids {
+        curved_ring_section_with_entities(&r.spans, Some(ids), r.tolerance)
+    } else {
+        curved_ring_section(&r.spans, r.tolerance)
+    };
+    let (ring, core) = match section {
         Ok(plan) => plan,
         Err(
             "profile_kernel_sectors_must_have_positive_turn"
             | "profile_vertices_have_no_strict_common_kernel_center"
             | "profile_boundary_must_wind_once_around_kernel"
             | "profile_span_control_hull_crosses_its_kernel_sector",
-        ) => crate::face_profile_concave::curved_ring_section(&r.spans, r.tolerance)?,
+        ) => {
+            if let Some(ids) = entity_ids {
+                crate::face_profile_concave::curved_ring_section_with_entities(
+                    &r.spans,
+                    Some(ids),
+                    r.tolerance,
+                )?
+            } else {
+                crate::face_profile_concave::curved_ring_section(&r.spans, r.tolerance)?
+            }
+        }
         Err(e) => return Err(e),
     };
     for span in &r.spans {
@@ -420,7 +500,7 @@ pub fn build(r: &FaceProfileExtrusion) -> Result<Json, &'static str> {
             }
         }
     }
-    let mut blocks = if r.operation == "tool" {
+    let (mut blocks, block_sources) = if r.operation == "tool" {
         let mut all = [
             lift_sections(&ring, r.depth, r.frame, false)?,
             lift_sections(&core, r.depth, r.frame, false)?,
@@ -429,10 +509,19 @@ pub fn build(r: &FaceProfileExtrusion) -> Result<Json, &'static str> {
         for (i, b) in all.iter_mut().enumerate() {
             b.id = format!("profile_tool_{i}");
         }
-        all
+        let sources = ring
+            .iter()
+            .chain(core.iter())
+            .map(|p| (p.source_entity_id.clone(), p.source_side_upper))
+            .collect::<Vec<_>>();
+        if sources.len() != all.len() {
+            return Err("face_profile_source_patch_count_mismatch");
+        }
+        (all, sources)
     } else {
         crate::face_profile_stock::layers(r, &core, &ring)?
     };
+    let operation_id = lineage_input.map(|(id, _)| id);
     let incidence = enumerate_faces(&blocks)?;
     let mut lower = f64::INFINITY;
     for b in &blocks {
@@ -456,9 +545,73 @@ pub fn build(r: &FaceProfileExtrusion) -> Result<Json, &'static str> {
         cert.design_faces
             .push((side.clone(), "profile_tool".into()));
     }
-    let mut model = encode(FAMILY, std::mem::take(&mut blocks), &cert);
+    let mut model = if let Some(operation_id) = operation_id {
+        if block_sources.len() != blocks.len() {
+            return Err("face_profile_source_block_count_mismatch");
+        }
+        let index = blocks
+            .iter()
+            .enumerate()
+            .map(|(i, b)| (b.id.as_str(), i))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let mut face_lineage = Vec::with_capacity(cert.incidence.exterior.len());
+        for side in &cert.incidence.exterior {
+            let block_index = *index
+                .get(side.block.as_str())
+                .ok_or("face_profile_lineage_block_missing")?;
+            let (entity, source_upper) = &block_sources[block_index];
+            let (role, sketch_entity_id) = if side.axis == 2 {
+                (
+                    if side.upper {
+                        crate::sketch_arrangement::LineageRole::CapEnd
+                    } else {
+                        crate::sketch_arrangement::LineageRole::CapStart
+                    },
+                    None,
+                )
+            } else if side.axis == 1 && side.upper == *source_upper {
+                (
+                    if r.operation == "cut" {
+                        crate::sketch_arrangement::LineageRole::PocketWall
+                    } else {
+                        crate::sketch_arrangement::LineageRole::Lateral
+                    },
+                    Some(
+                        entity
+                            .clone()
+                            .ok_or("face_profile_lineage_source_missing")?,
+                    ),
+                )
+            } else {
+                (crate::sketch_arrangement::LineageRole::Lateral, None)
+            };
+            face_lineage.push((
+                side.clone(),
+                crate::sketch_arrangement::LineageKey {
+                    operation_id: operation_id.to_owned(),
+                    role,
+                    sketch_entity_id,
+                },
+            ));
+        }
+        crate::bracket_json::encode_with_lineage(
+            LINEAGE_FAMILY,
+            std::mem::take(&mut blocks),
+            &cert,
+            &face_lineage,
+        )?
+    } else {
+        encode(FAMILY, std::mem::take(&mut blocks), &cert)
+    };
     if let Json::Object(fields) = &mut model {
-        fields.insert("source_recipe".into(), recipe_json(r));
+        fields.insert(
+            "source_recipe".into(),
+            if let Some((operation_id, entity_ids)) = lineage_input {
+                recipe_json_v2(r, operation_id, entity_ids)
+            } else {
+                recipe_json(r)
+            },
+        );
         fields.insert(
             "determinant_lower_bound_mm3".into(),
             Json::Number(lower.to_string()),
@@ -469,6 +622,42 @@ pub fn build(r: &FaceProfileExtrusion) -> Result<Json, &'static str> {
         );
     }
     Ok(model)
+}
+
+fn recipe_json_v2(r: &FaceProfileExtrusion, operation_id: &str, entity_ids: &[String]) -> Json {
+    let mut recipe = recipe_json(r);
+    let Json::Object(fields) = &mut recipe else {
+        unreachable!()
+    };
+    fields.insert("family".into(), Json::String(LINEAGE_FAMILY.into()));
+    fields.insert("operation_id".into(), Json::String(operation_id.into()));
+    fields.insert(
+        "spans".into(),
+        Json::Array(
+            r.spans
+                .iter()
+                .zip(entity_ids)
+                .map(|(span, entity_id)| {
+                    crate::json::object([
+                        ("entity_id", Json::String(entity_id.clone())),
+                        (
+                            "controls",
+                            Json::Array(
+                                span.iter()
+                                    .map(|p| {
+                                        Json::Array(
+                                            p.iter().map(|x| Json::Number(x.to_string())).collect(),
+                                        )
+                                    })
+                                    .collect(),
+                            ),
+                        ),
+                    ])
+                })
+                .collect(),
+        ),
+    );
+    recipe
 }
 fn frame_rounding_bound(r: &FaceProfileExtrusion) -> Result<f64, &'static str> {
     let mut extent = 0.0_f64;

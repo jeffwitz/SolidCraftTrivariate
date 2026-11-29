@@ -133,6 +133,8 @@ fn enclosing_patch(
     Ok(SectionPatch {
         degree: source.degree,
         controls,
+        source_entity_id: source.source_entity_id.clone(),
+        source_side_upper: true,
     })
 }
 
@@ -140,7 +142,7 @@ pub(crate) fn layers(
     r: &FaceProfileExtrusion,
     core: &[SectionPatch],
     ring: &[SectionPatch],
-) -> Result<Vec<BracketBlock>, &'static str> {
+) -> Result<(Vec<BracketBlock>, Vec<(Option<String>, bool)>), &'static str> {
     let tool: Vec<_> = core.iter().chain(ring.iter()).cloned().collect();
     let points = perimeter(ring, r.bounds)?;
     let outside = ring
@@ -149,6 +151,7 @@ pub(crate) fn layers(
         .map(|(i, p)| enclosing_patch(p, points[i], points[(i + 1) % points.len()]))
         .collect::<Result<Vec<_>, _>>()?;
     let mut blocks = Vec::new();
+    let mut sources = Vec::new();
     let mut row = |start: f64, end: f64, inner: bool, outer: bool| -> Result<(), &'static str> {
         if end <= start {
             return Ok(());
@@ -166,6 +169,11 @@ pub(crate) fn layers(
                 block.id = format!("face_stock_{}", blocks.len());
                 blocks.push(block);
             }
+            sources.extend(
+                patches
+                    .iter()
+                    .map(|p| (p.source_entity_id.clone(), p.source_side_upper)),
+            );
         }
         Ok(())
     };
@@ -181,5 +189,5 @@ pub(crate) fn layers(
         }
         _ => return Err("unsupported face stock operation"),
     }
-    Ok(blocks)
+    Ok((blocks, sources))
 }

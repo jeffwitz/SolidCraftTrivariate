@@ -206,11 +206,17 @@ fn audit_affine(m: &Json) -> Result<Json, &'static str> {
 pub fn build(recipe: &Json) -> Result<Json, &'static str> {
     match recipe.field("family")?.text()? {
         "face_profile_extrusion_v1" => crate::face_profile_audit::build_recipe(recipe),
+        crate::face_profile_extrusion::LINEAGE_FAMILY => {
+            crate::face_profile_audit::build_recipe_v2(recipe)
+        }
         crate::curved_sketch_audit::FAMILY => crate::curved_sketch_audit::build(recipe),
         super::affine_image::FAMILY => super::affine_image::build(recipe),
         "ruled_section_sweep_v1" => super::ruled_json::build(recipe),
         super::coaxial_json::FAMILY => super::coaxial_json::build(recipe),
         super::circular_bend_json::FAMILY => super::circular_bend_json::build(recipe),
+        super::circular_polygon_json::LINEAGE_FAMILY => {
+            super::circular_polygon_json::build_v2(recipe)
+        }
         super::orthogonal_json::FAMILY => super::orthogonal_json::build(recipe),
         super::rational_sector_json::FAMILY => super::rational_sector_json::build(recipe),
         super::nurbs_cross_json::FAMILY => super::nurbs_cross_json::build(recipe),
@@ -285,7 +291,9 @@ pub fn audit(model: &Json) -> Result<Json, &'static str> {
                 Err("treated native geometry requires replayable operand history")
             }
         }
-        "face_profile_extrusion_v1" => crate::face_profile_audit::audit(model),
+        "face_profile_extrusion_v1" | crate::face_profile_extrusion::LINEAGE_FAMILY => {
+            crate::face_profile_audit::audit(model)
+        }
         crate::curved_sketch_audit::FAMILY => crate::curved_sketch_audit::audit(model),
         super::affine_image::FAMILY => super::affine_image::audit(model),
         "ruled_section_sweep_v1" => super::ruled_json::audit(model),
@@ -315,7 +323,9 @@ pub fn audit(model: &Json) -> Result<Json, &'static str> {
             super::box_cylinder_boolean_json::audit_suite(model)
         }
         super::interval_bores_json::FAMILY => super::interval_bores_json::audit(model),
-        super::circular_polygon_json::FAMILY => super::circular_polygon_json::audit(model),
+        super::circular_polygon_json::FAMILY | super::circular_polygon_json::LINEAGE_FAMILY => {
+            super::circular_polygon_json::audit(model)
+        }
         super::polygon_json::FAMILY | super::polygon_json::PERFORATED => {
             super::polygon_json::audit(model)
         }

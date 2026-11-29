@@ -141,6 +141,8 @@ fn patch(a: Vec<H>, b: Vec<H>) -> Result<SectionPatch, &'static str> {
     Ok(SectionPatch {
         degree: a.len() - 1,
         controls,
+        source_entity_id: None,
+        source_side_upper: false,
     })
 }
 fn midpoint(a: P, b: P) -> Result<P, &'static str> {
@@ -168,6 +170,8 @@ fn triangle_quads(t: [P; 3]) -> Result<[SectionPatch; 3], &'static str> {
     let make = |a: H, b: H, d: H| SectionPatch {
         degree: 1,
         controls: vec![a, d, b, center],
+        source_entity_id: None,
+        source_side_upper: false,
     };
     Ok([
         make(point_h(t[0]), point_h(ab), point_h(ca)),
@@ -330,6 +334,7 @@ fn control_hulls_disjoint(rows: &[Vec<H>]) -> Result<bool, &'static str> {
 fn candidate(
     rows: &[Vec<H>],
     inner: &[P],
+    entity_ids: Option<&[String]>,
 ) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
     let triangles = ears(inner)?;
     let mut ring = Vec::with_capacity(2 * rows.len());
@@ -338,8 +343,15 @@ fn candidate(
         let a = inner[i];
         let b = inner[(i + 1) % inner.len()];
         let m = midpoint(a, b)?;
-        ring.push(patch(l, chord(point_h(a), point_h(m), rows[i].len() - 1)?)?);
-        ring.push(patch(r, chord(point_h(m), point_h(b), rows[i].len() - 1)?)?);
+        let source_id = entity_ids.map(|ids| ids[i].clone());
+        let mut left = patch(l, chord(point_h(a), point_h(m), rows[i].len() - 1)?)?;
+        left.source_entity_id = source_id.clone();
+        left.source_side_upper = false;
+        ring.push(left);
+        let mut right = patch(r, chord(point_h(m), point_h(b), rows[i].len() - 1)?)?;
+        right.source_entity_id = source_id;
+        right.source_side_upper = false;
+        ring.push(right);
     }
     let mut core = Vec::with_capacity(triangles.len() * 3);
     for t in triangles {
@@ -377,8 +389,19 @@ pub(crate) fn curved_ring_section(
     spans: &[Vec<[f64; 3]>],
     tolerance: f64,
 ) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
+    curved_ring_section_with_entities(spans, None, tolerance)
+}
+
+pub(crate) fn curved_ring_section_with_entities(
+    spans: &[Vec<[f64; 3]>],
+    entity_ids: Option<&[String]>,
+    tolerance: f64,
+) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
     if !(4..=512).contains(&spans.len()) || !tolerance.is_finite() || tolerance <= 0. {
         return Err("concave_profile_input_range");
+    }
+    if entity_ids.is_some_and(|ids| ids.len() != spans.len()) {
+        return Err("face_profile_entity_count_mismatch");
     }
     let mut rows = spans
         .iter()
@@ -491,7 +514,7 @@ pub(crate) fn curved_ring_section(
                 clearance > deviation + tolerance * 0.1 && inside(&endpoints, inner[i])
             });
             if simple(&inner) && area2(&inner) > 0 && separated {
-                if let Ok(model) = candidate(&rows, &inner) {
+                if let Ok(model) = candidate(&rows, &inner, entity_ids) {
                     return Ok(model);
                 }
             }

@@ -1,7 +1,7 @@
 //! Exact constrained triangulation of polygonal profiles with strict holes.
 use crate::bracket::BracketBlock;
-use crate::polygon_prism::{append_triangle, PolygonPrism, Vertex};
-use std::collections::{BTreeSet, HashSet};
+use crate::polygon_prism::{PolygonPrism, Vertex};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoopProfile {
@@ -124,6 +124,19 @@ fn validate_loop(
 /// Build a deterministic constrained triangulation, split each triangle into three quads,
 /// then extrude with the same exact homogeneous convention as `polygon_prism`.
 pub fn build_perforated_prism(recipe: &PerforatedPrism) -> Result<Vec<BracketBlock>, &'static str> {
+    build_perforated_prism_with_sources(recipe, &BTreeMap::new()).map(|(blocks, _)| blocks)
+}
+
+pub(crate) fn build_perforated_prism_with_sources(
+    recipe: &PerforatedPrism,
+    edge_entities: &BTreeMap<(String, String), String>,
+) -> Result<
+    (
+        Vec<BracketBlock>,
+        Vec<(crate::incidence::BlockSide, String)>,
+    ),
+    &'static str,
+> {
     if recipe.holes.len() > 4
         || !(1..=64).contains(&recipe.height_mm)
         || recipe.top_shift_mm.iter().any(|x| !(-32..=32).contains(x))
@@ -320,9 +333,16 @@ pub fn build_perforated_prism(recipe: &PerforatedPrism) -> Result<Vec<BracketBlo
         top_shift_mm: recipe.top_shift_mm,
     };
     let mut blocks = Vec::with_capacity(3 * triangles.len());
+    let mut source_sides = Vec::new();
     for t in triangles {
-        append_triangle([&all[t[0]], &all[t[1]], &all[t[2]]], &prism, &mut blocks);
+        crate::polygon_prism::append_triangle_with_sources(
+            [&all[t[0]], &all[t[1]], &all[t[2]]],
+            &prism,
+            &mut blocks,
+            Some(edge_entities),
+            &mut source_sides,
+        );
     }
     blocks.sort_by(|a, b| a.id.cmp(&b.id));
-    Ok(blocks)
+    Ok((blocks, source_sides))
 }

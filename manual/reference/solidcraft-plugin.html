@@ -55,6 +55,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#sketch-and-extrusion">Sketch and extrusion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#intersecting-oblique-pockets">Intersecting oblique pockets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#native-rendering-checks">Native rendering checks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#selecting-bracket-rails-for-a-native-edge-edit">Selecting bracket rails for a native edge edit</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
@@ -137,22 +138,28 @@ rebuilding the extrusion.</p>
 On a rectangular sketch extrusion also identify the original sketch and height.</p></li>
 <li><p><strong>Boolean</strong> accepts the reference box and crossing cylinder as two viewport
 picks. The chosen operation updates the stock feature and suppresses the tool.</p></li>
-<li><p><strong>Fillet</strong> and <strong>Chamfer</strong> accept viewport picks on a single solid. Finish
-the sketch and select an edge, several edges, or a face whose boundary
-should be treated. Adjacent coplanar patches are grouped to exclude
-internal partition seams. <strong>Follow tangent edges</strong> is enabled by default,
-so a hole rim may continue across a face boundary. Clear the option to
-use only the selected edges. If the
-selected full-span outside edge meets a pocket on axis-aligned stock, the
-Rust library can construct a swept corner cutter. Its profile uses a
-quarter-circle for a fillet and a straight line at equal setbacks on the
-two support planes for a chamfer. The plugin passes that profile and the
-extrusion frame to SolidCraft, which cuts the selected B-rep. Run the
-operation from the sharp parent when changing the dimension.
-Enter the radius or distance in millimetres and run
-the command. The edited solid can already contain extrusions and cuts.
-SolidCraft creates a B-rep feature in the document timeline. The native
-fixed-partition bore-rim demonstration remains available through Build Recipe.</p></li>
+<li><p><strong>Fillet</strong> and <strong>Chamfer</strong> accept viewport picks on a single solid. For a
+sharp body created by the trivariate <strong>Build Recipe</strong> or <strong>Extrude</strong> command,
+select one explicit edge. The plugin retrieves the exact rational model
+sidecar, matches the selected SolidCraft edge by its world-space midpoint
+and endpoints, and calls the Rust trivariate edge-treatment constructor.
+The constructor returns the edited spans; the kernel sews their exact
+boundary and the plugin replaces the STEP payload of the same import
+feature. The host <code class="docutils literal notranslate"><span class="pre">solid.fillet</span></code> and <code class="docutils literal notranslate"><span class="pre">solid.chamfer</span></code> commands are not
+used for these qualified trivariate edits. The radius or equal chamfer
+setback is converted to a rational millimetre value with at most six decimal
+places. A match that is missing or ambiguous, or a constructor refusal,
+leaves the feature unchanged.</p>
+<p>This first plugin connection accepts one edge or one complete design-face
+selection on a sharp qualified parent at a time. Multiple selections and
+chained trivariate treatments are not enabled yet. The
+trivariate edit exports the result STEP but does not yet rebuild a reusable
+exact design model for a second modifier; reopen the original sharp parent
+when changing the size or trying another operation. Bodies without a saved
+trivariate sidecar continue to use SolidCraft’s native B-rep fillet and
+chamfer commands. The fixed-partition bore-rim example also remains
+available through <strong>Build Recipe</strong>.</p>
+</li>
 </ul>
 </section>
 <section id="sketch-and-extrusion">
@@ -266,6 +273,27 @@ display settings. Mechanical elements and rational volume spans are counted
 separately. The fixed-partition FieldCraft bore chamfer and fillet use their
 native boundary exports. The fillet has a singular contact rail; a successful
 display does not establish regularity there.</p>
+</section>
+<section id="selecting-bracket-rails-for-a-native-edge-edit">
+<h2>Selecting bracket rails for a native edge edit<a class="headerlink" href="#selecting-bracket-rails-for-a-native-edge-edit" title="Link to this heading"></a></h2>
+<p>In the matched 36-chart bracket document, pick a top outside rail or select
+both rails meeting at (0, 0, 40) mm. SolidCraft can report ten edge segments
+for these two rails. The plugin resolves the selection against one audited
+shell and sends it to the Rust operator in a single edit. The corner uses
+a miter shared by both treatment bands. At the inner bend, selecting the
+return at z = 0 or 40 mm also treats the straight tangent runs on both wings.
+The interlayer arcs at z = 10 and 30 mm are smooth seams on one wall.</p>
+<p>Fillet takes a radius in millimetres and Chamfer takes an equal setback.
+Both default to 0.25 mm. Each original design volume keeps its identity.
+An axial knot splits each of the ten affected cap-layer charts into two spans.
+For the fillet the axial parameter has zero speed at the terminal cap.
+Its speed is strictly positive in the interior, where the planar Jacobian
+factor is certified by a Bernstein bound. Mechanical qualification of that
+singular cap is a separate experiment.</p>
+<p>The native bracket operator admits the audited fixed and parameterized
+bracket families. The STEP replacement in SolidCraft supports one native edge
+edit per imported companion. Start each independent comparison from the
+original paired document and model.</p>
 </section>
 </section>
 

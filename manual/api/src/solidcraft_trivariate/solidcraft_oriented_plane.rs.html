@@ -109,7 +109,7 @@
 <a href=#109 id=109 data-nosnippet>109</a><span class="doccomment">/// Import a strict SC5/SC6 history on origin XZ or YZ and apply its verified
 <a href=#110 id=110 data-nosnippet>110</a>/// right-handed G19 world transform. The input history is not modified.
 <a href=#111 id=111 data-nosnippet>111</a></span><span class="kw">pub fn </span>import_oriented_plane_timeline(script: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#112 id=112 data-nosnippet>112</a>    script.keys(<span class="kw-2">&amp;</span>[<span class="string">"about"</span>, <span class="string">"commands"</span>])<span class="question-mark">?</span>;
+<a href=#112 id=112 data-nosnippet>112</a>    <span class="kw">crate</span>::solidcraft_bridge::validate_history_metadata(script)<span class="question-mark">?</span>;
 <a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">let </span>commands = script.field(<span class="string">"commands"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
 <a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">if </span>commands.len() != <span class="number">2 </span>{
 <a href=#115 id=115 data-nosnippet>115</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SC7 accepts exactly the SC5/SC6 sketch and extrusion pair"</span>);

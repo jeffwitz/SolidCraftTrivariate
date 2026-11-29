@@ -287,7 +287,7 @@
 <a href=#287 id=287 data-nosnippet>287</a>    recipe: <span class="kw">crate</span>::circular_bend::BendRecipe,
 <a href=#288 id=288 data-nosnippet>288</a>    blocks: <span class="kw-2">&amp;</span>[BracketBlock],
 <a href=#289 id=289 data-nosnippet>289</a>) -&gt; <span class="prelude-ty">Result</span>&lt;AnalysisSpace, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#290 id=290 data-nosnippet>290</a>    <span class="kw">let </span>checked=<span class="kw">crate</span>::circular_bend_audit::audit_circular_bend(recipe, blocks)<span class="question-mark">?</span>.certificate;
+<a href=#290 id=290 data-nosnippet>290</a>    <span class="kw">let </span>checked = <span class="kw">crate</span>::circular_bend_audit::audit_circular_bend(recipe, blocks)<span class="question-mark">?</span>.certificate;
 <a href=#291 id=291 data-nosnippet>291</a>    from_certified_faces(blocks, <span class="kw-2">&amp;</span>checked.incidence, <span class="kw-2">&amp;</span>checked.design_faces)
 <a href=#292 id=292 data-nosnippet>292</a>}
 <a href=#293 id=293 data-nosnippet>293</a>
@@ -296,7 +296,7 @@
 <a href=#296 id=296 data-nosnippet>296</a>    program: <span class="kw-2">&amp;</span><span class="kw">crate</span>::coaxial_program::CoaxialProgram,
 <a href=#297 id=297 data-nosnippet>297</a>    blocks: <span class="kw-2">&amp;</span>[BracketBlock],
 <a href=#298 id=298 data-nosnippet>298</a>) -&gt; <span class="prelude-ty">Result</span>&lt;AnalysisSpace, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#299 id=299 data-nosnippet>299</a>    <span class="kw">let </span>checked=<span class="kw">crate</span>::coaxial_audit::audit_coaxial_program(program, blocks)<span class="question-mark">?</span>.certificate;
+<a href=#299 id=299 data-nosnippet>299</a>    <span class="kw">let </span>checked = <span class="kw">crate</span>::coaxial_audit::audit_coaxial_program(program, blocks)<span class="question-mark">?</span>.certificate;
 <a href=#300 id=300 data-nosnippet>300</a>    from_certified_faces(blocks, <span class="kw-2">&amp;</span>checked.incidence, <span class="kw-2">&amp;</span>checked.design_faces)
 <a href=#301 id=301 data-nosnippet>301</a>}
 <a href=#302 id=302 data-nosnippet>302</a>

@@ -1,0 +1,94 @@
+{
+  "schema": "nurbs-profile-lineage-oracle-v1",
+  "source": {
+    "source_id": "source-circle-curve",
+    "degree": 2,
+    "domain": [
+      "0",
+      "10"
+    ],
+    "source_spans": [
+      {
+        "index": 0,
+        "interval": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "index": 1,
+        "interval": [
+          "1",
+          "3"
+        ]
+      },
+      {
+        "index": 2,
+        "interval": [
+          "3",
+          "7"
+        ]
+      },
+      {
+        "index": 3,
+        "interval": [
+          "7",
+          "10"
+        ]
+      }
+    ],
+    "cox_de_boor_source_checks": 24,
+    "circle_identity": "exact homogeneous Bernstein coefficient identity",
+    "closed_source": true
+  },
+  "model": {
+    "lateral_source_face_count": 8,
+    "source_entity_id": "source-circle-curve",
+    "source_span_coverage": {
+      "0": [
+        [
+          "0",
+          "1/2"
+        ],
+        [
+          "1/2",
+          "1"
+        ]
+      ],
+      "1": [
+        [
+          "1",
+          "2"
+        ],
+        [
+          "2",
+          "3"
+        ]
+      ],
+      "2": [
+        [
+          "3",
+          "5"
+        ],
+        [
+          "5",
+          "7"
+        ]
+      ],
+      "3": [
+        [
+          "7",
+          "17/2"
+        ],
+        [
+          "17/2",
+          "10"
+        ]
+      ]
+    },
+    "reversed_face_count": 0,
+    "exact_fraction_tensor_vs_cox_checks": 192,
+    "stations_per_face": "(source degree + tensor degree + 1) profile by (2*axial degree + 2) axial",
+    "identity_basis": "exact rational Cox-de Boor values and tensor Bernstein evaluation"
+  }
+}

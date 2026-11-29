@@ -4,7 +4,7 @@ Snapshot reviewed: `cea5fd6bdf21a92f9bb75ffd9cb1b70058f642a2` (`/tmp/sct-integra
 Comparison point requested: `3469d55`. Related lineage branch: `248f694`
 (`codex/design-brep-profile-lineage`). The initial snapshot was a read-only
 inventory. The phase-two supplement records the implementation slice and its
-limits; it makes no generic edge-treatment or v2 spline-input claim.
+limits; it makes no generic edge-treatment claim. The newer intake supplement below supersedes its v2 spline-input limitation.
 
 ## Current NURBS and provenance paths
 
@@ -198,3 +198,19 @@ No commit or full CI was performed in this phase-two slice. The polygonal
 patch lineage and standalone rational profile-tool lineage changes described
 above are implementation work; they do not qualify NURBS sketch entities in
 the v2 partition planner or generic edge treatments.
+
+## Actual NURBS intake at `0450adf`
+
+The shared `src/exact/nurbs.rs` extractor admits clamped degrees 1–16 with
+bounded control counts and exact BigRational knot insertion. It is used by
+`src/edge_ops/offset_nurbs.rs` and the restricted v2 profile input, rather than
+extending the older degree-three strip implementation. The offset adapter
+retains source domains and accepts only qualified tangent joins.
+
+`src/face_profile_nurbs_input.rs` now accepts one closed convex outline in
+`sketch_layers_v2`, using source degrees 1–5 and explicit NURBS entity IDs.
+Original knots and homogeneous controls survive replay. Endpoint gauge
+alignment can increase the internal degree by one without changing geometry;
+internal degree six is permitted only if the unchanged certificate passes.
+Cut loops, layered operations and concave rational arrangements remain open.
+See the source fixture and independent boundary oracle in `tests/references/`.

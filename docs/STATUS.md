@@ -43,6 +43,10 @@ no cut operations) uses the existing certified profile extrusion; no source
 polygonization is performed. Endpoint gauge alignment preserves the source
 curve exactly. Internal degree-six certification can still return unresolved.
 Multi-loop, concave and layered NURBS arrangement remain open.
+Independent actual-NURBS checks pass for 12 offset sources (plus one typed
+invalid-knot refusal), and 192 exact comparisons identify the eight lateral
+faces of the source-circle solid with its original curve. Five new profile
+integration tests and ten NURBS Python oracle tests pass.
 Neither phase 1 nor phase 2 is declared complete. No volume constructor or
 plugin behavior is enabled by this slice. No full campaign or CI was run.
 

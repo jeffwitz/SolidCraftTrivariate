@@ -1,0 +1,534 @@
+{
+  "schema": "planar-nurbs-offset-source-oracle-v1",
+  "seed": 314159,
+  "cases": [
+    {
+      "source_id": "nurbs-p3-C2-v0",
+      "degree": 3,
+      "span_count": 4,
+      "continuities": [
+        2,
+        2,
+        2
+      ],
+      "cox_de_boor_extraction_checks": 28,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "3"
+        ],
+        [
+          "3",
+          "13"
+        ],
+        [
+          "13",
+          "25"
+        ],
+        [
+          "25",
+          "30"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "nurbs-p3-C1-v1",
+      "degree": 3,
+      "span_count": 4,
+      "continuities": [
+        2,
+        1,
+        2
+      ],
+      "cox_de_boor_extraction_checks": 28,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "3"
+        ],
+        [
+          "3",
+          "13"
+        ],
+        [
+          "13",
+          "25"
+        ],
+        [
+          "25",
+          "30"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "nurbs-p3-C0-v2",
+      "degree": 3,
+      "span_count": 4,
+      "continuities": [
+        2,
+        0,
+        2
+      ],
+      "cox_de_boor_extraction_checks": 28,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "3"
+        ],
+        [
+          "3",
+          "13"
+        ],
+        [
+          "13",
+          "25"
+        ],
+        [
+          "25",
+          "30"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "nurbs-p5-C2-v3",
+      "degree": 5,
+      "span_count": 4,
+      "continuities": [
+        4,
+        2,
+        4
+      ],
+      "cox_de_boor_extraction_checks": 44,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "3"
+        ],
+        [
+          "3",
+          "13"
+        ],
+        [
+          "13",
+          "25"
+        ],
+        [
+          "25",
+          "30"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "nurbs-p5-C1-v4",
+      "degree": 5,
+      "span_count": 4,
+      "continuities": [
+        4,
+        1,
+        4
+      ],
+      "cox_de_boor_extraction_checks": 44,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "3"
+        ],
+        [
+          "3",
+          "13"
+        ],
+        [
+          "13",
+          "25"
+        ],
+        [
+          "25",
+          "30"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "nurbs-p5-C0-v5",
+      "degree": 5,
+      "span_count": 4,
+      "continuities": [
+        4,
+        0,
+        4
+      ],
+      "cox_de_boor_extraction_checks": 44,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "3"
+        ],
+        [
+          "3",
+          "13"
+        ],
+        [
+          "13",
+          "25"
+        ],
+        [
+          "25",
+          "30"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "nurbs-p3-C2-v6",
+      "degree": 3,
+      "span_count": 4,
+      "continuities": [
+        2,
+        2,
+        2
+      ],
+      "cox_de_boor_extraction_checks": 28,
+      "nurbs_offset_fraction_checks": 0,
+      "source_intervals": [
+        [
+          "0",
+          "3"
+        ],
+        [
+          "3",
+          "13"
+        ],
+        [
+          "13",
+          "25"
+        ],
+        [
+          "25",
+          "30"
+        ]
+      ],
+      "offset_identity_basis": "generic curve; native output checked against Cox-de Boor source"
+    },
+    {
+      "source_id": "nurbs-p5-C1-v7",
+      "degree": 5,
+      "span_count": 4,
+      "continuities": [
+        4,
+        1,
+        4
+      ],
+      "cox_de_boor_extraction_checks": 44,
+      "nurbs_offset_fraction_checks": 0,
+      "source_intervals": [
+        [
+          "0",
+          "3"
+        ],
+        [
+          "3",
+          "13"
+        ],
+        [
+          "13",
+          "25"
+        ],
+        [
+          "25",
+          "30"
+        ]
+      ],
+      "offset_identity_basis": "generic curve; native output checked against Cox-de Boor source"
+    },
+    {
+      "source_id": "closed-circle-p3-forward",
+      "degree": 3,
+      "span_count": 4,
+      "continuities": [
+        0,
+        0,
+        0
+      ],
+      "cox_de_boor_extraction_checks": 28,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "2"
+        ],
+        [
+          "2",
+          "5"
+        ],
+        [
+          "5",
+          "8"
+        ],
+        [
+          "8",
+          "10"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "closed-circle-p5-forward",
+      "degree": 5,
+      "span_count": 4,
+      "continuities": [
+        0,
+        0,
+        0
+      ],
+      "cox_de_boor_extraction_checks": 44,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "2"
+        ],
+        [
+          "2",
+          "5"
+        ],
+        [
+          "5",
+          "8"
+        ],
+        [
+          "8",
+          "10"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "closed-circle-p3-reverse",
+      "degree": 3,
+      "span_count": 4,
+      "continuities": [
+        0,
+        0,
+        0
+      ],
+      "cox_de_boor_extraction_checks": 28,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "2"
+        ],
+        [
+          "2",
+          "5"
+        ],
+        [
+          "5",
+          "8"
+        ],
+        [
+          "8",
+          "10"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    },
+    {
+      "source_id": "closed-circle-p5-reverse",
+      "degree": 5,
+      "span_count": 4,
+      "continuities": [
+        0,
+        0,
+        0
+      ],
+      "cox_de_boor_extraction_checks": 44,
+      "nurbs_offset_fraction_checks": 28,
+      "source_intervals": [
+        [
+          "0",
+          "2"
+        ],
+        [
+          "2",
+          "5"
+        ],
+        [
+          "5",
+          "8"
+        ],
+        [
+          "8",
+          "10"
+        ]
+      ],
+      "offset_identity_basis": "exact rational circle homothety compared with Cox-de Boor point and derivative"
+    }
+  ],
+  "native_results_checked": {
+    "accepted": 12,
+    "typed_refused": 1,
+    "diagnostic_points": 2924,
+    "orientation_invariance_checks": 40,
+    "largest_diagnostic_error_mm": "0.000466458759029414062",
+    "largest_reported_per_span_bound_mm": "0.000735",
+    "details": [
+      {
+        "source_id": "nurbs-p3-C2-v0",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "nurbs-p3-C1-v1",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "nurbs-p3-C0-v2",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "nurbs-p5-C2-v3",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "nurbs-p5-C1-v4",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "nurbs-p5-C0-v5",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "nurbs-p3-C2-v6",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 0,
+          "approx": 4
+        },
+        "diagnostic_points": 748,
+        "max_diagnostic_error_mm": "0.000388640518728584907"
+      },
+      {
+        "source_id": "nurbs-p5-C1-v7",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 0,
+          "approx": 4
+        },
+        "diagnostic_points": 1496,
+        "max_diagnostic_error_mm": "0.000466458759029414062"
+      },
+      {
+        "source_id": "closed-circle-p3-forward",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "closed-circle-p5-forward",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "closed-circle-p3-reverse",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "closed-circle-p5-reverse",
+        "status": "accepted",
+        "span_count": 4,
+        "kind_counts": {
+          "exact": 4,
+          "approx": 0
+        },
+        "diagnostic_points": 68,
+        "max_diagnostic_error_mm": "0.0"
+      },
+      {
+        "source_id": "invalid-internal-multiplicity-p3",
+        "status": "refused",
+        "refusal": "Extraction(ExcessiveMultiplicity)"
+      }
+    ],
+    "note": "high-precision sampling is diagnostic and does not replace the native whole-span certificate"
+  },
+  "sampling_used_for_exact_source_identity": false,
+  "production_revision": "0450adf178c51551806b1bae546495d5563cce36",
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39"
+  },
+  "native_result_sha256": "e3e59c0030aa12144378bf3ae3a39a8e4a3a6200a9c1086a2e77b51b0dd109a3",
+  "source_note": "Measured with uncommitted oracle harness files; production source is the stated revision."
+}

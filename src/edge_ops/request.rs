@@ -424,3 +424,14 @@ pub fn offset_failure(reason: super::offset::OffsetRefusal) -> RequestFailure {
     };
     failure(code, format!("planar offset: {reason:?}"))
 }
+
+/// Map approximation-layer failures without accepting an unresolved bound.
+pub fn approximation_failure(reason: super::offset_approx::ApproximationRefusal) -> RequestFailure {
+    use super::offset_approx::ApproximationRefusal as A;
+    let code = match reason {
+        A::CoefficientOverflow => RefusalCode::ArithmeticOverflow,
+        A::UnresolvedSpeedBound | A::ArithmeticFailure => RefusalCode::CertificateIndeterminate,
+        _ => RefusalCode::OffsetNotCertifiable,
+    };
+    failure(code, format!("planar offset approximation: {reason:?}"))
+}

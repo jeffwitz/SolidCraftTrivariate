@@ -5,6 +5,7 @@
 
 pub mod curves;
 pub mod offset;
+pub mod offset_approx;
 pub mod offset_clearance;
 pub mod request;
 pub use request::{classify_request, treat_edges};

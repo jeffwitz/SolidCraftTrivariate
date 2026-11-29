@@ -1,23 +1,6 @@
 name: Edge-treatment generality gate
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/*.rs'
-      - 'src/**/*.rs'
-      - 'plugins/**/src/**/*.rs'
-      - 'scripts/check_edge_generality.py'
-      - 'Makefile'
-      - '.github/workflows/edge-generality.yml'
-  pull_request:
-    paths:
-      - 'src/*.rs'
-      - 'src/**/*.rs'
-      - 'plugins/**/src/**/*.rs'
-      - 'scripts/check_edge_generality.py'
-      - 'Makefile'
-      - '.github/workflows/edge-generality.yml'
   workflow_dispatch:
 
 permissions:

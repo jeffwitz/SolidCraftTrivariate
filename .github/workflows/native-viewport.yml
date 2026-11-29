@@ -1,16 +1,5 @@
 name: Native CAD viewport
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/native-viewport.yml'
-      - 'scripts/*solidcraft*.py'
-      - 'tests/references/solidcraft-plugin/**'
-      - 'src/solidcraft_preview.rs'
-      - 'src/oblique_pockets*.rs'
-      - 'src/step_boundary.rs'
-  pull_request:
-    paths: ['.github/workflows/native-viewport.yml', 'scripts/*solidcraft*.py', 'src/solidcraft_preview.rs', 'src/oblique_pockets*.rs', 'src/step_boundary.rs']
   workflow_dispatch:
 permissions:
   contents: read

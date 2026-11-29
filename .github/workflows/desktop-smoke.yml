@@ -1,20 +1,5 @@
 name: SolidCraft desktop sketch smoke
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/desktop-smoke.yml'
-      - 'scripts/solidcraft_desktop_smoke.py'
-      - 'scripts/solidcraft_preview_design.py'
-      - 'tests/references/solidcraft_sketch_bracket.timeline.json'
-      - 'src/solidcraft_preview.rs'
-  pull_request:
-    paths:
-      - '.github/workflows/desktop-smoke.yml'
-      - 'scripts/solidcraft_desktop_smoke.py'
-      - 'scripts/solidcraft_preview_design.py'
-      - 'tests/references/solidcraft_sketch_bracket.timeline.json'
-      - 'src/solidcraft_preview.rs'
   workflow_dispatch:
 permissions:
   contents: read

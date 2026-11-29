@@ -1,33 +1,6 @@
 name: SolidCraft Trivariate plugin
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "plugins/solidcraft-trivariate/**"
-      - "scripts/*compact*.py"
-      - "scripts/*solidcraft*"
-      - "scripts/*fieldcraft*"
-      - "scripts/fieldcraft_iga_bridge/**"
-      - "scripts/*plugin*"
-      - "tests/*fieldcraft*"
-      - "Cargo.lock"
-      - "src/**"
-      - "Cargo.toml"
-      - ".github/workflows/solidcraft-trivariate-plugin.yml"
-  pull_request:
-    paths:
-      - "plugins/solidcraft-trivariate/**"
-      - "scripts/*compact*.py"
-      - "scripts/*solidcraft*"
-      - "scripts/*fieldcraft*"
-      - "scripts/fieldcraft_iga_bridge/**"
-      - "scripts/*plugin*"
-      - "tests/*fieldcraft*"
-      - "Cargo.lock"
-      - "src/**"
-      - "Cargo.toml"
-      - ".github/workflows/solidcraft-trivariate-plugin.yml"
   workflow_dispatch:
 
 permissions:

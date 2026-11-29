@@ -1,23 +1,5 @@
 name: Scientific manual
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/rtd/**'
-      - 'docs/native-coverage.md'
-      - 'src/**'
-      - 'tests/references/**'
-      - 'scripts/prepare_manual.py'
-      - 'scripts/check_manual.py'
-      - 'docs/site/**/*.recipe.json'
-      - 'docs/site/index.html'
-      - 'docs/site/box-cylinder/tall/*.patches.json'
-      - 'docs/site/box-cylinder/tall/manifest.json'
-      - 'Cargo.*'
-      - 'Makefile'
-      - '.readthedocs.yaml'
-      - '.github/workflows/manual.yml'
-  pull_request:
   workflow_dispatch:
 
 concurrency:

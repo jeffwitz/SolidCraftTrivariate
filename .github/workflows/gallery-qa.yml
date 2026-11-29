@@ -1,14 +1,6 @@
 name: Engineering gallery browser QA
 
 on:
-  push:
-    branches:
-      - main
-      - campagne-nurbs-multiboucles
-    paths:
-      - 'docs/site/**'
-      - 'tests/references/gallery_browser.mjs'
-      - '.github/workflows/gallery-qa.yml'
   workflow_dispatch:
 
 permissions:

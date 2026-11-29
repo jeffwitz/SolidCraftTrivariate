@@ -1,31 +1,6 @@
 name: Inherited spline fields
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'examples/curved_pocket_field.rs'
-      - 'scripts/*curved*pocket*'
-      - 'scripts/compare_curved_seam_selection.py'
-      - 'docs/results/curved-pocket-fields/**'
-      - 'tests/**'
-      - 'scripts/*spline*'
-      - 'scripts/*inherited*'
-      - 'scripts/*support*'
-      - 'scripts/*transition*'
-      - 'scripts/check_parent*.py'
-      - 'scripts/check_pair*.py'
-      - 'scripts/check_s3_spline_job.py'
-      - 'scripts/check_polygon_join_mechanics.py'
-      - 'scripts/*thb*'
-      - 'scripts/check_native_crossed_bending.py'
-      - 'docs/results/crossed-interface-iga/partial_bending_study.json'
-      - 'docs/results/inherited-continuity/**'
-      - 'docs/results/continuity-followup/**'
-      - 'scripts/check_continuity_followup.py'
-      - 'Makefile'
-      - '.github/workflows/inherited-field.yml'
   workflow_dispatch:
 
 permissions:

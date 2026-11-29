@@ -1,0 +1,925 @@
+{
+  "base_revision": "de6c7cee01f7e8b4b562951813029792fd900eba",
+  "command_contract": {
+    "design_brep_export": "PENDING: Luna-B must confirm the public export command and output schema",
+    "legacy_design_refusal": "PENDING: invoke design-B-rep export on built v1 models and verify typed LineageUnavailable; build/audit is not this test",
+    "vrep_audit": "cargo run --quiet --locked --offline -- audit <model.json> (JSON report on stdout; qualifies only the audited V-rep)",
+    "vrep_build": "cargo run --quiet --locked --offline -- build <recipe.json> <model.json>",
+    "vrep_lineage_output": "model.json.design_faces[] rows represent exterior V-rep patches and carry block, side, and lineage:{operation_id,role,sketch_entity_id?}"
+  },
+  "input_manifest": "tests/solidcraft_direct_records/polygon_topology_manifest.json",
+  "input_oracle": "tests/solidcraft_direct_records/polygon_topology_expected.json",
+  "known_scope_limits": [
+    "input family is a 2.5D extrusion along its schema axis; arbitrary 3D axis permutations cannot be represented by these recipes",
+    "half-scale copies are excluded because current frozen coordinates include odd integers and integer-coordinate input may not represent the transformed recipe",
+    "no claim about SolidCraft ImportRecords, periodic seams, host identity, curved loops or Boolean intersections"
+  ],
+  "legacy_refusal_corpus": {
+    "atomicity": "refusal must not replace or write an output model; verify from exit result and output-file absence/hash",
+    "sources": [
+      {
+        "cases": 16,
+        "expected_code": "LineageUnavailable",
+        "path": "tests/references/sketch_partition_corpus.json"
+      },
+      {
+        "cases": 28,
+        "expected_code": "LineageUnavailable",
+        "path": "tests/references/polygon_prism_corpus.json"
+      },
+      {
+        "cases": 17,
+        "expected_code": "LineageUnavailable",
+        "path": "tests/references/orthogonal_corpus.json"
+      },
+      {
+        "cases": 26,
+        "expected_code": "LineageUnavailable",
+        "path": "tests/references/circular_polygon_corpus.json"
+      },
+      {
+        "cases": 24,
+        "expected_code": "LineageUnavailable",
+        "path": "tests/references/perforated_prism_corpus.json"
+      }
+    ],
+    "total_cases": 111
+  },
+  "pending_design_brep_export_assertions": [
+    "compare exported design-face lineage multiset and design face/edge/vertex/loop/shell/genus counts to the frozen recipe oracle",
+    "verify every exterior V-rep patch is owned by exactly one design face and no patch is omitted or multiply owned",
+    "compare design boundary volume/area and edge-length groups to independent analytic expectations; independently recompute Euler-Poincare",
+    "run the design-B-rep export path on 111 v1 corpus recipes and require typed LineageUnavailable with atomic output preservation"
+  ],
+  "plan_version": 1,
+  "positive_cases": [
+    {
+      "expected_design_brep": {
+        "counts": {
+          "edges": 12,
+          "faces": 6,
+          "genus": 0,
+          "inner_loops": 0,
+          "shells": 1,
+          "vertices": 8
+        },
+        "euler_check": {
+          "left": 2,
+          "right": 2
+        },
+        "lineage_faces": [
+          {
+            "operation_id": "op-stock",
+            "role": "cap_end",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "cap_start",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e0"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e1"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e2"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e3"
+          }
+        ],
+        "patch_ownership": "every emitted exterior patch has exactly one owner, and every patch is covered once",
+        "surface_area_mm2": "1504",
+        "volume_mm3": "3840"
+      },
+      "expected_vrep_patch_lineage_keys": [
+        {
+          "operation_id": "op-stock",
+          "role": "cap_end",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "cap_start",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e0"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e1"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e2"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e3"
+        }
+      ],
+      "id": "v2_empty_rectangle",
+      "recipe": {
+        "base_operation_id": "op-stock",
+        "family": "sketch_layers_v2",
+        "height_mm": 12,
+        "operations": [],
+        "outer": {
+          "entity_ids": [
+            "stock-e0",
+            "stock-e1",
+            "stock-e2",
+            "stock-e3"
+          ],
+          "id": "outer",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              16
+            ],
+            [
+              0,
+              16
+            ]
+          ]
+        }
+      },
+      "recipe_sha256_canonical_json": "d042700c23b6782ee96d1c6761538db9415ae6595dd4fe59e90ff3b7a15676f0"
+    },
+    {
+      "expected_design_brep": {
+        "counts": {
+          "edges": 24,
+          "faces": 10,
+          "genus": 1,
+          "inner_loops": 2,
+          "shells": 1,
+          "vertices": 16
+        },
+        "euler_check": {
+          "left": 0,
+          "right": 0
+        },
+        "lineage_faces": [
+          {
+            "operation_id": "op-stock",
+            "role": "cap_end",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "cap_start",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e0"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e1"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e2"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e3"
+          },
+          {
+            "operation_id": "op-through",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-e0"
+          },
+          {
+            "operation_id": "op-through",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-e1"
+          },
+          {
+            "operation_id": "op-through",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-e2"
+          },
+          {
+            "operation_id": "op-through",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-e3"
+          }
+        ],
+        "patch_ownership": "every emitted exterior patch has exactly one owner, and every patch is covered once",
+        "surface_area_mm2": "1720",
+        "volume_mm3": "3408"
+      },
+      "expected_vrep_patch_lineage_keys": [
+        {
+          "operation_id": "op-stock",
+          "role": "cap_end",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "cap_start",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e0"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e1"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e2"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e3"
+        },
+        {
+          "operation_id": "op-through",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-e0"
+        },
+        {
+          "operation_id": "op-through",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-e1"
+        },
+        {
+          "operation_id": "op-through",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-e2"
+        },
+        {
+          "operation_id": "op-through",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-e3"
+        }
+      ],
+      "id": "v2_rectangle_through_hole",
+      "recipe": {
+        "base_operation_id": "op-stock",
+        "family": "sketch_layers_v2",
+        "height_mm": 12,
+        "operations": [
+          {
+            "entity_ids": [
+              "hole-e0",
+              "hole-e1",
+              "hole-e2",
+              "hole-e3"
+            ],
+            "id": "hole",
+            "operation": "remove",
+            "operation_id": "op-through",
+            "vertices": [
+              [
+                7,
+                5
+              ],
+              [
+                13,
+                5
+              ],
+              [
+                13,
+                11
+              ],
+              [
+                7,
+                11
+              ]
+            ],
+            "z_interval_mm": [
+              0,
+              12
+            ]
+          }
+        ],
+        "outer": {
+          "entity_ids": [
+            "stock-e0",
+            "stock-e1",
+            "stock-e2",
+            "stock-e3"
+          ],
+          "id": "outer",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              16
+            ],
+            [
+              0,
+              16
+            ]
+          ]
+        }
+      },
+      "recipe_sha256_canonical_json": "f2a521a488aef57e810c8d09df1f491604edb3e9dd166bfb74b3179460e427ab"
+    },
+    {
+      "expected_design_brep": {
+        "counts": {
+          "edges": 24,
+          "faces": 11,
+          "genus": 0,
+          "inner_loops": 1,
+          "shells": 1,
+          "vertices": 16
+        },
+        "euler_check": {
+          "left": 2,
+          "right": 2
+        },
+        "lineage_faces": [
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_floor",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_wall",
+            "sketch_entity_id": "pocket-e0"
+          },
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_wall",
+            "sketch_entity_id": "pocket-e1"
+          },
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_wall",
+            "sketch_entity_id": "pocket-e2"
+          },
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_wall",
+            "sketch_entity_id": "pocket-e3"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "cap_end",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "cap_start",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e0"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e1"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e2"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e3"
+          }
+        ],
+        "patch_ownership": "every emitted exterior patch has exactly one owner, and every patch is covered once",
+        "surface_area_mm2": "1600",
+        "volume_mm3": "3696"
+      },
+      "expected_vrep_patch_lineage_keys": [
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_floor",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_wall",
+          "sketch_entity_id": "pocket-e0"
+        },
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_wall",
+          "sketch_entity_id": "pocket-e1"
+        },
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_wall",
+          "sketch_entity_id": "pocket-e2"
+        },
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_wall",
+          "sketch_entity_id": "pocket-e3"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "cap_end",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "cap_start",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e0"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e1"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e2"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e3"
+        }
+      ],
+      "id": "v2_rectangle_blind_pocket",
+      "recipe": {
+        "base_operation_id": "op-stock",
+        "family": "sketch_layers_v2",
+        "height_mm": 12,
+        "operations": [
+          {
+            "entity_ids": [
+              "pocket-e0",
+              "pocket-e1",
+              "pocket-e2",
+              "pocket-e3"
+            ],
+            "id": "pocket",
+            "operation": "remove",
+            "operation_id": "op-pocket",
+            "vertices": [
+              [
+                7,
+                5
+              ],
+              [
+                13,
+                5
+              ],
+              [
+                13,
+                11
+              ],
+              [
+                7,
+                11
+              ]
+            ],
+            "z_interval_mm": [
+              8,
+              12
+            ]
+          }
+        ],
+        "outer": {
+          "entity_ids": [
+            "stock-e0",
+            "stock-e1",
+            "stock-e2",
+            "stock-e3"
+          ],
+          "id": "outer",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              16
+            ],
+            [
+              0,
+              16
+            ]
+          ]
+        }
+      },
+      "recipe_sha256_canonical_json": "81a4d14feefe5be262d928ab382aed2e37ec95b213063e54a46db077869c8876"
+    },
+    {
+      "expected_design_brep": {
+        "counts": {
+          "edges": 48,
+          "faces": 19,
+          "genus": 2,
+          "inner_loops": 5,
+          "shells": 1,
+          "vertices": 32
+        },
+        "euler_check": {
+          "left": -2,
+          "right": -2
+        },
+        "lineage_faces": [
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_floor",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_wall",
+            "sketch_entity_id": "pocket-e0"
+          },
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_wall",
+            "sketch_entity_id": "pocket-e1"
+          },
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_wall",
+            "sketch_entity_id": "pocket-e2"
+          },
+          {
+            "operation_id": "op-pocket",
+            "role": "pocket_wall",
+            "sketch_entity_id": "pocket-e3"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "cap_end",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "cap_start",
+            "sketch_entity_id": null
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e0"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e1"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e2"
+          },
+          {
+            "operation_id": "op-stock",
+            "role": "lateral",
+            "sketch_entity_id": "stock-e3"
+          },
+          {
+            "operation_id": "op-through-a",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-a-e0"
+          },
+          {
+            "operation_id": "op-through-a",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-a-e1"
+          },
+          {
+            "operation_id": "op-through-a",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-a-e2"
+          },
+          {
+            "operation_id": "op-through-a",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-a-e3"
+          },
+          {
+            "operation_id": "op-through-b",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-b-e0"
+          },
+          {
+            "operation_id": "op-through-b",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-b-e1"
+          },
+          {
+            "operation_id": "op-through-b",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-b-e2"
+          },
+          {
+            "operation_id": "op-through-b",
+            "role": "through_wall",
+            "sketch_entity_id": "hole-b-e3"
+          }
+        ],
+        "patch_ownership": "every emitted exterior patch has exactly one owner, and every patch is covered once",
+        "surface_area_mm2": "4512",
+        "volume_mm3": "13824"
+      },
+      "expected_vrep_patch_lineage_keys": [
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_floor",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_wall",
+          "sketch_entity_id": "pocket-e0"
+        },
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_wall",
+          "sketch_entity_id": "pocket-e1"
+        },
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_wall",
+          "sketch_entity_id": "pocket-e2"
+        },
+        {
+          "operation_id": "op-pocket",
+          "role": "pocket_wall",
+          "sketch_entity_id": "pocket-e3"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "cap_end",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "cap_start",
+          "sketch_entity_id": null
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e0"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e1"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e2"
+        },
+        {
+          "operation_id": "op-stock",
+          "role": "lateral",
+          "sketch_entity_id": "stock-e3"
+        },
+        {
+          "operation_id": "op-through-a",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-a-e0"
+        },
+        {
+          "operation_id": "op-through-a",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-a-e1"
+        },
+        {
+          "operation_id": "op-through-a",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-a-e2"
+        },
+        {
+          "operation_id": "op-through-a",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-a-e3"
+        },
+        {
+          "operation_id": "op-through-b",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-b-e0"
+        },
+        {
+          "operation_id": "op-through-b",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-b-e1"
+        },
+        {
+          "operation_id": "op-through-b",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-b-e2"
+        },
+        {
+          "operation_id": "op-through-b",
+          "role": "through_wall",
+          "sketch_entity_id": "hole-b-e3"
+        }
+      ],
+      "id": "v2_two_through_holes_and_pocket",
+      "recipe": {
+        "base_operation_id": "op-stock",
+        "family": "sketch_layers_v2",
+        "height_mm": 12,
+        "operations": [
+          {
+            "entity_ids": [
+              "hole-a-e0",
+              "hole-a-e1",
+              "hole-a-e2",
+              "hole-a-e3"
+            ],
+            "id": "hole-a",
+            "operation": "remove",
+            "operation_id": "op-through-a",
+            "vertices": [
+              [
+                5,
+                5
+              ],
+              [
+                9,
+                5
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                5,
+                9
+              ]
+            ],
+            "z_interval_mm": [
+              0,
+              12
+            ]
+          },
+          {
+            "entity_ids": [
+              "hole-b-e0",
+              "hole-b-e1",
+              "hole-b-e2",
+              "hole-b-e3"
+            ],
+            "id": "hole-b",
+            "operation": "remove",
+            "operation_id": "op-through-b",
+            "vertices": [
+              [
+                20,
+                5
+              ],
+              [
+                24,
+                5
+              ],
+              [
+                24,
+                9
+              ],
+              [
+                20,
+                9
+              ]
+            ],
+            "z_interval_mm": [
+              0,
+              12
+            ]
+          },
+          {
+            "entity_ids": [
+              "pocket-e0",
+              "pocket-e1",
+              "pocket-e2",
+              "pocket-e3"
+            ],
+            "id": "pocket",
+            "operation": "remove",
+            "operation_id": "op-pocket",
+            "vertices": [
+              [
+                15,
+                16
+              ],
+              [
+                23,
+                16
+              ],
+              [
+                23,
+                22
+              ],
+              [
+                15,
+                22
+              ]
+            ],
+            "z_interval_mm": [
+              8,
+              12
+            ]
+          }
+        ],
+        "outer": {
+          "entity_ids": [
+            "stock-e0",
+            "stock-e1",
+            "stock-e2",
+            "stock-e3"
+          ],
+          "id": "outer",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              40,
+              0
+            ],
+            [
+              40,
+              30
+            ],
+            [
+              0,
+              30
+            ]
+          ]
+        }
+      },
+      "recipe_sha256_canonical_json": "0cb50f8625522d083ffa4b2a6f64d2ab0032dafb82f13f94920379c757d64e8c"
+    }
+  ],
+  "status": "frozen V-rep build/audit assertions; design-B-rep export invocation, output schema, and v1 refusal remain pending Luna-B",
+  "vrep_build_audit_assertions": [
+    "build each explicit v2 recipe through the public build command and preserve recipe/model hashes and process logs",
+    "every exterior V-rep patch row has exactly one complete lineage key with operation_id, role, and sketch_entity_id when required",
+    "the distinct V-rep patch lineage keys equal the independent expected key set; repeated keys across different block/side rows are expected and are not design-face counts",
+    "block/side patch ownership keys are unique; compare audit shell/topology and recipe-derived volume without interpreting them as design B-rep counts",
+    "test cyclic and reversed loop inputs while preserving entity-to-segment pairing, plus translation, in-plane quarter-turn, and scale 2 invariance"
+  ]
+}

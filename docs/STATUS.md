@@ -15,7 +15,12 @@ Three Luna roles cover the offset operator, independent oracle, and lineage
 inventory. Coordinator owns arithmetic policy and integration. Phase 0 and
 planar offset foundations are active; volume construction awaits plan review.
 Existing bracket treatment paths are frozen demonstrators. CI remains manual.
-First gate is the phase-0 plan and bounded offset/oracle contract review.
+Owner review of `154bddf` authorizes phases 1 and 2, including certified
+approximation, validity, provenance and frozen-API preflight. Volume phases
+3 onward remain gated. The expanded plan now describes the ring/band sweep,
+vertical edits, junctions, degree limits and independent acceptance oracles.
+BigInt dependencies already introduced in `154bddf` are retained; no change
+to integer homogeneous storage or tolerance policy is proposed.
 
 The exact rational-normal offset foundation now uses BigInt/BigRational for
 whole-span identities and preserves integer homogeneous output. The seeded

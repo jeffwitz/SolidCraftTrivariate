@@ -1,8 +1,10 @@
 # Generic NURBS edge treatments: phase 0
 
 Base: cea5fd6. Integration target: main. Owner approval authorizes the
-mixed arithmetic architecture and Luna phase-0/offset foundation work.
-Volume construction awaits review of this plan.
+mixed arithmetic architecture. Review of `154bddf` authorizes phases 1 and 2
+(offset approximation/validity, corpus, NURBS lineage, classification and frozen
+API entry point). Phases 3 onward remain unapproved. The volumetric proposal
+below is a design for review, not an implemented or admitted capability.
 
 ## Representation and arithmetic
 
@@ -79,6 +81,153 @@ Surface declarations are retained as provenance with deviation certificates.
 Their use for host analytic export awaits phase-6 approval. Regeneration
 may repartition and must report design volumes/spans before and after;
 quantization errors retain a lineage budget across recipe replay.
+
+## Volumetric proposal — not authorized for implementation
+
+### Recipe replay and class V
+
+A treatment appends an operation with its own persistent operation ID to the
+source recipe. Replay begins with the source sketch, not the preceding edited
+control net. This bounds repeated rounding and preserves source entity IDs.
+Class V requires an orthogonal extrusion and a crease between two consecutive
+lateral entities. Compute the two material-side offsets using the curve
+operator, isolate their intersection as the candidate blend center, and
+isolate the contact parameters. Select rational parameters inside certified
+intervals; restrict the source curves exactly at these parameters. Construct
+a quadratic conic through both endpoints with its middle control at the exact
+intersection of the endpoint tangent lines. This gives exact G1 tangency when
+that intersection is finite and weights are positive. Select the weight by
+approximation, then certify distance to the ideal circle over the complete
+arc. Parallel tangents, unresolved contacts and excessive error are refusals,
+not permission to insert an arbitrary conic.
+
+For a chamfer, isolate contacts at the requested chord setbacks from the
+corner (the contract's distance convention), restrict exactly, and connect
+with a segment. Re-plan the edited section with entity provenance. Existing
+entities retain IDs; the inserted entity belongs to the treatment operation.
+Do not extend a V treatment across an additional entity in this campaign.
+
+### Classes C/F: ring, layers and swept normal template
+
+In the sketch frame let c(s) be the selected profile chain, o(s) its certified
+offset at setback d, z0 the cap/floor elevation, and h the band height. The
+material determines the offset side. Build a ring between c and o with a
+common source-parameter partition. The interior planner receives the other
+loops and o as an imposed boundary; it must not move or resample this boundary.
+For F, the floor layer also receives c and o as imposed interface curves.
+Split the extrusion at z0 +/- h. Extrude the ring/interior normally away from
+the band. Inside the band sweep a pure two-dimensional normal template:
+
+    X(s,u,v) = c(s) + a(u,v)/d * (o(s)-c(s)) + (z0 +/- b(u,v))*e.
+
+The template is extracted from `treat_orthogonal_prism_corner`: retained
+quarter-disc geometry for a convex fillet, added complement for a concave
+floor blend, and a triangular cut for a chamfer. Its internal sides must have
+the same affine parameterizations as their neighbors. The formula is exact
+on the stored rational c, o and template; it is not a proof of rolling-ball
+accuracy. That accuracy requires a template bound plus the offset/join/storage
+bounds and 0 <= a/d <= 1 throughout. Every span receives the regularity
+certificate required by D4, factoring only the explicitly declared rail.
+
+Build each common trace once: ring/band, band/interior, ring/interior, floor
+layers, and consecutive curve spans. Copy the same controls, knots and
+orientation maps to both owners. If the interior planner cannot interpolate
+that parameterized trace exactly, refuse `SectionPlannerRefused`. A matching
+geometric locus alone does not establish conformity. Audit the entire replayed
+complex before returning Accepted; no model mutation occurs before that gate.
+
+### Junction contract
+
+| Kind | Situation | Planned phase and rule |
+|---|---|---|
+| J0 | Certified tangent continuation | 4a: reconcile endpoints once within the joining budget; preserve parameter correspondence |
+| J1 | Open chain ends on an untreated lateral face | 4b straight/straight: exact trapezoidal (s,a) domain; 4c curved: certified endpoint construction |
+| J2 | Convex profile vertex inside chain, vertical crease untreated | 4b straight/straight: bisector-plane miter and trapezoidal domain; 4c curved: certified junction |
+| J3 | Reentrant profile vertex inside chain | Refused; propose treating the vertical crease first with a larger radius |
+| J4 | Vertical crease and cap/floor chain in one request | Refused; order vertical edit, replay, then chain treatment |
+| Pole | Offset span collapses to a point at exact limiting radius | 4c only: exact equality and a qualified degenerate-map certificate; otherwise refuse |
+
+Never tilt ruling generators near a vertex to make an endpoint meet. Outside
+the corner neighborhood of radius r the normal section must equal the normal
+template within the certified error; inside it, J1/J2 use the explicit miter
+or termination construction, not an O(r) deformation disguised as APPROX.
+
+### Frozen entry point and refusals
+
+`edge_ops::treat_edges(EdgeTreatmentRequest) -> EdgeTreatmentOutcome` is the
+single new entry point. Phase 2 validates the native operand, complete
+provenance, selection and class; construction remains explicitly refused
+until a later phase qualifies it. It must not silently call a frozen legacy
+or host treatment. `classify_request` exposes the preflight separately.
+Add `LineageUnavailable` to `RefusalCode` for absent or incomplete lineage.
+
+| Offset-layer failure | Public refusal |
+|---|---|
+| Invalid controls/weights/domain, degenerate speed, non-planar source | OffsetNotCertifiable (retain precise layer reason) |
+| No polynomial square and no successful approximation | OffsetNotCertifiable |
+| Positivity or approximation budget unresolved | CertificateIndeterminate or OffsetNotCertifiable, according to the failed certificate |
+| Stored coefficient overflow / checked arithmetic overflow | ArithmeticOverflow |
+| Certified local size violation | SizeExceedsLocalLimit |
+| Global interference certified or clearance unresolved | InteractionWithFeature (distinguish collision from unresolved clearance in details) |
+| Missing entity/operation lineage | LineageUnavailable |
+
+The measured value, interval, threshold and source entity accompany the refusal
+when available. The original operand is returned unchanged. No choice depends
+on the text of an error. A local offset certificate never implies an admissible
+solid or accepted treatment request.
+
+### Degree and representation budgets
+
+The current exact offset primitive accepts source degree 1..12 and reduced
+output degree up to 35. These are algebraic-layer budgets, not planner budgets.
+`nurbs_curve::extract_bezier` currently accepts degrees 1..3. The paired-strip
+extruder additionally requires compatible weights/common rational x-map and
+monotonicity. Neither admits arbitrary offset output just because it has degree
+<= 3. The general ring/interior planner contract is still to be qualified.
+
+Before a volume is built, check each consumer's full contract, including degree,
+weights, imposed traces and provenance. An offset above the consumer budget is
+reduced only through an independent certified degree-reduction operator that
+preserves imposed traces and fits the remaining error budget. That operator
+is not implemented. Until it is, return `SectionPlannerRefused` with source,
+offset and consumer degree limits. Subdivision alone does not lower degree.
+The rational sweep can raise transverse degrees through multiplication: compute
+its actual tensor degrees before construction and refuse if downstream audits
+or exporters cannot represent them. Never truncate controls or silently use a
+polyline to bypass the limit.
+
+### Planned files and qualification by phase
+
+| Phase | Proposed functions/files | Independent oracle and exit gate |
+|---|---|---|
+| 3 V | `edge_ops/section_edit.rs`: isolate contacts, restrict entities, create conic/segment; recipe replay adapter | High-precision contact solve and section area difference times extrusion height; exact shared traces, lineage and closed shell |
+| 4a C/F J0 | `edge_ops/normal_template.rs`, `edge_ops/band.rs`: normal template, ring and layer assembly | Chain integral of removed/added section area with signed curvature correction; analytic line/circle limits |
+| 4b J1/J2 straight | `edge_ops/junction.rs`: exact trapezoidal domains and miter faces | Closed-form cut-prism volumes and actual normal-section identity away from vertices |
+| 4c curved/pole | Same junction module with certified boundaries and singular-set records | Bounded surface deviation, independent high-precision integral, rail-factor regularity; unresolved poles refused |
+| 5 regenerated bracket | Recipe v2 with explicit operation/entity lineage; delete demonstrators only after parity | Replay scenarios below, provenance retention, independent STEP readback |
+| 6 plugin | Frozen request adapter, recipe append, atomic timeline replace | Preview/apply equality, refused operation atomicity, undo/redo and save/reopen; explicit host-only fallback |
+
+For C/F J0 the volume oracle is integral A*(1-kappa(s)*a_bar) ds. For a fillet,
+A=r^2*(1-pi/4) and a_bar=r*(10-3*pi)/(3*(4-pi)); for a chamfer,
+A=d1*d2/2 and a_bar=d1/3, with orientation/material signs declared. The normal
+map must be injective on the admitted band before this formula is applicable.
+For every phase require zero untyped errors/panics/partial edits, zero broken
+shared traces, and no bound exceedance. Volume discrepancy must be <= treated
+area times certified geometric error plus an explicit quadrature enclosure;
+if that boundary-error estimate cannot be justified for a junction, use a
+conservative certified swept-shell volume enclosure instead. Copies include
+two translations, axis permutations, 90-degree rotations, sign changes and
+scales 2 and 1/2 (exact where representable, bounded otherwise). OCCT/FreeCAD
+STEP readback must be one valid closed solid with matching bounded volume when
+the tool is available; absence is reported as missing qualification.
+
+Before removing frozen bracket paths, reproduce the 4 mm chamfer, 2 mm fillet,
+0.25 mm end-face treatments, successive chamfers, interior circular return,
+bore-mouth selections and `tests/regressions/bracket_top_rails/` cases through
+the regenerated recipe. Record each selection/size and expected success or
+contractual refusal rather than treating every desktop log as a success.
+Approximate parity uses the combined old/new certified error budget; an old
+uncertified result is only a diagnostic comparator, not an exact oracle.
 
 ## Scientific references
 

@@ -1,10 +1,11 @@
 # Project status
 
-Updated: 2026-11-29. Integration target: `main`. Campaign baseline:
-`87ab5416aba3d353201a53cda9f9df59e1cf5c5a` (`origin/main` at campaign start).
-Agent branches are isolated from the current `origin/main`; the coordinator
-reviews ancestry and the complete diff before authorizing every commit. The
-first gate, P0, has a target review date of 2026-11-30.
+Updated: 2026-11-29. Integration target: `main`. The specification's inspected
+reference revision is `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; the actual
+`origin/main` execution base for this campaign was
+`24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. Luna branches are isolated from
+that base, and the coordinator reviews ancestry and the complete diff before
+authorizing each commit. P0 review is targeted for 2026-11-30.
 
 ## Current goal
 
@@ -41,13 +42,21 @@ and the ordered [implementation plan](cad/edge-treatments-plan.md).
 | FieldCraft bore mouths | Fixture-specific path exists | Route through generic operator |
 | Annulus rims | Family-specific paths exist | Qualify through generic operator with declared contact rails |
 | S3 stock rim and offset rail | Family-specific path exists | Use certified curve/frame construction or typed refusal |
-| SolidCraft selection and persistence | Selection exists; label persistence and sidecar remain unverified | Persistent identity, visible status, atomic edit, undo/redo, save/reopen |
+| SolidCraft selection and persistence | One 0.51.2 STEP import exposes generated names instead of semantic STEP labels; name persistence and sidecar remain unverified | Persistent identity, visible status, atomic edit, undo/redo, save/reopen |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 
 ## Team and branches
 
 The coordinator owns the frozen API, `lib.rs`, `main.rs`, `Makefile`, plugin
-manifest, `docs/STATUS.md`, merges and reports. Initial isolated branches:
+manifest, `docs/STATUS.md`, merges and reports. Reviewed local work on `main`
+currently includes the P0 audit foundations, the new-additions generality
+ratchet, and strict import support for the observed SolidCraft 0.51.2 history
+format. The 0.51.2 import commit also records the STEP face-label persistence
+blocker at `docs/blockers/2026-11-29-edge-step-label-persistence.md`. These
+changes have passed the current full `make check`; the frozen edge-campaign
+corpus and its final P0 manifest/replay are still pending integration.
+
+Initial isolated branches:
 
 - `codex/edge-foundations`: shared exact arithmetic, named tolerances,
   family-independent complex audit and invariance harness.
@@ -60,9 +69,13 @@ gate's required exit evidence and target date are listed above.
 
 ## Open blockers
 
-- It is not yet verified whether SolidCraft preserves STEP face labels on
-  import or exposes them on `model.edges` and `model.faces`. Record the
-  observation before choosing a fallback identity scheme.
+- The current SolidCraft 0.51.2 STEP import did not expose semantic STEP face
+  labels through `model.faces` or `model.edges`. The single-build probe and
+  its limits are recorded in
+  `docs/blockers/2026-11-29-edge-step-label-persistence.md`. Persistence of
+  generated host names through recompute, split, edit, and save/reopen is not
+  yet qualified; do not rely on those names or substitute geometric-only
+  identity.
 - The existing parametric NURBS constructor is an unintegrated, restricted
   port. Its certificate, circle admission, sampled frame and tolerance
   mismatch must be addressed before it can be reused.
@@ -75,10 +88,12 @@ gate's required exit evidence and target date are listed above.
 
 ## Current campaign stage
 
-P0 is being frozen on `main`. No generic construction coverage is claimed yet.
+P0 is in progress on `main`. No generic construction coverage is claimed yet.
 The source baseline includes multiple family-specific edge-treatment paths;
 their current behavior is historical evidence only until they pass through
-the generic request and audit path.
+the generic request and audit path. The frozen corpus generator, invariance
+catalogue, bounded smoke and final public build/audit qualification must be
+integrated before construction measurements begin.
 
 ## Deferred work
 

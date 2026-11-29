@@ -99,18 +99,7 @@ pub enum OffsetRefusal {
 /// complete span, not a curve-type dispatch or a numerical fit.
 pub fn offset_planar_bezier(request: OffsetRequest) -> Result<OffsetOutput, OffsetRefusal> {
     validate_request(&request)?;
-    let controls = &request.source.controls;
-    let x = bernstein_to_power(&controls.iter().map(|c| q(c[0])).collect::<Vec<_>>());
-    let y = bernstein_to_power(&controls.iter().map(|c| q(c[1])).collect::<Vec<_>>());
-    let w = bernstein_to_power(&controls.iter().map(|c| q(c[3])).collect::<Vec<_>>());
-    let dx = sub_poly(
-        &mul_poly(&derivative(&x), &w),
-        &mul_poly(&x, &derivative(&w)),
-    );
-    let dy = sub_poly(
-        &mul_poly(&derivative(&y), &w),
-        &mul_poly(&y, &derivative(&w)),
-    );
+    let (x, y, w, dx, dy) = planar_hodograph_polynomials(&request.source)?;
     if is_zero_poly(&dx) && is_zero_poly(&dy) {
         return Err(OffsetRefusal::DegenerateHodograph);
     }
@@ -146,16 +135,9 @@ pub fn offset_planar_bezier(request: OffsetRequest) -> Result<OffsetOutput, Offs
         .iter()
         .map(|p| power_to_bernstein(p, output_degree).map_err(|_| OffsetRefusal::ArithmeticFailure))
         .collect::<Result<_, _>>()?;
-    if bernstein[3].iter().any(|weight| !weight.is_positive()) {
-        return Err(OffsetRefusal::OutputWeightNotStrictlyPositive);
-    }
-    let stored = homogeneous_i64(&bernstein)?;
+    let spans = positive_output_spans(bernstein, request.interval, output_degree)?;
     Ok(OffsetOutput {
-        spans: vec![OffsetSpan {
-            degree: output_degree,
-            interval: request.interval,
-            controls: stored,
-        }],
+        spans,
         kind: OffsetKind::Exact {
             certificate: OffsetCertificate {
                 hodograph_degree: degree_of(&dx).max(degree_of(&dy)),
@@ -173,6 +155,100 @@ pub fn offset_planar_bezier(request: OffsetRequest) -> Result<OffsetOutput, Offs
             },
         },
     })
+}
+
+/// Algebraic helper; callers first apply `validate_request` to the same span.
+pub(crate) fn planar_hodograph_polynomials(
+    span: &RationalBezierSpan,
+) -> Result<(Poly, Poly, Poly, Poly, Poly), OffsetRefusal> {
+    let controls = &span.controls;
+    let x = bernstein_to_power(&controls.iter().map(|c| q(c[0])).collect::<Vec<_>>());
+    let y = bernstein_to_power(&controls.iter().map(|c| q(c[1])).collect::<Vec<_>>());
+    let w = bernstein_to_power(&controls.iter().map(|c| q(c[3])).collect::<Vec<_>>());
+    let dx = sub_poly(
+        &mul_poly(&derivative(&x), &w),
+        &mul_poly(&x, &derivative(&w)),
+    );
+    let dy = sub_poly(
+        &mul_poly(&derivative(&y), &w),
+        &mul_poly(&y, &derivative(&w)),
+    );
+    Ok((x, y, w, dx, dy))
+}
+
+// Split exact output coefficients only when their positive denominator cannot
+// yet be represented by positive Bernstein controls. Normalize the entire
+// collection once, so shared endpoint controls retain identical stored bits.
+fn positive_output_spans(
+    net: Vec<Vec<Q>>,
+    domain: [RationalMeasure; 2],
+    degree: usize,
+) -> Result<Vec<OffsetSpan>, OffsetRefusal> {
+    let mut stack = vec![(net, Q::zero(), Q::one(), 0usize)];
+    let mut leaves = Vec::new();
+    let mut visited = 0;
+    while let Some((net, a, b, depth)) = stack.pop() {
+        visited += 1;
+        if visited > MAX_NORMAL_CERTIFICATE_NODES {
+            return Err(OffsetRefusal::OffsetNotCertifiable);
+        }
+        if net[3].iter().all(Signed::is_positive) {
+            leaves.push((net, a, b));
+            continue;
+        }
+        if !net[3][0].is_positive() || !net[3][degree].is_positive() {
+            return Err(OffsetRefusal::OutputWeightNotStrictlyPositive);
+        }
+        if depth >= MAX_NORMAL_CERTIFICATE_DEPTH {
+            return Err(OffsetRefusal::OffsetNotCertifiable);
+        }
+        let mut left = Vec::new();
+        let mut right = Vec::new();
+        for axis in &net {
+            let (l, r) = crate::exact::polynomial::split_bernstein_half(axis)
+                .map_err(|_| OffsetRefusal::ArithmeticFailure)?;
+            left.push(l);
+            right.push(r);
+        }
+        let mid = (&a + &b) / BigInt::from(2);
+        stack.push((right, mid.clone(), b, depth + 1));
+        stack.push((left, a, mid, depth + 1));
+    }
+    let flattened: Vec<Vec<Q>> = (0..4)
+        .map(|axis| {
+            leaves
+                .iter()
+                .flat_map(|(net, _, _)| net[axis].iter().cloned())
+                .collect()
+        })
+        .collect();
+    let stored = homogeneous_i64(&flattened)?;
+    let origin = measure(domain[0])?;
+    let width = measure(domain[1])? - &origin;
+    let parameter = |t: Q| -> Result<RationalMeasure, OffsetRefusal> {
+        let v = &origin + &width * t;
+        Ok(RationalMeasure {
+            numerator: v
+                .numer()
+                .to_i128()
+                .ok_or(OffsetRefusal::StoredCoefficientOverflow)?,
+            denominator: v
+                .denom()
+                .to_i128()
+                .ok_or(OffsetRefusal::StoredCoefficientOverflow)?,
+        })
+    };
+    leaves
+        .into_iter()
+        .enumerate()
+        .map(|(i, (_, a, b))| {
+            Ok(OffsetSpan {
+                degree,
+                interval: [parameter(a)?, parameter(b)?],
+                controls: stored[i * (degree + 1)..(i + 1) * (degree + 1)].to_vec(),
+            })
+        })
+        .collect()
 }
 
 fn offset_components(
@@ -218,7 +294,7 @@ fn offset_components(
     Ok((components, common_factor_degree))
 }
 
-fn validate_request(request: &OffsetRequest) -> Result<(), OffsetRefusal> {
+pub(crate) fn validate_request(request: &OffsetRequest) -> Result<(), OffsetRefusal> {
     let span = &request.source;
     if span.degree == 0 || span.degree > MAX_SOURCE_DEGREE || span.controls.len() != span.degree + 1
     {
@@ -517,5 +593,31 @@ mod tests {
             certify_strict_positive_bernstein(&controls, 128, 5),
             Err(StrictPositivityError::BudgetExceeded)
         );
+    }
+    #[test]
+    fn positive_exact_denominator_is_subdivided_with_shared_endpoint_storage() {
+        // PH derivative from u=t-1/2,v=1/10. Its speed t²-t+26/100
+        // is positive but has a negative middle Bernstein coefficient.
+        let input = request(
+            vec![
+                [0, 0, 0, 300],
+                [24, -10, 0, 300],
+                [-2, -10, 0, 300],
+                [22, 0, 0, 300],
+            ],
+            3,
+            1,
+        );
+        let output = offset_planar_bezier(input).unwrap();
+        assert!(output.spans.len() > 1);
+        for span in &output.spans {
+            assert!(span.controls.iter().all(|h| h[3] > 0));
+        }
+        for pair in output.spans.windows(2) {
+            assert_eq!(pair[0].controls.last(), pair[1].controls.first());
+            assert_eq!(pair[0].interval[1], pair[1].interval[0]);
+        }
+        assert_eq!(output.spans[0].interval[0].numerator, 0);
+        assert_eq!(output.spans.last().unwrap().interval[1].numerator, 1);
     }
 }

@@ -113,43 +113,43 @@ fn gap_squared(a: &Bounds, b: &Bounds) -> Q {
         })
         .sum()
 }
-fn split(net: &Net) -> (Net, Net) {
+fn split(net: &Net) -> Result<(Net, Net), &'static str> {
     let mut left = vec![std::array::from_fn(|_| Q::zero()); net.len()];
     let mut right = left.clone();
     for axis in 0..4 {
         let row: Vec<_> = net.iter().map(|h| h[axis].clone()).collect();
-        let (l, r) = split_bernstein_half(&row);
+        let (l, r) = split_bernstein_half(&row)?;
         for i in 0..net.len() {
             left[i][axis] = l[i].clone();
             right[i][axis] = r[i].clone();
         }
     }
-    (left, right)
+    Ok((left, right))
 }
-fn children(node: Node, split_band: bool) -> [Node; 2] {
+fn children(node: Node, split_band: bool) -> Result<[Node; 2], &'static str> {
     let mut a = node.clone();
     let mut b = node;
     a.depth += 1;
     b.depth += 1;
     if split_band {
-        let (l, r) = split(&a.source);
+        let (l, r) = split(&a.source)?;
         a.source = l;
         b.source = r;
-        let (l, r) = split(&a.offset);
+        let (l, r) = split(&a.offset)?;
         a.offset = l;
         b.offset = r;
         let mid = (&a.band_interval[0] + &a.band_interval[1]) / Q::from_integer(2.into());
         a.band_interval[1] = mid.clone();
         b.band_interval[0] = mid;
     } else {
-        let (l, r) = split(&a.obstacle);
+        let (l, r) = split(&a.obstacle)?;
         a.obstacle = l;
         b.obstacle = r;
         let mid = (&a.obstacle_interval[0] + &a.obstacle_interval[1]) / Q::from_integer(2.into());
         a.obstacle_interval[1] = mid.clone();
         b.obstacle_interval[0] = mid;
     }
-    [a, b]
+    Ok([a, b])
 }
 
 /// The source and offset must use the same increasing normalized parameter.
@@ -235,7 +235,14 @@ pub fn certify_band_clearance(
         } else {
             false
         };
-        stack.extend(children(node, split_band));
+        stack.extend(children(node.clone(), split_band).map_err(|_| {
+            refusal(
+                RefusalCode::OffsetNotCertifiable,
+                "invalid subdivision",
+                &node,
+                report.visited_nodes,
+            )
+        })?);
     }
     Ok(report)
 }

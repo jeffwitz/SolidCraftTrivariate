@@ -107,6 +107,111 @@ pub(crate) fn power_to_bernstein(
     Ok(out)
 }
 
+pub(crate) fn polynomial_bernstein_range(
+    power: &Polynomial,
+    degree: usize,
+    start: &BigRational,
+    end: &BigRational,
+) -> Result<(BigRational, BigRational), &'static str> {
+    let controls = power_to_bernstein(power, degree)?;
+    let restricted = restrict_bernstein(&controls, start, end)?;
+    let lower = restricted
+        .iter()
+        .min()
+        .cloned()
+        .ok_or("empty Bernstein span")?;
+    let upper = restricted
+        .iter()
+        .max()
+        .cloned()
+        .ok_or("empty Bernstein span")?;
+    Ok((lower, upper))
+}
+
+pub(crate) fn restrict_bernstein(
+    controls: &[BigRational],
+    start: &BigRational,
+    end: &BigRational,
+) -> Result<Vec<BigRational>, &'static str> {
+    if controls.is_empty()
+        || start < &BigRational::zero()
+        || end > &BigRational::one()
+        || start >= end
+    {
+        return Err("invalid Bernstein restriction interval");
+    }
+    let left = if end == &BigRational::one() {
+        controls.to_vec()
+    } else {
+        split_bernstein(controls, end)?.0
+    };
+    if start.is_zero() {
+        return Ok(left);
+    }
+    let relative = start / end;
+    Ok(split_bernstein(&left, &relative)?.1)
+}
+
+pub(crate) fn split_bernstein(
+    controls: &[BigRational],
+    parameter: &BigRational,
+) -> Result<(Vec<BigRational>, Vec<BigRational>), &'static str> {
+    if controls.is_empty() || parameter < &BigRational::zero() || parameter > &BigRational::one() {
+        return Err("invalid Bernstein split parameter");
+    }
+    let mut level = controls.to_vec();
+    let mut left = vec![level[0].clone()];
+    let mut right = vec![level[level.len() - 1].clone()];
+    while level.len() > 1 {
+        level = level
+            .windows(2)
+            .map(|pair| &pair[0] * (BigRational::one() - parameter) + &pair[1] * parameter)
+            .collect();
+        left.push(level[0].clone());
+        right.push(level[level.len() - 1].clone());
+    }
+    right.reverse();
+    Ok((left, right))
+}
+
+pub(crate) fn split_bernstein_half(
+    controls: &[BigRational],
+) -> Result<(Vec<BigRational>, Vec<BigRational>), &'static str> {
+    split_bernstein(controls, &BigRational::new(BigInt::one(), BigInt::from(2)))
+}
+
+/// Enclose sqrt(value) in rationals with a binary grid. The returned bounds
+/// are outward: lower^2 <= value <= upper^2.
+pub(crate) fn sqrt_enclosure(
+    value: &BigRational,
+    bits: usize,
+) -> Result<(BigRational, BigRational), &'static str> {
+    if value < &BigRational::zero() {
+        return Err("square root of negative rational");
+    }
+    if value.is_zero() {
+        return Ok((BigRational::zero(), BigRational::zero()));
+    }
+    let numerator = value
+        .numer()
+        .to_biguint()
+        .ok_or("negative square root numerator")?;
+    let denominator = value
+        .denom()
+        .to_biguint()
+        .ok_or("invalid square root denominator")?;
+    let scale = BigUint::one() << bits;
+    let scaled = (&numerator << (2 * bits)) / &denominator;
+    let root = integer_sqrt(&scaled);
+    let lower = BigRational::new(BigInt::from(root.clone()), BigInt::from(scale.clone()));
+    if &lower * &lower == *value {
+        Ok((lower.clone(), lower))
+    } else {
+        let upper = BigRational::new(BigInt::from(root + BigUint::one()), BigInt::from(scale));
+        Ok((lower, upper))
+    }
+}
+
 pub(crate) fn evaluate(power: &Polynomial, parameter: &BigRational) -> BigRational {
     power
         .iter()
@@ -177,7 +282,9 @@ fn certify_positive_recursive(
     {
         return Err(StrictPositivityError::NonPositive);
     }
-    let (left, right) = split_bernstein_half(controls);
+    let half = BigRational::new(BigInt::one(), BigInt::from(2));
+    let (left, right) =
+        split_bernstein(controls, &half).map_err(|_| StrictPositivityError::BudgetExceeded)?;
     if left.last().is_none_or(|value| !value.is_positive()) {
         return Err(StrictPositivityError::NonPositive);
     }
@@ -193,22 +300,6 @@ fn certify_positive_recursive(
         visited,
         certificate,
     )
-}
-
-pub(crate) fn split_bernstein_half(controls: &[BigRational]) -> (Vec<BigRational>, Vec<BigRational>) {
-    let mut level = controls.to_vec();
-    let mut left = vec![level[0].clone()];
-    let mut right = vec![level[level.len() - 1].clone()];
-    while level.len() > 1 {
-        level = level
-            .windows(2)
-            .map(|pair| (&pair[0] + &pair[1]) / BigInt::from(2))
-            .collect();
-        left.push(level[0].clone());
-        right.push(level[level.len() - 1].clone());
-    }
-    right.reverse();
-    (left, right)
 }
 
 fn binomial(n: usize, k: usize) -> BigInt {
@@ -274,10 +365,6 @@ fn integer_sqrt(n: &BigUint) -> BigUint {
         }
         x = y;
     }
-}
-
-pub(crate) fn positive_bernstein(p: &Polynomial) -> bool {
-    power_to_bernstein(p, degree(p)).is_ok_and(|b| b.iter().all(Signed::is_positive))
 }
 
 pub(crate) fn div_rem(

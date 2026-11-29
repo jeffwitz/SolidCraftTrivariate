@@ -58,7 +58,18 @@ Makefile, `docs/STATUS.md`, integration and reports. The direct-record probe
 was committed to `main` at `864f152`; its synthetic scope and limits are
 recorded in the capability contract.
 
-Current addendum work starts from that revision:
+The addendum is now active on `main` after coordinator commits `145d6d1`
+(design-B-rep and direct-record contract) and `73bd582` (analysis regularity
+at declared contact rails). The polygon-lineage blocker note was reviewed and
+integrated as `1dbb260`; Luna-G's independent analytic oracle was reviewed
+and integrated as `e793067`.
+
+The owner approved strict sketch-lineage input v2 in
+`docs/decisions/2026-11-29-sketch-lineage-input-v2.md`. The contract requires
+explicit operation and segment IDs and adds no generated IDs or migration
+shim.
+
+Current addendum work:
 
 - Luna-F: R1 SolidCraft `ImportRecords` vocabulary and R2 reference lifecycle
   probes, then record writer/plugin after the gates.
@@ -69,9 +80,16 @@ Current addendum work starts from that revision:
 
 Agents use isolated branches based on current `origin/main` and do not update
 this file. The coordinator reviews ancestry and the full diff before every
-agent commit. Bounded R1.1-R1.5 and polygon-lineage tasks are in progress;
-R2 waits for reviewed baseline through-hole and blind-pocket records. The
-owner's D6 reference-rebinding proposal remains pending explicit approval.
+agent commit. Luna-G's independent closed-form oracle for R1.1-R1.5 is
+integrated. Luna-F has measured the direct-record baselines for R1.2/R1.3 in
+its isolated worktree; periodic R1.4/R1.5 remain in progress. R2 waits for the reviewed baseline
+through-hole and blind-pocket records. Polygon planner lineage is not yet
+implemented: legacy input has only loop IDs and segment ordinals, which
+cannot safely serve as semantic identities. The strict v2 format is approved;
+threading IDs through the planner remains outstanding. See the blocker note
+and `docs/decisions/2026-11-29-sketch-lineage-input-v2.md`.
+The owner's D6 reference-rebinding proposal also remains pending explicit
+approval.
 
 ## Open blockers
 
@@ -90,6 +108,10 @@ owner's D6 reference-rebinding proposal remains pending explicit approval.
   `(operation, role, sketch entity)` lineage. Existing builders do not
   consistently preserve that tuple to the audited boundary, so missing
   provenance remains a typed export/selection blocker.
+- Polygon planner recipes do not yet provide stable operation and sketch
+  entity IDs. Do not derive them from coordinates or normalized vertex order.
+  Keep legacy V-rep builds unchanged and refuse semantic design export until
+  an owner-approved input contract can carry stable IDs.
 - The existing parametric NURBS constructor is an unintegrated, restricted
   port. Its certificate, circle admission, sampled frame and tolerance
   mismatch must be addressed before it can be reused.
@@ -104,9 +126,11 @@ owner's D6 reference-rebinding proposal remains pending explicit approval.
 
 P1 is active. The STEP-free cube probe establishes one SolidCraft transport
 path, not a design-export capability. Current gates are the host vocabulary
-matrix R1.1-R1.5 and lineage threading in the polygon planner. The design
-export, `DesignTopologyMap`, and sidecar round-trip remain unimplemented. Do
-not wire P2 treatment requests into the SolidCraft ribbon before A1-A3 pass.
+matrix R1.1-R1.5 and lineage threading under the approved strict v2 input.
+R1.1-R1.5 analytic expectations are independently specified;
+periodic-cylinder record topology remains under measurement. The design export,
+`DesignTopologyMap`, and sidecar round-trip remain unimplemented. Do not wire
+P2 treatment requests into the SolidCraft ribbon before A1-A3 pass.
 No generic chamfer/fillet coverage is claimed. Existing family paths remain
 historical evidence until admitted by the generic request and audit path.
 

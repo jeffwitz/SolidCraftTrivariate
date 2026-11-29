@@ -61,9 +61,11 @@ source entity per profile segment. Without those IDs, the affected model must
 remain valid as a V-rep and design export must return `LineageUnavailable`;
 partial cap-only lineage must not make the body appear design-exportable.
 
-## Minimal input-format decision needed
+## Input-format decision and implementation state
 
-Approve a backward-compatible input extension that provides:
+The owner approved the strict v2 input contract in
+`docs/decisions/2026-11-29-sketch-lineage-input-v2.md`. Backward-compatible
+migration is explicitly out of scope. The v2 contract provides:
 
 - a stable `operation_id` for the base and each feature operation;
 - one stable `entity_id` for each directed sketch segment, attached to the
@@ -74,13 +76,14 @@ Approve a backward-compatible input extension that provides:
   V-rep, but carry no design lineage and return `LineageUnavailable` for
   design B-rep or semantic host-selection export.
 
-For example, a loop could add an optional `entity_ids` array with exactly one
-ID per edge `(vertices[i], vertices[(i+1) % n])`, while each operation carries
-its `operation_id`. Validation must reject duplicate IDs, wrong cardinality
-and IDs that are silently regenerated. The concrete versioning and migration
-rule requires a separate owner-approved format decision before implementation.
+Each loop has a required `entity_ids` array with exactly one ID per edge
+`(vertices[i], vertices[(i+1) % n])`; the base extrusion and each material
+operation carry their own required operation ID. Validation rejects missing
+or duplicate IDs and wrong cardinality. Legacy v1 input remains outside the
+semantic design-export contract and receives no generated IDs.
 
-Once approved, thread the IDs directly from the parsed recipe or SolidCraft
-curve IDs into the planner's source arrangement and then to each boundary
-patch. Qualify with cyclic/reversed loop inputs that preserve the paired
-entity IDs, plus translation, axis-permutation, rotation and scale copies.
+The decision blocker is resolved; the implementation blocker remains. Thread
+IDs directly from the parsed v2 recipe or SolidCraft curve IDs into the
+planner's source arrangement and then to each boundary patch. Qualify with
+cyclic/reversed loop inputs that preserve the paired entity IDs, plus
+translation, axis-permutation, rotation and scale copies.

@@ -192,7 +192,9 @@
       ],
       "offset": "1/10",
       "orientation": "left",
-      "exact": false
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12
     },
     {
       "id": "generic-rational-quintic",
@@ -242,7 +244,9 @@
       ],
       "offset": "1/20",
       "orientation": "left",
-      "exact": false
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12
     },
     {
       "id": "seeded-line-00",
@@ -2543,6 +2547,1616 @@
         "-2/3",
         "7/5"
       ]
+    },
+    {
+      "id": "phase12-circle-0",
+      "kind": "rational_circle_asymmetric_weight",
+      "degree": 2,
+      "controls": [
+        [
+          "323/273",
+          "185/104",
+          "0",
+          "1"
+        ],
+        [
+          "-461/455",
+          "557/312",
+          "0",
+          "3/5"
+        ],
+        [
+          "-13877/6825",
+          "-303/2600",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "302/273",
+          "829/520",
+          "0",
+          "1"
+        ],
+        [
+          "-2074/2275",
+          "12581/7800",
+          "0",
+          "3/5"
+        ],
+        [
+          "-62602/34125",
+          "-1803/13000",
+          "0",
+          "1"
+        ]
+      ],
+      "circle_weight": "3/5",
+      "center": [
+        "2/7",
+        "-3/8"
+      ],
+      "radius": "7/3"
+    },
+    {
+      "id": "phase12-circle-1",
+      "kind": "rational_circle_asymmetric_weight",
+      "degree": 2,
+      "controls": [
+        [
+          "130/153",
+          "2155/748",
+          "0",
+          "1"
+        ],
+        [
+          "-3805/1989",
+          "22391/9724",
+          "0",
+          "5/13"
+        ],
+        [
+          "-79604/25857",
+          "-42365/126412",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/7",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "838/1071",
+          "14425/5236",
+          "0",
+          "1"
+        ],
+        [
+          "-3625/1989",
+          "149213/68068",
+          "0",
+          "5/13"
+        ],
+        [
+          "-532460/180999",
+          "-260255/884884",
+          "0",
+          "1"
+        ]
+      ],
+      "circle_weight": "5/13",
+      "center": [
+        "-4/9",
+        "5/11"
+      ],
+      "radius": "11/4"
+    },
+    {
+      "id": "phase12-circle-2",
+      "kind": "rational_circle_asymmetric_weight",
+      "degree": 2,
+      "controls": [
+        [
+          "11/3",
+          "12/5",
+          "0",
+          "1"
+        ],
+        [
+          "-2/51",
+          "417/170",
+          "0",
+          "8/17"
+        ],
+        [
+          "-286/867",
+          "768/1445",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/9",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "18/5",
+          "104/45",
+          "0",
+          "1"
+        ],
+        [
+          "2/255",
+          "3599/1530",
+          "0",
+          "8/17"
+        ],
+        [
+          "-949/4335",
+          "6836/13005",
+          "0",
+          "1"
+        ]
+      ],
+      "circle_weight": "8/17",
+      "center": [
+        "13/6",
+        "2/5"
+      ],
+      "radius": "5/2"
+    },
+    {
+      "id": "phase12-circle-3",
+      "kind": "rational_circle_asymmetric_weight",
+      "degree": 2,
+      "controls": [
+        [
+          "1/3",
+          "43/20",
+          "0",
+          "1"
+        ],
+        [
+          "-8/13",
+          "154/65",
+          "0",
+          "12/13"
+        ],
+        [
+          "-5/3",
+          "43/20",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/8",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "89/312",
+          "529/260",
+          "0",
+          "1"
+        ],
+        [
+          "-8/13",
+          "1167/520",
+          "0",
+          "12/13"
+        ],
+        [
+          "-505/312",
+          "529/260",
+          "0",
+          "1"
+        ]
+      ],
+      "circle_weight": "12/13",
+      "center": [
+        "-2/3",
+        "-1/4"
+      ],
+      "radius": "13/5"
+    },
+    {
+      "id": "phase12-mobius-reparameterized",
+      "kind": "exact_mobius_parameter_change",
+      "degree": 2,
+      "controls": [
+        [
+          "323/273",
+          "185/104",
+          "0",
+          "1"
+        ],
+        [
+          "-1383/910",
+          "557/208",
+          "0",
+          "9/10"
+        ],
+        [
+          "-41631/9100",
+          "-2727/10400",
+          "0",
+          "9/4"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "302/273",
+          "829/520",
+          "0",
+          "1"
+        ],
+        [
+          "-3111/2275",
+          "12581/5200",
+          "0",
+          "9/10"
+        ],
+        [
+          "-93903/22750",
+          "-16227/52000",
+          "0",
+          "9/4"
+        ]
+      ],
+      "mobius_alpha": "3/2"
+    },
+    {
+      "id": "phase12-subdivision-left",
+      "kind": "exact_subdivision",
+      "degree": 2,
+      "controls": [
+        [
+          "323/273",
+          "185/104",
+          "0",
+          "1"
+        ],
+        [
+          "99/325",
+          "2779/1560",
+          "0",
+          "21/25"
+        ],
+        [
+          "-65813/170625",
+          "96113/65000",
+          "0",
+          "101/125"
+        ]
+      ],
+      "domain": [
+        "0",
+        "2/5"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "302/273",
+          "829/520",
+          "0",
+          "1"
+        ],
+        [
+          "486/1625",
+          "62467/39000",
+          "0",
+          "21/25"
+        ],
+        [
+          "-283978/853125",
+          "430933/325000",
+          "0",
+          "101/125"
+        ]
+      ]
+    },
+    {
+      "id": "phase12-subdivision-right",
+      "kind": "exact_subdivision",
+      "degree": 2,
+      "controls": [
+        [
+          "-65813/170625",
+          "96113/65000",
+          "0",
+          "101/125"
+        ],
+        [
+          "-48499/34125",
+          "13319/13000",
+          "0",
+          "19/25"
+        ],
+        [
+          "-13877/6825",
+          "-303/2600",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "2/5",
+        "1"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "-283978/853125",
+          "430933/325000",
+          "0",
+          "101/125"
+        ],
+        [
+          "-218534/170625",
+          "59299/65000",
+          "0",
+          "19/25"
+        ],
+        [
+          "-62602/34125",
+          "-1803/13000",
+          "0",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "phase12-knot-insertion-left",
+      "kind": "exact_knot_insertion",
+      "degree": 2,
+      "controls": [
+        [
+          "323/273",
+          "185/104",
+          "0",
+          "1"
+        ],
+        [
+          "99/325",
+          "2779/1560",
+          "0",
+          "21/25"
+        ],
+        [
+          "-65813/170625",
+          "96113/65000",
+          "0",
+          "101/125"
+        ]
+      ],
+      "domain": [
+        "0",
+        "2/5"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "302/273",
+          "829/520",
+          "0",
+          "1"
+        ],
+        [
+          "486/1625",
+          "62467/39000",
+          "0",
+          "21/25"
+        ],
+        [
+          "-283978/853125",
+          "430933/325000",
+          "0",
+          "101/125"
+        ]
+      ]
+    },
+    {
+      "id": "phase12-knot-insertion-right",
+      "kind": "exact_knot_insertion",
+      "degree": 2,
+      "controls": [
+        [
+          "-65813/170625",
+          "96113/65000",
+          "0",
+          "101/125"
+        ],
+        [
+          "-48499/34125",
+          "13319/13000",
+          "0",
+          "19/25"
+        ],
+        [
+          "-13877/6825",
+          "-303/2600",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "2/5",
+        "1"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "-283978/853125",
+          "430933/325000",
+          "0",
+          "101/125"
+        ],
+        [
+          "-218534/170625",
+          "59299/65000",
+          "0",
+          "19/25"
+        ],
+        [
+          "-62602/34125",
+          "-1803/13000",
+          "0",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "phase12-degree-elevation",
+      "kind": "exact_degree_elevation",
+      "degree": 3,
+      "controls": [
+        [
+          "323/273",
+          "185/104",
+          "0",
+          "1"
+        ],
+        [
+          "-1151/4095",
+          "1669/936",
+          "0",
+          "11/15"
+        ],
+        [
+          "-27707/20475",
+          "26941/23400",
+          "0",
+          "11/15"
+        ],
+        [
+          "-13877/6825",
+          "-303/2600",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "302/273",
+          "829/520",
+          "0",
+          "1"
+        ],
+        [
+          "-4894/20475",
+          "37597/23400",
+          "0",
+          "11/15"
+        ],
+        [
+          "-124822/102375",
+          "120401/117000",
+          "0",
+          "11/15"
+        ],
+        [
+          "-62602/34125",
+          "-1803/13000",
+          "0",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "phase12-reversed-right",
+      "kind": "exact_orientation_reversal",
+      "degree": 2,
+      "controls": [
+        [
+          "-13877/6825",
+          "-303/2600",
+          "0",
+          "1"
+        ],
+        [
+          "-461/455",
+          "557/312",
+          "0",
+          "3/5"
+        ],
+        [
+          "323/273",
+          "185/104",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/5",
+      "orientation": "right",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "-62602/34125",
+          "-1803/13000",
+          "0",
+          "1"
+        ],
+        [
+          "-2074/2275",
+          "12581/7800",
+          "0",
+          "3/5"
+        ],
+        [
+          "302/273",
+          "829/520",
+          "0",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "phase12-rigid-transformed",
+      "kind": "exact_rigid_motion",
+      "degree": 2,
+      "controls": [
+        [
+          "-359/728",
+          "191/546",
+          "0",
+          "1"
+        ],
+        [
+          "-11071/10920",
+          "-1377/910",
+          "0",
+          "3/5"
+        ],
+        [
+          "25521/18200",
+          "-13043/4550",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "-1123/3640",
+          "149/546",
+          "0",
+          "1"
+        ],
+        [
+          "-45947/54600",
+          "-6423/4550",
+          "0",
+          "3/5"
+        ],
+        [
+          "129621/91000",
+          "-60693/22750",
+          "0",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "phase12-scaled-copy",
+      "kind": "exact_uniform_scale",
+      "degree": 2,
+      "controls": [
+        [
+          "646/273",
+          "185/52",
+          "0",
+          "1"
+        ],
+        [
+          "-922/455",
+          "557/156",
+          "0",
+          "3/5"
+        ],
+        [
+          "-27754/6825",
+          "-303/1300",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "2/5",
+      "orientation": "left",
+      "exact": true,
+      "exact_offset_controls": [
+        [
+          "604/273",
+          "829/260",
+          "0",
+          "1"
+        ],
+        [
+          "-4148/2275",
+          "12581/3900",
+          "0",
+          "3/5"
+        ],
+        [
+          "-125204/34125",
+          "-1803/6500",
+          "0",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "phase12-generic-3-00",
+      "kind": "generic_rational",
+      "degree": 3,
+      "controls": [
+        [
+          "36/35",
+          "-4/9",
+          "0",
+          "4/5"
+        ],
+        [
+          "16/7",
+          "16/63",
+          "0",
+          "8/7"
+        ],
+        [
+          "207/49",
+          "-2/7",
+          "0",
+          "9/7"
+        ],
+        [
+          "4",
+          "-7/9",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "4/13",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-3-01",
+      "kind": "generic_rational",
+      "degree": 3,
+      "controls": [
+        [
+          "16/21",
+          "-16/27",
+          "0",
+          "8/3"
+        ],
+        [
+          "20/63",
+          "4/81",
+          "0",
+          "4/9"
+        ],
+        [
+          "52/7",
+          "0",
+          "0",
+          "4"
+        ],
+        [
+          "171/14",
+          "2",
+          "0",
+          "9/2"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "4/19",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-3-02",
+      "kind": "generic_rational",
+      "degree": 3,
+      "controls": [
+        [
+          "9/5",
+          "6/5",
+          "0",
+          "9/5"
+        ],
+        [
+          "30/7",
+          "35/9",
+          "0",
+          "5/2"
+        ],
+        [
+          "30/7",
+          "110/63",
+          "0",
+          "10/7"
+        ],
+        [
+          "24/7",
+          "11/9",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "2/9",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-3-03",
+      "kind": "generic_rational",
+      "degree": 3,
+      "controls": [
+        [
+          "3/2",
+          "-2/3",
+          "0",
+          "3/2"
+        ],
+        [
+          "14/3",
+          "0",
+          "0",
+          "7/3"
+        ],
+        [
+          "25/14",
+          "5/9",
+          "0",
+          "5/8"
+        ],
+        [
+          "69/49",
+          "4/7",
+          "0",
+          "3/7"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "2/5",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-3-04",
+      "kind": "generic_rational",
+      "degree": 3,
+      "controls": [
+        [
+          "20/63",
+          "-20/81",
+          "0",
+          "5/9"
+        ],
+        [
+          "117/49",
+          "-3/7",
+          "0",
+          "9/7"
+        ],
+        [
+          "176/49",
+          "55/63",
+          "0",
+          "11/7"
+        ],
+        [
+          "18/5",
+          "56/45",
+          "0",
+          "7/5"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/4",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-3-05",
+      "kind": "generic_rational",
+      "degree": 3,
+      "controls": [
+        [
+          "20/21",
+          "10/27",
+          "0",
+          "10/3"
+        ],
+        [
+          "36/35",
+          "6/5",
+          "0",
+          "6/5"
+        ],
+        [
+          "24/7",
+          "4/3",
+          "0",
+          "2"
+        ],
+        [
+          "85/21",
+          "20/9",
+          "0",
+          "5/3"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "2/5",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-3-06",
+      "kind": "generic_rational",
+      "degree": 3,
+      "controls": [
+        [
+          "20/49",
+          "-16/63",
+          "0",
+          "4/7"
+        ],
+        [
+          "40/7",
+          "4/9",
+          "0",
+          "4"
+        ],
+        [
+          "99/14",
+          "-11/36",
+          "0",
+          "11/4"
+        ],
+        [
+          "198/35",
+          "0",
+          "0",
+          "9/5"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "2/9",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-3-07",
+      "kind": "generic_rational",
+      "degree": 3,
+      "controls": [
+        [
+          "1/9",
+          "-28/81",
+          "0",
+          "7/9"
+        ],
+        [
+          "9/35",
+          "-2/3",
+          "0",
+          "3/5"
+        ],
+        [
+          "45/14",
+          "-25/6",
+          "0",
+          "5/2"
+        ],
+        [
+          "20/7",
+          "-28/27",
+          "0",
+          "4/3"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/15",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-5-00",
+      "kind": "generic_rational",
+      "degree": 5,
+      "controls": [
+        [
+          "1/14",
+          "7/18",
+          "0",
+          "1/2"
+        ],
+        [
+          "4/3",
+          "32/27",
+          "0",
+          "4/3"
+        ],
+        [
+          "18/7",
+          "2",
+          "0",
+          "9/4"
+        ],
+        [
+          "160/63",
+          "110/81",
+          "0",
+          "10/9"
+        ],
+        [
+          "25/7",
+          "8/9",
+          "0",
+          "1"
+        ],
+        [
+          "135/14",
+          "10/3",
+          "0",
+          "5/2"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/4",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-5-01",
+      "kind": "generic_rational",
+      "degree": 5,
+      "controls": [
+        [
+          "8/21",
+          "-2/9",
+          "0",
+          "1/3"
+        ],
+        [
+          "36/7",
+          "-7/4",
+          "0",
+          "9/4"
+        ],
+        [
+          "76/7",
+          "-28/9",
+          "0",
+          "4"
+        ],
+        [
+          "36/7",
+          "-2",
+          "0",
+          "9/5"
+        ],
+        [
+          "8",
+          "-7/3",
+          "0",
+          "7/3"
+        ],
+        [
+          "52/7",
+          "-4/9",
+          "0",
+          "2"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "4/15",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-5-02",
+      "kind": "generic_rational",
+      "degree": 5,
+      "controls": [
+        [
+          "1/14",
+          "-1/6",
+          "0",
+          "1/2"
+        ],
+        [
+          "5/7",
+          "-25/72",
+          "0",
+          "5/8"
+        ],
+        [
+          "9/7",
+          "-1/9",
+          "0",
+          "1"
+        ],
+        [
+          "144/49",
+          "16/63",
+          "0",
+          "8/7"
+        ],
+        [
+          "25/14",
+          "5/24",
+          "0",
+          "5/8"
+        ],
+        [
+          "24/7",
+          "8/9",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/12",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-5-03",
+      "kind": "generic_rational",
+      "degree": 5,
+      "controls": [
+        [
+          "27/56",
+          "-5/8",
+          "0",
+          "9/8"
+        ],
+        [
+          "3/2",
+          "-7/6",
+          "0",
+          "3/2"
+        ],
+        [
+          "39/7",
+          "-3",
+          "0",
+          "3"
+        ],
+        [
+          "22/7",
+          "-4/3",
+          "0",
+          "1"
+        ],
+        [
+          "10",
+          "-10/9",
+          "0",
+          "5/2"
+        ],
+        [
+          "20/7",
+          "4/27",
+          "0",
+          "2/3"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/6",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-5-04",
+      "kind": "generic_rational",
+      "degree": 5,
+      "controls": [
+        [
+          "3/7",
+          "8/9",
+          "0",
+          "1"
+        ],
+        [
+          "6/7",
+          "6/5",
+          "0",
+          "6/5"
+        ],
+        [
+          "26/21",
+          "34/27",
+          "0",
+          "2/3"
+        ],
+        [
+          "75/14",
+          "10/3",
+          "0",
+          "5/2"
+        ],
+        [
+          "230/63",
+          "140/81",
+          "0",
+          "10/9"
+        ],
+        [
+          "31/7",
+          "10/9",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "4/7",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-5-05",
+      "kind": "generic_rational",
+      "degree": 5,
+      "controls": [
+        [
+          "8/7",
+          "-2/3",
+          "0",
+          "1"
+        ],
+        [
+          "132/35",
+          "-88/45",
+          "0",
+          "11/5"
+        ],
+        [
+          "55/14",
+          "-11/12",
+          "0",
+          "11/8"
+        ],
+        [
+          "12/7",
+          "-2/7",
+          "0",
+          "3/7"
+        ],
+        [
+          "24/7",
+          "-11/12",
+          "0",
+          "3/4"
+        ],
+        [
+          "5",
+          "-4/9",
+          "0",
+          "1"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "4/17",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-5-06",
+      "kind": "generic_rational",
+      "degree": 5,
+      "controls": [
+        [
+          "10/7",
+          "-10/9",
+          "0",
+          "5/3"
+        ],
+        [
+          "6",
+          "-5/3",
+          "0",
+          "3"
+        ],
+        [
+          "15/7",
+          "-7/9",
+          "0",
+          "1"
+        ],
+        [
+          "160/49",
+          "-8/9",
+          "0",
+          "8/7"
+        ],
+        [
+          "192/35",
+          "8/45",
+          "0",
+          "8/5"
+        ],
+        [
+          "32/5",
+          "8/5",
+          "0",
+          "8/5"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/5",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-generic-5-07",
+      "kind": "generic_rational",
+      "degree": 5,
+      "controls": [
+        [
+          "8/21",
+          "2/9",
+          "0",
+          "2/3"
+        ],
+        [
+          "2/3",
+          "2/3",
+          "0",
+          "2/3"
+        ],
+        [
+          "11/6",
+          "35/18",
+          "0",
+          "7/6"
+        ],
+        [
+          "22/7",
+          "187/54",
+          "0",
+          "11/6"
+        ],
+        [
+          "26/21",
+          "38/27",
+          "0",
+          "2/3"
+        ],
+        [
+          "9",
+          "8",
+          "0",
+          "3"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "4/19",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "seed": 271828
+    },
+    {
+      "id": "phase12-inherited-bracket-elbow-span",
+      "kind": "legacy_bracket_arc",
+      "degree": 2,
+      "controls": [
+        [
+          "0",
+          "0",
+          "0",
+          "4503599627370496"
+        ],
+        [
+          "43943239765609632",
+          "43943239765609632",
+          "0",
+          "4503599627370496"
+        ],
+        [
+          "31525197391593472",
+          "0",
+          "0",
+          "4503599627370496"
+        ]
+      ],
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/10",
+      "orientation": "left",
+      "exact": false,
+      "approximation_budget_mm": "1/1000",
+      "max_subdivision_depth": 12,
+      "provenance": {
+        "file": "tests/references/bracket_controls.txt",
+        "patch": "elbow_east_z0_10",
+        "control_indices": [
+          0,
+          2,
+          4
+        ],
+        "sha256": "6283e485429ce0a8f5798f57f33f2f26a3c1f35cf858cfc0841d8d720f8c1a55"
+      }
+    }
+  ],
+  "refusal_cases": [
+    {
+      "id": "phase12-endpoint-zero-hodograph",
+      "degree": 2,
+      "controls": [
+        [
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        [
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        [
+          "1",
+          "0",
+          "0",
+          "1"
+        ]
+      ],
+      "expected_refusal": "DegenerateHodograph",
+      "kind": "invalid_near_miss",
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/10",
+      "orientation": "left",
+      "exact": false
+    },
+    {
+      "id": "phase12-interior-sign-changing-normal",
+      "degree": 2,
+      "controls": [
+        [
+          "1",
+          "0",
+          "0",
+          "1"
+        ],
+        [
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        [
+          "1",
+          "0",
+          "0",
+          "1"
+        ]
+      ],
+      "expected_refusal": "NormalNotPositiveOnClosedSpan",
+      "kind": "invalid_near_miss",
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/10",
+      "orientation": "left",
+      "exact": false
+    },
+    {
+      "id": "phase12-nonpositive-weight",
+      "degree": 2,
+      "controls": [
+        [
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        [
+          "1",
+          "0",
+          "0",
+          "-1"
+        ],
+        [
+          "2",
+          "0",
+          "0",
+          "1"
+        ]
+      ],
+      "expected_refusal": "NonPositiveWeight",
+      "kind": "invalid_near_miss",
+      "domain": [
+        "0",
+        "1"
+      ],
+      "offset": "1/10",
+      "orientation": "left",
+      "exact": false
     }
   ]
 }

@@ -240,3 +240,37 @@ Elber, Lee and Kim, Comparing offset curve approximation methods, IEEE
 CG&A 17(3), 1997, 62–71, DOI 10.1109/38.586019, informs candidate selection.
 Approximation quality observed in that comparison does not supply our
 whole-span admission certificate. https://doi.org/10.1109/38.586019
+
+
+## Implemented approximation bound (phase 1, not a volume approval)
+
+The initial approximation primitive uses linear rational Bezier spans, with
+positive constant weights. Let `H = P' W - P W'`, `S = H dot H`, and
+`N = R(H)/sqrt(S)`. On each accepted parameter interval, exact Bernstein
+hulls establish `W > 0` and `S > 0`. Componentwise upper bounds follow from
+
+```
+c'' = (H' W - 2 H W') / W^3
+N'' = R(H'') / sqrt(S)
+      - R(H') S' / S^(3/2)
+      - R(H) S'' / (2 S^(3/2))
+      + 3 R(H) (S')^2 / (4 S^(5/2)).
+```
+
+Taking absolute values term by term gives `Mx` and `My` for the two
+components of `(c + d N)''`. Linear interpolation on an interval of width
+`dt` has Euclidean error at most `(Mx + My) dt^2 / 8`. The maximum endpoint
+L1 enclosure/quantization error is added. All ranges and square-root bounds
+are outward rational bounds. The reported bound is rounded upward to the
+storage quantum and checked again against the requested tolerance.
+Derivative polynomial nets are prepared once and subdivided exactly; this
+changes evaluation cost, not the certificate. A midpoint is rounded once and
+shared by the two child spans.
+
+This establishes a positional bound over each complete interval. It does
+not establish tangent matching, local offset injectivity, or compatibility
+with a volumetric sweep. The piecewise-linear result therefore cannot yet be
+used as a qualified J0 treatment chain. Additional tangent-preserving
+approximation or explicit junction qualification is required before phase 4.
+The current approximation refusal enum also needs a structured failed-domain
+and best-bound payload before phase-1 acceptance can be declared complete.

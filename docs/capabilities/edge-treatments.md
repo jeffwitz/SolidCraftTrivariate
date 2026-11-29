@@ -14,9 +14,10 @@ polynomial square with a certified positive normal length. It preserves the
 input parameter interval and returns positive integer homogeneous controls,
 an exact zero deviation bound, or a typed layer-level refusal.
 
-This is an algebraic primitive, not solid admission. General approximations,
-curvature limits, global interference, junctions, coefficient quantization,
-NURBS lineage completion and the recipe/plugin dispatcher remain pending.
+This is an algebraic primitive, not solid admission. Offset approximation and
+local curvature diagnostics are available as separate primitives below. Global
+self-interference, junctions, NURBS lineage completion and volume/plugin
+construction remain pending.
 A mathematically exact offset can still be singular or self-intersecting;
 the primitive must not be used to approve a CAD edit before those gates exist.
 
@@ -131,8 +132,10 @@ admissible based only on sampling.
 | F | Crease lies between a pocket floor and wall | Edge-span construction over the floor treatment span |
 | X | Interior crossing, non-manifold edge or unsupported partial-face case | Typed refusal until separately qualified |
 
-Construction order is fixed: exact lines and circular arcs, certified offsets
-of general rational curves, then vertex junctions.
+The revised NURBS plan supersedes the original line/arc construction split:
+all constructions consume an offset and its bound. Exactness is the outcome
+of a polynomial identity, not curve-type recognition. Vertex junctions remain
+a later qualification stage.
 
 ## Supported outcomes and refusals
 
@@ -152,7 +155,7 @@ The refusal codes are `OperandNotNative`, `HostIdentificationFailed`,
 `InteractionWithFeature`, `JunctionUnsupported`, `ClosureBudgetExceeded`,
 `SectionPlannerRefused`, `CertificateNegative`,
 `CertificateIndeterminate`, `ArithmeticOverflow` and
-`AnalysisModeUnavailable`.
+`AnalysisModeUnavailable` and `LineageUnavailable`.
 
 ## Invariants
 
@@ -191,3 +194,46 @@ total. Independent checks cover closure, exact traces, certificates, analytic
 volume where available, STEP/OCCT agreement where available, Hausdorff
 deviation, face provenance, atomicity and invariance. Sampling is diagnostic
 only and never an admission predicate.
+
+## Certified approximate offset primitive
+
+`edge_ops::offset_approx::approximate_planar_bezier` accepts planar rational
+Bezier controls with positive weights and returns degree-one rational spans
+on a tiling of the original parameter domain. Bernstein enclosures bound the
+second derivative of the ideal offset. Linear interpolation error is bounded
+by `M * dt^2 / 8`; outward square-root enclosures and endpoint quantization
+are added before acceptance. The reported bound is rounded upward and checked
+against the requested tolerance. Each shared endpoint is computed once and
+copied. Stored positions use the existing 1 nm grid.
+
+This initial primitive caps the requested error at 1 micrometre and has bounded
+subdivision. It does not yet implement the full request override policy.
+Its spans are C0, not a qualified tangent-preserving offset spline. A small
+positional error alone is insufficient for a volumetric treatment. Refusals
+are typed but the approximation refusal payload does not yet contain the
+failed interval and best achieved bound required by the complete campaign.
+`request::approximation_failure` maps these causes into the frozen API.
+
+## Local curvature diagnostics
+
+`edge_ops::offset_validity::certify_local_offset_validity` bounds the signed
+factor `1 - d*kappa` using exact rational Bernstein ranges and outward square
+root bounds. Results distinguish regular, reversed, exactly singular, source
+degenerate and unresolved intervals. The equality case is reported; it is not
+admitted as a solid. Every report explicitly says global validity is not
+assessed. Band-clearance checks above complement this local diagnostic but do
+not prove absence of self-intersections or winding changes.
+
+## Source lineage currently carried
+
+`face_profile_extrusion::build_with_lineage` carries supplied operation and
+entity IDs through convex rational profile-tool construction and audit replay.
+One entity may own several Bezier spans. It does not invent IDs for old models.
+Stock add/cut with this API is refused until parent lineage can be propagated.
+Unsupported profiles do not silently enter a provenance-free fallback.
+
+The `sketch_layers_v2` NURBS assembly option now preserves each polygonal
+source cell's boundary lineage and orientation. This is assembly of polygonal
+cells, **not rational sketch-entity input**. Original NURBS knot intervals,
+layered curved pockets, and the full `partition_nurbs_aware` provenance route
+remain unqualified. These changes do not enable a new SolidCraft operation.

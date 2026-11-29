@@ -1,47 +1,78 @@
-# Planar offset foundation — development checkpoint
+# NURBS edge-treatment campaign: phase 1/2 progress
 
-Date: 2026-11-29. Base: `f2d3836` (plan), implementation parent `cea5fd6`.
+This is a curve-offset and provenance/preflight report. It is **not** approval
+of volumetric chamfers/fillets or a new SolidCraft capability. Volume phases
+remain gated by owner review of the expanded plan.
 
-Environment: Linux x86_64, rustc 1.99.1 (58cf8f9c3 2026-10-13), Python 3.12.3.
+## Revisions and scope
 
-This checkpoint is not completion of phase 1 and does not enable plugin edits.
+Review base: `154bddf`. Exact-weight subdivision: `250f359`; approximation:
+`0f11536`; local curvature: `21b27ac`; lineage/preflight integration: `ffcd449`.
+The source state and environment are recorded in `offset-progress.json`.
+The run included the public adapter before its commit; it is not presented as
+a clean-checkout release audit. No full `make check` or CI was run.
 
-## Measured scope
+## Offset results
 
-The frozen seed-271828 corpus has 55 curves: 51 Pythagorean lines, one rational
-circle arc, one PH curve, and two general rational curves. Native output gives
-53 exact offsets and two `NormalLengthNotPolynomialSquare` refusals. The
-independent Fraction oracle compares each accepted curve at seven rational
-stations; all 371 comparisons pass. This diagnostic complements the native
-whole-span polynomial identity, and is not an independent whole-span proof.
+| Outcome | Cases | Scope |
+|---|---:|---|
+| Exact rational normal | 66 | Exact identities/restricted control nets; 462 rational station checks |
+| Certified approximation | 19 | Cubic/quintic rational curves and the literal inherited bracket span |
+| Typed refusal | 3 | Zero endpoint speed, interior degeneracy, nonpositive weight |
 
-The checker rejects malformed result schemas, duplicate/missing result IDs,
-wrong exact/refused outcomes and incorrect exact controls. A schema mismatch
-was found during integration, corrected, and the native comparison rerun;
-the earlier empty comparison is not counted as evidence.
+The corpus includes asymmetric circle weights, Mobius reparametrization,
+degree elevation, exact subdivision/knot insertion, orientation reversal and
+geometric transforms. The approximation outputs use 45–128 linear spans.
+Their largest reported bound is 0.000999 mm. The independent 80-digit oracle
+performed 43,929 point comparisons, including 4,998 span-endpoint/midpoint
+checks. The largest observed deviation is 0.00080941212469747816829 mm; no
+sample exceeds its local or global bound. Sampling is diagnostic only. The
+certificate is the rational Bernstein/interpolation enclosure described in
+the plan, evaluated on the stored controls.
+
+After the numerical optimization, all 85 successful outputs were identical.
+Three invalid cases were rerun after correcting the example adapter to
+preserve structural exact refusals instead of trying approximation. The
+combined result records this execution history; no oracle status was remapped.
+The final independent oracle accepts all 88 records.
+
+## Focused checks
+
+- 15 Rust offset/curvature unit tests passed.
+- 22 integration tests passed: profile construction/provenance, polygonal
+  NURBS assembly lineage, request preflight and band clearance.
+- One end-to-end rational profile test passed: common sketch entity -> two
+  cap/wall C chains -> atomic gated refusal.
+- 12 Python oracle tests passed.
+- Generality ratchet against `154bddf` and whitespace checks passed.
+
+## Remaining phase gates
+
+Neither phase 1 nor phase 2 is complete. Required work includes offset
+self-intersection/winding and tangent-junction qualification, structured
+failed-domain/best-bound diagnostics, original NURBS knot-domain provenance,
+true curved input to the layered sketch planner and its cut/parent lineage.
+The positional linear approximation is not a tangent-preserving sweep curve.
+The current lineage path covers standalone convex rational profile tools;
+polygonal NURBS patch assembly is explicitly not rational contour input.
+
+The owner has requested continuing the genuine NURBS input path. A shared
+exact knot-extraction adapter and a source-preserving v2 profile path are the
+next slice; their results are not included in the counts above.
 
 ## Reproduction
 
-Run from the repository root (Python requires mpmath):
-
 ```sh
 cargo test --lib edge_ops::offset
+cargo test --test face_profile_extrusion --test sketch_layers_patch_lineage \
+  --test sketch_layers_lineage --test edge_request_preflight \
+  --test edge_offset_clearance --test edge_profile_preflight
 python3 -m unittest discover -s tests/references -p test_edge_offset_oracle.py
-python3 tests/references/run_edge_offset_native.py --output build/offset-native-results.json
-python3 tests/references/edge_offset_oracle.py --results build/offset-native-results.json --output build/offset-oracle-report.json
-python3 scripts/check_edge_generality.py --base-ref f2d3836
+python3 tests/references/run_edge_offset_native.py --output build/offset-native.json
+python3 tests/references/edge_offset_oracle.py --results build/offset-native.json --output build/offset-oracle.json
+python3 scripts/check_edge_generality.py --base-ref 154bddf
 ```
 
-## Limits
-
-No general approximate offset, curvature/local-size or global-interference
-certificate is delivered here. Exact offsets may still self-intersect or
-become singular. Degree and integer-storage budgets can cause typed refusals.
-Positive Bernstein controls are sufficient, not necessary, for positivity;
-subdivision to resolve inconclusive positivity is not implemented yet.
-Quantization, Möbius/subdivision invariance campaigns, vertex junctions, volume
-construction, recipe replay and plugin dispatch remain pending.
-
-The phase-0 plan requires owner review before volume construction. Existing
-live bracket paths remain frozen demonstrators. No full `make check`, desktop
-campaign or CI was run for this development checkpoint.
+`offset-progress.json` records per-case outputs and refusal codes.
+`offset-oracle.json` records the independent checks; build output nets are
+regenerated by the public runner above.

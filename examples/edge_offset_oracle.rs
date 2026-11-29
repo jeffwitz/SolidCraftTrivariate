@@ -3,11 +3,14 @@
 //! The tab-separated transport is produced by
 //! `tests/references/run_edge_offset_native.py`; no geometry is implemented
 //! here. Each input record is `id<TAB>degree<TAB>u0<TAB>u1<TAB>distance<TAB>
-//! side<TAB>xw,yw,zw,w...`, with exact rational scalars.
+//! side<TAB>bound<TAB>depth<TAB>xw,yw,zw,w..., with exact rational scalars.
 
 use solidcraft_trivariate::edge_ops::curves::RationalBezierSpan;
 use solidcraft_trivariate::edge_ops::offset::{
-    offset_planar_bezier, OffsetKind, OffsetRequest, OffsetSide,
+    offset_planar_bezier, OffsetKind, OffsetRefusal, OffsetRequest, OffsetSide,
+};
+use solidcraft_trivariate::edge_ops::offset_approx::{
+    approximate_planar_bezier, ApproximationRequest,
 };
 use solidcraft_trivariate::edge_ops::RationalMeasure;
 use std::env;
@@ -43,9 +46,18 @@ fn rational_control(text: &str) -> Result<[i128; 4], String> {
         .map_err(|_| format!("control {text} must have four entries"))
 }
 
+fn exact_refusal_precludes_approximation(refusal: OffsetRefusal) -> bool {
+    !matches!(
+        refusal,
+        OffsetRefusal::NormalLengthNotPolynomialSquare
+            | OffsetRefusal::DegreeBudgetExceeded
+            | OffsetRefusal::StoredCoefficientOverflow
+    )
+}
+
 fn process(line: &str) -> Result<String, String> {
     let fields: Vec<&str> = line.split('\t').collect();
-    if fields.len() < 8 {
+    if fields.len() < 10 {
         return Err("record needs at least two controls".into());
     }
     let id = fields[0];
@@ -57,12 +69,15 @@ fn process(line: &str) -> Result<String, String> {
         "right" => OffsetSide::Right,
         other => return Err(format!("unknown side {other}")),
     };
-    let controls = fields[6..]
+    let max_deviation_mm = rational(fields[6])?;
+    let max_depth = fields[7].parse::<usize>().map_err(|e| e.to_string())?;
+    let controls = fields[8..]
         .iter()
         .map(|field| rational_control(field))
         .collect::<Result<Vec<_>, _>>()?;
+    let source = RationalBezierSpan { degree, controls };
     let request = OffsetRequest {
-        source: RationalBezierSpan { degree, controls },
+        source: source.clone(),
         interval,
         side,
         distance_mm,
@@ -93,7 +108,51 @@ fn process(line: &str) -> Result<String, String> {
             }
             fields.join("\t")
         }
-        Err(refusal) => format!("{id}\trefused\t{refusal:?}"),
+        Err(exact_refusal) if exact_refusal_precludes_approximation(exact_refusal) => {
+            format!("{id}\trefused\t{exact_refusal:?}")
+        }
+        Err(exact_refusal) => match approximate_planar_bezier(ApproximationRequest {
+            source,
+            interval,
+            side,
+            distance_mm,
+            max_deviation_mm,
+            max_depth,
+        }) {
+            Ok(output) => {
+                let mut fields = vec![
+                    id.to_owned(),
+                    "approx".into(),
+                    output.spans.len().to_string(),
+                    format!(
+                        "{}/{}",
+                        output.bound_mm.numerator, output.bound_mm.denominator
+                    ),
+                    output.method.replace(' ', "_").replace('\t', "_"),
+                ];
+                for span in output.spans {
+                    fields.push(format!("degree={}", span.degree));
+                    fields.push(format!(
+                        "interval={}/{}:{}/{}",
+                        span.interval[0].numerator,
+                        span.interval[0].denominator,
+                        span.interval[1].numerator,
+                        span.interval[1].denominator
+                    ));
+                    fields.push(format!(
+                        "error={}/{}",
+                        span.error_bound_mm.numerator, span.error_bound_mm.denominator
+                    ));
+                    fields.extend(
+                        span.controls
+                            .into_iter()
+                            .map(|p| format!("{},{},{},{}", p[0], p[1], p[2], p[3])),
+                    );
+                }
+                fields.join("\t")
+            }
+            Err(approx_refusal) => format!("{id}\trefused\t{exact_refusal:?}|{approx_refusal:?}"),
+        },
     };
     Ok(row)
 }

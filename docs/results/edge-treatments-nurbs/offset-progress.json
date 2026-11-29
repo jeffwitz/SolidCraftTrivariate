@@ -1,0 +1,655 @@
+{
+  "schema": "edge-offset-phase12-progress-v1",
+  "base_revision": "154bddf",
+  "kernel_revision": "ffcd449a754f8356e57f23403c84953bfdcd1780",
+  "scope": "curve-offset primitives and preflight; no volume or plugin qualification",
+  "corpus_sha256": "470c46a92fdaff1fc0966abf6e5ddfbc5c76d80b2be303f34542d599e189a4ae",
+  "native_results_sha256": "c3f64b55fa9d4e674a541b911ebe1419f087e37f718ad63ed032f8b73313a170",
+  "execution_note": "85 successful outputs replayed with optimized Bernstein subdivision and identical to the prior full run; 3 structural refusals rerun after adapter short-circuit correction. No oracle result was rewritten.",
+  "environment": {
+    "rust": "1.99.1",
+    "python": "3.12.3",
+    "kernel": "Linux 7.0.0-43-generic"
+  },
+  "counts": {
+    "Exact": 66,
+    "CertifiedApproximation": 19,
+    "Refused": 3
+  },
+  "cases": [
+    {
+      "case_id": "line-pythagorean-3-4",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "rational-circle-arc",
+      "source_kind": "rational_circle",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "ph-quintic-rational-normal",
+      "source_kind": "pythagorean_hodograph",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "generic-rational-cubic",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 71,
+      "bound_mm": "499/500000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "generic-rational-quintic",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 75,
+      "bound_mm": "467/500000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "seeded-line-00",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-01",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-02",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-03",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-04",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-05",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-06",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-07",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-08",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-09",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-10",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-11",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-12",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-13",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-14",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-15",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-16",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-17",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-18",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-19",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-20",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-21",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-22",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-23",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-24",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-25",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-26",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-27",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-28",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-29",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-30",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-31",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-32",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-33",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-34",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-35",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-36",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-37",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-38",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-39",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-40",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-41",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-42",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-43",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-44",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-45",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-46",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-47",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-48",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "seeded-line-49",
+      "source_kind": "line",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-circle-0",
+      "source_kind": "rational_circle_asymmetric_weight",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-circle-1",
+      "source_kind": "rational_circle_asymmetric_weight",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-circle-2",
+      "source_kind": "rational_circle_asymmetric_weight",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-circle-3",
+      "source_kind": "rational_circle_asymmetric_weight",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-mobius-reparameterized",
+      "source_kind": "exact_mobius_parameter_change",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-subdivision-left",
+      "source_kind": "exact_subdivision",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-subdivision-right",
+      "source_kind": "exact_subdivision",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-knot-insertion-left",
+      "source_kind": "exact_knot_insertion",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-knot-insertion-right",
+      "source_kind": "exact_knot_insertion",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-degree-elevation",
+      "source_kind": "exact_degree_elevation",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-reversed-right",
+      "source_kind": "exact_orientation_reversal",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-rigid-transformed",
+      "source_kind": "exact_rigid_motion",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-scaled-copy",
+      "source_kind": "exact_uniform_scale",
+      "outcome": "Exact",
+      "spans": 1,
+      "bound_mm": "0"
+    },
+    {
+      "case_id": "phase12-generic-3-00",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 45,
+      "bound_mm": "971/1000000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-3-01",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 110,
+      "bound_mm": "993/1000000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-3-02",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 79,
+      "bound_mm": "199/200000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-3-03",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 121,
+      "bound_mm": "989/1000000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-3-04",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 49,
+      "bound_mm": "49/50000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-3-05",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 70,
+      "bound_mm": "933/1000000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-3-06",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 80,
+      "bound_mm": "31/31250",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-3-07",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 81,
+      "bound_mm": "197/200000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-5-00",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 111,
+      "bound_mm": "247/250000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-5-01",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 98,
+      "bound_mm": "999/1000000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-5-02",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 51,
+      "bound_mm": "31/31250",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-5-03",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 95,
+      "bound_mm": "49/50000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-5-04",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 128,
+      "bound_mm": "981/1000000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-5-05",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 89,
+      "bound_mm": "39/40000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-5-06",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 88,
+      "bound_mm": "49/50000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-generic-5-07",
+      "source_kind": "generic_rational",
+      "outcome": "CertifiedApproximation",
+      "spans": 97,
+      "bound_mm": "487/500000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-inherited-bracket-elbow-span",
+      "source_kind": "legacy_bracket_arc",
+      "outcome": "CertifiedApproximation",
+      "spans": 128,
+      "bound_mm": "639/1000000",
+      "method": "Bernstein_bound_on_the_full-span_second_derivative_plus_outward_rational_endpoint_enclosures"
+    },
+    {
+      "case_id": "phase12-endpoint-zero-hodograph",
+      "source_kind": "invalid_near_miss",
+      "outcome": "Refused",
+      "refusal": "DegenerateHodograph"
+    },
+    {
+      "case_id": "phase12-interior-sign-changing-normal",
+      "source_kind": "invalid_near_miss",
+      "outcome": "Refused",
+      "refusal": "NormalNotPositiveOnClosedSpan"
+    },
+    {
+      "case_id": "phase12-nonpositive-weight",
+      "source_kind": "invalid_near_miss",
+      "outcome": "Refused",
+      "refusal": "NonPositiveWeight"
+    }
+  ],
+  "source_worktree_dirty": true,
+  "source_state_note": "The measured kernel revision is recorded separately from the uncommitted public corpus adapter. A later helper-only cleanup reuses the same shared Bernstein conversion directly; its two targeted tests pass. Successful outputs matched byte for byte across the numerical optimization."
+}

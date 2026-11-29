@@ -294,6 +294,9 @@ struct DerivativeRanges {
 
 impl DerivativeControlNets {
     fn from_source(data: &SourceData) -> Result<Self, ApproximationRefusal> {
+        let controls = |p: &Polynomial| {
+            power_to_bernstein(p, degree(p)).map_err(|_| ApproximationRefusal::ArithmeticFailure)
+        };
         let w1 = derivative(&data.w);
         let dx1 = derivative(&data.dx);
         let dy1 = derivative(&data.dy);
@@ -310,18 +313,18 @@ impl DerivativeControlNets {
             &scale(&mul(&data.dy, &w1), &Q::from_integer(2.into())),
         );
         Ok(Self {
-            w: bernstein_controls(&data.w)?,
-            dx: bernstein_controls(&data.dx)?,
-            dy: bernstein_controls(&data.dy)?,
-            dx1: bernstein_controls(&dx1)?,
-            dy1: bernstein_controls(&dy1)?,
-            dx2: bernstein_controls(&dx2)?,
-            dy2: bernstein_controls(&dy2)?,
-            speed: bernstein_controls(&data.speed_sq)?,
-            speed1: bernstein_controls(&speed1)?,
-            speed2: bernstein_controls(&speed2)?,
-            cx2: bernstein_controls(&cx2)?,
-            cy2: bernstein_controls(&cy2)?,
+            w: controls(&data.w)?,
+            dx: controls(&data.dx)?,
+            dy: controls(&data.dy)?,
+            dx1: controls(&dx1)?,
+            dy1: controls(&dy1)?,
+            dx2: controls(&dx2)?,
+            dy2: controls(&dy2)?,
+            speed: controls(&data.speed_sq)?,
+            speed1: controls(&speed1)?,
+            speed2: controls(&speed2)?,
+            cx2: controls(&cx2)?,
+            cy2: controls(&cy2)?,
         })
     }
 
@@ -386,10 +389,6 @@ impl DerivativeControlNets {
             },
         ))
     }
-}
-
-fn bernstein_controls(power: &Polynomial) -> Result<Vec<Q>, ApproximationRefusal> {
-    power_to_bernstein(power, degree(power)).map_err(|_| ApproximationRefusal::ArithmeticFailure)
 }
 
 fn split_controls(controls: &[Q]) -> Result<(Vec<Q>, Vec<Q>), ApproximationRefusal> {

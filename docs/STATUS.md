@@ -22,25 +22,22 @@ vertical edits, junctions, degree limits and independent acceptance oracles.
 BigInt dependencies already introduced in `154bddf` are retained; no change
 to integer homogeneous storage or tolerance policy is proposed.
 
-The exact rational-normal offset foundation now uses BigInt/BigRational for
-whole-span identities and preserves integer homogeneous output. The seeded
-55-curve run gives 53 exact offsets checked at rational stations by an
-independent Fraction oracle, and two general-curve refusals. This is not full
-phase-1 qualification: approximation, clearance/curvature validity, junctions,
-representation-invariance coverage and solid/plugin integration are pending.
-The lineage inventory records reuse opportunities and incomplete propagation.
-Only targeted local checks were run; no full campaign or CI was requested.
+The expanded offset corpus has 88 entries: 66 exact, 19 certified approximate
+and three typed refusals. The independent oracle passes all records; its dense
+samples are diagnostics, not certificates. Endpoint degeneracy, positivity
+subdivision, stored-control bounds, local curvature statuses and band/obstacle
+clearance are covered by focused tests. See
+[the progress report](results/edge-treatments-nurbs/README.md).
 
-Follow-up: endpoint-zero speed has the correct degeneracy refusal; normal
-positivity uses exact bounded subdivision (eight targeted Rust tests). Frozen
-API preflight classifies orthogonal-extrusion creases from complete lineage
-and coefficient identities; the operation still refuses construction atomically.
-Fifty generated prism preflights and a pocket-floor case pass. Band/obstacle
-clearance bounds cover the ring interior, with unresolved intersections refused.
-Ten focused request/clearance tests pass, including native-complex rigid and
-scale invariance. Self-injectivity, tangent-chain
-expansion, real NURBS sketch provenance and volume construction remain separate
-qualification gates; no plugin capability is claimed by these checks.
+The frozen request API now has lineage-based orthogonal-extrusion preflight
+and atomic refusal. Supplied curve entity IDs reach standalone convex rational
+profile-tool faces and replay audits; a circle profile resolves to its two
+semantic cap/wall chains. Stock add/cut lineage and curved layered arrangements
+remain unsupported. Polygonal NURBS assembly preserves source lineage but is
+not rational contour input. The owner explicitly requests actual NURBS intake;
+shared exact knot extraction and v2 curved-profile replay are now in progress.
+Neither phase 1 nor phase 2 is declared complete. No volume constructor or
+plugin behavior is enabled by this slice. No full campaign or CI was run.
 
 ## Bore selection after a limiting end fillet
 

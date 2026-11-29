@@ -24,3 +24,16 @@ The selected design arc continues along both tangent wing edges. At depth d
 the removed area is (82 + 3π)s(d) + πs(d)²/4. The 82 mm is the sum of the
 two straight runs, and 3π mm is the arc length at the original radius of 6 mm.
 The oracle probes both sides of the return at five angles and both tangent runs.
+
+## End face after successive treatments
+
+The captured `end-face-after-fillet.json` supplies the root, the two
+successful native edits in order and the failing 0.25 mm request from the
+desktop. The same selection also exercises a fillet. The end section has
+two right corners, two 135-degree corners and a tangent quarter-circle of
+radius 2 mm. For an inward offset of distance s ≤ 0.25 mm, its removed area
+is P s − B s², where P = 84 + √32 + π mm and
+B = 2 + 2 tan(π/8) + π/4. Integrating through the treatment depth gives
+expected volume losses of 2.8811294590 mm³ for the chamfer and
+1.2392564047 mm³ for the fillet. Both operations must preserve the existing
+bore and the solid outside the end band.

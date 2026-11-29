@@ -1,0 +1,372 @@
+{
+  "host": {
+    "executable": "/usr/bin/solidcraft-cli",
+    "sha256": "b1bab82ffd952a23f734dd68b52d8768fc26aa051249bc91219c7b89327c6cb9",
+    "version": "solidcraft-cli 0.52.0"
+  },
+  "input": {
+    "canonical_records_sha256": {
+      "base_r1_3": "8e9a69ee8d9aab1d252dade3653a76c3cb763dd9aad1f30de96894b2763959f1",
+      "depth_6": "2c05d8d7e93cdef958f62486dcaf658d66e7fc15bee78599d6b858224e8e208c",
+      "face_origin_reversed": "bcc966c0bf682c598046a2f6322c10c4da86936e69fc0efb43684c1036d50d5e",
+      "split_floor": "6bc937fc5ef0f2552592c3db7e9555801546a4c362456aa4bab7f8e827608d3a",
+      "two_pockets": "ff51f36fdd78497ffe8371df8a4da22c732d89df5e3067fb565baa879468080e"
+    },
+    "face_origin": "numeric source indices only",
+    "h1": "empty sketch attached to the pocket floor",
+    "h2": "host fillet radius 0.5 mm on the original pocket opening edge at [7,8,12]",
+    "independent_geometry_expectations": {
+      "base_r1_3": {
+        "edges": 24,
+        "faces": 11,
+        "vertices": 16,
+        "volume_mm3": "3696"
+      },
+      "depth_6": {
+        "edges": 24,
+        "faces": 11,
+        "vertices": 16,
+        "volume_mm3": "3624"
+      },
+      "split_floor": {
+        "edges": 27,
+        "faces": 12,
+        "vertices": 18,
+        "volume_mm3": "3696"
+      },
+      "two_pockets": {
+        "edges": 36,
+        "faces": 16,
+        "vertices": 24,
+        "volume_mm3": "3632"
+      }
+    },
+    "r1_3": "20 x 16 x 12 stock; 6 x 6 blind pocket, z=12 to z=8"
+  },
+  "interpretation": {
+    "d6": "No owner decision made by this probe.",
+    "face_origin": "Changing only face_origin leaves the solid geometry unchanged but invalidates the H1 certificate; face_origin is not a persistent semantic identity.",
+    "h1": "Changed ImportRecords invalidate the immutable import-face certificate. The host reports an explicit reference error in tested cases; no silent rebind was observed.",
+    "h2": "The host fillet stores a point selector plus resolved face-pair reference. It survives some additions and unchanged-target edits, but refuses when the referenced face pair disappears. This is not a semantic identity mechanism.",
+    "h3": "The host selection is ephemeral; no saved selection-set command is exposed by the tested CLI.",
+    "s5": "The host refuses the permuted face list as non-canonical. This is a record-import limitation, not a qualified reference-lifecycle result."
+  },
+  "kind": "SolidCraft host identity probe; not a kernel design-B-rep qualification",
+  "scenarios": {
+    "H3_selection_set": {
+      "exit_codes": [
+        0,
+        0
+      ],
+      "saved_selection_command_ids": [
+        "selection.delete",
+        "selection.get"
+      ],
+      "selection_after_reopen_count": 0,
+      "selection_command_count": 2
+    },
+    "S1_depth_change": {
+      "exit_code": 0,
+      "h1": {
+        "error": "unknown immutable import face certificate no longer exists",
+        "target_face": {
+          "body": "BlindRect",
+          "certificate": {
+            "face": 11,
+            "item": 1,
+            "kind": "imported",
+            "payload_sha256": "55e5d031a6662a52bf84ce92a7772534658360f599051ee283f9fcdfda116fc4"
+          },
+          "name": "F1:face:10",
+          "origin_feature": 1,
+          "point": [
+            7.0,
+            5.0,
+            8.0
+          ]
+        }
+      },
+      "h2": {
+        "edge_selector": [
+          [
+            7.0,
+            8.0,
+            12.0
+          ]
+        ],
+        "error": null
+      },
+      "measure": {
+        "area_mm2": 1646.819689898686,
+        "edges": 27,
+        "faces": 12,
+        "mass_g": 4.674544745446173,
+        "open_bodies_skipped": 0,
+        "vertices": 18,
+        "volume_mm3": 3623.678097245096
+      },
+      "reopen_exit_code": 0,
+      "reopen_h1_error": "unknown immutable import face certificate no longer exists",
+      "reopen_h2_error": null,
+      "reopen_measure": {
+        "area_mm2": 1646.819689898686,
+        "edges": 27,
+        "faces": 12,
+        "mass_g": 4.674544745446173,
+        "open_bodies_skipped": 0,
+        "vertices": 18,
+        "volume_mm3": 3623.678097245096
+      },
+      "run_stderr": "",
+      "saved": true
+    },
+    "S2_insert_earlier_pocket": {
+      "exit_code": 0,
+      "h1": {
+        "error": "unknown immutable import face certificate no longer exists",
+        "target_face": {
+          "body": "BlindRect",
+          "certificate": {
+            "face": 11,
+            "item": 1,
+            "kind": "imported",
+            "payload_sha256": "55e5d031a6662a52bf84ce92a7772534658360f599051ee283f9fcdfda116fc4"
+          },
+          "name": "F1:face:10",
+          "origin_feature": 1,
+          "point": [
+            7.0,
+            5.0,
+            8.0
+          ]
+        }
+      },
+      "h2": {
+        "edge_selector": [
+          [
+            7.0,
+            8.0,
+            12.0
+          ]
+        ],
+        "error": null
+      },
+      "measure": {
+        "area_mm2": 1663.2488935718911,
+        "edges": 39,
+        "faces": 17,
+        "mass_g": 4.685003163630783,
+        "open_bodies_skipped": 0,
+        "vertices": 26,
+        "volume_mm3": 3631.7853981633975
+      },
+      "reopen_exit_code": 0,
+      "reopen_h1_error": "unknown immutable import face certificate no longer exists",
+      "reopen_h2_error": null,
+      "reopen_measure": {
+        "area_mm2": 1663.2488935718911,
+        "edges": 39,
+        "faces": 17,
+        "mass_g": 4.685003163630783,
+        "open_bodies_skipped": 0,
+        "vertices": 26,
+        "volume_mm3": 3631.7853981633975
+      },
+      "run_stderr": "",
+      "saved": true
+    },
+    "S3_delete_earlier_pocket": {
+      "exit_code": 0,
+      "h1": {
+        "error": "unknown immutable import face certificate no longer exists",
+        "target_face": {
+          "body": "BlindRect",
+          "certificate": {
+            "face": 16,
+            "item": 1,
+            "kind": "imported",
+            "payload_sha256": "49b791a21a67901e2f121e9a598fe6468a0300ba725f30f10c1406630e9f5c65"
+          },
+          "name": "F1:face:15",
+          "origin_feature": 1,
+          "point": [
+            7.0,
+            5.0,
+            8.0
+          ]
+        }
+      },
+      "h2": {
+        "edge_selector": [
+          [
+            7.0,
+            8.0,
+            12.0
+          ]
+        ],
+        "error": "H2 opening edge fillet: the reference `F1:face:1|F1:face:11` no longer exists as it was picked; reselect it"
+      },
+      "measure": {
+        "area_mm2": 1600.0,
+        "edges": 24,
+        "faces": 11,
+        "mass_g": 4.7678400000000005,
+        "open_bodies_skipped": 0,
+        "vertices": 16,
+        "volume_mm3": 3696.0
+      },
+      "reopen_exit_code": 0,
+      "reopen_h1_error": "unknown immutable import face certificate no longer exists",
+      "reopen_h2_error": "H2 opening edge fillet: the reference `F1:face:1|F1:face:11` no longer exists as it was picked; reselect it",
+      "reopen_measure": {
+        "area_mm2": 1600.0,
+        "edges": 24,
+        "faces": 11,
+        "mass_g": 4.7678400000000005,
+        "open_bodies_skipped": 0,
+        "vertices": 16,
+        "volume_mm3": 3696.0
+      },
+      "run_stderr": "",
+      "saved": true
+    },
+    "S4_split_target_floor": {
+      "exit_code": 0,
+      "h1": {
+        "error": "unknown immutable import face certificate no longer exists",
+        "target_face": {
+          "body": "BlindRect",
+          "certificate": {
+            "face": 11,
+            "item": 1,
+            "kind": "imported",
+            "payload_sha256": "55e5d031a6662a52bf84ce92a7772534658360f599051ee283f9fcdfda116fc4"
+          },
+          "name": "F1:face:10",
+          "origin_feature": 1,
+          "point": [
+            7.0,
+            5.0,
+            8.0
+          ]
+        }
+      },
+      "h2": {
+        "edge_selector": [
+          [
+            7.0,
+            8.0,
+            12.0
+          ]
+        ],
+        "error": null
+      },
+      "measure": {
+        "area_mm2": 1598.819689898686,
+        "edges": 27,
+        "faces": 12,
+        "mass_g": 4.767424745446174,
+        "open_bodies_skipped": 0,
+        "vertices": 18,
+        "volume_mm3": 3695.678097245096
+      },
+      "reopen_exit_code": 0,
+      "reopen_h1_error": "unknown immutable import face certificate no longer exists",
+      "reopen_h2_error": null,
+      "reopen_measure": {
+        "area_mm2": 1598.819689898686,
+        "edges": 27,
+        "faces": 12,
+        "mass_g": 4.767424745446174,
+        "open_bodies_skipped": 0,
+        "vertices": 18,
+        "volume_mm3": 3695.678097245096
+      },
+      "run_stderr": "",
+      "saved": true
+    },
+    "S5_edge_record_reorder": {
+      "body_faces_query_error": "invalid parameters for `model.faces`: no body `BlindRect`",
+      "edit_recomputed": 3,
+      "exit_code": 1,
+      "h1_error": "unknown anchored body `BlindRect`",
+      "h2_error": "unknown body `BlindRect`",
+      "import_warning": "BlindRect: not imported: the record is invalid: portable B-rep: edges out of canonical order",
+      "reopen_body_query_error": "invalid parameters for `model.faces`: no body `BlindRect`",
+      "reopen_exit_code": 1,
+      "reopen_h1_error": "unknown anchored body `BlindRect`",
+      "reopen_h2_error": "unknown body `BlindRect`",
+      "reopen_import_warning": "BlindRect: not imported: the record is invalid: portable B-rep: edges out of canonical order",
+      "saved_invalid_state": true
+    },
+    "S5_face_record_reorder": {
+      "body_faces_query_error": "invalid parameters for `model.faces`: no body `BlindRect`",
+      "edit_recomputed": 3,
+      "exit_code": 1,
+      "h1_error": "unknown anchored body `BlindRect`",
+      "h2_error": "unknown body `BlindRect`",
+      "import_warning": "BlindRect: not imported: the record is invalid: portable B-rep: faces out of canonical order",
+      "reopen_body_query_error": "invalid parameters for `model.faces`: no body `BlindRect`",
+      "reopen_exit_code": 1,
+      "reopen_h1_error": "unknown anchored body `BlindRect`",
+      "reopen_h2_error": "unknown body `BlindRect`",
+      "reopen_import_warning": "BlindRect: not imported: the record is invalid: portable B-rep: faces out of canonical order",
+      "saved_invalid_state": true
+    },
+    "S7_face_origin_only": {
+      "exit_code": 0,
+      "h1": {
+        "error": "unknown immutable import face certificate no longer exists",
+        "target_face": {
+          "body": "BlindRect",
+          "certificate": {
+            "face": 11,
+            "item": 1,
+            "kind": "imported",
+            "payload_sha256": "55e5d031a6662a52bf84ce92a7772534658360f599051ee283f9fcdfda116fc4"
+          },
+          "name": "F1:face:10",
+          "origin_feature": 1,
+          "point": [
+            7.0,
+            5.0,
+            8.0
+          ]
+        }
+      },
+      "h2": {
+        "edge_selector": [
+          [
+            7.0,
+            8.0,
+            12.0
+          ]
+        ],
+        "error": null
+      },
+      "measure": {
+        "area_mm2": 1598.819689898686,
+        "edges": 27,
+        "faces": 12,
+        "mass_g": 4.767424745446174,
+        "open_bodies_skipped": 0,
+        "vertices": 18,
+        "volume_mm3": 3695.678097245096
+      },
+      "reopen_exit_code": 0,
+      "reopen_h1_error": "unknown immutable import face certificate no longer exists",
+      "reopen_h2_error": null,
+      "reopen_measure": {
+        "area_mm2": 1598.819689898686,
+        "edges": 27,
+        "faces": 12,
+        "mass_g": 4.767424745446174,
+        "open_bodies_skipped": 0,
+        "vertices": 18,
+        "volume_mm3": 3695.678097245096
+      },
+      "run_stderr": "",
+      "saved": true
+    }
+  }
+}

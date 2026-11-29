@@ -63,3 +63,7 @@ SolidCraft 0.52.0, use the command and environment recorded in
 Record the executable SHA-256. Set the source revision to
 `unknown/not-exposed` unless the host reports a source revision; a Rust
 toolchain build hash is not a SolidCraft source revision.
+
+The WP-R2 reference-lifecycle probe for SolidCraft 0.52.0 is
+`r2_identity_probe.py`; its host observations and limits are documented in
+[`solidcraft-records-identity-0.52.0.md`](../../docs/cad/solidcraft-records-identity-0.52.0.md).

@@ -41,10 +41,9 @@ def face(outer, holes=()):
     return {"origin": origin, "u": u_axis, "v": v_axis, "loops": loops}
 
 
-def prism_faces(blind):
+def prism_faces(blind, zfloor=8.0):
     # Independent analytic geometry: 20 x 16 x 12 box; square opening [7,13]^2.
     z0, z1 = 0.0, 12.0
-    zfloor = 8.0
     xf, xb, yf, yb = 0.0, 20.0, 0.0, 16.0
     xa, xc, ya, yc = 7.0, 13.0, 5.0, 11.0
     p = lambda x, y, z: (x, y, z)
@@ -80,8 +79,8 @@ def prism_faces(blind):
     return faces
 
 
-def records_for(name, blind):
-    faces = prism_faces(blind)
+def records_for(name, blind, zfloor=8.0):
+    faces = prism_faces(blind, zfloor=zfloor)
     vertices, vertex_ids, edges, edge_ids = [], {}, [], {}
     brep_faces = []
     for fi, f in enumerate(faces):

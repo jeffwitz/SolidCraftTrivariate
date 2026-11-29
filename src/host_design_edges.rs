@@ -363,6 +363,7 @@ mod tests {
             degrees: [1, 1],
             controls: vec![],
             loop_edges,
+            loop_sides: vec![],
             same_sense: true,
         };
         let shell = BoundaryShell {

@@ -16,6 +16,9 @@ pub struct ShellFace {
     pub controls: Vec<[i64; 4]>,
     /// In exterior winding order; the boolean denotes traversal in edge direction.
     pub loop_edges: Vec<(usize, bool)>,
+    /// Original tensor-side slot for each exterior coedge. Polar point sides
+    /// are omitted from `loop_edges` but retained here as a side-number gap.
+    pub loop_sides: Vec<usize>,
     pub same_sense: bool,
 }
 #[derive(Debug)]
@@ -224,8 +227,9 @@ fn shell_from_faces_impl(
             }
         }
         let mut loop_edges = Vec::new();
+        let mut loop_sides = Vec::new();
         let mut corners = Vec::new();
-        for curve in ring {
+        for (side_slot, curve) in ring.into_iter().enumerate() {
             let endpoints = [
                 intern_vertex(curve[0], &mut vertices, &mut vertex_index)?,
                 intern_vertex(
@@ -265,8 +269,12 @@ fn shell_from_faces_impl(
             uses[e].push((faces.len(), forward));
             corners.push(a);
             loop_edges.push((e, forward));
+            loop_sides.push(side_slot);
         }
-        if loop_edges.len() < 3 || corners.len() != loop_edges.len() {
+        if loop_edges.len() < 3
+            || corners.len() != loop_edges.len()
+            || loop_sides.len() != loop_edges.len()
+        {
             return Err("invalid triangular boundary face");
         }
         for (j, v) in corners.into_iter().enumerate() {
@@ -283,6 +291,7 @@ fn shell_from_faces_impl(
             degrees,
             controls,
             loop_edges,
+            loop_sides,
             same_sense,
         });
     }

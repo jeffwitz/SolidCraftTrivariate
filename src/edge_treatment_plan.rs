@@ -337,13 +337,17 @@ fn tangent_planes_coincide(edge: &[H], a: &[H], b: &[H]) -> bool {
 pub fn crease_plan(shell: &BoundaryShell) -> Result<CreasePlan, &'static str> {
     let mut rows = vec![Vec::new(); shell.edges.len()];
     for face in &shell.faces {
-        if face.loop_edges.len() != 4
+        if !(3..=4).contains(&face.loop_edges.len())
+            || face.loop_sides.len() != face.loop_edges.len()
             || face.degrees.iter().any(|&d| !(1..=3).contains(&d))
             || face.controls.len() != (face.degrees[0] + 1) * (face.degrees[1] + 1)
         {
             return Err("invalid tensor face");
         }
-        for (side, &(edge, forward)) in face.loop_edges.iter().enumerate() {
+        for (&side, &(edge, forward)) in face.loop_sides.iter().zip(&face.loop_edges) {
+            if side > 3 {
+                return Err("invalid tensor face side map");
+            }
             rows.get_mut(edge)
                 .ok_or("unknown shell edge")?
                 .push(adjacent(face, side, forward));
@@ -377,6 +381,25 @@ pub fn crease_plan(shell: &BoundaryShell) -> Result<CreasePlan, &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::boundary_shell::ShellEdge;
+
+    fn pole_face(
+        loop_edges: Vec<(usize, bool)>,
+        loop_sides: Vec<usize>,
+        same_sense: bool,
+    ) -> ShellFace {
+        ShellFace {
+            feature: String::from("face"),
+            block: String::from("block"),
+            side: String::from("side"),
+            degrees: [1, 1],
+            controls: vec![[0, 0, 0, 1], [0, 1, 0, 1], [0, 0, 0, 1], [1, 0, 0, 1]],
+            loop_edges,
+            loop_sides,
+            same_sense,
+        }
+    }
+
     #[test]
     fn a_crease_can_be_tangent_at_its_midpoint() {
         let e = [[0, 0, 0, 1], [1, 0, 0, 1], [2, 0, 0, 1]];
@@ -388,5 +411,33 @@ mod tests {
             &[[0, -1, 0, 1], [2, -1, 0, 1]]
         ));
         assert!(!tangent_planes_coincide(&e, &a, &b));
+    }
+
+    #[test]
+    fn crease_plan_preserves_tensor_side_slots_when_a_pole_coedge_is_omitted() {
+        let vertices = vec![[0, 0, 0, 1], [0, 1, 0, 1], [1, 0, 0, 1]];
+        let line = |a: usize, b: usize| ShellEdge {
+            vertices: [a, b],
+            controls: vec![
+                vertices[a].map(|value| i64::try_from(value).unwrap()),
+                vertices[b].map(|value| i64::try_from(value).unwrap()),
+            ],
+        };
+        let edges = vec![line(0, 2), line(2, 1), line(1, 0)];
+        let shell = BoundaryShell {
+            vertices,
+            edges,
+            faces: vec![
+                pole_face(vec![(0, true), (1, true), (2, true)], vec![1, 2, 3], true),
+                pole_face(
+                    vec![(2, false), (1, false), (0, false)],
+                    vec![3, 2, 1],
+                    false,
+                ),
+            ],
+            exterior_count: 1,
+            components: vec![vec![0, 1]],
+        };
+        assert!(crease_plan(&shell).is_ok());
     }
 }

@@ -8,6 +8,21 @@ addendum starts at `864f15264b9c5b29455b871a0974663866f1c1eb`. Luna branches
 start from the current `origin/main`; the coordinator reviews branch ancestry
 and the complete diff before authorizing each agent commit.
 
+## Bore selection after a limiting end fillet
+
+The three-operation live bracket exposed two independent defects. Collapsed
+tensor sides had been removed from the shell without retaining their parameter
+side ordinal. Shell faces now retain this mapping for crease detection.
+Planar owner detection also inspected only a singular corner. It now searches
+the exact control grid for a nondegenerate planar frame. The complete y=0
+face includes the circular inner loop, replacing the square construction seam.
+
+The host exporter retains individual boundary segments because merging them
+caused three SolidCraft p-curve failures on this model. The face grouping
+imports as a closed solid with 66 faces and volume 31130.142985971477 mm³.
+The original root launcher has 22 design faces and remains closed.
+Bore-mouth edits at 1 mm remain refused. See docs/blockers/2026-11-29-bore-offset.md for the excluded prototype and reproduced obstruction.
+
 ## Interactive CAD development
 
 The matched bracket's live host export groups connected planar patches whose
@@ -16,6 +31,8 @@ construction owner and supporting plane can be verified. On the replayed bracket
 become one selectable face (311.14159265 mm²). OCCT reads one valid closed
 solid before and after grouping. Partition STEP remains independently available.
 Curved patches without a qualified common carrier retain their individual faces.
+
+The root bracket launcher fixture is regenerated from the committed native source model. Its host STEP groups connected, exactly coplanar design faces while preserving the native model in the STEP comments. Linear edge coalescing is currently disabled for grouped presentations: it caused three SolidCraft p-curve failures on the edited three-operation bracket, while exact edge spans import as one closed solid. The versioned root fixture reopens in SolidCraft as one closed solid with 22 faces and volume 32144.778925388662 mm³. Its perimeter may still contain segmented edges, and SolidCraft reports 14 faces whose loop orientation disagrees with `same_sense`; closure and volume nevertheless pass.
 
 At a 2 mm end chamfer the inward offset of the prior 2 mm circular fillet
 terminates at a point. The end-band builder accepts that exact limit with

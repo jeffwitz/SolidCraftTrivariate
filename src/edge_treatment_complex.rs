@@ -946,7 +946,7 @@ fn edited_cap_on_parent(
     let selection = parse_treatment_selection(request.field("selection")?)?;
     let plan = crate::edge_treatment_plan::resolve_edge_selection(&shell, selection)?;
     let origin = frame_origin_z_mm(current)?;
-    let Some(rail) = edge_cap_chain::inherited_return(root, &shell, &plan.edges, origin) else {
+    let Some(rail) = edge_cap_chain::inherited_return(root, &shell, &plan.edges, origin, request_tangent_chain(request)?) else {
         return Ok(None);
     };
     let h = shell.edges[plan.edges[0]].controls[0];
@@ -1049,7 +1049,11 @@ fn selected_cap_sweep(
     let circular = if return_edges.is_empty() {
         None
     } else {
-        CircularReturn::identify(model, shell, &return_edges)
+        CircularReturn::identify(model, shell, &return_edges).or_else(|| {
+            tangent_chain.then(|| {
+                edge_cap_chain::inherited_return(model, shell, &return_edges, 0, true)
+            }).flatten()
+        })
     };
     if !x_rail && !y_rail && circular.is_none() {
         return None;

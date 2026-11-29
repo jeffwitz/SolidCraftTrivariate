@@ -10,6 +10,12 @@ and the complete diff before authorizing each agent commit.
 
 ## Interactive CAD development
 
+In SolidCraft 0.52, picking just one of the two inner 45-degree arcs with
+tangent propagation enabled now applies the 0.25 mm native chamfer after
+the 4 mm outside chamfer. The desktop measured both lower arcs at radius
+6 mm and height 39.75 mm, and both upper arcs at radius 6.25 mm and height
+40 mm. Each measured arc subtended 45 degrees.
+
 SolidCraft 0.52 desktop replay on the matched bracket: a 4 mm outside chamfer
 followed by a 0.25 mm chamfer on the ten selected inner rail segments changes
 the closed body volume from 31286.112258722 to 31283.2511437953 mm³. Undo

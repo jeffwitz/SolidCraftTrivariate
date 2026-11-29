@@ -7,7 +7,7 @@
 //! arc and its two tangent straight runs.
 
 use crate::{
-    boundary_shell::{boundary_shell, BoundaryShell},
+    boundary_shell::{BoundaryShell, boundary_shell},
     edge_treatment_return::CircularReturn,
     exact::normalize_homogeneous,
     json::Json,
@@ -45,6 +45,7 @@ pub(super) fn inherited_return(
     current: &BoundaryShell,
     edges: &[usize],
     origin_z: i64,
+    tangent_chain: bool,
 ) -> Option<CircularReturn> {
     if edges.is_empty() {
         return None;
@@ -72,19 +73,70 @@ pub(super) fn inherited_return(
     if root_edges.len() != edges.len() {
         return None;
     }
-    let curves: Vec<_> = root_edges.iter().copied()
+    let mut curves: Vec<_> = root_edges
+        .iter()
+        .copied()
         .filter(|&index| root_shell.edges[index].controls.len() > 2)
         .collect();
-    let rail = CircularReturn::identify(root, &root_shell, &curves)?;
-    // The existing return construction also offsets its tangent continuations.
-    // Authorize it only for the entire set of creases that it will move.
     let z = root_shell.edges[*curves.first()?].controls[0];
-    let plan = crate::edge_treatment_plan::crease_plan(&root_shell).ok()?;
-    let mut moved: Vec<_> = plan.segments.into_iter().filter(|&index| {
-        root_shell.edges[index].controls.iter().all(|h|
-            i128::from(h[2])*i128::from(z[3]) == i128::from(z[2])*i128::from(h[3])
-            && rail.direction(*h) != [0,0])
-    }).collect();
+    let on_cap = |index: usize| {
+        root_shell.edges[index]
+            .controls
+            .iter()
+            .all(|h| i128::from(h[2]) * i128::from(z[3]) == i128::from(z[2]) * i128::from(h[3]))
+    };
+    let creases = crate::edge_treatment_plan::crease_plan(&root_shell)
+        .ok()?
+        .segments;
+    if tangent_chain {
+        // A periodic or split arc can have multiple host handles. Grow only
+        // through adjoining curved pieces on this cap, then require the
+        // source return classifier to identify the resulting complete arc.
+        let mut i = 0;
+        while i < curves.len() {
+            let ends = root_shell.edges[curves[i]].vertices;
+            for &j in &creases {
+                let edge = &root_shell.edges[j];
+                if edge.controls.len() > 2
+                    && on_cap(j)
+                    && !curves.contains(&j)
+                    && edge.vertices.iter().any(|v| ends.contains(v))
+                {
+                    curves.push(j);
+                }
+            }
+            i += 1;
+        }
+    }
+    let rail = CircularReturn::identify(root, &root_shell, &curves)?;
+    let mut moved: Vec<_> = creases
+        .into_iter()
+        .filter(|&index| {
+            on_cap(index)
+                && root_shell.edges[index]
+                    .controls
+                    .iter()
+                    .all(|h| rail.direction(*h) != [0, 0])
+        })
+        .collect();
     moved.sort_unstable();
-    (moved == root_edges).then_some(rail)
+    if moved == root_edges {
+        return Some(rail);
+    }
+    if !tangent_chain || !root_edges.iter().all(|j| moved.contains(j)) {
+        return None;
+    }
+    // Every implied continuation must still be present on this edited body.
+    let current_nets = current
+        .edges
+        .iter()
+        .map(|e| normalized_edge(e, origin_z))
+        .collect::<Option<Vec<_>>>()?;
+    for j in moved {
+        let net = normalized_edge(&root_shell.edges[j], 0)?;
+        if current_nets.iter().filter(|n| same_net(n, &net)).count() != 1 {
+            return None;
+        }
+    }
+    Some(rail)
 }

@@ -1,0 +1,133 @@
+# Native trivariate chamfers and fillets
+
+**Status:** active implementation contract, 2026-11-29
+**Plan:** [edge-treatments-plan.md](../cad/edge-treatments-plan.md)
+**Project status:** [../STATUS.md](../STATUS.md)
+
+## Goal
+
+Provide native chamfer and fillet operations on audited trivariate bodies and
+make the same operations available through SolidCraft. “Generic” means that
+production admission is based only on predicates computed from the operand:
+edge and curve class, frame, local size, junction, closure and certificates.
+No recipe name, fixture dimension, coordinate, radius, center or block ID may
+select a production construction.
+
+The native kernel owns native geometry. The plugin resolves a user selection,
+calls the kernel and publishes the complete result in one timeline edit. A
+host-only operation visibly changes the body to `host only`. Mechanical
+solves accept native bodies only. A native refusal is never replaced by a
+host operation without an explicit user choice and status change.
+
+## Frozen API
+
+The public Rust types live in `src/edge_ops/`:
+
+- `EdgeTreatmentRequest`: audited operand, persistent selection, operation,
+  regularity mode and optional approximation override.
+- `EdgeTreatmentOutcome`: complete `Accepted { model, report }` or typed
+  `Refused { code, details, previous_model }` result.
+- `ConstructionReport`: one record per resolved crease chain, including
+  class, curve type, exactness or deviation bound, method, regularity,
+  singular sets, certificates, affected blocks, knot-closure size and signed
+  volume change.
+- `RefusalCode`: the stable set listed in the plan. Additions require the
+  campaign coordinator.
+
+Selections use persistent design-face pairs and a piece index for an edge,
+one design-face identity for face selection, or a design-vertex identity.
+Tangent-chain expansion is explicit or uses the documented resolver default.
+All lengths and tolerance bounds are exact rational millimeters at the API
+boundary.
+
+## Approximation policy
+
+For certified approximations, `APPROX` defaults to 1 µm (0.001 mm). A request
+may provide an explicit override. Without that field, the bound must not
+exceed 10 µm (0.01 mm). A fit or a sampled distance is not a certificate.
+Every approximate result records the proof method, parameter domain and
+per-span bound. If the bound cannot be proved, refuse with
+`OffsetNotCertifiable`.
+
+## Regularity policy
+
+The default for CAD edits is `geometric` mode. A Jacobian may vanish on a
+declared fillet contact rail; every other point of every modified closed span
+must have a strict certificate. An indeterminate whole-chart certificate is
+not a pass. Record the singular set in the report.
+
+`analysis` mode requires a strict positive-Jacobian certificate on every
+closed span. If it is unavailable, refuse with `AnalysisModeUnavailable`.
+This is the admission contract for this campaign. It does not assert that a
+zero Jacobian, by itself, makes every IGA integral invalid.
+
+## Edge classes and construction order
+
+| Class | Data predicate | Initial strategy |
+|---|---|---|
+| T | Crease is a tensor boundary curve of incident blocks; the two face tangents define its frame | Edge-span construction with exact trace propagation |
+| V | Extrusion-parallel crease; both incident faces are lateral sweeps | Edit section and re-plan, or use the edge-span path |
+| C | Crease lies between a cap and a lateral face | Edge-span construction over a generalized axial treatment span |
+| F | Crease lies between a pocket floor and wall | Edge-span construction over the floor treatment span |
+| X | Interior crossing, non-manifold edge or unsupported partial-face case | Typed refusal until separately qualified |
+
+Construction order is fixed: exact lines and circular arcs, certified offsets
+of general rational curves, then vertex junctions.
+
+## Supported outcomes and refusals
+
+For every requested crease of every admitted body and size, return either a
+complete audited treated body or a typed refusal. The operator must not panic,
+publish a partial edit, weaken a certificate or leave a modified state after
+refusal.
+
+Initial junction order is tangent-chain continuation; two treated creases at
+a vertex with the third untreated when a miter is exact or certifiable; then
+three equal-radius treated creases at an orthogonal convex corner when a
+spherical patch is certifiable. Other fans return
+`JunctionUnsupported { kind }`.
+
+The refusal codes are `OperandNotNative`, `HostIdentificationFailed`,
+`UnsupportedEdgeClass`, `OffsetNotCertifiable`, `SizeExceedsLocalLimit`,
+`InteractionWithFeature`, `JunctionUnsupported`, `ClosureBudgetExceeded`,
+`SectionPlannerRefused`, `CertificateNegative`,
+`CertificateIndeterminate`, `ArithmeticOverflow` and
+`AnalysisModeUnavailable`.
+
+## Invariants
+
+- No model recognition in production.
+- Invariance under translation, axis permutation, 90-degree rotation and
+  uniform rescaling within the input contract.
+- Exact results commute with those transforms exactly; approximate results
+  remain within `APPROX`.
+- Preserve logical design-volume identities wherever the construction allows;
+  spans and knots are not automatically new design solids.
+- Preserve exact shared traces and complete shell closure.
+- Refusals preserve the previous model byte-for-byte.
+- Report coverage by edge class, source curve type, junction type, operation,
+  size class and refusal code. Do not describe unsupported cases as generic.
+
+## Persistence and SolidCraft behavior
+
+Persist native operands in a sidecar in the document companion directory,
+keyed by host feature identity and content hash. New STEP output carries only
+the sidecar key and hash. Continue reading documents whose operands are stored
+in STEP comments. The plugin must show whether a body is native, native-tool
+plus host-Boolean, or host-only. Refusal details include the code and failed
+measurement. Undo and redo restore exact prior and next states; save/reopen
+restores the native operand and operation history.
+
+Before selecting an alternative identity mechanism, verify whether SolidCraft
+preserves STEP face labels on import and exposes them through `model.edges`
+and `model.faces`. Geometry may verify a persistent identity within the
+host-reported tessellation tolerance; geometry alone must not invent one.
+
+## Qualification
+
+Use the frozen campaign in [the implementation plan](../cad/edge-treatments-plan.md).
+The acceptance thresholds apply per declared class, not only to a pooled
+total. Independent checks cover closure, exact traces, certificates, analytic
+volume where available, STEP/OCCT agreement where available, Hausdorff
+deviation, face provenance, atomicity and invariance. Sampling is diagnostic
+only and never an admission predicate.

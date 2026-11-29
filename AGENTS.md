@@ -1,18 +1,177 @@
-# Development instructions
+# Agent instructions (v2)
 
-From the repository root, read the [architecture contracts](docs/architecture.md) and [Luna roadmap](docs/LUNA.md). The [specification](docs/kernel-requirements.md) defines the scientific guarantees. Historical discussion notes preserve the context for the original choices.
+Start every session by reading `docs/STATUS.md`. It states the current goal,
+the capability matrix, owner decisions and open blockers. Then read only the
+active contract files that STATUS names for the task. Documents under
+`docs/archive/` and `docs/LUNA.md` are historical references, not active
+instructions. The T-spline research draft is deferred and is not an active
+contract.
 
-When the code graph is available, prefer its index, symbol search, and call tracing. If those results are insufficient, search text and source files. Project commands run from a standard clone. On systems with RTK, follow its local command conventions as well.
+End every session by updating `docs/STATUS.md` (what changed, what is open,
+what you need from the owner). Do not end a session with an unrecorded
+partial state on `main`.
 
-The production kernel, builders, and audits are developed in Rust. Python provides independent oracles and historical references. Each geometric increment must provide Rust functionality exposed by the crate and tested with Cargo.
+## 1. Declare the kind of work
 
-1. Divide work into reusable capabilities. Before implementation, record the starting revision, affected files, preconditions, thresholds, independent oracle, rejected inputs, and exit criteria.
-2. Write documentation, report text, figure labels, gallery copy, docstrings, technical comments and commit messages in English. Use English for code identifiers. Preserve existing recipes and versioned formats. Each family extension must have an identifier and explicit conventions.
-3. Keep the library independent of the user interface. The CLI and future adapters use the same builder. Model adoption goes through audit and atomic replacement. Test that rejection preserves the previous state.
-4. Distinguish representation fidelity, local regularity, injectivity, trace compatibility, coverage, and analysis suitability. Sampling is diagnostic. A certificate names its domain and method. Incomplete proof yields an indeterminate result.
-5. Develop oracles independently of the builder. Keep analytical references in `tests/references`, invalid inputs in `tests/counterexamples`, and each reproduced numerical defect in `tests/regressions` with its recipe and the assertion that fails on the old revision.
-6. Run `make check` at integration. Report revision, recipe, environment, commands, measurements, coverage, and limitations. Rejection of a required case counts as a coverage failure. Keep regenerable results under `build/`.
-7. `upstream/` contains read-only references. Before reusing code, document its origin, revision, license, required notices, and numerical contract. The original code's license choice before distribution belongs to the project owner (NF-8).
-8. If construction conflicts with its oracle, preserve the counterexample and identify the assumption at fault before changing thresholds or scope.
+Every task is one of two kinds. Write the kind in the first line of the
+branch description and in the commit messages.
 
-Rebuild tracked geometry from its source recipe whenever the chosen partition changes. Run `make check-published-geometry` before publishing. Keep historical measurements linked to their original revision, and distribute the current geometry and its native audit together.
+- **Capability.** A reusable operator, adapter or refactor (for example a
+  chamfer on planar cap rails, a curve offset, host edge identification).
+  Required: a short spec in `docs/capabilities/<name>.md` (admitted class,
+  inputs, refusals, tolerance, regularity mode), a seeded generator of
+  admitted instances, near-miss refusals, integration tests, and an update of
+  the capability matrix. No preregistration report.
+- **Claim.** A quantitative scientific statement (convergence, comparison,
+  coverage, cost). Keep the existing protocol: frozen protocol committed
+  before the measurement, independent oracle, frozen corpus and held-out set,
+  report under `docs/results/`, failed gates stay failed.
+
+If unsure, the task is a capability. Do not apply the claim protocol to
+engineering work, and do not publish a claim from capability tests.
+
+## 2. Generality rules (non-negotiable)
+
+1. Production code (`src/`, `plugins/*/src/`) contains no coordinate,
+   dimension, count, entity identifier, feature name or schema name taken
+   from a fixture. Allowed literals: mathematical constants, format/version
+   strings in parsers, and named tolerances from `src/tolerance.rs`.
+2. A capability admits a class described by geometric or topological
+   predicates computed from the data (for example "the span is a circular
+   arc", detected from its rational controls). It never admits an input
+   because it recognizes a particular model, schema, center or radius.
+3. Every capability is invariant under rigid motions and uniform rescaling
+   within the input contract. Its test suite includes translated, rotated
+   (by axis permutations at least) and rescaled copies of every fixture.
+4. Acceptance requires the seeded generator to produce at least the number
+   of admitted instances stated in the spec (default 50) that all pass, plus
+   the named fixtures. A named fixture alone never qualifies a capability.
+5. Making a required case pass by special-casing it is a failure, not a pass.
+   If the general construction is not available, apply the stop rule (§7).
+
+## 3. Architecture rules
+
+1. Operators act on one representation: the audited block complex
+   (blocks, design faces, interfaces, boundary shell). Recipe families are
+   input builders only. An operator must not require a particular family
+   audit to succeed on its operand; it audits the complex itself.
+2. Do not add a new versioned family, schema or job format without a
+   decision record in `docs/decisions/` approved by the owner.
+3. Exact arithmetic and polynomial utilities (gcd, normalization,
+   determinants, Bernstein evaluation, degree elevation, subdivision, knot
+   insertion, homogeneous comparison) live in one shared module. Do not add
+   local copies. When you touch a module that has a local copy, replace it.
+4. Split a capability by responsibility: detect/classify, construct, certify,
+   serialize. Keep new modules under about 800 lines and functions under
+   about 80 lines; split before exceeding them.
+5. Host adapters (the SolidCraft plugin) translate selections, call the
+   library and apply results. They contain no geometric construction and no
+   geometric tolerance of their own.
+6. Tolerances are defined once, in `src/tolerance.rs`:
+   - `QUANTUM`: quantization of host input (currently 1 nm);
+   - `APPROX`: maximum deviation of a certified approximation from the
+     ideal geometry (owner decision, see STATUS);
+   - `HOST_MATCH`: verification envelope for host entities, derived from the
+     tessellation tolerance that the host reports.
+   No other numeric tolerance appears in production code.
+
+## 4. Exactness and approximation
+
+- Construct exactly when the result is rational over the admitted coefficient
+  field: knot insertion, degree elevation, subdivision and rational
+  restriction; line or conic offsets only when the required normal and offset
+  data belong to that field. A rational curve does not automatically have a
+  rational unit normal or exact rational offset.
+- Otherwise construct a certified approximation: a rational spline plus a
+  proven bound on its deviation from the ideal geometry, at most `APPROX`,
+  with method and domain recorded. Offsets of general curves and
+  rolling-ball blends belong here. Do not search for exact constructions that
+  the repository has already proven impossible (see
+  `docs/results/s3-native-edge-feasibility.md`).
+- Host input is quantized. "Exact" means exact on the quantized input; state
+  it that way.
+
+## 5. Regularity modes
+
+Record three separate properties for every constructed body:
+
+1. **Geometric validity:** orientation, injectivity, boundary closure and
+   material coverage for the admitted construction.
+2. **Map regularity:** CAD edit requests use geometric mode by default. It
+   permits a zero Jacobian only on the declared contact rail and requires a
+   strict certificate elsewhere. An indeterminate chart is not a pass.
+3. **Analysis admissibility:** analysis mode requires a strict positive-
+   Jacobian certificate on every closed span. Otherwise refuse with the
+   typed reason `AnalysisModeUnavailable`. This campaign admission rule is
+   not a general claim that every singular IGA map is invalid.
+
+Keep these statuses visible in reports and the host. Never weaken a
+certificate or accept an indeterminate whole-chart result.
+
+## 6. CAD host contract
+
+1. Body status is explicit and visible in the host: `native`,
+   `native tool + host Boolean`, or `host only`. A host-only operation on a
+   native body changes its status to `host only`; it is never silent.
+2. Identify host entities using persistent host identity or explicit
+   topological lineage when the host provides it. Verify the resolved
+   identity geometrically within `HOST_MATCH`; geometry alone must not invent
+   an identity. Qualify names through recomputation, splitting and supported
+   edits before relying on their persistence in STEP.
+3. Before a mechanical solve, check that the native model and the host body
+   agree (volume, bounding box, sampled boundary distance). Refuse on
+   disagreement.
+4. Native operand persistence follows the owner decision recorded in STATUS.
+
+## 7. Workflow
+
+- Each agent uses an isolated branch from the current `origin/main`. The
+  coordinator reviews ancestry and the complete diff before authorizing every
+  agent commit, then integrates the reviewed commit into `main`. The owner
+  approves changes to architecture, tolerances, formats, `AGENTS.md` and
+  `docs/STATUS.md` decisions.
+- Keep a pull request under about 800 net lines of production code; tests
+  and fixtures excluded.
+- During development run the narrow Rust tests for the capability being
+  changed. Run `make check` and `make check-published-geometry` at integration.
+  Desktop and Xvfb tests run in CI or on request.
+- **Stop rule.** Stop a task and write `docs/blockers/<date>-<topic>.md`
+  when two different general approaches have failed, when the general
+  construction needs a mathematical or product decision, or when the only
+  way forward is special-casing. The note states what was tried, the
+  obstruction, the options and what you need from the owner. Then move to
+  the next task in STATUS.
+- Commit messages are in English and describe the capability, not the
+  fixture.
+
+## 8. Tests and oracles
+
+- Oracles are independent of the production code under test.
+- Keep analytical references in `tests/references`, invalid inputs in
+  `tests/counterexamples`, reproduced defects in `tests/regressions` with the
+  assertion that fails on the old revision.
+- Every capability has generated tests (§2.4), invariance tests (§2.3) and
+  near-miss refusals. A refusal leaves the previous state byte-identical.
+- Sampling is diagnostic. A certificate names its domain and method. An
+  incomplete proof yields an indeterminate result, never a pass.
+- If a construction conflicts with its oracle, keep the counterexample and
+  identify the faulty assumption before changing thresholds or scope.
+
+## 9. Documentation
+
+- `docs/STATUS.md` is the single active entry point and capability matrix.
+- One active specification per capability in `docs/capabilities/`, updated
+  in place. Plans describe ordering and milestones; they do not override the
+  capability specification or owner decisions.
+- Reports under `docs/results/` are for claims only.
+- Documentation, comments, identifiers and commit messages are in English.
+- Rebuild tracked geometry from its source recipe whenever a partition
+  changes. At publication, run the repository-supported audits for the
+  affected assets and record the exact commands; do not cite an unavailable
+  Make target.
+
+## 10. Upstream code and licensing
+
+`upstream/` contains read-only references. Before reusing code, record its
+origin, revision, license, required notices and numerical contract. The
+license choice before distribution belongs to the owner.

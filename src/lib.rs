@@ -43,6 +43,7 @@ pub mod edge_treatment;
 pub mod edge_treatment_plan;
 mod edge_treatment_return;
 pub mod edge_treatment_complex;
+pub mod edge_ops;
 pub mod edge_selection;
 pub mod face_constraints;
 pub mod face_partition;

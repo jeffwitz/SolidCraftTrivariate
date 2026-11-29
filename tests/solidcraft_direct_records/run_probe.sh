@@ -8,15 +8,16 @@ command -v solidcraft-cli >/dev/null 2>&1 || {
     exit 127
 }
 solidcraft_version=$(solidcraft-cli --version)
+expected_version=${SCT_DIRECT_RECORDS_VERSION:-0.51.2}
 case "$solidcraft_version" in
-    *"0.51.2"*) ;;
+    *"$expected_version"*) ;;
     *)
-        echo "expected SolidCraft 0.51.2; got: $solidcraft_version" >&2
+        echo "expected SolidCraft $expected_version; got: $solidcraft_version" >&2
         exit 1
         ;;
 esac
 
-output_dir=build/solidcraft-direct-records
+output_dir=${SCT_DIRECT_RECORDS_BUILD:-build/solidcraft-direct-records}
 python3 tests/solidcraft_direct_records/generate_probe.py
 solidcraft-cli run "$output_dir/add-and-inspect.json" --results \
     --json-out "$output_dir/add-and-inspect.out.json" --validation each_feature

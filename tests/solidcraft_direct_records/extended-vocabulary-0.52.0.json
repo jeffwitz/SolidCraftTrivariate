@@ -1,0 +1,127 @@
+{
+  "host_version": "0.52.0",
+  "source_revision": "unknown/not-exposed",
+  "solidcraft_binary_sha256": "b1bab82ffd952a23f734dd68b52d8768fc26aa051249bc91219c7b89327c6cb9",
+  "environment": {
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "freecad_version": [
+      "26",
+      "3",
+      "0",
+      "48429 (Git)",
+      "git://github.com/FreeCAD/FreeCAD.git main",
+      "2026/09/04 08:28:19",
+      "main",
+      "eef6e751dc82d110117ed8b0284c5748200db891"
+    ]
+  },
+  "cases": {
+    "R1.13-pcurves-present": {
+      "accepted": true,
+      "closed": true,
+      "faces": 7,
+      "edges": 15,
+      "vertices": 10,
+      "volume_mm3": 3857.522203923062,
+      "area_mm2": 1979.9114857512855,
+      "host_face_types": {
+        "cylinder": 1,
+        "plane": 6
+      },
+      "save_reopen": "PASS; topology and volume unchanged",
+      "selection": "PASS; 22 faces/edges selected exactly once",
+      "recompute_errors": 0,
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 15,
+        "volume_mm3": 3857.5222039230616,
+        "area_mm2": 1979.9114857512855
+      }
+    },
+    "R1.14-tolerance-1e-9": {
+      "accepted": true,
+      "closed": true,
+      "faces": 7,
+      "edges": 15,
+      "vertices": 10,
+      "volume_mm3": 3857.522203923062,
+      "area_mm2": 1979.9114857512855,
+      "host_face_types": {
+        "cylinder": 1,
+        "plane": 6
+      },
+      "save_reopen": "PASS; topology and volume unchanged",
+      "selection": "PASS; 22 faces/edges selected exactly once",
+      "recompute_errors": 0,
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 15,
+        "volume_mm3": 3857.5222039230616,
+        "area_mm2": 1979.9114857512855
+      }
+    },
+    "R1.14-tolerance-1e-8": {
+      "accepted": true,
+      "closed": true,
+      "faces": 7,
+      "edges": 15,
+      "vertices": 10,
+      "volume_mm3": 3857.522203923062,
+      "area_mm2": 1979.9114857512855,
+      "host_face_types": {
+        "cylinder": 1,
+        "plane": 6
+      },
+      "save_reopen": "PASS; topology and volume unchanged",
+      "selection": "PASS; 22 faces/edges selected exactly once",
+      "recompute_errors": 0,
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 15,
+        "volume_mm3": 3857.5222039230616,
+        "area_mm2": 1979.9114857512855
+      }
+    },
+    "R1.14-tolerance-1e-6": {
+      "accepted": true,
+      "closed": true,
+      "faces": 7,
+      "edges": 15,
+      "vertices": 10,
+      "volume_mm3": 3857.522203923062,
+      "area_mm2": 1979.9114857512855,
+      "host_face_types": {
+        "cylinder": 1,
+        "plane": 6
+      },
+      "save_reopen": "PASS; topology and volume unchanged",
+      "selection": "PASS; 22 faces/edges selected exactly once",
+      "recompute_errors": 0,
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "edges": 15,
+        "volume_mm3": 3857.5222039230616,
+        "area_mm2": 1979.9114857512855
+      }
+    },
+    "R1.13-pcurves-omitted": {
+      "accepted": false,
+      "refusal_stage": "timeline.add input decoding",
+      "refusal": "invalid parameters for `timeline.add`: invalid feature: design file: missing field `pcurve`"
+    }
+  },
+  "independent_oracle": "R1.5 analytic formula from test_analytic_oracle.py; 4800-300*pi mm3 and 1760+70*pi mm2"
+}

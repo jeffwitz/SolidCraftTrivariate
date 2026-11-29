@@ -2,10 +2,11 @@
 
 import json
 import math
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "build" / "solidcraft-direct-records"
+OUT = ROOT / os.environ.get("SCT_DIRECT_RECORDS_BUILD", "build/solidcraft-direct-records")
 OUT.mkdir(parents=True, exist_ok=True)
 TOL = 1e-8
 
@@ -43,9 +44,9 @@ def face(outer, holes=()):
 def prism_faces(blind):
     # Independent analytic geometry: 20 x 16 x 12 box; square opening [7,13]^2.
     z0, z1 = 0.0, 12.0
+    zfloor = 8.0
     xf, xb, yf, yb = 0.0, 20.0, 0.0, 16.0
     xa, xc, ya, yc = 7.0, 13.0, 5.0, 11.0
-    zfloor = 8.0
     p = lambda x, y, z: (x, y, z)
     outer_bottom = [p(xf,yf,z0), p(xf,yb,z0), p(xb,yb,z0), p(xb,yf,z0)]
     outer_top = [p(xf,yf,z1), p(xb,yf,z1), p(xb,yb,z1), p(xf,yb,z1)]

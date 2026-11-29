@@ -48,3 +48,14 @@ production persistence of semantic IDs. Those remain required before using
 this path for chamfer/fillet selection. The installed host tested was
 SolidCraft 0.51.2, built from upstream revision
 `765f26e0d1fc7c66a0d03ea2dae28ee3b65270b8`.
+
+## Replaying another host version
+
+The runner accepts `SCT_DIRECT_RECORDS_VERSION`, `SCT_DIRECT_RECORDS_BUILD`,
+and `SCT_DIRECT_RECORDS_MATRIX` overrides so a newer host gets a separate
+output directory and matrix without replacing the 0.51.2 baseline. For
+SolidCraft 0.52.0, use the command and environment recorded in
+[`solidcraft-records-vocabulary-0.52.0.md`](../../docs/cad/solidcraft-records-vocabulary-0.52.0.md).
+Record the executable SHA-256. Set the source revision to
+`unknown/not-exposed` unless the host reports a source revision; a Rust
+toolchain build hash is not a SolidCraft source revision.

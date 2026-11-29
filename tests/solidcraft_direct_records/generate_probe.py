@@ -1,8 +1,9 @@
 import json
+import os
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = REPOSITORY_ROOT / "build" / "solidcraft-direct-records"
+OUTPUT = REPOSITORY_ROOT / os.environ.get("SCT_DIRECT_RECORDS_BUILD", "build/solidcraft-direct-records")
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 FACE_SPECS = [

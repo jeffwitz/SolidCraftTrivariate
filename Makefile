@@ -1,4 +1,4 @@
-.PHONY: bootstrap refs test demo demo-native check check-strict check-published-geometry check-edge-generality
+.PHONY: bootstrap refs test demo demo-native check check-strict check-published-geometry check-edge-generality check-design-brep
 bootstrap:
 	bash scripts/references.sh clone
 refs:
@@ -38,7 +38,10 @@ check-edge-generality:
 	python3 scripts/check_edge_generality.py --self-test
 	python3 scripts/check_edge_generality.py --base-ref "$${EDGE_GENERALITY_BASE:-origin/main}"
 
-check: check-edge-generality test demo check-published-geometry
+check-design-brep:
+	python3 -m unittest discover -s tests/solidcraft_direct_records -p 'test_*oracle.py' -v
+
+check: check-edge-generality test demo check-design-brep check-published-geometry
 check-strict: refs check
 
 .PHONY: check-cylinder-iga

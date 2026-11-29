@@ -74,9 +74,10 @@ Current addendum work:
 - Luna-F: R1.1-R1.5 direct-record baselines are measured and integrated;
   continue R1.6-R1.14 and R2 reference-lifecycle probes, then the record
   writer/plugin after the gates.
-- Luna-G: independent analytic expectations for R1.1-R1.5 are integrated;
-  derive recipe-only topology expectations and coverage oracles without
-  consulting production builders.
+- Luna-G: independent analytic expectations for R1.1-R1.5 and the first
+  recipe-only polygon topology oracle are integrated. Four strict v2 prism
+  fixtures have frozen expected topology; 111 v1 recipes are counted as
+  `LineageUnavailable`, with no generated identities.
 - Luna-B: implement strict `sketch_layers_v2` lineage on the polygon planner,
   then design B-rep and topology-map work after the host gate.
 
@@ -136,7 +137,9 @@ P1 is active. The STEP-free probes establish a SolidCraft transport path for
 five simple bodies, not a design-export capability. Current gates are the
 remaining host vocabulary matrix R1.6-R1.14, the R2 identity decision and
 lineage threading under the approved strict v2 input. R1.1-R1.5 analytic
-expectations and host measurements are independently checked. The design export,
+expectations and host measurements are independently checked. The bounded
+oracle suite is available as `make check-design-brep` and is included in
+`make check`. The design export,
 `DesignTopologyMap`, and sidecar round-trip remain unimplemented. Do not wire
 P2 treatment requests into the SolidCraft ribbon before A1-A3 pass.
 No generic chamfer/fillet coverage is claimed. Existing family paths remain

@@ -1,0 +1,27 @@
+{
+  "base_operation_id": "op-stock",
+  "family": "sketch_layers_v2",
+  "height_mm": 12,
+  "operations": [],
+  "outer": {
+    "id": "outer",
+    "vertices": [
+      [
+        0,
+        0
+      ],
+      [
+        20,
+        0
+      ],
+      [
+        20,
+        16
+      ],
+      [
+        0,
+        16
+      ]
+    ]
+  }
+}

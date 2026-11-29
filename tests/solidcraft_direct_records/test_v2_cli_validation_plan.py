@@ -29,6 +29,7 @@ class V2CliValidationPlanTests(unittest.TestCase):
             expected_lineage = expected_by_id[plan_case["id"]]["lineage_faces"]
             self.assertEqual(plan_case["expected_vrep_patch_lineage_keys"], expected_lineage)
             self.assertEqual(plan_case["expected_design_brep"]["lineage_faces"], expected_lineage)
+            self.assertEqual(plan_case["expected_vrep_volume_mm3"], expected_by_id[plan_case["id"]]["volume_mm3"])
             self.assertTrue(all("sketch_entity_id" in row for row in expected_lineage))
             self.assertTrue(all("entity_id" not in row for row in expected_lineage))
 

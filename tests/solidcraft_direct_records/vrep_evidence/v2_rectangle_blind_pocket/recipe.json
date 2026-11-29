@@ -1,0 +1,67 @@
+{
+  "base_operation_id": "op-stock",
+  "family": "sketch_layers_v2",
+  "height_mm": 12,
+  "operations": [
+    {
+      "entity_ids": [
+        "pocket-e0",
+        "pocket-e1",
+        "pocket-e2",
+        "pocket-e3"
+      ],
+      "id": "pocket",
+      "operation": "remove",
+      "operation_id": "op-pocket",
+      "vertices": [
+        [
+          7,
+          5
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          13,
+          11
+        ],
+        [
+          7,
+          11
+        ]
+      ],
+      "z_interval_mm": [
+        8,
+        12
+      ]
+    }
+  ],
+  "outer": {
+    "entity_ids": [
+      "stock-e0",
+      "stock-e1",
+      "stock-e2",
+      "stock-e3"
+    ],
+    "id": "outer",
+    "vertices": [
+      [
+        0,
+        0
+      ],
+      [
+        20,
+        0
+      ],
+      [
+        20,
+        16
+      ],
+      [
+        0,
+        16
+      ]
+    ]
+  }
+}

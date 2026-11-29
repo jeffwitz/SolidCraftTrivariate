@@ -135,6 +135,7 @@
           "sketch_entity_id": "stock-e3"
         }
       ],
+      "expected_vrep_volume_mm3": "3840",
       "id": "v2_empty_rectangle",
       "recipe": {
         "base_operation_id": "op-stock",
@@ -293,6 +294,7 @@
           "sketch_entity_id": "hole-e3"
         }
       ],
+      "expected_vrep_volume_mm3": "3408",
       "id": "v2_rectangle_through_hole",
       "recipe": {
         "base_operation_id": "op-stock",
@@ -495,6 +497,7 @@
           "sketch_entity_id": "stock-e3"
         }
       ],
+      "expected_vrep_volume_mm3": "3696",
       "id": "v2_rectangle_blind_pocket",
       "recipe": {
         "base_operation_id": "op-stock",
@@ -777,6 +780,7 @@
           "sketch_entity_id": "hole-b-e3"
         }
       ],
+      "expected_vrep_volume_mm3": "13824",
       "id": "v2_two_through_holes_and_pocket",
       "recipe": {
         "base_operation_id": "op-stock",

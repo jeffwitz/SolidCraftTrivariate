@@ -1,0 +1,15 @@
+{
+  "blocks": 62,
+  "bounded_sketch_faces": 63,
+  "cavities": 0,
+  "determinant_lower_bound_mm3": 19.99999999999999,
+  "exterior_sides": 138,
+  "hausdorff_error_upper_bound_mm": 0,
+  "method": "certified_sketch_layer_partition",
+  "shared_faces": 117,
+  "status": "valid",
+  "volume_exact_mm3": [
+    13824,
+    1
+  ]
+}

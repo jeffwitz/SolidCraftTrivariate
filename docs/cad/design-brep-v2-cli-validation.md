@@ -14,6 +14,10 @@ In `model.json`, `design_faces[]` currently denotes exterior V-rep patches. Veri
 
 Run loop cyclic rotations and reversals with entity IDs carried along with their directed segments, an in-plane quarter-turn, a translation, and uniform scale by two. Verify lineage and topological invariance; lengths scale by 2, areas by 4, and volume by 8. The recipe family does not express arbitrary 3D axis permutations, and half-scale is omitted because the frozen integer coordinates include odd values.
 
+## V-rep checkpoint result
+
+The confirmed public build/audit procedure has been exercised on the four fixtures and invariance set. The measured V-rep-only result is documented in [design-brep-v2-cli-vrep-results.md](design-brep-v2-cli-vrep-results.md), with per-run hashes and captured model/audit artifacts under `tests/solidcraft_direct_records/vrep_evidence/`. This checkpoint leaves design-B-rep export and legacy export refusal open.
+
 ## Phase B: design-B-rep export (pending)
 
 Do not infer a design export command from `build` or `audit`. Once Luna-B publishes the stable public export invocation and output schema, run it against all four audited v2 models. Check design face lineage, design face/edge/vertex/loop/shell/genus counts, bidirectional patch ownership, exact volumes, available surface/edge measures, and an independent Euler-Poincare calculation. The expected values are frozen in the plan.

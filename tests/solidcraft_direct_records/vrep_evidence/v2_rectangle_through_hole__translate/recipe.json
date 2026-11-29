@@ -1,0 +1,67 @@
+{
+  "base_operation_id": "op-stock",
+  "family": "sketch_layers_v2",
+  "height_mm": 12,
+  "operations": [
+    {
+      "entity_ids": [
+        "hole-e0",
+        "hole-e1",
+        "hole-e2",
+        "hole-e3"
+      ],
+      "id": "hole",
+      "operation": "remove",
+      "operation_id": "op-through",
+      "vertices": [
+        [
+          44,
+          -14
+        ],
+        [
+          50,
+          -14
+        ],
+        [
+          50,
+          -8
+        ],
+        [
+          44,
+          -8
+        ]
+      ],
+      "z_interval_mm": [
+        0,
+        12
+      ]
+    }
+  ],
+  "outer": {
+    "entity_ids": [
+      "stock-e0",
+      "stock-e1",
+      "stock-e2",
+      "stock-e3"
+    ],
+    "id": "outer",
+    "vertices": [
+      [
+        37,
+        -19
+      ],
+      [
+        57,
+        -19
+      ],
+      [
+        57,
+        -3
+      ],
+      [
+        37,
+        -3
+      ]
+    ]
+  }
+}

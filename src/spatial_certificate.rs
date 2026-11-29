@@ -548,6 +548,80 @@ pub fn certify_cap_contact(
     Ok(())
 }
 
+/// Prove positivity on the closed cell except for the returned tensor rails.
+/// On each exception the rail and its two adjacent rows lie in a common
+/// coordinate plane. All three derivatives are therefore coplanar along
+/// that entire rail, including its endpoints, in homogeneous arithmetic.
+pub(crate) fn certify_boundary_rails(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+) -> Result<Vec<[(usize, bool); 2]>, &'static str> {
+    if degrees.iter().any(|&p| !(1..=8).contains(&p))
+        || controls.len() != degrees.iter().map(|p| p + 1).product::<usize>()
+        || controls.iter().any(|h| h[3] <= 0)
+    {
+        return Err("unsupported boundary-rail certificate tensor");
+    }
+    let at = |i: [usize; 3]| controls[(i[0] * (degrees[1] + 1) + i[1]) * (degrees[2] + 1) + i[2]];
+    let mut rails = Vec::new();
+    for along in 0..3 {
+        let a = (along + 1) % 3;
+        let b = (along + 2) % 3;
+        for ah in [false, true] {
+            for bh in [false, true] {
+                let mut base = [0; 3];
+                base[a] = if ah { degrees[a] } else { 0 };
+                base[b] = if bh { degrees[b] } else { 0 };
+                let origin = at(base);
+                let coplanar = (0..3).any(|coord| {
+                    (0..=degrees[along]).all(|k| {
+                        [None, Some((a, ah)), Some((b, bh))].iter().all(|step| {
+                            let mut i = base;
+                            i[along] = k;
+                            if let Some((axis, high)) = *step {
+                                i[axis] = if high { degrees[axis] - 1 } else { 1 };
+                            }
+                            let h = at(i);
+                            i128::from(h[coord]) * i128::from(origin[3])
+                                == i128::from(origin[coord]) * i128::from(h[3])
+                        })
+                    })
+                });
+                if coplanar {
+                    rails.push([(a, ah), (b, bh)]);
+                }
+            }
+        }
+    }
+    if rails.is_empty() {
+        return (certify_spatial(degrees, controls, CertificateBudget::default()).status
+            == CertificateStatus::Valid)
+            .then_some(rails)
+            .ok_or("strict sleeve certificate failed");
+    }
+    let (numerator, _) = homogeneous_jacobian(degrees, controls);
+    for i in 0..=numerator.degrees[0] {
+        for j in 0..=numerator.degrees[1] {
+            for k in 0..=numerator.degrees[2] {
+                let index = [i, j, k];
+                let on_rail = rails.iter().any(|rail| {
+                    rail.iter().all(|&(axis, high)| {
+                        index[axis] == if high { numerator.degrees[axis] } else { 0 }
+                    })
+                });
+                let bound = numerator.get(index);
+                if !bound.finite()
+                    || (on_rail && (bound.lo > 0.0 || bound.hi < 0.0))
+                    || (!on_rail && bound.lo <= 0.0)
+                {
+                    return Err("indeterminate sleeve contact-rail certificate");
+                }
+            }
+        }
+    }
+    Ok(rails)
+}
+
 fn determinant(matrix: &[[TensorBernstein; 4]; 4]) -> TensorBernstein {
     let mut permutations = Vec::with_capacity(24);
     permute([0, 1, 2, 3], 0, &mut permutations);
@@ -769,11 +843,16 @@ mod tests {
                 }
             }
         }
+        assert_eq!(
+            certify_boundary_rails([2, 1, 2], &poles).unwrap(),
+            vec![[(1, false), (2, false)]]
+        );
         assert!(certify_cap_contact([2, 1, 2], &poles, false, false, 2).is_ok());
         assert!(certify_cap_contact([2, 1, 2], &poles, true, false, 2).is_err());
         for h in &mut poles {
             h[0] = -h[0];
         }
+        assert!(certify_boundary_rails([2, 1, 2], &poles).is_err());
         assert!(certify_cap_contact([2, 1, 2], &poles, false, false, 2).is_err());
     }
 

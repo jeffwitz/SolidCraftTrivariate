@@ -622,6 +622,109 @@ pub(crate) fn certify_boundary_rails(
     Ok(rails)
 }
 
+/// Find stationary planar boundary faces from the face row and its neighboring
+/// control row. Their three physical tangent vectors lie in the named plane.
+pub(crate) fn stationary_cap_faces(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+) -> Vec<(usize, bool, usize)> {
+    let mut faces = Vec::new();
+    for axis in 0..3 {
+        for upper in [false, true] {
+            let end = if upper { degrees[axis] } else { 0 };
+            let first = if upper {
+                controls[controls.len() - 1]
+            } else {
+                controls[0]
+            };
+            for physical in 0..3 {
+                let planar = controls.iter().enumerate().all(|(slot, h)| {
+                    let i = [
+                        slot / ((degrees[1] + 1) * (degrees[2] + 1)),
+                        slot / (degrees[2] + 1) % (degrees[1] + 1),
+                        slot % (degrees[2] + 1),
+                    ];
+                    i[axis].abs_diff(end) > 1
+                        || i128::from(h[physical]) * i128::from(first[3])
+                            == i128::from(first[physical]) * i128::from(h[3])
+                });
+                if planar {
+                    faces.push((axis, upper, physical));
+                }
+            }
+        }
+    }
+    faces
+}
+
+/// Permit an inherited stationary parameter endpoint only after proving the
+/// same planar contact on the parent and the new net. All coefficients off
+/// those faces must have strictly positive outward-rounded lower bounds.
+pub(crate) fn certify_inherited_stationary_faces(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    inherited: &[(usize, bool, usize)],
+) -> Result<(), &'static str> {
+    // The existing plane may bend with the axial sweep. On an inherited
+    // section end, certify that both the section-height coordinate and the
+    // sweep coordinate depend only on the axial parameter, through first
+    // order transversely. Then both transverse derivatives lie on one line.
+    let mut caps = stationary_cap_faces(degrees, controls);
+    for &(axis, upper, coord) in inherited {
+        if axis == 2 || coord == 2 || caps.contains(&(axis, upper, coord)) {
+            continue;
+        }
+        let end = if upper { degrees[axis] } else { 0 };
+        let net = |a: usize, b: usize, k: usize| {
+            controls[(a * (degrees[1] + 1) + b) * (degrees[2] + 1) + k]
+        };
+        let base = |k| {
+            if axis == 0 {
+                net(end, 0, k)
+            } else {
+                net(0, end, k)
+            }
+        };
+        let separable = (0..=degrees[0]).all(|i| {
+            (0..=degrees[1]).all(|j| {
+                if [i, j][axis].abs_diff(end) > 1 {
+                    return true;
+                }
+                let first = net(i, j, 0);
+                (0..=degrees[2]).all(|k| {
+                    let h = net(i, j, k);
+                    [coord, 2, 3].iter().all(|&c| {
+                        i128::from(h[c]) * i128::from(base(0)[3])
+                            == i128::from(base(k)[c]) * i128::from(first[3])
+                    })
+                })
+            })
+        });
+        if separable {
+            caps.push((axis, upper, coord));
+        }
+    }
+    if caps.is_empty() || caps.iter().any(|cap| !inherited.contains(cap)) {
+        return Err("unexpected stationary boundary in cap sweep");
+    }
+    let (num, _) = homogeneous_jacobian(degrees, controls);
+    for i in 0..=num.degrees[0] {
+        for j in 0..=num.degrees[1] {
+            for k in 0..=num.degrees[2] {
+                let q = [i, j, k];
+                let zero = caps
+                    .iter()
+                    .any(|&(axis, upper, _)| q[axis] == if upper { num.degrees[axis] } else { 0 });
+                let b = num.get(q);
+                if !b.finite() || (zero && (b.lo > 0.0 || b.hi < 0.0)) || (!zero && b.lo <= 0.0) {
+                    return Err("inherited cap Jacobian factor is indeterminate");
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn determinant(matrix: &[[TensorBernstein; 4]; 4]) -> TensorBernstein {
     let mut permutations = Vec::with_capacity(24);
     permute([0, 1, 2, 3], 0, &mut permutations);

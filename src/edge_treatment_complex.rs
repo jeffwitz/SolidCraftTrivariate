@@ -204,7 +204,7 @@ fn affine_bounds(block: &BracketBlock) -> Result<[[i64; 2]; 3], &'static str> {
                     .checked_mul(indices[axis] as i128)
                     .ok_or("affine degree overflow")?
             {
-                return Err("selected rail or its continuation requires a non-Cartesian treatment");
+                return Err(NON_CARTESIAN_RAIL);
             }
         }
     }
@@ -410,6 +410,19 @@ pub(crate) fn sweep_extruded_cap(
     round: bool,
     direction: &dyn Fn(&BracketBlock, [i64; 4]) -> [i128; 2],
 ) -> Result<TreatedColumn, &'static str> {
+    sweep_extruded_cap_indexed(source, cap_z, upper_cap, size, direction_denominator, round,
+        &|block, _, h| direction(block, h))
+}
+
+pub(crate) fn sweep_extruded_cap_indexed(
+    source: &[BracketBlock],
+    cap_z: i64,
+    upper_cap: bool,
+    size: crate::edge_treatment::RationalLength,
+    direction_denominator: i64,
+    round: bool,
+    direction: &dyn Fn(&BracketBlock, [usize; 3], [i64; 4]) -> [i128; 2],
+) -> Result<TreatedColumn, &'static str> {
     if size.numerator <= 0
         || size.denominator <= 0
         || direction_denominator <= 0
@@ -569,7 +582,8 @@ pub(crate) fn sweep_extruded_cap(
             for j in 0..=py {
                 let a = at(i, j, 0);
                 let b = at(i, j, 1);
-                let disp = direction(block, at(i, j, usize::from(upper_cap)));
+                let cap_index = usize::from(upper_cap);
+                let disp = direction(block, [i, j, cap_index], at(i, j, cap_index));
                 if disp != [0, 0] && a[..2] != b[..2] {
                     return Err("selected wall has a previous slope and needs an oblique setback");
                 }
@@ -628,7 +642,12 @@ pub(crate) fn sweep_extruded_cap(
             }
             let certificate = certify_spatial(span.degrees, &proof_net, Default::default());
             if certificate.status != CertificateStatus::Valid {
-                return Err("cap sweep Jacobian factor has no positive Bernstein certificate");
+                let inherited = crate::spatial_certificate::stationary_cap_faces(block.degrees, &block.controls);
+                if inherited.is_empty() {
+                    crate::spatial_certificate::certify_boundary_rails(span.degrees, &proof_net)?;
+                } else {
+                    crate::spatial_certificate::certify_inherited_stationary_faces(span.degrees, &proof_net, &inherited)?;
+                }
             }
         }
         nurbs.insert(block.id.clone(), joined);
@@ -1201,6 +1220,23 @@ fn request_tangent_chain(request: &crate::json::Json) -> Result<bool, &'static s
 }
 
 fn treat_model_selection_on_shell(
+    model: &crate::json::Json,
+    shell: &crate::boundary_shell::BoundaryShell,
+    selection: crate::edge_treatment_plan::EdgeSelection,
+    treatment: EdgeTreatment,
+    tangent_chain: bool,
+) -> Result<TreatedColumn, &'static str> {
+    let reason = match treat_column_selection(model, shell, selection.clone(), treatment, tangent_chain) {
+        Err(reason @ NON_CARTESIAN_RAIL) => reason,
+        outcome => return outcome,
+    };
+    let plan = crate::edge_treatment_plan::resolve_edge_selection(shell, selection)?;
+    crate::end_profile_sleeve::build(model, shell, &plan.edges, treatment)?.ok_or(reason)
+}
+
+const NON_CARTESIAN_RAIL: &str = "selected rail or its continuation requires a non-Cartesian treatment";
+
+fn treat_column_selection(
     model: &crate::json::Json,
     shell: &crate::boundary_shell::BoundaryShell,
     selection: crate::edge_treatment_plan::EdgeSelection,

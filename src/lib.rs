@@ -36,6 +36,8 @@ pub mod edge_ops;
 pub mod edge_selection;
 pub mod edge_treatment;
 pub mod edge_treatment_complex;
+mod end_profile_offset;
+mod end_profile_sleeve;
 pub mod edge_treatment_plan;
 mod edge_treatment_return;
 pub mod elasticity;

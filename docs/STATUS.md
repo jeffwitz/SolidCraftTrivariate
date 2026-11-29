@@ -10,6 +10,18 @@ and the complete diff before authorizing each agent commit.
 
 ## Interactive CAD development
 
+On the edited matched bracket, both native 0.25 mm end-face treatments
+accept the 12-piece contour left by a 4 mm outside chamfer and a 2 mm
+fillet. The kernel offsets straight segments and the tangent circular arc
+in their common section and sweeps just the end band. The partition retains
+the earlier fillet's stationary parameter boundary. Independent STEP
+readback gives one valid closed solid in each case and volume losses of
+2.88112954 mm³ (chamfer) and 1.23925668 mm³ (fillet). The replay and
+analytic section integral are in
+[the bracket regression](../tests/regressions/bracket_top_rails/README.md#end-face-after-successive-treatments).
+The qualified case is an axis-aligned extrusion with an integral end plane
+and a convex line-and-arc contour. Arbitrary spline offsets remain open.
+
 In SolidCraft 0.52, picking just one of the two inner 45-degree arcs with
 tangent propagation enabled now applies the 0.25 mm native chamfer after
 the 4 mm outside chamfer. The desktop measured both lower arcs at radius

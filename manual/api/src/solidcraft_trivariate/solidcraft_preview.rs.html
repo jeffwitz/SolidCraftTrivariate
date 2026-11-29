@@ -108,78 +108,79 @@
 <a href=#108 id=108 data-nosnippet>108</a>        operations: <span class="prelude-val">None</span>,
 <a href=#109 id=109 data-nosnippet>109</a>        shift: [<span class="number">0</span>, <span class="number">0</span>],
 <a href=#110 id=110 data-nosnippet>110</a>        strategy: Default::default(),
-<a href=#111 id=111 data-nosnippet>111</a>    };
-<a href=#112 id=112 data-nosnippet>112</a>    <span class="kw">let </span>(edges, blocks) = internal_edges(<span class="kw-2">&amp;</span>job)<span class="question-mark">?</span>;
-<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">let </span><span class="kw-2">mut </span>points = <span class="macro">vec!</span>[object([
-<a href=#114 id=114 data-nosnippet>114</a>        (<span class="string">"id"</span>, string(<span class="string">"origin"</span>)),
-<a href=#115 id=115 data-nosnippet>115</a>        (<span class="string">"pos"</span>, Json::Array(<span class="macro">vec!</span>[num(<span class="string">"0.0"</span>), num(<span class="string">"0.0"</span>)])),
-<a href=#116 id=116 data-nosnippet>116</a>        (<span class="string">"fixed"</span>, Json::Bool(<span class="bool-val">true</span>)),
-<a href=#117 id=117 data-nosnippet>117</a>    ])];
-<a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">let </span><span class="kw-2">mut </span>curves = Vec::new();
-<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span><span class="kw-2">mut </span>exact = Vec::new();
-<a href=#120 id=120 data-nosnippet>120</a>    <span class="kw">for </span>(i, edge) <span class="kw">in </span>edges.iter().enumerate() {
-<a href=#121 id=121 data-nosnippet>121</a>        <span class="kw">let </span>id = <span class="macro">format!</span>(<span class="string">"l{}"</span>, i + <span class="number">1</span>);
-<a href=#122 id=122 data-nosnippet>122</a>        <span class="kw">let </span>start = points.len();
-<a href=#123 id=123 data-nosnippet>123</a>        <span class="kw">for </span>(p, suffix) <span class="kw">in </span>edge.iter().zip([<span class="string">"start"</span>, <span class="string">"end"</span>]) {
-<a href=#124 id=124 data-nosnippet>124</a>            <span class="kw">let </span>pos = p
-<a href=#125 id=125 data-nosnippet>125</a>                .iter()
-<a href=#126 id=126 data-nosnippet>126</a>                .map(|q| {
-<a href=#127 id=127 data-nosnippet>127</a>                    Json::Number(<span class="macro">format!</span>(
-<a href=#128 id=128 data-nosnippet>128</a>                        <span class="string">"{:?}"</span>,
-<a href=#129 id=129 data-nosnippet>129</a>                        q.numerator() <span class="kw">as </span>f64 / q.denominator() <span class="kw">as </span>f64
-<a href=#130 id=130 data-nosnippet>130</a>                    ))
-<a href=#131 id=131 data-nosnippet>131</a>                })
-<a href=#132 id=132 data-nosnippet>132</a>                .collect();
-<a href=#133 id=133 data-nosnippet>133</a>            points.push(object([
-<a href=#134 id=134 data-nosnippet>134</a>                (<span class="string">"id"</span>, string(<span class="macro">format!</span>(<span class="string">"{id}.{suffix}"</span>))),
-<a href=#135 id=135 data-nosnippet>135</a>                (<span class="string">"pos"</span>, Json::Array(pos)),
-<a href=#136 id=136 data-nosnippet>136</a>                (<span class="string">"fixed"</span>, Json::Bool(<span class="bool-val">true</span>)),
-<a href=#137 id=137 data-nosnippet>137</a>            ]));
-<a href=#138 id=138 data-nosnippet>138</a>        }
-<a href=#139 id=139 data-nosnippet>139</a>        curves.push(object([
-<a href=#140 id=140 data-nosnippet>140</a>            (<span class="string">"id"</span>, string(id)),
-<a href=#141 id=141 data-nosnippet>141</a>            (<span class="string">"type"</span>, string(<span class="string">"line"</span>)),
-<a href=#142 id=142 data-nosnippet>142</a>            (<span class="string">"a"</span>, num(start)),
-<a href=#143 id=143 data-nosnippet>143</a>            (<span class="string">"b"</span>, num(start + <span class="number">1</span>)),
-<a href=#144 id=144 data-nosnippet>144</a>            (<span class="string">"construction"</span>, Json::Bool(<span class="bool-val">true</span>)),
-<a href=#145 id=145 data-nosnippet>145</a>        ]));
-<a href=#146 id=146 data-nosnippet>146</a>        exact.push(Json::Array(
-<a href=#147 id=147 data-nosnippet>147</a>            edge.iter()
-<a href=#148 id=148 data-nosnippet>148</a>                .map(|p| {
-<a href=#149 id=149 data-nosnippet>149</a>                    Json::Array(
-<a href=#150 id=150 data-nosnippet>150</a>                        p.iter()
-<a href=#151 id=151 data-nosnippet>151</a>                            .map(|q| Json::Array(<span class="macro">vec!</span>[num(q.numerator()), num(q.denominator())]))
-<a href=#152 id=152 data-nosnippet>152</a>                            .collect(),
-<a href=#153 id=153 data-nosnippet>153</a>                    )
-<a href=#154 id=154 data-nosnippet>154</a>                })
-<a href=#155 id=155 data-nosnippet>155</a>                .collect(),
-<a href=#156 id=156 data-nosnippet>156</a>        ));
-<a href=#157 id=157 data-nosnippet>157</a>    }
-<a href=#158 id=158 data-nosnippet>158</a>    <span class="kw">let </span>sketch = object([
-<a href=#159 id=159 data-nosnippet>159</a>        (<span class="string">"points"</span>, Json::Array(points)),
-<a href=#160 id=160 data-nosnippet>160</a>        (
-<a href=#161 id=161 data-nosnippet>161</a>            <span class="string">"counters"</span>,
-<a href=#162 id=162 data-nosnippet>162</a>            object([(<span class="string">"k"</span>, num(<span class="number">0</span>)), (<span class="string">"l"</span>, num(curves.len()))]),
-<a href=#163 id=163 data-nosnippet>163</a>        ),
-<a href=#164 id=164 data-nosnippet>164</a>        (<span class="string">"constraints"</span>, Json::Array(<span class="macro">vec!</span>[])),
-<a href=#165 id=165 data-nosnippet>165</a>        (<span class="string">"curves"</span>, Json::Array(curves)),
-<a href=#166 id=166 data-nosnippet>166</a>    ]);
-<a href=#167 id=167 data-nosnippet>167</a>    <span class="kw">let </span>feature = object([
-<a href=#168 id=168 data-nosnippet>168</a>        (<span class="string">"type"</span>, string(<span class="string">"sketch"</span>)),
-<a href=#169 id=169 data-nosnippet>169</a>        (<span class="string">"name"</span>, string(<span class="macro">format!</span>(<span class="string">"SCT Partition {source_id}"</span>))),
-<a href=#170 id=170 data-nosnippet>170</a>        (<span class="string">"plane"</span>, source.field(<span class="string">"plane"</span>)<span class="question-mark">?</span>.clone()),
-<a href=#171 id=171 data-nosnippet>171</a>        (<span class="string">"id"</span>, num(target_id)),
-<a href=#172 id=172 data-nosnippet>172</a>        (<span class="string">"suppressed"</span>, Json::Bool(<span class="bool-val">false</span>)),
-<a href=#173 id=173 data-nosnippet>173</a>        (<span class="string">"sketch"</span>, sketch),
-<a href=#174 id=174 data-nosnippet>174</a>    ]);
-<a href=#175 id=175 data-nosnippet>175</a>    <span class="prelude-val">Ok</span>(object([
-<a href=#176 id=176 data-nosnippet>176</a>        (<span class="string">"schema"</span>, string(<span class="string">"solidcraft_sketch_preview_v1"</span>)),
-<a href=#177 id=177 data-nosnippet>177</a>        (<span class="string">"source_feature_id"</span>, num(source_id)),
-<a href=#178 id=178 data-nosnippet>178</a>        (<span class="string">"source_feature"</span>, source.clone()),
-<a href=#179 id=179 data-nosnippet>179</a>        (<span class="string">"source_script"</span>, script.clone()),
-<a href=#180 id=180 data-nosnippet>180</a>        (<span class="string">"feature"</span>, feature),
-<a href=#181 id=181 data-nosnippet>181</a>        (<span class="string">"internal_edges"</span>, Json::Array(exact)),
-<a href=#182 id=182 data-nosnippet>182</a>        (<span class="string">"block_count"</span>, num(blocks)),
-<a href=#183 id=183 data-nosnippet>183</a>    ]))
-<a href=#184 id=184 data-nosnippet>184</a>}
+<a href=#111 id=111 data-nosnippet>111</a>        lineage: <span class="prelude-val">None</span>,
+<a href=#112 id=112 data-nosnippet>112</a>    };
+<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">let </span>(edges, blocks) = internal_edges(<span class="kw-2">&amp;</span>job)<span class="question-mark">?</span>;
+<a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">let </span><span class="kw-2">mut </span>points = <span class="macro">vec!</span>[object([
+<a href=#115 id=115 data-nosnippet>115</a>        (<span class="string">"id"</span>, string(<span class="string">"origin"</span>)),
+<a href=#116 id=116 data-nosnippet>116</a>        (<span class="string">"pos"</span>, Json::Array(<span class="macro">vec!</span>[num(<span class="string">"0.0"</span>), num(<span class="string">"0.0"</span>)])),
+<a href=#117 id=117 data-nosnippet>117</a>        (<span class="string">"fixed"</span>, Json::Bool(<span class="bool-val">true</span>)),
+<a href=#118 id=118 data-nosnippet>118</a>    ])];
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span><span class="kw-2">mut </span>curves = Vec::new();
+<a href=#120 id=120 data-nosnippet>120</a>    <span class="kw">let </span><span class="kw-2">mut </span>exact = Vec::new();
+<a href=#121 id=121 data-nosnippet>121</a>    <span class="kw">for </span>(i, edge) <span class="kw">in </span>edges.iter().enumerate() {
+<a href=#122 id=122 data-nosnippet>122</a>        <span class="kw">let </span>id = <span class="macro">format!</span>(<span class="string">"l{}"</span>, i + <span class="number">1</span>);
+<a href=#123 id=123 data-nosnippet>123</a>        <span class="kw">let </span>start = points.len();
+<a href=#124 id=124 data-nosnippet>124</a>        <span class="kw">for </span>(p, suffix) <span class="kw">in </span>edge.iter().zip([<span class="string">"start"</span>, <span class="string">"end"</span>]) {
+<a href=#125 id=125 data-nosnippet>125</a>            <span class="kw">let </span>pos = p
+<a href=#126 id=126 data-nosnippet>126</a>                .iter()
+<a href=#127 id=127 data-nosnippet>127</a>                .map(|q| {
+<a href=#128 id=128 data-nosnippet>128</a>                    Json::Number(<span class="macro">format!</span>(
+<a href=#129 id=129 data-nosnippet>129</a>                        <span class="string">"{:?}"</span>,
+<a href=#130 id=130 data-nosnippet>130</a>                        q.numerator() <span class="kw">as </span>f64 / q.denominator() <span class="kw">as </span>f64
+<a href=#131 id=131 data-nosnippet>131</a>                    ))
+<a href=#132 id=132 data-nosnippet>132</a>                })
+<a href=#133 id=133 data-nosnippet>133</a>                .collect();
+<a href=#134 id=134 data-nosnippet>134</a>            points.push(object([
+<a href=#135 id=135 data-nosnippet>135</a>                (<span class="string">"id"</span>, string(<span class="macro">format!</span>(<span class="string">"{id}.{suffix}"</span>))),
+<a href=#136 id=136 data-nosnippet>136</a>                (<span class="string">"pos"</span>, Json::Array(pos)),
+<a href=#137 id=137 data-nosnippet>137</a>                (<span class="string">"fixed"</span>, Json::Bool(<span class="bool-val">true</span>)),
+<a href=#138 id=138 data-nosnippet>138</a>            ]));
+<a href=#139 id=139 data-nosnippet>139</a>        }
+<a href=#140 id=140 data-nosnippet>140</a>        curves.push(object([
+<a href=#141 id=141 data-nosnippet>141</a>            (<span class="string">"id"</span>, string(id)),
+<a href=#142 id=142 data-nosnippet>142</a>            (<span class="string">"type"</span>, string(<span class="string">"line"</span>)),
+<a href=#143 id=143 data-nosnippet>143</a>            (<span class="string">"a"</span>, num(start)),
+<a href=#144 id=144 data-nosnippet>144</a>            (<span class="string">"b"</span>, num(start + <span class="number">1</span>)),
+<a href=#145 id=145 data-nosnippet>145</a>            (<span class="string">"construction"</span>, Json::Bool(<span class="bool-val">true</span>)),
+<a href=#146 id=146 data-nosnippet>146</a>        ]));
+<a href=#147 id=147 data-nosnippet>147</a>        exact.push(Json::Array(
+<a href=#148 id=148 data-nosnippet>148</a>            edge.iter()
+<a href=#149 id=149 data-nosnippet>149</a>                .map(|p| {
+<a href=#150 id=150 data-nosnippet>150</a>                    Json::Array(
+<a href=#151 id=151 data-nosnippet>151</a>                        p.iter()
+<a href=#152 id=152 data-nosnippet>152</a>                            .map(|q| Json::Array(<span class="macro">vec!</span>[num(q.numerator()), num(q.denominator())]))
+<a href=#153 id=153 data-nosnippet>153</a>                            .collect(),
+<a href=#154 id=154 data-nosnippet>154</a>                    )
+<a href=#155 id=155 data-nosnippet>155</a>                })
+<a href=#156 id=156 data-nosnippet>156</a>                .collect(),
+<a href=#157 id=157 data-nosnippet>157</a>        ));
+<a href=#158 id=158 data-nosnippet>158</a>    }
+<a href=#159 id=159 data-nosnippet>159</a>    <span class="kw">let </span>sketch = object([
+<a href=#160 id=160 data-nosnippet>160</a>        (<span class="string">"points"</span>, Json::Array(points)),
+<a href=#161 id=161 data-nosnippet>161</a>        (
+<a href=#162 id=162 data-nosnippet>162</a>            <span class="string">"counters"</span>,
+<a href=#163 id=163 data-nosnippet>163</a>            object([(<span class="string">"k"</span>, num(<span class="number">0</span>)), (<span class="string">"l"</span>, num(curves.len()))]),
+<a href=#164 id=164 data-nosnippet>164</a>        ),
+<a href=#165 id=165 data-nosnippet>165</a>        (<span class="string">"constraints"</span>, Json::Array(<span class="macro">vec!</span>[])),
+<a href=#166 id=166 data-nosnippet>166</a>        (<span class="string">"curves"</span>, Json::Array(curves)),
+<a href=#167 id=167 data-nosnippet>167</a>    ]);
+<a href=#168 id=168 data-nosnippet>168</a>    <span class="kw">let </span>feature = object([
+<a href=#169 id=169 data-nosnippet>169</a>        (<span class="string">"type"</span>, string(<span class="string">"sketch"</span>)),
+<a href=#170 id=170 data-nosnippet>170</a>        (<span class="string">"name"</span>, string(<span class="macro">format!</span>(<span class="string">"SCT Partition {source_id}"</span>))),
+<a href=#171 id=171 data-nosnippet>171</a>        (<span class="string">"plane"</span>, source.field(<span class="string">"plane"</span>)<span class="question-mark">?</span>.clone()),
+<a href=#172 id=172 data-nosnippet>172</a>        (<span class="string">"id"</span>, num(target_id)),
+<a href=#173 id=173 data-nosnippet>173</a>        (<span class="string">"suppressed"</span>, Json::Bool(<span class="bool-val">false</span>)),
+<a href=#174 id=174 data-nosnippet>174</a>        (<span class="string">"sketch"</span>, sketch),
+<a href=#175 id=175 data-nosnippet>175</a>    ]);
+<a href=#176 id=176 data-nosnippet>176</a>    <span class="prelude-val">Ok</span>(object([
+<a href=#177 id=177 data-nosnippet>177</a>        (<span class="string">"schema"</span>, string(<span class="string">"solidcraft_sketch_preview_v1"</span>)),
+<a href=#178 id=178 data-nosnippet>178</a>        (<span class="string">"source_feature_id"</span>, num(source_id)),
+<a href=#179 id=179 data-nosnippet>179</a>        (<span class="string">"source_feature"</span>, source.clone()),
+<a href=#180 id=180 data-nosnippet>180</a>        (<span class="string">"source_script"</span>, script.clone()),
+<a href=#181 id=181 data-nosnippet>181</a>        (<span class="string">"feature"</span>, feature),
+<a href=#182 id=182 data-nosnippet>182</a>        (<span class="string">"internal_edges"</span>, Json::Array(exact)),
+<a href=#183 id=183 data-nosnippet>183</a>        (<span class="string">"block_count"</span>, num(blocks)),
+<a href=#184 id=184 data-nosnippet>184</a>    ]))
+<a href=#185 id=185 data-nosnippet>185</a>}
 </code></pre></div></section></main></body></html>

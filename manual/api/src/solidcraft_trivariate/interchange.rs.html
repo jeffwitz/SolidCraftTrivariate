@@ -218,9 +218,9 @@
 <a href=#218 id=218 data-nosnippet>218</a>        <span class="kw">super</span>::nurbs_cross_json::OVAL_FAMILY =&gt; <span class="kw">super</span>::nurbs_cross_json::build(recipe),
 <a href=#219 id=219 data-nosnippet>219</a>        <span class="kw">super</span>::counterbores_json::FAMILY =&gt; <span class="kw">super</span>::counterbores_json::build(recipe),
 <a href=#220 id=220 data-nosnippet>220</a>        <span class="kw">super</span>::countersinks_json::FAMILY =&gt; <span class="kw">super</span>::countersinks_json::build(recipe),
-<a href=#221 id=221 data-nosnippet>221</a>        <span class="kw">super</span>::sketch_layers_json::FAMILY | <span class="kw">super</span>::sketch_layers_json::BOOLEAN_FAMILY =&gt; {
-<a href=#222 id=222 data-nosnippet>222</a>            <span class="kw">super</span>::sketch_layers_json::build(recipe)
-<a href=#223 id=223 data-nosnippet>223</a>        }
+<a href=#221 id=221 data-nosnippet>221</a>        <span class="kw">super</span>::sketch_layers_json::FAMILY
+<a href=#222 id=222 data-nosnippet>222</a>        | <span class="kw">super</span>::sketch_layers_json::BOOLEAN_FAMILY
+<a href=#223 id=223 data-nosnippet>223</a>        | <span class="kw">super</span>::sketch_layers_json::LINEAGE_FAMILY =&gt; <span class="kw">super</span>::sketch_layers_json::build(recipe),
 <a href=#224 id=224 data-nosnippet>224</a>        <span class="kw">super</span>::g2_cross_plate_json::FAMILY
 <a href=#225 id=225 data-nosnippet>225</a>        | <span class="kw">super</span>::g2_cross_plate_json::PRIMITIVE
 <a href=#226 id=226 data-nosnippet>226</a>        | <span class="kw">super</span>::g2_cross_plate_json::FACE_POCKET =&gt; <span class="kw">super</span>::g2_cross_plate_json::build(recipe),
@@ -298,9 +298,9 @@
 <a href=#298 id=298 data-nosnippet>298</a>        <span class="kw">super</span>::nurbs_cross_json::OVAL_FAMILY =&gt; <span class="kw">super</span>::nurbs_cross_json::audit(model),
 <a href=#299 id=299 data-nosnippet>299</a>        <span class="kw">super</span>::counterbores_json::FAMILY =&gt; <span class="kw">super</span>::counterbores_json::audit(model),
 <a href=#300 id=300 data-nosnippet>300</a>        <span class="kw">super</span>::countersinks_json::FAMILY =&gt; <span class="kw">super</span>::countersinks_json::audit(model),
-<a href=#301 id=301 data-nosnippet>301</a>        <span class="kw">super</span>::sketch_layers_json::FAMILY | <span class="kw">super</span>::sketch_layers_json::BOOLEAN_FAMILY =&gt; {
-<a href=#302 id=302 data-nosnippet>302</a>            <span class="kw">super</span>::sketch_layers_json::audit(model)
-<a href=#303 id=303 data-nosnippet>303</a>        }
+<a href=#301 id=301 data-nosnippet>301</a>        <span class="kw">super</span>::sketch_layers_json::FAMILY
+<a href=#302 id=302 data-nosnippet>302</a>        | <span class="kw">super</span>::sketch_layers_json::BOOLEAN_FAMILY
+<a href=#303 id=303 data-nosnippet>303</a>        | <span class="kw">super</span>::sketch_layers_json::LINEAGE_FAMILY =&gt; <span class="kw">super</span>::sketch_layers_json::audit(model),
 <a href=#304 id=304 data-nosnippet>304</a>        <span class="kw">super</span>::g2_cross_plate_json::FAMILY
 <a href=#305 id=305 data-nosnippet>305</a>        | <span class="kw">super</span>::g2_cross_plate_json::PRIMITIVE
 <a href=#306 id=306 data-nosnippet>306</a>        | <span class="kw">super</span>::g2_cross_plate_json::FACE_POCKET =&gt; <span class="kw">super</span>::g2_cross_plate_json::audit(model),

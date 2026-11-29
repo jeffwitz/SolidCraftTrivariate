@@ -388,308 +388,309 @@
 <a href=#388 id=388 data-nosnippet>388</a>    sketch_id: usize,
 <a href=#389 id=389 data-nosnippet>389</a>    loops: <span class="kw-2">&amp;</span>[ProfileLoop],
 <a href=#390 id=390 data-nosnippet>390</a>    newer: bool,
-<a href=#391 id=391 data-nosnippet>391</a>) -&gt; <span class="prelude-ty">Result</span>&lt;i32, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#392 id=392 data-nosnippet>392</a>    <span class="kw">crate</span>::solidcraft_bridge::feature_keys(
-<a href=#393 id=393 data-nosnippet>393</a>        extrude,
-<a href=#394 id=394 data-nosnippet>394</a>        <span class="kw-2">&amp;</span>[
-<a href=#395 id=395 data-nosnippet>395</a>            <span class="string">"body_names"</span>,
-<a href=#396 id=396 data-nosnippet>396</a>            <span class="string">"extent"</span>,
-<a href=#397 id=397 data-nosnippet>397</a>            <span class="string">"id"</span>,
-<a href=#398 id=398 data-nosnippet>398</a>            <span class="string">"name"</span>,
-<a href=#399 id=399 data-nosnippet>399</a>            <span class="string">"operation"</span>,
-<a href=#400 id=400 data-nosnippet>400</a>            <span class="string">"param_names"</span>,
-<a href=#401 id=401 data-nosnippet>401</a>            <span class="string">"profiles"</span>,
-<a href=#402 id=402 data-nosnippet>402</a>            <span class="string">"sketch"</span>,
-<a href=#403 id=403 data-nosnippet>403</a>            <span class="string">"suppressed"</span>,
-<a href=#404 id=404 data-nosnippet>404</a>            <span class="string">"type"</span>,
-<a href=#405 id=405 data-nosnippet>405</a>        ],
-<a href=#406 id=406 data-nosnippet>406</a>        newer,
-<a href=#407 id=407 data-nosnippet>407</a>    )<span class="question-mark">?</span>;
-<a href=#408 id=408 data-nosnippet>408</a>    <span class="kw">let _ </span>= feature_id(extrude)<span class="question-mark">?</span>;
-<a href=#409 id=409 data-nosnippet>409</a>    <span class="kw">if </span>extrude.field(<span class="string">"name"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>.is_empty() || text(extrude.field(<span class="string">"type"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"extrude" </span>{
-<a href=#410 id=410 data-nosnippet>410</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid SolidCraft extrusion feature"</span>);
-<a href=#411 id=411 data-nosnippet>411</a>    }
-<a href=#412 id=412 data-nosnippet>412</a>    boolean(extrude.field(<span class="string">"suppressed"</span>)<span class="question-mark">?</span>, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
-<a href=#413 id=413 data-nosnippet>413</a>    <span class="kw">let </span>reference: usize = extrude.field(<span class="string">"sketch"</span>)<span class="question-mark">?</span>.number()<span class="question-mark">?</span>;
-<a href=#414 id=414 data-nosnippet>414</a>    <span class="kw">if </span>reference != sketch_id {
-<a href=#415 id=415 data-nosnippet>415</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion references another sketch"</span>);
-<a href=#416 id=416 data-nosnippet>416</a>    }
-<a href=#417 id=417 data-nosnippet>417</a>    <span class="kw">if </span>text(extrude.field(<span class="string">"operation"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"new_body" </span>{
-<a href=#418 id=418 data-nosnippet>418</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion must create a new body"</span>);
-<a href=#419 id=419 data-nosnippet>419</a>    }
-<a href=#420 id=420 data-nosnippet>420</a>    <span class="kw">let </span>bodies = extrude.field(<span class="string">"body_names"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
-<a href=#421 id=421 data-nosnippet>421</a>    <span class="kw">if </span>bodies.len() != <span class="number">1 </span>|| bodies[<span class="number">0</span>].text()<span class="question-mark">?</span>.is_empty() {
-<a href=#422 id=422 data-nosnippet>422</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion must target one new body"</span>);
-<a href=#423 id=423 data-nosnippet>423</a>    }
-<a href=#424 id=424 data-nosnippet>424</a>    <span class="kw">let </span>params = extrude.field(<span class="string">"param_names"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
-<a href=#425 id=425 data-nosnippet>425</a>    <span class="kw">let </span><span class="kw-2">mut </span>param_names = BTreeSet::new();
-<a href=#426 id=426 data-nosnippet>426</a>    <span class="kw">if </span>params.is_empty()
-<a href=#427 id=427 data-nosnippet>427</a>        || params.iter().any(|p| {
-<a href=#428 id=428 data-nosnippet>428</a>            p.text().map_or(<span class="bool-val">true</span>, |name| {
-<a href=#429 id=429 data-nosnippet>429</a>                name.is_empty() || !param_names.insert(name.to_owned())
-<a href=#430 id=430 data-nosnippet>430</a>            })
-<a href=#431 id=431 data-nosnippet>431</a>        })
-<a href=#432 id=432 data-nosnippet>432</a>    {
-<a href=#433 id=433 data-nosnippet>433</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid SolidCraft extrusion parameter names"</span>);
-<a href=#434 id=434 data-nosnippet>434</a>    }
-<a href=#435 id=435 data-nosnippet>435</a>    <span class="kw">let </span>extent = extrude.field(<span class="string">"extent"</span>)<span class="question-mark">?</span>;
-<a href=#436 id=436 data-nosnippet>436</a>    extent.keys(<span class="kw-2">&amp;</span>[<span class="string">"convention"</span>, <span class="string">"direction"</span>, <span class="string">"distance"</span>])<span class="question-mark">?</span>;
-<a href=#437 id=437 data-nosnippet>437</a>    <span class="kw">if </span>text(extent.field(<span class="string">"convention"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"total_distance"
-<a href=#438 id=438 data-nosnippet>438</a>        </span>|| text(extent.field(<span class="string">"direction"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"positive"
-<a href=#439 id=439 data-nosnippet>439</a>    </span>{
-<a href=#440 id=440 data-nosnippet>440</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unsupported SolidCraft extrusion extent"</span>);
-<a href=#441 id=441 data-nosnippet>441</a>    }
-<a href=#442 id=442 data-nosnippet>442</a>    <span class="kw">let </span>height = exact_i32(extent.field(<span class="string">"distance"</span>)<span class="question-mark">?</span>, <span class="bool-val">true</span>)<span class="question-mark">?</span>;
-<a href=#443 id=443 data-nosnippet>443</a>    <span class="kw">if </span>!(<span class="number">1</span>..=<span class="number">64</span>).contains(<span class="kw-2">&amp;</span>height) {
-<a href=#444 id=444 data-nosnippet>444</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion height outside native range"</span>);
-<a href=#445 id=445 data-nosnippet>445</a>    }
-<a href=#446 id=446 data-nosnippet>446</a>    <span class="kw">let </span>profile = extrude.field(<span class="string">"profiles"</span>)<span class="question-mark">?</span>;
-<a href=#447 id=447 data-nosnippet>447</a>    <span class="kw">if </span>loops.len() == <span class="number">1 </span>&amp;&amp; profile.keys(<span class="kw-2">&amp;</span>[<span class="string">"type"</span>]).is_ok() &amp;&amp; text(profile.field(<span class="string">"type"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>== <span class="string">"all"
-<a href=#448 id=448 data-nosnippet>448</a>    </span>{
-<a href=#449 id=449 data-nosnippet>449</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(height);
-<a href=#450 id=450 data-nosnippet>450</a>    }
-<a href=#451 id=451 data-nosnippet>451</a>    profile.keys(<span class="kw-2">&amp;</span>[<span class="string">"loops"</span>, <span class="string">"type"</span>])<span class="question-mark">?</span>;
-<a href=#452 id=452 data-nosnippet>452</a>    <span class="kw">if </span>text(profile.field(<span class="string">"type"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"curves" </span>{
-<a href=#453 id=453 data-nosnippet>453</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"ambiguous SolidCraft extrusion profile selection"</span>);
-<a href=#454 id=454 data-nosnippet>454</a>    }
-<a href=#455 id=455 data-nosnippet>455</a>    <span class="kw">let </span>selected = profile.field(<span class="string">"loops"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
-<a href=#456 id=456 data-nosnippet>456</a>    <span class="kw">if </span>selected.len() != <span class="number">1 </span>{
-<a href=#457 id=457 data-nosnippet>457</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion must select one material profile"</span>);
-<a href=#458 id=458 data-nosnippet>458</a>    }
-<a href=#459 id=459 data-nosnippet>459</a>    <span class="kw">let </span>ids = selected[<span class="number">0</span>]
-<a href=#460 id=460 data-nosnippet>460</a>        .items()<span class="question-mark">?
-<a href=#461 id=461 data-nosnippet>461</a>        </span>.iter()
-<a href=#462 id=462 data-nosnippet>462</a>        .map(|id| id.text().map(str::to_owned))
-<a href=#463 id=463 data-nosnippet>463</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;BTreeSet&lt;<span class="kw">_</span>&gt;, <span class="kw">_</span>&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#464 id=464 data-nosnippet>464</a>    <span class="kw">if </span>ids.len() != selected[<span class="number">0</span>].items()<span class="question-mark">?</span>.len() || ids != loops[<span class="number">0</span>].curve_ids {
-<a href=#465 id=465 data-nosnippet>465</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion selection is not the outer profile"</span>);
-<a href=#466 id=466 data-nosnippet>466</a>    }
-<a href=#467 id=467 data-nosnippet>467</a>    <span class="prelude-val">Ok</span>(height)
-<a href=#468 id=468 data-nosnippet>468</a>}
-<a href=#469 id=469 data-nosnippet>469</a>
-<a href=#470 id=470 data-nosnippet>470</a><span class="doccomment">/// Import an extracted `solidcraft/66` sketch/extrude history as an audited native prism.
-<a href=#471 id=471 data-nosnippet>471</a></span><span class="kw">pub fn </span>import_polygon_timeline(script: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#472 id=472 data-nosnippet>472</a>    <span class="kw">let </span>(<span class="kw-2">mut </span>loops, height) = extrusion_profiles(script, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
-<a href=#473 id=473 data-nosnippet>473</a>    <span class="kw">let </span>outer = loops.remove(<span class="number">0</span>);
-<a href=#474 id=474 data-nosnippet>474</a>    <span class="kw">let </span>recipe = <span class="kw">if </span>loops.is_empty() {
-<a href=#475 id=475 data-nosnippet>475</a>        <span class="kw">if </span>outer.vertices.len() &gt; <span class="number">24 </span>{
-<a href=#476 id=476 data-nosnippet>476</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft simple polygon exceeds native G17 limit"</span>);
-<a href=#477 id=477 data-nosnippet>477</a>        }
-<a href=#478 id=478 data-nosnippet>478</a>        object([
-<a href=#479 id=479 data-nosnippet>479</a>            (<span class="string">"family"</span>, Json::String(FAMILY.into())),
-<a href=#480 id=480 data-nosnippet>480</a>            (
-<a href=#481 id=481 data-nosnippet>481</a>                <span class="string">"vertices"</span>,
-<a href=#482 id=482 data-nosnippet>482</a>                Json::Array(
-<a href=#483 id=483 data-nosnippet>483</a>                    outer
-<a href=#484 id=484 data-nosnippet>484</a>                        .vertices
-<a href=#485 id=485 data-nosnippet>485</a>                        .into_iter()
-<a href=#486 id=486 data-nosnippet>486</a>                        .map(|v| {
-<a href=#487 id=487 data-nosnippet>487</a>                            object([
-<a href=#488 id=488 data-nosnippet>488</a>                                (<span class="string">"id"</span>, Json::String(v.id)),
-<a href=#489 id=489 data-nosnippet>489</a>                                (
-<a href=#490 id=490 data-nosnippet>490</a>                                    <span class="string">"xy_mm"</span>,
-<a href=#491 id=491 data-nosnippet>491</a>                                    Json::Array(
-<a href=#492 id=492 data-nosnippet>492</a>                                        v.xy_mm
-<a href=#493 id=493 data-nosnippet>493</a>                                            .into_iter()
-<a href=#494 id=494 data-nosnippet>494</a>                                            .map(|x| Json::Number(x.to_string()))
-<a href=#495 id=495 data-nosnippet>495</a>                                            .collect(),
-<a href=#496 id=496 data-nosnippet>496</a>                                    ),
-<a href=#497 id=497 data-nosnippet>497</a>                                ),
-<a href=#498 id=498 data-nosnippet>498</a>                            ])
-<a href=#499 id=499 data-nosnippet>499</a>                        })
-<a href=#500 id=500 data-nosnippet>500</a>                        .collect(),
-<a href=#501 id=501 data-nosnippet>501</a>                ),
-<a href=#502 id=502 data-nosnippet>502</a>            ),
-<a href=#503 id=503 data-nosnippet>503</a>            (<span class="string">"height_mm"</span>, Json::Number(height.to_string())),
-<a href=#504 id=504 data-nosnippet>504</a>            (
-<a href=#505 id=505 data-nosnippet>505</a>                <span class="string">"top_shift_mm"</span>,
-<a href=#506 id=506 data-nosnippet>506</a>                Json::Array(<span class="macro">vec!</span>[Json::Number(<span class="string">"0"</span>.into()), Json::Number(<span class="string">"0"</span>.into())]),
-<a href=#507 id=507 data-nosnippet>507</a>            ),
-<a href=#508 id=508 data-nosnippet>508</a>        ])
-<a href=#509 id=509 data-nosnippet>509</a>    } <span class="kw">else </span>{
-<a href=#510 id=510 data-nosnippet>510</a>        <span class="kw">let </span>holes = loops
-<a href=#511 id=511 data-nosnippet>511</a>            .into_iter()
-<a href=#512 id=512 data-nosnippet>512</a>            .enumerate()
-<a href=#513 id=513 data-nosnippet>513</a>            .map(|(i, l)| {
-<a href=#514 id=514 data-nosnippet>514</a>                object([
-<a href=#515 id=515 data-nosnippet>515</a>                    (<span class="string">"id"</span>, Json::String(<span class="macro">format!</span>(<span class="string">"hole{i}"</span>))),
-<a href=#516 id=516 data-nosnippet>516</a>                    (
-<a href=#517 id=517 data-nosnippet>517</a>                        <span class="string">"vertices"</span>,
-<a href=#518 id=518 data-nosnippet>518</a>                        Json::Array(
-<a href=#519 id=519 data-nosnippet>519</a>                            l.vertices
-<a href=#520 id=520 data-nosnippet>520</a>                                .into_iter()
-<a href=#521 id=521 data-nosnippet>521</a>                                .map(|v| {
-<a href=#522 id=522 data-nosnippet>522</a>                                    object([
-<a href=#523 id=523 data-nosnippet>523</a>                                        (<span class="string">"id"</span>, Json::String(v.id)),
-<a href=#524 id=524 data-nosnippet>524</a>                                        (
-<a href=#525 id=525 data-nosnippet>525</a>                                            <span class="string">"xy_mm"</span>,
-<a href=#526 id=526 data-nosnippet>526</a>                                            Json::Array(
-<a href=#527 id=527 data-nosnippet>527</a>                                                v.xy_mm
-<a href=#528 id=528 data-nosnippet>528</a>                                                    .into_iter()
-<a href=#529 id=529 data-nosnippet>529</a>                                                    .map(|x| Json::Number(x.to_string()))
-<a href=#530 id=530 data-nosnippet>530</a>                                                    .collect(),
-<a href=#531 id=531 data-nosnippet>531</a>                                            ),
-<a href=#532 id=532 data-nosnippet>532</a>                                        ),
-<a href=#533 id=533 data-nosnippet>533</a>                                    ])
-<a href=#534 id=534 data-nosnippet>534</a>                                })
-<a href=#535 id=535 data-nosnippet>535</a>                                .collect(),
-<a href=#536 id=536 data-nosnippet>536</a>                        ),
-<a href=#537 id=537 data-nosnippet>537</a>                    ),
-<a href=#538 id=538 data-nosnippet>538</a>                ])
-<a href=#539 id=539 data-nosnippet>539</a>            })
-<a href=#540 id=540 data-nosnippet>540</a>            .collect();
-<a href=#541 id=541 data-nosnippet>541</a>        object([
-<a href=#542 id=542 data-nosnippet>542</a>            (<span class="string">"family"</span>, Json::String(PERFORATED.into())),
-<a href=#543 id=543 data-nosnippet>543</a>            (
-<a href=#544 id=544 data-nosnippet>544</a>                <span class="string">"outer"</span>,
-<a href=#545 id=545 data-nosnippet>545</a>                object([
-<a href=#546 id=546 data-nosnippet>546</a>                    (<span class="string">"id"</span>, Json::String(<span class="string">"outer"</span>.into())),
-<a href=#547 id=547 data-nosnippet>547</a>                    (
-<a href=#548 id=548 data-nosnippet>548</a>                        <span class="string">"vertices"</span>,
-<a href=#549 id=549 data-nosnippet>549</a>                        Json::Array(
-<a href=#550 id=550 data-nosnippet>550</a>                            outer
-<a href=#551 id=551 data-nosnippet>551</a>                                .vertices
-<a href=#552 id=552 data-nosnippet>552</a>                                .into_iter()
-<a href=#553 id=553 data-nosnippet>553</a>                                .map(|v| {
-<a href=#554 id=554 data-nosnippet>554</a>                                    object([
-<a href=#555 id=555 data-nosnippet>555</a>                                        (<span class="string">"id"</span>, Json::String(v.id)),
-<a href=#556 id=556 data-nosnippet>556</a>                                        (
-<a href=#557 id=557 data-nosnippet>557</a>                                            <span class="string">"xy_mm"</span>,
-<a href=#558 id=558 data-nosnippet>558</a>                                            Json::Array(
-<a href=#559 id=559 data-nosnippet>559</a>                                                v.xy_mm
-<a href=#560 id=560 data-nosnippet>560</a>                                                    .into_iter()
-<a href=#561 id=561 data-nosnippet>561</a>                                                    .map(|x| Json::Number(x.to_string()))
-<a href=#562 id=562 data-nosnippet>562</a>                                                    .collect(),
-<a href=#563 id=563 data-nosnippet>563</a>                                            ),
-<a href=#564 id=564 data-nosnippet>564</a>                                        ),
-<a href=#565 id=565 data-nosnippet>565</a>                                    ])
-<a href=#566 id=566 data-nosnippet>566</a>                                })
-<a href=#567 id=567 data-nosnippet>567</a>                                .collect(),
-<a href=#568 id=568 data-nosnippet>568</a>                        ),
-<a href=#569 id=569 data-nosnippet>569</a>                    ),
-<a href=#570 id=570 data-nosnippet>570</a>                ]),
-<a href=#571 id=571 data-nosnippet>571</a>            ),
-<a href=#572 id=572 data-nosnippet>572</a>            (<span class="string">"holes"</span>, Json::Array(holes)),
-<a href=#573 id=573 data-nosnippet>573</a>            (<span class="string">"height_mm"</span>, Json::Number(height.to_string())),
-<a href=#574 id=574 data-nosnippet>574</a>            (
-<a href=#575 id=575 data-nosnippet>575</a>                <span class="string">"top_shift_mm"</span>,
-<a href=#576 id=576 data-nosnippet>576</a>                Json::Array(<span class="macro">vec!</span>[Json::Number(<span class="string">"0"</span>.into()), Json::Number(<span class="string">"0"</span>.into())]),
-<a href=#577 id=577 data-nosnippet>577</a>            ),
-<a href=#578 id=578 data-nosnippet>578</a>        ])
-<a href=#579 id=579 data-nosnippet>579</a>    };
-<a href=#580 id=580 data-nosnippet>580</a>    polygon_json::build(<span class="kw-2">&amp;</span>recipe)
-<a href=#581 id=581 data-nosnippet>581</a>}
-<a href=#582 id=582 data-nosnippet>582</a>
-<a href=#583 id=583 data-nosnippet>583</a><span class="kw">fn </span>check_preview_coordinates(feature: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#584 id=584 data-nosnippet>584</a>    <span class="kw">for </span>point <span class="kw">in </span>feature.field(<span class="string">"sketch"</span>)<span class="question-mark">?</span>.field(<span class="string">"points"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">? </span>{
-<a href=#585 id=585 data-nosnippet>585</a>        <span class="kw">for </span>value <span class="kw">in </span>point.field(<span class="string">"pos"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">? </span>{
-<a href=#586 id=586 data-nosnippet>586</a>            <span class="kw">if </span>!(-<span class="number">4096</span>..=<span class="number">4096</span>).contains(<span class="kw-2">&amp;</span>exact_i32(value, <span class="bool-val">false</span>)<span class="question-mark">?</span>) {
-<a href=#587 id=587 data-nosnippet>587</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"sketch preview exceeds planner coordinate range"</span>);
-<a href=#588 id=588 data-nosnippet>588</a>            }
-<a href=#589 id=589 data-nosnippet>589</a>        }
-<a href=#590 id=590 data-nosnippet>590</a>    }
-<a href=#591 id=591 data-nosnippet>591</a>    <span class="prelude-val">Ok</span>(())
-<a href=#592 id=592 data-nosnippet>592</a>}
-<a href=#593 id=593 data-nosnippet>593</a>
-<a href=#594 id=594 data-nosnippet>594</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>preview_contours(feature: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;Vec&lt;[i32; <span class="number">2</span>]&gt;&gt;, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#595 id=595 data-nosnippet>595</a>    check_preview_coordinates(feature)<span class="question-mark">?</span>;
-<a href=#596 id=596 data-nosnippet>596</a>    <span class="prelude-val">Ok</span>(parse_loops(feature, <span class="bool-val">false</span>)<span class="question-mark">?
-<a href=#597 id=597 data-nosnippet>597</a>        </span>.into_iter()
-<a href=#598 id=598 data-nosnippet>598</a>        .map(|profile| profile.vertices.into_iter().map(|v| v.xy_mm).collect())
-<a href=#599 id=599 data-nosnippet>599</a>        .collect())
-<a href=#600 id=600 data-nosnippet>600</a>}
-<a href=#601 id=601 data-nosnippet>601</a>
-<a href=#602 id=602 data-nosnippet>602</a><span class="kw">fn </span>extrusion_profiles(
-<a href=#603 id=603 data-nosnippet>603</a>    script: <span class="kw-2">&amp;</span>Json,
-<a href=#604 id=604 data-nosnippet>604</a>    preview: bool,
-<a href=#605 id=605 data-nosnippet>605</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;ProfileLoop&gt;, i32), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#606 id=606 data-nosnippet>606</a>    <span class="kw">let </span>newer = <span class="kw">crate</span>::solidcraft_bridge::validate_history_metadata(script)
-<a href=#607 id=607 data-nosnippet>607</a>        .map_err(|<span class="kw">_</span>| <span class="string">"unsupported SolidCraft timeline metadata"</span>)<span class="question-mark">?</span>;
-<a href=#608 id=608 data-nosnippet>608</a>    <span class="kw">let </span>commands = script.field(<span class="string">"commands"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
-<a href=#609 id=609 data-nosnippet>609</a>    <span class="kw">let </span>first = commands.first().ok_or(<span class="string">"empty SolidCraft timeline"</span>)<span class="question-mark">?</span>;
-<a href=#610 id=610 data-nosnippet>610</a>    <span class="kw">let </span>sketch = feature(first, <span class="string">"sketch"</span>)<span class="question-mark">?</span>;
-<a href=#611 id=611 data-nosnippet>611</a>    <span class="kw">let </span>sketch_id = feature_id(sketch)<span class="question-mark">?</span>;
-<a href=#612 id=612 data-nosnippet>612</a>    <span class="kw">if </span>preview {
-<a href=#613 id=613 data-nosnippet>613</a>        check_preview_coordinates(sketch)<span class="question-mark">?</span>;
-<a href=#614 id=614 data-nosnippet>614</a>    }
-<a href=#615 id=615 data-nosnippet>615</a>    <span class="kw">let </span>loops = parse_loops(sketch, newer)<span class="question-mark">?</span>;
-<a href=#616 id=616 data-nosnippet>616</a>    <span class="kw">let </span>extrude = <span class="kw">match </span>commands {
-<a href=#617 id=617 data-nosnippet>617</a>        [<span class="kw">_</span>, extrusion] =&gt; feature(extrusion, <span class="string">"extrude"</span>)<span class="question-mark">?</span>,
-<a href=#618 id=618 data-nosnippet>618</a>        [<span class="kw">_</span>, a, b] <span class="kw">if </span>preview =&gt; {
-<a href=#619 id=619 data-nosnippet>619</a>            <span class="kw">let </span>(overlay, extrusion, prefix) = <span class="kw">if </span>feature(a, <span class="string">"sketch"</span>).is_ok() {
-<a href=#620 id=620 data-nosnippet>620</a>                (a, b, <span class="macro">vec!</span>[first.clone()])
-<a href=#621 id=621 data-nosnippet>621</a>            } <span class="kw">else </span>{
-<a href=#622 id=622 data-nosnippet>622</a>                (b, a, <span class="macro">vec!</span>[first.clone(), a.clone()])
-<a href=#623 id=623 data-nosnippet>623</a>            };
-<a href=#624 id=624 data-nosnippet>624</a>            <span class="kw">let </span>prefix = object([(<span class="string">"commands"</span>, Json::Array(prefix))]);
-<a href=#625 id=625 data-nosnippet>625</a>            <span class="kw">let </span>expected = <span class="kw">crate</span>::solidcraft_preview::descriptor(
-<a href=#626 id=626 data-nosnippet>626</a>                <span class="kw-2">&amp;</span>prefix,
-<a href=#627 id=627 data-nosnippet>627</a>                sketch_id.try_into().map_err(|<span class="kw">_</span>| <span class="string">"invalid sketch id"</span>)<span class="question-mark">?</span>,
-<a href=#628 id=628 data-nosnippet>628</a>            )<span class="question-mark">?</span>;
-<a href=#629 id=629 data-nosnippet>629</a>            <span class="kw">if </span>feature(overlay, <span class="string">"sketch"</span>)<span class="question-mark">? </span>!= expected.field(<span class="string">"feature"</span>)<span class="question-mark">? </span>{
-<a href=#630 id=630 data-nosnippet>630</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"additional sketch differs from the generated construction preview"</span>);
-<a href=#631 id=631 data-nosnippet>631</a>            }
-<a href=#632 id=632 data-nosnippet>632</a>            feature(extrusion, <span class="string">"extrude"</span>)<span class="question-mark">?
-<a href=#633 id=633 data-nosnippet>633</a>        </span>}
-<a href=#634 id=634 data-nosnippet>634</a>        <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft polygon import requires a sketch and extrusion"</span>),
-<a href=#635 id=635 data-nosnippet>635</a>    };
-<a href=#636 id=636 data-nosnippet>636</a>    <span class="kw">let </span>height = validate_extrude(extrude, sketch_id, <span class="kw-2">&amp;</span>loops, newer)<span class="question-mark">?</span>;
-<a href=#637 id=637 data-nosnippet>637</a>    <span class="prelude-val">Ok</span>((loops, height))
-<a href=#638 id=638 data-nosnippet>638</a>}
-<a href=#639 id=639 data-nosnippet>639</a>
-<a href=#640 id=640 data-nosnippet>640</a><span class="doccomment">/// Extrude the same planar layout shown by the native sketch preview.
-<a href=#641 id=641 data-nosnippet>641</a></span><span class="kw">pub fn </span>extrude_preview(input: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#642 id=642 data-nosnippet>642</a>    <span class="kw">let </span>script = <span class="kw">crate</span>::solidcraft_preview::snapshot_script(input)<span class="question-mark">?</span>;
-<a href=#643 id=643 data-nosnippet>643</a>    <span class="kw">let </span>(profiles, height) = extrusion_profiles(script, <span class="bool-val">true</span>)<span class="question-mark">?</span>;
-<a href=#644 id=644 data-nosnippet>644</a>    extrude_profiles(profiles, height)
-<a href=#645 id=645 data-nosnippet>645</a>}
-<a href=#646 id=646 data-nosnippet>646</a>
-<a href=#647 id=647 data-nosnippet>647</a><span class="doccomment">/// Create a new native body directly from a selected sketch without needing a host extrusion.
-<a href=#648 id=648 data-nosnippet>648</a></span><span class="kw">pub fn </span>extrude_source_sketch(
-<a href=#649 id=649 data-nosnippet>649</a>    input: <span class="kw-2">&amp;</span>Json,
-<a href=#650 id=650 data-nosnippet>650</a>    source_id: u32,
-<a href=#651 id=651 data-nosnippet>651</a>    height: i32,
-<a href=#652 id=652 data-nosnippet>652</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#653 id=653 data-nosnippet>653</a>    <span class="kw">if </span>!(<span class="number">1</span>..=<span class="number">64</span>).contains(<span class="kw-2">&amp;</span>height) {
-<a href=#654 id=654 data-nosnippet>654</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion height outside native range"</span>);
-<a href=#655 id=655 data-nosnippet>655</a>    }
-<a href=#656 id=656 data-nosnippet>656</a>    <span class="kw">let </span>script = <span class="kw">crate</span>::solidcraft_preview::snapshot_script(input)<span class="question-mark">?</span>;
-<a href=#657 id=657 data-nosnippet>657</a>    <span class="kw">let </span>source = <span class="kw">crate</span>::solidcraft_preview::source_feature(script, source_id)<span class="question-mark">?</span>.<span class="number">0</span>;
-<a href=#658 id=658 data-nosnippet>658</a>    check_preview_coordinates(source)<span class="question-mark">?</span>;
-<a href=#659 id=659 data-nosnippet>659</a>    extrude_profiles(parse_loops(source, <span class="bool-val">false</span>)<span class="question-mark">?</span>, height)
-<a href=#660 id=660 data-nosnippet>660</a>}
-<a href=#661 id=661 data-nosnippet>661</a>
-<a href=#662 id=662 data-nosnippet>662</a><span class="kw">fn </span>extrude_profiles(profiles: Vec&lt;ProfileLoop&gt;, height: i32) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#663 id=663 data-nosnippet>663</a>    <span class="kw">let </span>n = |i: i32| Json::Number(i.to_string());
-<a href=#664 id=664 data-nosnippet>664</a>    <span class="kw">let </span><span class="kw-2">mut </span>contours = profiles.into_iter().enumerate().map(|(i, profile)| {
-<a href=#665 id=665 data-nosnippet>665</a>        object([
-<a href=#666 id=666 data-nosnippet>666</a>            (<span class="string">"id"</span>, Json::String(<span class="macro">format!</span>(<span class="string">"loop{i}"</span>))),
-<a href=#667 id=667 data-nosnippet>667</a>            (
-<a href=#668 id=668 data-nosnippet>668</a>                <span class="string">"vertices"</span>,
-<a href=#669 id=669 data-nosnippet>669</a>                Json::Array(
-<a href=#670 id=670 data-nosnippet>670</a>                    profile
-<a href=#671 id=671 data-nosnippet>671</a>                        .vertices
-<a href=#672 id=672 data-nosnippet>672</a>                        .iter()
-<a href=#673 id=673 data-nosnippet>673</a>                        .map(|v| Json::Array(v.xy_mm.map(n).to_vec()))
-<a href=#674 id=674 data-nosnippet>674</a>                        .collect(),
-<a href=#675 id=675 data-nosnippet>675</a>                ),
-<a href=#676 id=676 data-nosnippet>676</a>            ),
-<a href=#677 id=677 data-nosnippet>677</a>        ])
-<a href=#678 id=678 data-nosnippet>678</a>    });
-<a href=#679 id=679 data-nosnippet>679</a>    <span class="kw">let </span>outer = contours.next().ok_or(<span class="string">"empty extrusion profile"</span>)<span class="question-mark">?</span>;
-<a href=#680 id=680 data-nosnippet>680</a>    <span class="kw">let </span><span class="kw-2">mut </span>cuts = Vec::new();
-<a href=#681 id=681 data-nosnippet>681</a>    <span class="kw">for </span>contour <span class="kw">in </span>contours {
-<a href=#682 id=682 data-nosnippet>682</a>        <span class="kw">let </span>Json::Object(<span class="kw-2">mut </span>values) = contour <span class="kw">else </span>{
-<a href=#683 id=683 data-nosnippet>683</a>            <span class="macro">unreachable!</span>()
-<a href=#684 id=684 data-nosnippet>684</a>        };
-<a href=#685 id=685 data-nosnippet>685</a>        values.insert(<span class="string">"z_interval_mm"</span>.into(), Json::Array(<span class="macro">vec!</span>[n(<span class="number">0</span>), n(height)]));
-<a href=#686 id=686 data-nosnippet>686</a>        cuts.push(Json::Object(values));
-<a href=#687 id=687 data-nosnippet>687</a>    }
-<a href=#688 id=688 data-nosnippet>688</a>    <span class="kw">crate</span>::interchange::build(<span class="kw-2">&amp;</span>object([
-<a href=#689 id=689 data-nosnippet>689</a>        (<span class="string">"family"</span>, Json::String(<span class="string">"sketch_layer_partition_v1"</span>.into())),
-<a href=#690 id=690 data-nosnippet>690</a>        (<span class="string">"outer"</span>, outer),
-<a href=#691 id=691 data-nosnippet>691</a>        (<span class="string">"cuts"</span>, Json::Array(cuts)),
-<a href=#692 id=692 data-nosnippet>692</a>        (<span class="string">"height_mm"</span>, n(height)),
-<a href=#693 id=693 data-nosnippet>693</a>    ]))
-<a href=#694 id=694 data-nosnippet>694</a>}
+<a href=#391 id=391 data-nosnippet>391</a>    profile_sides: bool,
+<a href=#392 id=392 data-nosnippet>392</a>) -&gt; <span class="prelude-ty">Result</span>&lt;i32, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#393 id=393 data-nosnippet>393</a>    <span class="kw">crate</span>::solidcraft_bridge::feature_keys(
+<a href=#394 id=394 data-nosnippet>394</a>        extrude,
+<a href=#395 id=395 data-nosnippet>395</a>        <span class="kw-2">&amp;</span>[
+<a href=#396 id=396 data-nosnippet>396</a>            <span class="string">"body_names"</span>,
+<a href=#397 id=397 data-nosnippet>397</a>            <span class="string">"extent"</span>,
+<a href=#398 id=398 data-nosnippet>398</a>            <span class="string">"id"</span>,
+<a href=#399 id=399 data-nosnippet>399</a>            <span class="string">"name"</span>,
+<a href=#400 id=400 data-nosnippet>400</a>            <span class="string">"operation"</span>,
+<a href=#401 id=401 data-nosnippet>401</a>            <span class="string">"param_names"</span>,
+<a href=#402 id=402 data-nosnippet>402</a>            <span class="string">"profiles"</span>,
+<a href=#403 id=403 data-nosnippet>403</a>            <span class="string">"sketch"</span>,
+<a href=#404 id=404 data-nosnippet>404</a>            <span class="string">"suppressed"</span>,
+<a href=#405 id=405 data-nosnippet>405</a>            <span class="string">"type"</span>,
+<a href=#406 id=406 data-nosnippet>406</a>        ],
+<a href=#407 id=407 data-nosnippet>407</a>        newer,
+<a href=#408 id=408 data-nosnippet>408</a>    )<span class="question-mark">?</span>;
+<a href=#409 id=409 data-nosnippet>409</a>    <span class="kw">let _ </span>= feature_id(extrude)<span class="question-mark">?</span>;
+<a href=#410 id=410 data-nosnippet>410</a>    <span class="kw">if </span>extrude.field(<span class="string">"name"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>.is_empty() || text(extrude.field(<span class="string">"type"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"extrude" </span>{
+<a href=#411 id=411 data-nosnippet>411</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid SolidCraft extrusion feature"</span>);
+<a href=#412 id=412 data-nosnippet>412</a>    }
+<a href=#413 id=413 data-nosnippet>413</a>    boolean(extrude.field(<span class="string">"suppressed"</span>)<span class="question-mark">?</span>, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
+<a href=#414 id=414 data-nosnippet>414</a>    <span class="kw">let </span>reference: usize = extrude.field(<span class="string">"sketch"</span>)<span class="question-mark">?</span>.number()<span class="question-mark">?</span>;
+<a href=#415 id=415 data-nosnippet>415</a>    <span class="kw">if </span>reference != sketch_id {
+<a href=#416 id=416 data-nosnippet>416</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion references another sketch"</span>);
+<a href=#417 id=417 data-nosnippet>417</a>    }
+<a href=#418 id=418 data-nosnippet>418</a>    <span class="kw">if </span>text(extrude.field(<span class="string">"operation"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"new_body" </span>{
+<a href=#419 id=419 data-nosnippet>419</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion must create a new body"</span>);
+<a href=#420 id=420 data-nosnippet>420</a>    }
+<a href=#421 id=421 data-nosnippet>421</a>    <span class="kw">let </span>bodies = extrude.field(<span class="string">"body_names"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
+<a href=#422 id=422 data-nosnippet>422</a>    <span class="kw">if </span>bodies.len() != <span class="number">1 </span>|| bodies[<span class="number">0</span>].text()<span class="question-mark">?</span>.is_empty() {
+<a href=#423 id=423 data-nosnippet>423</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion must target one new body"</span>);
+<a href=#424 id=424 data-nosnippet>424</a>    }
+<a href=#425 id=425 data-nosnippet>425</a>    <span class="kw">let </span>params = extrude.field(<span class="string">"param_names"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
+<a href=#426 id=426 data-nosnippet>426</a>    <span class="kw">let </span><span class="kw-2">mut </span>param_names = BTreeSet::new();
+<a href=#427 id=427 data-nosnippet>427</a>    <span class="kw">if </span>params.is_empty()
+<a href=#428 id=428 data-nosnippet>428</a>        || params.iter().any(|p| {
+<a href=#429 id=429 data-nosnippet>429</a>            p.text().map_or(<span class="bool-val">true</span>, |name| {
+<a href=#430 id=430 data-nosnippet>430</a>                name.is_empty() || !param_names.insert(name.to_owned())
+<a href=#431 id=431 data-nosnippet>431</a>            })
+<a href=#432 id=432 data-nosnippet>432</a>        })
+<a href=#433 id=433 data-nosnippet>433</a>    {
+<a href=#434 id=434 data-nosnippet>434</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid SolidCraft extrusion parameter names"</span>);
+<a href=#435 id=435 data-nosnippet>435</a>    }
+<a href=#436 id=436 data-nosnippet>436</a>    <span class="kw">let </span>extent = extrude.field(<span class="string">"extent"</span>)<span class="question-mark">?</span>;
+<a href=#437 id=437 data-nosnippet>437</a>    extent.keys(<span class="kw-2">&amp;</span>[<span class="string">"convention"</span>, <span class="string">"direction"</span>, <span class="string">"distance"</span>])<span class="question-mark">?</span>;
+<a href=#438 id=438 data-nosnippet>438</a>    <span class="kw">if </span>text(extent.field(<span class="string">"convention"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"total_distance"
+<a href=#439 id=439 data-nosnippet>439</a>        </span>|| text(extent.field(<span class="string">"direction"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"positive"
+<a href=#440 id=440 data-nosnippet>440</a>    </span>{
+<a href=#441 id=441 data-nosnippet>441</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unsupported SolidCraft extrusion extent"</span>);
+<a href=#442 id=442 data-nosnippet>442</a>    }
+<a href=#443 id=443 data-nosnippet>443</a>    <span class="kw">let </span>height = exact_i32(extent.field(<span class="string">"distance"</span>)<span class="question-mark">?</span>, <span class="bool-val">true</span>)<span class="question-mark">?</span>;
+<a href=#444 id=444 data-nosnippet>444</a>    <span class="kw">if </span>!(<span class="number">1</span>..=<span class="number">64</span>).contains(<span class="kw-2">&amp;</span>height) {
+<a href=#445 id=445 data-nosnippet>445</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion height outside native range"</span>);
+<a href=#446 id=446 data-nosnippet>446</a>    }
+<a href=#447 id=447 data-nosnippet>447</a>    <span class="kw">let </span>profile = extrude.field(<span class="string">"profiles"</span>)<span class="question-mark">?</span>;
+<a href=#448 id=448 data-nosnippet>448</a>    <span class="kw">if </span>loops.len() == <span class="number">1 </span>&amp;&amp; profile.keys(<span class="kw-2">&amp;</span>[<span class="string">"type"</span>]).is_ok() &amp;&amp; text(profile.field(<span class="string">"type"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>== <span class="string">"all"
+<a href=#449 id=449 data-nosnippet>449</a>    </span>{
+<a href=#450 id=450 data-nosnippet>450</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(height);
+<a href=#451 id=451 data-nosnippet>451</a>    }
+<a href=#452 id=452 data-nosnippet>452</a>    <span class="kw">crate</span>::solidcraft_bridge::validate_profile_side_records(profile, profile_sides)<span class="question-mark">?</span>;
+<a href=#453 id=453 data-nosnippet>453</a>    <span class="kw">if </span>text(profile.field(<span class="string">"type"</span>)<span class="question-mark">?</span>)<span class="question-mark">? </span>!= <span class="string">"curves" </span>{
+<a href=#454 id=454 data-nosnippet>454</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"ambiguous SolidCraft extrusion profile selection"</span>);
+<a href=#455 id=455 data-nosnippet>455</a>    }
+<a href=#456 id=456 data-nosnippet>456</a>    <span class="kw">let </span>selected = profile.field(<span class="string">"loops"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
+<a href=#457 id=457 data-nosnippet>457</a>    <span class="kw">if </span>selected.len() != <span class="number">1 </span>{
+<a href=#458 id=458 data-nosnippet>458</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion must select one material profile"</span>);
+<a href=#459 id=459 data-nosnippet>459</a>    }
+<a href=#460 id=460 data-nosnippet>460</a>    <span class="kw">let </span>ids = selected[<span class="number">0</span>]
+<a href=#461 id=461 data-nosnippet>461</a>        .items()<span class="question-mark">?
+<a href=#462 id=462 data-nosnippet>462</a>        </span>.iter()
+<a href=#463 id=463 data-nosnippet>463</a>        .map(|id| id.text().map(str::to_owned))
+<a href=#464 id=464 data-nosnippet>464</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;BTreeSet&lt;<span class="kw">_</span>&gt;, <span class="kw">_</span>&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#465 id=465 data-nosnippet>465</a>    <span class="kw">if </span>ids.len() != selected[<span class="number">0</span>].items()<span class="question-mark">?</span>.len() || ids != loops[<span class="number">0</span>].curve_ids {
+<a href=#466 id=466 data-nosnippet>466</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion selection is not the outer profile"</span>);
+<a href=#467 id=467 data-nosnippet>467</a>    }
+<a href=#468 id=468 data-nosnippet>468</a>    <span class="prelude-val">Ok</span>(height)
+<a href=#469 id=469 data-nosnippet>469</a>}
+<a href=#470 id=470 data-nosnippet>470</a>
+<a href=#471 id=471 data-nosnippet>471</a><span class="doccomment">/// Import an extracted `solidcraft/66` sketch/extrude history as an audited native prism.
+<a href=#472 id=472 data-nosnippet>472</a></span><span class="kw">pub fn </span>import_polygon_timeline(script: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#473 id=473 data-nosnippet>473</a>    <span class="kw">let </span>(<span class="kw-2">mut </span>loops, height) = extrusion_profiles(script, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
+<a href=#474 id=474 data-nosnippet>474</a>    <span class="kw">let </span>outer = loops.remove(<span class="number">0</span>);
+<a href=#475 id=475 data-nosnippet>475</a>    <span class="kw">let </span>recipe = <span class="kw">if </span>loops.is_empty() {
+<a href=#476 id=476 data-nosnippet>476</a>        <span class="kw">if </span>outer.vertices.len() &gt; <span class="number">24 </span>{
+<a href=#477 id=477 data-nosnippet>477</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft simple polygon exceeds native G17 limit"</span>);
+<a href=#478 id=478 data-nosnippet>478</a>        }
+<a href=#479 id=479 data-nosnippet>479</a>        object([
+<a href=#480 id=480 data-nosnippet>480</a>            (<span class="string">"family"</span>, Json::String(FAMILY.into())),
+<a href=#481 id=481 data-nosnippet>481</a>            (
+<a href=#482 id=482 data-nosnippet>482</a>                <span class="string">"vertices"</span>,
+<a href=#483 id=483 data-nosnippet>483</a>                Json::Array(
+<a href=#484 id=484 data-nosnippet>484</a>                    outer
+<a href=#485 id=485 data-nosnippet>485</a>                        .vertices
+<a href=#486 id=486 data-nosnippet>486</a>                        .into_iter()
+<a href=#487 id=487 data-nosnippet>487</a>                        .map(|v| {
+<a href=#488 id=488 data-nosnippet>488</a>                            object([
+<a href=#489 id=489 data-nosnippet>489</a>                                (<span class="string">"id"</span>, Json::String(v.id)),
+<a href=#490 id=490 data-nosnippet>490</a>                                (
+<a href=#491 id=491 data-nosnippet>491</a>                                    <span class="string">"xy_mm"</span>,
+<a href=#492 id=492 data-nosnippet>492</a>                                    Json::Array(
+<a href=#493 id=493 data-nosnippet>493</a>                                        v.xy_mm
+<a href=#494 id=494 data-nosnippet>494</a>                                            .into_iter()
+<a href=#495 id=495 data-nosnippet>495</a>                                            .map(|x| Json::Number(x.to_string()))
+<a href=#496 id=496 data-nosnippet>496</a>                                            .collect(),
+<a href=#497 id=497 data-nosnippet>497</a>                                    ),
+<a href=#498 id=498 data-nosnippet>498</a>                                ),
+<a href=#499 id=499 data-nosnippet>499</a>                            ])
+<a href=#500 id=500 data-nosnippet>500</a>                        })
+<a href=#501 id=501 data-nosnippet>501</a>                        .collect(),
+<a href=#502 id=502 data-nosnippet>502</a>                ),
+<a href=#503 id=503 data-nosnippet>503</a>            ),
+<a href=#504 id=504 data-nosnippet>504</a>            (<span class="string">"height_mm"</span>, Json::Number(height.to_string())),
+<a href=#505 id=505 data-nosnippet>505</a>            (
+<a href=#506 id=506 data-nosnippet>506</a>                <span class="string">"top_shift_mm"</span>,
+<a href=#507 id=507 data-nosnippet>507</a>                Json::Array(<span class="macro">vec!</span>[Json::Number(<span class="string">"0"</span>.into()), Json::Number(<span class="string">"0"</span>.into())]),
+<a href=#508 id=508 data-nosnippet>508</a>            ),
+<a href=#509 id=509 data-nosnippet>509</a>        ])
+<a href=#510 id=510 data-nosnippet>510</a>    } <span class="kw">else </span>{
+<a href=#511 id=511 data-nosnippet>511</a>        <span class="kw">let </span>holes = loops
+<a href=#512 id=512 data-nosnippet>512</a>            .into_iter()
+<a href=#513 id=513 data-nosnippet>513</a>            .enumerate()
+<a href=#514 id=514 data-nosnippet>514</a>            .map(|(i, l)| {
+<a href=#515 id=515 data-nosnippet>515</a>                object([
+<a href=#516 id=516 data-nosnippet>516</a>                    (<span class="string">"id"</span>, Json::String(<span class="macro">format!</span>(<span class="string">"hole{i}"</span>))),
+<a href=#517 id=517 data-nosnippet>517</a>                    (
+<a href=#518 id=518 data-nosnippet>518</a>                        <span class="string">"vertices"</span>,
+<a href=#519 id=519 data-nosnippet>519</a>                        Json::Array(
+<a href=#520 id=520 data-nosnippet>520</a>                            l.vertices
+<a href=#521 id=521 data-nosnippet>521</a>                                .into_iter()
+<a href=#522 id=522 data-nosnippet>522</a>                                .map(|v| {
+<a href=#523 id=523 data-nosnippet>523</a>                                    object([
+<a href=#524 id=524 data-nosnippet>524</a>                                        (<span class="string">"id"</span>, Json::String(v.id)),
+<a href=#525 id=525 data-nosnippet>525</a>                                        (
+<a href=#526 id=526 data-nosnippet>526</a>                                            <span class="string">"xy_mm"</span>,
+<a href=#527 id=527 data-nosnippet>527</a>                                            Json::Array(
+<a href=#528 id=528 data-nosnippet>528</a>                                                v.xy_mm
+<a href=#529 id=529 data-nosnippet>529</a>                                                    .into_iter()
+<a href=#530 id=530 data-nosnippet>530</a>                                                    .map(|x| Json::Number(x.to_string()))
+<a href=#531 id=531 data-nosnippet>531</a>                                                    .collect(),
+<a href=#532 id=532 data-nosnippet>532</a>                                            ),
+<a href=#533 id=533 data-nosnippet>533</a>                                        ),
+<a href=#534 id=534 data-nosnippet>534</a>                                    ])
+<a href=#535 id=535 data-nosnippet>535</a>                                })
+<a href=#536 id=536 data-nosnippet>536</a>                                .collect(),
+<a href=#537 id=537 data-nosnippet>537</a>                        ),
+<a href=#538 id=538 data-nosnippet>538</a>                    ),
+<a href=#539 id=539 data-nosnippet>539</a>                ])
+<a href=#540 id=540 data-nosnippet>540</a>            })
+<a href=#541 id=541 data-nosnippet>541</a>            .collect();
+<a href=#542 id=542 data-nosnippet>542</a>        object([
+<a href=#543 id=543 data-nosnippet>543</a>            (<span class="string">"family"</span>, Json::String(PERFORATED.into())),
+<a href=#544 id=544 data-nosnippet>544</a>            (
+<a href=#545 id=545 data-nosnippet>545</a>                <span class="string">"outer"</span>,
+<a href=#546 id=546 data-nosnippet>546</a>                object([
+<a href=#547 id=547 data-nosnippet>547</a>                    (<span class="string">"id"</span>, Json::String(<span class="string">"outer"</span>.into())),
+<a href=#548 id=548 data-nosnippet>548</a>                    (
+<a href=#549 id=549 data-nosnippet>549</a>                        <span class="string">"vertices"</span>,
+<a href=#550 id=550 data-nosnippet>550</a>                        Json::Array(
+<a href=#551 id=551 data-nosnippet>551</a>                            outer
+<a href=#552 id=552 data-nosnippet>552</a>                                .vertices
+<a href=#553 id=553 data-nosnippet>553</a>                                .into_iter()
+<a href=#554 id=554 data-nosnippet>554</a>                                .map(|v| {
+<a href=#555 id=555 data-nosnippet>555</a>                                    object([
+<a href=#556 id=556 data-nosnippet>556</a>                                        (<span class="string">"id"</span>, Json::String(v.id)),
+<a href=#557 id=557 data-nosnippet>557</a>                                        (
+<a href=#558 id=558 data-nosnippet>558</a>                                            <span class="string">"xy_mm"</span>,
+<a href=#559 id=559 data-nosnippet>559</a>                                            Json::Array(
+<a href=#560 id=560 data-nosnippet>560</a>                                                v.xy_mm
+<a href=#561 id=561 data-nosnippet>561</a>                                                    .into_iter()
+<a href=#562 id=562 data-nosnippet>562</a>                                                    .map(|x| Json::Number(x.to_string()))
+<a href=#563 id=563 data-nosnippet>563</a>                                                    .collect(),
+<a href=#564 id=564 data-nosnippet>564</a>                                            ),
+<a href=#565 id=565 data-nosnippet>565</a>                                        ),
+<a href=#566 id=566 data-nosnippet>566</a>                                    ])
+<a href=#567 id=567 data-nosnippet>567</a>                                })
+<a href=#568 id=568 data-nosnippet>568</a>                                .collect(),
+<a href=#569 id=569 data-nosnippet>569</a>                        ),
+<a href=#570 id=570 data-nosnippet>570</a>                    ),
+<a href=#571 id=571 data-nosnippet>571</a>                ]),
+<a href=#572 id=572 data-nosnippet>572</a>            ),
+<a href=#573 id=573 data-nosnippet>573</a>            (<span class="string">"holes"</span>, Json::Array(holes)),
+<a href=#574 id=574 data-nosnippet>574</a>            (<span class="string">"height_mm"</span>, Json::Number(height.to_string())),
+<a href=#575 id=575 data-nosnippet>575</a>            (
+<a href=#576 id=576 data-nosnippet>576</a>                <span class="string">"top_shift_mm"</span>,
+<a href=#577 id=577 data-nosnippet>577</a>                Json::Array(<span class="macro">vec!</span>[Json::Number(<span class="string">"0"</span>.into()), Json::Number(<span class="string">"0"</span>.into())]),
+<a href=#578 id=578 data-nosnippet>578</a>            ),
+<a href=#579 id=579 data-nosnippet>579</a>        ])
+<a href=#580 id=580 data-nosnippet>580</a>    };
+<a href=#581 id=581 data-nosnippet>581</a>    polygon_json::build(<span class="kw-2">&amp;</span>recipe)
+<a href=#582 id=582 data-nosnippet>582</a>}
+<a href=#583 id=583 data-nosnippet>583</a>
+<a href=#584 id=584 data-nosnippet>584</a><span class="kw">fn </span>check_preview_coordinates(feature: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#585 id=585 data-nosnippet>585</a>    <span class="kw">for </span>point <span class="kw">in </span>feature.field(<span class="string">"sketch"</span>)<span class="question-mark">?</span>.field(<span class="string">"points"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">? </span>{
+<a href=#586 id=586 data-nosnippet>586</a>        <span class="kw">for </span>value <span class="kw">in </span>point.field(<span class="string">"pos"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">? </span>{
+<a href=#587 id=587 data-nosnippet>587</a>            <span class="kw">if </span>!(-<span class="number">4096</span>..=<span class="number">4096</span>).contains(<span class="kw-2">&amp;</span>exact_i32(value, <span class="bool-val">false</span>)<span class="question-mark">?</span>) {
+<a href=#588 id=588 data-nosnippet>588</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"sketch preview exceeds planner coordinate range"</span>);
+<a href=#589 id=589 data-nosnippet>589</a>            }
+<a href=#590 id=590 data-nosnippet>590</a>        }
+<a href=#591 id=591 data-nosnippet>591</a>    }
+<a href=#592 id=592 data-nosnippet>592</a>    <span class="prelude-val">Ok</span>(())
+<a href=#593 id=593 data-nosnippet>593</a>}
+<a href=#594 id=594 data-nosnippet>594</a>
+<a href=#595 id=595 data-nosnippet>595</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>preview_contours(feature: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;Vec&lt;[i32; <span class="number">2</span>]&gt;&gt;, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#596 id=596 data-nosnippet>596</a>    check_preview_coordinates(feature)<span class="question-mark">?</span>;
+<a href=#597 id=597 data-nosnippet>597</a>    <span class="prelude-val">Ok</span>(parse_loops(feature, <span class="bool-val">false</span>)<span class="question-mark">?
+<a href=#598 id=598 data-nosnippet>598</a>        </span>.into_iter()
+<a href=#599 id=599 data-nosnippet>599</a>        .map(|profile| profile.vertices.into_iter().map(|v| v.xy_mm).collect())
+<a href=#600 id=600 data-nosnippet>600</a>        .collect())
+<a href=#601 id=601 data-nosnippet>601</a>}
+<a href=#602 id=602 data-nosnippet>602</a>
+<a href=#603 id=603 data-nosnippet>603</a><span class="kw">fn </span>extrusion_profiles(
+<a href=#604 id=604 data-nosnippet>604</a>    script: <span class="kw-2">&amp;</span>Json,
+<a href=#605 id=605 data-nosnippet>605</a>    preview: bool,
+<a href=#606 id=606 data-nosnippet>606</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;ProfileLoop&gt;, i32), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#607 id=607 data-nosnippet>607</a>    <span class="kw">let </span>(newer, profile_sides) = <span class="kw">crate</span>::solidcraft_bridge::validate_history_metadata(script)
+<a href=#608 id=608 data-nosnippet>608</a>        .map_err(|<span class="kw">_</span>| <span class="string">"unsupported SolidCraft timeline metadata"</span>)<span class="question-mark">?</span>;
+<a href=#609 id=609 data-nosnippet>609</a>    <span class="kw">let </span>commands = script.field(<span class="string">"commands"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
+<a href=#610 id=610 data-nosnippet>610</a>    <span class="kw">let </span>first = commands.first().ok_or(<span class="string">"empty SolidCraft timeline"</span>)<span class="question-mark">?</span>;
+<a href=#611 id=611 data-nosnippet>611</a>    <span class="kw">let </span>sketch = feature(first, <span class="string">"sketch"</span>)<span class="question-mark">?</span>;
+<a href=#612 id=612 data-nosnippet>612</a>    <span class="kw">let </span>sketch_id = feature_id(sketch)<span class="question-mark">?</span>;
+<a href=#613 id=613 data-nosnippet>613</a>    <span class="kw">if </span>preview {
+<a href=#614 id=614 data-nosnippet>614</a>        check_preview_coordinates(sketch)<span class="question-mark">?</span>;
+<a href=#615 id=615 data-nosnippet>615</a>    }
+<a href=#616 id=616 data-nosnippet>616</a>    <span class="kw">let </span>loops = parse_loops(sketch, newer)<span class="question-mark">?</span>;
+<a href=#617 id=617 data-nosnippet>617</a>    <span class="kw">let </span>extrude = <span class="kw">match </span>commands {
+<a href=#618 id=618 data-nosnippet>618</a>        [<span class="kw">_</span>, extrusion] =&gt; feature(extrusion, <span class="string">"extrude"</span>)<span class="question-mark">?</span>,
+<a href=#619 id=619 data-nosnippet>619</a>        [<span class="kw">_</span>, a, b] <span class="kw">if </span>preview =&gt; {
+<a href=#620 id=620 data-nosnippet>620</a>            <span class="kw">let </span>(overlay, extrusion, prefix) = <span class="kw">if </span>feature(a, <span class="string">"sketch"</span>).is_ok() {
+<a href=#621 id=621 data-nosnippet>621</a>                (a, b, <span class="macro">vec!</span>[first.clone()])
+<a href=#622 id=622 data-nosnippet>622</a>            } <span class="kw">else </span>{
+<a href=#623 id=623 data-nosnippet>623</a>                (b, a, <span class="macro">vec!</span>[first.clone(), a.clone()])
+<a href=#624 id=624 data-nosnippet>624</a>            };
+<a href=#625 id=625 data-nosnippet>625</a>            <span class="kw">let </span>prefix = object([(<span class="string">"commands"</span>, Json::Array(prefix))]);
+<a href=#626 id=626 data-nosnippet>626</a>            <span class="kw">let </span>expected = <span class="kw">crate</span>::solidcraft_preview::descriptor(
+<a href=#627 id=627 data-nosnippet>627</a>                <span class="kw-2">&amp;</span>prefix,
+<a href=#628 id=628 data-nosnippet>628</a>                sketch_id.try_into().map_err(|<span class="kw">_</span>| <span class="string">"invalid sketch id"</span>)<span class="question-mark">?</span>,
+<a href=#629 id=629 data-nosnippet>629</a>            )<span class="question-mark">?</span>;
+<a href=#630 id=630 data-nosnippet>630</a>            <span class="kw">if </span>feature(overlay, <span class="string">"sketch"</span>)<span class="question-mark">? </span>!= expected.field(<span class="string">"feature"</span>)<span class="question-mark">? </span>{
+<a href=#631 id=631 data-nosnippet>631</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"additional sketch differs from the generated construction preview"</span>);
+<a href=#632 id=632 data-nosnippet>632</a>            }
+<a href=#633 id=633 data-nosnippet>633</a>            feature(extrusion, <span class="string">"extrude"</span>)<span class="question-mark">?
+<a href=#634 id=634 data-nosnippet>634</a>        </span>}
+<a href=#635 id=635 data-nosnippet>635</a>        <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft polygon import requires a sketch and extrusion"</span>),
+<a href=#636 id=636 data-nosnippet>636</a>    };
+<a href=#637 id=637 data-nosnippet>637</a>    <span class="kw">let </span>height = validate_extrude(extrude, sketch_id, <span class="kw-2">&amp;</span>loops, newer, profile_sides)<span class="question-mark">?</span>;
+<a href=#638 id=638 data-nosnippet>638</a>    <span class="prelude-val">Ok</span>((loops, height))
+<a href=#639 id=639 data-nosnippet>639</a>}
+<a href=#640 id=640 data-nosnippet>640</a>
+<a href=#641 id=641 data-nosnippet>641</a><span class="doccomment">/// Extrude the same planar layout shown by the native sketch preview.
+<a href=#642 id=642 data-nosnippet>642</a></span><span class="kw">pub fn </span>extrude_preview(input: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#643 id=643 data-nosnippet>643</a>    <span class="kw">let </span>script = <span class="kw">crate</span>::solidcraft_preview::snapshot_script(input)<span class="question-mark">?</span>;
+<a href=#644 id=644 data-nosnippet>644</a>    <span class="kw">let </span>(profiles, height) = extrusion_profiles(script, <span class="bool-val">true</span>)<span class="question-mark">?</span>;
+<a href=#645 id=645 data-nosnippet>645</a>    extrude_profiles(profiles, height)
+<a href=#646 id=646 data-nosnippet>646</a>}
+<a href=#647 id=647 data-nosnippet>647</a>
+<a href=#648 id=648 data-nosnippet>648</a><span class="doccomment">/// Create a new native body directly from a selected sketch without needing a host extrusion.
+<a href=#649 id=649 data-nosnippet>649</a></span><span class="kw">pub fn </span>extrude_source_sketch(
+<a href=#650 id=650 data-nosnippet>650</a>    input: <span class="kw-2">&amp;</span>Json,
+<a href=#651 id=651 data-nosnippet>651</a>    source_id: u32,
+<a href=#652 id=652 data-nosnippet>652</a>    height: i32,
+<a href=#653 id=653 data-nosnippet>653</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#654 id=654 data-nosnippet>654</a>    <span class="kw">if </span>!(<span class="number">1</span>..=<span class="number">64</span>).contains(<span class="kw-2">&amp;</span>height) {
+<a href=#655 id=655 data-nosnippet>655</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"SolidCraft extrusion height outside native range"</span>);
+<a href=#656 id=656 data-nosnippet>656</a>    }
+<a href=#657 id=657 data-nosnippet>657</a>    <span class="kw">let </span>script = <span class="kw">crate</span>::solidcraft_preview::snapshot_script(input)<span class="question-mark">?</span>;
+<a href=#658 id=658 data-nosnippet>658</a>    <span class="kw">let </span>source = <span class="kw">crate</span>::solidcraft_preview::source_feature(script, source_id)<span class="question-mark">?</span>.<span class="number">0</span>;
+<a href=#659 id=659 data-nosnippet>659</a>    check_preview_coordinates(source)<span class="question-mark">?</span>;
+<a href=#660 id=660 data-nosnippet>660</a>    extrude_profiles(parse_loops(source, <span class="bool-val">false</span>)<span class="question-mark">?</span>, height)
+<a href=#661 id=661 data-nosnippet>661</a>}
+<a href=#662 id=662 data-nosnippet>662</a>
+<a href=#663 id=663 data-nosnippet>663</a><span class="kw">fn </span>extrude_profiles(profiles: Vec&lt;ProfileLoop&gt;, height: i32) -&gt; <span class="prelude-ty">Result</span>&lt;Json, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#664 id=664 data-nosnippet>664</a>    <span class="kw">let </span>n = |i: i32| Json::Number(i.to_string());
+<a href=#665 id=665 data-nosnippet>665</a>    <span class="kw">let </span><span class="kw-2">mut </span>contours = profiles.into_iter().enumerate().map(|(i, profile)| {
+<a href=#666 id=666 data-nosnippet>666</a>        object([
+<a href=#667 id=667 data-nosnippet>667</a>            (<span class="string">"id"</span>, Json::String(<span class="macro">format!</span>(<span class="string">"loop{i}"</span>))),
+<a href=#668 id=668 data-nosnippet>668</a>            (
+<a href=#669 id=669 data-nosnippet>669</a>                <span class="string">"vertices"</span>,
+<a href=#670 id=670 data-nosnippet>670</a>                Json::Array(
+<a href=#671 id=671 data-nosnippet>671</a>                    profile
+<a href=#672 id=672 data-nosnippet>672</a>                        .vertices
+<a href=#673 id=673 data-nosnippet>673</a>                        .iter()
+<a href=#674 id=674 data-nosnippet>674</a>                        .map(|v| Json::Array(v.xy_mm.map(n).to_vec()))
+<a href=#675 id=675 data-nosnippet>675</a>                        .collect(),
+<a href=#676 id=676 data-nosnippet>676</a>                ),
+<a href=#677 id=677 data-nosnippet>677</a>            ),
+<a href=#678 id=678 data-nosnippet>678</a>        ])
+<a href=#679 id=679 data-nosnippet>679</a>    });
+<a href=#680 id=680 data-nosnippet>680</a>    <span class="kw">let </span>outer = contours.next().ok_or(<span class="string">"empty extrusion profile"</span>)<span class="question-mark">?</span>;
+<a href=#681 id=681 data-nosnippet>681</a>    <span class="kw">let </span><span class="kw-2">mut </span>cuts = Vec::new();
+<a href=#682 id=682 data-nosnippet>682</a>    <span class="kw">for </span>contour <span class="kw">in </span>contours {
+<a href=#683 id=683 data-nosnippet>683</a>        <span class="kw">let </span>Json::Object(<span class="kw-2">mut </span>values) = contour <span class="kw">else </span>{
+<a href=#684 id=684 data-nosnippet>684</a>            <span class="macro">unreachable!</span>()
+<a href=#685 id=685 data-nosnippet>685</a>        };
+<a href=#686 id=686 data-nosnippet>686</a>        values.insert(<span class="string">"z_interval_mm"</span>.into(), Json::Array(<span class="macro">vec!</span>[n(<span class="number">0</span>), n(height)]));
+<a href=#687 id=687 data-nosnippet>687</a>        cuts.push(Json::Object(values));
+<a href=#688 id=688 data-nosnippet>688</a>    }
+<a href=#689 id=689 data-nosnippet>689</a>    <span class="kw">crate</span>::interchange::build(<span class="kw-2">&amp;</span>object([
+<a href=#690 id=690 data-nosnippet>690</a>        (<span class="string">"family"</span>, Json::String(<span class="string">"sketch_layer_partition_v1"</span>.into())),
+<a href=#691 id=691 data-nosnippet>691</a>        (<span class="string">"outer"</span>, outer),
+<a href=#692 id=692 data-nosnippet>692</a>        (<span class="string">"cuts"</span>, Json::Array(cuts)),
+<a href=#693 id=693 data-nosnippet>693</a>        (<span class="string">"height_mm"</span>, n(height)),
+<a href=#694 id=694 data-nosnippet>694</a>    ]))
+<a href=#695 id=695 data-nosnippet>695</a>}
 </code></pre></div></section></main></body></html>

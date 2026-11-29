@@ -1,6 +1,6 @@
 //! Complete a curved tool partition to the six planes of a rectangular stock.
 use crate::bracket::BracketBlock;
-use crate::face_profile_extrusion::{FaceProfileExtrusion, SectionPatch, lift_sections};
+use crate::face_profile_extrusion::{lift_sections, FaceProfileExtrusion, SectionPatch};
 
 fn xy(p: [i64; 3]) -> [f64; 2] {
     [p[0] as f64 / p[2] as f64, p[1] as f64 / p[2] as f64]

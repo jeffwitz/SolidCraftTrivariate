@@ -51,14 +51,8 @@ fn write(path: &Path, text: &str) {
 #[test]
 fn historical_affine_and_annular_recipes_build_and_audit() {
     for (name, recipe) in [
-        (
-            "affine",
-            include_str!("references/affine_pair.json"),
-        ),
-        (
-            "annular",
-            include_str!("references/annular_pair.json"),
-        ),
+        ("affine", include_str!("references/affine_pair.json")),
+        ("annular", include_str!("references/annular_pair.json")),
     ] {
         let dir = TempDir::new();
         let recipe_path = dir.path().join(format!("{name}-recipe.json"));
@@ -67,10 +61,18 @@ fn historical_affine_and_annular_recipes_build_and_audit() {
         let recipe_path = recipe_path.to_str().unwrap();
         let model_path_str = model_path.to_str().unwrap();
         let built = cli(&["build", recipe_path, model_path_str]);
-        assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stdout));
+        assert!(
+            built.status.success(),
+            "{}",
+            String::from_utf8_lossy(&built.stdout)
+        );
         assert_eq!(status(&built), "valid");
         let audited = cli(&["audit", model_path_str]);
-        assert!(audited.status.success(), "{}", String::from_utf8_lossy(&audited.stdout));
+        assert!(
+            audited.status.success(),
+            "{}",
+            String::from_utf8_lossy(&audited.stdout)
+        );
         assert_eq!(status(&audited), "valid");
     }
 }
@@ -85,7 +87,11 @@ fn affine_decimal_integer_widths_are_not_limited_to_machine_numbers() {
         r#"{"family":"affine_pair_v1","widths_mm":[123456789012345678901234567890,987654321098765432109876543210]}"#,
     );
     let built = cli(&["build", recipe.to_str().unwrap(), model.to_str().unwrap()]);
-    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stdout));
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stdout)
+    );
     assert_eq!(status(&built), "valid");
     let saved = fs::read_to_string(&model).unwrap();
     assert!(saved.contains("1111111110111111111011111111100"), "{saved}");
@@ -100,7 +106,10 @@ fn refusal_preserves_existing_output_without_leaving_temporary_files() {
     let recipe = dir.path().join("invalid.json");
     let output = dir.path().join("existing.json");
     write(&output, "keep this file\n");
-    write(&recipe, r#"{"family":"annular_pair_v1","heights_mm":[1,0]}"#);
+    write(
+        &recipe,
+        r#"{"family":"annular_pair_v1","heights_mm":[1,0]}"#,
+    );
     let result = cli(&["build", recipe.to_str().unwrap(), output.to_str().unwrap()]);
     assert!(!result.status.success());
     assert_eq!(fs::read_to_string(&output).unwrap(), "keep this file\n");
@@ -128,7 +137,11 @@ fn concurrent_valid_builds_publish_one_complete_model_atomically() {
             let output = output.to_str().unwrap().to_owned();
             thread::spawn(move || {
                 let result = cli(&["build", &recipe, &output]);
-                assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stdout));
+                assert!(
+                    result.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&result.stdout)
+                );
             })
         })
         .collect();
@@ -136,7 +149,11 @@ fn concurrent_valid_builds_publish_one_complete_model_atomically() {
         handle.join().unwrap();
     }
     let audited = cli(&["audit", output.to_str().unwrap()]);
-    assert!(audited.status.success(), "{}", String::from_utf8_lossy(&audited.stdout));
+    assert!(
+        audited.status.success(),
+        "{}",
+        String::from_utf8_lossy(&audited.stdout)
+    );
     assert_eq!(status(&audited), "valid");
     let remaining: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
     assert_eq!(remaining.len(), 5, "no temporary publication files remain");

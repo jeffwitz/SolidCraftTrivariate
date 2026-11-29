@@ -1,7 +1,4 @@
-use solidcraft_trivariate::{
-    bracket::bracket_blocks,
-    bracket_audit::audit_bracket,
-};
+use solidcraft_trivariate::{bracket::bracket_blocks, bracket_audit::audit_bracket};
 use std::collections::HashSet;
 
 fn translate(block: &mut solidcraft_trivariate::bracket::BracketBlock, axis: usize, amount: i64) {
@@ -36,7 +33,10 @@ fn audit_is_stable_under_input_block_reordering() {
     let actual = audit_bracket(&reversed).expect("reordering must not change the partition");
     assert_eq!(actual.incidence, expected.incidence);
     assert_eq!(actual.design_faces, expected.design_faces);
-    assert_eq!(actual.determinant_lower_bound_mm3, expected.determinant_lower_bound_mm3);
+    assert_eq!(
+        actual.determinant_lower_bound_mm3,
+        expected.determinant_lower_bound_mm3
+    );
     assert_eq!(actual.radial_error_upper_mm, expected.radial_error_upper_mm);
 }
 
@@ -45,33 +45,57 @@ fn audit_rejects_included_cell_translated_hole_twisted_extrusion_and_wrong_elbow
     let original = bracket_blocks().unwrap();
 
     let mut included = original.clone();
-    let cell = included.iter_mut().find(|block| block.id == "arm_x_50_60_z0_10").unwrap();
+    let cell = included
+        .iter_mut()
+        .find(|block| block.id == "arm_x_50_60_z0_10")
+        .unwrap();
     translate(cell, 0, -20);
-    assert!(audit_bracket(&included).is_err(), "contained box must be refused");
+    assert!(
+        audit_bracket(&included).is_err(),
+        "contained box must be refused"
+    );
 
     let mut shifted_hole = original.clone();
-    for block in shifted_hole.iter_mut().filter(|block| block.id.starts_with("hole_y_")) {
+    for block in shifted_hole
+        .iter_mut()
+        .filter(|block| block.id.starts_with("hole_y_"))
+    {
         translate(block, 1, 1);
     }
-    assert!(audit_bracket(&shifted_hole).is_err(), "translated bore must be refused");
+    assert!(
+        audit_bracket(&shifted_hole).is_err(),
+        "translated bore must be refused"
+    );
 
     let mut twisted = original.clone();
-    let elbow = twisted.iter_mut().find(|block| block.id == "elbow_east_z0_10").unwrap();
+    let elbow = twisted
+        .iter_mut()
+        .find(|block| block.id == "elbow_east_z0_10")
+        .unwrap();
     for (index, point) in elbow.controls.iter_mut().enumerate() {
         if index % 2 == 1 {
             point[0] += point[3];
         }
     }
-    assert!(audit_bracket(&twisted).is_err(), "non-product extrusion must be refused");
+    assert!(
+        audit_bracket(&twisted).is_err(),
+        "non-product extrusion must be refused"
+    );
 
     let mut wrong_cut = original;
-    let elbow = wrong_cut.iter_mut().find(|block| block.id == "elbow_north_z0_10").unwrap();
+    let elbow = wrong_cut
+        .iter_mut()
+        .find(|block| block.id == "elbow_north_z0_10")
+        .unwrap();
     for j in 0..2 {
         for k in 0..2 {
             elbow.controls.swap(j * 2 + k, 8 + j * 2 + k);
         }
     }
-    assert!(audit_bracket(&wrong_cut).is_err(), "reversed elbow cut must be refused");
+    assert!(
+        audit_bracket(&wrong_cut).is_err(),
+        "reversed elbow cut must be refused"
+    );
 }
 
 #[test]
@@ -85,7 +109,13 @@ fn audit_rejects_missing_identity_and_handles_i64_extremes_without_panicking() {
         let mut malformed = original.clone();
         malformed[0].controls[0][0] = extreme;
         let result = std::panic::catch_unwind(|| audit_bracket(&malformed));
-        assert!(result.is_ok(), "auditing extreme coefficient must not panic");
-        assert!(result.unwrap().is_err(), "unrepresentable profile must be refused");
+        assert!(
+            result.is_ok(),
+            "auditing extreme coefficient must not panic"
+        );
+        assert!(
+            result.unwrap().is_err(),
+            "unrepresentable profile must be refused"
+        );
     }
 }

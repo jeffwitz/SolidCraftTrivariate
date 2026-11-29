@@ -23,8 +23,23 @@ fn exact_audit_covers_convex_concave_and_thin_profiles() {
     let cases = [
         (vec![[0, 0], [8, 0], [0, 6]], 48_i64),
         (vec![[0, 0], [8, 0], [10, 5], [4, 9], [-1, 5]], 139),
-        (vec![[0, 0], [12, 0], [12, 3], [4, 3], [4, 10], [0, 10]], 128),
-        (vec![[0, 0], [12, 0], [12, 10], [9, 10], [9, 3], [3, 3], [3, 10], [0, 10]], 156),
+        (
+            vec![[0, 0], [12, 0], [12, 3], [4, 3], [4, 10], [0, 10]],
+            128,
+        ),
+        (
+            vec![
+                [0, 0],
+                [12, 0],
+                [12, 10],
+                [9, 10],
+                [9, 3],
+                [3, 3],
+                [3, 10],
+                [0, 10],
+            ],
+            156,
+        ),
         (vec![[0, 0], [20, 0], [20, 1], [1, 1], [1, 20], [0, 20]], 78),
     ];
     for (points, expected_area2) in cases {
@@ -33,12 +48,42 @@ fn exact_audit_covers_convex_concave_and_thin_profiles() {
         let result = audit_polygon_prism(&source, &blocks).unwrap();
         assert_eq!(result.projected_area_twice_mm2, expected_area2);
         assert_eq!(result.volume_sixths_mm3, expected_area2 * 3 * 7);
-        assert_eq!(result.certificate.incidence.exterior.len(), 8 * points.len() - 12);
-        assert_eq!(result.certificate.incidence.interfaces.len(), 5 * points.len() - 12);
+        assert_eq!(
+            result.certificate.incidence.exterior.len(),
+            8 * points.len() - 12
+        );
+        assert_eq!(
+            result.certificate.incidence.interfaces.len(),
+            5 * points.len() - 12
+        );
         assert_eq!(result.certificate.design_faces.len(), 8 * points.len() - 12);
-        assert_eq!(result.certificate.design_faces.iter().filter(|(_, feature)| *feature == "start").count(), 3 * (points.len() - 2));
-        assert_eq!(result.certificate.design_faces.iter().filter(|(_, feature)| *feature == "end").count(), 3 * (points.len() - 2));
-        assert_eq!(result.certificate.design_faces.iter().filter(|(_, feature)| feature.starts_with("edge/")).count(), 2 * points.len());
+        assert_eq!(
+            result
+                .certificate
+                .design_faces
+                .iter()
+                .filter(|(_, feature)| *feature == "start")
+                .count(),
+            3 * (points.len() - 2)
+        );
+        assert_eq!(
+            result
+                .certificate
+                .design_faces
+                .iter()
+                .filter(|(_, feature)| *feature == "end")
+                .count(),
+            3 * (points.len() - 2)
+        );
+        assert_eq!(
+            result
+                .certificate
+                .design_faces
+                .iter()
+                .filter(|(_, feature)| feature.starts_with("edge/"))
+                .count(),
+            2 * points.len()
+        );
         assert!(result.certificate.determinant_lower_bound_mm3 > 0.0);
     }
 }

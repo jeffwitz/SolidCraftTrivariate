@@ -287,7 +287,7 @@ pub fn circular_bend_analysis_space(
     recipe: crate::circular_bend::BendRecipe,
     blocks: &[BracketBlock],
 ) -> Result<AnalysisSpace, &'static str> {
-    let checked=crate::circular_bend_audit::audit_circular_bend(recipe, blocks)?.certificate;
+    let checked = crate::circular_bend_audit::audit_circular_bend(recipe, blocks)?.certificate;
     from_certified_faces(blocks, &checked.incidence, &checked.design_faces)
 }
 
@@ -296,7 +296,7 @@ pub fn coaxial_analysis_space(
     program: &crate::coaxial_program::CoaxialProgram,
     blocks: &[BracketBlock],
 ) -> Result<AnalysisSpace, &'static str> {
-    let checked=crate::coaxial_audit::audit_coaxial_program(program, blocks)?.certificate;
+    let checked = crate::coaxial_audit::audit_coaxial_program(program, blocks)?.certificate;
     from_certified_faces(blocks, &checked.incidence, &checked.design_faces)
 }
 

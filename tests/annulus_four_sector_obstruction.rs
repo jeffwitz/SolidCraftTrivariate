@@ -29,9 +29,7 @@ fn determinant(columns: [Vec3; 3]) -> f64 {
 }
 
 fn multiply(a: Mat3, b: Mat3) -> Mat3 {
-    std::array::from_fn(|i| {
-        std::array::from_fn(|j| (0..3).map(|k| a[i][k] * b[k][j]).sum())
-    })
+    std::array::from_fn(|i| std::array::from_fn(|j| (0..3).map(|k| a[i][k] * b[k][j]).sum()))
 }
 
 fn columns(a: Mat3) -> [Vec3; 3] {
@@ -73,12 +71,16 @@ fn smooth_free_edge_forces_closed_cube_rank_loss_despite_positive_interior() {
     let face_u0_transverse = [1.0, 0.0, 0.0];
     let face_v0_transverse = [1.0, 0.0, 0.0];
     let edge_tangent = [0.0, 0.0, 1.0];
-    assert_close_zero(determinant([
-        face_u0_transverse,
-        face_v0_transverse,
-        edge_tangent,
-    ]), 1.0);
-    assert!(dot(cross(face_u0_transverse, edge_tangent), cross(face_v0_transverse, edge_tangent)) > 0.9);
+    assert_close_zero(
+        determinant([face_u0_transverse, face_v0_transverse, edge_tangent]),
+        1.0,
+    );
+    assert!(
+        dot(
+            cross(face_u0_transverse, edge_tangent),
+            cross(face_v0_transverse, edge_tangent)
+        ) > 0.9
+    );
 }
 
 #[test]
@@ -110,7 +112,12 @@ fn arbitrary_interior_knot_refinement_preserves_the_local_rank_obstruction() {
         ];
         let transformed = columns(multiply(base, reparameterization));
         assert_close_zero(determinant(transformed), first_span_scales.iter().product());
-        assert!(dot(cross(transformed[0], transformed[2]), cross(transformed[0], transformed[2])) > 0.0);
+        assert!(
+            dot(
+                cross(transformed[0], transformed[2]),
+                cross(transformed[0], transformed[2])
+            ) > 0.0
+        );
     }
 }
 
@@ -123,9 +130,9 @@ fn realistic_parameter_and_world_basis_changes_cannot_restore_rank_three() {
         [[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], // reversed u
         [[1.0, 0.25, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], // shear
         [[2.0, 0.0, 0.0], [0.0, 0.5, 0.0], [0.0, 0.0, 1.0]], // rescale
-        [[q, -q, 0.0], [q, q, 0.0], [0.0, 0.0, 1.0]], // rotate u,v
+        [[q, -q, 0.0], [q, q, 0.0], [0.0, 0.0, 1.0]],        // rotate u,v
         [[1.0, 0.0, 0.2], [0.0, 1.0, -0.3], [0.0, 0.0, 1.0]], // mix edge axis
-        [[q, 0.0, q], [0.0, 1.0, 0.0], [-q, 0.0, q]], // rotate about v
+        [[q, 0.0, q], [0.0, 1.0, 0.0], [-q, 0.0, q]],        // rotate about v
     ];
     for change in changes {
         let changed = columns(multiply(base, change));
@@ -144,7 +151,10 @@ fn realistic_parameter_and_world_basis_changes_cannot_restore_rank_three() {
             [[1.0, 0.4, 0.0], [0.0, 1.0, 0.2], [0.0, 0.0, 1.0]],
         ];
         for world in world_changes {
-            assert_close_zero(determinant(columns(multiply(world, multiply(base, change)))), 1.0);
+            assert_close_zero(
+                determinant(columns(multiply(world, multiply(base, change)))),
+                1.0,
+            );
         }
     }
 }

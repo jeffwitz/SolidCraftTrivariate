@@ -290,7 +290,7 @@ const USAGE: &str = "usage: solidcraft-trivariate classify-transverse-transition
 
 fn run(args: &[String]) -> Result<Json, String> {
     match args {
-        [cmd] if cmd=="capabilities"=>capabilities(),
+        [cmd] if cmd == "capabilities" => capabilities(),
         [cmd, model, target] if cmd == "classify-transverse-transitions" => {
             let report = solidcraft_trivariate::transverse_transitions::classify(&read(model)?)
                 .map_err(str::to_owned)?;
@@ -303,17 +303,26 @@ fn run(args: &[String]) -> Result<Json, String> {
                 ),
             ]))
         }
-        [cmd, path, state, target] if matches!(cmd.as_str(),"edit-fieldcraft-bore-rims"|"edit-s3-stock-rim") => {
+        [cmd, path, state, target]
+            if matches!(
+                cmd.as_str(),
+                "edit-fieldcraft-bore-rims" | "edit-s3-stock-rim"
+            ) =>
+        {
             use solidcraft_trivariate::{fieldcraft_rims, s3_stock_rim};
             let source = read(path)?;
             let path = Path::new(target);
-            let step = match path.extension().and_then(|s|s.to_str()) {
-                Some("json") => false, Some("step") => true,
+            let step = match path.extension().and_then(|s| s.to_str()) {
+                Some("json") => false,
+                Some("step") => true,
                 _ => return Err("expected .json or .step output".into()),
             };
             let contents = if cmd == "edit-fieldcraft-bore-rims" {
-                if step { fieldcraft_rims::export_step(&source,state)? }
-                else { fieldcraft_rims::construct(&source,state)?.to_string() }
+                if step {
+                    fieldcraft_rims::export_step(&source, state)?
+                } else {
+                    fieldcraft_rims::construct(&source, state)?.to_string()
+                }
             } else {
                 let state = match state.as_str() {
                     "sharp" => s3_stock_rim::RimState::Sharp,
@@ -321,16 +330,28 @@ fn run(args: &[String]) -> Result<Json, String> {
                     "fillet" => s3_stock_rim::RimState::Fillet,
                     _ => return Err("expected sharp, chamfer or fillet".into()),
                 };
-                if step { s3_stock_rim::export_step(&source,state)? }
-                else { s3_stock_rim::construct(&source,state)?.to_string() }
+                if step {
+                    s3_stock_rim::export_step(&source, state)?
+                } else {
+                    s3_stock_rim::construct(&source, state)?.to_string()
+                }
             };
-            publish(path,&contents).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("rim_state",Json::String(state.to_owned()))]))
+            publish(path, &contents).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("rim_state", Json::String(state.to_owned())),
+            ]))
         }
-        [cmd,path,op,target] if cmd=="crossed-boolean"=>{
-            let model=solidcraft_trivariate::g2_cross_plate::boolean::report(&read(path)?,op)?;
-            publish(Path::new(target),&model.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("blocks",Json::Number(model.field("blocks")?.items()?.len().to_string()))]))
+        [cmd, path, op, target] if cmd == "crossed-boolean" => {
+            let model = solidcraft_trivariate::g2_cross_plate::boolean::report(&read(path)?, op)?;
+            publish(Path::new(target), &model.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                (
+                    "blocks",
+                    Json::Number(model.field("blocks")?.items()?.len().to_string()),
+                ),
+            ]))
         }
         [cmd, model, nv, nw, q, target] if cmd == "crossed-bending" => {
             let result = solidcraft_trivariate::crossed_bending::analyze(
@@ -361,91 +382,147 @@ fn run(args: &[String]) -> Result<Json, String> {
                 ("result", result),
             ]))
         }
-        [cmd,model,target] if cmd=="recover-pair-parents"=>{
-            let source=read(model)?;
-            let audit=solidcraft_trivariate::interchange::audit(&source)?;
-            if audit.field("status")?.text()?!="valid" {
+        [cmd, model, target] if cmd == "recover-pair-parents" => {
+            let source = read(model)?;
+            let audit = solidcraft_trivariate::interchange::audit(&source)?;
+            if audit.field("status")?.text()? != "valid" {
                 return Err("pair parent recovery requires an audited valid source model".into());
             }
-            let report=solidcraft_trivariate::pair_parent::recover_model_interfaces(&source)?;
-            publish(Path::new(target),&report.to_string()).map_err(|e|e.to_string())?;
+            let report = solidcraft_trivariate::pair_parent::recover_model_interfaces(&source)?;
+            publish(Path::new(target), &report.to_string()).map_err(|e| e.to_string())?;
             Ok(object([
-                ("status",Json::String("exported".into())),
-                ("interfaces",report.field("interface_count")?.clone()),
-                ("recovered",report.field("recovered_count")?.clone()),
-                ("refused",report.field("refused_count")?.clone()),
-                ("indeterminate",report.field("indeterminate_count")?.clone()),
+                ("status", Json::String("exported".into())),
+                ("interfaces", report.field("interface_count")?.clone()),
+                ("recovered", report.field("recovered_count")?.clone()),
+                ("refused", report.field("refused_count")?.clone()),
+                (
+                    "indeterminate",
+                    report.field("indeterminate_count")?.clone(),
+                ),
             ]))
         }
-        [cmd,model,plan,target] if cmd=="refine-thb-strip"=>{
-            let source=read(model)?;
-            let package=match solidcraft_trivariate::thb_job::compile(&source,&read(plan)?) {
-                Ok(value)=>value,
-                Err(reason)=>return Ok(solidcraft_trivariate::thb_job::refusal(&source,reason)),
+        [cmd, model, plan, target] if cmd == "refine-thb-strip" => {
+            let source = read(model)?;
+            let package = match solidcraft_trivariate::thb_job::compile(&source, &read(plan)?) {
+                Ok(value) => value,
+                Err(reason) => return Ok(solidcraft_trivariate::thb_job::refusal(&source, reason)),
             };
-            publish(Path::new(target),&package.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("scalar_dofs",package.field("field")?.field("local_scalar_dofs")?.clone())]))
+            publish(Path::new(target), &package.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                (
+                    "scalar_dofs",
+                    package.field("field")?.field("local_scalar_dofs")?.clone(),
+                ),
+            ]))
         }
-        [cmd,package,target] if cmd=="export-thb-extraction"=>{
-            let field=solidcraft_trivariate::thb_job::replay(&read(package)?)?;
-            publish(Path::new(target),&field.document().to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("leaf_count",Json::Number(field.leaves.len().to_string()))]))
+        [cmd, package, target] if cmd == "export-thb-extraction" => {
+            let field = solidcraft_trivariate::thb_job::replay(&read(package)?)?;
+            publish(Path::new(target), &field.document().to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("leaf_count", Json::Number(field.leaves.len().to_string())),
+            ]))
         }
-        [cmd,package,q] if cmd=="check-thb-galerkin"=>Ok(solidcraft_trivariate::thb_job::galerkin(&read(package)?,q.parse().map_err(|_|"invalid quadrature order")?)?),
-        [cmd,package,mode,job,target] if cmd=="solve-thb-strip"=>{
-            let result=solidcraft_trivariate::thb_job::solve(&read(package)?,mode,&read(job)?)?;
-            publish(Path::new(target),&result.to_string()).map_err(|e|e.to_string())?;
+        [cmd, package, q] if cmd == "check-thb-galerkin" => {
+            Ok(solidcraft_trivariate::thb_job::galerkin(
+                &read(package)?,
+                q.parse().map_err(|_| "invalid quadrature order")?,
+            )?)
+        }
+        [cmd, package, mode, job, target] if cmd == "solve-thb-strip" => {
+            let result = solidcraft_trivariate::thb_job::solve(&read(package)?, mode, &read(job)?)?;
+            publish(Path::new(target), &result.to_string()).map_err(|e| e.to_string())?;
             Ok(result)
         }
-        [cmd,model,target] if cmd=="export-parent-field"=>{
-            let field=solidcraft_trivariate::parent_field::build(&read(model)?)?;
-            publish(Path::new(target),&field.extraction.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("scalar_dofs",Json::Number(field.ndof.to_string()))]))
+        [cmd, model, target] if cmd == "export-parent-field" => {
+            let field = solidcraft_trivariate::parent_field::build(&read(model)?)?;
+            publish(Path::new(target), &field.extraction.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("scalar_dofs", Json::Number(field.ndof.to_string())),
+            ]))
         }
-        [cmd,model,q,target] if cmd=="export-parent-stiffness"=>{
-            let package=solidcraft_trivariate::parent_field::stiffness_package(&read(model)?,q.parse().map_err(|_|"invalid quadrature order")?)?;
-            publish(Path::new(target),&package.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into()))]))
+        [cmd, model, q, target] if cmd == "export-parent-stiffness" => {
+            let package = solidcraft_trivariate::parent_field::stiffness_package(
+                &read(model)?,
+                q.parse().map_err(|_| "invalid quadrature order")?,
+            )?;
+            publish(Path::new(target), &package.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([("status", Json::String("exported".into()))]))
         }
-        [cmd,model,q] if cmd=="check-parent-galerkin"=>Ok(solidcraft_trivariate::parent_field::check_galerkin(&read(model)?,q.parse().map_err(|_|"invalid quadrature order")?)?),
-        [cmd,model,field] if cmd=="audit-parent-field"=>{
-            let parent=solidcraft_trivariate::parent_field::build(&read(model)?)?;
-            if parent.extraction!=read(field)?{return Err("parent field differs from exact extraction replay".into());}
-            Ok(object([("status",Json::String("valid".into())),("scalar_dofs",Json::Number(parent.ndof.to_string()))]))
+        [cmd, model, q] if cmd == "check-parent-galerkin" => {
+            Ok(solidcraft_trivariate::parent_field::check_galerkin(
+                &read(model)?,
+                q.parse().map_err(|_| "invalid quadrature order")?,
+            )?)
         }
-        [cmd,model,job,target] if cmd=="solve-parent-field"=>{
-            let field=solidcraft_trivariate::parent_field::build(&read(model)?)?;
-            let answer=field.solve(&read(job)?)?;
-            publish(Path::new(target),&answer.to_string()).map_err(|e|e.to_string())?;
+        [cmd, model, field] if cmd == "audit-parent-field" => {
+            let parent = solidcraft_trivariate::parent_field::build(&read(model)?)?;
+            if parent.extraction != read(field)? {
+                return Err("parent field differs from exact extraction replay".into());
+            }
+            Ok(object([
+                ("status", Json::String("valid".into())),
+                ("scalar_dofs", Json::Number(parent.ndof.to_string())),
+            ]))
+        }
+        [cmd, model, job, target] if cmd == "solve-parent-field" => {
+            let field = solidcraft_trivariate::parent_field::build(&read(model)?)?;
+            let answer = field.solve(&read(job)?)?;
+            publish(Path::new(target), &answer.to_string()).map_err(|e| e.to_string())?;
             Ok(answer)
         }
-        [cmd,model] if cmd=="spline-eligibility"=>Ok(solidcraft_trivariate::spline_support::eligibility_report(&read(model)?)?),
-        [cmd,model,axis] if cmd=="recover-translation-columns"=>Ok(solidcraft_trivariate::spline_support::recover_translation_columns(&read(model)?,axis.parse().map_err(|_|"expected a local axis in 0..3")?)?),
-        [cmd,model,job,target] if cmd=="solve-inherited"=>{
-            let result=solidcraft_trivariate::extracted_space::solve_inherited(&read(model)?,&read(job)?)?;
-            publish(Path::new(target),&result.to_string()).map_err(|e|e.to_string())?;
+        [cmd, model] if cmd == "spline-eligibility" => Ok(
+            solidcraft_trivariate::spline_support::eligibility_report(&read(model)?)?,
+        ),
+        [cmd, model, axis] if cmd == "recover-translation-columns" => Ok(
+            solidcraft_trivariate::spline_support::recover_translation_columns(
+                &read(model)?,
+                axis.parse().map_err(|_| "expected a local axis in 0..3")?,
+            )?,
+        ),
+        [cmd, model, job, target] if cmd == "solve-inherited" => {
+            let result = solidcraft_trivariate::extracted_space::solve_inherited(
+                &read(model)?,
+                &read(job)?,
+            )?;
+            publish(Path::new(target), &result.to_string()).map_err(|e| e.to_string())?;
             Ok(result)
         }
-        [cmd,model,target] if cmd=="recover-spline-parent"=>{
-            use solidcraft_trivariate::spline_support::{recover_complete_parent,serialize_support,audit_parent};
-            let parent=recover_complete_parent(&read(model)?)?;
-            publish(Path::new(target),&serialize_support(&parent).to_string()).map_err(|e|e.to_string())?;
+        [cmd, model, target] if cmd == "recover-spline-parent" => {
+            use solidcraft_trivariate::spline_support::{
+                audit_parent, recover_complete_parent, serialize_support,
+            };
+            let parent = recover_complete_parent(&read(model)?)?;
+            publish(Path::new(target), &serialize_support(&parent).to_string())
+                .map_err(|e| e.to_string())?;
             Ok(audit_parent(&parent))
         }
-        [cmd,model,plan,target] if cmd=="export-inherited-space"=>{
-            let package=solidcraft_trivariate::inherited_space::compile(&read(model)?,&read(plan)?)?;
-            publish(Path::new(target),&package.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("scalar_dofs",package.field("field")?.field("scalar_dofs")?.clone())]))
+        [cmd, model, plan, target] if cmd == "export-inherited-space" => {
+            let package =
+                solidcraft_trivariate::inherited_space::compile(&read(model)?, &read(plan)?)?;
+            publish(Path::new(target), &package.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                (
+                    "scalar_dofs",
+                    package.field("field")?.field("scalar_dofs")?.clone(),
+                ),
+            ]))
         }
-        [cmd,package,job,target] if cmd=="solve-inherited-space"=>{
-            let package=read(package)?;
-            let model=package.field("geometry")?;
-            let space=solidcraft_trivariate::inherited_space::replay(&package)?;
-            let result=solidcraft_trivariate::section_manufactured::solve(model,&space,&read(job)?)?;
-            publish(Path::new(target),&result.to_string()).map_err(|e|e.to_string())?;
+        [cmd, package, job, target] if cmd == "solve-inherited-space" => {
+            let package = read(package)?;
+            let model = package.field("geometry")?;
+            let space = solidcraft_trivariate::inherited_space::replay(&package)?;
+            let result =
+                solidcraft_trivariate::section_manufactured::solve(model, &space, &read(job)?)?;
+            publish(Path::new(target), &result.to_string()).map_err(|e| e.to_string())?;
             Ok(result)
         }
-        [cmd,model] if cmd=="audit-inherited-space"=>Ok(solidcraft_trivariate::inherited_space::audit_package(&read(model)?)?),
+        [cmd, model] if cmd == "audit-inherited-space" => Ok(
+            solidcraft_trivariate::inherited_space::audit_package(&read(model)?)?,
+        ),
         [cmd, model, count, target] if cmd == "cover-cylinder" => {
             let cover = solidcraft_trivariate::cylinder_tensor_covers::build_cover(
                 &read(model)?,
@@ -488,134 +565,241 @@ fn run(args: &[String]) -> Result<Json, String> {
             let model = read(model)?;
             audit(&model)?;
             let cover = solidcraft_trivariate::nurbs_tensor_assembly::assemble_cover(
-                &model, &read(layout)?,
+                &model,
+                &read(layout)?,
             )?;
             publish(Path::new(target), &cover.to_string()).map_err(|e| e.to_string())?;
-            Ok(object([("patch_count", Json::Number(cover.field("patches")?.items()?.len().to_string()))]))
+            Ok(object([(
+                "patch_count",
+                Json::Number(cover.field("patches")?.items()?.len().to_string()),
+            )]))
         }
         [cmd, model_path, target] if cmd == "plan-patches" => {
             let model = read(model_path)?;
             let mut cover = solidcraft_trivariate::gallery_patch_planner::plan(&model)?;
             if let Json::Object(fields) = &mut cover {
                 fields.entry("source_model".into()).or_insert_with(|| {
-                    Json::String(Path::new(model_path.as_str()).to_string_lossy().into_owned())
+                    Json::String(
+                        Path::new(model_path.as_str())
+                            .to_string_lossy()
+                            .into_owned(),
+                    )
                 });
             }
             publish(Path::new(target), &cover.to_string()).map_err(|e| e.to_string())?;
             Ok(object([
-                ("patch_count", Json::Number(cover.field("patches")?.items()?.len().to_string())),
-                ("source_block_count", cover.field("source_block_count")?.clone()),
+                (
+                    "patch_count",
+                    Json::Number(cover.field("patches")?.items()?.len().to_string()),
+                ),
+                (
+                    "source_block_count",
+                    cover.field("source_block_count")?.clone(),
+                ),
                 ("schema", cover.field("schema")?.clone()),
             ]))
         }
         [cmd, path, target] if cmd == "reduce-axial-knots" => {
-            let compact = solidcraft_trivariate::nurbs_knot_reduction::reduce_patch_document(
-                &read(path)?,
-            )?;
+            let compact =
+                solidcraft_trivariate::nurbs_knot_reduction::reduce_patch_document(&read(path)?)?;
             publish(Path::new(target), &compact.to_string()).map_err(|e| e.to_string())?;
-            Ok(object([("patch_count", Json::Number(compact.field("patches")?.items()?.len().to_string()))]))
+            Ok(object([(
+                "patch_count",
+                Json::Number(compact.field("patches")?.items()?.len().to_string()),
+            )]))
         }
-        [cmd,path] if cmd=="plan-sketch"=>Ok(solidcraft_trivariate::interchange::plan_sketch(&read(path)?)?),
-        [cmd,center] if cmd=="inspect-travel"=>Ok(inspect_travel(center)?),
-        [cmd,path,target] if cmd=="export-nurbs-space"=>{
-            let package=solidcraft_trivariate::nurbs_space::export(&read(path)?)?;
-            publish(Path::new(target),&package.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("scalar_ndof",package.field("scalar_ndof")?.clone())]))
+        [cmd, path] if cmd == "plan-sketch" => Ok(solidcraft_trivariate::interchange::plan_sketch(
+            &read(path)?,
+        )?),
+        [cmd, center] if cmd == "inspect-travel" => Ok(inspect_travel(center)?),
+        [cmd, path, target] if cmd == "export-nurbs-space" => {
+            let package = solidcraft_trivariate::nurbs_space::export(&read(path)?)?;
+            publish(Path::new(target), &package.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("scalar_ndof", package.field("scalar_ndof")?.clone()),
+            ]))
         }
-        [cmd,path] if cmd=="audit"=>Ok(audit(&read(path)?).unwrap_or_else(|reason| diagnostic(if reason.ends_with("_indeterminate_bernstein") {"indeterminate"} else {"invalid"},reason))),
-        [cmd,recipe,target] if cmd=="build"=>{
-            let model=build(&read(recipe)?)?;
-            let report=audit(&model)?;
-            if report.field("status")?.text()?=="valid" {publish(Path::new(target),&model.to_string()).map_err(|e|e.to_string())?;}
+        [cmd, path] if cmd == "audit" => Ok(audit(&read(path)?).unwrap_or_else(|reason| {
+            diagnostic(
+                if reason.ends_with("_indeterminate_bernstein") {
+                    "indeterminate"
+                } else {
+                    "invalid"
+                },
+                reason,
+            )
+        })),
+        [cmd, recipe, target] if cmd == "build" => {
+            let model = build(&read(recipe)?)?;
+            let report = audit(&model)?;
+            if report.field("status")?.text()? == "valid" {
+                publish(Path::new(target), &model.to_string()).map_err(|e| e.to_string())?;
+            }
             Ok(report)
         }
-        [cmd,source,target] if cmd=="extrude-sketch"=>{
-            let model=solidcraft_trivariate::solidcraft_polygon::extrude_preview(&read(source)?)?;
-            let report=audit(&model)?;
-            if report.field("status")?.text()? != "valid" { return Err("extrusion failed native audit".into()); }
-            publish(Path::new(target),&model.to_string()).map_err(|e|e.to_string())?;
+        [cmd, source, target] if cmd == "extrude-sketch" => {
+            let model = solidcraft_trivariate::solidcraft_polygon::extrude_preview(&read(source)?)?;
+            let report = audit(&model)?;
+            if report.field("status")?.text()? != "valid" {
+                return Err("extrusion failed native audit".into());
+            }
+            publish(Path::new(target), &model.to_string()).map_err(|e| e.to_string())?;
             Ok(report)
         }
-        [cmd,source,id,target] if cmd=="sketch-preview"=>{
-            let descriptor=solidcraft_trivariate::solidcraft_preview::descriptor(&read(source)?,id.parse().map_err(|_|"invalid sketch id")?)?;
-            publish(Path::new(target),&descriptor.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("block_count",descriptor.field("block_count")?.clone())]))
+        [cmd, source, id, target] if cmd == "sketch-preview" => {
+            let descriptor = solidcraft_trivariate::solidcraft_preview::descriptor(
+                &read(source)?,
+                id.parse().map_err(|_| "invalid sketch id")?,
+            )?;
+            publish(Path::new(target), &descriptor.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([(
+                "block_count",
+                descriptor.field("block_count")?.clone(),
+            )]))
         }
-        [cmd,source,target] if cmd=="import-solidcraft" || cmd=="import-solidcraft-sketch"=>{
-            let input=read(source)?;
-            let model=if cmd=="import-solidcraft-sketch" {
+        [cmd, source, target]
+            if cmd == "import-solidcraft" || cmd == "import-solidcraft-sketch" =>
+        {
+            let input = read(source)?;
+            let model = if cmd == "import-solidcraft-sketch" {
                 solidcraft_trivariate::solidcraft_sketch_features::import_sketch_timeline(&input)?
             } else {
                 solidcraft_trivariate::solidcraft_bridge::import_script(&input)?
             };
-            let report=audit(&model)?;
-            publish(Path::new(target),&model.to_string()).map_err(|e|e.to_string())?;
+            let report = audit(&model)?;
+            publish(Path::new(target), &model.to_string()).map_err(|e| e.to_string())?;
             Ok(report)
         }
-        [cmd,model,job,direction,target] if cmd=="differentiate-job"=>{
-            let result=solidcraft_trivariate::mechanical_job::differentiate_job(&read(model)?,&read(job)?,&read(direction)?)?;
-            publish(Path::new(target),&result.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("evaluated".into())),("schema",result.field("schema")?.clone())]))
+        [cmd, model, job, direction, target] if cmd == "differentiate-job" => {
+            let result = solidcraft_trivariate::mechanical_job::differentiate_job(
+                &read(model)?,
+                &read(job)?,
+                &read(direction)?,
+            )?;
+            publish(Path::new(target), &result.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("evaluated".into())),
+                ("schema", result.field("schema")?.clone()),
+            ]))
         }
-        [cmd,model,edits,target] if cmd=="edit-bore-intervals"=>{
-            let (candidate, report) = solidcraft_trivariate::interval_bores_edit::edit(&read(model)?,&read(edits)?)?;
-            publish(Path::new(target),&candidate.to_string()).map_err(|e|e.to_string())?;
+        [cmd, model, edits, target] if cmd == "edit-bore-intervals" => {
+            let (candidate, report) =
+                solidcraft_trivariate::interval_bores_edit::edit(&read(model)?, &read(edits)?)?;
+            publish(Path::new(target), &candidate.to_string()).map_err(|e| e.to_string())?;
             Ok(report)
         }
-        [cmd,model,job,target] if cmd=="solve-job"=>{
-            let solution=solidcraft_trivariate::mechanical_job::solve_job(&read(model)?,&read(job)?)?;
-            publish(Path::new(target),&solution.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("solved".into())),("schema",solution.field("schema")?.clone()),
-                ("relative_residual",solution.field("relative_residual")?.clone())]))
+        [cmd, model, job, target] if cmd == "solve-job" => {
+            let solution =
+                solidcraft_trivariate::mechanical_job::solve_job(&read(model)?, &read(job)?)?;
+            publish(Path::new(target), &solution.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("solved".into())),
+                ("schema", solution.field("schema")?.clone()),
+                (
+                    "relative_residual",
+                    solution.field("relative_residual")?.clone(),
+                ),
+            ]))
         }
-        [cmd,path,samples,target] if cmd=="export-geometry-vtu"=>{
-            let n=samples.parse().map_err(|_| "invalid geometry subdivision count")?;
-            let vtu=solidcraft_trivariate::geometry_vtu::export_geometry_vtu(&read(path)?,n)?;
-            publish(Path::new(target),&vtu).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("format",Json::String("VTK XML UnstructuredGrid".into()))]))
+        [cmd, path, samples, target] if cmd == "export-geometry-vtu" => {
+            let n = samples
+                .parse()
+                .map_err(|_| "invalid geometry subdivision count")?;
+            let vtu = solidcraft_trivariate::geometry_vtu::export_geometry_vtu(&read(path)?, n)?;
+            publish(Path::new(target), &vtu).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("format", Json::String("VTK XML UnstructuredGrid".into())),
+            ]))
         }
-        [cmd,path,samples,target] if cmd=="export-field-vtu"=>{
-            let n=samples.parse().map_err(|_| "invalid field subdivision count")?;
-            let vtu=solidcraft_trivariate::field_vtu::export_field_vtu(&read(path)?,n)?;
-            publish(Path::new(target),&vtu).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("format",Json::String("VTK XML UnstructuredGrid".into()))]))
+        [cmd, path, samples, target] if cmd == "export-field-vtu" => {
+            let n = samples
+                .parse()
+                .map_err(|_| "invalid field subdivision count")?;
+            let vtu = solidcraft_trivariate::field_vtu::export_field_vtu(&read(path)?, n)?;
+            publish(Path::new(target), &vtu).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("format", Json::String("VTK XML UnstructuredGrid".into())),
+            ]))
         }
-        [cmd,path,order,target] if cmd=="export-analysis"=>{
-            let package=solidcraft_trivariate::solver_package::export_analysis(&read(path)?,order.parse().map_err(|_| "invalid quadrature order")?)?;
-            publish(Path::new(target),&package.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("schema",package.field("schema")?.clone())]))
+        [cmd, path, order, target] if cmd == "export-analysis" => {
+            let package = solidcraft_trivariate::solver_package::export_analysis(
+                &read(path)?,
+                order.parse().map_err(|_| "invalid quadrature order")?,
+            )?;
+            publish(Path::new(target), &package.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("schema", package.field("schema")?.clone()),
+            ]))
         }
-        [cmd,path,order,target] if cmd=="export-sketch-analysis"=>{
-            let package=solidcraft_trivariate::solver_package::export_sketch_analysis(&read(path)?,order.parse().map_err(|_| "invalid quadrature order")?)?;
-            publish(Path::new(target),&package.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("schema",package.field("schema")?.clone())]))
+        [cmd, path, order, target] if cmd == "export-sketch-analysis" => {
+            let package = solidcraft_trivariate::solver_package::export_sketch_analysis(
+                &read(path)?,
+                order.parse().map_err(|_| "invalid quadrature order")?,
+            )?;
+            publish(Path::new(target), &package.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("schema", package.field("schema")?.clone()),
+            ]))
         }
-        [cmd,model,plan,order,target] if cmd=="export-adaptive"=>{
-            let package=solidcraft_trivariate::adaptive_package::export_adaptive_package(&read(model)?,&read(plan)?,order.parse().map_err(|_|"invalid quadrature order")?)?;
-            publish(Path::new(target),&package.to_string()).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("schema",package.field("schema")?.clone()),("package_extension",package.field("package_extension")?.clone())]))
+        [cmd, model, plan, order, target] if cmd == "export-adaptive" => {
+            let package = solidcraft_trivariate::adaptive_package::export_adaptive_package(
+                &read(model)?,
+                &read(plan)?,
+                order.parse().map_err(|_| "invalid quadrature order")?,
+            )?;
+            publish(Path::new(target), &package.to_string()).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("schema", package.field("schema")?.clone()),
+                (
+                    "package_extension",
+                    package.field("package_extension")?.clone(),
+                ),
+            ]))
         }
-        [cmd,path,target] if cmd=="export-step"=>{
-            let model=read(path)?;
-            let step=solidcraft_trivariate::step_boundary::export_step(&model)?;
-            publish(Path::new(target), &step).map_err(|e|e.to_string())?;
-            Ok(object([("status",Json::String("exported".into())),("format",Json::String("STEP AP214 boundary".into()))]))
+        [cmd, path, target] if cmd == "export-step" => {
+            let model = read(path)?;
+            let step = solidcraft_trivariate::step_boundary::export_step(&model)?;
+            publish(Path::new(target), &step).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("format", Json::String("STEP AP214 boundary".into())),
+            ]))
         }
-        [cmd,path,leaves,depth] if cmd=="certify-map"=>Ok(certify_map(&read(path)?,leaves,depth)?),
-        [cmd,path,u,v,w] if cmd=="evaluate"=>{
-            let (degrees,controls)=map_data::<f64>(&read(path)?)?;
-            let map=match RationalBezierMap::new(degrees,controls) {
-                Ok(map)=>map,
-                Err(solidcraft_trivariate::MapError::UnsupportedDegrees)=>return Ok(diagnostic("unsupported","unsupported degree family")),
-                Err(error)=>return Err(error.to_string()),
+        [cmd, path, leaves, depth] if cmd == "certify-map" => {
+            Ok(certify_map(&read(path)?, leaves, depth)?)
+        }
+        [cmd, path, u, v, w] if cmd == "evaluate" => {
+            let (degrees, controls) = map_data::<f64>(&read(path)?)?;
+            let map = match RationalBezierMap::new(degrees, controls) {
+                Ok(map) => map,
+                Err(solidcraft_trivariate::MapError::UnsupportedDegrees) => {
+                    return Ok(diagnostic("unsupported", "unsupported degree family"))
+                }
+                Err(error) => return Err(error.to_string()),
             };
-            let parameter=|s:&str|s.parse::<f64>().map_err(|_|"invalid parameter");
-            let res=map.evaluate([parameter(u)?,parameter(v)?,parameter(w)?]).map_err(|e|e.to_string())?;
-            let vector=|a:[f64;3]|Json::Array(a.into_iter().map(|x|Json::Number(x.to_string())).collect());
-            Ok(object([("status",Json::String("evaluated".into())),("position",vector(res.position)),
-                ("jacobian_columns",Json::Array(res.jacobian_columns.into_iter().map(vector).collect()))]))
+            let parameter = |s: &str| s.parse::<f64>().map_err(|_| "invalid parameter");
+            let res = map
+                .evaluate([parameter(u)?, parameter(v)?, parameter(w)?])
+                .map_err(|e| e.to_string())?;
+            let vector = |a: [f64; 3]| {
+                Json::Array(a.into_iter().map(|x| Json::Number(x.to_string())).collect())
+            };
+            Ok(object([
+                ("status", Json::String("evaluated".into())),
+                ("position", vector(res.position)),
+                (
+                    "jacobian_columns",
+                    Json::Array(res.jacobian_columns.into_iter().map(vector).collect()),
+                ),
+            ]))
         }
-        _=>Err(USAGE.into()),
+        _ => Err(USAGE.into()),
     }
 }
 
@@ -643,7 +827,9 @@ fn main() -> ExitCode {
     });
     println!("{report}");
     match report.field("status").and_then(Json::text) {
-        Ok("valid" | "evaluated" | "exported" | "solved" | "updated" | "classified") | Err(_) => ExitCode::SUCCESS,
+        Ok("valid" | "evaluated" | "exported" | "solved" | "updated" | "classified") | Err(_) => {
+            ExitCode::SUCCESS
+        }
         _ => ExitCode::FAILURE,
     }
 }

@@ -95,7 +95,12 @@ fn annular_binary64_coefficients_match_frozen_python_oracle() {
         })
         .collect();
     assert_eq!(expected.len(), 24);
-    for (index, control) in pair.blocks.iter().flat_map(|block| &block.controls).enumerate() {
+    for (index, control) in pair
+        .blocks
+        .iter()
+        .flat_map(|block| &block.controls)
+        .enumerate()
+    {
         let actual = control.map(f64::to_bits);
         assert_eq!(actual, expected[index], "control {index}");
     }

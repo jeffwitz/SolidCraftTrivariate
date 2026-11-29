@@ -1,5 +1,5 @@
 //! Independent inward-ring fallback for simple non-star-shaped profiles.
-use crate::face_profile_extrusion::{SectionPatch, lift_sections};
+use crate::face_profile_extrusion::{lift_sections, SectionPatch};
 
 const SCALE: f64 = 1_000_000_000.0;
 const GAUGE: i128 = 480;

@@ -111,7 +111,10 @@ pub fn audit_exact_bore(
     let mut expected = BTreeMap::new();
     for (quarter, name) in ["east", "north", "west", "south"].into_iter().enumerate() {
         for half in 0..2 {
-            expected.insert(format!("exact_bore_sector_{name}_half_{half}_z0_8000"), (quarter, half));
+            expected.insert(
+                format!("exact_bore_sector_{name}_half_{half}_z0_8000"),
+                (quarter, half),
+            );
         }
     }
     let mut seen = BTreeSet::new();

@@ -38,7 +38,11 @@ fn reference_blocks() -> Vec<ReferenceBlock> {
                 })
                 .collect();
             assert!(fields.next().is_none(), "unexpected fixture field");
-            ReferenceBlock { id, degrees, controls }
+            ReferenceBlock {
+                id,
+                degrees,
+                controls,
+            }
         })
         .collect()
 }
@@ -79,7 +83,13 @@ fn face_trace(block: &BracketBlock, side: &BlockSide) -> FaceTrace {
     for i in 0..=p {
         for j in 0..=q {
             for k in 0..=r {
-                if [i, j, k][side.axis] == if side.upper { block.degrees[side.axis] } else { 0 } {
+                if [i, j, k][side.axis]
+                    == if side.upper {
+                        block.degrees[side.axis]
+                    } else {
+                        0
+                    }
+                {
                     let index = (i * (q + 1) + j) * (r + 1) + k;
                     points.push(block.controls[index].map(i128::from));
                 }
@@ -91,7 +101,10 @@ fn face_trace(block: &BracketBlock, side: &BlockSide) -> FaceTrace {
         1 => [p, r],
         _ => [p, q],
     };
-    FaceTrace { degree, controls: points }
+    FaceTrace {
+        degree,
+        controls: points,
+    }
 }
 
 fn elevate_trace(mut trace: FaceTrace) -> FaceTrace {
@@ -118,7 +131,10 @@ fn elevate_trace(mut trace: FaceTrace) -> FaceTrace {
                 }));
             }
         }
-        trace = FaceTrace { degree: new_degree, controls };
+        trace = FaceTrace {
+            degree: new_degree,
+            controls,
+        };
     }
     trace
 }
@@ -129,8 +145,16 @@ fn orient_trace(trace: &FaceTrace, orientation: Orientation) -> FaceTrace {
     let mut controls = Vec::new();
     for i in 0..=degree[0] {
         for j in 0..=degree[1] {
-            let a = if orientation.flip_first { degree[0] - i } else { i };
-            let b = if orientation.flip_second { degree[1] - j } else { j };
+            let a = if orientation.flip_first {
+                degree[0] - i
+            } else {
+                i
+            };
+            let b = if orientation.flip_second {
+                degree[1] - j
+            } else {
+                j
+            };
             let (source_i, source_j) = if orientation.swap { (b, a) } else { (a, b) };
             controls.push(trace.controls[source_i * (q + 1) + source_j]);
         }
@@ -142,7 +166,10 @@ fn matches_scaled(actual: &[[i128; 4]], expected: &[[i128; 4]]) -> bool {
     if actual.len() != expected.len() {
         return false;
     }
-    let base = actual.iter().zip(expected).flat_map(|(a, e)| a.iter().zip(e))
+    let base = actual
+        .iter()
+        .zip(expected)
+        .flat_map(|(a, e)| a.iter().zip(e))
         .find(|(_, e)| **e != 0);
     let Some((actual_base, expected_base)) = base else {
         return false;
@@ -151,7 +178,9 @@ fn matches_scaled(actual: &[[i128; 4]], expected: &[[i128; 4]]) -> bool {
         return false;
     }
     actual.iter().zip(expected).all(|(a, e)| {
-        a.iter().zip(e).all(|(av, ev)| av * expected_base == ev * actual_base)
+        a.iter()
+            .zip(e)
+            .all(|(av, ev)| av * expected_base == ev * actual_base)
     })
 }
 
@@ -162,11 +191,16 @@ fn rust_blocks_match_frozen_python_prototype_by_one_scale_per_block() {
     assert_eq!(actual.len(), 36);
     assert_eq!(expected.len(), 36);
     for reference in &expected {
-        let block = actual.iter().find(|block| block.id == reference.id)
+        let block = actual
+            .iter()
+            .find(|block| block.id == reference.id)
             .unwrap_or_else(|| panic!("missing Rust block {}", reference.id));
         assert_eq!(block.degrees, reference.degrees, "{}", block.id);
-        assert!(positively_scaled_equal(&block.controls, &reference.controls),
-                "{} differs beyond a common positive homogeneous scale", block.id);
+        assert!(
+            positively_scaled_equal(&block.controls, &reference.controls),
+            "{} differs beyond a common positive homogeneous scale",
+            block.id
+        );
     }
 }
 
@@ -177,13 +211,23 @@ fn rust_bracket_has_expected_whole_face_incidence_and_orientations() {
     assert_eq!(incidence.interfaces.len(), 55);
     assert_eq!(incidence.exterior.len(), 106);
     for interface in &incidence.interfaces {
-        let first_block = blocks.iter().find(|block| block.id == interface.first.block).unwrap();
-        let second_block = blocks.iter().find(|block| block.id == interface.second.block).unwrap();
+        let first_block = blocks
+            .iter()
+            .find(|block| block.id == interface.first.block)
+            .unwrap();
+        let second_block = blocks
+            .iter()
+            .find(|block| block.id == interface.second.block)
+            .unwrap();
         let first = elevate_trace(face_trace(first_block, &interface.first));
         let second = elevate_trace(face_trace(second_block, &interface.second));
         let oriented_second = orient_trace(&second, interface.orientation);
         assert_eq!(first.degree, oriented_second.degree);
-        assert!(matches_scaled(&first.controls, &oriented_second.controls),
-                "trace mismatch: {:?} / {:?}", interface.first, interface.second);
+        assert!(
+            matches_scaled(&first.controls, &oriented_second.controls),
+            "trace mismatch: {:?} / {:?}",
+            interface.first,
+            interface.second
+        );
     }
 }

@@ -188,7 +188,12 @@ fn axis_inclusion(old: &[Q], new: &[Q]) -> Result<Sparse> {
         }
         let matrix: Vec<Vec<Q>> = new_rows
             .iter()
-            .map(|r| active.iter().map(|i| r.get(i).copied().unwrap_or(Q::zero())).collect())
+            .map(|r| {
+                active
+                    .iter()
+                    .map(|i| r.get(i).copied().unwrap_or(Q::zero()))
+                    .collect()
+            })
             .collect();
         let inv = inverse(&matrix)?;
         for (j, &fine_id) in active.iter().enumerate() {
@@ -212,17 +217,18 @@ fn axis_inclusion(old: &[Q], new: &[Q]) -> Result<Sparse> {
     Ok(rows)
 }
 
-
 fn tensor_support(knots: &[Vec<Q>; 2], id: usize, shape: [usize; 2]) -> [[Q; 2]; 2] {
     let i = id / shape[1];
     let j = id % shape[1];
-    [[knots[0][i], knots[0][i + 4]], [knots[1][j], knots[1][j + 4]]]
+    [
+        [knots[0][i], knots[0][i + 4]],
+        [knots[1][j], knots[1][j + 4]],
+    ]
 }
 
 fn inside_region(support: [[Q; 2]; 2], end: Q) -> bool {
     (0..2).all(|a| {
-        !support[a][0].cmp_value(&Q::zero()).is_lt()
-            && !support[a][1].cmp_value(&end).is_gt()
+        !support[a][0].cmp_value(&Q::zero()).is_lt() && !support[a][1].cmp_value(&end).is_gt()
     })
 }
 
@@ -270,10 +276,11 @@ fn make_patch(
                         let mut coefficient = Q::zero();
                         for (&old_i, &ci) in &inclusions[next - 1][0][fine_i] {
                             for (&old_j, &cj) in &inclusions[next - 1][1][fine_j] {
-                                if let Some(&v) = by_level[next - 1]
-                                    .get(&index(shapes[next - 1], old_i, old_j))
+                                if let Some(&v) =
+                                    by_level[next - 1].get(&index(shapes[next - 1], old_i, old_j))
                                 {
-                                    coefficient = coefficient.checked_add(ci.checked_mul(cj)?.checked_mul(v)?)?;
+                                    coefficient = coefficient
+                                        .checked_add(ci.checked_mul(cj)?.checked_mul(v)?)?;
                                 }
                             }
                         }
@@ -451,7 +458,11 @@ fn make_leaves(axes: &[[Vec<Q>; 2]], max_level: usize, widths: &[usize]) -> Resu
                         inside && !inside_region(cell, region_end(level + 1, widths))
                     };
                     if include {
-                        leaves.push(LeafCell { patch, level, interval: cell });
+                        leaves.push(LeafCell {
+                            patch,
+                            level,
+                            interval: cell,
+                        });
                     }
                 }
             }
@@ -503,7 +514,11 @@ pub fn build_uniform(level: usize) -> Result<ReentrantHierarchy> {
     for patch in 0..3 {
         for u in intervals(&axes[level][0]) {
             for v in intervals(&axes[level][1]) {
-                leaves_data.push(LeafCell { patch, level, interval: [u, v] });
+                leaves_data.push(LeafCell {
+                    patch,
+                    level,
+                    interval: [u, v],
+                });
             }
         }
     }
@@ -547,10 +562,18 @@ impl ReentrantHierarchy {
             let u_key = (cell.level, 0, cell.interval[0][0], cell.interval[0][1]);
             let v_key = (cell.level, 1, cell.interval[1][0], cell.interval[1][1]);
             if let std::collections::btree_map::Entry::Vacant(entry) = axis_cache.entry(u_key) {
-                entry.insert(axis_rows(&self.knots[cell.level][0], DEGREE, cell.interval[0])?);
+                entry.insert(axis_rows(
+                    &self.knots[cell.level][0],
+                    DEGREE,
+                    cell.interval[0],
+                )?);
             }
             if let std::collections::btree_map::Entry::Vacant(entry) = axis_cache.entry(v_key) {
-                entry.insert(axis_rows(&self.knots[cell.level][1], DEGREE, cell.interval[1])?);
+                entry.insert(axis_rows(
+                    &self.knots[cell.level][1],
+                    DEGREE,
+                    cell.interval[1],
+                )?);
             }
             let u_rows = &axis_cache[&u_key];
             let v_rows = &axis_cache[&v_key];
@@ -560,8 +583,14 @@ impl ReentrantHierarchy {
             for &iu in &active_u {
                 for &iv in &active_v {
                     let tensor_id = index(patch.shapes[cell.level], iu, iv);
-                    for &(function_id, coefficient) in &tensor_index[cell.patch][cell.level][tensor_id] {
-                        rational_add(local.entry(function_id).or_default(), tensor_id, coefficient)?;
+                    for &(function_id, coefficient) in
+                        &tensor_index[cell.patch][cell.level][tensor_id]
+                    {
+                        rational_add(
+                            local.entry(function_id).or_default(),
+                            tensor_id,
+                            coefficient,
+                        )?;
                     }
                 }
             }
@@ -578,7 +607,8 @@ impl ReentrantHierarchy {
                             let a = u_rows[i].get(&iu).copied().unwrap_or(Q::zero());
                             let b = v_rows[j].get(&iv).copied().unwrap_or(Q::zero());
                             if a != Q::zero() && b != Q::zero() {
-                                value = value.checked_add(coefficient.checked_mul(a)?.checked_mul(b)?)?;
+                                value = value
+                                    .checked_add(coefficient.checked_mul(a)?.checked_mul(b)?)?;
                             }
                         }
                         extraction[i * 4 + j] = value;
@@ -626,9 +656,7 @@ impl ReentrantHierarchy {
             let mut levels = BTreeSet::new();
             let dofs: BTreeSet<_> = extracted.dofs.into_iter().collect();
             for function in &self.patches[cell.patch].functions {
-                if dofs.contains(&function.global)
-                    && !function.by_level[cell.level].is_empty()
-                {
+                if dofs.contains(&function.global) && !function.by_level[cell.level].is_empty() {
                     levels.insert(function.source_level);
                 }
             }
@@ -669,7 +697,9 @@ impl ReentrantHierarchy {
                 }
             }
         }
-        Ok(occupancy.iter().all(|chart| chart.iter().all(|covered| *covered)))
+        Ok(occupancy
+            .iter()
+            .all(|chart| chart.iter().all(|covered| *covered)))
     }
 
     /// Check the exact partition of unity in the common finest tensor basis.
@@ -712,9 +742,14 @@ impl ReentrantHierarchy {
         level: usize,
         uv: [f64; 2],
     ) -> Result<Vec<(usize, f64, [f64; 2])>> {
-        let patch = self.patches.get(patch_id).ok_or("unknown L-section chart")?;
+        let patch = self
+            .patches
+            .get(patch_id)
+            .ok_or("unknown L-section chart")?;
         if level > self.maximum_level
-            || uv.iter().any(|x| !x.is_finite() || !(0.0..=1.0).contains(x))
+            || uv
+                .iter()
+                .any(|x| !x.is_finite() || !(0.0..=1.0).contains(x))
         {
             return Err("invalid THB sample coordinates");
         }
@@ -781,8 +816,8 @@ impl ReentrantHierarchy {
             for coarse_function in &coarse_patch.functions {
                 let source = coarse_function.global;
                 let mut coefficients = BTreeMap::<usize, Q>::new();
-                if let Some(&same_level) = fine_active
-                    .get(&(coarse_function.source_level, coarse_function.source_id))
+                if let Some(&same_level) =
+                    fine_active.get(&(coarse_function.source_level, coarse_function.source_id))
                 {
                     coefficients.insert(same_level, Q::one());
                 }
@@ -809,7 +844,10 @@ impl ReentrantHierarchy {
                 if let Some(&same_level) = fine_patch
                     .functions
                     .iter()
-                    .find(|f| (f.source_level, f.source_id) == (coarse_function.source_level, coarse_function.source_id))
+                    .find(|f| {
+                        (f.source_level, f.source_id)
+                            == (coarse_function.source_level, coarse_function.source_id)
+                    })
                     .map(|f| &f.global)
                 {
                     coefficients.entry(same_level).or_insert(Q::one());
@@ -880,8 +918,11 @@ impl ReentrantHierarchy {
                             let mut value = Q::zero();
                             for (&old_i, &a) in &self.inclusions[level][0][i] {
                                 for (&old_j, &b) in &self.inclusions[level][1][j] {
-                                    if let Some(&old) = coefficients.get(&index(patch.shapes[level], old_i, old_j)) {
-                                        value = value.checked_add(a.checked_mul(b)?.checked_mul(old)?)?;
+                                    if let Some(&old) =
+                                        coefficients.get(&index(patch.shapes[level], old_i, old_j))
+                                    {
+                                        value = value
+                                            .checked_add(a.checked_mul(b)?.checked_mul(old)?)?;
                                     }
                                 }
                             }
@@ -927,11 +968,8 @@ impl ReentrantHierarchy {
                 let column = base_function.global;
                 let mut target = BTreeMap::from([(base_function.source_id, Q::one())]);
                 for level in 0..self.maximum_level {
-                    target = tensor_apply(
-                        &self.inclusions[level],
-                        fine_patch.shapes[level],
-                        &target,
-                    )?;
+                    target =
+                        tensor_apply(&self.inclusions[level], fine_patch.shapes[level], &target)?;
                 }
                 let mut reconstructed = BTreeMap::<usize, Q>::new();
                 for function in &fine_patch.functions {
@@ -977,49 +1015,45 @@ impl ReentrantHierarchy {
 }
 
 fn audit_transfer_pair(coarse: &ReentrantHierarchy, fine: &ReentrantHierarchy) -> Result<bool> {
-        let transfer = fine.transfer_from(coarse)?;
-        let base_ndof = coarse.active_scalar_dofs;
-        let mut rank_rows = Vec::<Row>::new();
-        for row in &transfer {
-            if !row.is_empty() {
-                rank_rows.push(row.clone());
+    let transfer = fine.transfer_from(coarse)?;
+    let base_ndof = coarse.active_scalar_dofs;
+    let mut rank_rows = Vec::<Row>::new();
+    for row in &transfer {
+        if !row.is_empty() {
+            rank_rows.push(row.clone());
+        }
+    }
+    if sparse_rank(&rank_rows)? != base_ndof {
+        return Ok(false);
+    }
+    for patch_id in 0..3 {
+        let coarse_patch = &coarse.patches[patch_id];
+        let fine_patch = &fine.patches[patch_id];
+        for coarse_function in &coarse_patch.functions {
+            let column = coarse_function.global;
+            let mut target = coarse_function.by_level[coarse.maximum_level].clone();
+            for level in coarse.maximum_level..fine.maximum_level {
+                target = tensor_apply(&fine.inclusions[level], fine_patch.shapes[level], &target)?;
             }
-        }
-        if sparse_rank(&rank_rows)? != base_ndof {
-            return Ok(false);
-        }
-        for patch_id in 0..3 {
-            let coarse_patch = &coarse.patches[patch_id];
-            let fine_patch = &fine.patches[patch_id];
-            for coarse_function in &coarse_patch.functions {
-                let column = coarse_function.global;
-                let mut target = coarse_function.by_level[coarse.maximum_level].clone();
-                for level in coarse.maximum_level..fine.maximum_level {
-                    target = tensor_apply(
-                        &fine.inclusions[level],
-                        fine_patch.shapes[level],
-                        &target,
-                    )?;
+            let mut reconstructed = BTreeMap::<usize, Q>::new();
+            for function in &fine_patch.functions {
+                let coefficient = transfer[function.global]
+                    .get(&column)
+                    .copied()
+                    .unwrap_or(Q::zero());
+                if coefficient == Q::zero() {
+                    continue;
                 }
-                let mut reconstructed = BTreeMap::<usize, Q>::new();
-                for function in &fine_patch.functions {
-                    let coefficient = transfer[function.global]
-                        .get(&column)
-                        .copied()
-                        .unwrap_or(Q::zero());
-                    if coefficient == Q::zero() {
-                        continue;
-                    }
-                    for (&id, &factor) in &function.by_level[fine.maximum_level] {
-                        rational_add(&mut reconstructed, id, coefficient.checked_mul(factor)?)?;
-                    }
-                }
-                if reconstructed != target {
-                    return Ok(false);
+                for (&id, &factor) in &function.by_level[fine.maximum_level] {
+                    rational_add(&mut reconstructed, id, coefficient.checked_mul(factor)?)?;
                 }
             }
+            if reconstructed != target {
+                return Ok(false);
+            }
         }
-        Ok(true)
+    }
+    Ok(true)
 }
 
 fn tensor_apply(

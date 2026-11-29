@@ -98,7 +98,8 @@ fn reachable(start: usize, adjacent: &BTreeMap<usize, Vec<usize>>) -> BTreeSet<u
 pub(crate) fn supports_source_method(method: &str) -> bool {
     matches!(
         method,
-        "certified_face_profile_extrusion" | "certified_fixed_extrusion_partition"
+        "certified_face_profile_extrusion"
+            | "certified_fixed_extrusion_partition"
             | "certified_ruled_similarity_sweep"
             | "certified_coaxial_feature_program"
             | "certified_circular_bend"
@@ -108,7 +109,8 @@ pub(crate) fn supports_source_method(method: &str) -> bool {
             | crate::rational_sector_json::METHOD
             | crate::counterbores_json::METHOD
             | crate::countersinks_json::METHOD
-            | crate::sketch_layers_json::METHOD | crate::curved_sketch_audit::METHOD
+            | crate::sketch_layers_json::METHOD
+            | crate::curved_sketch_audit::METHOD
             | crate::nurbs_multiloop_json::METHOD
             | crate::g2_cross_plate_json::METHOD
             | crate::g2_cross_plate_json::PRIMITIVE_METHOD
@@ -248,7 +250,8 @@ pub(crate) fn shell_from_faces(
         crate::affine_image::METHOD
             | crate::counterbores_json::METHOD
             | crate::countersinks_json::METHOD
-            | crate::sketch_layers_json::METHOD | crate::curved_sketch_audit::METHOD
+            | crate::sketch_layers_json::METHOD
+            | crate::curved_sketch_audit::METHOD
             | crate::nurbs_multiloop_json::METHOD
             | crate::nurbs_sketch_json::METHOD
             | crate::orthogonal_sketch_json::METHOD
@@ -271,7 +274,9 @@ pub(crate) fn shell_from_faces(
         components.push(connected.into_iter().collect::<Vec<_>>());
     }
     let exterior_count = if method == "certified_box_cylinder_boolean_suite" {
-        report.field("face_connected_components")?.number::<usize>()?
+        report
+            .field("face_connected_components")?
+            .number::<usize>()?
     } else {
         1
     };
@@ -309,7 +314,9 @@ pub(crate) fn shell_from_faces(
                 }
                 if matches!(
                     method,
-                    crate::interval_bores_json::METHOD | crate::sketch_layers_json::METHOD | crate::curved_sketch_audit::METHOD
+                    crate::interval_bores_json::METHOD
+                        | crate::sketch_layers_json::METHOD
+                        | crate::curved_sketch_audit::METHOD
                 ) {
                     return faces[f].feature == "start";
                 }

@@ -356,9 +356,7 @@ mod tests {
                     .step_by(2)
                     .map(|p| [p[0], p[1], p[3]])
                     .collect::<Vec<_>>();
-                assert!(
-                    certify_planar_refined([b.degrees[0], b.degrees[1]], &net).unwrap() > 0.
-                );
+                assert!(certify_planar_refined([b.degrees[0], b.degrees[1]], &net).unwrap() > 0.);
             }
         }
     }

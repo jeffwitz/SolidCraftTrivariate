@@ -4,7 +4,7 @@
 //! on a face when successful; it does not prove a global reparameterization.
 
 use crate::constraint_system::Ratio;
-use crate::json::{Json, object};
+use crate::json::{object, Json};
 
 type Q = Ratio;
 
@@ -122,21 +122,28 @@ fn binom(n: usize, k: usize) -> Option<i128> {
 
 fn power_to_bernstein(p: &P) -> Option<Vec<Q>> {
     let n = p.len().saturating_sub(1);
-    (0..=n).map(|i| {
-        (0..=i).try_fold(qnew(0, 1)?, |sum, k| {
-            let ratio = qnew(binom(i, k)?, binom(n, k)?)?;
-            sum.add(p[k].mul(ratio)?)
+    (0..=n)
+        .map(|i| {
+            (0..=i).try_fold(qnew(0, 1)?, |sum, k| {
+                let ratio = qnew(binom(i, k)?, binom(n, k)?)?;
+                sum.add(p[k].mul(ratio)?)
+            })
         })
-    }).collect()
+        .collect()
 }
 
 fn half_split(c: &[Q]) -> Option<(Vec<Q>, Vec<Q>)> {
-    if c.is_empty() { return None; }
+    if c.is_empty() {
+        return None;
+    }
     let mut row = c.to_vec();
     let mut left = vec![row[0]];
     let mut right = vec![*row.last()?];
     while row.len() > 1 {
-        row = row.windows(2).map(|w| w[0].add(w[1])?.div(qnew(2, 1)?)).collect::<Option<_>>()?;
+        row = row
+            .windows(2)
+            .map(|w| w[0].add(w[1])?.div(qnew(2, 1)?))
+            .collect::<Option<_>>()?;
         left.push(row[0]);
         right.push(*row.last()?);
     }
@@ -147,10 +154,18 @@ fn half_split(c: &[Q]) -> Option<(Vec<Q>, Vec<Q>)> {
 /// Return a certified sign, zero witness, or indeterminate within a bounded
 /// exact Bernstein subdivision. No floating-point sampling is used.
 fn bernstein_sign(c: &[Q], depth: usize) -> Option<i8> {
-    if c.iter().all(|x| x.numerator() > 0) { return Some(1); }
-    if c.iter().all(|x| x.numerator() < 0) { return Some(-1); }
-    if c.first()?.numerator() == 0 || c.last()?.numerator() == 0 { return Some(0); }
-    if depth == 0 { return None; }
+    if c.iter().all(|x| x.numerator() > 0) {
+        return Some(1);
+    }
+    if c.iter().all(|x| x.numerator() < 0) {
+        return Some(-1);
+    }
+    if c.first()?.numerator() == 0 || c.last()?.numerator() == 0 {
+        return Some(0);
+    }
+    if depth == 0 {
+        return None;
+    }
     let (left, right) = half_split(c)?;
     let a = bernstein_sign(&left, depth - 1)?;
     let b = bernstein_sign(&right, depth - 1)?;
@@ -158,7 +173,9 @@ fn bernstein_sign(c: &[Q], depth: usize) -> Option<i8> {
 }
 
 fn polynomial_nonzero_sign(p: &P) -> Option<i8> {
-    if p.is_empty() { return Some(0); }
+    if p.is_empty() {
+        return Some(0);
+    }
     bernstein_sign(&power_to_bernstein(p)?, 12)
 }
 fn quotient_affine(a: &P, b: &P) -> Option<Option<(Q, Q)>> {
@@ -220,15 +237,21 @@ fn pgcd(a: &P, b: &P) -> Option<P> {
 fn split_beta(a: &P, b: &P, beta: &P, d: usize) -> Option<Option<(P, P)>> {
     // Solve beta = a * beta_second + b * beta_first over exact rationals.
     let z = qnew(0, 1)?;
-    if d > 3 || a.len() > d + 1 || b.len() > d + 1 { return Some(None); }
+    if d > 3 || a.len() > d + 1 || b.len() > d + 1 {
+        return Some(None);
+    }
     let rows = beta.len().max(a.len() + d).max(b.len() + d);
     let variables = 2 * (d + 1);
     let mut m = vec![vec![z; variables + 1]; rows];
     for (r, equation) in m.iter_mut().enumerate() {
         for i in 0..=d {
             if r >= i {
-                if let Some(value) = b.get(r-i) { equation[i] = equation[i].add(*value)?; }
-                if let Some(value) = a.get(r-i) { equation[d+1+i] = equation[d+1+i].add(*value)?; }
+                if let Some(value) = b.get(r - i) {
+                    equation[i] = equation[i].add(*value)?;
+                }
+                if let Some(value) = a.get(r - i) {
+                    equation[d + 1 + i] = equation[d + 1 + i].add(*value)?;
+                }
             }
         }
         equation[variables] = beta.get(r).copied().unwrap_or(z);
@@ -249,7 +272,10 @@ fn split_beta(a: &P, b: &P, beta: &P, d: usize) -> Option<Option<(P, P)>> {
                 continue;
             }
             let f = other[col];
-            for (v, pivot) in other[col..=variables].iter_mut().zip(&normalized[col..=variables]) {
+            for (v, pivot) in other[col..=variables]
+                .iter_mut()
+                .zip(&normalized[col..=variables])
+            {
                 *v = v.sub(f.mul(*pivot)?)?;
             }
         }
@@ -259,17 +285,20 @@ fn split_beta(a: &P, b: &P, beta: &P, d: usize) -> Option<Option<(P, P)>> {
         }
     }
     for trailing in &m[row..] {
-        if trailing[..variables].iter().all(|v| v.numerator() == 0) && trailing[variables].numerator() != 0 {
+        if trailing[..variables].iter().all(|v| v.numerator() == 0)
+            && trailing[variables].numerator() != 0
+        {
             return Some(None);
         }
     }
     let mut x = vec![z; variables];
     for r in (0..row).rev() {
         let col = (0..variables).find(|c| m[r][*c].numerator() != 0)?;
-        let rhs = (col + 1..variables).try_fold(m[r][variables], |v, c| v.sub(m[r][c].mul(x[c])?))?;
+        let rhs =
+            (col + 1..variables).try_fold(m[r][variables], |v, c| v.sub(m[r][c].mul(x[c])?))?;
         x[col] = rhs.div(m[r][col])?;
     }
-    Some(Some((x[..d+1].to_vec(), x[d+1..].to_vec())))
+    Some(Some((x[..d + 1].to_vec(), x[d + 1..].to_vec())))
 }
 
 fn normalized_control_points(block: &Json) -> Result<Option<Vec<[Q; 3]>>, &'static str> {
@@ -396,7 +425,11 @@ fn oriented_endpoints(
     let mut result = Vec::with_capacity(degree + 1);
     for t0 in 0..=degree {
         let t = if reverse { degree - t0 } else { t0 };
-        let (i, j) = if axis == 0 { (end * normal_degree, t) } else { (t, end * normal_degree) };
+        let (i, j) = if axis == 0 {
+            (end * normal_degree, t)
+        } else {
+            (t, end * normal_degree)
+        };
         let index = 2 * (i * (dv + 1) + j);
         result.push(points[index]);
         result.push(points[index + 1]);
@@ -414,13 +447,20 @@ fn as_g1_result(
     let unsupported = || object([("status", Json::String("unsupported_family".into()))]);
     let da = a.field("degrees")?.items()?;
     let db = b.field("degrees")?.items()?;
-    if da.len() != 3 || db.len() != 3
+    if da.len() != 3
+        || db.len() != 3
         || da[2].number::<usize>().ok() != Some(1)
         || db[2].number::<usize>().ok() != Some(1)
         || da[0].number::<usize>().ok() != db[0].number::<usize>().ok()
         || da[1].number::<usize>().ok() != db[1].number::<usize>().ok()
-        || da[0].number::<usize>().ok().is_none_or(|d| !(1..=3).contains(&d))
-        || da[1].number::<usize>().ok().is_none_or(|d| !(1..=3).contains(&d))
+        || da[0]
+            .number::<usize>()
+            .ok()
+            .is_none_or(|d| !(1..=3).contains(&d))
+        || da[1]
+            .number::<usize>()
+            .ok()
+            .is_none_or(|d| !(1..=3).contains(&d))
     {
         return Ok(unsupported());
     }
@@ -449,18 +489,18 @@ fn as_g1_result(
         )]));
     };
     if trace_a != trace_b {
-        return Ok(object([(
-            "status",
-            Json::String("unsupported_trace".into()),
-        ), ("face_association_verified", Json::Bool(false))]));
+        return Ok(object([
+            ("status", Json::String("unsupported_trace".into())),
+            ("face_association_verified", Json::Bool(false)),
+        ]));
     }
     let (ta, na, _) = block_jet(a, sa, false)?;
     let (tb, nb, _) = block_jet(b, sb, reverse)?;
     if tb != ta {
-        return Ok(object([(
-            "status",
-            Json::String("unsupported_trace".into()),
-        ), ("face_association_verified", Json::Bool(false))]));
+        return Ok(object([
+            ("status", Json::String("unsupported_trace".into())),
+            ("face_association_verified", Json::Bool(false)),
+        ]));
     }
     // The determinant syzygy constructs gluing data:
     // det(n_b,t)n_a + det(t,n_a)n_b + det(n_a,n_b)t = 0.
@@ -493,14 +533,22 @@ fn as_g1_result(
     let relatively_prime = pgcd(&alpha_a, &alpha_b).is_some_and(|p| p.len() == 1);
     let split = split_beta(&alpha_a, &alpha_b, &beta, 1);
     let Some(split) = split else {
-        return Ok(object([("status", Json::String("indeterminate".into())),
-            ("reason", Json::String("exact_polynomial_split_arithmetic_budget".into())),
-            ("face_association_verified", Json::Bool(true))]));
+        return Ok(object([
+            ("status", Json::String("indeterminate".into())),
+            (
+                "reason",
+                Json::String("exact_polynomial_split_arithmetic_budget".into()),
+            ),
+            ("face_association_verified", Json::Bool(true)),
+        ]));
     };
     let Some((beta_first, beta_second)) = split else {
         return Ok(object([
             ("status", Json::String("not_as_g1".into())),
-            ("reason", Json::String("no_polynomial_beta_split_within_degree".into())),
+            (
+                "reason",
+                Json::String("no_polynomial_beta_split_within_degree".into()),
+            ),
             ("face_association_verified", Json::Bool(true)),
         ]));
     };
@@ -528,10 +576,13 @@ fn as_g1_result(
     let orientable = sign_a.zip(sign_b).is_some_and(|(x, y)| x != 0 && x == y);
     let regular_a = polynomial_nonzero_sign(&cross(&ta, &na).ok_or("rational overflow")?);
     let regular_b = polynomial_nonzero_sign(&cross(&ta, &nb).ok_or("rational overflow")?);
-    let regular = regular_a.zip(regular_b).is_some_and(|(x, y)| x != 0 && y != 0);
-    let inconclusive = sign_a.is_none() || sign_b.is_none() || regular_a.is_none() || regular_b.is_none();
-    let contradicted = sign_a == Some(0) || sign_b == Some(0)
-        || regular_a == Some(0) || regular_b == Some(0);
+    let regular = regular_a
+        .zip(regular_b)
+        .is_some_and(|(x, y)| x != 0 && y != 0);
+    let inconclusive =
+        sign_a.is_none() || sign_b.is_none() || regular_a.is_none() || regular_b.is_none();
+    let contradicted =
+        sign_a == Some(0) || sign_b == Some(0) || regular_a == Some(0) || regular_b == Some(0);
     let admitted = degree_ok
         && relatively_prime
         && orientable
@@ -541,7 +592,16 @@ fn as_g1_result(
     Ok(object([
         (
             "status",
-            Json::String(if admitted { "as_g1" } else if inconclusive && !contradicted { "indeterminate" } else { "not_as_g1" }.into()),
+            Json::String(
+                if admitted {
+                    "as_g1"
+                } else if inconclusive && !contradicted {
+                    "indeterminate"
+                } else {
+                    "not_as_g1"
+                }
+                .into(),
+            ),
         ),
         (
             "gluing_factors",
@@ -559,7 +619,10 @@ fn as_g1_result(
         ("regular_on_closed_edge", Json::Bool(regular)),
         ("face_association_verified", Json::Bool(trace_a == trace_b)),
         ("curved_edge_jacobians_nonzero", Json::Bool(regular)),
-        ("sign_certificate", Json::String("exact Bernstein subdivision, depth 12".into())),
+        (
+            "sign_certificate",
+            Json::String("exact Bernstein subdivision, depth 12".into()),
+        ),
         ("trace_tangent_match", Json::Bool(true)),
         ("beta_split_verified", Json::Bool(split_check.is_empty())),
         ("syzygy_verified", Json::Bool(identity_check)),
@@ -639,11 +702,7 @@ fn block_jet(block: &Json, side: &str, reverse: bool) -> Result<([P; 2], [P; 2],
     let end = side.as_bytes()[1] == b'1';
     let d = if axis == 0 { du } else { dv };
     let e = if end { d } else { 0 };
-    let n = if end {
-        d.saturating_sub(1)
-    } else {
-        1
-    };
+    let n = if end { d.saturating_sub(1) } else { 1 };
     let len = if axis == 0 { dv + 1 } else { du + 1 };
     let mut h: [Vec<Q>; 4] = std::array::from_fn(|_| Vec::new());
     let mut near: [Vec<Q>; 4] = std::array::from_fn(|_| Vec::new());

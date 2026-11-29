@@ -138,7 +138,11 @@ fn transform_point_to_second(uv: [u32; 2], side: u32, orientation: Orientation) 
     } else {
         uv[1]
     };
-    if orientation.swap { [b, a] } else { [a, b] }
+    if orientation.swap {
+        [b, a]
+    } else {
+        [a, b]
+    }
 }
 
 fn transform_rect_second_to_first(rect: FaceRect, side: u32, o: Orientation) -> FaceRect {
@@ -747,12 +751,10 @@ mod tests {
         let report = p.refine(std::slice::from_ref(&face_child)).unwrap();
         assert!(report.induced.contains(&LeafKey::root("b")));
         assert_eq!(report.leaves.len(), 23);
-        assert!(
-            report
-                .interfaces
-                .iter()
-                .all(|f| f.first.leaf.level.abs_diff(f.second.leaf.level) <= 1)
-        );
+        assert!(report
+            .interfaces
+            .iter()
+            .all(|f| f.first.leaf.level.abs_diff(f.second.leaf.level) <= 1));
 
         let mut bounded = partition(
             4,
@@ -766,15 +768,13 @@ mod tests {
         let before = bounded.snapshot().unwrap();
         assert!(bounded.refine(&[LeafKey::root("a")]).is_ok());
         let before_failure = bounded.snapshot().unwrap();
-        assert!(
-            bounded
-                .refine(&[LeafKey {
-                    root: "a".into(),
-                    level: 1,
-                    index: [0, 0, 0]
-                }])
-                .is_err()
-        );
+        assert!(bounded
+            .refine(&[LeafKey {
+                root: "a".into(),
+                level: 1,
+                index: [0, 0, 0]
+            }])
+            .is_err());
         assert_eq!(bounded.snapshot().unwrap(), before_failure);
         assert_eq!(before.leaves.len(), 2);
     }

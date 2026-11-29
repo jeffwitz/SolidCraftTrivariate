@@ -1,7 +1,7 @@
 //! Reproduce face-profile charts directly from their persisted local geometry.
 use crate::{
     face_profile_extrusion::{self, FaceProfileExtrusion},
-    json::{Json, object},
+    json::{object, Json},
 };
 
 fn coords<const N: usize>(j: &Json) -> Result<[f64; N], &'static str> {

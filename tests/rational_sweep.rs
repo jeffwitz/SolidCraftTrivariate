@@ -36,7 +36,11 @@ fn restricted_rational_maps_match_independent_physical_formula() {
                         let (position, gradients) = physical(t, h, [a + delta * s, v, w]);
                         for c in 0..3 {
                             close(actual.position[c], position[c], 2e-13);
-                            close(actual.jacobian_columns[0][c], gradients[0][c] * delta, 2e-12);
+                            close(
+                                actual.jacobian_columns[0][c],
+                                gradients[0][c] * delta,
+                                2e-12,
+                            );
                             close(actual.jacobian_columns[1][c], gradients[1][c], 2e-13);
                             close(actual.jacobian_columns[2][c], gradients[2][c], 2e-13);
                         }
@@ -58,23 +62,53 @@ fn analytic_jets_and_fixed_volume_taylor_checks() {
     let plus = rational_sweep::evaluate_sweep(t + step, h, [0.37, 0.42, 0.61]).unwrap();
     let minus = rational_sweep::evaluate_sweep(t - step, h, [0.37, 0.42, 0.61]).unwrap();
     for c in 0..3 {
-        close((plus.position_mm[c] - minus.position_mm[c]) / (2.0 * step), eval.dposition_dt_mm[c], 2e-9);
-        close(eval.position_mm[c], physical(t, h, [0.37, 0.42, 0.61]).0[c], 2e-14);
+        close(
+            (plus.position_mm[c] - minus.position_mm[c]) / (2.0 * step),
+            eval.dposition_dt_mm[c],
+            2e-9,
+        );
+        close(
+            eval.position_mm[c],
+            physical(t, h, [0.37, 0.42, 0.61]).0[c],
+            2e-14,
+        );
     }
     close(sweep.volume_mm3, 3.0 * h * t.atan(), 2e-14);
     close(sweep.dvolume_dt_mm3, 3.0 * h / (1.0 + t * t), 2e-14);
     close(sweep.dvolume_dh_mm2, 3.0 * t.atan(), 2e-14);
-    let vh_plus = rational_sweep::build_rational_sweep(t, h + step).unwrap().volume_mm3;
-    let vh_minus = rational_sweep::build_rational_sweep(t, h - step).unwrap().volume_mm3;
-    close((vh_plus - vh_minus) / (2.0 * step), sweep.dvolume_dh_mm2, 2e-10);
-    let vt_plus = rational_sweep::build_rational_sweep(t + step, h).unwrap().volume_mm3;
-    let vt_minus = rational_sweep::build_rational_sweep(t - step, h).unwrap().volume_mm3;
-    close((vt_plus - vt_minus) / (2.0 * step), sweep.dvolume_dt_mm3, 2e-9);
+    let vh_plus = rational_sweep::build_rational_sweep(t, h + step)
+        .unwrap()
+        .volume_mm3;
+    let vh_minus = rational_sweep::build_rational_sweep(t, h - step)
+        .unwrap()
+        .volume_mm3;
+    close(
+        (vh_plus - vh_minus) / (2.0 * step),
+        sweep.dvolume_dh_mm2,
+        2e-10,
+    );
+    let vt_plus = rational_sweep::build_rational_sweep(t + step, h)
+        .unwrap()
+        .volume_mm3;
+    let vt_minus = rational_sweep::build_rational_sweep(t - step, h)
+        .unwrap()
+        .volume_mm3;
+    close(
+        (vt_plus - vt_minus) / (2.0 * step),
+        sweep.dvolume_dt_mm3,
+        2e-9,
+    );
 
     // The volume is linear in height, so its second-order Taylor remainder vanishes.
     let dh = 2e-3;
     let predicted = sweep.volume_mm3 + sweep.dvolume_dh_mm2 * dh;
-    close(rational_sweep::build_rational_sweep(t, h + dh).unwrap().volume_mm3, predicted, 2e-14);
+    close(
+        rational_sweep::build_rational_sweep(t, h + dh)
+            .unwrap()
+            .volume_mm3,
+        predicted,
+        2e-14,
+    );
 }
 
 #[test]
@@ -93,15 +127,22 @@ fn coefficient_derivatives_converge_under_centered_differences() {
         let hm = rational_sweep::build_rational_sweep(t, h - step).unwrap();
         for index in [0, 4, 8, 11] {
             for (component, expected) in jet[index].iter().enumerate() {
-                let fd = (p.blocks[0].controls[index][component] - m.blocks[0].controls[index][component]) / (2.0 * step);
+                let fd = (p.blocks[0].controls[index][component]
+                    - m.blocks[0].controls[index][component])
+                    / (2.0 * step);
                 max_error = max_error.max((fd - expected).abs());
-                let fd_height = (hp.blocks[0].controls[index][component] - hm.blocks[0].controls[index][component]) / (2.0 * step);
+                let fd_height = (hp.blocks[0].controls[index][component]
+                    - hm.blocks[0].controls[index][component])
+                    / (2.0 * step);
                 max_error = max_error.max((fd_height - height_jet[index][component]).abs());
             }
         }
         errors.push(max_error);
     }
-    assert!(errors.iter().all(|e| *e <= 1e-7), "centered derivative errors: {errors:?}");
+    assert!(
+        errors.iter().all(|e| *e <= 1e-7),
+        "centered derivative errors: {errors:?}"
+    );
     // At these steps truncation error is already below the binary64 subtraction
     // floor; require the measured plateau to remain within the declared bound.
 }
@@ -140,12 +181,28 @@ fn chart_event_is_bit_exact_and_physical_gradient_is_continuous() {
 #[test]
 fn invalid_parameters_are_refused() {
     use rational_sweep::SweepError::{NonFiniteParameter, ParameterOutOfDomain};
-    for (t, h) in [(f64::NAN, 1.0), (1.0, f64::INFINITY), (f64::NEG_INFINITY, 1.0)] {
-        assert_eq!(rational_sweep::build_rational_sweep(t, h), Err(NonFiniteParameter));
+    for (t, h) in [
+        (f64::NAN, 1.0),
+        (1.0, f64::INFINITY),
+        (f64::NEG_INFINITY, 1.0),
+    ] {
+        assert_eq!(
+            rational_sweep::build_rational_sweep(t, h),
+            Err(NonFiniteParameter)
+        );
     }
     for (t, h) in [(0.0, 1.0), (4.01, 1.0), (1.0, 0.49), (1.0, 32.1)] {
-        assert_eq!(rational_sweep::build_rational_sweep(t, h), Err(ParameterOutOfDomain));
+        assert_eq!(
+            rational_sweep::build_rational_sweep(t, h),
+            Err(ParameterOutOfDomain)
+        );
     }
-    assert_eq!(rational_sweep::evaluate_sweep(1.0, 1.0, [f64::NAN, 0.0, 0.0]), Err(NonFiniteParameter));
-    assert_eq!(rational_sweep::evaluate_sweep(1.0, 1.0, [1.1, 0.0, 0.0]), Err(ParameterOutOfDomain));
+    assert_eq!(
+        rational_sweep::evaluate_sweep(1.0, 1.0, [f64::NAN, 0.0, 0.0]),
+        Err(NonFiniteParameter)
+    );
+    assert_eq!(
+        rational_sweep::evaluate_sweep(1.0, 1.0, [1.1, 0.0, 0.0]),
+        Err(ParameterOutOfDomain)
+    );
 }

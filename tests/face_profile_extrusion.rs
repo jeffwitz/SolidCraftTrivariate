@@ -1,7 +1,7 @@
 //! Straight-tool volumes and curved wall controls provide independent checks
 //! of material selection, embedding and boundary export.
 use solidcraft_trivariate::{
-    face_profile_extrusion::{FaceProfileExtrusion, build},
+    face_profile_extrusion::{build, FaceProfileExtrusion},
     interchange, step_boundary,
 };
 

@@ -221,7 +221,9 @@ pub fn build(recipe: &Json) -> Result<Json, &'static str> {
         super::sketch_layers_json::FAMILY | super::sketch_layers_json::BOOLEAN_FAMILY => {
             super::sketch_layers_json::build(recipe)
         }
-        super::g2_cross_plate_json::FAMILY | super::g2_cross_plate_json::PRIMITIVE | super::g2_cross_plate_json::FACE_POCKET => super::g2_cross_plate_json::build(recipe),
+        super::g2_cross_plate_json::FAMILY
+        | super::g2_cross_plate_json::PRIMITIVE
+        | super::g2_cross_plate_json::FACE_POCKET => super::g2_cross_plate_json::build(recipe),
         super::nurbs_multiloop_json::FAMILY | super::nurbs_multiloop_json::EDGE_FAMILY => {
             super::nurbs_multiloop_json::build(recipe)
         }
@@ -229,7 +231,9 @@ pub fn build(recipe: &Json) -> Result<Json, &'static str> {
         super::orthogonal_sketch_json::FAMILY => super::orthogonal_sketch_json::build(recipe),
         super::oblique_pockets_json::FAMILY => super::oblique_pockets_json::build(recipe),
         super::box_cylinder_boolean_json::FAMILY => super::box_cylinder_boolean_json::build(recipe),
-        super::box_cylinder_boolean::SUITE_FAMILY => super::box_cylinder_boolean_json::build_suite(recipe),
+        super::box_cylinder_boolean::SUITE_FAMILY => {
+            super::box_cylinder_boolean_json::build_suite(recipe)
+        }
         super::interval_bores_json::FAMILY => super::interval_bores_json::build(recipe),
         super::circular_polygon_json::FAMILY => super::circular_polygon_json::build(recipe),
         super::polygon_json::FAMILY | super::polygon_json::PERFORATED => {
@@ -297,7 +301,9 @@ pub fn audit(model: &Json) -> Result<Json, &'static str> {
         super::sketch_layers_json::FAMILY | super::sketch_layers_json::BOOLEAN_FAMILY => {
             super::sketch_layers_json::audit(model)
         }
-        super::g2_cross_plate_json::FAMILY | super::g2_cross_plate_json::PRIMITIVE | super::g2_cross_plate_json::FACE_POCKET => super::g2_cross_plate_json::audit(model),
+        super::g2_cross_plate_json::FAMILY
+        | super::g2_cross_plate_json::PRIMITIVE
+        | super::g2_cross_plate_json::FACE_POCKET => super::g2_cross_plate_json::audit(model),
         super::nurbs_multiloop_json::FAMILY | super::nurbs_multiloop_json::EDGE_FAMILY => {
             super::nurbs_multiloop_json::audit(model)
         }
@@ -305,7 +311,9 @@ pub fn audit(model: &Json) -> Result<Json, &'static str> {
         super::orthogonal_sketch_json::FAMILY => super::orthogonal_sketch_json::audit(model),
         super::oblique_pockets_json::FAMILY => super::oblique_pockets_json::audit(model),
         super::box_cylinder_boolean_json::FAMILY => super::box_cylinder_boolean_json::audit(model),
-        super::box_cylinder_boolean::SUITE_FAMILY => super::box_cylinder_boolean_json::audit_suite(model),
+        super::box_cylinder_boolean::SUITE_FAMILY => {
+            super::box_cylinder_boolean_json::audit_suite(model)
+        }
         super::interval_bores_json::FAMILY => super::interval_bores_json::audit(model),
         super::circular_polygon_json::FAMILY => super::circular_polygon_json::audit(model),
         super::polygon_json::FAMILY | super::polygon_json::PERFORATED => {

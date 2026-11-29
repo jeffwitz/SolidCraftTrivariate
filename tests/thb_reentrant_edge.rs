@@ -3,7 +3,12 @@ use solidcraft_trivariate::thb_reentrant_edge::{
 };
 use std::collections::BTreeMap;
 
-fn trace(h: &solidcraft_trivariate::thb_reentrant_edge::ReentrantHierarchy, p: usize, level: usize, uv: [f64; 2]) -> BTreeMap<usize, f64> {
+fn trace(
+    h: &solidcraft_trivariate::thb_reentrant_edge::ReentrantHierarchy,
+    p: usize,
+    level: usize,
+    uv: [f64; 2],
+) -> BTreeMap<usize, f64> {
     let mut result = BTreeMap::new();
     for (id, value, _) in h.sample_patch(p, level, uv).unwrap() {
         if value.abs() > 1e-14 {
@@ -19,9 +24,16 @@ fn level1_thb_smoke_has_exact_partition_transfer_and_matching_seams() {
         let h = build_hierarchy(level).unwrap();
         assert_eq!(h.maximum_level, level);
         assert!(h.audit_exact_partition().unwrap());
-        assert!(h.audit_exact_transfer().unwrap(), "root transfer failed at level {level}");
+        assert!(
+            h.audit_exact_transfer().unwrap(),
+            "root transfer failed at level {level}"
+        );
         assert!(h.audit_leaf_cover().unwrap());
-        assert!(h.active_levels_by_leaf().unwrap().iter().all(|levels| levels.len() <= 2));
+        assert!(h
+            .active_levels_by_leaf()
+            .unwrap()
+            .iter()
+            .all(|levels| levels.len() <= 2));
         assert!(h.exact_seam_trace_pairs > 0);
         assert!(h.active_scalar_dofs <= h.uniform_fine_scalar_dofs);
         if level > 0 {
@@ -51,17 +63,22 @@ fn level3_thb_transfer_and_admissibility_qualification() {
             let mut histogram = BTreeMap::new();
             for levels in h.active_levels_by_leaf().unwrap() {
                 let span = levels.last().unwrap() - levels[0] + 1;
-                *histogram.entry((levels[0], *levels.last().unwrap(), span, levels.len())).or_insert(0usize) += 1;
+                *histogram
+                    .entry((levels[0], *levels.last().unwrap(), span, levels.len()))
+                    .or_insert(0usize) += 1;
             }
-            assert_eq!(histogram, BTreeMap::from([
-                ((0, 0, 1, 1), 144),
-                ((0, 1, 2, 2), 117),
-                ((1, 1, 1, 1), 27),
-                ((1, 2, 2, 2), 117),
-                ((2, 2, 1, 1), 27),
-                ((2, 3, 2, 2), 117),
-                ((3, 3, 1, 1), 75),
-            ]));
+            assert_eq!(
+                histogram,
+                BTreeMap::from([
+                    ((0, 0, 1, 1), 144),
+                    ((0, 1, 2, 2), 117),
+                    ((1, 1, 1, 1), 27),
+                    ((1, 2, 2, 2), 117),
+                    ((2, 2, 1, 1), 27),
+                    ((2, 3, 2, 2), 117),
+                    ((3, 3, 1, 1), 75),
+                ])
+            );
         }
     }
 }
@@ -75,14 +92,24 @@ fn wider_nested_boxes_are_admitted_and_uniform_spaces_are_controls() {
     assert!(wide.audit_exact_partition().unwrap());
     assert!(wide.audit_exact_transfer().unwrap());
     assert!(wide.audit_leaf_cover().unwrap());
-    assert!(wide.active_levels_by_leaf().unwrap().iter().all(|levels| levels.len() <= 2));
+    assert!(wide
+        .active_levels_by_leaf()
+        .unwrap()
+        .iter()
+        .all(|levels| levels.len() <= 2));
     assert_eq!(wide.active_scalar_dofs, 1277);
     assert_eq!(wide.leaves, 1164);
     let wide_leaves = wide.integration_leaves().unwrap();
     assert_eq!(wide_leaves.len(), wide.leaves);
     assert!(wide_leaves.iter().all(|leaf| leaf.bernstein.len() == 16
-        && leaf.bernstein.iter().all(|row| row.len() == leaf.dofs.len())
-        && leaf.bernstein.iter().all(|row| (row.iter().sum::<f64>() - 1.0).abs() < 1e-12)));
+        && leaf
+            .bernstein
+            .iter()
+            .all(|row| row.len() == leaf.dofs.len())
+        && leaf
+            .bernstein
+            .iter()
+            .all(|row| (row.iter().sum::<f64>() - 1.0).abs() < 1e-12)));
     assert!(wide.active_scalar_dofs > narrow.active_scalar_dofs);
     assert!(wide.active_scalar_dofs < uniform.active_scalar_dofs);
     assert_eq!(uniform.active_scalar_dofs, uniform.uniform_fine_scalar_dofs);
@@ -96,6 +123,12 @@ fn wider_nested_boxes_are_admitted_and_uniform_spaces_are_controls() {
     let leaves = uniform.integration_leaves().unwrap();
     assert_eq!(leaves.len(), uniform.leaves);
     assert!(leaves.iter().all(|leaf| leaf.bernstein.len() == 16
-        && leaf.bernstein.iter().all(|row| row.len() == leaf.dofs.len())
-        && leaf.bernstein.iter().all(|row| (row.iter().sum::<f64>() - 1.0).abs() < 1e-12)));
+        && leaf
+            .bernstein
+            .iter()
+            .all(|row| row.len() == leaf.dofs.len())
+        && leaf
+            .bernstein
+            .iter()
+            .all(|row| (row.iter().sum::<f64>() - 1.0).abs() < 1e-12)));
 }

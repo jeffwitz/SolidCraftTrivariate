@@ -231,22 +231,51 @@ fn automatic_inheritance_keeps_parent_c2_but_generic_lateral_joins_at_c0() {
     let strip_package =
         solidcraft_trivariate::inherited_space::compile_automatic(&strip, 2).unwrap();
     let strip_field = strip_package.field("field").unwrap();
-    assert_eq!(strip_field.field("inherited_join_count").unwrap().number::<usize>().unwrap(), 1);
-    let inherited = strip_field.field("interfaces").unwrap().items().unwrap().iter()
-        .find(|v| v.field("role").unwrap().text().unwrap() == "common_parent_subdivision").unwrap();
-    assert_eq!(inherited.field("field_order").unwrap().number::<usize>().unwrap(), 2);
+    assert_eq!(
+        strip_field
+            .field("inherited_join_count")
+            .unwrap()
+            .number::<usize>()
+            .unwrap(),
+        1
+    );
+    let inherited = strip_field
+        .field("interfaces")
+        .unwrap()
+        .items()
+        .unwrap()
+        .iter()
+        .find(|v| v.field("role").unwrap().text().unwrap() == "common_parent_subdivision")
+        .unwrap();
+    assert_eq!(
+        inherited
+            .field("field_order")
+            .unwrap()
+            .number::<usize>()
+            .unwrap(),
+        2
+    );
 
     let model = cylinder();
     let generic = solidcraft_trivariate::inherited_space::compile_automatic(&model, 2).unwrap();
-    let interfaces = generic.field("field").unwrap().field("interfaces").unwrap().items().unwrap();
+    let interfaces = generic
+        .field("field")
+        .unwrap()
+        .field("interfaces")
+        .unwrap()
+        .items()
+        .unwrap();
     assert!(interfaces.iter().any(|v| {
         let first = v.field("first").unwrap().items().unwrap();
         first[1].text().unwrap().starts_with('u') || first[1].text().unwrap().starts_with('v')
     }));
-    assert!(interfaces.iter().filter(|v| {
-        let first = v.field("first").unwrap().items().unwrap();
-        first[1].text().unwrap().starts_with('u') || first[1].text().unwrap().starts_with('v')
-    }).all(|v| v.field("role").unwrap().text().unwrap() == "whole_face_join"));
+    assert!(interfaces
+        .iter()
+        .filter(|v| {
+            let first = v.field("first").unwrap().items().unwrap();
+            first[1].text().unwrap().starts_with('u') || first[1].text().unwrap().starts_with('v')
+        })
+        .all(|v| v.field("role").unwrap().text().unwrap() == "whole_face_join"));
 }
 
 #[test]
@@ -313,7 +342,7 @@ fn manual_inherited_exports_keep_their_versioned_document_shape() {
         })
         .collect();
     assert_eq!(matched.len(), 4);
-    assert!(matched.iter().all(|x| {
-        x.field("normal_interval_ratio").unwrap() == &parse("[1,1]").unwrap()
-    }));
+    assert!(matched
+        .iter()
+        .all(|x| { x.field("normal_interval_ratio").unwrap() == &parse("[1,1]").unwrap() }));
 }

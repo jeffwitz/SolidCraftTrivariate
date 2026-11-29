@@ -197,8 +197,12 @@ fn affine_bounds(block: &BracketBlock) -> Result<[[i64; 2]; 3], &'static str> {
         for axis in 0..3 {
             let delta = i128::from(last[axis]) - i128::from(first[axis]);
             let offset = i128::from(h[axis]) - i128::from(first[axis]);
-            if offset.checked_mul(degrees[axis] as i128).ok_or("affine degree overflow")?
-                != delta.checked_mul(indices[axis] as i128).ok_or("affine degree overflow")?
+            if offset
+                .checked_mul(degrees[axis] as i128)
+                .ok_or("affine degree overflow")?
+                != delta
+                    .checked_mul(indices[axis] as i128)
+                    .ok_or("affine degree overflow")?
             {
                 return Err("selected rail or its continuation requires a non-Cartesian treatment");
             }
@@ -423,7 +427,6 @@ pub(crate) fn sweep_extruded_cap(
     }
     n /= g;
     d /= g;
-    let scale = d.checked_mul(r).ok_or("cap sweep scale overflow")?;
     let mut volumes = Vec::with_capacity(source.len());
     let mut nurbs = std::collections::BTreeMap::new();
 
@@ -473,13 +476,13 @@ pub(crate) fn sweep_extruded_cap(
         let at = |i: usize, j: usize, k: usize| block.controls[(i * (py + 1) + j) * 2 + k];
         let base_z = block.controls[0][2] / block.controls[0][3];
         let top_z = block.controls[1][2] / block.controls[1][3];
+        let mut sloped = false;
         for i in 0..=px {
             for j in 0..=py {
                 let a = at(i, j, 0);
                 let b = at(i, j, 1);
-                if a[0] != b[0]
-                    || a[1] != b[1]
-                    || a[3] != b[3]
+                sloped |= a[..2] != b[..2];
+                if a[3] != b[3]
                     || i128::from(a[2]) != i128::from(base_z) * i128::from(a[3])
                     || i128::from(b[2]) != i128::from(top_z) * i128::from(b[3])
                 {
@@ -508,25 +511,44 @@ pub(crate) fn sweep_extruded_cap(
             return Err("cap sweep depth must fit strictly inside the top layer");
         }
 
+        // With an earlier chamfer the XY control columns can lean while the
+        // cap remains planar. Restrict those columns at the physical setback
+        // by linear interpolation in height, preserving the previous slope.
+        let height = i128::from(top_z) - i128::from(base_z);
+        if height <= 0 {
+            return Err("cap sweep requires increasing axial coordinates");
+        }
+        let gauge = if sloped { height } else { 1 };
+        let row_at = |a: [i64; 4], b: [i64; 4], z_num: i128, z_den: i128|
+            -> Result<[i128; 4], &'static str> {
+            let mut row = [0; 4];
+            for axis in 0..2 {
+                let base = i128::from(a[axis]).checked_mul(z_den)
+                    .and_then(|v| v.checked_mul(gauge));
+                let delta = i128::from(b[axis]) - i128::from(a[axis]);
+                let along = (z_num - i128::from(base_z) * z_den).checked_mul(delta);
+                row[axis] = base.zip(along).and_then(|(v,w)| v.checked_add(w))
+                    .and_then(|v| v.checked_mul(r)).ok_or("cap sweep coordinate overflow")?;
+            }
+            let weight = i128::from(a[3]).checked_mul(r).and_then(|v| v.checked_mul(gauge))
+                .ok_or("cap sweep weight overflow")?;
+            row[2] = weight.checked_mul(z_num).ok_or("cap sweep height overflow")?;
+            row[3] = weight.checked_mul(z_den).ok_or("cap sweep weight overflow")?;
+            Ok(row)
+        };
         // Preserve the lower part of the original extrusion exactly. The
         // rational cut is represented by a common positive homogeneous scale.
         let mut base = Vec::with_capacity(block.controls.len());
         for i in 0..=px {
             for j in 0..=py {
                 let a = at(i, j, 0);
-                let w = i128::from(a[3]);
                 let z_ends = if upper_cap {
                     [i128::from(base_z) * d, cut]
                 } else {
                     [cut, i128::from(top_z) * d]
                 };
                 for z_num in z_ends {
-                    base.push([
-                        i128::from(a[0]) * scale,
-                        i128::from(a[1]) * scale,
-                        z_num * w * r,
-                        w * scale,
-                    ]);
+                    base.push(row_at(a, at(i, j, 1), z_num, d)?);
                 }
             }
         }
@@ -545,23 +567,13 @@ pub(crate) fn sweep_extruded_cap(
         let mut top = Vec::with_capacity((px + 1) * (py + 1) * (top_degree + 1));
         for i in 0..=px {
             for j in 0..=py {
-                let input = at(i, j, 0);
-                let disp = direction(block, [input[0], input[1], cap_z * input[3], input[3]]);
+                let a = at(i, j, 0);
+                let b = at(i, j, 1);
+                let disp = direction(block, at(i, j, usize::from(upper_cap)));
+                if disp != [0, 0] && a[..2] != b[..2] {
+                    return Err("selected wall has a previous slope and needs an oblique setback");
+                }
                 for (k, &weight_factor) in profile_weights.iter().enumerate() {
-                    let mut h = [0_i128; 4];
-                    h[3] = i128::from(input[3]) * scale * weight_factor;
-                    h[0] = i128::from(input[0]) * scale * weight_factor;
-                    h[1] = i128::from(input[1]) * scale * weight_factor;
-                    let shifted_endpoint = if upper_cap { k == top_degree } else { k == 0 };
-                    if shifted_endpoint {
-                        let profile_numerator = if round { 2 * n } else { n };
-                        h[0] = h[0]
-                            .checked_add(disp[0] * profile_numerator)
-                            .ok_or("cap sweep coordinate overflow")?;
-                        h[1] = h[1]
-                            .checked_add(disp[1] * profile_numerator)
-                            .ok_or("cap sweep coordinate overflow")?;
-                    }
                     let cap = i128::from(cap_z) * d;
                     let z_numerator = match (round, upper_cap, k) {
                         (true, true, 0) => cut,
@@ -575,7 +587,15 @@ pub(crate) fn sweep_extruded_cap(
                         (false, false, 0) => cap,
                         (false, false, _) => cut,
                     };
-                    h[2] = i128::from(input[3]) * r * z_numerator;
+                    let mut h = row_at(a, b, z_numerator, d * weight_factor)?;
+                    if (upper_cap && k == top_degree) || (!upper_cap && k == 0) {
+                        for axis in 0..2 {
+                            h[axis] = disp[axis].checked_mul(n * weight_factor)
+                                .and_then(|v| v.checked_mul(gauge))
+                                .and_then(|v| h[axis].checked_add(v))
+                                .ok_or("cap sweep coordinate overflow")?;
+                        }
+                    }
                     top.push(h);
                 }
             }
@@ -911,6 +931,34 @@ fn rail_chain_covers_exterior(
         return false;
     }
     segments.windows(2).all(|pair| pair[0].1 == pair[1].0)
+}
+
+#[path = "edge_cap_chain.rs"]
+mod edge_cap_chain;
+
+fn edited_cap_on_parent(
+    root: &crate::json::Json, current: &crate::json::Json, request: &crate::json::Json,
+) -> Result<Option<TreatedColumn>, &'static str> {
+    if current.field("schema")?.text()? != "audited_treated_block_complex_v1" {
+        return Ok(None);
+    }
+    let shell = verified_operand_shell(current, current)?;
+    let selection = parse_treatment_selection(request.field("selection")?)?;
+    let plan = crate::edge_treatment_plan::resolve_edge_selection(&shell, selection)?;
+    let origin = frame_origin_z_mm(current)?;
+    let Some(rail) = edge_cap_chain::inherited_return(root, &shell, &plan.edges, origin) else {
+        return Ok(None);
+    };
+    let h = shell.edges[plan.edges[0]].controls[0];
+    if h[3] <= 0 || h[2] % h[3] != 0 {
+        return Err("cap height is not integral in the current coordinate frame");
+    }
+    let z = h[2] / h[3];
+    let [n,d] = request.field("size_mm")?.items()? else { return Err("expected rational size"); };
+    let size = crate::edge_treatment::RationalLength { numerator: n.number()?, denominator: d.number()? };
+    let blocks = crate::bracket_json::decode_blocks(current)?;
+    let round = request.field("operation")?.text()? == "fillet";
+    sweep_extruded_cap(&blocks,z,rail.upper,size,rail.radius,round,&|_,h|rail.direction(h)).map(Some)
 }
 
 fn selected_cap_sweep(
@@ -1712,7 +1760,7 @@ pub fn apply_selected_model(
     Ok(next)
 }
 
-fn replay_independent_operations(
+fn replay_legacy_operations(
     root: &crate::json::Json,
     operations: &[crate::json::Json],
 ) -> Result<crate::json::Json, &'static str> {
@@ -1850,6 +1898,132 @@ fn replay_independent_operations(
     Ok(model)
 }
 
+
+fn replay_independent_operations(
+    root: &crate::json::Json,
+    operations: &[crate::json::Json],
+) -> Result<crate::json::Json, &'static str> {
+    let first_current = operations.iter().position(|request| {
+        request.field("selection_space").and_then(|v| v.text()).ok() == Some("current")
+    });
+    let Some(split) = first_current else {
+        return replay_legacy_operations(root, operations);
+    };
+    let mut current = if split == 0 {
+        root.clone()
+    } else {
+        replay_legacy_operations(root, &operations[..split])?
+    };
+    for request in &operations[split..] {
+        if request.field("selection_space").and_then(|v| v.text()).ok() != Some("current") {
+            return Err("native operation history cannot return to root selection space");
+        }
+        current = replay_operation_on_current(root, &current, request)?;
+    }
+    Ok(current)
+}
+
+
+fn replay_operation_on_current(
+    root: &crate::json::Json,
+    current: &crate::json::Json,
+    request: &crate::json::Json,
+) -> Result<crate::json::Json, &'static str> {
+    use crate::json::{object, Json};
+    let selection = parse_treatment_selection(request.field("selection")?)?;
+    let [numerator, denominator] = request.field("size_mm")?.items()? else {
+        return Err("expected rational size");
+    };
+    let size = crate::edge_treatment::RationalLength {
+        numerator: numerator.number()?,
+        denominator: denominator.number()?,
+    };
+    let treatment = match request.field("operation")?.text()? {
+        "fillet" => EdgeTreatment::Fillet { radius: size },
+        "chamfer" => EdgeTreatment::Chamfer {
+            setback_x: size,
+            setback_y: size,
+        },
+        _ => return Err("unknown treatment"),
+    };
+    let current_origin = frame_origin_z_mm(current)?;
+    let source = crate::bracket_json::decode_blocks(current)?;
+    let shell = verified_operand_shell(current, current)?;
+    let edit = match edited_cap_on_parent(root, current, request)? {
+        Some(edit) => edit,
+        None => treat_model_selection_on_shell(
+            current,
+            &shell,
+            selection,
+            treatment,
+            request_tangent_chain(request)?,
+        )?,
+    };
+    let edit_origin = world_origin(current, &edit)?;
+    let output_origin = edit_origin;
+    let mut replacements: BTreeMap<String, Vec<BracketBlock>> = edit.volumes.into_iter().collect();
+    let mut blocks = Vec::new();
+    for block in source {
+        if let Some(mut spans) = replacements.remove(&block.id) {
+            blocks.extend(spans);
+        } else {
+            let mut unchanged = block;
+            if current_origin != output_origin {
+                let shift = i128::from(current_origin) - i128::from(output_origin);
+                for h in &mut unchanged.controls {
+                    h[2] = i64::try_from(i128::from(h[2]) + shift * i128::from(h[3]))
+                        .map_err(|_| "control net exceeds the common axial frame")?;
+                }
+            }
+            blocks.push(unchanged);
+        }
+    }
+    if !replacements.is_empty() {
+        return Err("edited volume is absent from the current model");
+    }
+    fn numbers(values: impl IntoIterator<Item = i64>) -> Json {
+        Json::Array(
+            values
+                .into_iter()
+                .map(|v| Json::Number(v.to_string()))
+                .collect(),
+        )
+    }
+    let blocks_json = Json::Array(
+        blocks
+            .into_iter()
+            .map(|block| {
+                object([
+                    ("id", Json::String(block.id)),
+                    (
+                        "degrees",
+                        numbers(block.degrees.into_iter().map(|v| v as i64)),
+                    ),
+                    (
+                        "controls",
+                        Json::Array(block.controls.into_iter().map(numbers).collect()),
+                    ),
+                ])
+            })
+            .collect(),
+    );
+    let decoded = crate::bracket_json::decode_blocks(&object([("blocks", blocks_json.clone())]))?;
+    let incidence = enumerate_faces(&decoded)
+        .map_err(|_| "sequential native treatments do not form a conforming block complex")?;
+    let result = object([
+        (
+            "schema",
+            Json::String("audited_treated_block_complex_v1".into()),
+        ),
+        ("blocks", blocks_json),
+        ("topology", crate::bracket_json::topology(&incidence)),
+        ("design_faces", treated_design_faces(&incidence, current)?),
+    ]);
+    let result = with_frame(result, output_origin);
+    audit_treated_model(&result)?;
+    Ok(result)
+}
+
 fn apply_selected_model_payload(
     model: &crate::json::Json,
     request: &crate::json::Json,
@@ -1857,7 +2031,14 @@ fn apply_selected_model_payload(
     let geometry = audited_operand_geometry(model)?;
     let (root, mut operations) =
         operand_history(model)?.unwrap_or_else(|| (geometry.clone(), Vec::new()));
-    operations.push(request.clone());
+    let crate::json::Json::Object(mut request) = request.clone() else {
+        return Err("treatment request must be an object");
+    };
+    request.insert(
+        "selection_space".into(),
+        crate::json::Json::String("current".into()),
+    );
+    operations.push(crate::json::Json::Object(request));
     let edited = replay_independent_operations(&root, &operations)?;
     with_operand_history(edited, root, operations)
 }

@@ -10,6 +10,13 @@ and the complete diff before authorizing each agent commit.
 
 ## Interactive CAD development
 
+SolidCraft 0.52 desktop replay on the matched bracket: a 4 mm outside chamfer
+followed by a 0.25 mm chamfer on the ten selected inner rail segments changes
+the closed body volume from 31286.112258722 to 31283.2511437953 mm³. Undo
+restored the previous volume and exported timeline exactly. Subsequent ribbon
+selections address the current block spans. Existing unmarked histories retain
+their root-relative replay. The inherited return requires exact matching rails.
+
 The eight GitHub Actions workflows run on manual dispatch. During plugin
 development, use a disposable SolidCraft document for the affected ribbon
 operation. On SolidCraft 0.52 the dialog scratch run defers document and

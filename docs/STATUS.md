@@ -8,6 +8,15 @@ addendum starts at `864f15264b9c5b29455b871a0974663866f1c1eb`. Luna branches
 start from the current `origin/main`; the coordinator reviews branch ancestry
 and the complete diff before authorizing each agent commit.
 
+## Active NURBS treatment campaign
+
+Base cea5fd6. Plan: docs/cad/edge-treatments-nurbs-plan.md.
+Three Luna roles cover the offset operator, independent oracle, and lineage
+inventory. Coordinator owns arithmetic policy and integration. Phase 0 and
+planar offset foundations are active; volume construction awaits plan review.
+Existing bracket treatment paths are frozen demonstrators. CI remains manual.
+First gate is the phase-0 plan and bounded offset/oracle contract review.
+
 ## Bore selection after a limiting end fillet
 
 The three-operation live bracket exposed two independent defects. Collapsed

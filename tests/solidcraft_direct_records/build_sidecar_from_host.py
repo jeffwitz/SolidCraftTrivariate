@@ -1,9 +1,10 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = REPOSITORY_ROOT / "build" / "solidcraft-direct-records"
+OUTPUT = REPOSITORY_ROOT / os.environ.get("SCT_DIRECT_RECORDS_BUILD", "build/solidcraft-direct-records")
 result = json.loads((OUTPUT / "add-and-inspect.out.json").read_text())
 
 # Read records back from SolidCraft because its canonical serialization can

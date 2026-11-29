@@ -1,10 +1,13 @@
 import hashlib
 import json
 import math
+import os
+import platform
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "build" / "solidcraft-direct-records"
+OUT = ROOT / os.environ.get("SCT_DIRECT_RECORDS_BUILD", "build/solidcraft-direct-records")
 
 
 def read(name):
@@ -18,6 +21,11 @@ def canonical_hash(value):
 
 def approx(a, b, rel=1e-10):
     assert abs(a - b) <= rel * max(1.0, abs(a), abs(b)), (a, b)
+
+
+def schema_fields(filename, definition):
+    schema = read(filename)[0]["output"]
+    return sorted(schema["$defs"][definition]["properties"])
 
 
 def main():
@@ -130,8 +138,14 @@ def main():
 
     summary = {
         "status": "PASS",
-        "solidcraft_version": "0.51.2",
-        "solidcraft_upstream_revision": "765f26e0d1fc7c66a0d03ea2dae28ee3b65270b8",
+        "host_version": os.environ.get("SCT_DIRECT_RECORDS_VERSION", "0.51.2"),
+        "source_revision": os.environ.get("SCT_DIRECT_RECORDS_UPSTREAM_REVISION", "unknown/not exposed"),
+        "solidcraft_binary_sha256": os.environ.get("SCT_DIRECT_RECORDS_BINARY_SHA256"),
+        "environment": {
+            "platform": platform.platform(),
+            "python": sys.version.split()[0],
+            "freecad_version": read("freecad-version.json")["version"],
+        },
         "cases": models,
         "face_origin": {
             "field_type": "array of u64 source-file face indices; array length equals B-rep face count",
@@ -146,6 +160,15 @@ def main():
             "timeline.inspect": ["serialized feature definition, including face_origin"],
             "per_face_or_edge_semantic_name_field": False,
         },
+        "host_schema_snapshot": {
+            "model.faces.ModelFace": schema_fields("model-faces.schema.json", "ModelFace"),
+            "model.edges.ModelEdge": schema_fields("model-edges.schema.json", "ModelEdge"),
+            "model.body_features.BodyFeature": schema_fields("model-body-features.schema.json", "BodyFeature"),
+            "timeline.inspect.FeatureInfo": schema_fields("timeline-inspect.schema.json", "FeatureInfo"),
+            "runtime_imported_face_fields": sorted(read("shape-probes.out.json")[1]["faces"][0]),
+            "runtime_imported_edge_fields": sorted(read("shape-probes.out.json")[2]["edges"][0]),
+            "runtime_finished_sketch_present": "finished_sketch" in read("shape-probes.out.json")[1]["faces"][0],
+        },
         "recompute_errors": 0,
         "save_reopen": "PASS",
         "record_hash_roundtrip": roundtrip_hashes,
@@ -157,7 +180,8 @@ def main():
     }
     serialized = json.dumps(summary, indent=2) + "\n"
     (OUT / "vocabulary.json").write_text(serialized)
-    (ROOT / "tests" / "solidcraft_direct_records" / "vocabulary.json").write_text(serialized)
+    matrix = Path(os.environ.get("SCT_DIRECT_RECORDS_MATRIX", ROOT / "tests" / "solidcraft_direct_records" / "vocabulary.json"))
+    matrix.write_text(serialized)
     print(json.dumps({"status": summary["status"], "cases": {n: {"faces": d["faces"], "edges": d["edges"], "volume_mm3": d["measured_volume_mm3"]} for n, d in models.items()}, "selected_entities": len(selected), "step_readback": "PASS", "face_origin": "u64 source indices only"}, indent=2))
 
 

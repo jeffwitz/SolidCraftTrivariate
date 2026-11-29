@@ -4,9 +4,10 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$root"
 version=$(solidcraft-cli --version)
-case "$version" in *"0.51.2"*) ;; *) echo "expected SolidCraft 0.51.2; got $version" >&2; exit 1;; esac
+expected_version=${SCT_DIRECT_RECORDS_VERSION:-0.51.2}
+case "$version" in *"$expected_version"*) ;; *) echo "expected SolidCraft $expected_version; got $version" >&2; exit 1;; esac
 
-out=build/solidcraft-direct-records
+out=${SCT_DIRECT_RECORDS_BUILD:-build/solidcraft-direct-records}
 sh tests/solidcraft_direct_records/run_probe.sh
 python3 tests/solidcraft_direct_records/generate_shape_probes.py
 solidcraft-cli commands model.faces --schemas >"$out/model-faces.schema.json"

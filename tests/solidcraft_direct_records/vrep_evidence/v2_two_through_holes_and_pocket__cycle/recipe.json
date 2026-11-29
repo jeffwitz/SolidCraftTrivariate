@@ -1,0 +1,133 @@
+{
+  "base_operation_id": "op-stock",
+  "family": "sketch_layers_v2",
+  "height_mm": 12,
+  "operations": [
+    {
+      "entity_ids": [
+        "hole-a-e1",
+        "hole-a-e2",
+        "hole-a-e3",
+        "hole-a-e0"
+      ],
+      "id": "hole-a",
+      "operation": "remove",
+      "operation_id": "op-through-a",
+      "vertices": [
+        [
+          9,
+          5
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          5,
+          9
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "z_interval_mm": [
+        0,
+        12
+      ]
+    },
+    {
+      "entity_ids": [
+        "hole-b-e1",
+        "hole-b-e2",
+        "hole-b-e3",
+        "hole-b-e0"
+      ],
+      "id": "hole-b",
+      "operation": "remove",
+      "operation_id": "op-through-b",
+      "vertices": [
+        [
+          24,
+          5
+        ],
+        [
+          24,
+          9
+        ],
+        [
+          20,
+          9
+        ],
+        [
+          20,
+          5
+        ]
+      ],
+      "z_interval_mm": [
+        0,
+        12
+      ]
+    },
+    {
+      "entity_ids": [
+        "pocket-e1",
+        "pocket-e2",
+        "pocket-e3",
+        "pocket-e0"
+      ],
+      "id": "pocket",
+      "operation": "remove",
+      "operation_id": "op-pocket",
+      "vertices": [
+        [
+          23,
+          16
+        ],
+        [
+          23,
+          22
+        ],
+        [
+          15,
+          22
+        ],
+        [
+          15,
+          16
+        ]
+      ],
+      "z_interval_mm": [
+        8,
+        12
+      ]
+    }
+  ],
+  "outer": {
+    "entity_ids": [
+      "stock-e1",
+      "stock-e2",
+      "stock-e3",
+      "stock-e0"
+    ],
+    "id": "outer",
+    "vertices": [
+      [
+        40,
+        0
+      ],
+      [
+        40,
+        30
+      ],
+      [
+        0,
+        30
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  }
+}

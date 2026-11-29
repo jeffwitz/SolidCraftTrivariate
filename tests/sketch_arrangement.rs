@@ -1,6 +1,6 @@
 use solidcraft_trivariate::{
     constraint_system::Ratio,
-    sketch_arrangement::{arrange, FaceClass, Role, Segment},
+    sketch_arrangement::{arrange, FaceClass, LineageKey, LineageRole, Role, Segment},
 };
 
 fn edge(id: &str, a: [i32; 2], b: [i32; 2], role: Role) -> Segment {
@@ -9,6 +9,7 @@ fn edge(id: &str, a: [i32; 2], b: [i32; 2], role: Role) -> Segment {
         a,
         b,
         role,
+        lineage: None,
     }
 }
 
@@ -74,6 +75,47 @@ fn crossing_construction_lines_create_exact_rational_nodes_and_faces() {
     assert!(graph
         .vertices
         .contains(&[Ratio::new(5, 2).unwrap(), Ratio::new(9, 4).unwrap(),]));
+}
+
+#[test]
+fn arrangement_splits_preserve_builder_authored_segment_lineage() {
+    let source = LineageKey {
+        operation_id: "feature:base".into(),
+        role: LineageRole::Lateral,
+        sketch_entity_id: Some("curve:edge-7".into()),
+    };
+    let segments = vec![
+        Segment {
+            id: "outer-segment".into(),
+            a: [0, 0],
+            b: [10, 0],
+            role: Role::Boundary,
+            lineage: Some(source.clone()),
+        },
+        edge("frame", [10, 0], [10, 10], Role::Boundary),
+        edge("frame-2", [10, 10], [0, 10], Role::Boundary),
+        edge("frame-3", [0, 10], [0, 0], Role::Boundary),
+        edge("split", [5, -2], [5, 2], Role::Construction),
+    ];
+    let graph = arrange(&segments).unwrap();
+    let split_sources = graph
+        .edges
+        .iter()
+        .filter(|edge| {
+            let a = graph.vertices[edge.vertices[0]];
+            let b = graph.vertices[edge.vertices[1]];
+            a[1] == Ratio::zero()
+                && b[1] == Ratio::zero()
+                && a[0] >= Ratio::zero()
+                && b[0] <= Ratio::new(10, 1).unwrap()
+        })
+        .flat_map(|edge| edge.provenance.iter())
+        .filter(|provenance| provenance.segment_id == "outer-segment")
+        .collect::<Vec<_>>();
+    assert_eq!(split_sources.len(), 2);
+    assert!(split_sources
+        .iter()
+        .all(|provenance| provenance.lineage.as_ref() == Some(&source)));
 }
 
 #[test]

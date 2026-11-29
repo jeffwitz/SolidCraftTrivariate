@@ -41,6 +41,7 @@ fn segment(id: String, a: Point, b: Point) -> Segment {
         a,
         b,
         role: Role::Construction,
+        lineage: None,
     }
 }
 
@@ -661,6 +662,7 @@ mod tests {
             strategy: crate::sketch_layers::PlannerStrategy::Automatic,
             force_triangulation: false,
             operations: None,
+            lineage: None,
         };
         assert!(guided_quad_arrangement(&job).unwrap().is_none());
         let guides = local_quad_guides(&job).unwrap();
@@ -704,6 +706,7 @@ mod tests {
             strategy: crate::sketch_layers::PlannerStrategy::Automatic,
             force_triangulation: false,
             operations: None,
+            lineage: None,
         };
         assert_eq!(
             guided_quad_arrangement(&job).unwrap().unwrap().faces.len(),
@@ -730,6 +733,7 @@ mod tests {
             strategy: crate::sketch_layers::PlannerStrategy::Automatic,
             force_triangulation: false,
             operations: None,
+            lineage: None,
         };
         let guides = convex_host_guides(&job).unwrap();
         assert_eq!(
@@ -765,6 +769,7 @@ mod tests {
             strategy: crate::sketch_layers::PlannerStrategy::Automatic,
             force_triangulation: false,
             operations: None,
+            lineage: None,
         };
         for p in &mut job.outer.vertices {
             p.iter_mut().for_each(|v| *v *= 2);
@@ -809,6 +814,7 @@ mod tests {
             strategy: crate::sketch_layers::PlannerStrategy::Automatic,
             force_triangulation: false,
             operations: None,
+            lineage: None,
         };
         let host: Quad = oriented_loop(&job.outer).try_into().unwrap();
         assert!(!separated_groups(&host, &[0, 1], &job.cuts).is_empty());

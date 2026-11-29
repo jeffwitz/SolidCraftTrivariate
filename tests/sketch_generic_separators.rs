@@ -18,6 +18,7 @@ fn job(outer: SketchLoop, cuts: Vec<(SketchLoop, [i32; 2])>, height: i32) -> Ske
         strategy: solidcraft_trivariate::sketch_layers::PlannerStrategy::Automatic,
         force_triangulation: false,
         operations: None,
+        lineage: None,
     }
 }
 

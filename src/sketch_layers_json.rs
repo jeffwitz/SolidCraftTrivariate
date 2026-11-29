@@ -5,10 +5,13 @@ use crate::{
     json::{object, Json},
     polygon_json::pair,
     sketch_arrangement::{Role, Segment},
-    sketch_layers::{partition, Partition, PlannerStrategy, SketchLayers, SketchLoop},
+    sketch_layers::{
+        partition, Partition, PlannerStrategy, SketchLayers, SketchLineageInput, SketchLoop,
+    },
 };
 pub(crate) const FAMILY: &str = "sketch_layer_partition_v1";
 pub(crate) const BOOLEAN_FAMILY: &str = "sketch_boolean_layers_v1";
+pub(crate) const LINEAGE_FAMILY: &str = "sketch_layers_v2";
 pub(crate) const METHOD: &str = "certified_sketch_layer_partition";
 fn n<T: ToString>(x: T) -> Json {
     Json::Number(x.to_string())
@@ -27,30 +30,94 @@ fn curve(j: &Json) -> Result<SketchLoop, &'static str> {
             .collect::<Result<_, _>>()?,
     })
 }
+fn entity_ids(j: &Json) -> Result<Vec<String>, &'static str> {
+    j.field("entity_ids")?
+        .items()?
+        .iter()
+        .map(|v| Ok(v.text()?.to_owned()))
+        .collect()
+}
+fn nonempty_id(id: String) -> Result<String, &'static str> {
+    if id.is_empty() {
+        return Err("empty_sketch_lineage_id");
+    }
+    Ok(id)
+}
+fn validate_lineage_ids(
+    base_operation_id: &str,
+    outer: &SketchLoop,
+    outer_entity_ids: &[String],
+    operation_ids: &[String],
+    cuts: &[(SketchLoop, [i32; 2])],
+    operation_entity_ids: &[Vec<String>],
+) -> Result<(), &'static str> {
+    if operation_ids.len() != cuts.len() || operation_entity_ids.len() != cuts.len() {
+        return Err("sketch_lineage_operation_count_mismatch");
+    }
+    let mut operations = std::collections::BTreeSet::new();
+    operations.insert(base_operation_id);
+    for id in operation_ids {
+        if id.is_empty() || !operations.insert(id.as_str()) {
+            return Err("duplicate_or_empty_sketch_operation_id");
+        }
+    }
+    validate_entity_ids(outer, outer_entity_ids)?;
+    for ((loop_, _), ids) in cuts.iter().zip(operation_entity_ids) {
+        validate_entity_ids(loop_, ids)?;
+    }
+    Ok(())
+}
+fn validate_entity_ids(loop_: &SketchLoop, ids: &[String]) -> Result<(), &'static str> {
+    if ids.len() != loop_.vertices.len() {
+        return Err("sketch_entity_id_count_mismatch");
+    }
+    let mut unique = std::collections::BTreeSet::new();
+    if ids.iter().any(|id| id.is_empty() || !unique.insert(id)) {
+        return Err("duplicate_or_empty_sketch_entity_id");
+    }
+    Ok(())
+}
 fn parse(j: &Json, model: bool) -> Result<SketchLayers, &'static str> {
-    let boolean = j.field(if model { "schema" } else { "family" })?.text()? == BOOLEAN_FAMILY;
+    let family = j.field(if model { "schema" } else { "family" })?.text()?;
+    let lineage = family == LINEAGE_FAMILY;
+    let boolean = family == BOOLEAN_FAMILY || lineage;
+    if lineage {
+        j.field("base_operation_id")
+            .map_err(|_| "LineageUnavailable")?;
+        j.field("outer")?
+            .field("entity_ids")
+            .map_err(|_| "LineageUnavailable")?;
+    }
     let features = if boolean { "operations" } else { "cuts" };
     let mut operations = boolean.then(Vec::new);
+    let mut operation_ids = lineage.then(Vec::new);
     let mut keys = vec!["outer", features, "height_mm"];
-    if j.field("construction").is_ok() {
+    if lineage {
+        keys.push("base_operation_id");
+    }
+    if !lineage && j.field("construction").is_ok() {
         keys.push("construction");
     }
-    if j.field("top_shift_mm").is_ok() {
+    if !lineage && j.field("top_shift_mm").is_ok() {
         keys.push("top_shift_mm");
     }
-    let strategy = if let Ok(v) = j.field("partition_strategy") {
-        keys.push("partition_strategy");
-        match v.text()? {
-            "automatic" => PlannerStrategy::Automatic,
-            "triangulate" => PlannerStrategy::Triangulate,
-            "ring_planar_rerank" => PlannerStrategy::RingPlanarRerank,
-            "ring_planar_lookahead" => PlannerStrategy::RingPlanarLookahead,
-            _ => return Err("unknown_sketch_partition_strategy"),
+    let strategy = if !lineage {
+        if let Ok(v) = j.field("partition_strategy") {
+            keys.push("partition_strategy");
+            match v.text()? {
+                "automatic" => PlannerStrategy::Automatic,
+                "triangulate" => PlannerStrategy::Triangulate,
+                "ring_planar_rerank" => PlannerStrategy::RingPlanarRerank,
+                "ring_planar_lookahead" => PlannerStrategy::RingPlanarLookahead,
+                _ => return Err("unknown_sketch_partition_strategy"),
+            }
+        } else {
+            PlannerStrategy::Automatic
         }
     } else {
         PlannerStrategy::Automatic
     };
-    if nurbs_mode(j)?.is_some() {
+    if !lineage && nurbs_mode(j)?.is_some() {
         keys.push("nurbs_partition");
         if model {
             keys.push("nurbs_patches");
@@ -69,20 +136,69 @@ fn parse(j: &Json, model: bool) -> Result<SketchLayers, &'static str> {
     }
     j.keys(&keys)?;
     let outer = j.field("outer")?;
-    outer.keys(&["id", "vertices"])?;
+    if lineage {
+        outer.keys(&["id", "vertices", "entity_ids"])?;
+    } else {
+        outer.keys(&["id", "vertices"])?;
+    }
+    let outer_loop = curve(outer)?;
+    let outer_entity_ids = if lineage {
+        entity_ids(outer)?
+    } else {
+        Vec::new()
+    };
+    let base_operation_id = if lineage {
+        Some(nonempty_id(
+            j.field("base_operation_id")?.text()?.to_owned(),
+        )?)
+    } else {
+        None
+    };
     let mut cuts = Vec::new();
+    let mut operation_entity_ids = lineage.then(Vec::new);
     for c in j.field(features)?.items()? {
         if let Some(ops) = &mut operations {
-            c.keys(&["id", "vertices", "z_interval_mm", "operation"])?;
+            let mut op_keys = vec!["id", "vertices", "z_interval_mm", "operation"];
+            if lineage {
+                c.field("operation_id").map_err(|_| "LineageUnavailable")?;
+                c.field("entity_ids").map_err(|_| "LineageUnavailable")?;
+                op_keys.extend(["operation_id", "entity_ids"]);
+            }
+            c.keys(&op_keys)?;
             ops.push(match c.field("operation")?.text()? {
                 "add" => true,
                 "remove" => false,
                 _ => return Err("invalid_sketch_material_operation"),
             });
+            if let Some(ids) = &mut operation_ids {
+                ids.push(nonempty_id(c.field("operation_id")?.text()?.to_owned())?);
+            }
+            if let Some(ids) = &mut operation_entity_ids {
+                ids.push(entity_ids(c)?);
+            }
         } else {
             c.keys(&["id", "vertices", "z_interval_mm"])?;
         }
         cuts.push((curve(c)?, pair(c.field("z_interval_mm")?)?));
+    }
+    if lineage {
+        let base = base_operation_id
+            .as_deref()
+            .ok_or("missing_sketch_base_operation_id")?;
+        let op_ids = operation_ids
+            .as_deref()
+            .ok_or("missing_sketch_operation_ids")?;
+        let entity_ids = operation_entity_ids
+            .as_deref()
+            .ok_or("missing_sketch_entity_ids")?;
+        validate_lineage_ids(
+            base,
+            &outer_loop,
+            &outer_entity_ids,
+            op_ids,
+            &cuts,
+            entity_ids,
+        )?;
     }
     let mut guides = Vec::new();
     for g in j
@@ -98,10 +214,11 @@ fn parse(j: &Json, model: bool) -> Result<SketchLayers, &'static str> {
             a: pair(g.field("a")?)?,
             b: pair(g.field("b")?)?,
             role: Role::Construction,
+            lineage: None,
         });
     }
     Ok(SketchLayers {
-        outer: curve(outer)?,
+        outer: outer_loop,
         force_triangulation: strategy == PlannerStrategy::Triangulate,
         operations,
         cuts,
@@ -114,6 +231,16 @@ fn parse(j: &Json, model: bool) -> Result<SketchLayers, &'static str> {
             .transpose()?
             .unwrap_or([0, 0]),
         strategy,
+        lineage: if lineage {
+            Some(SketchLineageInput {
+                base_operation_id: base_operation_id.unwrap(),
+                outer_entity_ids,
+                operation_ids: operation_ids.unwrap(),
+                operation_entity_ids: operation_entity_ids.unwrap(),
+            })
+        } else {
+            None
+        },
     })
 }
 fn plan(p: &Partition) -> Json {
@@ -367,6 +494,37 @@ fn ledger(p: &Partition, patch_list: Option<&Json>) -> Result<Json, &'static str
     Ok(result)
 }
 
+fn design_faces(p: &Partition) -> Result<Json, &'static str> {
+    let mut faces = design(&p.certificate);
+    let Some(lineage) = &p.design_lineage else {
+        return Ok(faces);
+    };
+    let Json::Array(rows) = &mut faces else {
+        return Err("invalid_sketch_design_faces");
+    };
+    if rows.len() != lineage.len() {
+        return Err("LineageUnavailable");
+    }
+    for (row, (_, key)) in rows.iter_mut().zip(lineage) {
+        let Json::Object(fields) = row else {
+            return Err("invalid_sketch_design_face");
+        };
+        let operation_id = Json::String(key.operation_id.clone());
+        let role = Json::String(key.role.as_str().into());
+        let encoded = if let Some(entity_id) = &key.sketch_entity_id {
+            object([
+                ("operation_id", operation_id),
+                ("role", role),
+                ("sketch_entity_id", Json::String(entity_id.clone())),
+            ])
+        } else {
+            object([("operation_id", operation_id), ("role", role)])
+        };
+        fields.insert("lineage".into(), encoded);
+    }
+    Ok(faces)
+}
+
 fn representation(p: &Partition, mode: Option<NurbsMode>) -> Result<Option<Json>, &'static str> {
     mode.map(|_| patches(p)).transpose()
 }
@@ -382,9 +540,12 @@ pub(crate) fn build(recipe: &Json) -> Result<Json, &'static str> {
     let p = select(&parse(recipe, false)?, mode)?;
     let patch_list = representation(&p, mode)?;
     let ledger = ledger(&p, patch_list.as_ref())?;
+    let lineage_faces = design_faces(&p)?;
     let mut model = encode(recipe.field("family")?.text()?, p.blocks, &p.certificate);
     if let Json::Object(fields) = &mut model {
+        fields.insert("design_faces".into(), lineage_faces);
         for k in [
+            "base_operation_id",
             "outer",
             "cuts",
             "operations",
@@ -414,7 +575,7 @@ pub(crate) fn audit(model: &Json) -> Result<Json, &'static str> {
         Ok(model.field("nurbs_patches").ok() == patch_list.as_ref()
             && blocks == p.blocks
             && model.field("topology")? == &topology(&p.certificate.incidence)
-            && model.field("design_faces")? == &design(&p.certificate)
+            && model.field("design_faces")? == &design_faces(p)?
             && model.field("partition_plan")? == &ledger(p, patch_list.as_ref())?)
     };
     // Older files can store a fully valid choice displaced by a newer proposal.

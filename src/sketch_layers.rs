@@ -4,7 +4,7 @@ use crate::{
     bracket_audit::BracketCertificate,
     constraint_system::Ratio,
     incidence::enumerate_faces,
-    sketch_arrangement::{arrange, Role, Segment},
+    sketch_arrangement::{arrange, LineageKey, LineageRole, Role, Segment},
     sketch_quads::quadrangulate,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,6 +36,8 @@ pub struct SketchLayers {
     pub shift: [i32; 2],
     /// Opt-in planner variant. `Automatic` preserves the historical policy.
     pub strategy: PlannerStrategy,
+    /// Explicit operation and directed-segment identity; absent on legacy V-rep inputs.
+    pub lineage: Option<SketchLineageInput>,
 }
 pub struct Partition {
     pub blocks: Vec<BracketBlock>,
@@ -49,6 +51,15 @@ pub struct Partition {
     pub method: &'static str,
     pub candidate_comparison: Option<(bool, usize, bool, usize)>,
     pub graph: crate::sketch_arrangement::Arrangement,
+    pub design_lineage: Option<Vec<(crate::incidence::BlockSide, LineageKey)>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SketchLineageInput {
+    pub base_operation_id: String,
+    pub outer_entity_ids: Vec<String>,
+    pub operation_ids: Vec<String>,
+    pub operation_entity_ids: Vec<Vec<String>>,
 }
 
 pub(crate) fn ratio(i: i32) -> Ratio {
@@ -284,7 +295,7 @@ fn make_block(
 fn graph(
     job: &SketchLayers,
 ) -> Result<(crate::sketch_arrangement::Arrangement, Vec<i32>, bool), &'static str> {
-    let mut lines = crate::sketch_quads::footprint_segments(job);
+    let mut lines = crate::sketch_quads::footprint_segments(job)?;
     let mut levels = BTreeSet::new();
     for contour in std::iter::once(&job.outer).chain(job.cuts.iter().map(|(l, _)| l)) {
         let ys = contour.vertices.iter().map(|p| p[1]);
@@ -311,6 +322,7 @@ fn graph(
                 a: [x, y0],
                 b: [x, y1],
                 role: Role::Construction,
+                lineage: None,
             });
         }
     }
@@ -321,6 +333,7 @@ fn graph(
             a: frame[i],
             b: frame[(i + 1) % 4],
             role: Role::Construction,
+            lineage: None,
         });
     }
     for &y in &levels {
@@ -329,6 +342,7 @@ fn graph(
             a: [x0, y],
             b: [x1, y],
             role: Role::Construction,
+            lineage: None,
         });
     }
     Ok((arrange(&lines)?, levels.into_iter().collect(), rectangular))
@@ -369,7 +383,7 @@ fn zones(job: &SketchLayers) -> Result<Vec<(i64, Vec<usize>)>, &'static str> {
 
 /// Flood both material and air in the common conforming footprint.
 fn connected_voids(
-    quads: &[(Quad, Vec<usize>)],
+    quads: &[(Quad, Vec<usize>, Vec<Vec<LineageKey>>)],
     layers: &[Vec<bool>],
 ) -> Result<usize, &'static str> {
     let n = quads.len();
@@ -378,7 +392,7 @@ fn connected_voids(
     }
     let mut neighbors = vec![Vec::new(); n];
     let mut edges = BTreeMap::new();
-    for (i, (q, _)) in quads.iter().enumerate() {
+    for (i, (q, _, _)) in quads.iter().enumerate() {
         for k in 0..4 {
             let (a, b) = (q[k], q[(k + 1) % 4]);
             let edge = if a < b { (a, b) } else { (b, a) };
@@ -485,6 +499,7 @@ fn rectangular_blind_pocket_guides(job: &SketchLayers) -> Option<SketchLayers> {
             a: outer[i],
             b: inner[i],
             role: Role::Construction,
+            lineage: None,
         });
     }
     Some(candidate)
@@ -1084,6 +1099,18 @@ fn partition_from_graph(
             .map(|&i| graph.vertices[i])
             .map(|p| Ok([p[0].checked_mul(half)?, p[1].checked_mul(half)?]))
             .collect::<Result<Vec<_>, &'static str>>()?;
+        let mut ring_sources = face
+            .edges
+            .iter()
+            .map(|face_edge| {
+                graph.edges[face_edge.edge]
+                    .provenance
+                    .iter()
+                    .filter(|source| source.role == crate::sketch_arrangement::Role::Boundary)
+                    .filter_map(|source| source.lineage.clone())
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<_>>();
         let first = ring
             .iter()
             .enumerate()
@@ -1091,31 +1118,47 @@ fn partition_from_graph(
             .ok_or("empty_sketch_face")?
             .0;
         ring.rotate_left(first);
+        ring_sources.rotate_left(first);
         let cells = if rectangular_grid {
-            vec![ring
+            let vertices = ring
                 .as_slice()
                 .try_into()
-                .map_err(|_| "nonrectangular_grid_cell")?]
+                .map_err(|_| "nonrectangular_grid_cell")?;
+            vec![(vertices, ring_sources.clone())]
         } else {
-            quadrangulate(&ring)?
+            crate::sketch_quads::quadrangulate_with_provenance(&ring)?
+                .into_iter()
+                .map(|cell| {
+                    let sources = cell
+                        .edge_sources
+                        .iter()
+                        .map(|edge| {
+                            edge.map(|source| ring_sources[source.edge_index].clone())
+                                .unwrap_or_default()
+                        })
+                        .collect();
+                    (cell.vertices, sources)
+                })
+                .collect()
         };
-        for mut q in cells {
+        for (mut q, mut source_ids) in cells {
             let c = mean(&q)?;
             if !inside(&job.outer, c)? {
                 continue;
             }
             let start = q.iter().enumerate().min_by_key(|(_, p)| *p).unwrap().0;
             q.rotate_left(start);
+            source_ids.rotate_left(start);
             let mut cut = Vec::new();
             for (i, (l, _)) in job.cuts.iter().enumerate() {
                 if inside(l, c)? {
                     cut.push(i);
                 }
             }
-            quads.push((q, cut));
+            quads.push((q, cut, source_ids));
         }
     }
-    quads.sort_by_key(|(q, _)| *q);
+    quads.sort_by_key(|(q, _, _)| *q);
     let zs: Vec<_> = job
         .cuts
         .iter()
@@ -1138,9 +1181,9 @@ fn partition_from_graph(
         let mut layer_area = Ratio::zero();
         let state: Vec<_> = quads
             .iter()
-            .map(|(_, path)| material(job, path, layer))
+            .map(|(_, path, _)| material(job, path, layer))
             .collect();
-        for (i, (q, _)) in quads.iter().enumerate() {
+        for (i, (q, _, _)) in quads.iter().enumerate() {
             if !state[i] {
                 continue;
             }
@@ -1190,9 +1233,10 @@ fn partition_from_graph(
     };
     let incidence = enumerate_faces(&blocks)?;
     let mut tags = Vec::new();
+    let mut design_lineage = job.lineage.as_ref().map(|_| Vec::new());
     for side in &incidence.exterior {
         let &(i, z) = locations.get(&side.block).ok_or("unknown_sketch_block")?;
-        let (q, cut) = &quads[i];
+        let (q, cut, _) = &quads[i];
         let tag = if side.axis == 2 {
             let h = z[usize::from(side.upper)];
             if h == 0 {
@@ -1232,6 +1276,13 @@ fn partition_from_graph(
             }
         };
         tags.push((side.clone(), tag));
+        if let Some(lineage) = &mut design_lineage {
+            let source_ids = &quads[i].2;
+            lineage.push((
+                side.clone(),
+                lineage_for_side(job, side, source_ids, z, cut)?,
+            ));
+        }
     }
     let planar_faces = graph.faces.len();
     Ok(Partition {
@@ -1255,7 +1306,91 @@ fn partition_from_graph(
         candidate_comparison: None,
         rectangular_grid,
         graph,
+        design_lineage,
     })
+}
+
+fn lineage_for_side(
+    job: &SketchLayers,
+    side: &crate::incidence::BlockSide,
+    quad_sources: &[Vec<LineageKey>],
+    z: [i32; 2],
+    cuts_inside: &[usize],
+) -> Result<LineageKey, &'static str> {
+    let lineage = job.lineage.as_ref().ok_or("LineageUnavailable")?;
+    let base = &lineage.base_operation_id;
+    if side.axis == 2 {
+        let height = z[usize::from(side.upper)];
+        if height == 0 {
+            return Ok(key(base, LineageRole::CapStart, None));
+        }
+        if height == job.height {
+            return Ok(key(base, LineageRole::CapEnd, None));
+        }
+        let operation = cuts_inside
+            .iter()
+            .rev()
+            .find(|&&i| job.cuts[i].1.contains(&height))
+            .copied()
+            .ok_or("LineageUnavailable")?;
+        let operation_id = lineage
+            .operation_ids
+            .get(operation)
+            .ok_or("LineageUnavailable")?;
+        let is_add = job
+            .operations
+            .as_ref()
+            .and_then(|ops| ops.get(operation))
+            .copied()
+            .ok_or("LineageUnavailable")?;
+        let interval = job.cuts[operation].1;
+        let role = if is_add {
+            if height == interval[0] {
+                LineageRole::CapStart
+            } else {
+                LineageRole::CapEnd
+            }
+        } else {
+            LineageRole::PocketFloor
+        };
+        return Ok(key(operation_id, role, None));
+    }
+    let edge_index = quad_edge_index(side)?;
+    let mut source_keys = quad_sources
+        .get(edge_index)
+        .ok_or("LineageUnavailable")?
+        .clone();
+    source_keys.sort();
+    source_keys.dedup();
+    if source_keys.is_empty() {
+        return Err("LineageUnavailable");
+    }
+    if source_keys.len() != 1 {
+        return Err("LineageSplitUnavailable");
+    }
+    let source_key = source_keys.pop().ok_or("LineageUnavailable")?;
+    if source_key.operation_id.is_empty() || source_key.sketch_entity_id.is_none() {
+        return Err("LineageUnavailable");
+    }
+    Ok(source_key)
+}
+
+fn quad_edge_index(side: &crate::incidence::BlockSide) -> Result<usize, &'static str> {
+    match (side.axis, side.upper) {
+        (0, false) => Ok(3),
+        (0, true) => Ok(1),
+        (1, false) => Ok(0),
+        (1, true) => Ok(2),
+        _ => Err("unknown_sketch_side"),
+    }
+}
+
+fn key(operation_id: &str, role: LineageRole, sketch_entity_id: Option<String>) -> LineageKey {
+    LineageKey {
+        operation_id: operation_id.to_owned(),
+        role,
+        sketch_entity_id,
+    }
 }
 
 #[cfg(test)]
@@ -1282,6 +1417,7 @@ mod nurbs_partition_tests {
             force_triangulation: false,
             operations: None,
             shift: [0, 0],
+            lineage: None,
         };
         let incumbent = partition(&job).unwrap();
         let selected = partition_nurbs_aware(&job).unwrap();
@@ -1311,12 +1447,14 @@ mod nurbs_partition_tests {
                 a: [0, 15],
                 b: [40, 15],
                 role: Role::Construction,
+                lineage: None,
             }],
             height: 10,
             strategy: PlannerStrategy::Automatic,
             force_triangulation: false,
             operations: None,
             shift: [0, 0],
+            lineage: None,
         };
         let guided = partition(&job).unwrap();
         let selected = partition_nurbs_aware(&job).unwrap();

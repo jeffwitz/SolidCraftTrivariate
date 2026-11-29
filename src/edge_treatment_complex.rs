@@ -1364,7 +1364,7 @@ fn treat_model_selection_on_shell(
 }
 
 /// One tensor NURBS volume assembled from a treated parent's extracted pair.
-/// Coordinates are homogeneous. The two spans occupy [0,1] and [1,2].
+/// Coordinates are homogeneous. The two spans occupy `\[0,1\]` and `\[1,2\]`.
 #[derive(Debug)]
 pub struct ColumnNurbs {
     pub degrees: [usize; 3],

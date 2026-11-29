@@ -25,14 +25,16 @@ LOCAL_HELPER = re.compile(
 )
 
 
-def classify_added_line(line: str) -> list[str]:
+def classify_added_line(line: str, path: str = "") -> list[str]:
     """Return policy violations in one added Rust source line."""
     reasons = []
     if FORBIDDEN_IDENTIFIERS.search(line):
         reasons.append("fixture-specific schema or face identity")
     if FIXED_COORDINATE.search(line):
         reasons.append("fixed homogeneous coordinate comparison")
-    if LOCAL_HELPER.search(line):
+    # `src/exact.rs` is the single shared arithmetic home. The policy forbids
+    # new copies in feature modules, not the canonical helper implementation.
+    if path != "src/exact.rs" and LOCAL_HELPER.search(line):
         reasons.append("new local gcd/lcm/cross/Bernstein helper")
     return reasons
 
@@ -56,7 +58,7 @@ def scan_patch(patch: str) -> list[tuple[str, str, list[str]]]:
             continue
         if line.startswith("+") and not line.startswith("+++"):
             added = line[1:]
-            reasons = classify_added_line(added)
+            reasons = classify_added_line(added, current_path)
             if reasons:
                 violations.append((current_path, added, reasons))
     return violations
@@ -133,7 +135,17 @@ index 0000000..1111111 100644
     if len(scanned) != 1 or scanned[0][0] != "src/new.rs":
         print(f"self-test failed for production-path filtering: {scanned!r}", file=sys.stderr)
         return 1
-    print(f"edge-generality self-test passed: {len(cases) + 1} cases")
+    canonical_patch = """diff --git a/src/exact.rs b/src/exact.rs
+index 0000000..1111111 100644
+--- a/src/exact.rs
++++ b/src/exact.rs
+@@ -0,0 +1 @@
++pub fn gcd_i128(a: i128, b: i128) -> u128 { 1 }
+"""
+    if scan_patch(canonical_patch):
+        print("self-test failed for canonical exact helper module", file=sys.stderr)
+        return 1
+    print(f"edge-generality self-test passed: {len(cases) + 2} cases")
     return 0
 
 

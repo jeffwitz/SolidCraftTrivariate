@@ -9,6 +9,7 @@
   "runtime": {
     "module": "solidcraft-trivariate.wasm",
     "commands": [
+      "plugin.preview",
       "timeline.export_script",
       "timeline.add",
       "browser.visibility",

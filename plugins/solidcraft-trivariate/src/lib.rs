@@ -20,6 +20,13 @@ struct Plugin;
 impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
         let params: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
+        // The scratch preview cannot read document snapshots or update companion files.
+        // Keep native edits and their persisted operands together on Apply.
+        let mode = commands::run("plugin.preview", "{}")?;
+        let mode: Value = serde_json::from_str(&mode).map_err(|e| invalid("preview", e))?;
+        if mode["preview"] == true {
+            return Ok(json!({"preview": true, "applied": false}).to_string());
+        }
         match entry.as_str() {
             "drill" | "boolean" | "chamfer" | "fillet" => ribbon::apply(&entry, &params),
             "snapshot-timeline" => snapshot_timeline(),

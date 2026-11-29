@@ -8,6 +8,15 @@ addendum starts at `864f15264b9c5b29455b871a0974663866f1c1eb`. Luna branches
 start from the current `origin/main`; the coordinator reviews branch ancestry
 and the complete diff before authorizing each agent commit.
 
+## Interactive CAD development
+
+The eight GitHub Actions workflows run on manual dispatch. During plugin
+development, use a disposable SolidCraft document for the affected ribbon
+operation. On SolidCraft 0.52 the dialog scratch run defers document and
+companion changes until Apply. In the desktop, applying Fillet to the matched
+bracket edge 48 at 0.25 mm returned a native feature edit; Undo restored the
+previous timeline state.
+
 ## Current goal
 
 Complete the generic native chamfer and fillet path in the Rust trivariate

@@ -368,6 +368,7 @@ pub(crate) fn build_with_strategy(
         guides: Vec::new(),
         force_triangulation: false,
         operations: None,
+        lineage: None,
     })?;
     if edges(&j.outer).any(|(a, b)| a[0] != b[0] && a[1] != b[1])
         || j.bores.len() > 8

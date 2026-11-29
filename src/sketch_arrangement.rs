@@ -9,12 +9,47 @@ pub enum Role {
     Construction,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LineageRole {
+    CapStart,
+    CapEnd,
+    Lateral,
+    PocketFloor,
+    PocketWall,
+    ThroughWall,
+    BoreWall,
+    Treatment,
+}
+impl LineageRole {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::CapStart => "cap_start",
+            Self::CapEnd => "cap_end",
+            Self::Lateral => "lateral",
+            Self::PocketFloor => "pocket_floor",
+            Self::PocketWall => "pocket_wall",
+            Self::ThroughWall => "through_wall",
+            Self::BoreWall => "bore_wall",
+            Self::Treatment => "treatment",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct LineageKey {
+    pub operation_id: String,
+    pub role: LineageRole,
+    pub sketch_entity_id: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Segment {
     pub id: String,
     pub a: [i32; 2],
     pub b: [i32; 2],
     pub role: Role,
+    /// Semantic source identity, copied into every arrangement sub-edge.
+    pub lineage: Option<LineageKey>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +59,7 @@ pub struct Provenance {
     /// True when the source segment runs from `ArrangementEdge.vertices[0]`
     /// to `ArrangementEdge.vertices[1]`.
     pub forward: bool,
+    pub lineage: Option<LineageKey>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -434,13 +470,19 @@ pub fn arrange(segments: &[Segment]) -> Result<Arrangement, &'static str> {
                 segment_id: segment.id.clone(),
                 role: segment.role,
                 forward,
+                lineage: segment.lineage.clone(),
             });
         }
     }
     let mut edges = Vec::with_capacity(edge_map.len());
     for ((a, b), mut provenance) in edge_map {
         provenance.sort_by(|x, y| {
-            (&x.segment_id, x.role, x.forward).cmp(&(&y.segment_id, y.role, y.forward))
+            (&x.segment_id, x.role, x.forward, &x.lineage).cmp(&(
+                &y.segment_id,
+                y.role,
+                y.forward,
+                &y.lineage,
+            ))
         });
         edges.push(AtomicEdge { a, b, provenance });
     }

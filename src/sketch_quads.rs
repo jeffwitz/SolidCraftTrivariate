@@ -7,7 +7,7 @@
 
 use crate::{
     constraint_system::Ratio,
-    sketch_arrangement::{arrange, Arrangement, Role, Segment},
+    sketch_arrangement::{arrange, Arrangement, LineageKey, LineageRole, Role, Segment},
     sketch_layers::{edges, SketchLayers},
 };
 use std::cmp::Ordering;
@@ -378,15 +378,66 @@ pub fn compare_points_exact(a: [Ratio; 2], b: [Ratio; 2]) -> Ordering {
 }
 
 /// Encode sketch segments on the doubled coordinate grid used by the layer planner.
-pub(crate) fn footprint_segments(job: &SketchLayers) -> Vec<Segment> {
+pub(crate) fn footprint_segments(job: &SketchLayers) -> Result<Vec<Segment>, &'static str> {
     let mut segments = Vec::new();
-    for contour in std::iter::once(&job.outer).chain(job.cuts.iter().map(|(ring, _)| ring)) {
+    for (loop_index, contour) in std::iter::once(&job.outer)
+        .chain(job.cuts.iter().map(|(ring, _)| ring))
+        .enumerate()
+    {
+        let source = job.lineage.as_ref().and_then(|lineage| {
+            if loop_index == 0 {
+                Some((
+                    lineage.base_operation_id.as_str(),
+                    lineage.outer_entity_ids.as_slice(),
+                ))
+            } else {
+                Some((
+                    lineage.operation_ids.get(loop_index - 1)?.as_str(),
+                    lineage.operation_entity_ids.get(loop_index - 1)?.as_slice(),
+                ))
+            }
+        });
+        if job.lineage.is_some() && source.is_none() {
+            return Err("LineageUnavailable");
+        }
         for (index, (a, b)) in edges(contour).enumerate() {
+            let lineage_key = match source.and_then(|(op, ids)| ids.get(index).map(|id| (op, id))) {
+                Some((operation_id, entity_id)) => {
+                    let role = if loop_index == 0 {
+                        LineageRole::Lateral
+                    } else {
+                        let operation_index = loop_index - 1;
+                        let is_add = job
+                            .operations
+                            .as_ref()
+                            .and_then(|ops| ops.get(operation_index))
+                            .copied()
+                            .ok_or("LineageUnavailable")?;
+                        if is_add {
+                            LineageRole::Lateral
+                        } else if job.cuts[operation_index].1 == [0, job.height] {
+                            LineageRole::ThroughWall
+                        } else {
+                            LineageRole::PocketWall
+                        }
+                    };
+                    Some(LineageKey {
+                        operation_id: operation_id.to_owned(),
+                        role,
+                        sketch_entity_id: Some(entity_id.clone()),
+                    })
+                }
+                None if job.lineage.is_some() => return Err("LineageUnavailable"),
+                _ => None,
+            };
             segments.push(Segment {
+                // `id` is an arrangement diagnostic label. Semantic identity is carried by
+                // `lineage` and survives arrangement splitting independently of this ordinal.
                 id: format!("boundary/{}/{index}", contour.id),
                 a: a.map(|x| 2 * x),
                 b: b.map(|x| 2 * x),
                 role: Role::Boundary,
+                lineage: lineage_key,
             });
         }
     }
@@ -395,8 +446,9 @@ pub(crate) fn footprint_segments(job: &SketchLayers) -> Vec<Segment> {
         a: g.a.map(|x| 2 * x),
         b: g.b.map(|x| 2 * x),
         role: Role::Construction,
+        lineage: None,
     }));
-    segments
+    Ok(segments)
 }
 
 /// Generate guides in integer ticks, then express the exact arrangement in the
@@ -441,7 +493,7 @@ pub(crate) fn scaled_guided_arrangement(
 pub(crate) fn guided_quad_arrangement(
     job: &SketchLayers,
 ) -> Result<Option<Arrangement>, &'static str> {
-    let graph = arrange(&footprint_segments(job))?;
+    let graph = arrange(&footprint_segments(job)?)?;
     let outer = format!("boundary/{}/", job.outer.id);
     let mut uses = vec![[0_usize; 2]; graph.edges.len()];
     for face in &graph.faces {

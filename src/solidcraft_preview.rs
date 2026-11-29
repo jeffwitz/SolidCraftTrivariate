@@ -108,6 +108,7 @@ pub fn descriptor(input: &Json, source_id: u32) -> Result<Json, &'static str> {
         operations: None,
         shift: [0, 0],
         strategy: Default::default(),
+        lineage: None,
     };
     let (edges, blocks) = internal_edges(&job)?;
     let mut points = vec![object([

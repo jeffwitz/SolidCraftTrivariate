@@ -169,6 +169,7 @@ pub(crate) fn graph(
                                 segment_id: format!("boundary/{}/{j}", contour.id),
                                 role: Role::Boundary,
                                 forward: p[k].cmp_value(&q[k]) == u[k].cmp_value(&v[k]),
+                                lineage: None,
                             });
                             break;
                         }
@@ -184,6 +185,7 @@ pub(crate) fn graph(
                         segment_id: format!("guide/{guide}/{id}"),
                         role: Role::Construction,
                         forward: true,
+                        lineage: None,
                     })],
                 });
                 uses.push([0; 2]);
@@ -294,6 +296,7 @@ mod tests {
             shift: [0, 0],
             strategy: crate::sketch_layers::PlannerStrategy::Automatic,
             force_triangulation: false,
+            lineage: None,
         };
         let ring = footprint(&job).unwrap().unwrap();
         assert!(ring.vertices.iter().flatten().any(|v| v.denominator() > 1));

@@ -218,9 +218,9 @@ pub fn build(recipe: &Json) -> Result<Json, &'static str> {
         super::nurbs_cross_json::OVAL_FAMILY => super::nurbs_cross_json::build(recipe),
         super::counterbores_json::FAMILY => super::counterbores_json::build(recipe),
         super::countersinks_json::FAMILY => super::countersinks_json::build(recipe),
-        super::sketch_layers_json::FAMILY | super::sketch_layers_json::BOOLEAN_FAMILY => {
-            super::sketch_layers_json::build(recipe)
-        }
+        super::sketch_layers_json::FAMILY
+        | super::sketch_layers_json::BOOLEAN_FAMILY
+        | super::sketch_layers_json::LINEAGE_FAMILY => super::sketch_layers_json::build(recipe),
         super::g2_cross_plate_json::FAMILY
         | super::g2_cross_plate_json::PRIMITIVE
         | super::g2_cross_plate_json::FACE_POCKET => super::g2_cross_plate_json::build(recipe),
@@ -298,9 +298,9 @@ pub fn audit(model: &Json) -> Result<Json, &'static str> {
         super::nurbs_cross_json::OVAL_FAMILY => super::nurbs_cross_json::audit(model),
         super::counterbores_json::FAMILY => super::counterbores_json::audit(model),
         super::countersinks_json::FAMILY => super::countersinks_json::audit(model),
-        super::sketch_layers_json::FAMILY | super::sketch_layers_json::BOOLEAN_FAMILY => {
-            super::sketch_layers_json::audit(model)
-        }
+        super::sketch_layers_json::FAMILY
+        | super::sketch_layers_json::BOOLEAN_FAMILY
+        | super::sketch_layers_json::LINEAGE_FAMILY => super::sketch_layers_json::audit(model),
         super::g2_cross_plate_json::FAMILY
         | super::g2_cross_plate_json::PRIMITIVE
         | super::g2_cross_plate_json::FACE_POCKET => super::g2_cross_plate_json::audit(model),

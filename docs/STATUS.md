@@ -48,7 +48,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Annulus rims | Family-specific paths exist | Qualify through generic operator with declared contact rails |
 | S3 stock rim and offset rail | Family-specific path exists | Use certified curve/frame construction or typed refusal |
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
-| SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. A STEP-free `ImportRecords` cube probe passes face/edge enumeration, selection, recompute, topology-preserving edit, undo/redo and save/reopen; see `docs/cad/solidcraft-direct-records-probe.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
+| SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 
 ## Team and branches
@@ -71,19 +71,26 @@ shim.
 
 Current addendum work:
 
-- Luna-F: R1 SolidCraft `ImportRecords` vocabulary and R2 reference lifecycle
-  probes, then record writer/plugin after the gates.
-- Luna-G: independent analytic expectations, topology oracles and coverage
-  records; do not derive expectations from production builders.
-- Luna-B: builder-authored lineage for the polygon sketch planner, then design
-  B-rep and topology-map work after the R1.1-R1.5 host gate.
+- Luna-F: R1.1-R1.5 direct-record baselines are measured and integrated;
+  continue R1.6-R1.14 and R2 reference-lifecycle probes, then the record
+  writer/plugin after the gates.
+- Luna-G: independent analytic expectations for R1.1-R1.5 are integrated;
+  derive recipe-only topology expectations and coverage oracles without
+  consulting production builders.
+- Luna-B: implement strict `sketch_layers_v2` lineage on the polygon planner,
+  then design B-rep and topology-map work after the host gate.
 
 Agents use isolated branches based on current `origin/main` and do not update
 this file. The coordinator reviews ancestry and the full diff before every
-agent commit. Luna-G's independent closed-form oracle for R1.1-R1.5 is
-integrated. Luna-F has measured the direct-record baselines for R1.2/R1.3 in
-its isolated worktree; periodic R1.4/R1.5 remain in progress. R2 waits for the reviewed baseline
-through-hole and blind-pocket records. Polygon planner lineage is not yet
+agent commit. Luna-G's independent closed-form oracle for R1.1-R1.5 and
+Luna-F's SolidCraft 0.51.2 baselines for the unit cube, rectangular
+through-hole, blind pocket, full cylinder and circular through-bore are
+integrated. All five closed bodies passed the in-scope analytic measures,
+selection, recompute and save/reopen checks; the four non-cube bodies also
+passed STEP readback. `face_origin`
+round-trips as source face indices but is not exposed as semantic identity;
+host-generated handles are not stable semantic names. R1.6-R1.14 and the R2
+reference-lifecycle scenarios remain open. Polygon planner lineage is not yet
 implemented: legacy input has only loop IDs and segment ordinals, which
 cannot safely serve as semantic identities. The strict v2 format is approved;
 threading IDs through the planner remains outstanding. See the blocker note
@@ -108,10 +115,11 @@ approval.
   `(operation, role, sketch entity)` lineage. Existing builders do not
   consistently preserve that tuple to the audited boundary, so missing
   provenance remains a typed export/selection blocker.
-- Polygon planner recipes do not yet provide stable operation and sketch
-  entity IDs. Do not derive them from coordinates or normalized vertex order.
-  Keep legacy V-rep builds unchanged and refuse semantic design export until
-  an owner-approved input contract can carry stable IDs.
+- The strict `sketch_layers_v2` contract for explicit operation and directed
+  segment IDs is approved, but the polygon builder has not yet threaded those
+  IDs into its boundary patches. Do not derive them from coordinates or
+  normalized vertex order. V1 recipes do not receive generated IDs and are not
+  eligible for semantic design export.
 - The existing parametric NURBS constructor is an unintegrated, restricted
   port. Its certificate, circle admission, sampled frame and tolerance
   mismatch must be addressed before it can be reused.
@@ -124,11 +132,11 @@ approval.
 
 ## Current campaign stage
 
-P1 is active. The STEP-free cube probe establishes one SolidCraft transport
-path, not a design-export capability. Current gates are the host vocabulary
-matrix R1.1-R1.5 and lineage threading under the approved strict v2 input.
-R1.1-R1.5 analytic expectations are independently specified;
-periodic-cylinder record topology remains under measurement. The design export,
+P1 is active. The STEP-free probes establish a SolidCraft transport path for
+five simple bodies, not a design-export capability. Current gates are the
+remaining host vocabulary matrix R1.6-R1.14, the R2 identity decision and
+lineage threading under the approved strict v2 input. R1.1-R1.5 analytic
+expectations and host measurements are independently checked. The design export,
 `DesignTopologyMap`, and sidecar round-trip remain unimplemented. Do not wire
 P2 treatment requests into the SolidCraft ribbon before A1-A3 pass.
 No generic chamfer/fillet coverage is claimed. Existing family paths remain

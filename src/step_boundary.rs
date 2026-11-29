@@ -202,8 +202,8 @@ pub(crate) fn write_grouped_planes(
     owners: &[Option<String>],
     origin_z_mm: i64,
 ) -> Result<String, &'static str> {
-    let mut planes = crate::host_planar_faces::group(&mut shell, owners)?;
-    crate::host_design_edges::merge(&mut shell, &mut planes)?;
+    let planes = crate::host_planar_faces::group(&mut shell, owners)?;
+    // Preserve exact edge spans; merged design edges currently break host p-curves.
     write_presentation(shell, false, origin_z_mm, &planes)
 }
 

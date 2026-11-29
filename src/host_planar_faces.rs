@@ -1,6 +1,7 @@
 //! Build a host presentation from kernel-approved planar face memberships.
 //! The audited block shell and its STEP exchange representation stay available.
 use crate::boundary_shell::{BoundaryShell, ShellFace};
+use crate::constraint_system::Ratio;
 use std::collections::{BTreeMap, BTreeSet};
 
 type Loop = Vec<(usize, bool)>;
@@ -9,37 +10,70 @@ pub(crate) struct PlanePresentation {
     pub holes: Vec<Vec<(usize, bool)>>,
 }
 
-fn plane(face: &ShellFace) -> Option<(usize, bool)> {
+/// Return the exact axis-aligned carrier and the sign of the parameterized
+/// surface normal. Rank is established from any nondegenerate control-grid
+/// rectangle, so a collapsed first corner does not hide a planar flank.
+pub(crate) fn exact_axis_plane(face: &ShellFace) -> Option<(usize, Ratio, bool)> {
     let [p, q] = face.degrees;
-    let at = |i: usize, j: usize| face.controls[i * (q + 1) + j];
-    let o = at(0, 0);
-    let axis = (0..3).find(|&a| {
-        face.controls
-            .iter()
-            .all(|h| i128::from(h[a]) * i128::from(o[3]) == i128::from(o[a]) * i128::from(h[3]))
-    })?;
+    let points = face
+        .controls
+        .iter()
+        .map(|h| {
+            if h[3] <= 0 {
+                return None;
+            }
+            Some([
+                Ratio::new(i128::from(h[0]), i128::from(h[3])).ok()?,
+                Ratio::new(i128::from(h[1]), i128::from(h[3])).ok()?,
+                Ratio::new(i128::from(h[2]), i128::from(h[3])).ok()?,
+            ])
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let at = |i: usize, j: usize| points[i * (q + 1) + j];
+    let mut fixed = None;
+    for axis in 0..3 {
+        let coordinate = points.first()?[axis];
+        if points.iter().all(|point| point[axis] == coordinate) {
+            if fixed.is_some() {
+                return None;
+            }
+            fixed = Some((axis, coordinate));
+        }
+    }
+    let (axis, coordinate) = fixed?;
     let a = (axis + 1) % 3;
     let b = (axis + 2) % 3;
-    let delta = |x: [i64; 4], c: usize| {
-        i128::from(x[c]) * i128::from(o[3]) - i128::from(o[c]) * i128::from(x[3])
-    };
-    let primitive = |x: [i64; 4]| -> Option<[i128; 2]> {
-        let v = [delta(x, a), delta(x, b)];
-        let gcd = crate::exact::gcd_i128(v[0], v[1]);
-        if gcd == 0 {
-            return None;
+    let mut orientation = None;
+    'grid: for i0 in 0..=p {
+        for i1 in i0 + 1..=p {
+            for j0 in 0..=q {
+                for j1 in j0 + 1..=q {
+                    let base = at(i0, j0);
+                    let u = at(i1, j0);
+                    let v = at(i0, j1);
+                    let du_a = u[a].checked_sub(base[a]).ok()?;
+                    let du_b = u[b].checked_sub(base[b]).ok()?;
+                    let dv_a = v[a].checked_sub(base[a]).ok()?;
+                    let dv_b = v[b].checked_sub(base[b]).ok()?;
+                    let cross = du_a
+                        .checked_mul(dv_b)
+                        .ok()?
+                        .checked_sub(du_b.checked_mul(dv_a).ok()?)
+                        .ok()?;
+                    if cross != Ratio::new(0, 1).ok()? {
+                        orientation = Some(cross.cmp_value(&Ratio::new(0, 1).ok()?).is_gt());
+                        break 'grid;
+                    }
+                }
+            }
         }
-        Some([
-            crate::exact::divide_by_gcd(v[0], gcd).ok()?,
-            crate::exact::divide_by_gcd(v[1], gcd).ok()?,
-        ])
-    };
-    let u = primitive(at(1, 0))?;
-    let v = primitive(at(0, 1))?;
-    let cross = u[0]
-        .checked_mul(v[1])?
-        .checked_sub(u[1].checked_mul(v[0])?)?;
-    (cross != 0 && p > 0).then_some((axis, (cross > 0) == face.same_sense))
+    }
+    Some((axis, coordinate, orientation?))
+}
+
+fn plane(face: &ShellFace) -> Option<(usize, bool)> {
+    let (axis, _, positive) = exact_axis_plane(face)?;
+    Some((axis, positive == face.same_sense))
 }
 
 fn perimeter(shell: &BoundaryShell, members: &[usize]) -> Option<(Loop, Vec<Loop>)> {
@@ -193,6 +227,7 @@ pub(crate) fn group(
     for group in design_face_groups(shell, owners)? {
         let f = group.member_faces[0];
         shell.faces[f].loop_edges = group.outer;
+        shell.faces[f].loop_sides.clear();
         shell.faces[f].feature = group.owner;
         shell.faces[f].same_sense = true;
         replacements.insert(f, group.presentation);

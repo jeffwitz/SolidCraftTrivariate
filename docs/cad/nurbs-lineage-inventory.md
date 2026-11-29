@@ -2,8 +2,9 @@
 
 Snapshot reviewed: `cea5fd6bdf21a92f9bb75ffd9cb1b70058f642a2` (`/tmp/sct-integration`).
 Comparison point requested: `3469d55`. Related lineage branch: `248f694`
-(`codex/design-brep-profile-lineage`). This is a read-only inventory; it makes
-no production capability claim.
+(`codex/design-brep-profile-lineage`). The initial snapshot was a read-only
+inventory. The phase-two supplement records the implementation slice and its
+limits; it makes no generic edge-treatment or v2 spline-input claim.
 
 ## Current NURBS and provenance paths
 
@@ -20,6 +21,63 @@ boundary patches from design faces. `docs/STATUS.md` explicitly leaves the
 design-B-rep grouping, exact carrier proof, bidirectional `DesignTopologyMap`,
 record writer and sidecar unresolved. Existing NURBS curve extraction or strip
 certification does not close those gates.
+
+### Phase-two recheck on `154bddf`
+
+The v2 sketch parser still represents loops as integer vertices. `SketchLoop`
+has no rational-curve entity variant, and `sketch_layers::edges` emits only
+straight endpoint pairs. Its arrangement and partition planner therefore have
+no call site for `extract_bezier`; adding an entity ID beside a polygonal
+chord would identify the wrong carrier. The current `nurbs_partition` option
+only changes how the already polygonal, bilinear block partition is assembled
+into trivariate patches. Such patches may now retain exact builder lineage per
+source cell and exterior side, but this is NURBS patch assembly, not NURBS
+curve input or spline-edge treatment.
+
+The existing `face_profile_extrusion` path does contain a builder-time route
+for rational spans. The phase-two slice adds optional lineage to that existing
+family without changing legacy output when the fields are absent.
+`curved_ring_section_with_entities` takes one ID per rational Bezier span,
+assigns it to both resulting ring halves, and preserves the half-side role.
+`build_with_lineage` validates the operation and entity IDs and passes them
+into the builder; `face_profile_stock::layers` keeps source tuples aligned
+with generated blocks. The builder maps those tuples to emitted exterior
+design faces and writes the common
+`design_faces[].lineage:{operation_id,role,sketch_entity_id?}` record.
+`face_profile_audit::build_recipe` reconstructs the same records from the
+persisted operation and entity IDs, so changing either sidecar identity or a
+design-face lineage record invalidates replay. This route accepts homogeneous
+rational controls as floating input and quantizes them in its existing
+normalization layer; it is not the exact integer `NurbsCurve2`/
+`extract_bezier` path. The explicit ID list is one item per supplied Bezier
+span; repeated IDs are allowed, so multiple consecutive spans from one sketch
+entity retain one identity. The stored profile source does not yet preserve
+the original NURBS knot intervals or degree-extraction map.
+
+The lineage route currently admits only standalone `operation="tool"`
+profiles whose exterior sides all map to identified source spans. It refuses
+`add` and `cut` with `LineageUnavailable` because the enclosing stock faces
+have no input parent lineage. It also refuses the concave sector fallback in
+lineage mode until its source-map orientation and full exterior-side mapping
+are separately qualified. Legacy builds without IDs retain their existing
+serialized design-face rows.
+
+This slice does not extend `sketch_layers_v2` or
+`partition_nurbs_aware` to rational sketch entities. That parser still
+requires integer polygon vertices, and the NURBS planner still only assembles
+already polygonal bilinear cells. Do not describe that mode as spline-edge
+coverage. A future integration may reuse the profile builder's span-level
+provenance only after its generated blocks can enter the common v2 planner and
+its rebuild audit, without a separate lineage family or schema version.
+
+The current route directly exercises a rational profile builder but does not
+use the v2 planner. Integrating it with the current planner requires factoring
+the rational profile sector builder into shared block-construction primitives
+and feeding those blocks plus lineage into the common v2 audit/serializer. A
+different future route would extend the general sketch arrangement to exact
+rational Bezier edges and split-span provenance events; that also requires
+curve/curve and curve/line event handling. Neither v2 integration has been
+implemented or qualified.
 
 ## Profile-lineage branch
 
@@ -136,4 +194,7 @@ that certificate.
    material coverage, then preserve bidirectional design/V-rep maps and the
    host identity lifecycle required by the active design-B-rep contract.
 
-No merge, commit, production edit or full CI was performed for this inventory.
+No commit or full CI was performed in this phase-two slice. The polygonal
+patch lineage and standalone rational profile-tool lineage changes described
+above are implementation work; they do not qualify NURBS sketch entities in
+the v2 partition planner or generic edge treatments.

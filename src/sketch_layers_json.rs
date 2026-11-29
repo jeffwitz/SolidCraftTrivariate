@@ -117,7 +117,7 @@ fn parse(j: &Json, model: bool) -> Result<SketchLayers, &'static str> {
     } else {
         PlannerStrategy::Automatic
     };
-    if !lineage && nurbs_mode(j)?.is_some() {
+    if nurbs_mode(j)?.is_some() {
         keys.push("nurbs_partition");
         if model {
             keys.push("nurbs_patches");
@@ -430,13 +430,16 @@ fn patches(p: &Partition) -> Result<Json, &'static str> {
                 return Err("invalid_sketch_spline_shape");
             }
             let mut rotations = Vec::with_capacity(spans);
+            let mut rotation_indices = Vec::with_capacity(spans);
             for (span, &index) in patch.sections.windows(2).zip(&patch.cells) {
                 let used = covered.get_mut(index).ok_or("unknown_sketch_spline_cell")?;
                 if *used {
                     return Err("repeated_sketch_spline_cell");
                 }
                 *used = true;
-                rotations.push(n(source_rotation(span, &cells[index])?));
+                let rotation = source_rotation(span, &cells[index])?;
+                rotations.push(n(rotation));
+                rotation_indices.push(rotation);
             }
             let knots = |count| {
                 Json::Array(
@@ -458,7 +461,7 @@ fn patches(p: &Partition) -> Result<Json, &'static str> {
                     )
                 })
                 .collect();
-            Ok(object([
+            let mut encoded = object([
                 ("source_xy_rotations", Json::Array(rotations)),
                 (
                     "degrees",
@@ -476,13 +479,70 @@ fn patches(p: &Partition) -> Result<Json, &'static str> {
                             .collect(),
                     ),
                 ),
-            ]))
+            ]);
+            if p.design_lineage.is_some() {
+                let source_cells = patch_boundary_lineage(p, &patch.cells, &rotation_indices)?;
+                let Json::Object(fields) = &mut encoded else {
+                    return Err("invalid_sketch_spline_patch");
+                };
+                fields.insert("boundary_lineage".into(), source_cells);
+            }
+            Ok(encoded)
         })
         .collect::<Result<Vec<_>, _>>()?;
     if covered.contains(&false) {
         return Err("missing_sketch_spline_cell");
     }
     Ok(Json::Array(list))
+}
+
+fn patch_boundary_lineage(
+    partition: &Partition,
+    cells: &[usize],
+    rotations: &[usize],
+) -> Result<Json, &'static str> {
+    if cells.len() != rotations.len() {
+        return Err("sketch_spline_lineage_span_count_mismatch");
+    }
+    let lineages = partition
+        .design_lineage
+        .as_ref()
+        .ok_or("LineageUnavailable")?;
+    cells
+        .iter()
+        .zip(rotations)
+        .map(|(&cell, &rotation)| {
+            let block = partition
+                .blocks
+                .get(cell)
+                .ok_or("unknown_sketch_spline_cell")?;
+            let boundary_sides = lineages
+                .iter()
+                .filter(|(side, _)| side.block == block.id)
+                .map(|(side, key)| {
+                    let mut encoded = object([
+                        ("axis", n(side.axis)),
+                        ("upper", Json::Bool(side.upper)),
+                        ("operation_id", Json::String(key.operation_id.clone())),
+                        ("role", Json::String(key.role.as_str().into())),
+                    ]);
+                    if let Some(entity_id) = &key.sketch_entity_id {
+                        let Json::Object(fields) = &mut encoded else {
+                            return Err("invalid_sketch_boundary_lineage");
+                        };
+                        fields.insert("sketch_entity_id".into(), Json::String(entity_id.clone()));
+                    }
+                    Ok(encoded)
+                })
+                .collect::<Result<Vec<_>, &'static str>>()?;
+            Ok(object([
+                ("cell", Json::String(block.id.clone())),
+                ("source_xy_rotation", n(rotation)),
+                ("exterior_sides", Json::Array(boundary_sides)),
+            ]))
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map(Json::Array)
 }
 
 fn ledger(p: &Partition, patch_list: Option<&Json>) -> Result<Json, &'static str> {

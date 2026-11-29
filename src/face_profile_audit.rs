@@ -14,7 +14,8 @@ fn coords<const N: usize>(j: &Json) -> Result<[f64; N], &'static str> {
 }
 
 pub(crate) fn build_recipe(j: &Json) -> Result<Json, &'static str> {
-    j.keys(&[
+    let lineage = j.field("operation_id").is_ok() || j.field("entity_ids").is_ok();
+    let mut keys = vec![
         "family",
         "operation",
         "bounds_mm",
@@ -23,7 +24,11 @@ pub(crate) fn build_recipe(j: &Json) -> Result<Json, &'static str> {
         "tolerance_mm",
         "frame",
         "spans",
-    ])?;
+    ];
+    if lineage {
+        keys.extend(["operation_id", "entity_ids"]);
+    }
+    j.keys(&keys)?;
     if j.field("family")?.text()? != "face_profile_extrusion_v1" {
         return Err("wrong face-profile recipe family");
     }
@@ -49,7 +54,7 @@ pub(crate) fn build_recipe(j: &Json) -> Result<Json, &'static str> {
         .iter()
         .map(|s| s.items()?.iter().map(coords).collect())
         .collect::<Result<Vec<_>, _>>()?;
-    face_profile_extrusion::build(&FaceProfileExtrusion {
+    let request = FaceProfileExtrusion {
         bounds,
         frame,
         spans,
@@ -57,7 +62,18 @@ pub(crate) fn build_recipe(j: &Json) -> Result<Json, &'static str> {
         depth: j.field("depth_mm")?.number()?,
         operation: j.field("operation")?.text()?.to_owned(),
         tolerance: j.field("tolerance_mm")?.number()?,
-    })
+    };
+    if lineage {
+        let ids = j
+            .field("entity_ids")?
+            .items()?
+            .iter()
+            .map(|id| Ok(id.text()?.to_owned()))
+            .collect::<Result<Vec<_>, &'static str>>()?;
+        face_profile_extrusion::build_with_lineage(&request, j.field("operation_id")?.text()?, &ids)
+    } else {
+        face_profile_extrusion::build(&request)
+    }
 }
 
 pub(crate) fn audit(model: &Json) -> Result<Json, &'static str> {

@@ -26,6 +26,10 @@ const MAX_PATCHES: usize = 1024;
 pub struct SectionPatch {
     pub degree: usize,
     pub controls: Vec<[i64; 3]>,
+    /// Builder-authored identity of the source Bezier span, when supplied.
+    pub source_entity_id: Option<String>,
+    /// Whether the identified source is the upper side on the section axis.
+    pub source_side_upper: bool,
 }
 
 /// Extrusion request in a right-handed rigid sketch frame.
@@ -125,7 +129,12 @@ fn patch(outer: Vec<[i64; 3]>, inner: Vec<[i64; 3]>) -> Result<SectionPatch, &'s
     if controls.iter().any(|p| p[2] <= 0) {
         return Err("profile_patch_nonpositive_weight");
     }
-    Ok(SectionPatch { degree, controls })
+    Ok(SectionPatch {
+        degree,
+        controls,
+        source_entity_id: None,
+        source_side_upper: false,
+    })
 }
 fn verify_curve_row(row: &[[i64; 3]]) -> Result<(), &'static str> {
     if row.len() < 2 || row.iter().any(|p| p[2] <= 0) {
@@ -142,12 +151,23 @@ pub fn curved_ring_section(
     spans: &[Vec<[f64; 3]>],
     tolerance: f64,
 ) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
+    curved_ring_section_with_entities(spans, None, tolerance)
+}
+
+pub(crate) fn curved_ring_section_with_entities(
+    spans: &[Vec<[f64; 3]>],
+    entity_ids: Option<&[String]>,
+    tolerance: f64,
+) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
     if spans.is_empty()
         || spans.len() > MAX_PATCHES / 2
         || !tolerance.is_finite()
         || tolerance <= 0.0
     {
         return Err("face_profile_span_or_tolerance_range");
+    }
+    if entity_ids.is_some_and(|ids| ids.len() != spans.len()) {
+        return Err("face_profile_entity_count_mismatch");
     }
     let rows = spans
         .iter()
@@ -214,7 +234,8 @@ pub fn curved_ring_section(
             .rev()
             .map(|s| s.iter().rev().copied().collect())
             .collect::<Vec<_>>();
-        return curved_ring_section(&reversed, tolerance);
+        let reversed_ids = entity_ids.map(|ids| ids.iter().rev().cloned().collect::<Vec<_>>());
+        return curved_ring_section_with_entities(&reversed, reversed_ids.as_deref(), tolerance);
     }
     if area == 0.0 {
         return Err("profile_has_zero_or_ambiguous_orientation");
@@ -300,8 +321,14 @@ pub fn curved_ring_section(
         ];
         midpoints.push(mid);
         let (l, rr) = (left, right);
-        ring.push(patch(l, elevate_chord(a, mid, rows[i].len() - 1)?)?);
-        ring.push(patch(rr, elevate_chord(mid, b, rows[i].len() - 1)?)?);
+        let mut left = patch(l, elevate_chord(a, mid, rows[i].len() - 1)?)?;
+        let mut right = patch(rr, elevate_chord(mid, b, rows[i].len() - 1)?)?;
+        if let Some(id) = entity_ids.and_then(|ids| ids.get(i)) {
+            left.source_entity_id = Some(id.clone());
+            right.source_entity_id = Some(id.clone());
+        }
+        ring.push(left);
+        ring.push(right);
     }
     let mut core = Vec::with_capacity(rows.len());
     for i in 0..rows.len() {
@@ -319,6 +346,8 @@ pub fn curved_ring_section(
         core.push(SectionPatch {
             degree: 1,
             controls: vec![vi, prev, next, c],
+            source_entity_id: None,
+            source_side_upper: false,
         });
     }
     Ok((ring, core))
@@ -389,6 +418,152 @@ pub fn lift_sections(
 
 /// Build a native profile tool or delegate the enclosing-stock partition.
 pub fn build(r: &FaceProfileExtrusion) -> Result<Json, &'static str> {
+    build_internal(r, None)
+}
+
+pub fn build_with_lineage(
+    r: &FaceProfileExtrusion,
+    operation_id: &str,
+    entity_ids: &[String],
+) -> Result<Json, &'static str> {
+    crate::face_profile_lineage::validate_identity(operation_id)?;
+    if r.operation != "tool" {
+        return Err("LineageUnavailable");
+    }
+    if entity_ids.len() != r.spans.len() {
+        return Err("face_profile_entity_count_mismatch");
+    }
+    for id in entity_ids {
+        crate::face_profile_lineage::validate_identity(id)?;
+    }
+    build_internal(r, Some((operation_id, entity_ids)))
+}
+
+fn profile_blocks(
+    r: &FaceProfileExtrusion,
+    entity_ids: Option<&[String]>,
+) -> Result<(Vec<BracketBlock>, Vec<(Option<String>, bool)>), &'static str> {
+    let (ring, core) = if let Some(ids) = entity_ids {
+        curved_ring_section_with_entities(&r.spans, Some(ids), r.tolerance)?
+    } else {
+        match curved_ring_section(&r.spans, r.tolerance) {
+            Ok(plan) => plan,
+            Err(
+                "profile_kernel_sectors_must_have_positive_turn"
+                | "profile_vertices_have_no_strict_common_kernel_center"
+                | "profile_boundary_must_wind_once_around_kernel"
+                | "profile_span_control_hull_crosses_its_kernel_sector",
+            ) => crate::face_profile_concave::curved_ring_section(&r.spans, r.tolerance)?,
+            Err(e) => return Err(e),
+        }
+    };
+    for span in &r.spans {
+        for h in span {
+            let p = point(*h)?;
+            if (0..2).any(|k| p[k] <= r.bounds[k][0] || p[k] >= r.bounds[k][1]) {
+                return Err("profile_control_hull_must_be_strictly_inside_stock_face");
+            }
+        }
+    }
+    if r.operation == "tool" {
+        let mut blocks = [
+            lift_sections(&ring, r.depth, r.frame, false)?,
+            lift_sections(&core, r.depth, r.frame, false)?,
+        ]
+        .concat();
+        for (i, block) in blocks.iter_mut().enumerate() {
+            block.id = format!("profile_tool_{i}");
+        }
+        let sources = ring
+            .iter()
+            .chain(core.iter())
+            .map(|patch| (patch.source_entity_id.clone(), patch.source_side_upper))
+            .collect();
+        Ok((blocks, sources))
+    } else {
+        crate::face_profile_stock::layers(r, &core, &ring)
+    }
+}
+
+fn encode_profile(
+    r: &FaceProfileExtrusion,
+    mut blocks: Vec<BracketBlock>,
+    block_sources: &[(Option<String>, bool)],
+    lineage_input: Option<(&str, &[String])>,
+) -> Result<Json, &'static str> {
+    let incidence = enumerate_faces(&blocks)?;
+    let mut lower = f64::INFINITY;
+    for block in &blocks {
+        let certificate = crate::spatial_certificate::certify_spatial(
+            block.degrees,
+            &block.controls,
+            Default::default(),
+        );
+        let Some(value) = certificate.determinant_lower_bound_mm3 else {
+            return Err("face_profile_jacobian_unresolved");
+        };
+        lower = lower.min(value);
+    }
+    if !lower.is_finite() || lower <= 0.0 {
+        return Err("face_profile_jacobian_nonpositive");
+    }
+    let mut certificate = BracketCertificate {
+        incidence,
+        design_faces: Vec::new(),
+        determinant_lower_bound_mm3: lower,
+        radial_error_upper_mm: r.tolerance,
+    };
+    certificate.design_faces.extend(
+        certificate
+            .incidence
+            .exterior
+            .iter()
+            .cloned()
+            .map(|side| (side, "profile_tool".into())),
+    );
+    let lineage = lineage_input
+        .map(|(id, _)| {
+            crate::face_profile_lineage::for_sides(
+                &certificate.incidence.exterior,
+                &blocks,
+                block_sources,
+                id,
+            )
+        })
+        .transpose()?;
+    let mut model = encode(FAMILY, std::mem::take(&mut blocks), &certificate);
+    if let Some(lineage) = &lineage {
+        crate::face_profile_lineage::attach(&mut model, lineage)?;
+    }
+    let Json::Object(fields) = &mut model else {
+        return Err("face_profile_model_invalid");
+    };
+    let mut source = recipe_json(r);
+    if let (Some((operation_id, entity_ids)), Json::Object(source_fields)) =
+        (lineage_input, &mut source)
+    {
+        source_fields.insert("operation_id".into(), Json::String(operation_id.into()));
+        source_fields.insert(
+            "entity_ids".into(),
+            Json::Array(entity_ids.iter().cloned().map(Json::String).collect()),
+        );
+    }
+    fields.insert("source_recipe".into(), source);
+    fields.insert(
+        "determinant_lower_bound_mm3".into(),
+        Json::Number(lower.to_string()),
+    );
+    fields.insert(
+        "hausdorff_error_upper_bound_mm".into(),
+        Json::Number(r.tolerance.to_string()),
+    );
+    Ok(model)
+}
+
+fn build_internal(
+    r: &FaceProfileExtrusion,
+    lineage_input: Option<(&str, &[String])>,
+) -> Result<Json, &'static str> {
     if !r.thickness.is_finite()
         || r.thickness <= 0.0
         || !r.depth.is_finite()
@@ -402,73 +577,8 @@ pub fn build(r: &FaceProfileExtrusion) -> Result<Json, &'static str> {
     if frame_bound + 2.0 / SCALE > r.tolerance * 0.25 {
         return Err("face_frame_rationalization_exceeds_declared_tolerance");
     }
-    let (ring, core) = match curved_ring_section(&r.spans, r.tolerance) {
-        Ok(plan) => plan,
-        Err(
-            "profile_kernel_sectors_must_have_positive_turn"
-            | "profile_vertices_have_no_strict_common_kernel_center"
-            | "profile_boundary_must_wind_once_around_kernel"
-            | "profile_span_control_hull_crosses_its_kernel_sector",
-        ) => crate::face_profile_concave::curved_ring_section(&r.spans, r.tolerance)?,
-        Err(e) => return Err(e),
-    };
-    for span in &r.spans {
-        for h in span {
-            let p = point(*h)?;
-            if (0..2).any(|k| p[k] <= r.bounds[k][0] || p[k] >= r.bounds[k][1]) {
-                return Err("profile_control_hull_must_be_strictly_inside_stock_face");
-            }
-        }
-    }
-    let mut blocks = if r.operation == "tool" {
-        let mut all = [
-            lift_sections(&ring, r.depth, r.frame, false)?,
-            lift_sections(&core, r.depth, r.frame, false)?,
-        ]
-        .concat();
-        for (i, b) in all.iter_mut().enumerate() {
-            b.id = format!("profile_tool_{i}");
-        }
-        all
-    } else {
-        crate::face_profile_stock::layers(r, &core, &ring)?
-    };
-    let incidence = enumerate_faces(&blocks)?;
-    let mut lower = f64::INFINITY;
-    for b in &blocks {
-        let c =
-            crate::spatial_certificate::certify_spatial(b.degrees, &b.controls, Default::default());
-        let Some(v) = c.determinant_lower_bound_mm3 else {
-            return Err("face_profile_jacobian_unresolved");
-        };
-        lower = lower.min(v);
-    }
-    if !lower.is_finite() || lower <= 0.0 {
-        return Err("face_profile_jacobian_nonpositive");
-    }
-    let mut cert = BracketCertificate {
-        incidence,
-        design_faces: Vec::new(),
-        determinant_lower_bound_mm3: lower,
-        radial_error_upper_mm: r.tolerance,
-    };
-    for side in &cert.incidence.exterior {
-        cert.design_faces
-            .push((side.clone(), "profile_tool".into()));
-    }
-    let mut model = encode(FAMILY, std::mem::take(&mut blocks), &cert);
-    if let Json::Object(fields) = &mut model {
-        fields.insert("source_recipe".into(), recipe_json(r));
-        fields.insert(
-            "determinant_lower_bound_mm3".into(),
-            Json::Number(lower.to_string()),
-        );
-        fields.insert(
-            "hausdorff_error_upper_bound_mm".into(),
-            Json::Number(r.tolerance.to_string()),
-        );
-    }
-    Ok(model)
+    let (blocks, sources) = profile_blocks(r, lineage_input.map(|(_, ids)| ids))?;
+    encode_profile(r, blocks, &sources, lineage_input)
 }
 fn frame_rounding_bound(r: &FaceProfileExtrusion) -> Result<f64, &'static str> {
     let mut extent = 0.0_f64;

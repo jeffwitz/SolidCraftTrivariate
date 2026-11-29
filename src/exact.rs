@@ -150,6 +150,122 @@ pub fn homogeneous_nets_equal<const N: usize>(
     Ok(normalize_homogeneous(first)? == normalize_homogeneous(second)?)
 }
 
+/// Prove that a homogeneous quadratic form vanishes on an entire rational
+/// Bézier span. The identity is checked from the exact Bernstein product
+/// coefficients; no parameter samples are used.
+///
+/// `controls` contains the homogeneous control vectors of one Bézier span and
+/// `form` is the matrix in `H(t)^T form H(t)`. The degree is bounded to keep
+/// coefficient growth and work predictable for geometry predicates.
+pub fn homogeneous_quadratic_form_vanishes_on_bezier(
+    controls: &[[i128; 4]],
+    form: &[[crate::constraint_system::Ratio; 4]; 4],
+) -> Result<bool, &'static str> {
+    use crate::constraint_system::Ratio;
+
+    let degree = controls
+        .len()
+        .checked_sub(1)
+        .ok_or("empty homogeneous Bézier control net")?;
+    if degree > 32 {
+        return Err("homogeneous Bézier degree exceeds exact predicate budget");
+    }
+    let product_degree = degree
+        .checked_mul(2)
+        .ok_or("homogeneous Bézier degree overflow")?;
+    let binomial = checked_binomial_table(product_degree)?;
+    let mut coefficients = vec![Ratio::zero(); product_degree + 1];
+
+    for (i, first) in controls.iter().enumerate() {
+        for (j, second) in controls.iter().enumerate() {
+            let coefficient_index = i + j;
+            let numerator = binomial[degree][i]
+                .checked_mul(binomial[degree][j])
+                .ok_or("quadratic-form Bernstein coefficient overflow")?;
+            let numerator = i128::try_from(numerator)
+                .map_err(|_| "quadratic-form Bernstein coefficient overflow")?;
+            let denominator = i128::try_from(binomial[product_degree][coefficient_index])
+                .map_err(|_| "quadratic-form Bernstein coefficient overflow")?;
+            let product_weight = Ratio::new(numerator, denominator)?;
+            let mut polarized_value = Ratio::zero();
+
+            for row in 0..4 {
+                let first_value = Ratio::new(first[row], 1)?;
+                for column in 0..4 {
+                    let second_value = Ratio::new(second[column], 1)?;
+                    let term = form[row][column]
+                        .checked_mul(first_value)?
+                        .checked_mul(second_value)?;
+                    polarized_value = polarized_value.checked_add(term)?;
+                }
+            }
+
+            let contribution = product_weight.checked_mul(polarized_value)?;
+            coefficients[coefficient_index] =
+                coefficients[coefficient_index].checked_add(contribution)?;
+        }
+    }
+
+    let zero = Ratio::zero();
+    Ok(coefficients.iter().all(|coefficient| *coefficient == zero))
+}
+
+fn checked_binomial_table(max_n: usize) -> Result<Vec<Vec<u128>>, &'static str> {
+    let mut table = vec![vec![0_u128; max_n + 1]; max_n + 1];
+    for n in 0..=max_n {
+        table[n][0] = 1;
+        table[n][n] = 1;
+        for k in 1..n {
+            table[n][k] = table[n - 1][k - 1]
+                .checked_add(table[n - 1][k])
+                .ok_or("binomial coefficient overflow")?;
+        }
+    }
+    Ok(table)
+}
+
+#[cfg(test)]
+mod homogeneous_quadratic_form_tests {
+    use super::homogeneous_quadratic_form_vanishes_on_bezier;
+    use crate::constraint_system::Ratio;
+
+    fn unit_circle_form() -> [[Ratio; 4]; 4] {
+        let zero = Ratio::zero();
+        let one = Ratio::one();
+        let minus_one = Ratio::new(-1, 1).unwrap();
+        [
+            [one, zero, zero, zero],
+            [zero, one, zero, zero],
+            [zero, zero, one, zero],
+            [zero, zero, zero, minus_one],
+        ]
+    }
+
+    #[test]
+    fn proves_a_rational_quadratic_circle_identity_on_the_whole_span() {
+        let circle_arc = [[3, -4, 0, 5], [5, 0, 0, 3], [3, 4, 0, 5]];
+        assert!(
+            homogeneous_quadratic_form_vanishes_on_bezier(&circle_arc, &unit_circle_form())
+                .unwrap()
+        );
+
+        let perturbed = [[3, -4, 0, 5], [6, 0, 0, 3], [3, 4, 0, 5]];
+        assert!(
+            !homogeneous_quadratic_form_vanishes_on_bezier(&perturbed, &unit_circle_form())
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn rejects_empty_and_over_budget_control_nets() {
+        assert!(homogeneous_quadratic_form_vanishes_on_bezier(&[], &unit_circle_form()).is_err());
+        let controls = vec![[1_i128, 0, 0, 1]; 34];
+        assert!(
+            homogeneous_quadratic_form_vanishes_on_bezier(&controls, &unit_circle_form()).is_err()
+        );
+    }
+}
+
 /// Compare positive rational numbers without forming potentially overflowing
 /// cross-products.
 pub fn compare_positive_rationals(

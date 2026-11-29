@@ -15,10 +15,12 @@ complex, not on recipe names or fixture dimensions. Refusals are typed and
 atomic. The plugin maps persistent host selections to the kernel API, shows
 the result status, and never substitutes a host B-rep operation silently.
 
-The invariant is to preserve the logical design-volume partition and stable
-identities wherever the construction permits. Knot insertion and spans used
-for geometry or integration are not new design solids. Report any necessary
-topology change explicitly.
+The V-rep block partition remains internal to the kernel. SolidCraft receives
+the design B-rep: faces and edges are grouped by explicit feature and sketch
+entity lineage, with exact maps back to V-rep patches. The partition is shown
+only in an opt-in diagnostic view. Knot insertion and spans used for geometry
+or integration are not new design solids. Report any necessary topology
+change explicitly.
 
 Read the normative [edge-treatment capability contract](capabilities/edge-treatments.md)
 and the ordered [implementation plan](cad/edge-treatments-plan.md).
@@ -42,7 +44,8 @@ and the ordered [implementation plan](cad/edge-treatments-plan.md).
 | FieldCraft bore mouths | Fixture-specific path exists | Route through generic operator |
 | Annulus rims | Family-specific paths exist | Qualify through generic operator with declared contact rails |
 | S3 stock rim and offset rail | Family-specific path exists | Use certified curve/frame construction or typed refusal |
-| SolidCraft selection and persistence | One 0.51.2 STEP import exposes generated names instead of semantic STEP labels; name persistence and sidecar remain unverified | Persistent identity, visible status, atomic edit, undo/redo, save/reopen |
+| Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
+| SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels on import; host-generated names persist through the probed split/edit/save/reopen sequence but do not identify kernel design entities | Qualify direct internal geometry transfer for persistent design identity; STEP remains portable export. No generated-name or geometry-only fallback |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 
 ## Team and branches
@@ -70,12 +73,19 @@ gate's required exit evidence and target date are listed above.
 ## Open blockers
 
 - The current SolidCraft 0.51.2 STEP import did not expose semantic STEP face
-  labels through `model.faces` or `model.edges`. The single-build probe and
-  its limits are recorded in
-  `docs/blockers/2026-11-29-edge-step-label-persistence.md`. Persistence of
-  generated host names through recompute, split, edit, and save/reopen is not
-  yet qualified; do not rely on those names or substitute geometric-only
-  identity.
+  labels through `model.faces` or `model.edges`. The probe is recorded in
+  `docs/blockers/2026-11-29-edge-step-label-persistence.md`; it blocks STEP as
+  the live selection transport. Direct internal geometry transfer is now
+  being evaluated. Host-generated names persisted through the tested
+  recompute, split, edit and save/reopen sequence, but they are not semantic
+  kernel identities. Do not use them or geometric-only matching as a
+  substitute for provenance.
+- The current STEP writer exports one face per V-rep boundary patch and uses
+  coarse labels such as `feature:block:side`; it is not the host design B-rep.
+  The kernel needs a separate exact export using explicit
+  `(operation, role, sketch entity)` lineage. Existing builders do not
+  consistently preserve that tuple to the audited boundary, so missing
+  provenance remains a typed export/selection blocker.
 - The existing parametric NURBS constructor is an unintegrated, restricted
   port. Its certificate, circle admission, sampled frame and tolerance
   mismatch must be addressed before it can be reused.
@@ -88,12 +98,12 @@ gate's required exit evidence and target date are listed above.
 
 ## Current campaign stage
 
-P0 is in progress on `main`. No generic construction coverage is claimed yet.
-The source baseline includes multiple family-specific edge-treatment paths;
-their current behavior is historical evidence only until they pass through
-the generic request and audit path. The frozen corpus generator, invariance
-catalogue, bounded smoke and final public build/audit qualification must be
-integrated before construction measurements begin.
+P0 corpus and P1 identification/curve classification are in progress on
+`main`. No generic construction coverage is claimed yet. The source baseline
+includes multiple family-specific edge-treatment paths; their current
+behavior is historical evidence only until they pass through the generic
+request and audit path. The design-B-rep export and provenance map are kernel
+work; the plugin must not expose V-rep partition seams as design faces.
 
 ## Deferred work
 

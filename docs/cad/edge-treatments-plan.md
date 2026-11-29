@@ -45,6 +45,56 @@ operand history and undo, and independent STEP oracles.
 
 ## 2. Construction contract
 
+### 2.0 Kernel design B-rep and hidden V-rep partition
+
+The audited trivariate block complex is the kernel's internal V-rep. Its
+blocks, spans and internal partition boundaries are not the host's design
+faces or selectable edges. Keep the existing partition-shell `export_step`
+behavior unchanged for diagnostics and regression compatibility; add a
+separate design-B-rep export path for the host.
+
+A design face is owned by explicit feature lineage:
+`(operation_id, role, sketch_entity_id)`. Distinct sketch entities remain
+distinct design faces even when their curves are tangent or their supporting
+surfaces are coplanar. A design face may collect multiple V-rep boundary
+patches only when the complete provenance key and exact supporting-surface
+and parameter-map predicates agree. Every exported design face maps back to
+its contributing V-rep patches, and every exported patch has exactly one
+design-face owner. Preserve the source parameter interval and orientation. If
+one audited patch spans more than one source entity, lineage must partition
+its parameter domain into exact, non-overlapping subpatches whose union is the
+whole patch; otherwise the design export is refused.
+
+Design edges are formed from design-face coedges, not from internal block
+seams. Chain consecutive boundary spans only when they have the same explicit
+design-edge lineage and exact endpoint/parameter continuity. Export exact
+trim loops, orientations and p-curves only when their surface parameter maps
+are proven. Reuse an exact planar, cylindrical, ruled or assembled rational
+B-spline support when available; otherwise return a typed design-export
+refusal. Do not fit a carrier from samples.
+
+Missing or ambiguous `(operation, role, sketch entity)` provenance is a typed
+unavailable result. Never infer it from coplanarity, block IDs, coordinates,
+coarse `feature` strings or a STEP face index. Builders must thread this
+lineage into the audited model as they construct each boundary patch; legacy
+models without it remain valid V-reps but are not eligible for a design-B-rep
+export or host edge selection until explicit lineage is supplied.
+
+The SolidCraft body displays the design B-rep by default. The V-rep partition
+is available only in an opt-in diagnostic view and is not part of ordinary
+face/edge selection. Face names derive from persistent operation and sketch
+entity IDs, not from block numbering. Edge selection resolves through the
+design-edge-to-V-rep map. The same design-face map can drive boundary
+conditions on all contributing patches.
+
+The plugin is not required to use STEP as its live geometry transport. Prefer
+SolidCraft's internal geometry API if it can receive exact design surfaces,
+loops, operation/entity identities and the V-rep mapping without changing
+their meaning. STEP remains the portable interchange/export path. The current
+SolidCraft 0.51.2 importer drops semantic STEP face labels, so that blocks the
+STEP-based selection route only. Do not substitute generated host names,
+indices or geometric-only matching for either transport.
+
 ### 2.1 Classification
 
 Classify each crease from the audited geometry:
@@ -161,10 +211,14 @@ geometry is byte-identical to the baseline.
 
 ### P1 — Identification and curves
 
-Detect and name every crease in the corpus; resolve persistent host names to
-exactly one chain. Verify SolidCraft's STEP-label behavior before deciding on
-any alternative. Exact line/arc classification and offset oracles pass.
-Exit: no geometric-only host identification path remains.
+Thread operation, role, sketch-entity and design-edge lineage through
+builders into the audited V-rep. Build the internal design-B-rep face/edge
+maps and exact carrier/p-curve path without changing the diagnostic
+partition-shell export. Qualify live transfer through SolidCraft's internal
+geometry API first; use STEP labels for host selection only if the importer
+preserves them. Exact line/arc classification and offset oracles pass. Exit:
+no geometric-only host identification path remains, and unavailable
+provenance is refused explicitly.
 
 ### P2 — Lines/arcs and 2.5D construction
 
@@ -182,11 +236,14 @@ closed-span certificates exist.
 
 ### P4 — SolidCraft plugin
 
-Ribbon Fillet/Chamfer issue the frozen kernel request for native bodies. Apply
-accepted results with one atomic timeline edit; undo/redo and sidecar save /
-reopen restore exact states. Refusal shows code and failed measurement, then
-offers a host operation only as an explicit choice that changes status to
-`host only`.
+Ribbon Fillet/Chamfer issue the frozen kernel request for native bodies using
+the design B-rep as the host-visible/selectable topology and the hidden V-rep
+mapping as the kernel target. Prefer direct internal geometry transfer when
+it preserves exact provenance; STEP remains the portable export. Apply
+accepted results with one atomic timeline edit; undo/redo and sidecar
+save/reopen restore exact states. Refusal shows code and failed measurement,
+then offers a host operation only as an explicit choice that changes status
+to `host only`.
 
 ### P5 — Full campaign and report
 
@@ -244,12 +301,16 @@ other tasks.
 
 ## 8. SolidCraft identity, persistence and UX
 
-1. First check that SolidCraft preserves STEP face labels on import and makes
-   them available in `model.edges` and `model.faces`. Record the actual test.
-   If it does not, write a blocker before selecting an alternative.
-2. Persistent identity is based on face labels, face pair and piece index.
-   Geometry only verifies identity within `HOST_MATCH` derived from reported
-   tessellation tolerance.
+1. The host imports and selects design-B-rep faces/edges. Qualify the direct
+   internal geometry API for exact surfaces, loops and semantic identity. The
+   current 0.51.2 STEP probe shows labels are dropped on import; this blocks
+   only the STEP-selection route. Use that route only if labels become
+   visible in `model.edges` and `model.faces`. Record the actual probe for
+   whichever route is used.
+2. Design face and edge names derive from operation/sketch provenance. The
+   kernel resolves those names through its design-to-V-rep map. Geometry is
+   only a verification predicate within `HOST_MATCH`, never the identity
+   source.
 3. Native bodies show status `native`, `native tool + host Boolean`, or
    `host only`. A host-only operation visibly changes status.
 4. New native operands are in the document companion-directory sidecar keyed

@@ -1,0 +1,559 @@
+{
+  "derivation_contract": "Expected topology is derived from input loops, operation intervals, and explicit entity_ids. No production builder, model output, coordinates-as-identities, or host enumeration is used.",
+  "eligible_fixtures": [
+    "v2_empty_rectangle",
+    "v2_rectangle_through_hole",
+    "v2_rectangle_blind_pocket",
+    "v2_two_through_holes_and_pocket"
+  ],
+  "legacy_corpora": [
+    {
+      "cases": 16,
+      "family": "sketch_layer_partition_v1",
+      "lineage_status": "LineageUnavailable",
+      "missing": [
+        "base_operation_id",
+        "operation_id",
+        "entity_ids"
+      ],
+      "path": "tests/references/sketch_partition_corpus.json"
+    },
+    {
+      "cases": 28,
+      "family": "polygon_prism_v1",
+      "lineage_status": "LineageUnavailable",
+      "missing": [
+        "base_operation_id",
+        "entity_ids"
+      ],
+      "path": "tests/references/polygon_prism_corpus.json"
+    },
+    {
+      "cases": 17,
+      "family": "orthogonal_feature_program_v1",
+      "lineage_status": "LineageUnavailable",
+      "missing": [
+        "per-sketch operation_id",
+        "entity_ids"
+      ],
+      "path": "tests/references/orthogonal_corpus.json"
+    },
+    {
+      "cases": 26,
+      "family": "polygon_circular_bores_v1",
+      "lineage_status": "LineageUnavailable",
+      "missing": [
+        "base_operation_id",
+        "entity_ids"
+      ],
+      "path": "tests/references/circular_polygon_corpus.json"
+    },
+    {
+      "cases": 24,
+      "family": "polygonal_perforated_prism_v1",
+      "lineage_status": "LineageUnavailable",
+      "missing": [
+        "base_operation_id",
+        "operation_id",
+        "entity_ids"
+      ],
+      "path": "tests/references/perforated_prism_corpus.json"
+    }
+  ],
+  "manifest_version": 1,
+  "purpose": "Independent design-topology oracle for explicit polygon sketch lineage; legacy corpus inventory is classification-only.",
+  "topology_rules": {
+    "design_edges": "For every directed contour entity: two cap/opening/floor boundary edges and one longitudinal/corner edge; exactly 3 edges per contour entity in this restricted topology.",
+    "design_faces": "2 caps + one lateral face per outer directed entity + one wall per cut-loop directed entity + one floor face per blind pocket region.",
+    "design_vertices": "Two level vertices per contour vertex; exactly 2 vertices per contour entity for disjoint simple loops in this restricted topology.",
+    "domain": "One connected 2.5D extrusion; simple pairwise-disjoint polygon loops; no touching, overlap, partial-face intersections, bosses, or multiple floor regions.",
+    "inner_loops": "Two per through loop (one on each cap), one per top-open blind pocket; shell count 1; genus equals the number of through loops.",
+    "lineage": "Base caps use (base_operation_id, cap_start|cap_end, null); outer entities use (base_operation_id, lateral, entity_id); cut entities use (operation_id, through_wall|pocket_wall, entity_id); each blind floor uses (operation_id, pocket_floor, null). IDs are copied from input only."
+  },
+  "v2_cases": [
+    {
+      "expected": {
+        "edge_length_groups_mm": {
+          "outer_x": {
+            "count": 4,
+            "length": "20"
+          },
+          "outer_y": {
+            "count": 4,
+            "length": "16"
+          },
+          "outer_z": {
+            "count": 4,
+            "length": "12"
+          }
+        },
+        "edges": 12,
+        "faces": 6,
+        "genus": 0,
+        "inner_loops": 0,
+        "shells": 1,
+        "surface_area_mm2": "1504",
+        "vertices": 8,
+        "volume_mm3": "3840"
+      },
+      "id": "v2_empty_rectangle",
+      "recipe": {
+        "base_operation_id": "op-stock",
+        "family": "sketch_layers_v2",
+        "height_mm": 12,
+        "operations": [],
+        "outer": {
+          "entity_ids": [
+            "stock-e0",
+            "stock-e1",
+            "stock-e2",
+            "stock-e3"
+          ],
+          "id": "outer",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              16
+            ],
+            [
+              0,
+              16
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "expected": {
+        "edge_length_groups_mm": {
+          "hole_vertical": {
+            "count": 4,
+            "length": "12"
+          },
+          "hole_x_top_bottom": {
+            "count": 4,
+            "length": "6"
+          },
+          "hole_y_top_bottom": {
+            "count": 4,
+            "length": "6"
+          },
+          "outer_x": {
+            "count": 4,
+            "length": "20"
+          },
+          "outer_y": {
+            "count": 4,
+            "length": "16"
+          },
+          "outer_z": {
+            "count": 4,
+            "length": "12"
+          }
+        },
+        "edges": 24,
+        "faces": 10,
+        "genus": 1,
+        "inner_loops": 2,
+        "shells": 1,
+        "surface_area_mm2": "1720",
+        "vertices": 16,
+        "volume_mm3": "3408"
+      },
+      "id": "v2_rectangle_through_hole",
+      "recipe": {
+        "base_operation_id": "op-stock",
+        "family": "sketch_layers_v2",
+        "height_mm": 12,
+        "operations": [
+          {
+            "entity_ids": [
+              "hole-e0",
+              "hole-e1",
+              "hole-e2",
+              "hole-e3"
+            ],
+            "id": "hole",
+            "operation": "remove",
+            "operation_id": "op-through",
+            "vertices": [
+              [
+                7,
+                5
+              ],
+              [
+                13,
+                5
+              ],
+              [
+                13,
+                11
+              ],
+              [
+                7,
+                11
+              ]
+            ],
+            "z_interval_mm": [
+              0,
+              12
+            ]
+          }
+        ],
+        "outer": {
+          "entity_ids": [
+            "stock-e0",
+            "stock-e1",
+            "stock-e2",
+            "stock-e3"
+          ],
+          "id": "outer",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              16
+            ],
+            [
+              0,
+              16
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "expected": {
+        "edge_length_groups_mm": {
+          "outer_x": {
+            "count": 4,
+            "length": "20"
+          },
+          "outer_y": {
+            "count": 4,
+            "length": "16"
+          },
+          "outer_z": {
+            "count": 4,
+            "length": "12"
+          },
+          "pocket_floor_x": {
+            "count": 2,
+            "length": "6"
+          },
+          "pocket_floor_y": {
+            "count": 2,
+            "length": "6"
+          },
+          "pocket_opening_x": {
+            "count": 2,
+            "length": "6"
+          },
+          "pocket_opening_y": {
+            "count": 2,
+            "length": "6"
+          },
+          "pocket_vertical": {
+            "count": 4,
+            "length": "4"
+          }
+        },
+        "edges": 24,
+        "faces": 11,
+        "genus": 0,
+        "inner_loops": 1,
+        "shells": 1,
+        "surface_area_mm2": "1600",
+        "vertices": 16,
+        "volume_mm3": "3696"
+      },
+      "id": "v2_rectangle_blind_pocket",
+      "recipe": {
+        "base_operation_id": "op-stock",
+        "family": "sketch_layers_v2",
+        "height_mm": 12,
+        "operations": [
+          {
+            "entity_ids": [
+              "pocket-e0",
+              "pocket-e1",
+              "pocket-e2",
+              "pocket-e3"
+            ],
+            "id": "pocket",
+            "operation": "remove",
+            "operation_id": "op-pocket",
+            "vertices": [
+              [
+                7,
+                5
+              ],
+              [
+                13,
+                5
+              ],
+              [
+                13,
+                11
+              ],
+              [
+                7,
+                11
+              ]
+            ],
+            "z_interval_mm": [
+              8,
+              12
+            ]
+          }
+        ],
+        "outer": {
+          "entity_ids": [
+            "stock-e0",
+            "stock-e1",
+            "stock-e2",
+            "stock-e3"
+          ],
+          "id": "outer",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              16
+            ],
+            [
+              0,
+              16
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "expected": {
+        "edge_length_groups_mm": {
+          "hole_a_vertical": {
+            "count": 4,
+            "length": "12"
+          },
+          "hole_a_x_top_bottom": {
+            "count": 4,
+            "length": "4"
+          },
+          "hole_a_y_top_bottom": {
+            "count": 4,
+            "length": "4"
+          },
+          "hole_b_vertical": {
+            "count": 4,
+            "length": "12"
+          },
+          "hole_b_x_top_bottom": {
+            "count": 4,
+            "length": "4"
+          },
+          "hole_b_y_top_bottom": {
+            "count": 4,
+            "length": "4"
+          },
+          "outer_x": {
+            "count": 4,
+            "length": "40"
+          },
+          "outer_y": {
+            "count": 4,
+            "length": "30"
+          },
+          "outer_z": {
+            "count": 4,
+            "length": "12"
+          },
+          "pocket_floor_x": {
+            "count": 2,
+            "length": "8"
+          },
+          "pocket_floor_y": {
+            "count": 2,
+            "length": "6"
+          },
+          "pocket_opening_x": {
+            "count": 2,
+            "length": "8"
+          },
+          "pocket_opening_y": {
+            "count": 2,
+            "length": "6"
+          },
+          "pocket_vertical": {
+            "count": 4,
+            "length": "4"
+          }
+        },
+        "edges": 48,
+        "faces": 19,
+        "genus": 2,
+        "inner_loops": 5,
+        "shells": 1,
+        "surface_area_mm2": "4512",
+        "vertices": 32,
+        "volume_mm3": "13824"
+      },
+      "id": "v2_two_through_holes_and_pocket",
+      "recipe": {
+        "base_operation_id": "op-stock",
+        "family": "sketch_layers_v2",
+        "height_mm": 12,
+        "operations": [
+          {
+            "entity_ids": [
+              "hole-a-e0",
+              "hole-a-e1",
+              "hole-a-e2",
+              "hole-a-e3"
+            ],
+            "id": "hole-a",
+            "operation": "remove",
+            "operation_id": "op-through-a",
+            "vertices": [
+              [
+                5,
+                5
+              ],
+              [
+                9,
+                5
+              ],
+              [
+                9,
+                9
+              ],
+              [
+                5,
+                9
+              ]
+            ],
+            "z_interval_mm": [
+              0,
+              12
+            ]
+          },
+          {
+            "entity_ids": [
+              "hole-b-e0",
+              "hole-b-e1",
+              "hole-b-e2",
+              "hole-b-e3"
+            ],
+            "id": "hole-b",
+            "operation": "remove",
+            "operation_id": "op-through-b",
+            "vertices": [
+              [
+                20,
+                5
+              ],
+              [
+                24,
+                5
+              ],
+              [
+                24,
+                9
+              ],
+              [
+                20,
+                9
+              ]
+            ],
+            "z_interval_mm": [
+              0,
+              12
+            ]
+          },
+          {
+            "entity_ids": [
+              "pocket-e0",
+              "pocket-e1",
+              "pocket-e2",
+              "pocket-e3"
+            ],
+            "id": "pocket",
+            "operation": "remove",
+            "operation_id": "op-pocket",
+            "vertices": [
+              [
+                15,
+                16
+              ],
+              [
+                23,
+                16
+              ],
+              [
+                23,
+                22
+              ],
+              [
+                15,
+                22
+              ]
+            ],
+            "z_interval_mm": [
+              8,
+              12
+            ]
+          }
+        ],
+        "outer": {
+          "entity_ids": [
+            "stock-e0",
+            "stock-e1",
+            "stock-e2",
+            "stock-e3"
+          ],
+          "id": "outer",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              40,
+              0
+            ],
+            [
+              40,
+              30
+            ],
+            [
+              0,
+              30
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

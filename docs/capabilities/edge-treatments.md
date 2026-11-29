@@ -237,3 +237,63 @@ source cell's boundary lineage and orientation. This is assembly of polygonal
 cells, **not rational sketch-entity input**. Original NURBS knot intervals,
 layered curved pockets, and the full `partition_nurbs_aware` provenance route
 remain unqualified. These changes do not enable a new SolidCraft operation.
+
+## Native NURBS input (bounded curve adapter)
+
+`exact::nurbs::extract_clamped_bezier` accepts a degree, an integer knot vector
+and homogeneous planar `(xw, yw, w)` controls. It performs exact BigRational
+knot insertion; it does not tessellate the source. Degrees 1–16, at most 1,024
+input controls and 4,096 refined controls are admitted. Curves must be clamped
+with positive weights. A common homogeneous gauge is used for all extracted
+spans, with explicit overflow refusal at integer storage.
+
+`edge_ops::offset_nurbs::offset_planar_nurbs` accepts these NURBS data and an
+explicit source ID. Output reports retain each original nonzero knot interval
+and source-span ordinal. Exact offsets retain their rational curved geometry;
+non-exact offsets currently use the certified rational-linear approximation
+primitive. These are different output representations of the same unmodified
+NURBS source, not polygonal source input.
+
+Adjacent source spans, including the closing seam when endpoints coincide,
+require exact positional agreement and positively aligned nonzero tangent
+rays. Kinks and unresolved output endpoint agreement are typed refusals.
+Output join qualification is explicitly `ProjectiveC0`; it is not equality of
+all homogeneous gauges or a tangent-continuity certificate. Per-output-span
+approximation bounds are retained. The `nurbs_offset_failure` adapter carries
+source-span failure context into the frozen treatment API.
+
+This adapter remains a curve operation: it does not prove global offset
+injectivity or construct a treated solid. It does not admit periodic or
+unclamped knot vectors, and its approximation budget is capped at 1 micrometre.
+
+For profile assembly, `exact::nurbs::align_endpoint_weights` multiplies each
+homogeneous Bezier span by the positive scalar polynomial
+`(1-t)/w_start + t/w_end`, then normalizes all spans in one integer gauge.
+This preserves the Euclidean curve **at the same parameter**, including its
+original knot-domain provenance; it raises the represented degree by one.
+It makes coincident endpoint controls identical for radial-interface assembly.
+Replacing only an endpoint weight would change the curve and is not used.
+Overflow remains an explicit refusal. This is an exact representation change,
+not tolerance-based fitting or source polygonization.
+
+### Actual NURBS sketch input (phase-two subset)
+
+`sketch_layers_v2` now accepts `outer: {id, nurbs_entities: [...]}`. Each
+entity supplies `id`, `degree`, integer `knots`, and integer homogeneous
+`controls: [[xw,yw,w], ...]`. Weights must be positive; curves are clamped;
+source degrees are 1–5. `base_operation_id`, `height_mm` and empty
+`operations` are required. See
+`tests/references/nurbs_profile_lineage_v2.recipe.json` for an asymmetric-weight,
+nonuniform-knot closed rational circle.
+
+This route admits one convex/common-kernel outline with at least three
+extracted spans. It reuses the certified profile extrusion, without replacing
+source curves by chords. A positive polynomial homogeneous gauge aligns join
+weights without changing the curve or its parameters. Source controls/knots
+remain in the recipe, and lateral faces carry original entity IDs and exact
+oriented subintervals. Missing lineage, invalid knots, unsupported operations,
+overflow and unresolved certificates are refusals. Multi-loop pockets and
+concave/layered rational arrangements are not implemented by this slice.
+
+This is input/provenance work, not authorization or qualification of volumetric
+fillets or chamfers. Those remain gated by the expanded construction plan.

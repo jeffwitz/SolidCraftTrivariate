@@ -143,6 +143,8 @@ fn patch(a: Vec<H>, b: Vec<H>) -> Result<SectionPatch, &'static str> {
         controls,
         source_entity_id: None,
         source_side_upper: false,
+        source_orientation_reversed: false,
+        source_half_upper: false,
     })
 }
 fn midpoint(a: P, b: P) -> Result<P, &'static str> {
@@ -172,6 +174,8 @@ fn triangle_quads(t: [P; 3]) -> Result<[SectionPatch; 3], &'static str> {
         controls: vec![a, d, b, center],
         source_entity_id: None,
         source_side_upper: false,
+        source_orientation_reversed: false,
+        source_half_upper: false,
     };
     Ok([
         make(point_h(t[0]), point_h(ab), point_h(ca)),

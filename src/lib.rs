@@ -244,4 +244,5 @@ mod face_profile_concave;
 pub mod face_profile_extrusion;
 mod face_profile_frame;
 mod face_profile_lineage;
+mod face_profile_nurbs_input;
 mod face_profile_stock;

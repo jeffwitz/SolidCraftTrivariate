@@ -590,12 +590,18 @@ fn representation(p: &Partition, mode: Option<NurbsMode>) -> Result<Option<Json>
 }
 
 pub(crate) fn plan_sketch(recipe: &Json) -> Result<Json, &'static str> {
+    if let Some(result) = crate::face_profile_nurbs_input::dispatch_plan(recipe) {
+        return result;
+    }
     let mode = nurbs_mode(recipe)?;
     let p = select(&parse(recipe, false)?, mode)?;
     ledger(&p, representation(&p, mode)?.as_ref())
 }
 
 pub(crate) fn build(recipe: &Json) -> Result<Json, &'static str> {
+    if let Some(result) = crate::face_profile_nurbs_input::dispatch_build(recipe) {
+        return result;
+    }
     let mode = nurbs_mode(recipe)?;
     let p = select(&parse(recipe, false)?, mode)?;
     let patch_list = representation(&p, mode)?;
@@ -627,6 +633,9 @@ pub(crate) fn build(recipe: &Json) -> Result<Json, &'static str> {
     Ok(model)
 }
 pub(crate) fn audit(model: &Json) -> Result<Json, &'static str> {
+    if let Some(result) = crate::face_profile_nurbs_input::dispatch_audit(model) {
+        return result;
+    }
     let job = parse(model, true)?;
     let mode = nurbs_mode(model)?;
     let blocks = decode_blocks(model)?;

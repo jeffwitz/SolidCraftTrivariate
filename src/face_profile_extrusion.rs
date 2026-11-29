@@ -30,6 +30,10 @@ pub struct SectionPatch {
     pub source_entity_id: Option<String>,
     /// Whether the identified source is the upper side on the section axis.
     pub source_side_upper: bool,
+    /// Whether the profile builder reversed the source loop to make it CCW.
+    pub source_orientation_reversed: bool,
+    /// Whether this ring patch covers the upper half of its source span.
+    pub source_half_upper: bool,
 }
 
 /// Extrusion request in a right-handed rigid sketch frame.
@@ -72,9 +76,11 @@ fn normalize_row(row: &[[f64; 3]]) -> Result<Vec<[i64; 3]>, &'static str> {
     Ok(raw)
 }
 type HomogeneousSpan = Vec<[i64; 3]>;
-fn split_half(row: &[[i64; 3]]) -> Result<(HomogeneousSpan, HomogeneousSpan), &'static str> {
+fn split_half_scaled(
+    row: &[[i64; 3]],
+    scale: i128,
+) -> Result<(HomogeneousSpan, HomogeneousSpan), &'static str> {
     let mut a = row.iter().map(|p| p.map(i128::from)).collect::<Vec<_>>();
-    let scale = SPAN_SCALE;
     let mut left = vec![a[0].map(|x| x * scale)];
     let mut right = vec![a[a.len() - 1].map(|x| x * scale)];
     let mut level = 0_i128;
@@ -102,12 +108,17 @@ fn split_half(row: &[[i64; 3]]) -> Result<(HomogeneousSpan, HomogeneousSpan), &'
     };
     Ok((cvt(left)?, cvt(right)?))
 }
-fn elevate_chord(a: [i64; 3], b: [i64; 3], degree: usize) -> Result<Vec<[i64; 3]>, &'static str> {
+fn elevate_chord_scaled(
+    a: [i64; 3],
+    b: [i64; 3],
+    degree: usize,
+    scale: i128,
+) -> Result<Vec<[i64; 3]>, &'static str> {
     (0..=degree)
         .map(|i| {
             let k = i as i128;
             let x = degree as i128;
-            let factor = SPAN_SCALE / x;
+            let factor = scale / x;
             let mix = |d: usize| -> Result<i64, &'static str> {
                 let n = (i128::from(a[d]) * (x - k) + i128::from(b[d]) * k) * factor;
                 i64::try_from(n).map_err(|_| "profile_chord_overflow")
@@ -116,8 +127,12 @@ fn elevate_chord(a: [i64; 3], b: [i64; 3], degree: usize) -> Result<Vec<[i64; 3]
         })
         .collect()
 }
-fn patch(outer: Vec<[i64; 3]>, inner: Vec<[i64; 3]>) -> Result<SectionPatch, &'static str> {
-    if outer.len() != inner.len() || !(2..=6).contains(&outer.len()) {
+fn patch_with_max_degree(
+    outer: Vec<[i64; 3]>,
+    inner: Vec<[i64; 3]>,
+    max_degree: usize,
+) -> Result<SectionPatch, &'static str> {
+    if outer.len() != inner.len() || !(2..=max_degree + 1).contains(&outer.len()) {
         return Err("profile_span_degree_out_of_range");
     }
     let degree = outer.len() - 1;
@@ -134,6 +149,8 @@ fn patch(outer: Vec<[i64; 3]>, inner: Vec<[i64; 3]>) -> Result<SectionPatch, &'s
         controls,
         source_entity_id: None,
         source_side_upper: false,
+        source_orientation_reversed: false,
+        source_half_upper: false,
     })
 }
 fn verify_curve_row(row: &[[i64; 3]]) -> Result<(), &'static str> {
@@ -159,6 +176,28 @@ pub(crate) fn curved_ring_section_with_entities(
     entity_ids: Option<&[String]>,
     tolerance: f64,
 ) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
+    curved_ring_section_internal(spans, entity_ids, tolerance, None)
+}
+
+/// Exact-control route for rational curves extracted from quantized source NURBS.
+pub(crate) fn curved_ring_section_with_exact_entities(
+    spans: &[Vec<[f64; 3]>],
+    exact_rows: &[Vec<[i64; 3]>],
+    entity_ids: &[String],
+    tolerance: f64,
+) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
+    if spans.len() != exact_rows.len() || spans.len() != entity_ids.len() {
+        return Err("face_profile_exact_source_count_mismatch");
+    }
+    curved_ring_section_internal(spans, Some(entity_ids), tolerance, Some(exact_rows))
+}
+
+fn curved_ring_section_internal(
+    spans: &[Vec<[f64; 3]>],
+    entity_ids: Option<&[String]>,
+    tolerance: f64,
+    exact_rows: Option<&[Vec<[i64; 3]>]>,
+) -> Result<(Vec<SectionPatch>, Vec<SectionPatch>), &'static str> {
     if spans.is_empty()
         || spans.len() > MAX_PATCHES / 2
         || !tolerance.is_finite()
@@ -169,23 +208,37 @@ pub(crate) fn curved_ring_section_with_entities(
     if entity_ids.is_some_and(|ids| ids.len() != spans.len()) {
         return Err("face_profile_entity_count_mismatch");
     }
-    let rows = spans
-        .iter()
-        .map(|s| {
-            if !(2..=6).contains(&s.len()) {
-                return Err("profile_degree_must_be_one_to_five");
-            }
-            normalize_row(s)
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let rows = if let Some(exact_rows) = exact_rows {
+        if exact_rows.iter().zip(spans).any(|(exact, floating)| {
+            exact.len() != floating.len()
+                || !(2..=7).contains(&exact.len())
+                || exact.iter().any(|p| p[2] <= 0)
+        }) {
+            return Err("profile_exact_controls_invalid");
+        }
+        exact_rows.to_vec()
+    } else {
+        spans
+            .iter()
+            .map(|span| {
+                if !(2..=6).contains(&span.len()) {
+                    return Err("profile_degree_must_be_one_to_five");
+                }
+                normalize_row(span)
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    };
     let mut reconstruction_bound = 0.0_f64;
     let mut min_weight = f64::INFINITY;
     let mut projected = Vec::new();
     for (source, rounded) in spans.iter().zip(&rows) {
         for (a, b) in source.iter().zip(rounded) {
             let pa = point(*a)?;
-            let pb = point(b.map(|v| v as f64))?;
-            reconstruction_bound = reconstruction_bound.max((pa[0] - pb[0]).hypot(pa[1] - pb[1]));
+            if exact_rows.is_none() {
+                let pb = point(b.map(|v| v as f64))?;
+                reconstruction_bound =
+                    reconstruction_bound.max((pa[0] - pb[0]).hypot(pa[1] - pb[1]));
+            }
             min_weight = min_weight.min(a[2]);
             projected.push(pa);
         }
@@ -202,15 +255,30 @@ pub(crate) fn curved_ring_section_with_entities(
     // first term bounds control point motion; the second bounds the change in
     // normalized rational Bernstein weights over the whole parameter span.
     let eta = 0.5 / (SCALE * min_weight);
-    let rational_bound = reconstruction_bound + 2.0 * diameter * eta / (1.0 - eta);
-    if !eta.is_finite() || eta >= 1.0 || rational_bound > tolerance * 0.25 {
+    let rational_bound = if exact_rows.is_some() {
+        0.0
+    } else {
+        reconstruction_bound + 2.0 * diameter * eta / (1.0 - eta)
+    };
+    if (exact_rows.is_none() && (!eta.is_finite() || eta >= 1.0))
+        || rational_bound > tolerance * 0.25
+    {
         return Err("profile_rational_reconstruction_exceeds_declared_tolerance");
     }
     for row in &rows {
         verify_curve_row(row)?;
     }
     for i in 0..rows.len() {
-        if *rows[i].last().ok_or("empty_profile_span")? != rows[(i + 1) % rows.len()][0] {
+        let end = *rows[i].last().ok_or("empty_profile_span")?;
+        let start = rows[(i + 1) % rows.len()][0];
+        let joins = if exact_rows.is_some() {
+            let a = crate::exact::normalize_homogeneous(&[end.map(i128::from)])?;
+            let b = crate::exact::normalize_homogeneous(&[start.map(i128::from)])?;
+            a == b
+        } else {
+            end == start
+        };
+        if !joins {
             return Err("profile_spans_must_join_at_shared_exact_points");
         }
     }
@@ -235,7 +303,22 @@ pub(crate) fn curved_ring_section_with_entities(
             .map(|s| s.iter().rev().copied().collect())
             .collect::<Vec<_>>();
         let reversed_ids = entity_ids.map(|ids| ids.iter().rev().cloned().collect::<Vec<_>>());
-        return curved_ring_section_with_entities(&reversed, reversed_ids.as_deref(), tolerance);
+        let reversed_exact = exact_rows.map(|rows| {
+            rows.iter()
+                .rev()
+                .map(|s| s.iter().rev().copied().collect())
+                .collect::<Vec<Vec<[i64; 3]>>>()
+        });
+        let (mut ring, core) = curved_ring_section_internal(
+            &reversed,
+            reversed_ids.as_deref(),
+            tolerance,
+            reversed_exact.as_deref(),
+        )?;
+        for patch in &mut ring {
+            patch.source_orientation_reversed = true;
+        }
+        return Ok((ring, core));
     }
     if area == 0.0 {
         return Err("profile_has_zero_or_ambiguous_orientation");
@@ -311,7 +394,14 @@ pub(crate) fn curved_ring_section_with_entities(
     let mut ring = Vec::with_capacity(rows.len() * 2);
     let mut midpoints = Vec::with_capacity(rows.len());
     for i in 0..rows.len() {
-        let (left, right) = split_half(&rows[i])?;
+        let degree = rows[i].len() - 1;
+        let span_scale = if exact_rows.is_some() && degree == 6 {
+            960
+        } else {
+            SPAN_SCALE
+        };
+        let max_degree = if exact_rows.is_some() { 6 } else { 5 };
+        let (left, right) = split_half_scaled(&rows[i], span_scale)?;
         let a = inner[i];
         let b = inner[(i + 1) % inner.len()];
         let mid = [
@@ -321,12 +411,22 @@ pub(crate) fn curved_ring_section_with_entities(
         ];
         midpoints.push(mid);
         let (l, rr) = (left, right);
-        let mut left = patch(l, elevate_chord(a, mid, rows[i].len() - 1)?)?;
-        let mut right = patch(rr, elevate_chord(mid, b, rows[i].len() - 1)?)?;
+        let mut left = patch_with_max_degree(
+            l,
+            elevate_chord_scaled(a, mid, degree, span_scale)?,
+            max_degree,
+        )?;
+        let mut right = patch_with_max_degree(
+            rr,
+            elevate_chord_scaled(mid, b, degree, span_scale)?,
+            max_degree,
+        )?;
         if let Some(id) = entity_ids.and_then(|ids| ids.get(i)) {
             left.source_entity_id = Some(id.clone());
             right.source_entity_id = Some(id.clone());
         }
+        left.source_half_upper = false;
+        right.source_half_upper = true;
         ring.push(left);
         ring.push(right);
     }
@@ -348,6 +448,8 @@ pub(crate) fn curved_ring_section_with_entities(
             controls: vec![vi, prev, next, c],
             source_entity_id: None,
             source_side_upper: false,
+            source_orientation_reversed: false,
+            source_half_upper: false,
         });
     }
     Ok((ring, core))
@@ -396,7 +498,7 @@ pub fn lift_sections(
         .enumerate()
         .map(|(idx, p)| {
             if p.controls.len() != (p.degree + 1) * 2
-                || !(1..=5).contains(&p.degree)
+                || !(1..=6).contains(&p.degree)
                 || p.controls.iter().any(|x| x[2] <= 0)
             {
                 return Err("invalid_profile_section_patch");
@@ -485,7 +587,7 @@ fn profile_blocks(
     }
 }
 
-fn encode_profile(
+pub(crate) fn encode_profile(
     r: &FaceProfileExtrusion,
     mut blocks: Vec<BracketBlock>,
     block_sources: &[(Option<String>, bool)],
@@ -574,13 +676,14 @@ fn build_internal(
         return Err("invalid_face_profile_extrusion_parameters");
     }
     let frame_bound = frame_rounding_bound(r)?;
-    if frame_bound + 2.0 / SCALE > r.tolerance * 0.25 {
+    if frame_bound > r.tolerance * 0.25 {
         return Err("face_frame_rationalization_exceeds_declared_tolerance");
     }
     let (blocks, sources) = profile_blocks(r, lineage_input.map(|(_, ids)| ids))?;
     encode_profile(r, blocks, &sources, lineage_input)
 }
-fn frame_rounding_bound(r: &FaceProfileExtrusion) -> Result<f64, &'static str> {
+
+pub(crate) fn frame_rounding_bound(r: &FaceProfileExtrusion) -> Result<f64, &'static str> {
     let mut extent = 0.0_f64;
     for span in &r.spans {
         for h in span {
@@ -602,7 +705,7 @@ fn frame_rounding_bound(r: &FaceProfileExtrusion) -> Result<f64, &'static str> {
     } else {
         2.0_f64.sqrt() * grid
     };
-    Ok(world + stock)
+    Ok(world + stock + 2.0 / SCALE)
 }
 fn recipe_json(r: &FaceProfileExtrusion) -> Json {
     let arr = |v: &[f64]| Json::Array(v.iter().map(|x| Json::Number(x.to_string())).collect());

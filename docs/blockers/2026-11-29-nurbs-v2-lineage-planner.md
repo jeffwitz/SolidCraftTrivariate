@@ -6,7 +6,21 @@ current integration worktree
 **Scope:** Read-only planner analysis and a preflight integration test. This is
 not a statement that rational curves cannot be arranged or partitioned.
 
-## Finding
+## Update: standalone NURBS intake implemented
+
+The restricted route proposed below now exists in
+`src/face_profile_nurbs_input.rs`. `sketch_layers_v2` accepts one closed convex
+`outer.nurbs_entities` outline with explicit IDs, integer knots and positive
+homogeneous controls (source degrees 1–5). Exact extraction and endpoint gauge
+alignment preserve its rational boundary. Original source intervals survive
+half-span subdivision and orientation reversal; replay audits check the model.
+This supersedes the polygon-only and lost-domain findings **for this route**.
+The polygon arrangement itself is unchanged: cuts, multiple loops, concave
+profiles and layered rational arrangements remain unsupported. Degree-six
+internal gauge alignment remains subject to the existing Jacobian certificate;
+an unresolved result is refused, not accepted.
+
+## Original finding
 
 The existing rational profile-tool builder is enough to construct and classify
 a single admitted convex outline without introducing a general curve

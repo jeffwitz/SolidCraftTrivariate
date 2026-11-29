@@ -35,7 +35,14 @@ profile-tool faces and replay audits; a circle profile resolves to its two
 semantic cap/wall chains. Stock add/cut lineage and curved layered arrangements
 remain unsupported. Polygonal NURBS assembly preserves source lineage but is
 not rational contour input. The owner explicitly requests actual NURBS intake;
-shared exact knot extraction and v2 curved-profile replay are now in progress.
+the shared exact knot extractor, bounded NURBS offset adapter and v2
+curved-profile replay are implemented. The new `outer.nurbs_entities` input
+retains source knots, positive homogeneous weights, entity IDs and oriented
+rational source intervals. A closed convex outline (source degrees 1–5,
+no cut operations) uses the existing certified profile extrusion; no source
+polygonization is performed. Endpoint gauge alignment preserves the source
+curve exactly. Internal degree-six certification can still return unresolved.
+Multi-loop, concave and layered NURBS arrangement remain open.
 Neither phase 1 nor phase 2 is declared complete. No volume constructor or
 plugin behavior is enabled by this slice. No full campaign or CI was run.
 

@@ -135,6 +135,8 @@ fn enclosing_patch(
         controls,
         source_entity_id: source.source_entity_id.clone(),
         source_side_upper: true,
+        source_orientation_reversed: source.source_orientation_reversed,
+        source_half_upper: source.source_half_upper,
     })
 }
 

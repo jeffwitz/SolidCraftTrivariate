@@ -122,6 +122,37 @@ R1.14 accepts the three tested vertex/edge tolerances (`1e-9`, `1e-8` and
 `1e-6` mm) with unchanged topology and measured geometry. Their full results
 are kept in `extended-vocabulary-0.52.0.json`.
 
-R1.9–R1.12 have not been measured on 0.52.0. R2 S1 is exploratory only and is
-not included in this vocabulary matrix. No conclusion about full record
+R1.9 is a quarter-bend tube represented by one rational tensor-product torus
+patch and two planar end caps. SolidCraft accepts a closed three-face body
+(one `other` carrier and two planes); all six face/edge selections resolve
+once, recomputation reports zero errors, and save/reopen preserves topology
+and volume. The independent exact formulae are `20*pi^2` mm³ and
+`20*pi^2 + 8*pi` mm²; direct-record measures agree to floating-point
+precision. FreeCAD/OCCT reads the host STEP as a valid one-solid, one-shell
+three-face body, but the STEP measures differ by `3.68e-4` in volume and
+`1.83e-4` in area relative to the exact torus. This is accepted direct-record
+geometry with a **geometrically changed STEP export**, not exact torus
+transport.
+
+R1.10 is a closed conical frustum with one rational tensor-product ruled side
+and two planar caps (radii 5 and 2 mm, height 4 mm). SolidCraft accepts a
+closed three-face body with 3 edges and 2 vertices; the direct-record
+measurements match the analytic `52*pi` mm³ volume and `64*pi` mm² area.
+All six face/edge selections resolve once, recomputation reports zero errors,
+and save/reopen preserves topology and volume. FreeCAD/OCCT reads a valid
+one-solid, one-shell STEP with the same counts and exact measures to the
+reported precision.
+
+R1.11 is a spherical octant represented by a regular stereographic rational
+tensor surface trimmed by exact p-curves, plus three planar quarter-disk
+faces. This avoids a collapsed pole edge. SolidCraft accepts a closed body
+with 4 faces, 6 edges and 4 vertices; direct measures match `125*pi/6` mm³
+and `125*pi/4` mm². All 10 selections resolve once, recomputation has zero
+errors, and save/reopen preserves topology and volume. FreeCAD/OCCT reads one
+valid solid and shell with the same counts, but the STEP measures differ by
+`2.42e-7` in volume and `1.14e-7` in area relative, so transport is recorded
+as geometrically changed.
+
+R1.12 has not been measured on 0.52.0. R2 S1 is exploratory only and is not
+included in this vocabulary matrix. No conclusion about full record
 vocabulary coverage or reference identity follows from these completed cases.

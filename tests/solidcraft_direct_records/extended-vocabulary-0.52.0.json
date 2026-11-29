@@ -212,6 +212,99 @@
         "classification": "accepted with geometric change"
       },
       "construction": "cubic polynomial Bezier extrusion; arc length by composite Simpson n=4096 (7.43133316235404 mm)"
+    },
+    "R1.9-toroidal-sector": {
+      "accepted": true,
+      "closed": true,
+      "faces": 3,
+      "edges": 3,
+      "vertices": 2,
+      "expected_volume_mm3": 197.39208802178717,
+      "host_volume_mm3": 197.3920880217872,
+      "expected_area_mm2": 222.52482925050552,
+      "host_area_mm2": 222.52482925050555,
+      "host_face_types": {
+        "other": 1,
+        "plane": 2
+      },
+      "selection": "PASS; all 3 faces and 3 edges selected exactly once",
+      "recompute_errors": 0,
+      "save_reopen": "PASS; topology and volume unchanged",
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 3,
+        "edges": 3,
+        "volume_mm3": 197.4647846101314,
+        "area_mm2": 222.56544143070545,
+        "volume_relative_difference": 0.00036828521888985285,
+        "area_relative_difference": 0.0001825062863174259,
+        "classification": "accepted with geometric change; not exact STEP transport"
+      },
+      "construction": "quarter-bend tube; one rational tensor-product toroidal face and two planar end caps"
+    },
+    "R1.10-conical-frustum": {
+      "accepted": true,
+      "closed": true,
+      "faces": 3,
+      "edges": 3,
+      "vertices": 2,
+      "expected_volume_mm3": 163.36281798666926,
+      "host_volume_mm3": 163.36281798666928,
+      "expected_area_mm2": 201.06192982974676,
+      "host_area_mm2": 201.06192982974676,
+      "host_face_types": {
+        "other": 1,
+        "plane": 2
+      },
+      "selection": "PASS; all 3 faces and 3 edges selected exactly once",
+      "recompute_errors": 0,
+      "save_reopen": "PASS; topology and volume unchanged",
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 3,
+        "edges": 3,
+        "volume_mm3": 163.36281798666923,
+        "area_mm2": 201.06192982974673,
+        "volume_relative_difference": 1.7397905949885902e-16,
+        "area_relative_difference": 1.4135798584282297e-16,
+        "classification": "exact within 1e-9"
+      },
+      "construction": "closed conical frustum; rational tensor-product ruled side and planar caps; radii 5 and 2 mm, height 4 mm"
+    },
+    "R1.11-spherical-octant": {
+      "accepted": true,
+      "closed": true,
+      "faces": 4,
+      "edges": 6,
+      "vertices": 4,
+      "expected_volume_mm3": 65.44984694978736,
+      "host_volume_mm3": 65.44984694978736,
+      "expected_area_mm2": 98.17477042468103,
+      "host_area_mm2": 98.17477042468103,
+      "host_face_types": {
+        "other": 1,
+        "plane": 3
+      },
+      "selection": "PASS; all 4 faces and 6 edges selected exactly once",
+      "recompute_errors": 0,
+      "save_reopen": "PASS; topology and volume unchanged",
+      "freecad_step_readback": {
+        "valid": true,
+        "solids": 1,
+        "shells": 1,
+        "faces": 4,
+        "edges": 6,
+        "volume_mm3": 65.44983110549025,
+        "area_mm2": 98.17478159428782,
+        "volume_relative_difference": 2.4208302766597704e-07,
+        "area_relative_difference": 1.1377268054656758e-07,
+        "classification": "accepted with geometric change; not exact STEP transport"
+      },
+      "construction": "spherical octant via regular stereographic rational tensor surface trimmed by exact p-curves; three planar quarter-disk faces"
     }
   },
   "independent_oracle": "R1.5 analytic formula from test_analytic_oracle.py; 4800-300*pi mm3 and 1760+70*pi mm2"

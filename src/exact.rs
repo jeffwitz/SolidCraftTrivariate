@@ -1,5 +1,7 @@
 //! Shared checked arithmetic for exact geometric predicates.
 
+pub(crate) mod polynomial;
+
 use std::cmp::Ordering;
 
 /// Greatest common divisor of signed integers, including `i128::MIN`.

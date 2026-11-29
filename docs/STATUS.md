@@ -17,6 +17,15 @@ planar offset foundations are active; volume construction awaits plan review.
 Existing bracket treatment paths are frozen demonstrators. CI remains manual.
 First gate is the phase-0 plan and bounded offset/oracle contract review.
 
+The exact rational-normal offset foundation now uses BigInt/BigRational for
+whole-span identities and preserves integer homogeneous output. The seeded
+55-curve run gives 53 exact offsets checked at rational stations by an
+independent Fraction oracle, and two general-curve refusals. This is not full
+phase-1 qualification: approximation, clearance/curvature validity, junctions,
+representation-invariance coverage and solid/plugin integration are pending.
+The lineage inventory records reuse opportunities and incomplete propagation.
+Only targeted local checks were run; no full campaign or CI was requested.
+
 ## Bore selection after a limiting end fillet
 
 The three-operation live bracket exposed two independent defects. Collapsed

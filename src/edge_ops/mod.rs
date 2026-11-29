@@ -4,6 +4,7 @@
 //! constructors live in submodules and must not mutate the request operand.
 
 pub mod curves;
+pub mod offset;
 
 use crate::json::Json;
 

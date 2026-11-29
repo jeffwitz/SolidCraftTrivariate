@@ -4,6 +4,22 @@
 **Plan:** [edge-treatments-plan.md](../cad/edge-treatments-plan.md)
 **Project status:** [../STATUS.md](../STATUS.md)
 
+## Rational-normal offset foundation
+
+The [NURBS treatment plan](../cad/edge-treatments-nurbs-plan.md) retains
+integer homogeneous storage and uses arbitrary-precision rational arithmetic
+for the new offset identities. `edge_ops::offset::offset_planar_bezier`
+constructs a planar offset when the hodograph squared norm is an exact
+polynomial square with a certified positive normal length. It preserves the
+input parameter interval and returns positive integer homogeneous controls,
+an exact zero deviation bound, or a typed layer-level refusal.
+
+This is an algebraic primitive, not solid admission. General approximations,
+curvature limits, global interference, junctions, coefficient quantization,
+NURBS lineage completion and the recipe/plugin dispatcher remain pending.
+A mathematically exact offset can still be singular or self-intersecting;
+the primitive must not be used to approve a CAD edit before those gates exist.
+
 ## Goal
 
 Provide native chamfer and fillet operations on audited trivariate bodies and

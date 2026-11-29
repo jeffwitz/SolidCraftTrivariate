@@ -37,13 +37,6 @@ struct Trace {
     points: Vec<[i128; 4]>,
 }
 
-fn gcd(mut a: i128, mut b: i128) -> i128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a.abs()
-}
-
 impl Trace {
     fn point(&self, i: usize, j: usize) -> [i128; 4] {
         self.points[i * (self.degree[1] + 1) + j]
@@ -57,10 +50,9 @@ impl Trace {
             self.point(p, 0),
             self.point(p, q),
         ];
-        for point in &mut corners {
-            let scale = point.iter().copied().fold(0, gcd);
-            *point = point.map(|v| v / scale);
-        }
+        corners = crate::exact::normalize_homogeneous_points(&corners)?
+            .try_into()
+            .map_err(|_| "invalid normalized face corners")?;
         corners.sort();
         if corners.windows(2).any(|pair| pair[0] == pair[1]) {
             return Err("collapsed face");
@@ -86,38 +78,9 @@ impl Trace {
         Self { degree, points }
     }
 
-    fn elevated(mut self, target: usize) -> Self {
-        // Elevation in each face axis uses small integer factors. Even a
-        // linear-by-linear net elevated to cubic-by-cubic stays far inside
-        // the exact i128 range for i64 input coefficients.
-        for axis in 0..2 {
-            while self.degree[axis] < target {
-                let mut degree = self.degree;
-                degree[axis] += 1;
-                let n = degree[axis];
-                let mut points = Vec::new();
-                for i in 0..=degree[0] {
-                    for j in 0..=degree[1] {
-                        let mut prev = [i, j];
-                        let mut next = prev;
-                        let k = prev[axis];
-                        prev[axis] = k.saturating_sub(1);
-                        next[axis] = k.min(n - 1);
-                        let a = self.point(prev[0], prev[1]);
-                        let b = self.point(next[0], next[1]);
-                        points.push(std::array::from_fn(|c| {
-                            k as i128 * a[c] + (n - k) as i128 * b[c]
-                        }));
-                    }
-                }
-                self = Self { degree, points };
-            }
-        }
-        let scale = self.points.iter().flatten().copied().fold(0, gcd);
-        for p in &mut self.points {
-            *p = p.map(|v| v / scale);
-        }
-        self
+    fn elevated(self, target: usize) -> Result<Self, &'static str> {
+        let (degree, points) = crate::exact::elevate_tensor_face(self.degree, self.points, target)?;
+        Ok(Self { degree, points })
     }
 }
 
@@ -181,8 +144,8 @@ pub fn enumerate_faces(blocks: &[BracketBlock]) -> Result<Incidence, &'static st
             [(side, _)] => result.exterior.push(side.clone()),
             [(a, ta), (b, tb)] => {
                 let target = *ta.degree.iter().chain(&tb.degree).max().unwrap();
-                let first = ta.clone().elevated(target);
-                let second = tb.clone().elevated(target);
+                let first = ta.clone().elevated(target)?;
+                let second = tb.clone().elevated(target)?;
                 let mut matches = Vec::new();
                 for swap in [false, true] {
                     for flip_first in [false, true] {
@@ -213,4 +176,25 @@ pub fn enumerate_faces(blocks: &[BracketBlock]) -> Result<Incidence, &'static st
     result.interfaces.sort_by(|a, b| a.first.cmp(&b.first));
     result.exterior.sort();
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Trace;
+
+    #[test]
+    fn corner_key_normalizes_each_projective_point_independently() {
+        let unit_scale = Trace {
+            degree: [1, 1],
+            points: vec![[0, 0, 0, 1], [0, 1, 0, 1], [1, 0, 0, 1], [1, 1, 0, 1]],
+        };
+        let independent_scales = Trace {
+            degree: [1, 1],
+            points: vec![[0, 0, 0, 5], [0, 7, 0, 7], [11, 0, 0, 11], [13, 13, 0, 13]],
+        };
+        assert_eq!(
+            unit_scale.corner_key().unwrap(),
+            independent_scales.corner_key().unwrap()
+        );
+    }
 }

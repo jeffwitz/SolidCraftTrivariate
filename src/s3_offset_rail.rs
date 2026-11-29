@@ -3,7 +3,6 @@
 //! The certificate bounds the interpolation error to the exact constant-distance
 //! rail using interval automatic differentiation on each dyadic parameter span.
 
-const TOL: f64 = 1.0e-3;
 const RADIUS: f64 = 0.25;
 
 #[derive(Clone, Copy, Debug)]
@@ -223,7 +222,7 @@ pub fn build(side: i8) -> Result<OffsetRail, &'static str> {
         };
         // Cubic Hermite remainder: max |(t-a)^2(t-b)^2| / 4! = h^4/384.
         let interpolation_error = up(fourth * h.powi(4) / 384.0);
-        if interpolation_error > TOL {
+        if interpolation_error > crate::tolerance::approx_mm() {
             if depth >= 30 {
                 return Err("dyadic subdivision budget exhausted");
             }
@@ -275,7 +274,7 @@ pub fn build(side: i8) -> Result<OffsetRail, &'static str> {
             })
             .fold(0.0, f64::max);
         let err = up(fourth * h.powi(4) / 384.0 + coefficient_error);
-        if err > TOL {
+        if err > crate::tolerance::approx_mm() {
             if depth >= 30 {
                 return Err("dyadic subdivision budget exhausted");
             }
@@ -314,7 +313,10 @@ mod tests {
             let r = build(side).unwrap();
             assert_eq!(r.spans.first().unwrap().interval[0], 0.);
             assert_eq!(r.spans.last().unwrap().interval[1], 1.);
-            assert!(r.spans.iter().all(|s| s.error_bound_mm <= TOL));
+            assert!(r
+                .spans
+                .iter()
+                .all(|s| s.error_bound_mm <= crate::tolerance::approx_mm()));
             for w in r.spans.windows(2) {
                 assert_eq!(w[0].interval[1], w[1].interval[0]);
                 assert_eq!(w[0].controls[3], w[1].controls[0]);

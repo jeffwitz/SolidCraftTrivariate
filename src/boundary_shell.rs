@@ -29,18 +29,31 @@ pub struct BoundaryShell {
     pub components: Vec<Vec<usize>>,
 }
 
-fn gcd(mut a: i128, mut b: i128) -> i128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a.abs()
-}
-fn vertex(p: [i64; 4]) -> [i128; 4] {
+fn vertex(p: [i64; 4]) -> Result<[i128; 4], &'static str> {
     let p = p.map(i128::from);
-    let g = p.into_iter().fold(0, gcd);
-    p.map(|x| x / g)
+    crate::exact::normalize_homogeneous(&[p])?
+        .into_iter()
+        .next()
+        .ok_or("empty homogeneous vertex")
 }
-fn canonical_edge(points: &[[i64; 4]], size: usize) -> Vec<[i128; 4]> {
+fn intern_vertex(
+    p: [i64; 4],
+    vertices: &mut Vec<[i128; 4]>,
+    vertex_index: &mut BTreeMap<[i128; 4], usize>,
+) -> Result<usize, &'static str> {
+    let key = vertex(p)?;
+    if let Some(&index) = vertex_index.get(&key) {
+        return Ok(index);
+    }
+    let index = vertices.len();
+    vertices.push(key);
+    vertex_index.insert(key, index);
+    Ok(index)
+}
+fn canonical_edge(points: &[[i64; 4]], size: usize) -> Result<Vec<[i128; 4]>, &'static str> {
+    if points.is_empty() || size == 0 {
+        return Err("empty homogeneous edge");
+    }
     let mut net: Vec<_> = points.iter().map(|p| p.map(i128::from)).collect();
     while net.len() < size {
         let n = net.len();
@@ -52,13 +65,7 @@ fn canonical_edge(points: &[[i64; 4]], size: usize) -> Vec<[i128; 4]> {
             })
             .collect();
     }
-    let scale = net.iter().flatten().copied().fold(0, gcd);
-    for p in &mut net {
-        for h in p {
-            *h /= scale;
-        }
-    }
-    net
+    crate::exact::normalize_homogeneous(&net)
 }
 
 fn extract(block: &BracketBlock, axis: usize, upper: bool) -> ([usize; 2], Vec<[i64; 4]>) {
@@ -93,6 +100,18 @@ fn reachable(start: usize, adjacent: &BTreeMap<usize, Vec<usize>>) -> BTreeSet<u
         }
     }
     visited
+}
+
+fn validate_boundary_vertex_link(link: &BTreeMap<usize, Vec<usize>>) -> Result<(), &'static str> {
+    let seed = link
+        .keys()
+        .next()
+        .copied()
+        .ok_or("empty boundary vertex link")?;
+    if link.values().any(|v| v.len() != 2) || reachable(seed, link).len() != link.len() {
+        return Err("nonmanifold_boundary_vertex");
+    }
+    Ok(())
 }
 
 pub(crate) fn supports_source_method(method: &str) -> bool {
@@ -146,6 +165,25 @@ pub(crate) fn shell_from_faces(
     report: &Json,
     method: &str,
 ) -> Result<BoundaryShell, &'static str> {
+    shell_from_faces_impl(model, report, method, true)
+}
+
+/// Sew a supplied exterior inventory and verify its local manifold closure
+/// without interpreting disconnected components as material or void shells.
+pub(crate) fn shell_from_faces_unclassified(
+    model: &Json,
+    report: &Json,
+    method: &str,
+) -> Result<BoundaryShell, &'static str> {
+    shell_from_faces_impl(model, report, method, false)
+}
+
+fn shell_from_faces_impl(
+    model: &Json,
+    report: &Json,
+    method: &str,
+    classify_components: bool,
+) -> Result<BoundaryShell, &'static str> {
     let blocks: BTreeMap<_, _> = decode_blocks(model)?
         .into_iter()
         .map(|b| (b.id.clone(), b))
@@ -181,13 +219,14 @@ pub(crate) fn shell_from_faces(
         let mut loop_edges = Vec::new();
         let mut corners = Vec::new();
         for curve in ring {
-            let endpoints = [curve[0], *curve.last().unwrap()].map(|h| {
-                let key = vertex(h);
-                *vertex_index.entry(key).or_insert_with(|| {
-                    vertices.push(key);
-                    vertices.len() - 1
-                })
-            });
+            let endpoints = [
+                intern_vertex(curve[0], &mut vertices, &mut vertex_index)?,
+                intern_vertex(
+                    *curve.last().ok_or("empty boundary edge")?,
+                    &mut vertices,
+                    &mut vertex_index,
+                )?,
+            ];
             let [a, b] = endpoints;
             if a == b {
                 return Err("collapsed_boundary_edge");
@@ -203,11 +242,11 @@ pub(crate) fn shell_from_faces(
             });
             let forward = edges[e].vertices == endpoints;
             let size = curve.len().max(edges[e].controls.len());
-            let mut net = canonical_edge(&curve, size);
+            let mut net = canonical_edge(&curve, size)?;
             if !forward {
                 net.reverse();
             }
-            if net != canonical_edge(&edges[e].controls, size) {
+            if net != canonical_edge(&edges[e].controls, size)? {
                 return Err("incompatible_boundary_edge_trace");
             }
             uses[e].push((faces.len(), forward));
@@ -280,7 +319,7 @@ pub(crate) fn shell_from_faces(
     } else {
         1
     };
-    if components.len() != expected_voids + exterior_count {
+    if classify_components && components.len() != expected_voids + exterior_count {
         return Err("unexpected_boundary_shell_count");
     }
     if expected_voids > 0 {
@@ -339,11 +378,7 @@ pub(crate) fn shell_from_faces(
         components.swap(0, index);
     }
     for link in links.values() {
-        if link.values().any(|v| v.len() != 2)
-            || reachable(*link.keys().next().unwrap(), link).len() != link.len()
-        {
-            return Err("nonmanifold_boundary_vertex");
-        }
+        validate_boundary_vertex_link(link)?;
     }
     Ok(BoundaryShell {
         vertices,
@@ -352,4 +387,18 @@ pub(crate) fn shell_from_faces(
         components,
         exterior_count,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_boundary_vertex_link;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn empty_boundary_vertex_link_returns_error() {
+        assert_eq!(
+            validate_boundary_vertex_link(&BTreeMap::new()),
+            Err("empty boundary vertex link")
+        );
+    }
 }

@@ -86,29 +86,8 @@ fn mul(a: i128, b: i128) -> Result<i128, &'static str> {
     a.checked_mul(b).ok_or("expected coefficient overflow")
 }
 
-fn gcd(mut a: i128, mut b: i128) -> Result<i128, &'static str> {
-    a = a.checked_abs().ok_or("coefficient norm overflow")?;
-    b = b.checked_abs().ok_or("coefficient norm overflow")?;
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    Ok(a)
-}
-
 fn normalize(controls: &[[i128; 4]]) -> Result<Vec<[i128; 4]>, &'static str> {
-    let mut divisor = 0_i128;
-    for point in controls {
-        for coefficient in point {
-            divisor = gcd(divisor, *coefficient)?;
-        }
-    }
-    if divisor <= 0 {
-        return Err("zero homogeneous control net");
-    }
-    Ok(controls
-        .iter()
-        .map(|point| point.map(|value| value / divisor))
-        .collect())
+    crate::exact::normalize_homogeneous(controls)
 }
 
 fn expected_box(id: String, x: (i64, i64), y: (i64, i64), z: (i64, i64)) -> ExpectedBlock {

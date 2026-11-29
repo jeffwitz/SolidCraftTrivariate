@@ -77,6 +77,12 @@ pub(crate) fn audit_treated_model(
     ]))
 }
 
+/// Replay the stored history before exposing the shell used for host selection.
+pub fn audited_operand_shell(model: &crate::json::Json) -> Result<crate::boundary_shell::BoundaryShell, &'static str> {
+    let geometry = audited_operand_geometry(model)?;
+    verified_operand_shell(model, &geometry)
+}
+
 fn verified_operand_shell(
     input: &crate::json::Json,
     geometry: &crate::json::Json,
@@ -410,8 +416,16 @@ pub(crate) fn sweep_extruded_cap(
     round: bool,
     direction: &dyn Fn(&BracketBlock, [i64; 4]) -> [i128; 2],
 ) -> Result<TreatedColumn, &'static str> {
-    sweep_extruded_cap_indexed(source, cap_z, upper_cap, size, direction_denominator, round,
-        &|block, _, h| direction(block, h))
+    sweep_extruded_cap_indexed(
+        source,
+        cap_z,
+        upper_cap,
+        size,
+        direction_denominator,
+        round,
+        false,
+        &|block, _, h| direction(block, h),
+    )
 }
 
 pub(crate) fn sweep_extruded_cap_indexed(
@@ -421,6 +435,7 @@ pub(crate) fn sweep_extruded_cap_indexed(
     size: crate::edge_treatment::RationalLength,
     direction_denominator: i64,
     round: bool,
+    allow_collapsed_boundary_rail: bool,
     direction: &dyn Fn(&BracketBlock, [usize; 3], [i64; 4]) -> [i128; 2],
 ) -> Result<TreatedColumn, &'static str> {
     if size.numerator <= 0
@@ -532,21 +547,34 @@ pub(crate) fn sweep_extruded_cap_indexed(
             return Err("cap sweep requires increasing axial coordinates");
         }
         let gauge = if sloped { height } else { 1 };
-        let row_at = |a: [i64; 4], b: [i64; 4], z_num: i128, z_den: i128|
-            -> Result<[i128; 4], &'static str> {
+        let row_at = |a: [i64; 4],
+                      b: [i64; 4],
+                      z_num: i128,
+                      z_den: i128|
+         -> Result<[i128; 4], &'static str> {
             let mut row = [0; 4];
             for axis in 0..2 {
-                let base = i128::from(a[axis]).checked_mul(z_den)
+                let base = i128::from(a[axis])
+                    .checked_mul(z_den)
                     .and_then(|v| v.checked_mul(gauge));
                 let delta = i128::from(b[axis]) - i128::from(a[axis]);
                 let along = (z_num - i128::from(base_z) * z_den).checked_mul(delta);
-                row[axis] = base.zip(along).and_then(|(v,w)| v.checked_add(w))
-                    .and_then(|v| v.checked_mul(r)).ok_or("cap sweep coordinate overflow")?;
+                row[axis] = base
+                    .zip(along)
+                    .and_then(|(v, w)| v.checked_add(w))
+                    .and_then(|v| v.checked_mul(r))
+                    .ok_or("cap sweep coordinate overflow")?;
             }
-            let weight = i128::from(a[3]).checked_mul(r).and_then(|v| v.checked_mul(gauge))
+            let weight = i128::from(a[3])
+                .checked_mul(r)
+                .and_then(|v| v.checked_mul(gauge))
                 .ok_or("cap sweep weight overflow")?;
-            row[2] = weight.checked_mul(z_num).ok_or("cap sweep height overflow")?;
-            row[3] = weight.checked_mul(z_den).ok_or("cap sweep weight overflow")?;
+            row[2] = weight
+                .checked_mul(z_num)
+                .ok_or("cap sweep height overflow")?;
+            row[3] = weight
+                .checked_mul(z_den)
+                .ok_or("cap sweep weight overflow")?;
             Ok(row)
         };
         // Preserve the lower part of the original extrusion exactly. The
@@ -604,7 +632,8 @@ pub(crate) fn sweep_extruded_cap_indexed(
                     let mut h = row_at(a, b, z_numerator, d * weight_factor)?;
                     if (upper_cap && k == top_degree) || (!upper_cap && k == 0) {
                         for axis in 0..2 {
-                            h[axis] = disp[axis].checked_mul(n * weight_factor)
+                            h[axis] = disp[axis]
+                                .checked_mul(n * weight_factor)
                                 .and_then(|v| v.checked_mul(gauge))
                                 .and_then(|v| h[axis].checked_add(v))
                                 .ok_or("cap sweep coordinate overflow")?;
@@ -642,11 +671,24 @@ pub(crate) fn sweep_extruded_cap_indexed(
             }
             let certificate = certify_spatial(span.degrees, &proof_net, Default::default());
             if certificate.status != CertificateStatus::Valid {
-                let inherited = crate::spatial_certificate::stationary_cap_faces(block.degrees, &block.controls);
+                let inherited = crate::spatial_certificate::stationary_cap_faces(
+                    block.degrees,
+                    &block.controls,
+                );
                 if inherited.is_empty() {
                     crate::spatial_certificate::certify_boundary_rails(span.degrees, &proof_net)?;
                 } else {
-                    crate::spatial_certificate::certify_inherited_stationary_faces(span.degrees, &proof_net, &inherited)?;
+                    if allow_collapsed_boundary_rail {
+                        crate::spatial_certificate::certify_inherited_stationary_faces_with_boundary_rail(
+                            span.degrees, &proof_net, &inherited,
+                        )?;
+                    } else {
+                        crate::spatial_certificate::certify_inherited_stationary_faces(
+                            span.degrees,
+                            &proof_net,
+                            &inherited,
+                        )?;
+                    }
                 }
             }
         }
@@ -956,7 +998,9 @@ fn rail_chain_covers_exterior(
 mod edge_cap_chain;
 
 fn edited_cap_on_parent(
-    root: &crate::json::Json, current: &crate::json::Json, request: &crate::json::Json,
+    root: &crate::json::Json,
+    current: &crate::json::Json,
+    request: &crate::json::Json,
 ) -> Result<Option<TreatedColumn>, &'static str> {
     if current.field("schema")?.text()? != "audited_treated_block_complex_v1" {
         return Ok(None);
@@ -965,7 +1009,13 @@ fn edited_cap_on_parent(
     let selection = parse_treatment_selection(request.field("selection")?)?;
     let plan = crate::edge_treatment_plan::resolve_edge_selection(&shell, selection)?;
     let origin = frame_origin_z_mm(current)?;
-    let Some(rail) = edge_cap_chain::inherited_return(root, &shell, &plan.edges, origin, request_tangent_chain(request)?) else {
+    let Some(rail) = edge_cap_chain::inherited_return(
+        root,
+        &shell,
+        &plan.edges,
+        origin,
+        request_tangent_chain(request)?,
+    ) else {
         return Ok(None);
     };
     let h = shell.edges[plan.edges[0]].controls[0];
@@ -973,11 +1023,19 @@ fn edited_cap_on_parent(
         return Err("cap height is not integral in the current coordinate frame");
     }
     let z = h[2] / h[3];
-    let [n,d] = request.field("size_mm")?.items()? else { return Err("expected rational size"); };
-    let size = crate::edge_treatment::RationalLength { numerator: n.number()?, denominator: d.number()? };
+    let [n, d] = request.field("size_mm")?.items()? else {
+        return Err("expected rational size");
+    };
+    let size = crate::edge_treatment::RationalLength {
+        numerator: n.number()?,
+        denominator: d.number()?,
+    };
     let blocks = crate::bracket_json::decode_blocks(current)?;
     let round = request.field("operation")?.text()? == "fillet";
-    sweep_extruded_cap(&blocks,z,rail.upper,size,rail.radius,round,&|_,h|rail.direction(h)).map(Some)
+    sweep_extruded_cap(&blocks, z, rail.upper, size, rail.radius, round, &|_, h| {
+        rail.direction(h)
+    })
+    .map(Some)
 }
 
 fn selected_cap_sweep(
@@ -1069,9 +1127,9 @@ fn selected_cap_sweep(
         None
     } else {
         CircularReturn::identify(model, shell, &return_edges).or_else(|| {
-            tangent_chain.then(|| {
-                edge_cap_chain::inherited_return(model, shell, &return_edges, 0, true)
-            }).flatten()
+            tangent_chain
+                .then(|| edge_cap_chain::inherited_return(model, shell, &return_edges, 0, true))
+                .flatten()
         })
     };
     if !x_rail && !y_rail && circular.is_none() {
@@ -1226,15 +1284,19 @@ fn treat_model_selection_on_shell(
     treatment: EdgeTreatment,
     tangent_chain: bool,
 ) -> Result<TreatedColumn, &'static str> {
-    let reason = match treat_column_selection(model, shell, selection.clone(), treatment, tangent_chain) {
-        Err(reason @ NON_CARTESIAN_RAIL) => reason,
-        outcome => return outcome,
-    };
+    let reason =
+        match treat_column_selection(model, shell, selection.clone(), treatment, tangent_chain) {
+            Err(reason @ (NON_CARTESIAN_RAIL | "backing side requires trace propagation")) => {
+                reason
+            }
+            outcome => return outcome,
+        };
     let plan = crate::edge_treatment_plan::resolve_edge_selection(shell, selection)?;
     crate::end_profile_sleeve::build(model, shell, &plan.edges, treatment)?.ok_or(reason)
 }
 
-const NON_CARTESIAN_RAIL: &str = "selected rail or its continuation requires a non-Cartesian treatment";
+const NON_CARTESIAN_RAIL: &str =
+    "selected rail or its continuation requires a non-Cartesian treatment";
 
 fn treat_column_selection(
     model: &crate::json::Json,
@@ -1938,7 +2000,6 @@ fn replay_legacy_operations(
     Ok(model)
 }
 
-
 fn replay_independent_operations(
     root: &crate::json::Json,
     operations: &[crate::json::Json],
@@ -1962,7 +2023,6 @@ fn replay_independent_operations(
     }
     Ok(current)
 }
-
 
 fn replay_operation_on_current(
     root: &crate::json::Json,
@@ -2004,7 +2064,7 @@ fn replay_operation_on_current(
     let mut replacements: BTreeMap<String, Vec<BracketBlock>> = edit.volumes.into_iter().collect();
     let mut blocks = Vec::new();
     for block in source {
-        if let Some(mut spans) = replacements.remove(&block.id) {
+        if let Some(spans) = replacements.remove(&block.id) {
             blocks.extend(spans);
         } else {
             let mut unchanged = block;
@@ -2169,6 +2229,28 @@ pub fn export_audited_operand_step(model: &crate::json::Json) -> Result<String, 
         "replayed_audited_treated_block_complex",
     )?;
     crate::step_boundary::write_shell_in_frame(shell, false, frame_origin_z_mm(&geometry)?)
+}
+
+/// Serialize the live host presentation while retaining the independent
+/// partition STEP export for exchange and verification of earlier documents.
+pub fn export_host_operand_step(model: &crate::json::Json) -> Result<String, &'static str> {
+    let geometry = audited_operand_geometry(model)?;
+    let shell = verified_operand_shell(model, &geometry)?;
+    let owners = crate::host_face_owners::approved_face_owners(model, &shell)?;
+    if owners.iter().all(Option::is_none) {
+        return export_audited_operand_step(model);
+    }
+    crate::step_boundary::write_grouped_planes(shell, &owners, frame_origin_z_mm(&geometry)?)
+}
+
+/// Prepare an edit with the design-face presentation used by the desktop.
+pub fn apply_selected_host_edit(
+    model: &crate::json::Json,
+    request: &crate::json::Json,
+) -> Result<(crate::json::Json, String), &'static str> {
+    let next = apply_selected_model_payload(model, request)?;
+    let step = export_host_operand_step(&next)?;
+    Ok((next, step))
 }
 
 /// Prepare both outputs needed for one atomic native feature edit.

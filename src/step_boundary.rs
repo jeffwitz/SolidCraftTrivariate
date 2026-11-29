@@ -194,6 +194,25 @@ pub(crate) fn write_shell_in_frame(
     compact: bool,
     origin_z_mm: i64,
 ) -> Result<String, &'static str> {
+    write_presentation(shell, compact, origin_z_mm, &Default::default())
+}
+
+pub(crate) fn write_grouped_planes(
+    mut shell: BoundaryShell,
+    owners: &[Option<String>],
+    origin_z_mm: i64,
+) -> Result<String, &'static str> {
+    let mut planes = crate::host_planar_faces::group(&mut shell, owners)?;
+    crate::host_design_edges::merge(&mut shell, &mut planes)?;
+    write_presentation(shell, false, origin_z_mm, &planes)
+}
+
+fn write_presentation(
+    shell: BoundaryShell,
+    compact: bool,
+    origin_z_mm: i64,
+    planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
+) -> Result<String, &'static str> {
     let mut w = Writer {
         origin_z_mm,
         next: 11,
@@ -254,10 +273,44 @@ pub(crate) fn write_shell_in_frame(
             "FACE_BOUND('',#{loop_id},.{}.)",
             if same_sense { "T" } else { "F" }
         ));
-        let surface = surface_entity(&mut w, face, compact)?;
+        let mut bounds = format!("#{bound}");
+        let surface = if let Some(group) = planes.get(&face_index) {
+            let (axis, positive) = group.normal;
+            for hole in &group.holes {
+                let mut oriented = Vec::with_capacity(hole.len());
+                for i in 0..hole.len() {
+                    let (edge, forward) = if reverse {
+                        let (e, f) = hole[hole.len() - 1 - i];
+                        (e, !f)
+                    } else {
+                        hole[i]
+                    };
+                    let reference = edge_refs[edge];
+                    let sense = if forward { "T" } else { "F" };
+                    let oe = w.entity(format!("ORIENTED_EDGE('',*,*,#{reference},.{sense}.)"));
+                    oriented.push(format!("#{oe}"));
+                }
+                let wire = w.entity(format!("EDGE_LOOP('',({}))", oriented.join(",")));
+                let inner = w.entity(format!("FACE_BOUND('',#{wire},.T.)"));
+                write!(bounds, ",#{inner}").unwrap();
+            }
+            let origin = cartesian(&mut w, point4(face.controls[0].map(i128::from))?);
+            let mut n = [0.; 3];
+            n[axis] = if positive { 1. } else { -1. };
+            let mut r = [0.; 3];
+            r[(axis + 1) % 3] = 1.;
+            let normal = w.entity(format!("DIRECTION('',{})", coord(n)));
+            let reference = w.entity(format!("DIRECTION('',{})", coord(r)));
+            let placement = w.entity(format!(
+                "AXIS2_PLACEMENT_3D('',#{origin},#{normal},#{reference})"
+            ));
+            w.entity(format!("PLANE('',#{placement})"))
+        } else {
+            surface_entity(&mut w, face, compact)?
+        };
         let label = step_text(&format!("{}:{}:{}", face.feature, face.block, face.side));
         face_refs.push(w.entity(format!(
-            "ADVANCED_FACE('{label}',(#{bound}),#{surface},.{}.)",
+            "ADVANCED_FACE('{label}',({bounds}),#{surface},.{}.)",
             if same_sense { "T" } else { "F" }
         )));
     }

@@ -23,6 +23,7 @@ def bundle(package, kernel, helper, notices, dependency_licenses, output):
     for rel in ("scripts/solidcraft_compact_desktop.py", "scripts/solidcraft_compact_profile.py",
                 "scripts/open_matched_bracket.py",
                 "plugins/solidcraft-trivariate/tests/ribbon-bracket-matched.sc",
+                "plugins/solidcraft-trivariate/tests/ribbon-bracket-design.sc",
                 "plugins/solidcraft-trivariate/tests/companion-bracket/trivariate-model-1.json",
                 "scripts/fieldcraft_iga_bridge.py", "plugins/solidcraft-trivariate/tests/ribbon-bracket.sc",
                 "docs/site/data/fieldcraft_x64_y64/fieldcraft_x64_y64.recipe.json",

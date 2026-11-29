@@ -68,6 +68,13 @@ fn canonical_edge(points: &[[i64; 4]], size: usize) -> Result<Vec<[i128; 4]>, &'
     crate::exact::normalize_homogeneous(&net)
 }
 
+fn edge_is_point(points: &[[i64; 4]]) -> Result<bool, &'static str> {
+    let normalized = crate::exact::normalize_homogeneous_points(
+        &points.iter().map(|p| p.map(i128::from)).collect::<Vec<_>>(),
+    )?;
+    Ok(normalized.windows(2).all(|pair| pair[0] == pair[1]))
+}
+
 fn extract(block: &BracketBlock, axis: usize, upper: bool) -> ([usize; 2], Vec<[i64; 4]>) {
     let other = match axis {
         0 => [1, 2],
@@ -229,7 +236,13 @@ fn shell_from_faces_impl(
             ];
             let [a, b] = endpoints;
             if a == b {
-                return Err("collapsed_boundary_edge");
+                if !edge_is_point(&curve)? {
+                    return Err("closed boundary edge is not a point");
+                }
+                continue;
+            }
+            if edge_is_point(&curve)? {
+                return Err("point boundary edge has distinct endpoints");
             }
             let key = [a.min(b), a.max(b)];
             let e = *edge_index.entry(key).or_insert_with(|| {
@@ -253,8 +266,11 @@ fn shell_from_faces_impl(
             corners.push(a);
             loop_edges.push((e, forward));
         }
+        if loop_edges.len() < 3 || corners.len() != loop_edges.len() {
+            return Err("invalid triangular boundary face");
+        }
         for (j, v) in corners.into_iter().enumerate() {
-            let a = loop_edges[(j + 3) % 4].0;
+            let a = loop_edges[(j + loop_edges.len() - 1) % loop_edges.len()].0;
             let b = loop_edges[j].0;
             let graph = links.entry(v).or_default();
             graph.entry(a).or_default().push(b);

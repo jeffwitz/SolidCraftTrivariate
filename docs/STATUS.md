@@ -10,6 +10,21 @@ and the complete diff before authorizing each agent commit.
 
 ## Interactive CAD development
 
+The matched bracket's live host export groups connected planar patches whose
+construction owner and supporting plane can be verified. On the replayed bracket
+(4 mm chamfer followed by a 2 mm fillet), the five patches at the arm end
+become one selectable face (311.14159265 mm²). OCCT reads one valid closed
+solid before and after grouping. Partition STEP remains independently available.
+Curved patches without a qualified common carrier retain their individual faces.
+
+At a 2 mm end chamfer the inward offset of the prior 2 mm circular fillet
+terminates at a point. The end-band builder accepts that exact limit with
+a factored certificate and emits a triangular boundary face at the pole.
+In SolidCraft, a single selection of the grouped end face at 2 mm reduced
+the measured volume from 31207.03018657 to 31031.07015738 mm³. Undo restored
+the original timeline and volume. The captured partition-level request is in
+`tests/regressions/bracket_top_rails/end-face-polar-limit.json`.
+
 On the edited matched bracket, both native 0.25 mm end-face treatments
 accept the 12-piece contour left by a 4 mm outside chamfer and a 2 mm
 fillet. The kernel offsets straight segments and the tangent circular arc

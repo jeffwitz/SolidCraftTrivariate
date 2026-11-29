@@ -279,8 +279,17 @@ fn offset_circle_controls(
 ) -> Result<Vec<[i64; 3]>, &'static str> {
     let radius = exact_sqrt(radius_squared)?;
     let inner_radius = sub(radius, distance)?;
-    if inner_radius.numerator() <= 0 {
+    if inner_radius.numerator() < 0 {
         return Err("inward offset collapses the circular profile");
+    }
+    // At the exact limiting offset the entire rational arc maps to its
+    // center. Keep its original control count as an exactly constant edge so
+    // the cap sweep can propagate the pole as a collapsed face boundary.
+    if inner_radius.numerator() == 0 {
+        return controls
+            .iter()
+            .map(|_| as_homogeneous(center[0], center[1]))
+            .collect();
     }
     let factor = div(inner_radius, radius)?;
     let ratios = controls

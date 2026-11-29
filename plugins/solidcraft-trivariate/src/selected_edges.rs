@@ -61,10 +61,15 @@ fn trivariate_operand(
         )
         .map_err(|e| bad("model", e))?
     };
-    let expected =
+    let expected_exchange =
         solidcraft_trivariate::edge_treatment_complex::export_audited_operand_step(&model)
             .map_err(|e| bad("model", e))?;
-    if step_data(step) != step_data(&expected) {
+    let expected_host =
+        solidcraft_trivariate::edge_treatment_complex::export_host_operand_step(&model)
+            .map_err(|e| bad("model", e))?;
+    if step_data(step) != step_data(&expected_exchange)
+        && step_data(step) != step_data(&expected_host)
+    {
         return Err(bad(
             "model",
             "stored trivariate operand does not match the selected feature geometry",
@@ -574,6 +579,7 @@ fn kernel_edge_selection(
 
 fn kernel_face_selection(
     shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
+    owners: &[Option<String>],
     boundary_indices: &[u64],
     host_edges: &[EdgeRow],
 ) -> Result<solidcraft_trivariate::edge_treatment_plan::EdgeSelection, PluginError> {
@@ -593,6 +599,80 @@ fn kernel_face_selection(
         .into_iter()
         .flatten()
         .collect();
+    let groups = solidcraft_trivariate::host_planar_faces::design_face_groups(shell, owners)
+        .map_err(|e| bad("selection", e))?;
+    let matches: Vec<_> = groups
+        .iter()
+        .filter(|group| {
+            group
+                .perimeter_edges
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>()
+                == selected
+        })
+        .collect();
+    let mut matching_groups: Vec<_> = matches;
+    if matching_groups.is_empty() {
+        // Existing documents still contain the ungrouped partition-shell STEP.
+        // A click on one exact member patch expands to the owner group's whole
+        // perimeter, but only when the patch identifies one unique group.
+        let mut patch_groups = Vec::new();
+        for group in &groups {
+            for &member in &group.member_faces {
+                let patch_edges: BTreeSet<_> = shell.faces[member]
+                    .loop_edges
+                    .iter()
+                    .map(|&(edge, _)| edge)
+                    .collect();
+                if patch_edges == selected {
+                    patch_groups.push(group);
+                    break;
+                }
+            }
+        }
+        matching_groups = patch_groups;
+    }
+    if let [group] = matching_groups.as_slice() {
+        let mut references = Vec::with_capacity(group.perimeter_edges.len());
+        for &edge in &group.perimeter_edges {
+            let uses: Vec<_> = shell
+                .faces
+                .iter()
+                .enumerate()
+                .filter_map(|(face_index, face)| {
+                    face.loop_edges
+                        .iter()
+                        .position(|&(candidate, _)| candidate == edge)
+                        .map(|loop_edge| (face_index, loop_edge))
+                })
+                .collect();
+            let [(face_index, loop_edge), _] = uses.as_slice() else {
+                return Err(bad(
+                    "selection",
+                    "group perimeter edge has invalid shell incidence",
+                ));
+            };
+            let face = &shell.faces[*face_index];
+            references.push(solidcraft_trivariate::edge_treatment_plan::EdgeReference {
+                block: face.block.clone(),
+                side: face.side.clone(),
+                loop_edge: *loop_edge,
+            });
+        }
+        return Ok(EdgeSelection::EdgeChain { edges: references });
+    }
+    if matching_groups.len() > 1 {
+        return Err(bad(
+            "selection",
+            format!(
+                "selected grouped face boundary maps to {} construction faces",
+                matching_groups.len()
+            ),
+        ));
+    }
+
+    // Preserve the existing exact feature route for single-patch design faces.
     let features: BTreeSet<_> = shell
         .faces
         .iter()
@@ -626,6 +706,64 @@ fn kernel_face_selection(
     Ok(EdgeSelection::Face {
         feature: feature.clone(),
     })
+}
+
+/// Resolve one native face pick without broadening across adjacent coplanar
+/// faces. A grouped presentation face already represents its complete source
+/// construction face; its directly incident host edges are the full boundary.
+fn face_boundary_edges_direct(
+    selected: &[Value],
+    faces: &[FaceRow],
+    edges: &[EdgeRow],
+    body: &str,
+) -> Result<Vec<u64>, PluginError> {
+    let face_by_index: HashMap<u64, &FaceRow> = faces.iter().map(|f| (f.index, f)).collect();
+    let mut result = BTreeSet::new();
+    for item in selected {
+        let index = item.get("index").and_then(Value::as_u64).ok_or_else(|| {
+            bad(
+                "selection",
+                "each selected face needs its model.faces index",
+            )
+        })?;
+        let face = face_by_index.get(&index).ok_or_else(|| {
+            bad(
+                "selection",
+                format!("face index {index} is not present on `{body}`"),
+            )
+        })?;
+        let name = face.name.as_deref().ok_or_else(|| {
+            bad(
+                "selection",
+                format!("face {index} on `{body}` has no host selection handle"),
+            )
+        })?;
+        verify_face_witness(body, name, point_witness(item)?)?;
+        let mut incident = 0;
+        for edge in edges {
+            let Some(edge_name) = edge.name.as_deref() else {
+                continue;
+            };
+            let sides = edge_face_sides(edge_name);
+            if sides.len() == 2 && sides.iter().filter(|side| **side == name).count() == 1 {
+                result.insert(edge.index);
+                incident += 1;
+            }
+        }
+        if incident == 0 {
+            return Err(bad(
+                "selection",
+                "selected design face has no host boundary edges",
+            ));
+        }
+    }
+    if result.is_empty() {
+        return Err(bad(
+            "selection",
+            "selected design face has no resolvable boundary",
+        ));
+    }
+    Ok(result.into_iter().collect())
 }
 
 fn encode_kernel_selection(
@@ -691,7 +829,7 @@ fn apply_kernel_treatment(
     )
     .map_err(|e| bad("selection", e))?;
     let (next_model, step) =
-        solidcraft_trivariate::edge_treatment_complex::apply_selected_edit(model, &request)
+        solidcraft_trivariate::edge_treatment_complex::apply_selected_host_edit(model, &request)
             .map_err(|e| bad("selection", format!("trivariate {entry} was rejected: {e} (feature {feature_id}, {amount} mm, selection {selection})")))?;
     let step = embed_model_in_step(&step, &next_model)?;
     commands::run(
@@ -1248,7 +1386,7 @@ fn stock_corner_plan(
     amount: f64,
     chamfer: bool,
 ) -> Result<solidcraft_trivariate::stock_corner::StockCornerPlan, &'static str> {
-    use solidcraft_trivariate::stock_corner::{analyze, Edge, Face, Input, Treatment};
+    use solidcraft_trivariate::stock_corner::{Edge, Face, Input, Treatment, analyze};
 
     let selected = edges
         .iter()
@@ -1361,8 +1499,14 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
             solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&model)
                 .map_err(|e| bad("model", e))?;
         use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
-        let shell = solidcraft_trivariate::boundary_shell::boundary_shell(&model)
+        let shell = solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model)
             .map_err(|e| bad("model", e))?;
+        let face_owners =
+            solidcraft_trivariate::host_face_owners::approved_face_owners(&model, &shell)
+                .map_err(|e| bad("model", e))?;
+        let approved_groups =
+            solidcraft_trivariate::host_planar_faces::design_face_groups(&shell, &face_owners)
+                .map_err(|e| bad("model", e))?;
         let origin_z = solidcraft_trivariate::edge_treatment_complex::frame_origin_z_mm(&geometry)
             .map_err(|e| bad("model", e))?;
         let mut local_edges = edges.clone();
@@ -1387,12 +1531,37 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                         "selected edge is absent from SolidCraft topology",
                     )
                 })?;
+            let kernel_edges = kernel_edge_indices(&shell, edge)?;
+            for kernel_edge in kernel_edges {
+                if approved_groups.iter().any(|group| {
+                    let members: BTreeSet<_> = group.member_faces.iter().copied().collect();
+                    !group.perimeter_edges.contains(&kernel_edge)
+                        && shell
+                            .faces
+                            .iter()
+                            .enumerate()
+                            .filter(|(face_index, face)| {
+                                members.contains(face_index)
+                                    && face
+                                        .loop_edges
+                                        .iter()
+                                        .any(|&(candidate, _)| candidate == kernel_edge)
+                            })
+                            .count()
+                            > 1
+                }) {
+                    return Err(bad(
+                        "selection",
+                        "selected edge is an internal partition seam of one design face",
+                    ));
+                }
+            }
             targets.push(kernel_edge_selection(&shell, edge)?);
         }
         for face in &face_items {
             let boundary =
-                face_boundary_edges(std::slice::from_ref(face), &host_faces, &edges, &body)?;
-            let target = kernel_face_selection(&shell, &boundary, &local_edges)?;
+                face_boundary_edges_direct(std::slice::from_ref(face), &host_faces, &edges, &body)?;
+            let target = kernel_face_selection(&shell, &face_owners, &boundary, &local_edges)?;
             if !targets.contains(&target) {
                 targets.push(target);
             }
@@ -1639,20 +1808,26 @@ mod tests {
 
     #[test]
     fn rejects_empty_body_mixed_owner_and_malformed_selections() {
-        assert!(one_body(&[])
-            .unwrap_err()
-            .to_string()
-            .contains("select at least one"));
+        assert!(
+            one_body(&[])
+                .unwrap_err()
+                .to_string()
+                .contains("select at least one")
+        );
         let whole = json!([{"type":"body","body":"B"}]);
-        assert!(one_body(whole.as_array().unwrap())
-            .unwrap_err()
-            .to_string()
-            .contains("not a whole body"));
+        assert!(
+            one_body(whole.as_array().unwrap())
+                .unwrap_err()
+                .to_string()
+                .contains("not a whole body")
+        );
         let mixed = json!([{"type":"edge","body":"A"},{"type":"face","body":"B"}]);
-        assert!(one_body(mixed.as_array().unwrap())
-            .unwrap_err()
-            .to_string()
-            .contains("one body"));
+        assert!(
+            one_body(mixed.as_array().unwrap())
+                .unwrap_err()
+                .to_string()
+                .contains("one body")
+        );
     }
     #[test]
     fn point_witness_must_match_sparse_edge_index() {

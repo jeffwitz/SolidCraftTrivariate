@@ -51,6 +51,17 @@ its own renderer and kernel; this plugin creates no mesh, tessellation, or custo
 content. Inserting the result changes the active view style to shaded, a global display
 setting; users can restore another style in SolidCraft's View menu.
 
+For the audited `filleted_bracket_v1` native operand, the plugin now writes a grouped
+host presentation for connected axis-aligned planar patches that inherit the same root
+construction-face identity and exact plane. This lets SolidCraft present each eligible
+end cap as one selectable face. A pick on an old ungrouped partition patch is resolved
+against its exact shell perimeter and expands to the unique grouped design-face perimeter;
+an edge pick on an internal seam within that group is refused. The exporter still keeps
+the internal trivariate partition for construction and analysis. This path does not group
+curved or oblique surfaces, does not establish persistent SolidCraft face handles across
+topology edits, and does not claim semantic labels survive STEP import. Old open documents
+keep their existing visual seams until a native treatment rewrites the imported feature.
+
 The companion descriptor contract is `solidcraft_sketch_preview_v1`. It contains
 `source_feature_id`, the exact `source_feature` and `source_script`, a `feature` sketch
 with name `SCT Partition <source_feature_id>` and its assigned feature id, and optional
@@ -131,8 +142,10 @@ For a Boolean operation, activate the tool field and pick the cylinder. Each ope
 
 ### Editing the matched bracket and returning to an earlier shape
 
-The workstation kit provides a matched SolidCraft document and its initial
-trivariate model. To start a writable session, run the following from the kit.
+The workstation kit opens the rational-boundary bracket document with its
+matching initial trivariate model. The source model remains the sharp parent,
+so new native edits begin from a reproducible baseline. To start a writable
+session, run the following from the kit.
 
 ```sh
 python3 scripts/open_matched_bracket.py solidcraft-trivariate-0.5.0.zip ./bracket-sessions

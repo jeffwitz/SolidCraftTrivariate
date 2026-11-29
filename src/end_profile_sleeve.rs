@@ -627,6 +627,13 @@ pub fn build(
             [0, 0]
         }
     };
+    let collapsed_boundary_rail = profile.segments.iter().any(|segment| {
+        segment.first().is_some_and(|first| {
+            segment
+                .iter()
+                .all(|point| equal_homogeneous_point(*first, *point))
+        })
+    });
     let edited = crate::edge_treatment_complex::sweep_extruded_cap_indexed(
         &transformed,
         plane,
@@ -634,6 +641,7 @@ pub fn build(
         axial_size,
         direction_denominator,
         round,
+        collapsed_boundary_rail,
         &direction,
     )?;
     if overflow.get() {

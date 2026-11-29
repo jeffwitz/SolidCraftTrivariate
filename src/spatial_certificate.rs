@@ -549,50 +549,13 @@ pub fn certify_cap_contact(
 }
 
 /// Prove positivity on the closed cell except for the returned tensor rails.
-/// On each exception the rail and its two adjacent rows lie in a common
-/// coordinate plane. All three derivatives are therefore coplanar along
-/// that entire rail, including its endpoints, in homogeneous arithmetic.
+/// Exceptions are either exactly collapsed boundary rails or rails whose
+/// boundary row and adjacent rows are exactly coplanar.
 pub(crate) fn certify_boundary_rails(
     degrees: [usize; 3],
     controls: &[[i64; 4]],
 ) -> Result<Vec<[(usize, bool); 2]>, &'static str> {
-    if degrees.iter().any(|&p| !(1..=8).contains(&p))
-        || controls.len() != degrees.iter().map(|p| p + 1).product::<usize>()
-        || controls.iter().any(|h| h[3] <= 0)
-    {
-        return Err("unsupported boundary-rail certificate tensor");
-    }
-    let at = |i: [usize; 3]| controls[(i[0] * (degrees[1] + 1) + i[1]) * (degrees[2] + 1) + i[2]];
-    let mut rails = Vec::new();
-    for along in 0..3 {
-        let a = (along + 1) % 3;
-        let b = (along + 2) % 3;
-        for ah in [false, true] {
-            for bh in [false, true] {
-                let mut base = [0; 3];
-                base[a] = if ah { degrees[a] } else { 0 };
-                base[b] = if bh { degrees[b] } else { 0 };
-                let origin = at(base);
-                let coplanar = (0..3).any(|coord| {
-                    (0..=degrees[along]).all(|k| {
-                        [None, Some((a, ah)), Some((b, bh))].iter().all(|step| {
-                            let mut i = base;
-                            i[along] = k;
-                            if let Some((axis, high)) = *step {
-                                i[axis] = if high { degrees[axis] - 1 } else { 1 };
-                            }
-                            let h = at(i);
-                            i128::from(h[coord]) * i128::from(origin[3])
-                                == i128::from(origin[coord]) * i128::from(h[3])
-                        })
-                    })
-                });
-                if coplanar {
-                    rails.push([(a, ah), (b, bh)]);
-                }
-            }
-        }
-    }
+    let rails = find_boundary_rails(degrees, controls, false)?;
     if rails.is_empty() {
         return (certify_spatial(degrees, controls, CertificateBudget::default()).status
             == CertificateStatus::Valid)
@@ -665,6 +628,26 @@ pub(crate) fn certify_inherited_stationary_faces(
     controls: &[[i64; 4]],
     inherited: &[(usize, bool, usize)],
 ) -> Result<(), &'static str> {
+    certify_inherited_stationary_faces_impl(degrees, controls, inherited, false)
+}
+
+/// As above, while allowing a separately constructed collapsed boundary rail.
+/// The rail candidates are admitted only when its boundary row and the two
+/// adjacent tensor rows are exactly coplanar in homogeneous coordinates.
+pub(crate) fn certify_inherited_stationary_faces_with_boundary_rail(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    inherited: &[(usize, bool, usize)],
+) -> Result<(), &'static str> {
+    certify_inherited_stationary_faces_impl(degrees, controls, inherited, true)
+}
+
+fn certify_inherited_stationary_faces_impl(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    inherited: &[(usize, bool, usize)],
+    allow_boundary_rails: bool,
+) -> Result<(), &'static str> {
     // The existing plane may bend with the axial sweep. On an inherited
     // section end, certify that both the section-height coordinate and the
     // sweep coordinate depend only on the axial parameter, through first
@@ -707,14 +690,24 @@ pub(crate) fn certify_inherited_stationary_faces(
     if caps.is_empty() || caps.iter().any(|cap| !inherited.contains(cap)) {
         return Err("unexpected stationary boundary in cap sweep");
     }
+    let rails = if allow_boundary_rails {
+        find_boundary_rails(degrees, controls, true)?
+    } else {
+        Vec::new()
+    };
     let (num, _) = homogeneous_jacobian(degrees, controls);
     for i in 0..=num.degrees[0] {
         for j in 0..=num.degrees[1] {
             for k in 0..=num.degrees[2] {
                 let q = [i, j, k];
-                let zero = caps
+                let zero_face = caps
                     .iter()
                     .any(|&(axis, upper, _)| q[axis] == if upper { num.degrees[axis] } else { 0 });
+                let zero_rail = rails.iter().any(|rail| {
+                    rail.iter()
+                        .all(|&(axis, high)| q[axis] == if high { num.degrees[axis] } else { 0 })
+                });
+                let zero = zero_face || zero_rail;
                 let b = num.get(q);
                 if !b.finite() || (zero && (b.lo > 0.0 || b.hi < 0.0)) || (!zero && b.lo <= 0.0) {
                     return Err("inherited cap Jacobian factor is indeterminate");
@@ -723,6 +716,62 @@ pub(crate) fn certify_inherited_stationary_faces(
         }
     }
     Ok(())
+}
+
+fn find_boundary_rails(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    exact_collapsed_only: bool,
+) -> Result<Vec<[(usize, bool); 2]>, &'static str> {
+    if degrees.iter().any(|&p| !(1..=8).contains(&p))
+        || controls.len() != degrees.iter().map(|p| p + 1).product::<usize>()
+        || controls.iter().any(|h| h[3] <= 0)
+    {
+        return Err("unsupported boundary-rail certificate tensor");
+    }
+    let at = |i: [usize; 3]| controls[(i[0] * (degrees[1] + 1) + i[1]) * (degrees[2] + 1) + i[2]];
+    let mut rails = Vec::new();
+    for along in 0..3 {
+        let a = (along + 1) % 3;
+        let b = (along + 2) % 3;
+        for ah in [false, true] {
+            for bh in [false, true] {
+                let mut base = [0; 3];
+                base[a] = if ah { degrees[a] } else { 0 };
+                base[b] = if bh { degrees[b] } else { 0 };
+                let origin = at(base);
+                let constant_point = (0..=degrees[along]).all(|k| {
+                    let mut i = base;
+                    i[along] = k;
+                    let h = at(i);
+                    i128::from(h[0]) * i128::from(origin[3])
+                        == i128::from(origin[0]) * i128::from(h[3])
+                        && i128::from(h[1]) * i128::from(origin[3])
+                            == i128::from(origin[1]) * i128::from(h[3])
+                        && i128::from(h[2]) * i128::from(origin[3])
+                            == i128::from(origin[2]) * i128::from(h[3])
+                });
+                let coplanar = (0..3).any(|coord| {
+                    (0..=degrees[along]).all(|k| {
+                        [None, Some((a, ah)), Some((b, bh))].iter().all(|step| {
+                            let mut i = base;
+                            i[along] = k;
+                            if let Some((axis, high)) = *step {
+                                i[axis] = if high { degrees[axis] - 1 } else { 1 };
+                            }
+                            let h = at(i);
+                            i128::from(h[coord]) * i128::from(origin[3])
+                                == i128::from(origin[coord]) * i128::from(h[3])
+                        })
+                    })
+                });
+                if constant_point || (!exact_collapsed_only && coplanar) {
+                    rails.push([(a, ah), (b, bh)]);
+                }
+            }
+        }
+    }
+    Ok(rails)
 }
 
 fn determinant(matrix: &[[TensorBernstein; 4]; 4]) -> TensorBernstein {

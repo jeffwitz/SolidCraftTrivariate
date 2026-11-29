@@ -53,11 +53,49 @@ impl Trace {
         corners = crate::exact::normalize_homogeneous_points(&corners)?
             .try_into()
             .map_err(|_| "invalid normalized face corners")?;
-        corners.sort();
-        if corners.windows(2).any(|pair| pair[0] == pair[1]) {
+        let mut collapsed_pairs = 0;
+        for (a, b, edge) in [
+            (0, 2, 0), // v=0
+            (1, 3, 1), // v=1
+            (0, 1, 2), // u=0
+            (2, 3, 3), // u=1
+        ] {
+            if corners[a] == corners[b] {
+                if !self.boundary_is_point(edge)? {
+                    return Err("closed face edge is not a point");
+                }
+                collapsed_pairs += 1;
+            }
+        }
+        let duplicate_pairs = (0..4)
+            .flat_map(|a| (a + 1..4).map(move |b| (a, b)))
+            .filter(|&(a, b)| corners[a] == corners[b])
+            .count();
+        if duplicate_pairs != collapsed_pairs {
+            return Err("repeated face corners without a collapsed boundary side");
+        }
+        let mut unique = corners.to_vec();
+        unique.sort();
+        unique.dedup();
+        // A single exactly collapsed side is a triangular (polar) face. More
+        // degenerate corner patterns still have no supported face topology.
+        if collapsed_pairs > 1 || unique.len() < 3 {
             return Err("collapsed face");
         }
+        corners.sort();
         Ok(corners)
+    }
+
+    fn boundary_is_point(&self, edge: usize) -> Result<bool, &'static str> {
+        let [p, q] = self.degree;
+        let points: Vec<_> = match edge {
+            0 => (0..=p).map(|i| self.point(i, 0)).collect(),
+            1 => (0..=p).map(|i| self.point(i, q)).collect(),
+            2 => (0..=q).map(|j| self.point(0, j)).collect(),
+            _ => (0..=q).map(|j| self.point(p, j)).collect(),
+        };
+        let normalized = crate::exact::normalize_homogeneous_points(&points)?;
+        Ok(normalized.windows(2).all(|pair| pair[0] == pair[1]))
     }
 
     fn oriented(&self, o: Orientation) -> Self {
@@ -195,6 +233,34 @@ mod tests {
         assert_eq!(
             unit_scale.corner_key().unwrap(),
             independent_scales.corner_key().unwrap()
+        );
+    }
+
+    #[test]
+    fn one_exactly_collapsed_boundary_is_a_valid_polar_face() {
+        let polar = Trace {
+            degree: [1, 1],
+            points: vec![[0, 0, 0, 1], [0, 1, 0, 1], [0, 0, 0, 1], [1, 0, 0, 1]],
+        };
+        assert!(polar.corner_key().is_ok());
+    }
+
+    #[test]
+    fn closed_nonconstant_boundary_is_still_rejected() {
+        let closed_curve = Trace {
+            degree: [2, 1],
+            points: vec![
+                [0, 0, 0, 1],
+                [0, 1, 0, 1],
+                [1, 0, 0, 1],
+                [1, 1, 0, 1],
+                [0, 0, 0, 1],
+                [2, 0, 0, 1],
+            ],
+        };
+        assert_eq!(
+            closed_curve.corner_key(),
+            Err("closed face edge is not a point")
         );
     }
 }

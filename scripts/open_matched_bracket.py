@@ -20,7 +20,7 @@ def main():
     if len(args.inputs) == 2:
         document, model = args.inputs
     elif not args.inputs:
-        document = fixtures / "ribbon-bracket-matched.sc"
+        document = fixtures / "ribbon-bracket-design.sc"
         model = fixtures / "companion-bracket/trivariate-model-1.json"
     else:
         parser.error("supply both DESIGN.sc and MATCHING.model.json")

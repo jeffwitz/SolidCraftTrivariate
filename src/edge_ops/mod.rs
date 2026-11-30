@@ -4,12 +4,12 @@
 //! constructors live in submodules and must not mutate the request operand.
 
 pub mod curves;
+pub mod local_edge_span;
 pub mod offset;
 pub mod offset_approx;
 pub mod offset_clearance;
 pub mod offset_nurbs;
 pub mod offset_validity;
-pub mod local_edge_span;
 pub mod request;
 pub use request::{classify_request, treat_edges};
 
@@ -70,10 +70,13 @@ pub enum EdgeOperation {
 /// Regularity policy for the returned geometry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RegularityMode {
-    /// A zero Jacobian is allowed only on a declared contact rail; all other
-    /// points in each modified closed span must be certified regular.
+    /// Geometry-first admission. A constructor may declare and document
+    /// parameter-boundary singularities when it separately proves physical
+    /// validity, exact conformity, closure, coverage, and absence of folds or
+    /// overlap. This mode does not qualify a mechanical field space.
     Geometric,
-    /// Require a strict positive-Jacobian certificate on every closed span.
+    /// Reserved for a future, explicit analysis-qualification request. This
+    /// mode does not gate or alter geometry-first CAD construction.
     Analysis,
 }
 

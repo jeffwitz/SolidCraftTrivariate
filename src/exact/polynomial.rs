@@ -180,6 +180,89 @@ pub(crate) fn split_bernstein_half(
     split_bernstein(controls, &BigRational::new(BigInt::one(), BigInt::from(2)))
 }
 
+/// Divide a tensor-product Bernstein polynomial by its exact lower or upper
+/// boundary parameter factor. The selected boundary coefficient plane must
+/// vanish coefficientwise. Controls are flattened with the last axis varying
+/// fastest, matching the trivariate block convention.
+#[cfg(test)]
+pub(crate) fn divide_tensor_bernstein_boundary(
+    degrees: [usize; 3],
+    controls: &[BigRational],
+    axis: usize,
+    upper: bool,
+) -> Result<([usize; 3], Vec<BigRational>), &'static str> {
+    let count = degrees
+        .iter()
+        .try_fold(1usize, |n, degree| n.checked_mul(degree + 1))
+        .ok_or("tensor Bernstein size overflow")?;
+    if axis >= 3 || controls.len() != count || degrees[axis] == 0 {
+        return Err("invalid tensor Bernstein boundary division input");
+    }
+    let flat = |p: [usize; 3], d: [usize; 3]| (p[0] * (d[1] + 1) + p[1]) * (d[2] + 1) + p[2];
+    let degree = degrees[axis];
+    let boundary = if upper { degree } else { 0 };
+    for i in 0..=degrees[0] {
+        for j in 0..=degrees[1] {
+            for k in 0..=degrees[2] {
+                let p = [i, j, k];
+                if p[axis] == boundary && !controls[flat(p, degrees)].is_zero() {
+                    return Err("tensor Bernstein boundary plane is not exactly zero");
+                }
+            }
+        }
+    }
+
+    let (quotient_degrees, terms) = tensor_boundary_division_terms(degrees, axis, upper)?;
+    let quotient_count = quotient_degrees
+        .iter()
+        .try_fold(1usize, |n, degree| n.checked_mul(degree + 1))
+        .ok_or("tensor Bernstein quotient size overflow")?;
+    let mut quotient = vec![BigRational::zero(); quotient_count];
+    for (target, source, numerator, denominator) in terms {
+        quotient[target] =
+            &controls[source] * BigRational::new(numerator.into(), denominator.into());
+    }
+    Ok((quotient_degrees, quotient))
+}
+
+/// Return flattened coefficient indices and rational scale factors for exact
+/// division by `t` or `1-t` along one tensor axis.
+pub(crate) fn tensor_boundary_division_terms(
+    degrees: [usize; 3],
+    axis: usize,
+    upper: bool,
+) -> Result<([usize; 3], Vec<(usize, usize, usize, usize)>), &'static str> {
+    if axis >= 3 || degrees[axis] == 0 {
+        return Err("invalid tensor Bernstein boundary division axis");
+    }
+    let mut quotient_degrees = degrees;
+    quotient_degrees[axis] -= 1;
+    let flat = |p: [usize; 3], d: [usize; 3]| (p[0] * (d[1] + 1) + p[1]) * (d[2] + 1) + p[2];
+    let mut terms = Vec::new();
+    for i in 0..=quotient_degrees[0] {
+        for j in 0..=quotient_degrees[1] {
+            for k in 0..=quotient_degrees[2] {
+                let target = [i, j, k];
+                let q_index = target[axis];
+                let (source_index, numerator, denominator) = if upper {
+                    (q_index, degrees[axis], degrees[axis] - q_index)
+                } else {
+                    (q_index + 1, degrees[axis], q_index + 1)
+                };
+                let mut source = target;
+                source[axis] = source_index;
+                terms.push((
+                    flat(target, quotient_degrees),
+                    flat(source, degrees),
+                    numerator,
+                    denominator,
+                ));
+            }
+        }
+    }
+    Ok((quotient_degrees, terms))
+}
+
 /// Enclose sqrt(value) in rationals with a binary grid. The returned bounds
 /// are outward: lower^2 <= value <= upper^2.
 pub(crate) fn sqrt_enclosure(
@@ -426,4 +509,63 @@ pub(crate) fn common_factor(polynomials: &[Polynomial]) -> Result<Polynomial, &'
 pub(crate) fn exact_div(a: &Polynomial, b: &Polynomial) -> Option<Polynomial> {
     let (quotient, remainder) = div_rem(a, b).ok()?;
     is_zero(&remainder).then_some(quotient)
+}
+
+#[cfg(test)]
+mod boundary_division_tests {
+    use super::*;
+
+    fn flat([i, j, k]: [usize; 3], d: [usize; 3]) -> usize {
+        (i * (d[1] + 1) + j) * (d[2] + 1) + k
+    }
+
+    #[test]
+    fn tensor_boundary_division_by_lower_and_upper_parameters_is_exact() {
+        let q_degrees = [1, 1, 1];
+        let q: Vec<_> = (0..8)
+            .map(|value| BigRational::new(value.into(), 3.into()))
+            .collect();
+
+        // N = u*q, whose u=0 Bernstein plane is exactly zero.
+        let n_degrees = [2, 1, 1];
+        let mut n = vec![BigRational::zero(); 12];
+        for i in 0..=1 {
+            for j in 0..=1 {
+                for k in 0..=1 {
+                    n[flat([i + 1, j, k], n_degrees)] =
+                        &q[flat([i, j, k], q_degrees)] * BigRational::new((i + 1).into(), 2.into());
+                }
+            }
+        }
+        let (recovered_degrees, recovered) =
+            divide_tensor_bernstein_boundary(n_degrees, &n, 0, false).unwrap();
+        assert_eq!(recovered_degrees, q_degrees);
+        assert_eq!(recovered, q);
+
+        // N = (1-v)*q, with q's v degree elevated to one before multiplying.
+        let q_degrees = [1, 1, 1];
+        let q: Vec<_> = (0..8)
+            .map(|value| BigRational::new((value + 1).into(), 5.into()))
+            .collect();
+        let n_degrees = [1, 2, 1];
+        let mut n = vec![BigRational::zero(); 12];
+        for i in 0..=1 {
+            for j in 0..=1 {
+                for k in 0..=1 {
+                    n[flat([i, j, k], n_degrees)] =
+                        &q[flat([i, j, k], q_degrees)] * BigRational::new((2 - j).into(), 2.into());
+                }
+            }
+        }
+        let (recovered_degrees, recovered) =
+            divide_tensor_bernstein_boundary(n_degrees, &n, 1, true).unwrap();
+        assert_eq!(recovered_degrees, q_degrees);
+        assert_eq!(recovered, q);
+    }
+
+    #[test]
+    fn tensor_boundary_division_refuses_a_nonzero_boundary_plane() {
+        let values = vec![BigRational::one(); 8];
+        assert!(divide_tensor_bernstein_boundary([1, 1, 1], &values, 0, false).is_err());
+    }
 }

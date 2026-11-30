@@ -267,10 +267,21 @@ fn validate_face_inventory<'a>(
 ) -> Result<(), SelectionRefusal> {
     let incidence = crate::incidence::enumerate_faces(blocks)
         .map_err(|_| SelectionRefusal::InvalidIncidence)?;
+    let collapsed = incidence
+        .collapsed
+        .iter()
+        .map(|face| face.side.clone())
+        .collect::<BTreeSet<_>>();
+    if lineage.keys().any(|side| collapsed.contains(side)) {
+        return Err(SelectionRefusal::InvalidIncidence);
+    }
     let expected = incidence.exterior.into_iter().collect::<BTreeSet<_>>();
     let mut actual = BTreeSet::new();
     for face in &shell.faces {
         let side = shell_face_side(face)?;
+        if collapsed.contains(&side) {
+            return Err(SelectionRefusal::InvalidIncidence);
+        }
         if !actual.insert(side.clone()) {
             return Err(SelectionRefusal::InvalidIncidence);
         }

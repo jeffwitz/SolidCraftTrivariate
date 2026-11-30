@@ -4,7 +4,11 @@
 //! This certifies only the sign of the Jacobian determinant. It does not
 //! establish injectivity, boundary compatibility, or partition of a solid.
 
-use crate::planar::{binomial_ratio, Interval};
+use crate::{
+    exact::{normalize_homogeneous_points, polynomial::tensor_boundary_division_terms},
+    planar::{binomial_ratio, Interval},
+};
+use num_bigint::BigInt;
 
 /// Explicit search limits. The leaf budget counts terminal regions in the
 /// binary subdivision tree; `max_depth` bounds the number of cuts on a path.
@@ -70,6 +74,56 @@ pub struct SpatialCertificate {
     pub reason: Option<&'static str>,
 }
 
+/// Parameter-boundary face declared to collapse along one of its tangent axes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CollapsedFaceDeclaration {
+    pub face_axis: usize,
+    pub upper: bool,
+    pub collapse_axis: usize,
+}
+
+/// Result of the exact face-collapse check plus strict quotient-sign proof.
+/// `geometric_validity` is a local orientation result; it does not claim
+/// global injectivity, boundary closure, or material coverage.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CollapsedSpatialCertificate {
+    pub geometric_validity: CollapsedGeometryStatus,
+    pub map_regularity: CollapsedMapRegularity,
+    pub analysis_admissibility: AnalysisAdmissibility,
+    pub quotient_jacobian_lower_bound: Option<f64>,
+    pub leaves_used: usize,
+    pub max_depth_reached: u8,
+    pub reason: Option<&'static str>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CollapsedGeometryStatus {
+    /// Exact collapse is proved and the Jacobian has the declared orientation
+    /// away from the face. Global injectivity and coverage remain external.
+    LocalOrientationValid,
+    Invalid,
+    Indeterminate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CollapsedMapRegularity {
+    StrictAwayFromFace {
+        face_axis: usize,
+        upper: bool,
+        collapse_axis: usize,
+        vanishing_order: u8,
+    },
+    Invalid,
+    Indeterminate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnalysisAdmissibility {
+    /// This geometric certificate does not qualify a field space or its
+    /// singular integrals for analysis.
+    Unresolved { reason: &'static str },
+}
+
 #[derive(Clone)]
 struct TensorBernstein {
     degrees: [usize; 3],
@@ -129,6 +183,21 @@ impl TensorBernstein {
                 .map(|v| v.mul(Interval::exact(-1.0)))
                 .collect(),
         }
+    }
+
+    fn divide_by_boundary_parameter(&self, axis: usize, upper: bool) -> Result<Self, &'static str> {
+        // The exact control-net identity is checked before this call. The
+        // stored values here are outward interval enclosures of the exact
+        // homogeneous Jacobian numerator, so applying the rational Bernstein
+        // factors produces an outward enclosure of the exact quotient.
+        let (degrees, terms) = tensor_boundary_division_terms(self.degrees, axis, upper)?;
+        let mut values =
+            vec![Interval::exact(0.0); (degrees[0] + 1) * (degrees[1] + 1) * (degrees[2] + 1)];
+        for (target, source, numerator, denominator) in terms {
+            let factor = Interval::exact(numerator as f64).div(Interval::exact(denominator as f64));
+            values[target] = self.values[source].mul(factor);
+        }
+        Ok(Self { degrees, values })
     }
 
     fn product(&self, rhs: &Self) -> Self {
@@ -289,24 +358,7 @@ pub fn certify_spatial(
         max_depth_reached: depth,
         reason: Some(reason),
     };
-    let supported = matches!(
-        degrees,
-        [1, 1, 1]
-            | [2, 1, 1]
-            | [2, 2, 1]
-            | [1, 2, 1]
-            | [1, 1, 2]
-            | [1, 2, 2]
-            | [2, 2, 2]
-            | [3..=5, 1, 1]
-            | [3, 1, 2]
-            | [2, 1, 2]
-            | [1, 3, 1]
-            | [3, 2, 1]
-            | [2, 3, 1]
-            | [3, 3, 1]
-    );
-    if !supported {
+    if !supported_degree_family(degrees) {
         return invalid("unsupported degree family or control count");
     }
     let count = (degrees[0] + 1)
@@ -323,6 +375,22 @@ pub fn certify_spatial(
     }
 
     let (numerator, w) = homogeneous_jacobian(degrees, controls);
+    certify_positive_numerator(numerator, w, budget)
+}
+
+fn certify_positive_numerator(
+    numerator: TensorBernstein,
+    w: TensorBernstein,
+    budget: CertificateBudget,
+) -> SpatialCertificate {
+    let indeterminate = |reason, leaves, depth| SpatialCertificate {
+        status: CertificateStatus::Indeterminate,
+        determinant_lower_bound_mm3: None,
+        witness: None,
+        leaves_used: leaves,
+        max_depth_reached: depth,
+        reason: Some(reason),
+    };
     let w_lower = w.values.iter().map(|x| x.lo).fold(f64::INFINITY, f64::min);
     let w_upper = w
         .values
@@ -466,6 +534,222 @@ pub fn certify_spatial(
         max_depth_reached: max_depth,
         reason: None,
     }
+}
+
+/// Certify one declared collapsed boundary face. The collapse direction is a
+/// tangent axis of that face. Every control row along that direction must be
+/// projectively equal, and the positive projective scales must have an exact
+/// rank-one factorization across the two tangent axes (or an equivalent exact
+/// map identity). Together these prove that the Euclidean map is independent
+/// of the declared parameter on the face, hence the homogeneous Jacobian
+/// numerator vanishes there. Its outward-rounded Bernstein net is divided by
+/// the corresponding boundary parameter factor; strict positivity of the
+/// quotient proves first-order vanishing and local orientation away from the
+/// face.
+///
+/// The result does not prove global injectivity or coverage, and deliberately
+/// leaves analysis admissibility unresolved.
+pub fn certify_with_collapsed_face(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    collapsed: CollapsedFaceDeclaration,
+    budget: CertificateBudget,
+) -> CollapsedSpatialCertificate {
+    if let Err(reason) = validate_collapsed_input(degrees, controls, collapsed) {
+        return invalid_collapsed(reason);
+    }
+    if budget.max_leaves == 0 || budget.max_depth > 31 {
+        return indeterminate_collapsed("invalid search budget", 0, 0);
+    }
+
+    let (numerator, weights) = homogeneous_jacobian(degrees, controls);
+    let quotient =
+        match numerator.divide_by_boundary_parameter(collapsed.face_axis, collapsed.upper) {
+            Ok(quotient) => quotient,
+            Err(reason) => return invalid_collapsed(reason),
+        };
+    let certificate = certify_positive_numerator(quotient, weights, budget);
+    collapsed_certificate_from_quotient(certificate, collapsed)
+}
+
+fn validate_collapsed_input(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    collapsed: CollapsedFaceDeclaration,
+) -> Result<(), &'static str> {
+    let count = degrees
+        .iter()
+        .try_fold(1usize, |value, degree| value.checked_mul(degree + 1));
+    if !supported_degree_family(degrees)
+        || count != Some(controls.len())
+        || controls.iter().any(|point| point[3] <= 0)
+    {
+        return Err("unsupported degree family, control count, or nonpositive weight");
+    }
+    if collapsed.face_axis >= 3
+        || collapsed.collapse_axis >= 3
+        || collapsed.face_axis == collapsed.collapse_axis
+        || degrees[collapsed.face_axis] == 0
+        || degrees[collapsed.collapse_axis] == 0
+    {
+        return Err("invalid collapsed-face declaration");
+    }
+    exactly_collapsed_on_face(degrees, controls, collapsed)
+}
+
+fn collapsed_certificate_from_quotient(
+    certificate: SpatialCertificate,
+    collapsed: CollapsedFaceDeclaration,
+) -> CollapsedSpatialCertificate {
+    let unresolved_analysis = AnalysisAdmissibility::Unresolved {
+        reason: "the singular field-space coefficients and integrals are not qualified",
+    };
+    match certificate.status {
+        CertificateStatus::Valid => CollapsedSpatialCertificate {
+            geometric_validity: CollapsedGeometryStatus::LocalOrientationValid,
+            map_regularity: CollapsedMapRegularity::StrictAwayFromFace {
+                face_axis: collapsed.face_axis,
+                upper: collapsed.upper,
+                collapse_axis: collapsed.collapse_axis,
+                vanishing_order: 1,
+            },
+            analysis_admissibility: unresolved_analysis,
+            quotient_jacobian_lower_bound: certificate.determinant_lower_bound_mm3,
+            leaves_used: certificate.leaves_used,
+            max_depth_reached: certificate.max_depth_reached,
+            reason: None,
+        },
+        CertificateStatus::Invalid => CollapsedSpatialCertificate {
+            geometric_validity: CollapsedGeometryStatus::Invalid,
+            map_regularity: CollapsedMapRegularity::Invalid,
+            analysis_admissibility: unresolved_analysis,
+            quotient_jacobian_lower_bound: None,
+            leaves_used: certificate.leaves_used,
+            max_depth_reached: certificate.max_depth_reached,
+            reason: certificate.reason,
+        },
+        CertificateStatus::Indeterminate => indeterminate_collapsed(
+            certificate
+                .reason
+                .unwrap_or("collapsed quotient certificate indeterminate"),
+            certificate.leaves_used,
+            certificate.max_depth_reached,
+        ),
+    }
+}
+
+fn invalid_collapsed(reason: &'static str) -> CollapsedSpatialCertificate {
+    CollapsedSpatialCertificate {
+        geometric_validity: CollapsedGeometryStatus::Invalid,
+        map_regularity: CollapsedMapRegularity::Invalid,
+        analysis_admissibility: AnalysisAdmissibility::Unresolved {
+            reason: "the singular field-space coefficients and integrals are not qualified",
+        },
+        quotient_jacobian_lower_bound: None,
+        leaves_used: 0,
+        max_depth_reached: 0,
+        reason: Some(reason),
+    }
+}
+
+fn indeterminate_collapsed(
+    reason: &'static str,
+    leaves: usize,
+    depth: u8,
+) -> CollapsedSpatialCertificate {
+    CollapsedSpatialCertificate {
+        geometric_validity: CollapsedGeometryStatus::Indeterminate,
+        map_regularity: CollapsedMapRegularity::Indeterminate,
+        analysis_admissibility: AnalysisAdmissibility::Unresolved {
+            reason: "the singular field-space coefficients and integrals are not qualified",
+        },
+        quotient_jacobian_lower_bound: None,
+        leaves_used: leaves,
+        max_depth_reached: depth,
+        reason: Some(reason),
+    }
+}
+
+fn supported_degree_family(degrees: [usize; 3]) -> bool {
+    matches!(
+        degrees,
+        [1, 1, 1]
+            | [2, 1, 1]
+            | [2, 2, 1]
+            | [1, 2, 1]
+            | [1, 1, 2]
+            | [1, 2, 2]
+            | [2, 2, 2]
+            | [3..=5, 1, 1]
+            | [3, 1, 2]
+            | [2, 1, 2]
+            | [1, 3, 1]
+            | [3, 2, 1]
+            | [2, 3, 1]
+            | [3, 3, 1]
+    )
+}
+
+fn exactly_collapsed_on_face(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    collapsed: CollapsedFaceDeclaration,
+) -> Result<(), &'static str> {
+    let [_u, v, w] = degrees;
+    let fixed = if collapsed.upper {
+        degrees[collapsed.face_axis]
+    } else {
+        0
+    };
+    let Some(varying_axis) =
+        (0..3).find(|axis| *axis != collapsed.face_axis && *axis != collapsed.collapse_axis)
+    else {
+        return Err("invalid collapsed-face declaration");
+    };
+    let collapse_degree = degrees[collapsed.collapse_axis];
+    let varying_degree = degrees[varying_axis];
+    let mut scales = vec![vec![BigInt::from(0); collapse_degree + 1]; varying_degree + 1];
+    let mut face_curve = Vec::with_capacity(varying_degree + 1);
+    for varying in 0..=varying_degree {
+        let mut points = Vec::with_capacity(degrees[collapsed.collapse_axis] + 1);
+        for along in 0..=degrees[collapsed.collapse_axis] {
+            let mut index = [0; 3];
+            index[collapsed.face_axis] = fixed;
+            index[collapsed.collapse_axis] = along;
+            index[varying_axis] = varying;
+            let flat = (index[0] * (v + 1) + index[1]) * (w + 1) + index[2];
+            points.push(controls[flat].map(i128::from));
+        }
+        let Ok(normalized) = normalize_homogeneous_points(&points) else {
+            return Err("invalid homogeneous point on collapsed face");
+        };
+        if normalized.windows(2).any(|pair| pair[0] != pair[1]) {
+            return Err("CollapsedRowNotExact");
+        }
+        face_curve.push(normalized[0]);
+        for (along, normalized_point) in normalized.iter().enumerate() {
+            let original = points[along];
+            if normalized_point[3] <= 0 || original[3] % normalized_point[3] != 0 {
+                return Err("invalid projective scale on collapsed face");
+            }
+            scales[varying][along] = BigInt::from(original[3] / normalized_point[3]);
+        }
+    }
+    // Row-wise projective equality alone is insufficient: different positive
+    // weight profiles along the collapsed parameter can change a rational
+    // surface's cross-row blend. A common separable weight factor
+    // lambda(j,k)=a(j)b(k) proves that it cancels from the face quotient.
+    let base = &scales[0][0];
+    let separable = (0..=varying_degree).all(|j| {
+        (0..=collapse_degree).all(|k| &scales[j][k] * base == &scales[j][0] * &scales[0][k])
+    });
+    if !separable {
+        return Err("CollapsedRowNotExact");
+    }
+    if face_curve.windows(2).all(|pair| pair[0] == pair[1]) {
+        return Err("CollapsedFaceReducesToPoint");
+    }
+    Ok(())
 }
 
 fn homogeneous_jacobian(
@@ -868,6 +1152,41 @@ mod tests {
             .collect()
     }
 
+    fn collapsed_linear_controls() -> Vec<[i64; 4]> {
+        (0..8)
+            .map(|slot| {
+                let i = slot / 4;
+                let j = slot / 2 % 2;
+                let k = slot % 2;
+                [i * (1 - j), i * j, k, 1]
+            })
+            .collect()
+    }
+
+    fn upper_collapsed_linear_controls() -> Vec<[i64; 4]> {
+        (0..8)
+            .map(|slot| {
+                let i = slot / 4;
+                let j = slot / 2 % 2;
+                let k = slot % 2;
+                [(1 - i) * j, (1 - i) * (1 - j), k, 1]
+            })
+            .collect()
+    }
+
+    fn collapsed_map_with_needing_subdivision_quotient() -> Vec<[i64; 4]> {
+        let g = [0_i64, 10_001, 2, 10_003];
+        let mut controls = Vec::new();
+        for i in 0..=1 {
+            for j in 0..=3 {
+                for k in 0..=1 {
+                    controls.push([30_000 * i, i * g[j], 30_000 * k, 30_000]);
+                }
+            }
+        }
+        controls
+    }
+
     fn contains_dyadic(interval: DyadicInterval, point_num: u32, point_depth: u8) -> bool {
         let common = interval.depth.max(point_depth);
         let lo = (interval.numerator as u64) << (common - interval.depth);
@@ -888,6 +1207,174 @@ mod tests {
         assert!(blo > 0.0 && blo <= 6.0);
         assert!((alo - blo).abs() < 1e-10);
         assert_eq!(a.leaves_used, 1);
+    }
+
+    #[test]
+    fn collapsed_face_with_positive_first_order_quotient_is_certified() {
+        let certificate = certify_with_collapsed_face(
+            [1, 1, 1],
+            &collapsed_linear_controls(),
+            CollapsedFaceDeclaration {
+                face_axis: 0,
+                upper: false,
+                collapse_axis: 1,
+            },
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::LocalOrientationValid
+        );
+        assert_eq!(
+            certificate.map_regularity,
+            CollapsedMapRegularity::StrictAwayFromFace {
+                face_axis: 0,
+                upper: false,
+                collapse_axis: 1,
+                vanishing_order: 1,
+            }
+        );
+        assert!(certificate.quotient_jacobian_lower_bound.unwrap() > 0.0);
+        assert!(matches!(
+            certificate.analysis_admissibility,
+            AnalysisAdmissibility::Unresolved { .. }
+        ));
+    }
+
+    #[test]
+    fn upper_collapsed_face_uses_one_minus_parameter_factor() {
+        let certificate = certify_with_collapsed_face(
+            [1, 1, 1],
+            &upper_collapsed_linear_controls(),
+            CollapsedFaceDeclaration {
+                face_axis: 0,
+                upper: true,
+                collapse_axis: 1,
+            },
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::LocalOrientationValid
+        );
+        assert_eq!(
+            certificate.map_regularity,
+            CollapsedMapRegularity::StrictAwayFromFace {
+                face_axis: 0,
+                upper: true,
+                collapse_axis: 1,
+                vanishing_order: 1,
+            }
+        );
+    }
+
+    #[test]
+    fn one_quantum_face_miss_is_rejected_by_exact_projective_test() {
+        let mut controls = collapsed_linear_controls();
+        controls[3][1] = 1;
+        let certificate = certify_with_collapsed_face(
+            [1, 1, 1],
+            &controls,
+            CollapsedFaceDeclaration {
+                face_axis: 0,
+                upper: false,
+                collapse_axis: 1,
+            },
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::Invalid
+        );
+        assert_eq!(certificate.reason, Some("CollapsedRowNotExact"));
+    }
+
+    #[test]
+    fn nonseparable_homogeneous_weight_rows_are_not_admitted_as_collapsed() {
+        let mut controls = collapsed_linear_controls();
+        // Preserve the Euclidean control point, but make the weight factor on
+        // one corner of the collapsed face nonseparable in its two tangents.
+        let slot = (0 * 2 + 1) * 2 + 1;
+        controls[slot] = controls[slot].map(|value| value * 2);
+        let certificate = certify_with_collapsed_face(
+            [1, 1, 1],
+            &controls,
+            CollapsedFaceDeclaration {
+                face_axis: 0,
+                upper: false,
+                collapse_axis: 1,
+            },
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::Invalid
+        );
+        assert_eq!(certificate.reason, Some("CollapsedRowNotExact"));
+    }
+
+    #[test]
+    fn second_order_collapse_fails_strict_first_order_quotient() {
+        let mut controls = Vec::new();
+        for i in 0..=2 {
+            for j in 0..=1 {
+                for k in 0..=1 {
+                    controls.push([
+                        i64::from(i == 2 && j == 0),
+                        i64::from(i == 2 && j == 1),
+                        k as i64,
+                        1,
+                    ]);
+                }
+            }
+        }
+        let certificate = certify_with_collapsed_face(
+            [2, 1, 1],
+            &controls,
+            CollapsedFaceDeclaration {
+                face_axis: 0,
+                upper: false,
+                collapse_axis: 1,
+            },
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::Indeterminate
+        );
+        assert_eq!(
+            certificate.map_regularity,
+            CollapsedMapRegularity::Indeterminate
+        );
+    }
+
+    #[test]
+    fn positive_quotient_requiring_subdivision_reports_budget_indeterminate() {
+        let certificate = certify_with_collapsed_face(
+            [1, 3, 1],
+            &collapsed_map_with_needing_subdivision_quotient(),
+            CollapsedFaceDeclaration {
+                face_axis: 0,
+                upper: false,
+                collapse_axis: 1,
+            },
+            CertificateBudget {
+                max_leaves: 1,
+                max_depth: 0,
+            },
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::Indeterminate
+        );
+        assert_eq!(
+            certificate.map_regularity,
+            CollapsedMapRegularity::Indeterminate
+        );
+        assert_eq!(
+            certificate.reason,
+            Some("depth budget exhausted before positivity was proved")
+        );
     }
 
     #[test]

@@ -1,5 +1,8 @@
 //! Exact boundary incidence and closed-shell components of certified whole-face blocks.
-use crate::{bracket::BracketBlock, bracket_json::decode_blocks, interchange::audit, json::Json};
+use crate::{
+    bracket::BracketBlock, bracket_json::decode_blocks, incidence::BlockSide, interchange::audit,
+    json::Json,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug)]
@@ -195,7 +198,14 @@ fn shell_from_faces_impl(
     method: &str,
     classify_components: bool,
 ) -> Result<BoundaryShell, &'static str> {
-    let blocks: BTreeMap<_, _> = decode_blocks(model)?
+    let decoded_blocks = decode_blocks(model)?;
+    let incidence = crate::incidence::enumerate_faces(&decoded_blocks)?;
+    let collapsed_sides = incidence
+        .collapsed
+        .iter()
+        .map(|face| face.side.clone())
+        .collect::<BTreeSet<_>>();
+    let blocks: BTreeMap<_, _> = decoded_blocks
         .into_iter()
         .map(|b| (b.id.clone(), b))
         .collect();
@@ -210,6 +220,13 @@ fn shell_from_faces_impl(
         let id = face.field("block")?.text()?;
         let side = face.field("side")?.text()?;
         let (axis, upper) = crate::bracket_json::decode_side_name(side)?;
+        if collapsed_sides.contains(&BlockSide {
+            block: id.to_owned(),
+            axis,
+            upper,
+        }) {
+            return Err("collapsed face cannot enter boundary shell inventory");
+        }
         let (degrees, controls) =
             extract(blocks.get(id).ok_or("missing_boundary_block")?, axis, upper);
         let [p, q] = degrees;
@@ -413,6 +430,113 @@ fn shell_from_faces_impl(
         components,
         exterior_count,
     })
+}
+
+#[cfg(test)]
+mod collapsed_face_tests {
+    use super::shell_from_faces_unclassified;
+    use crate::{bracket::BracketBlock, incidence::enumerate_faces, json::parse};
+
+    fn block(id: &str, point: impl Fn(i64, i64, i64) -> [i64; 4]) -> BracketBlock {
+        let mut controls = Vec::new();
+        for i in 0..=1 {
+            for j in 0..=1 {
+                for k in 0..=1 {
+                    controls.push(point(i, j, k));
+                }
+            }
+        }
+        BracketBlock {
+            id: id.into(),
+            degrees: [1, 1, 1],
+            controls,
+        }
+    }
+
+    fn point(x: i64, y: i64, z: i64) -> [i64; 4] {
+        [x, y, z, 1]
+    }
+
+    fn prepared_corner_with_neighbors() -> Vec<BracketBlock> {
+        let t1 = block("t1", |i, j, k| match (i, j) {
+            (0, _) => point(0, 0, 1 - k),
+            (1, 0) => point(0, 2, 1 - k),
+            _ => point(2, 2, 1 - k),
+        });
+        let t2 = block("t2", |i, j, k| match (i, j) {
+            (0, _) => point(0, 0, 1 - k),
+            (1, 0) => point(2, 2, 1 - k),
+            _ => point(2, 0, 1 - k),
+        });
+        let neighbor_b = block("neighbor-b", |i, j, k| point(-2 * i, 2 * j, 1 - k));
+        let neighbor_d = block("neighbor-d", |i, j, k| point(2 - 2 * i, -2 + 2 * j, 1 - k));
+        vec![t1, t2, neighbor_b, neighbor_d]
+    }
+
+    fn model_with_exterior(blocks: &[BracketBlock]) -> crate::json::Json {
+        let block_rows = blocks
+            .iter()
+            .map(|block| {
+                let controls = block
+                    .controls
+                    .iter()
+                    .map(|p| format!("[{},{},{},{}]", p[0], p[1], p[2], p[3]))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!(
+                    "{{\"id\":\"{}\",\"degrees\":[1,1,1],\"controls\":[{}]}}",
+                    block.id, controls
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        let incidence = enumerate_faces(blocks).unwrap();
+        let faces = incidence
+            .exterior
+            .iter()
+            .map(|side| {
+                let name = match (side.axis, side.upper) {
+                    (0, false) => "u0",
+                    (0, true) => "u1",
+                    (1, false) => "v0",
+                    (1, true) => "v1",
+                    (2, false) => "w0",
+                    _ => "w1",
+                };
+                format!(
+                    "{{\"block\":\"{}\",\"side\":\"{}\",\"feature\":\"test\"}}",
+                    side.block, name
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        parse(&format!(
+            "{{\"blocks\":[{}],\"design_faces\":[{}]}}",
+            block_rows, faces
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn collapsed_t1_t2_faces_are_omitted_and_shell_edges_remain_nonzero() {
+        let blocks = prepared_corner_with_neighbors();
+        let incidence = enumerate_faces(&blocks).unwrap();
+        assert_eq!(incidence.collapsed.len(), 2);
+        assert_eq!(incidence.interfaces.len(), 3);
+        assert_eq!(incidence.exterior.len(), 16);
+
+        let model = model_with_exterior(&blocks);
+        let shell = shell_from_faces_unclassified(&model, &parse("{}").unwrap(), "test").unwrap();
+        assert_eq!(shell.faces.len(), incidence.exterior.len());
+        assert!(shell
+            .edges
+            .iter()
+            .all(|edge| edge.vertices[0] != edge.vertices[1]));
+        assert_eq!(
+            shell.vertices.len() as isize - shell.edges.len() as isize + shell.faces.len() as isize,
+            2
+        );
+    }
 }
 
 #[cfg(test)]

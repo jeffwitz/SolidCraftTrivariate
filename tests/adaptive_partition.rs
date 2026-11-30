@@ -165,6 +165,7 @@ fn each_d4_transports_a_refined_slave_and_propagates_to_its_master() {
                 },
             }],
             exterior,
+            collapsed: vec![],
         };
         let mut p = AdaptivePartition::new(&roots, &incidence, 3, 500).unwrap();
         verify(&p, &incidence);

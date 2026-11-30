@@ -64,13 +64,31 @@ pub(super) fn topology(incidence: &crate::incidence::Incidence) -> Json {
             ])
         })
         .collect();
-    object([
+    let mut topology = object([
         ("interfaces", Json::Array(interfaces)),
         (
             "exterior",
             Json::Array(incidence.exterior.iter().map(side_json).collect()),
         ),
-    ])
+    ]);
+    if !incidence.collapsed.is_empty() {
+        let mut collapsed = incidence.collapsed.iter().collect::<Vec<_>>();
+        collapsed.sort_by(|a, b| a.side.cmp(&b.side).then(a.direction.cmp(&b.direction)));
+        let entries = collapsed
+            .into_iter()
+            .map(|face| {
+                object([
+                    ("block", text(&face.side.block)),
+                    ("side", text(&side_name(&face.side))),
+                    ("direction", number(face.direction)),
+                ])
+            })
+            .collect();
+        if let Json::Object(fields) = &mut topology {
+            fields.insert("collapsed_faces".into(), Json::Array(entries));
+        }
+    }
+    topology
 }
 
 pub(super) fn design(cert: &BracketCertificate) -> Json {

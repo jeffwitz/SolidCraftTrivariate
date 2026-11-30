@@ -641,6 +641,7 @@ mod tests {
                 side("b", 2, true),
             ]
             .into(),
+            collapsed: Vec::new(),
         }
     }
     fn partition(depth: u8, cells: usize, orientation: Orientation) -> AdaptivePartition {

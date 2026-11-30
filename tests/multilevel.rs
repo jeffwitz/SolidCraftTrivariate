@@ -73,6 +73,7 @@ fn nested_cycle_is_positive_symmetric_and_preserves_essential_values() {
         &Incidence {
             interfaces: vec![],
             exterior: sides,
+            collapsed: vec![],
         },
         3,
         100,

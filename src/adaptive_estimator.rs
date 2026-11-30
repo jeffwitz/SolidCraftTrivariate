@@ -923,6 +923,7 @@ mod tests {
         let incidence = crate::incidence::Incidence {
             interfaces: Vec::new(),
             exterior: sides,
+            collapsed: Vec::new(),
         };
         let partition = AdaptivePartition::new(&["cube".into()], &incidence, 2, 100).unwrap();
         let leaf = LeafKey::root("cube");

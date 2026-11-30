@@ -657,6 +657,7 @@ mod tests {
         let incidence = Incidence {
             interfaces: Vec::new(),
             exterior,
+            collapsed: Vec::new(),
         };
         let mut p = AdaptivePartition::new(&["cube".into()], &incidence, 4, 1000).unwrap();
         for _ in 0..depth {
@@ -765,6 +766,7 @@ mod tests {
                 orientation,
             }],
             exterior,
+            collapsed: Vec::new(),
         };
         let roots = ["a".into(), "b".into()];
         let p = AdaptivePartition::new(&roots, &incidence, 3, 500).unwrap();

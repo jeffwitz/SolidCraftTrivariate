@@ -80,6 +80,36 @@ pub fn normalize_homogeneous_points<const N: usize>(
         .collect()
 }
 
+/// Return whether homogeneous controls contain three projectively
+/// non-collinear points, using exact integer minors.
+pub fn homogeneous_controls_span_surface(controls: &[[i128; 4]]) -> bool {
+    use num_bigint::BigInt;
+    use num_traits::Zero;
+
+    for first in 0..controls.len() {
+        for second in first + 1..controls.len() {
+            for third in second + 1..controls.len() {
+                let a = controls[first].map(BigInt::from);
+                let b = controls[second].map(BigInt::from);
+                let c = controls[third].map(BigInt::from);
+                for x in 0..4 {
+                    for y in x + 1..4 {
+                        for z in y + 1..4 {
+                            let minor = &a[x] * (&b[y] * &c[z] - &b[z] * &c[y])
+                                - &a[y] * (&b[x] * &c[z] - &b[z] * &c[x])
+                                + &a[z] * (&b[x] * &c[y] - &b[y] * &c[x]);
+                            if !minor.is_zero() {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
 /// Degree-elevate a tensor-product face net uniformly in both axes.
 pub fn elevate_tensor_face<const N: usize>(
     mut degree: [usize; 2],

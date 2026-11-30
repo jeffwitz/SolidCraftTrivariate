@@ -381,6 +381,37 @@ mod tests {
         ]
     }
 
+    fn collapsed_corner_with_neighbors() -> Vec<BracketBlock> {
+        fn block(id: &str, f: impl Fn(i64, i64, i64) -> [i64; 4]) -> BracketBlock {
+            let mut controls = Vec::new();
+            for i in 0..=1 {
+                for j in 0..=1 {
+                    for k in 0..=1 {
+                        controls.push(f(i, j, k));
+                    }
+                }
+            }
+            BracketBlock {
+                id: id.into(),
+                degrees: [1, 1, 1],
+                controls,
+            }
+        }
+        let [t1, t2] = crate::edge_ops::local_edge_span::corner::prepare_convex_corner(
+            [[0, 0], [0, 2], [2, 2], [2, 0]],
+            1,
+            0,
+            ["t1".into(), "t2".into()],
+        )
+        .unwrap();
+        vec![
+            t1,
+            t2,
+            block("neighbor-b", |i, j, k| [-2 * i, 2 * j, 1 - k, 1]),
+            block("neighbor-d", |i, j, k| [2 - 2 * i, -2 + 2 * j, 1 - k, 1]),
+        ]
+    }
+
     #[test]
     fn exact_incidence_closure_rechecks_each_restricted_trace() {
         let blocks = adjacent_blocks();
@@ -394,6 +425,34 @@ mod tests {
         assert_eq!(plan.certificate.checked_interface_count, 1);
         assert_eq!(plan.certificate.checked_child_interface_count, 2);
         assert_eq!(plan.certificate.child_count, 4);
+    }
+
+    #[test]
+    fn closure_rechecks_interfaces_around_collapsed_corner_children() {
+        let blocks = collapsed_corner_with_neighbors();
+        let incidence = enumerate_faces(&blocks).unwrap();
+        assert_eq!(incidence.collapsed.len(), 2);
+        assert_eq!(incidence.interfaces.len(), 3);
+        let plan = close_local_edge_span(
+            &blocks,
+            &[CutRequest {
+                block: 0,
+                axis: 2,
+                parameter: CutParameter::new(1, 2).unwrap(),
+                provenance: "collapsed-corner-subdivision".into(),
+            }],
+            32,
+        )
+        .unwrap();
+        assert_eq!(plan.certificate.checked_interface_count, 3);
+        assert_eq!(plan.certificate.checked_child_interface_count, 6);
+        assert_eq!(
+            enumerate_faces(&plan.propagation.blocks)
+                .unwrap()
+                .collapsed
+                .len(),
+            4
+        );
     }
 
     #[test]

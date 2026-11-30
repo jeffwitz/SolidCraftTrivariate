@@ -43,6 +43,7 @@ fn cube() -> (AnalysisSpace, Incidence) {
         Incidence {
             interfaces: Vec::new(),
             exterior: sides,
+            collapsed: Vec::new(),
         },
     )
 }

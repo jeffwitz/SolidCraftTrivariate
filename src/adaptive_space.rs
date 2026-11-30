@@ -912,6 +912,7 @@ mod tests {
                 },
             ]
             .into(),
+            collapsed: Vec::new(),
         };
         let partition =
             AdaptivePartition::new(&["a".into(), "b".into()], &incidence, 2, 100).unwrap();

@@ -6,21 +6,31 @@
 
 use crate::{
     bracket::BracketBlock,
-    edge_ops::RegularityMode,
     incidence::{enumerate_faces, BlockSide, Incidence},
     json::{object, Json},
-    spatial_certificate::{certify_spatial, CertificateBudget, CertificateStatus},
+    spatial_certificate::{
+        certify_spatial, certify_with_collapsed_face, CertificateBudget, CertificateStatus,
+        CollapsedFaceDeclaration, CollapsedSpatialCertificate,
+    },
 };
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct BlockRegularity {
     pub block_id: String,
+    /// Strict certificate on the full closed parameter cube. Kept as a
+    /// diagnostic and used for analysis admission; a boundary-singular map
+    /// can be geometrically acceptable even when this is not `Valid`.
     pub status: CertificateStatus,
     pub determinant_lower_bound_mm3: Option<f64>,
     pub leaves_used: usize,
     pub max_depth_reached: u8,
     pub reason: Option<&'static str>,
+    pub collapsed_face_count: usize,
+    /// Construction-specific proof for one declared boundary-collapsed face.
+    /// It certifies local orientation off that face, not global injectivity or
+    /// material coverage.
+    pub collapsed_certificate: Option<CollapsedSpatialCertificate>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -30,45 +40,23 @@ pub struct ComplexAudit {
     pub boundary_components: usize,
 }
 
-/// Require the strict closed-span condition used by analysis mode.
-pub fn require_regularity(audit: &ComplexAudit, mode: RegularityMode) -> Result<(), &'static str> {
+/// Strict analysis admission is separate from the geometric audit and remains
+/// unavailable for singular maps until their field spaces and integrals are
+/// qualified. CAD constructors must use their own geometric validity proof;
+/// this generic structural audit deliberately does not impose a universal
+/// Jacobian gate.
+pub fn require_analysis_regularity(audit: &ComplexAudit) -> Result<(), &'static str> {
     if audit.blocks.is_empty() {
-        return Err("regularity admission requires at least one block");
+        return Err("analysis admission requires at least one block");
     }
-    match audit
+    if audit
         .blocks
         .iter()
-        .find(|block| block.status != CertificateStatus::Valid)
+        .any(|block| block.collapsed_face_count != 0 || block.status != CertificateStatus::Valid)
     {
-        Some(block) if block.status == CertificateStatus::Invalid => Err(match mode {
-            RegularityMode::Geometric => {
-                "geometric mode requires a positive Jacobian certificate off contact rails"
-            }
-            RegularityMode::Analysis => {
-                "analysis mode requires a positive Jacobian certificate on every span"
-            }
-        }),
-        Some(_) => Err(match mode {
-            RegularityMode::Geometric => {
-                "geometric mode regularity off contact rails is indeterminate"
-            }
-            RegularityMode::Analysis => {
-                "analysis mode regularity on a closed span is indeterminate"
-            }
-        }),
-        None => Ok(()),
+        return Err("analysis regularity is not qualified on every closed span");
     }
-}
-
-/// A whole-block certificate cannot prove a contact-rail exception. Until a
-/// constructor supplies off-rail subdomain certificates, geometric admission
-/// is intentionally conservative and requires the complete block certificate.
-pub fn require_geometric_regularity(audit: &ComplexAudit) -> Result<(), &'static str> {
-    require_regularity(audit, RegularityMode::Geometric)
-}
-
-pub fn require_analysis_regularity(audit: &ComplexAudit) -> Result<(), &'static str> {
-    require_regularity(audit, RegularityMode::Analysis)
+    Ok(())
 }
 
 /// Validate a complete native complex without consulting its recipe family.
@@ -88,6 +76,24 @@ pub fn audit_complex(
         .map(|block| {
             let certificate =
                 certify_spatial(block.degrees, &block.controls, CertificateBudget::default());
+            let collapsed_faces = incidence
+                .collapsed
+                .iter()
+                .filter(|face| face.side.block == block.id)
+                .collect::<Vec<_>>();
+            let collapsed_certificate = match collapsed_faces.as_slice() {
+                [face] => Some(certify_with_collapsed_face(
+                    block.degrees,
+                    &block.controls,
+                    CollapsedFaceDeclaration {
+                        face_axis: face.side.axis,
+                        upper: face.side.upper,
+                        collapse_axis: face.direction,
+                    },
+                    CertificateBudget::default(),
+                )),
+                _ => None,
+            };
             Ok(BlockRegularity {
                 block_id: block.id.clone(),
                 status: certificate.status,
@@ -95,6 +101,8 @@ pub fn audit_complex(
                 leaves_used: certificate.leaves_used,
                 max_depth_reached: certificate.max_depth_reached,
                 reason: certificate.reason,
+                collapsed_face_count: collapsed_faces.len(),
+                collapsed_certificate,
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -185,6 +193,7 @@ fn complex_model(
 mod tests {
     use super::*;
     use crate::bracket::bracket_blocks;
+    use crate::spatial_certificate::{AnalysisAdmissibility, CollapsedGeometryStatus};
 
     fn source_faces(blocks: &[BracketBlock]) -> Vec<(BlockSide, String)> {
         enumerate_faces(blocks)
@@ -252,7 +261,10 @@ mod tests {
         let native_audit = audit_native_model(&native).unwrap();
         assert_eq!(native_audit.incidence, base_audit.incidence);
         require_analysis_regularity(&base_audit).unwrap();
-        require_geometric_regularity(&base_audit).unwrap();
+        assert!(base_audit
+            .blocks
+            .iter()
+            .all(|block| block.status == CertificateStatus::Valid));
         assert_eq!(base_audit.incidence.interfaces.len(), 55);
         assert_eq!(base_audit.incidence.exterior.len(), 106);
         assert_eq!(base_audit.boundary_components, 1);
@@ -294,11 +306,12 @@ mod tests {
     }
 
     #[test]
-    fn indeterminate_map_never_passes_either_regularity_mode() {
+    fn indeterminate_map_does_not_pass_analysis_admission() {
         let audit = ComplexAudit {
             incidence: Incidence {
                 interfaces: vec![],
                 exterior: vec![],
+                collapsed: vec![],
             },
             blocks: vec![BlockRegularity {
                 block_id: "test-block".into(),
@@ -307,10 +320,110 @@ mod tests {
                 leaves_used: 0,
                 max_depth_reached: 0,
                 reason: Some("budget"),
+                collapsed_face_count: 0,
+                collapsed_certificate: None,
             }],
             boundary_components: 0,
         };
-        assert!(require_geometric_regularity(&audit).is_err());
         assert!(require_analysis_regularity(&audit).is_err());
+    }
+
+    fn triangular_prism_with_collapsed_u0() -> BracketBlock {
+        let mut controls = Vec::new();
+        for i in 0..=1 {
+            for j in 0..=1 {
+                for k in 0..=1 {
+                    controls.push([i * 1, i * j, k * 1, 1]);
+                }
+            }
+        }
+        BracketBlock {
+            id: "collapsed-prism".into(),
+            degrees: [1, 1, 1],
+            controls,
+        }
+    }
+
+    #[test]
+    fn boundary_collapsed_prism_passes_geometric_but_not_analysis_admission() {
+        let blocks = vec![triangular_prism_with_collapsed_u0()];
+        let faces = source_faces(&blocks);
+        let audit = audit_complex(&blocks, &faces).unwrap();
+
+        assert_eq!(audit.incidence.collapsed.len(), 1);
+        assert_eq!(audit.incidence.exterior.len(), 5);
+        assert_eq!(audit.boundary_components, 1);
+        let block = &audit.blocks[0];
+        assert_eq!(block.collapsed_face_count, 1);
+        assert!(block.collapsed_certificate.is_some());
+        assert_eq!(
+            block
+                .collapsed_certificate
+                .as_ref()
+                .unwrap()
+                .geometric_validity,
+            CollapsedGeometryStatus::LocalOrientationValid
+        );
+        assert_eq!(
+            block
+                .collapsed_certificate
+                .as_ref()
+                .unwrap()
+                .analysis_admissibility,
+            AnalysisAdmissibility::Unresolved {
+                reason: "the singular field-space coefficients and integrals are not qualified"
+            }
+        );
+        assert!(require_analysis_regularity(&audit).is_err());
+
+        let native = complex_model(&blocks, &audit.incidence, &faces);
+        assert!(audit_native_model(&native).is_ok());
+    }
+
+    #[test]
+    fn prepared_corner_certifies_both_collapsed_sector_maps_locally() {
+        let blocks = crate::edge_ops::local_edge_span::corner::prepare_convex_corner(
+            [[0, 0], [1, 0], [1, 1], [0, 1]],
+            0,
+            2,
+            ["sector-1".into(), "sector-2".into()],
+        )
+        .unwrap();
+        let incidence = enumerate_faces(&blocks).unwrap();
+        assert_eq!(incidence.collapsed.len(), 2);
+
+        for collapsed in &incidence.collapsed {
+            let block = blocks
+                .iter()
+                .find(|block| block.id == collapsed.side.block)
+                .unwrap();
+            let result = certify_with_collapsed_face(
+                block.degrees,
+                &block.controls,
+                CollapsedFaceDeclaration {
+                    face_axis: collapsed.side.axis,
+                    upper: collapsed.side.upper,
+                    collapse_axis: collapsed.direction,
+                },
+                CertificateBudget::default(),
+            );
+            assert_eq!(
+                result.geometric_validity,
+                CollapsedGeometryStatus::LocalOrientationValid,
+                "{:?}",
+                result.reason
+            );
+            assert!(matches!(
+                result.map_regularity,
+                crate::spatial_certificate::CollapsedMapRegularity::StrictAwayFromFace {
+                    vanishing_order: 1,
+                    ..
+                }
+            ));
+            assert!(matches!(
+                result.analysis_admissibility,
+                AnalysisAdmissibility::Unresolved { .. }
+            ));
+        }
     }
 }

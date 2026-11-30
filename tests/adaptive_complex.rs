@@ -136,6 +136,7 @@ fn two_cubes() -> (AnalysisSpace, Incidence) {
                 },
             }],
             exterior,
+            collapsed: vec![],
         },
     )
 }

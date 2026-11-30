@@ -542,6 +542,7 @@ pub fn audit_coaxial_program(
         incidence: Incidence {
             interfaces: incidence.interfaces,
             exterior: incidence.exterior,
+            collapsed: incidence.collapsed,
         },
         determinant_lower_bound_mm3: det,
         radial_error_upper_mm: 0.0,

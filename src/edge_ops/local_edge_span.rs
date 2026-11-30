@@ -2,4 +2,6 @@
 
 pub use crate::local_edge_span_profile as profile;
 pub use crate::local_edge_span_propagation as propagation;
+pub mod corner;
 pub mod selection;
+pub mod tile;

@@ -7,7 +7,7 @@
 //! arc and its two tangent straight runs.
 
 use crate::{
-    boundary_shell::{BoundaryShell, boundary_shell},
+    boundary_shell::{boundary_shell, BoundaryShell},
     edge_treatment_return::CircularReturn,
     exact::normalize_homogeneous,
     json::Json,

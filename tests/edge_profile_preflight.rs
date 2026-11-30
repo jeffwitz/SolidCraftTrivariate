@@ -24,7 +24,12 @@ fn rational_circle_tool() -> solidcraft_trivariate::json::Json {
         thickness: 6.0,
         depth: 3.0,
         operation: "tool".into(),
-        frame: [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+        frame: [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+        ],
         tolerance: 1e-6,
     };
     let ids = vec!["circle-entity".to_owned(); 4];
@@ -57,7 +62,14 @@ fn assert_semantic_chains(chains: &[ClassifiedChain]) {
 #[test]
 fn rational_profile_lineage_reaches_semantic_c_preflight_and_atomic_gate() {
     let model = rational_circle_tool();
-    assert_eq!(interchange::audit(&model).unwrap().field("status").unwrap().text(), Ok("valid"));
+    assert_eq!(
+        interchange::audit(&model)
+            .unwrap()
+            .field("status")
+            .unwrap()
+            .text(),
+        Ok("valid")
+    );
     let chains = classify_model(&model).unwrap();
     assert_semantic_chains(&chains);
 

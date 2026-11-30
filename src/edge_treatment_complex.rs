@@ -78,7 +78,9 @@ pub(crate) fn audit_treated_model(
 }
 
 /// Replay the stored history before exposing the shell used for host selection.
-pub fn audited_operand_shell(model: &crate::json::Json) -> Result<crate::boundary_shell::BoundaryShell, &'static str> {
+pub fn audited_operand_shell(
+    model: &crate::json::Json,
+) -> Result<crate::boundary_shell::BoundaryShell, &'static str> {
     let geometry = audited_operand_geometry(model)?;
     verified_operand_shell(model, &geometry)
 }

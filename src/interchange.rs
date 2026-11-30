@@ -265,7 +265,8 @@ pub fn build(recipe: &Json) -> Result<Json, &'static str> {
 pub fn plan_sketch(recipe: &Json) -> Result<Json, &'static str> {
     if matches!(
         recipe.field("family")?.text()?,
-        crate::sketch_layers_json::FAMILY | crate::sketch_layers_json::BOOLEAN_FAMILY
+        crate::sketch_layers_json::FAMILY
+            | crate::sketch_layers_json::BOOLEAN_FAMILY
             | crate::sketch_layers_json::LINEAGE_FAMILY
     ) {
         return crate::sketch_layers_json::plan_sketch(recipe);

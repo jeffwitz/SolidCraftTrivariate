@@ -53,6 +53,7 @@ pub mod host_composition;
 pub mod incidence;
 pub mod interchange;
 pub mod json;
+pub mod local_edge_span_profile;
 pub mod mechanical_sensitivity;
 pub mod movable_bore;
 pub mod movable_bore_audit;

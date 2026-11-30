@@ -50,6 +50,42 @@ integration tests and ten NURBS Python oracle tests pass.
 Neither phase 1 nor phase 2 is declared complete. No volume constructor or
 plugin behavior is enabled by this slice. No full campaign or CI was run.
 
+## Curved sketch sections (2026-11-30)
+
+`sketch_layers_v2` recipes with Boolean operations now accept rational NURBS
+loops ([capability](capabilities/curved-sketch-sections.md),
+[decision](decisions/2026-11-30-v2-nurbs-operation-loops.md)). The outer loop
+may be any closed chain of rational spans (degree 1 to 5, convex or concave)
+or an exact polygon; curved operation loops are full-height removals (bores,
+slots, cut-outs of any shape); exact polygon operations keep every Boolean
+form, including blind pockets. The existing polygon planner partitions the
+material bounded by exact polygons (offset polygons for curved loops); an
+exact collar of `[p,1,1]` rational blocks joins each curve to its offset
+polygon. Boundary certificates (hull separation, offset clearance, exact
+nesting), positive Jacobian bounds and conforming incidence are required;
+geometry is exact on the quantized input. Lineage and source domains reach
+the design faces, and `edge_ops::request::classify_model` classifies curved
+bore rims as `C`.
+
+Tests: `tests/curved_skeleton.rs` (7 tests, 60-case seeded corpus in random
+rational poses; volume oracle by 24-point Gauss quadrature against analytic
+areas, relative 1e-9). The full `cargo test --release` passes except
+`audited_native_operand_replays_two_independent_treatments`, which already
+fails at `623fe0e`.
+
+Open:
+- curved loops with material on both sides (curved blind pockets,
+  partial-height cuts, curved bosses) are refused with
+  `curved_skeleton_two_sided_curved_loop_unsupported`; analysis and options in
+  [2026-11-30-two-sided-curved-loops](blockers/2026-11-30-two-sided-curved-loops.md);
+- outer-only NURBS recipes still use the convex profile route; moving them to
+  the collar route requires porting its tests;
+- the planner limits (coordinates within 4096 grid units after scaling, at
+  most 12 operations, 64 spans per loop) bound the admitted sizes.
+
+Owner decision needed: planner extension with imposed boundary vertices
+(general) or an island mesher for simple floors (intermediate).
+
 ## Bore selection after a limiting end fillet
 
 The three-operation live bracket exposed two independent defects. Collapsed

@@ -1,5 +1,6 @@
 //! Shared checked arithmetic for exact geometric predicates.
 
+pub mod bezier;
 pub mod nurbs;
 pub(crate) mod polynomial;
 

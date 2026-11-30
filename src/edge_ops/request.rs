@@ -1,7 +1,16 @@
 //! Preflight for the frozen native request API. No volumetric construction is
 //! admitted here: successful classification is not an Accepted CAD operation.
 use super::*;
-use crate::{boundary_shell::BoundaryShell, bracket::BracketBlock, json::object};
+use crate::{
+    boundary_shell::{BoundaryShell, ShellFace},
+    bracket::BracketBlock,
+    edge_ops::local_edge_span::selection::{
+        resolve_design_chain_spans, DesignChainSelection, ResolvedDesignChain, SelectionRefusal,
+    },
+    incidence::BlockSide,
+    json::object,
+    sketch_arrangement::{LineageKey, LineageRole},
+};
 use num_rational::BigRational as Q;
 use num_traits::Zero;
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,6 +36,7 @@ pub struct ClassifiedChain {
 struct FaceSource {
     name: String,
     role: String,
+    key: LineageKey,
 }
 
 fn failure(code: RefusalCode, explanation: impl Into<String>) -> RequestFailure {
@@ -79,9 +89,26 @@ fn source(face: &Json) -> Result<FaceSource, &'static str> {
     {
         return Err("incomplete or unknown operation/entity lineage");
     }
+    let role_key = match role {
+        "cap_start" => LineageRole::CapStart,
+        "cap_end" => LineageRole::CapEnd,
+        "lateral" => LineageRole::Lateral,
+        "pocket_floor" => LineageRole::PocketFloor,
+        "pocket_wall" => LineageRole::PocketWall,
+        "through_wall" => LineageRole::ThroughWall,
+        "bore_wall" => LineageRole::BoreWall,
+        "treatment" => LineageRole::Treatment,
+        _ => return Err("incomplete or unknown operation/entity lineage"),
+    };
+    let key = LineageKey {
+        operation_id: operation.to_owned(),
+        role: role_key,
+        sketch_entity_id: entity.map(str::to_owned),
+    };
     Ok(FaceSource {
         name: design_face_name(operation, role, entity),
         role: role.into(),
+        key,
     })
 }
 
@@ -388,22 +415,154 @@ pub fn classify_request(
     Ok(selected)
 }
 
-/// Atomic API wiring for phase 2. Volume construction is deliberately gated.
+fn block_side(face: &ShellFace) -> Result<BlockSide, RequestFailure> {
+    let bytes = face.side.as_bytes();
+    if bytes.len() != 2 {
+        return Err(failure(
+            RefusalCode::OperandNotNative,
+            "boundary shell contains a malformed tensor side",
+        ));
+    }
+    let axis = match bytes[0] {
+        b'u' => 0,
+        b'v' => 1,
+        b'w' => 2,
+        _ => {
+            return Err(failure(
+                RefusalCode::OperandNotNative,
+                "boundary shell contains an unknown tensor axis",
+            ));
+        }
+    };
+    let upper = match bytes[1] {
+        b'0' => false,
+        b'1' => true,
+        _ => {
+            return Err(failure(
+                RefusalCode::OperandNotNative,
+                "boundary shell contains an unknown tensor side",
+            ));
+        }
+    };
+    Ok(BlockSide {
+        block: face.block.clone(),
+        axis,
+        upper,
+    })
+}
+
+fn selection_failure(reason: SelectionRefusal) -> RequestFailure {
+    let code = match reason {
+        SelectionRefusal::LineageUnavailable => RefusalCode::LineageUnavailable,
+        SelectionRefusal::InvalidIncidence | SelectionRefusal::TraceMismatch => {
+            RefusalCode::OperandNotNative
+        }
+        SelectionRefusal::InvalidSelection
+        | SelectionRefusal::NoMatchingChain
+        | SelectionRefusal::AmbiguousChain
+        | SelectionRefusal::BranchingChain => RefusalCode::HostIdentificationFailed,
+    };
+    failure(code, reason.explanation())
+}
+
+/// Resolve classified semantic selections against exact shell coedges and
+/// their block-edge spans. This is the hand-off point to local constructors;
+/// it deliberately does not treat selection resolution as a solid edit.
+fn resolve_selected_spans(
+    model: &Json,
+    chains: &[ClassifiedChain],
+) -> Result<Vec<ResolvedDesignChain>, RequestFailure> {
+    let provenance = sources(model)?;
+    let report = object([
+        ("status", Json::String("valid".into())),
+        ("cavities", Json::Number("0".into())),
+    ]);
+    let shell = crate::boundary_shell::shell_from_faces_unclassified(
+        model,
+        &report,
+        "edge_treatment_selection",
+    )
+    .map_err(|e| failure(RefusalCode::OperandNotNative, e))?;
+    let blocks = crate::bracket_json::decode_blocks(model)
+        .map_err(|e| failure(RefusalCode::OperandNotNative, e))?;
+    let lineage_rows = shell
+        .faces
+        .iter()
+        .map(|face| {
+            let source = provenance
+                .get(&(face.block.clone(), face.side.clone()))
+                .ok_or_else(|| {
+                    failure(
+                        RefusalCode::LineageUnavailable,
+                        "selected boundary patch has no semantic lineage",
+                    )
+                })?;
+            Ok((block_side(face)?, source.key.clone()))
+        })
+        .collect::<Result<Vec<_>, RequestFailure>>()?;
+    let key_by_name: BTreeMap<_, _> = provenance
+        .values()
+        .map(|source| (source.name.clone(), source.key.clone()))
+        .collect();
+    chains
+        .iter()
+        .map(|chain| {
+            if chain.piece_index != 0 {
+                return Err(failure(
+                    RefusalCode::HostIdentificationFailed,
+                    "selected piece index has no explicit design-edge lineage",
+                ));
+            }
+            let first = key_by_name
+                .get(&chain.adjacent_design_faces[0])
+                .cloned()
+                .ok_or_else(|| {
+                    failure(
+                        RefusalCode::LineageUnavailable,
+                        "selected first design face has no lineage key",
+                    )
+                })?;
+            let second = key_by_name
+                .get(&chain.adjacent_design_faces[1])
+                .cloned()
+                .ok_or_else(|| {
+                    failure(
+                        RefusalCode::LineageUnavailable,
+                        "selected second design face has no lineage key",
+                    )
+                })?;
+            let selection = DesignChainSelection::new(first, second).map_err(selection_failure)?;
+            resolve_design_chain_spans(&blocks, &shell, &lineage_rows, &selection)
+                .map_err(selection_failure)
+        })
+        .collect()
+}
+
+/// Atomic API wiring for semantic selection and exact local-span resolution.
+/// A complete volumetric treatment is still gated until block reconstruction,
+/// rail-aware certification and shell/material-coverage audit are available.
 pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
     let result = classify_request(&request);
-    let failed =
-        match result {
+    let failed = match result {
+        Err(error) => error,
+        Ok(chains) => match resolve_selected_spans(&request.operand, &chains) {
             Err(error) => error,
-            Ok(chains) => {
-                let mut error = failure(RefusalCode::SectionPlannerRefused,
-                "classification succeeded; volume construction is not yet qualified or authorized");
+            Ok(resolved) => {
+                let mut error = failure(
+                    RefusalCode::SectionPlannerRefused,
+                    format!(
+                        "selection resolved to {} exact block-edge spans, but no complete local volume reconstruction and rail-aware solid audit is available",
+                        resolved.iter().map(|chain| chain.segments.iter().map(|segment| segment.block_spans.len()).sum::<usize>()).sum::<usize>()
+                    ),
+                );
                 error.details.crease_chains = chains
                     .iter()
                     .map(|c| format!("{:?}", c.adjacent_design_faces))
                     .collect();
                 error
             }
-        };
+        },
+    };
     EdgeTreatmentOutcome::Refused {
         code: failed.code,
         details: failed.details,

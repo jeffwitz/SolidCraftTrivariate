@@ -44,14 +44,43 @@ fn generated_prisms_classify_semantic_creases_without_accepting_an_edit() {
         match edge_ops::treat_edges(selection) {
             EdgeTreatmentOutcome::Refused {
                 code,
+                details,
                 previous_model,
-                ..
             } => {
                 assert_eq!(code, RefusalCode::SectionPlannerRefused);
+                assert!(details.explanation.contains("resolved to "));
+                assert!(details.explanation.contains("exact block-edge spans"));
                 assert_eq!(source.to_string(), previous_model.to_string());
             }
             _ => panic!("volume gate must remain closed"),
         }
+    }
+}
+
+#[test]
+fn edge_request_resolves_the_selected_lineage_pair_before_atomic_refusal() {
+    let source = model(-11, 7, 24, 18, 9);
+    let chain = classify_model(&source).unwrap().remove(0);
+    let mut selected = request(source.clone());
+    selected.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: chain.adjacent_design_faces.clone(),
+        piece_index: chain.piece_index,
+    };
+    match edge_ops::treat_edges(selected) {
+        EdgeTreatmentOutcome::Refused {
+            code,
+            details,
+            previous_model,
+        } => {
+            assert_eq!(code, RefusalCode::SectionPlannerRefused);
+            assert!(details.explanation.contains("resolved to "));
+            assert_eq!(
+                details.crease_chains,
+                vec![format!("{:?}", chain.adjacent_design_faces)]
+            );
+            assert_eq!(previous_model, source);
+        }
+        _ => panic!("an unresolved volumetric backend must refuse atomically"),
     }
 }
 #[test]

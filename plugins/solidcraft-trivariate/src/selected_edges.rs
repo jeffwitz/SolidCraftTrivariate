@@ -766,38 +766,6 @@ fn face_boundary_edges_direct(
     Ok(result.into_iter().collect())
 }
 
-fn encode_kernel_selection(
-    target: solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
-) -> Result<Value, PluginError> {
-    use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
-    Ok(match target {
-        EdgeSelection::Edge {
-            block,
-            side,
-            loop_edge,
-        } => json!({"kind":"edge","block":block,"side":side,"loop_edge":loop_edge}),
-        EdgeSelection::EdgeChain { edges } => {
-            json!({"kind":"edges","edges":edges.into_iter().map(|e| json!({"block":e.block,"side":e.side,"loop_edge":e.loop_edge})).collect::<Vec<_>>()})
-        }
-        EdgeSelection::Face { feature } => {
-            json!({"kind":"face","feature":feature})
-        }
-        EdgeSelection::Group(items) => {
-            let items = items
-                .into_iter()
-                .map(encode_kernel_selection)
-                .collect::<Result<Vec<_>, _>>()?;
-            json!({"kind":"group","items":items})
-        }
-        EdgeSelection::Point { .. } => {
-            return Err(bad(
-                "selection",
-                "kernel edge resolver returned an incompatible selection kind",
-            ));
-        }
-    })
-}
-
 fn apply_kernel_treatment(
     feature_id: u64,
     model: &solidcraft_trivariate::json::Json,
@@ -818,25 +786,221 @@ fn apply_kernel_treatment(
             "kernel edge treatment accepts at most six decimal places in millimetres",
         ));
     }
-    let selection = encode_kernel_selection(target)?;
-    let request = solidcraft_trivariate::json::parse(
-        &json!({
-            "selection":selection,
-            "size_mm":[numerator,scale],"operation":entry,
-            "tangent_chain":tangent_chain
-        })
-        .to_string(),
-    )
-    .map_err(|e| bad("selection", e))?;
-    let (next_model, step) =
-        solidcraft_trivariate::edge_treatment_complex::apply_selected_host_edit(model, &request)
-            .map_err(|e| bad("selection", format!("trivariate {entry} was rejected: {e} (feature {feature_id}, {amount} mm, selection {selection})")))?;
-    let step = embed_model_in_step(&step, &next_model)?;
+    let shell = solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(model)
+        .map_err(|e| bad("model", e))?;
+    let (adjacent_design_faces, piece_index) = resolve_classified_chain(model, &shell, &target)?;
+    use solidcraft_trivariate::edge_ops::{
+        EdgeOperation, EdgeTreatmentRequest, EdgeTreatmentSelection, RationalMeasure,
+        RegularityMode, SelectionTarget,
+    };
+    let size = RationalMeasure {
+        numerator: numerator as i128,
+        denominator: scale as i128,
+    };
+    let operation = if entry == "fillet" {
+        EdgeOperation::Fillet { radius_mm: size }
+    } else {
+        EdgeOperation::Chamfer {
+            setback_first_mm: size,
+            setback_second_mm: size,
+        }
+    };
+    let request = EdgeTreatmentRequest {
+        operand: model.clone(),
+        selection: EdgeTreatmentSelection {
+            target: SelectionTarget::Edge {
+                adjacent_design_faces,
+                piece_index,
+            },
+            include_tangent_chain: Some(tangent_chain),
+        },
+        operation,
+        regularity: RegularityMode::Geometric,
+        approximation_override_mm: None,
+    };
+    let next_model = treatment_outcome_model(
+        solidcraft_trivariate::edge_ops::treat_edges(request),
+        model,
+        feature_id,
+        entry,
+        amount,
+    )?;
+    let step = export_treated_operand(&next_model)?;
     commands::run(
         "timeline.edit",
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
     )?;
     Ok(json!({"feature_id":feature_id,"updated":true,"kernel":"trivariate","operation":entry,"selection":"edge","operand_history":true}).to_string())
+}
+
+fn treatment_outcome_model(
+    outcome: solidcraft_trivariate::edge_ops::EdgeTreatmentOutcome,
+    previous: &solidcraft_trivariate::json::Json,
+    feature_id: u64,
+    operation: &str,
+    amount: f64,
+) -> Result<solidcraft_trivariate::json::Json, PluginError> {
+    use solidcraft_trivariate::edge_ops::EdgeTreatmentOutcome;
+    match outcome {
+        EdgeTreatmentOutcome::Accepted { model, .. } => Ok(model),
+        EdgeTreatmentOutcome::Refused {
+            code,
+            details,
+            previous_model,
+        } => {
+            if &previous_model != previous {
+                return Err(bad(
+                    "model",
+                    "kernel refusal did not preserve the original operand",
+                ));
+            }
+            Err(bad(
+                "selection",
+                format_treatment_refusal(code, &details, feature_id, operation, amount),
+            ))
+        }
+    }
+}
+
+fn export_treated_operand(
+    model: &solidcraft_trivariate::json::Json,
+) -> Result<String, PluginError> {
+    let step =
+        solidcraft_trivariate::step_boundary::export_step(model).map_err(|e| bad("model", e))?;
+    embed_model_in_step(&step, model)
+}
+
+fn resolve_classified_chain(
+    model: &solidcraft_trivariate::json::Json,
+    shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
+    selection: &solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
+) -> Result<([String; 2], usize), PluginError> {
+    use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
+    let references = match selection {
+        EdgeSelection::Edge {
+            block,
+            side,
+            loop_edge,
+        } => vec![solidcraft_trivariate::edge_treatment_plan::EdgeReference {
+            block: block.clone(),
+            side: side.clone(),
+            loop_edge: *loop_edge,
+        }],
+        EdgeSelection::EdgeChain { edges } => edges.clone(),
+        EdgeSelection::Group(_) => {
+            return Err(bad(
+                "selection",
+                "native chamfer/fillet currently requires one ungrouped design edge chain",
+            ));
+        }
+        EdgeSelection::Face { .. } | EdgeSelection::Point { .. } => {
+            return Err(bad(
+                "selection",
+                "native chamfer/fillet requires a single design edge chain",
+            ));
+        }
+    };
+    if references.is_empty() {
+        return Err(bad("selection", "selected design edge chain is empty"));
+    }
+    let mut selected_edges = BTreeSet::new();
+    for reference in &references {
+        let matches = shell
+            .faces
+            .iter()
+            .filter(|face| face.block == reference.block && face.side == reference.side)
+            .filter_map(|face| {
+                face.loop_edges
+                    .get(reference.loop_edge)
+                    .map(|(edge, _)| *edge)
+            })
+            .collect::<Vec<_>>();
+        let [edge] = matches.as_slice() else {
+            return Err(bad(
+                "selection",
+                format!(
+                    "selected edge reference ({}, {}, {}) resolves to {} boundary edges",
+                    reference.block,
+                    reference.side,
+                    reference.loop_edge,
+                    matches.len()
+                ),
+            ));
+        };
+        if !selected_edges.insert(*edge) {
+            return Err(bad(
+                "selection",
+                "selected design edge chain contains a duplicate partition edge",
+            ));
+        }
+    }
+    let chains =
+        solidcraft_trivariate::edge_ops::request::classify_model(model).map_err(|failure| {
+            bad(
+                "selection",
+                format!(
+                    "native edge classification refused ({:?}): {}",
+                    failure.code, failure.details.explanation
+                ),
+            )
+        })?;
+    classified_chain_match(&chains, &selected_edges)
+}
+
+fn classified_chain_match(
+    chains: &[solidcraft_trivariate::edge_ops::request::ClassifiedChain],
+    selected_edges: &BTreeSet<usize>,
+) -> Result<([String; 2], usize), PluginError> {
+    let matches = chains
+        .iter()
+        .filter(|chain| {
+            let classified_edges = chain
+                .partition_edges
+                .iter()
+                .copied()
+                .collect::<BTreeSet<_>>();
+            classified_edges.len() == chain.partition_edges.len()
+                && classified_edges == *selected_edges
+        })
+        .collect::<Vec<_>>();
+    let [chain] = matches.as_slice() else {
+        return Err(bad(
+            "selection",
+            format!(
+                "selected partition edges match {} classified design chains; exactly one is required",
+                matches.len()
+            ),
+        ));
+    };
+    Ok((chain.adjacent_design_faces.clone(), chain.piece_index))
+}
+
+fn format_treatment_refusal(
+    code: solidcraft_trivariate::edge_ops::RefusalCode,
+    details: &solidcraft_trivariate::edge_ops::RefusalDetails,
+    feature_id: u64,
+    operation: &str,
+    amount: f64,
+) -> String {
+    let measured = details
+        .measured_quantity
+        .as_ref()
+        .map_or_else(String::new, |q| {
+            let value = format!("{}/{} {}", q.value.numerator, q.value.denominator, q.units);
+            let limit = q.limit.map_or_else(String::new, |v| {
+                format!(" (limit {}/{})", v.numerator, v.denominator)
+            });
+            format!("; {} = {value}{limit}", q.name)
+        });
+    let chains = if details.crease_chains.is_empty() {
+        String::new()
+    } else {
+        format!("; chains: {}", details.crease_chains.join(", "))
+    };
+    format!(
+        "trivariate {operation} refused ({code:?}): {}{measured}{chains} (feature {feature_id}, requested {amount} mm)",
+        details.explanation
+    )
 }
 
 #[derive(Clone)]
@@ -1386,7 +1550,7 @@ fn stock_corner_plan(
     amount: f64,
     chamfer: bool,
 ) -> Result<solidcraft_trivariate::stock_corner::StockCornerPlan, &'static str> {
-    use solidcraft_trivariate::stock_corner::{Edge, Face, Input, Treatment, analyze};
+    use solidcraft_trivariate::stock_corner::{analyze, Edge, Face, Input, Treatment};
 
     let selected = edges
         .iter()
@@ -1633,6 +1797,177 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn lineaged_prism() -> solidcraft_trivariate::json::Json {
+        let recipe = solidcraft_trivariate::json::parse(
+            r#"{"family":"sketch_layers_v2","base_operation_id":"stock-op","outer":{"id":"outline","vertices":[[0,0],[20,0],[20,12],[0,12]],"entity_ids":["a","b","c","d"]},"operations":[],"height_mm":6}"#,
+        )
+        .unwrap();
+        solidcraft_trivariate::interchange::build(&recipe).unwrap()
+    }
+
+    fn references_for_edges(
+        shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
+        indices: &[usize],
+    ) -> Vec<solidcraft_trivariate::edge_treatment_plan::EdgeReference> {
+        indices
+            .iter()
+            .map(|&edge| {
+                shell
+                    .faces
+                    .iter()
+                    .find_map(|face| {
+                        face.loop_edges
+                            .iter()
+                            .position(|(candidate, _)| *candidate == edge)
+                            .map(|loop_edge| {
+                                solidcraft_trivariate::edge_treatment_plan::EdgeReference {
+                                    block: face.block.clone(),
+                                    side: face.side.clone(),
+                                    loop_edge,
+                                }
+                            })
+                    })
+                    .unwrap()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn selected_partition_references_resolve_only_to_their_exact_classified_chain() {
+        let model = lineaged_prism();
+        let shell =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();
+        let chain = solidcraft_trivariate::edge_ops::request::classify_model(&model)
+            .unwrap()
+            .into_iter()
+            .next()
+            .unwrap();
+        let selection = solidcraft_trivariate::edge_treatment_plan::EdgeSelection::EdgeChain {
+            edges: references_for_edges(&shell, &chain.partition_edges),
+        };
+        assert_eq!(
+            resolve_classified_chain(&model, &shell, &selection).unwrap(),
+            (chain.adjacent_design_faces, chain.piece_index)
+        );
+    }
+
+    #[test]
+    fn one_partition_edge_can_be_selected_as_a_single_edge_reference() {
+        use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
+        let model = lineaged_prism();
+        let shell =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();
+        let chain = solidcraft_trivariate::edge_ops::request::classify_model(&model)
+            .unwrap()
+            .into_iter()
+            .find(|chain| chain.partition_edges.len() == 1)
+            .expect("the generated prism has single-segment design chains");
+        let reference = references_for_edges(&shell, &chain.partition_edges).remove(0);
+        let selection = EdgeSelection::Edge {
+            block: reference.block,
+            side: reference.side,
+            loop_edge: reference.loop_edge,
+        };
+        assert_eq!(
+            resolve_classified_chain(&model, &shell, &selection).unwrap(),
+            (chain.adjacent_design_faces, chain.piece_index)
+        );
+    }
+
+    #[test]
+    fn ambiguous_classified_chain_match_is_refused() {
+        let model = lineaged_prism();
+        let chain = solidcraft_trivariate::edge_ops::request::classify_model(&model)
+            .unwrap()
+            .into_iter()
+            .next()
+            .unwrap();
+        let selected = chain.partition_edges.iter().copied().collect();
+        let error = classified_chain_match(&[chain.clone(), chain], &selected)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("match 2 classified design chains"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn typed_kernel_refusal_does_not_produce_a_publishable_model() {
+        use solidcraft_trivariate::edge_ops::{EdgeTreatmentOutcome, RefusalCode, RefusalDetails};
+        let previous = lineaged_prism();
+        let result = treatment_outcome_model(
+            EdgeTreatmentOutcome::Refused {
+                code: RefusalCode::SectionPlannerRefused,
+                details: RefusalDetails {
+                    crease_chains: vec!["edge-chain".into()],
+                    measured_quantity: None,
+                    explanation: "volume construction is not qualified".into(),
+                },
+                previous_model: previous.clone(),
+            },
+            &previous,
+            9,
+            "fillet",
+            0.25,
+        );
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains("SectionPlannerRefused"), "{error}");
+        assert!(
+            error.contains("volume construction is not qualified"),
+            "{error}"
+        );
+        assert!(error.contains("feature 9"), "{error}");
+    }
+
+    #[test]
+    fn accepted_kernel_model_exports_with_embedded_operand() {
+        use solidcraft_trivariate::edge_ops::{ConstructionReport, EdgeTreatmentOutcome};
+        let model = lineaged_prism();
+        let outcome = treatment_outcome_model(
+            EdgeTreatmentOutcome::Accepted {
+                model: model.clone(),
+                report: ConstructionReport::default(),
+            },
+            &model,
+            9,
+            "chamfer",
+            0.25,
+        )
+        .unwrap();
+        let step = export_treated_operand(&outcome).unwrap();
+        assert!(step.contains(MODEL_MARKER));
+        assert!(step.contains("DATA;"));
+        assert!(step_embedded_model(&step).unwrap().unwrap() == model);
+    }
+
+    #[test]
+    fn grouped_and_duplicate_partition_selections_are_refused() {
+        use solidcraft_trivariate::edge_treatment_plan::{EdgeReference, EdgeSelection};
+        let model = lineaged_prism();
+        let shell =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();
+        let group = EdgeSelection::Group(vec![EdgeSelection::EdgeChain { edges: Vec::new() }]);
+        assert!(resolve_classified_chain(&model, &shell, &group)
+            .unwrap_err()
+            .to_string()
+            .contains("ungrouped design edge chain"));
+
+        let reference = EdgeReference {
+            block: shell.faces[0].block.clone(),
+            side: shell.faces[0].side.clone(),
+            loop_edge: 0,
+        };
+        let duplicate = EdgeSelection::EdgeChain {
+            edges: vec![reference.clone(), reference],
+        };
+        assert!(resolve_classified_chain(&model, &shell, &duplicate)
+            .unwrap_err()
+            .to_string()
+            .contains("duplicate partition edge"));
+    }
+
     #[test]
     fn real_matched_bracket_edges_resolve_to_unique_design_chains() {
         let source = include_str!("../tests/fixtures/ribbon-matched-edges.json");
@@ -1808,26 +2143,20 @@ mod tests {
 
     #[test]
     fn rejects_empty_body_mixed_owner_and_malformed_selections() {
-        assert!(
-            one_body(&[])
-                .unwrap_err()
-                .to_string()
-                .contains("select at least one")
-        );
+        assert!(one_body(&[])
+            .unwrap_err()
+            .to_string()
+            .contains("select at least one"));
         let whole = json!([{"type":"body","body":"B"}]);
-        assert!(
-            one_body(whole.as_array().unwrap())
-                .unwrap_err()
-                .to_string()
-                .contains("not a whole body")
-        );
+        assert!(one_body(whole.as_array().unwrap())
+            .unwrap_err()
+            .to_string()
+            .contains("not a whole body"));
         let mixed = json!([{"type":"edge","body":"A"},{"type":"face","body":"B"}]);
-        assert!(
-            one_body(mixed.as_array().unwrap())
-                .unwrap_err()
-                .to_string()
-                .contains("one body")
-        );
+        assert!(one_body(mixed.as_array().unwrap())
+            .unwrap_err()
+            .to_string()
+            .contains("one body"));
     }
     #[test]
     fn point_witness_must_match_sparse_edge_index() {

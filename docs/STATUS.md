@@ -29,8 +29,15 @@ subdivision, stored-control bounds, local curvature statuses and band/obstacle
 clearance are covered by focused tests. See
 [the progress report](results/edge-treatments-nurbs/README.md).
 
-The frozen request API now has lineage-based orthogonal-extrusion preflight
-and atomic refusal. Supplied curve entity IDs reach standalone convex rational
+The frozen request API now has lineage-based orthogonal-extrusion preflight,
+exact semantic selection-to-block-edge-span resolution, and atomic refusal.
+The local profile and cut-propagation modules still do not assemble and audit
+a complete treated solid or transfer treatment-face lineage. Consequently,
+`treat_edges` refuses valid resolved selections with `SectionPlannerRefused`;
+the implementation and reproducible gap are recorded in
+[`treat-edges-volumetric-construction.md`](blockers/2026-11-30-treat-edges-volumetric-construction.md).
+No demonstrator or host fallback is called. Supplied curve entity IDs reach
+standalone convex rational
 profile-tool faces and replay audits; a circle profile resolves to its two
 semantic cap/wall chains. Stock add/cut lineage and curved layered arrangements
 remain unsupported. Polygonal NURBS assembly preserves source lineage but is

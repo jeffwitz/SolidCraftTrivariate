@@ -54,11 +54,16 @@ junction refusals. These names are a kernel preflight contract, not a qualified
 SolidCraft sidecar mapping. Missing lineage yields `LineageUnavailable`.
 
 `edge_ops::classify_request` resolves a face or edge request to this inventory.
-`edge_ops::treat_edges` now consumes the frozen request and returns an atomic
-outcome. Until volume phases are authorized and qualified, even successful
+`edge_ops::treat_edges` consumes the frozen request, resolves its semantic
+selection to exact shell coedges and block-edge spans, and returns an atomic
+outcome. The span resolver checks shell incidence and stored traces before
+returning a target. Until a complete volume constructor can transfer design
+lineage and pass whole-solid coverage and regularity checks, successful
 preflight returns `SectionPlannerRefused` with the original operand unchanged.
-It never invokes a demonstrator or host fallback. The separate `offset_failure`
-function maps layer refusals to frozen public codes while retaining the cause.
+It never invokes a demonstrator or host fallback. The separate
+`offset_failure` function maps layer refusals to frozen public codes while
+retaining the cause. The missing constructor bridge is documented in
+[`treat-edges-volumetric-construction.md`](../blockers/2026-11-30-treat-edges-volumetric-construction.md).
 
 ## Goal
 

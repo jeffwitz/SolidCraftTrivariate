@@ -1,0 +1,15 @@
+{
+  "schema": "edge-treatment-single-cap-oracle/v1",
+  "units": "mm",
+  "edge_length_mm": 10.0,
+  "edge_direction_integer": [3, 4, 0],
+  "direction_norm": 5.0,
+  "radius_mm": 2.0,
+  "setback_mm": 2.0,
+  "convex_fillet_removed_mm3": 8.58407346410207,
+  "convex_chamfer_removed_mm3": 20.0,
+  "concave_fillet_added_mm3": 8.58407346410207,
+  "concave_chamfer_added_mm3": 20.0,
+  "fillet_formula": "L*r^2*(1-pi/4)",
+  "chamfer_formula": "L*d1*d2/2"
+}

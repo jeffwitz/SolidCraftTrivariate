@@ -522,14 +522,23 @@ pub(crate) fn audit(model: &Json) -> Result<Json, &'static str> {
 }
 
 pub(crate) fn dispatch_build(recipe: &Json) -> Option<Result<Json, &'static str>> {
+    if crate::curved_skeleton::admits(recipe) {
+        return Some(crate::curved_skeleton::build(recipe));
+    }
     is_rational_v2(recipe).then(|| build(recipe))
 }
 
 pub(crate) fn dispatch_plan(recipe: &Json) -> Option<Result<Json, &'static str>> {
+    if crate::curved_skeleton::admits(recipe) {
+        return Some(crate::curved_skeleton::plan(recipe));
+    }
     is_rational_v2(recipe).then(|| plan(recipe))
 }
 
 pub(crate) fn dispatch_audit(model: &Json) -> Option<Result<Json, &'static str>> {
+    if crate::curved_skeleton::owns_model(model) {
+        return Some(crate::curved_skeleton::audit(model));
+    }
     (model.field("schema").and_then(Json::text).ok() == Some(FAMILY)
         && model.field("source_recipe_v2").is_ok())
     .then(|| audit(model))

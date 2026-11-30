@@ -9,6 +9,7 @@ pub mod offset_approx;
 pub mod offset_clearance;
 pub mod offset_nurbs;
 pub mod offset_validity;
+pub mod local_edge_span;
 pub mod request;
 pub use request::{classify_request, treat_edges};
 

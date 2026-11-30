@@ -1,0 +1,5 @@
+//! Reusable local construction pieces for knot-inserted edge treatments.
+
+pub use crate::local_edge_span_profile as profile;
+pub use crate::local_edge_span_propagation as propagation;
+pub mod selection;

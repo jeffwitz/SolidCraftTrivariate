@@ -138,14 +138,23 @@ simulation.
 
 ## Collapsed parameter-boundary constructions
 
-The collapsed-corner path may represent a parameter face by a curve while
-retaining an ordinary rational tensor-product control net. Collapse must be
-proved as an identity of the rational map, not inferred from one row of
+The collapsed-corner path may represent a parameter face by a curve or a point
+while retaining an ordinary rational tensor-product control net. Collapse
+must be proved as an identity of the rational map, not inferred from one row of
 controls: projective equality along each row is insufficient when relative
 row weights still depend on the allegedly collapsed parameter. Require an
 exact common-factor/separable-weight proof or another exact polynomial
 identity showing that the Euclidean image is independent of that parameter.
 Positive weights are required on the noncollapsed material map.
+
+For a point-image face, incidence records its canonical homogeneous point and
+omits the parameter face from the two-dimensional shell. The local certificate
+divides the homogeneous Jacobian numerator by the forced second-order boundary
+factor and certifies the remaining sign away from the face. A higher-order zero
+or another unresolved boundary singularity is reported as indeterminate; it
+is not called a physical geometry failure. The certified square-cone witness
+additionally has an exact inverse away from its apex. This witness does not
+imply global injectivity for arbitrary point-collapsed maps.
 
 For the prepared two-span corner, also prove the intended simple convex
 ordering and nonzero signed areas of both radial sectors. For a polar tile,

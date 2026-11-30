@@ -5,24 +5,24 @@ only when the model has collapsed faces.
 
 ## Context
 
-The current collapsed-corner capability records one tensor face whose image is
-a positive-weight curve. Such a face is neither a two-dimensional interface
-nor an exterior boundary face. The block controls and the ordinary incidence
-lists are sufficient to recompute it, but the serialized topology currently
-records only `interfaces` and `exterior`. Recording the classification makes
-this supported singular topology auditable without treating the collapsed face
-as a shell face. This format decision does not narrow D4: point-image faces and
-other singular loci remain possible CAD representations in principle, but need
-their own incidence and physical-validity treatment before this schema can
-record or audit them.
+The collapsed-corner capability records parameter faces whose image is either
+a positive-weight curve or one point. Neither is a two-dimensional interface
+or an exterior boundary face. The block controls and ordinary incidence lists
+are sufficient to recompute these images, but the serialized topology records
+only `interfaces` and `exterior`. Recording the classification makes this
+singular topology auditable without treating the collapsed face as a shell
+face. This format decision does not narrow D4: other singular loci remain
+possible CAD representations when their physical geometry is established.
 
 ## Decision
 
 For models that contain at least one collapsed face, add a `collapsed_faces`
-array to the serialized `topology` object. Each entry contains the block ID,
-fixed `BlockSide` axis and side, and the tangential block axis that collapses.
-Entries are sorted by block ID, fixed axis, side and collapsed direction. Curve
-controls are derived from the block net and are not duplicated in JSON.
+array to the serialized `topology` object. Every entry contains the block ID
+and fixed `BlockSide` axis and side. Preserve the approved curve-image record
+shape (`direction` for the collapsed tangent axis). A point-image entry uses
+`image: "point"` and the canonical positive-weight homogeneous control
+`[Xw,Yw,Zw,w]`; this point is derived from the block net and is recomputed by
+audit. Entries are sorted by block ID, fixed axis and side.
 
 When the array is empty, omit the property. This preserves the exact serialized
 topology of all existing non-collapsed models. The model-family schema tag is
@@ -37,15 +37,20 @@ with collapsed faces. No old model migration is required.
 ## Consequences
 
 - Existing models without collapsed faces retain byte-identical topology JSON.
+- Existing curve-image records keep their approved JSON shape. Point-image
+  records use the additional `image` and `control` fields.
 - Collapsed faces remain absent from `interfaces`, `exterior`, boundary-shell
   faces, and selection inventories.
 - The serialization does not qualify geometric validity, map regularity or
   analysis admissibility; those remain separate audit results.
-- The current incidence implementation refuses a face whose image is a point
-  because this collapsed-face representation only stores curve-image faces.
-  That is an implementation boundary, not a claim that every such physical
-  solid is invalid and not an IGA-based refusal. Point-image collapse needs a
-  shell-incidence representation and a geometric proof appropriate to its
-  construction before admission.
+- Point-image faces are recorded as singular parameter data and omitted from
+  the two-dimensional shell inventory. The current point-face certificate
+  factors the Jacobian numerator by the forced second-order boundary factor
+  and proves local orientation when the remaining quotient is strictly
+  positive. A higher-order zero or unresolved boundary sign is reported as
+  indeterminate, not as geometric invalidity. The exact cone witness also
+  supplies its own inverse and shell-coverage argument; the local quotient
+  certificate alone does not establish injectivity or material coverage for
+  arbitrary point-collapsed maps.
 - The owner approved this additive, nonempty-only field; no schema-tag bump or
   required empty array is needed for this derived audit metadata.

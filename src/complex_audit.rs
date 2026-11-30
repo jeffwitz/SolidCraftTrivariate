@@ -6,11 +6,12 @@
 
 use crate::{
     bracket::BracketBlock,
-    incidence::{enumerate_faces, BlockSide, Incidence},
+    incidence::{enumerate_faces, BlockSide, CollapsedFaceImage, Incidence},
     json::{object, Json},
     spatial_certificate::{
-        certify_spatial, certify_with_collapsed_face, CertificateBudget, CertificateStatus,
-        CollapsedFaceDeclaration, CollapsedSpatialCertificate,
+        certify_spatial, certify_with_collapsed_face, certify_with_point_collapsed_face,
+        CertificateBudget, CertificateStatus, CollapsedFaceDeclaration,
+        CollapsedSpatialCertificate,
     },
 };
 use std::collections::BTreeSet;
@@ -82,16 +83,25 @@ pub fn audit_complex(
                 .filter(|face| face.side.block == block.id)
                 .collect::<Vec<_>>();
             let collapsed_certificate = match collapsed_faces.as_slice() {
-                [face] => Some(certify_with_collapsed_face(
-                    block.degrees,
-                    &block.controls,
-                    CollapsedFaceDeclaration {
-                        face_axis: face.side.axis,
-                        upper: face.side.upper,
-                        collapse_axis: face.direction,
-                    },
-                    CertificateBudget::default(),
-                )),
+                [face] => Some(match &face.image {
+                    CollapsedFaceImage::Curve { direction, .. } => certify_with_collapsed_face(
+                        block.degrees,
+                        &block.controls,
+                        CollapsedFaceDeclaration {
+                            face_axis: face.side.axis,
+                            upper: face.side.upper,
+                            collapse_axis: *direction,
+                        },
+                        CertificateBudget::default(),
+                    ),
+                    CollapsedFaceImage::Point { .. } => certify_with_point_collapsed_face(
+                        block.degrees,
+                        &block.controls,
+                        face.side.axis,
+                        face.side.upper,
+                        CertificateBudget::default(),
+                    ),
+                }),
                 _ => None,
             };
             Ok(BlockRegularity {
@@ -397,16 +407,25 @@ mod tests {
                 .iter()
                 .find(|block| block.id == collapsed.side.block)
                 .unwrap();
-            let result = certify_with_collapsed_face(
-                block.degrees,
-                &block.controls,
-                CollapsedFaceDeclaration {
-                    face_axis: collapsed.side.axis,
-                    upper: collapsed.side.upper,
-                    collapse_axis: collapsed.direction,
-                },
-                CertificateBudget::default(),
-            );
+            let result = match &collapsed.image {
+                CollapsedFaceImage::Curve { direction, .. } => certify_with_collapsed_face(
+                    block.degrees,
+                    &block.controls,
+                    CollapsedFaceDeclaration {
+                        face_axis: collapsed.side.axis,
+                        upper: collapsed.side.upper,
+                        collapse_axis: *direction,
+                    },
+                    CertificateBudget::default(),
+                ),
+                CollapsedFaceImage::Point { .. } => certify_with_point_collapsed_face(
+                    block.degrees,
+                    &block.controls,
+                    collapsed.side.axis,
+                    collapsed.side.upper,
+                    CertificateBudget::default(),
+                ),
+            };
             assert_eq!(
                 result.geometric_validity,
                 CollapsedGeometryStatus::LocalOrientationValid,

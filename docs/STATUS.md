@@ -74,7 +74,8 @@ The owner approved boundary-parametric singularities as a CAD construction
 tool. The active Luna branch `luna/collapsed-corners` starts at `506b525`.
 The owner also approved D12: serialize `topology.collapsed_faces` only for
 models that contain such faces, with the existing schema tag and unchanged
-JSON for all noncollapsed models.
+JSON for all noncollapsed models. Existing curve-image entries retain their
+approved field shape; point-image entries add a canonical homogeneous point.
 Its scope is exact collapsed-face incidence/certification, prepared corner
 maps and propagated cuts, polar fillet/chamfer tiles, and a complete equal-size
 orthogonal mitre witness. L1/L2 and the prepared-corner/cut-propagation
@@ -92,8 +93,13 @@ is a construction witness, not a production solid operator: no result yet
 passes through `treat_edges` or the plugin. Focused checks on this branch:
 `cargo test --test mitre_corner` (2 passed),
 `cargo test --test collapsed_tile_smoke` (1 passed),
-`cargo test --lib edge_ops::local_edge_span::tile::tests` (4 passed), and
-`cargo test --lib collapsed` (13 passed). No CI or full suite was run.
+`cargo test --lib edge_ops::local_edge_span::tile::tests` (4 passed),
+`cargo test --lib incidence::tests` (9 passed),
+`cargo test --lib complex_audit::tests` (5 passed),
+`cargo test --lib point_face` (4 passed),
+`cargo test --lib collapsed_topology_tests` (3 passed),
+`cargo test --test point_collapsed_face` (1 passed), and
+`cargo test --lib collapsed` (16 passed). No CI or full suite was run.
 This is kernel geometry work, not plugin wiring. No implementation from this
 branch has yet been integrated into `main`.
 
@@ -104,10 +110,17 @@ edge, vertex or full parameter face. Such a singularity is recorded, but is
 not rejected merely because the Jacobian vanishes there or a strict
 closed-domain positive-Jacobian certificate is unavailable. Analysis
 qualification is deferred and cannot block this CAD construction work.
-The current incidence implementation supports a collapsed face whose image is
-a positive-weight curve; a face mapped to a point is not supported by this
-topology path yet. That scoped limitation is geometric/topological and does not
-reinstate a regularity or IGA gate.
+Incidence now records collapsed faces whose image is a positive-weight curve
+or a single point. Point-image faces are omitted from shell topology, recorded
+with their canonical homogeneous control, and checked by a second-order
+boundary-factor certificate. A higher-order zero or other unresolved boundary
+singularity is indeterminate, not labeled a physical geometry failure. A
+square-cone witness has an exact inverse away from its unique apex, a closed
+shell, and a locally oriented map. This does not qualify arbitrary point-collapsed maps or
+make the generic treatment operator available. Focused checks cover point
+incidence, the cone audit, the quotient certificate, point-image serialization,
+the unchanged curve-image JSON shape, and omission of the field for models
+without collapsed faces.
 
 ## Curved sketch sections (2026-11-30)
 

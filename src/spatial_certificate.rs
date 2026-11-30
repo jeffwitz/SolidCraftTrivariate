@@ -113,6 +113,13 @@ pub enum CollapsedMapRegularity {
         collapse_axis: usize,
         vanishing_order: u8,
     },
+    /// Local orientation is certified away from a face whose image is one
+    /// point. This does not claim global injectivity or solid coverage.
+    StrictAwayFromPointFace {
+        face_axis: usize,
+        upper: bool,
+        vanishing_order: u8,
+    },
     Invalid,
     Indeterminate,
 }
@@ -570,6 +577,139 @@ pub fn certify_with_collapsed_face(
         };
     let certificate = certify_positive_numerator(quotient, weights, budget);
     collapsed_certificate_from_quotient(certificate, collapsed)
+}
+
+/// Certify local orientation for a parameter face whose entire image is one
+/// point. The homogeneous Jacobian numerator has an exact second-order factor
+/// in the normal boundary parameter: both independent tangent derivatives
+/// vanish on the point face. Dividing by that factor and proving strict
+/// positivity of the quotient admits a geometrically valid point singularity
+/// without claiming anything about an analysis space.
+pub fn certify_with_point_collapsed_face(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    face_axis: usize,
+    upper: bool,
+    budget: CertificateBudget,
+) -> CollapsedSpatialCertificate {
+    if let Err(reason) = validate_point_collapsed_input(degrees, controls, face_axis, upper) {
+        return invalid_collapsed(reason);
+    }
+    if budget.max_leaves == 0 || budget.max_depth > 31 {
+        return indeterminate_collapsed("invalid search budget", 0, 0);
+    }
+
+    let (numerator, weights) = homogeneous_jacobian(degrees, controls);
+    let quotient = match numerator
+        .divide_by_boundary_parameter(face_axis, upper)
+        .and_then(|first| first.divide_by_boundary_parameter(face_axis, upper))
+    {
+        Ok(quotient) => quotient,
+        Err(reason) => return invalid_collapsed(reason),
+    };
+    let certificate = certify_positive_numerator(quotient, weights, budget);
+    point_face_certificate_from_quotient(certificate, face_axis, upper)
+}
+
+fn validate_point_collapsed_input(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    face_axis: usize,
+    upper: bool,
+) -> Result<(), &'static str> {
+    let count = degrees
+        .iter()
+        .try_fold(1usize, |value, degree| value.checked_mul(degree + 1));
+    if !supported_degree_family(degrees)
+        || count != Some(controls.len())
+        || controls.iter().any(|point| point[3] <= 0)
+    {
+        return Err("unsupported degree family, control count, or nonpositive weight");
+    }
+    if face_axis >= 3 || degrees[face_axis] == 0 {
+        return Err("invalid point-collapsed face declaration");
+    }
+    let shape = degrees.map(|degree| degree + 1);
+    let fixed = if upper { degrees[face_axis] } else { 0 };
+    let mut image = Vec::new();
+    for i in 0..shape[0] {
+        for j in 0..shape[1] {
+            for k in 0..shape[2] {
+                let index = [i, j, k];
+                if index[face_axis] == fixed {
+                    let flat = (i * shape[1] + j) * shape[2] + k;
+                    image.push(controls[flat].map(i128::from));
+                }
+            }
+        }
+    }
+    let normalized = normalize_homogeneous_points(&image)
+        .map_err(|_| "invalid projective control on point-collapsed face")?;
+    if normalized.windows(2).any(|pair| pair[0] != pair[1]) {
+        return Err("PointFaceNotCollapsedExactly");
+    }
+    Ok(())
+}
+
+fn point_face_certificate_from_quotient(
+    certificate: SpatialCertificate,
+    face_axis: usize,
+    upper: bool,
+) -> CollapsedSpatialCertificate {
+    let unresolved_analysis = AnalysisAdmissibility::Unresolved {
+        reason: "the singular field-space coefficients and integrals are not qualified",
+    };
+    match certificate.status {
+        CertificateStatus::Valid => CollapsedSpatialCertificate {
+            geometric_validity: CollapsedGeometryStatus::LocalOrientationValid,
+            map_regularity: CollapsedMapRegularity::StrictAwayFromPointFace {
+                face_axis,
+                upper,
+                vanishing_order: 2,
+            },
+            analysis_admissibility: unresolved_analysis,
+            quotient_jacobian_lower_bound: certificate.determinant_lower_bound_mm3,
+            leaves_used: certificate.leaves_used,
+            max_depth_reached: certificate.max_depth_reached,
+            reason: None,
+        },
+        CertificateStatus::Invalid => {
+            let exact_zero_on_parameter_boundary =
+                certificate.witness.as_ref().is_some_and(|witness| {
+                    witness.determinant_upper_bound_mm3 == 0.0
+                        && (0..3).any(|axis| {
+                            let interval = witness.domain.axes[axis];
+                            (interval.numerator == 0 && !witness.upper_corner[axis])
+                                || (u64::from(interval.numerator) + 1 == (1_u64 << interval.depth)
+                                    && witness.upper_corner[axis])
+                        })
+                });
+            if exact_zero_on_parameter_boundary {
+                indeterminate_collapsed(
+                    "point-face quotient vanishes on a parameter boundary; higher-order or additional boundary singularity is unresolved",
+                    certificate.leaves_used,
+                    certificate.max_depth_reached,
+                )
+            } else {
+                CollapsedSpatialCertificate {
+                    geometric_validity: CollapsedGeometryStatus::Invalid,
+                    map_regularity: CollapsedMapRegularity::Invalid,
+                    analysis_admissibility: unresolved_analysis,
+                    quotient_jacobian_lower_bound: None,
+                    leaves_used: certificate.leaves_used,
+                    max_depth_reached: certificate.max_depth_reached,
+                    reason: certificate.reason,
+                }
+            }
+        }
+        CertificateStatus::Indeterminate => indeterminate_collapsed(
+            certificate
+                .reason
+                .unwrap_or("point-face quotient certificate indeterminate"),
+            certificate.leaves_used,
+            certificate.max_depth_reached,
+        ),
+    }
 }
 
 fn validate_collapsed_input(
@@ -1193,6 +1333,134 @@ mod tests {
         let hi = ((interval.numerator as u64) + 1) << (common - interval.depth);
         let point = (point_num as u64) << (common - point_depth);
         point >= lo && point <= hi
+    }
+
+    fn point_collapsed_cone_controls(
+        reverse_z: bool,
+        radial_power_two: bool,
+    ) -> (Vec<[i64; 4]>, [usize; 3]) {
+        if radial_power_two {
+            let controls = (0..=2)
+                .flat_map(|i| {
+                    (0..=1).flat_map(move |j| {
+                        (0..=1).map(move |k| {
+                            let radial = i64::from(i == 2);
+                            [
+                                radial,
+                                radial * j,
+                                radial * k * if reverse_z { -1 } else { 1 },
+                                1,
+                            ]
+                        })
+                    })
+                })
+                .collect();
+            (controls, [2, 1, 1])
+        } else {
+            let controls = (0..=1)
+                .flat_map(|i| {
+                    (0..=1).flat_map(move |j| {
+                        (0..=1).map(move |k| [i, i * j, i * k * if reverse_z { -1 } else { 1 }, 1])
+                    })
+                })
+                .collect();
+            (controls, [1, 1, 1])
+        }
+    }
+
+    #[test]
+    fn point_face_cone_has_a_positive_second_order_quotient() {
+        let (controls, degrees) = point_collapsed_cone_controls(false, false);
+        let certificate = certify_with_point_collapsed_face(
+            degrees,
+            &controls,
+            0,
+            false,
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::LocalOrientationValid
+        );
+        assert_eq!(
+            certificate.map_regularity,
+            CollapsedMapRegularity::StrictAwayFromPointFace {
+                face_axis: 0,
+                upper: false,
+                vanishing_order: 2,
+            }
+        );
+    }
+
+    #[test]
+    fn upper_point_face_uses_the_one_minus_parameter_factor_twice() {
+        let controls = (0..=1_i64)
+            .flat_map(|i| {
+                (0..=1_i64).flat_map(move |j| {
+                    (0..=1_i64).map(move |k| {
+                        let radial = 1 - i;
+                        [radial, radial * j, -radial * k, 1]
+                    })
+                })
+            })
+            .collect::<Vec<_>>();
+        let certificate = certify_with_point_collapsed_face(
+            [1, 1, 1],
+            &controls,
+            0,
+            true,
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::LocalOrientationValid
+        );
+        assert_eq!(
+            certificate.map_regularity,
+            CollapsedMapRegularity::StrictAwayFromPointFace {
+                face_axis: 0,
+                upper: true,
+                vanishing_order: 2,
+            }
+        );
+    }
+
+    #[test]
+    fn higher_order_point_collapse_is_unresolved_not_rejected_as_invalid() {
+        // F(u,v,w)=(u^2,u^2 v,u^2 w) is injective for u>0 and has a
+        // higher-order boundary singularity at its unique apex.
+        let (controls, degrees) = point_collapsed_cone_controls(false, true);
+        let certificate = certify_with_point_collapsed_face(
+            degrees,
+            &controls,
+            0,
+            false,
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::Indeterminate
+        );
+        assert_eq!(
+            certificate.reason,
+            Some("point-face quotient vanishes on a parameter boundary; higher-order or additional boundary singularity is unresolved")
+        );
+    }
+
+    #[test]
+    fn reversed_point_face_cone_is_still_geometrically_invalid() {
+        let (controls, degrees) = point_collapsed_cone_controls(true, false);
+        let certificate = certify_with_point_collapsed_face(
+            degrees,
+            &controls,
+            0,
+            false,
+            CertificateBudget::default(),
+        );
+        assert_eq!(
+            certificate.geometric_validity,
+            CollapsedGeometryStatus::Invalid
+        );
     }
 
     #[test]

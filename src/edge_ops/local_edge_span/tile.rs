@@ -162,7 +162,7 @@ fn profile_sweep_sign(center: [i128; 3], controls: &[[i128; 3]]) -> Result<i128,
 mod tests {
     use super::{build_translation_tile, PolarTileRefusal};
     use crate::{
-        incidence::enumerate_faces,
+        incidence::{enumerate_faces, CollapsedFaceImage},
         local_edge_span_profile::{
             construct_local_edge_profile, ApproximationBound, ContactRail, LocalEdgeProfile,
             LocalEdgeProfileRequest, MaterialOrientation, Point2, ProfileKind, ProfileOperation,
@@ -334,8 +334,10 @@ mod tests {
         assert_eq!(incidence.collapsed.len(), 1);
         assert_eq!(incidence.collapsed[0].side.axis, 0);
         assert!(!incidence.collapsed[0].side.upper);
-        assert_eq!(incidence.collapsed[0].direction, 1);
-        assert_eq!(incidence.collapsed[0].curve_controls.len(), 2);
+        assert!(matches!(
+            &incidence.collapsed[0].image,
+            CollapsedFaceImage::Curve { direction: 1, controls } if controls.len() == 2
+        ));
         assert_eq!(incidence.exterior.len(), 5);
         assert!(incidence.interfaces.is_empty());
 
@@ -357,7 +359,10 @@ mod tests {
         let incidence = enumerate_faces(&[block]).unwrap();
         assert_eq!(incidence.collapsed.len(), 1);
         assert_eq!(incidence.collapsed[0].side.axis, 0);
-        assert_eq!(incidence.collapsed[0].direction, 1);
+        assert!(matches!(
+            &incidence.collapsed[0].image,
+            CollapsedFaceImage::Curve { direction: 1, .. }
+        ));
         // The linear profile joins (2,0) to (0,2); the axis is the original
         // corner (0,0), giving exactly the right triangle of area two.
         assert_eq!(profile.controls, vec![[2, 0, 1], [0, 2, 1]]);

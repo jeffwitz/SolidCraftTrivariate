@@ -2,7 +2,7 @@
 
 use super::bracket::{bracket_blocks, BracketBlock};
 use super::bracket_audit::{audit_bracket, BracketCertificate};
-use super::incidence::BlockSide;
+use super::incidence::{BlockSide, CollapsedFaceImage};
 use super::json::{object, Json};
 
 fn text(value: &str) -> Json {
@@ -73,15 +73,21 @@ pub(super) fn topology(incidence: &crate::incidence::Incidence) -> Json {
     ]);
     if !incidence.collapsed.is_empty() {
         let mut collapsed = incidence.collapsed.iter().collect::<Vec<_>>();
-        collapsed.sort_by(|a, b| a.side.cmp(&b.side).then(a.direction.cmp(&b.direction)));
+        collapsed.sort_by(|a, b| a.side.cmp(&b.side));
         let entries = collapsed
             .into_iter()
-            .map(|face| {
-                object([
+            .map(|face| match &face.image {
+                CollapsedFaceImage::Curve { direction, .. } => object([
                     ("block", text(&face.side.block)),
                     ("side", text(&side_name(&face.side))),
-                    ("direction", number(face.direction)),
-                ])
+                    ("direction", number(*direction)),
+                ]),
+                CollapsedFaceImage::Point { control } => object([
+                    ("block", text(&face.side.block)),
+                    ("side", text(&side_name(&face.side))),
+                    ("image", text("point")),
+                    ("control", Json::Array(control.iter().map(number).collect())),
+                ]),
             })
             .collect();
         if let Json::Object(fields) = &mut topology {
@@ -486,4 +492,89 @@ pub(crate) fn audit(model: &Json) -> Result<Json, &'static str> {
         fields.insert("representation".into(), text("quantized_rational_arcs"));
     }
     Ok(report)
+}
+
+#[cfg(test)]
+mod collapsed_topology_tests {
+    use super::{number, object, text, topology};
+    use crate::{
+        incidence::{BlockSide, CollapsedFace, CollapsedFaceImage, Incidence},
+        json::Json,
+    };
+
+    fn incidence(image: CollapsedFaceImage) -> Incidence {
+        Incidence {
+            interfaces: Vec::new(),
+            exterior: Vec::new(),
+            collapsed: vec![CollapsedFace {
+                side: BlockSide {
+                    block: "cone".into(),
+                    axis: 0,
+                    upper: false,
+                },
+                image,
+            }],
+        }
+    }
+
+    #[test]
+    fn point_image_records_its_canonical_homogeneous_control() {
+        let actual = topology(&incidence(CollapsedFaceImage::Point {
+            control: [0, 0, 0, 1],
+        }));
+        let expected = object([
+            ("interfaces", Json::Array(Vec::new())),
+            ("exterior", Json::Array(Vec::new())),
+            (
+                "collapsed_faces",
+                Json::Array(vec![object([
+                    ("block", text("cone")),
+                    ("side", text("u0")),
+                    ("image", text("point")),
+                    (
+                        "control",
+                        Json::Array(vec![number(0), number(0), number(0), number(1)]),
+                    ),
+                ])]),
+            ),
+        ]);
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn curve_image_keeps_the_approved_d12_record_shape() {
+        let actual = topology(&incidence(CollapsedFaceImage::Curve {
+            direction: 2,
+            controls: vec![[0, 0, 0, 1], [1, 0, 0, 1]],
+        }));
+        let expected = object([
+            ("interfaces", Json::Array(Vec::new())),
+            ("exterior", Json::Array(Vec::new())),
+            (
+                "collapsed_faces",
+                Json::Array(vec![object([
+                    ("block", text("cone")),
+                    ("side", text("u0")),
+                    ("direction", number(2)),
+                ])]),
+            ),
+        ]);
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn empty_collapsed_inventory_does_not_change_topology_json() {
+        let actual = topology(&Incidence {
+            interfaces: Vec::new(),
+            exterior: Vec::new(),
+            collapsed: Vec::new(),
+        });
+        assert_eq!(
+            actual,
+            object([
+                ("interfaces", Json::Array(Vec::new())),
+                ("exterior", Json::Array(Vec::new())),
+            ])
+        );
+    }
 }

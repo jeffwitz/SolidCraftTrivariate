@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use solidcraft_trivariate::{
     bracket::BracketBlock,
     complex_audit::audit_complex,
-    incidence::{enumerate_faces, BlockSide, Incidence},
+    incidence::{enumerate_faces, BlockSide, CollapsedFaceImage, Incidence},
     local_edge_span_profile::{
         construct_local_edge_profile, LocalEdgeProfileRequest, MaterialOrientation, Point2,
         ProfileOperation, RationalLength, TangentSegment, Vector2,
@@ -356,13 +356,16 @@ fn equal_chamfers_meet_on_a_closed_exact_mitre() {
             .iter()
             .find(|block| block.id == collapsed.side.block)
             .unwrap();
+        let CollapsedFaceImage::Curve { direction, .. } = &collapsed.image else {
+            panic!("the polar tile has a curve-image collapse");
+        };
         let certificate = certify_with_collapsed_face(
             block.degrees,
             &block.controls,
             CollapsedFaceDeclaration {
                 face_axis: collapsed.side.axis,
                 upper: collapsed.side.upper,
-                collapse_axis: collapsed.direction,
+                collapse_axis: *direction,
             },
             CertificateBudget::default(),
         );

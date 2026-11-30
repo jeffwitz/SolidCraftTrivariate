@@ -37,11 +37,22 @@ pub struct Incidence {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CollapsedFace {
     pub side: BlockSide,
-    /// Actual block axis collapsed to the curve.
-    pub direction: usize,
-    /// Canonically gauged homogeneous controls of the image curve, ordered
-    /// along the other face tangent.
-    pub curve_controls: Vec<[i128; 4]>,
+    pub image: CollapsedFaceImage,
+}
+
+/// Exact image of a parameter face that is not a two-dimensional boundary
+/// patch. CAD topology omits these parameter faces while retaining their
+/// singular parameter sets for geometry and later analysis reporting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CollapsedFaceImage {
+    /// One tangent parameter collapses; the other traces this positive-weight
+    /// homogeneous curve.
+    Curve {
+        direction: usize,
+        controls: Vec<[i128; 4]>,
+    },
+    /// Both tangent parameters collapse to one projective point.
+    Point { control: [i128; 4] },
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -114,7 +125,13 @@ impl Trace {
     fn collapsed_curve(
         &self,
         block_axis_for_tangent: [usize; 2],
-    ) -> Result<Option<(usize, Vec<[i128; 4]>)>, &'static str> {
+    ) -> Result<Option<CollapsedFaceImage>, &'static str> {
+        let normalized = crate::exact::normalize_homogeneous_points(&self.points)?;
+        if normalized.windows(2).all(|pair| pair[0] == pair[1]) {
+            return Ok(Some(CollapsedFaceImage::Point {
+                control: normalized[0],
+            }));
+        }
         let mut candidates = Vec::new();
         for collapsed_axis in 0..2 {
             let other_axis = 1 - collapsed_axis;
@@ -152,10 +169,15 @@ impl Trace {
                 }
                 let normalized = crate::exact::normalize_homogeneous_points(&curve)?;
                 if normalized.windows(2).all(|pair| pair[0] == pair[1]) {
-                    return Err("collapsed face is a point");
+                    return Ok(Some(CollapsedFaceImage::Point {
+                        control: normalized[0],
+                    }));
                 }
                 let curve = crate::exact::normalize_homogeneous(&curve)?;
-                candidates.push((block_axis_for_tangent[collapsed_axis], curve));
+                candidates.push(CollapsedFaceImage::Curve {
+                    direction: block_axis_for_tangent[collapsed_axis],
+                    controls: curve,
+                });
             }
         }
         match candidates.as_slice() {
@@ -270,12 +292,8 @@ pub fn enumerate_faces(blocks: &[BracketBlock]) -> Result<Incidence, &'static st
                     axis,
                     upper,
                 };
-                if let Some((direction, curve_controls)) = trace.collapsed_curve(tangent_axes)? {
-                    collapsed.push(CollapsedFace {
-                        side,
-                        direction,
-                        curve_controls,
-                    });
+                if let Some(image) = trace.collapsed_curve(tangent_axes)? {
+                    collapsed.push(CollapsedFace { side, image });
                     continue;
                 }
                 let key = trace.corner_key()?;
@@ -331,7 +349,7 @@ pub fn enumerate_faces(blocks: &[BracketBlock]) -> Result<Incidence, &'static st
 
 #[cfg(test)]
 mod tests {
-    use super::{enumerate_faces, extract, BracketBlock, Trace};
+    use super::{enumerate_faces, extract, BracketBlock, CollapsedFaceImage, Trace};
 
     fn prism_with_collapsed_bottom() -> BracketBlock {
         let controls = (0_i64..=1)
@@ -497,8 +515,10 @@ mod tests {
         assert_eq!(incidence.collapsed.len(), 1);
         assert_eq!(incidence.collapsed[0].side.axis, 2);
         assert!(!incidence.collapsed[0].side.upper);
-        assert_eq!(incidence.collapsed[0].direction, 1);
-        assert_eq!(incidence.collapsed[0].curve_controls.len(), 2);
+        assert!(matches!(
+            &incidence.collapsed[0].image,
+            CollapsedFaceImage::Curve { direction: 1, controls } if controls.len() == 2
+        ));
         assert!(incidence
             .exterior
             .iter()
@@ -534,11 +554,13 @@ mod tests {
     }
 
     #[test]
-    fn point_faces_and_one_quantum_near_collapses_are_refused() {
-        assert_eq!(
-            enumerate_faces(&[point_face()]).unwrap_err(),
-            "collapsed face is a point"
-        );
+    fn point_faces_are_recorded_and_one_quantum_near_collapses_are_refused() {
+        let incidence = enumerate_faces(&[point_face()]).unwrap();
+        assert_eq!(incidence.collapsed.len(), 1);
+        assert!(matches!(
+            &incidence.collapsed[0].image,
+            CollapsedFaceImage::Point { .. }
+        ));
         assert_eq!(
             enumerate_faces(&[near_collapsed_bottom()]).unwrap_err(),
             "closed face edge is not a point"

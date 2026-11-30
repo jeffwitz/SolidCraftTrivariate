@@ -1,10 +1,17 @@
 # Fixed-connectivity annulus
 
+> **Historical regular-map comparison; interpretation updated by D4.** The
+> strict-Jacobian obstruction below excludes the four-sector candidate from
+> the regular-map subfamily with those incidences. It is not a geometric
+> rejection under the current CAD-first contract: a boundary-singular map may
+> still be used when its physical image, closure, coverage and non-overlap are
+> proved. This experiment did not construct that alternative.
+
 The experiment starts from revision `d25b6b6`. The annulus has radii 2 and 4 mm and height 8 mm. The operation treats all four circular edges together, with a 0.25 mm fillet radius or chamfer setback. Two experiments address two decisions the constructor can make from the sketch.
 
 | Construction plan | Sharp | Chamfer | Fillet | Bézier audit cells per state |
 |---|---|---|---|---:|
-| Edit the gallery's four sectors | 4 volumes | 4 volumes | Strict-Jacobian obstruction with these incidences | 12 |
+| Edit the gallery's four sectors | 4 volumes | 4 volumes | Not admitted by the old regular-map-only proof; singular alternative not tested | 12 |
 | Prepare a five-patch section and revolve it in two half-turns | 10 volumes | 10 volumes | 10 volumes | 128 |
 
 ## Editing the four original sectors
@@ -17,7 +24,7 @@ All four sector interfaces match coefficient by coefficient. Bernstein certifica
 
 Each original sector is the product of an angular quadrant and a square section. Its two angular end faces are internal interfaces. Two exterior physical faces meet at each of the four longitudinal edges from the section corners. After treating all four edges, the entire meridional boundary is smooth in tangent-plane sense, including at arc/line junctions.
 
-In a tensor cell touching such an edge, take faces u=0 and v=0 and an interior point on the edge away from angular knots. The tangent derivatives of the two faces are respectively (Fv,Fw) and (Fu,Fw). If the physical boundary has one tangent plane, columns Fu, Fv, Fw all lie in that plane. The determinant therefore vanishes on the boundary. The same reasoning applies to one-sided derivatives of the adjacent cell, regardless of internal knot count. One such edge is enough to fail the project's criterion. The chamfer retains tangent breaks to which these parametric edges can terminate. [Rust witness for the rank defect and parameter changes](../tests/annulus_four_sector_obstruction.rs)
+In a tensor cell touching such an edge, take faces u=0 and v=0 and an interior point on the edge away from angular knots. The tangent derivatives of the two faces are respectively (Fv,Fw) and (Fu,Fw). If the physical boundary has one tangent plane, columns Fu, Fv, Fw all lie in that plane. The determinant therefore vanishes on the boundary. The same reasoning applies to one-sided derivatives of the adjacent cell, regardless of internal knot count. One such edge is enough to exclude this candidate from the regular-map subfamily, but it does not establish invalid physical geometry under D4. The chamfer retains tangent breaks to which these parametric edges can terminate. [Rust witness for the rank defect and parameter changes](../tests/annulus_four_sector_obstruction.rs)
 
 ## Template prepared from the section and its revolution constructor
 
@@ -39,7 +46,7 @@ Exact-fraction audit recovers all four profiles and their joins from the recorde
 
 ## In what class are ten volumes minimal?
 
-Consider a conforming quadrangulation of a disk section with smooth boundary, no double edges or identifications, and regular map corners. Let I be the number of interior vertices, B the number of boundary vertices, and q the number of quadrilaterals incident at a vertex. Euler's formula and side counting give F=I+B/2−1 and 4=Σᵢ(4−q)+Σᵦ(2−q). The image of a regular map corner has angle strictly less than π. Thus at least three maps must meet at an interior vertex and two at a smooth boundary vertex, so I≥4. A simple contour has an even number B≥4; hence **F≥5**. The diamond and its four strips attain this bound.
+Consider a conforming quadrangulation of a disk section with smooth boundary, no double edges or identifications, and regular map corners. This lower bound applies to that regular-map class, not to boundary-singular alternatives admitted by D4. Let I be the number of interior vertices, B the number of boundary vertices, and q the number of quadrilaterals incident at a vertex. Euler's formula and side counting give F=I+B/2−1 and 4=Σᵢ(4−q)+Σᵦ(2−q). The image of a regular map corner has angle strictly less than π. Thus at least three maps must meet at an interior vertex and two at a smooth boundary vertex, so I≥4. A simple contour has an even number B≥4; hence **F≥5**. The diamond and its four strips attain this bound.
 
 In a product construction of this section with angular intervals, one angular map on a closed interval would identify its two endpoints. Injectivity on the closed domain requires at least two intervals. The two half-turns attain this bound and give **ten volumes in this class**. Requiring four quadrants as distinct volumes gives twenty. The proof covers neither periodic maps with self-identification nor all 3D hexahedral decompositions not obtained by revolution.
 

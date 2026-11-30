@@ -191,7 +191,10 @@ snapshots with the stock renderer. The number of display triangles depends on
 display settings. Mechanical elements and rational volume spans are counted
 separately. The fixed-partition FieldCraft bore chamfer and fillet use their
 native boundary exports. The fillet has a singular contact rail; a successful
-display does not establish regularity there.
+display establishes neither an analysis qualification nor the suitability of
+that parameter map for every field space. Under the current geometry-first
+D4, boundary singularities are recorded and assessed through geometric
+validity rather than rejected solely by a strict closed-domain Jacobian test.
 
 Selecting bracket rails for a native edge edit
 ----------------------------------------------

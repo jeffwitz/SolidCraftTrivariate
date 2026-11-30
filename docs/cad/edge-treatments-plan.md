@@ -124,9 +124,14 @@ For each block incident to a crease chain:
 3. Rebuild only edge-adjacent corner spans. Compose the treatment with the
    source edge and its frame. Construct each modified interface trace once
    and assign the same homogeneous coefficients to both incident sides.
-4. Certify every modified span under D4, audit the whole complex and preserve
-   design-face provenance. The treatment face is new; unchanged adjacent
-   design faces keep their identities.
+4. Establish geometric validity under D4, audit the whole complex and preserve
+   design-face provenance. A construction may declare collapsed rows, rails,
+   edges, vertices or parameter faces. Do not require a strictly positive
+   Jacobian over the entire closed span or restrict singularities to contact
+   rails. Prove that the physical map does not fold, reverse, self-intersect
+   or overlap; verify exact shared traces, shell closure, material coverage
+   and the treatment error bound. Record the singular locus. The treatment
+   face is new; unchanged adjacent design faces keep their identities.
 
 Generalize the bracket cap sweep and the reviewed NURBS constructor into this
 one path. Do not preserve them as separate special-case operators.
@@ -170,8 +175,9 @@ and unchanged previous state. Extend this enum only through the coordinator.
 The coordinator owns and freezes the following types in `src/edge_ops/`:
 
 - `EdgeTreatmentRequest`: audited operand, persistent selection (design-face
-  pair plus piece index for an edge), operation, geometric/analysis mode and
-  optional explicit approximation override.
+  pair plus piece index for an edge), operation, geometry-first CAD mode and
+  optional explicit approximation override. Analysis qualification is
+  deferred; it is not an alternate admission gate for a geometry edit.
 - `EdgeTreatmentOutcome`: `Accepted { model, report }` or
   `Refused { code, details, previous_model }`.
 - `ConstructionReport`: per-chain class and curve type; exactness or certified
@@ -237,10 +243,10 @@ operator.
 ### P3 — General curves and junctions
 
 Use certified rational offsets (including an S3 lip instance), then qualify
-miters and spherical corner junctions. Qualify analysis separately for the
-actual singular set, basis, integrability and quadrature; strict positive-
-Jacobian certificates are sufficient where available, not the sole
-admission route.
+miters and spherical corner junctions. Analysis qualification is deferred
+and is not part of this CAD-construction campaign. Record each singular set;
+do not make field spaces, singular quadrature or regular-map reconstruction a
+construction gate.
 
 ### P4 — SolidCraft plugin
 
@@ -280,9 +286,11 @@ and hashes before measuring treatment performance.
 
 For every crease of every body request both operations at small size (1% of
 local feature size), medium (10%), limit size (95% of computed local
-admissible size), and above-limit refusal. Run both regularity modes. Include
-face selections (all eligible creases) and tangent chains, plus each
-supported junction available on the body.
+admissible size), and above-limit refusal. The active campaign qualifies CAD
+geometry only: use the geometry-first D4 contract and record each singular
+locus and proof. Do not run or require analysis-regularity modes as an
+admission gate. Include face selections (all eligible creases) and tangent
+chains, plus each supported junction available on the body.
 
 ### 7.3 Independent oracles
 

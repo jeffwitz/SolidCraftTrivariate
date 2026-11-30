@@ -36,8 +36,12 @@ For polygon inputs, candidate arrangements include rectangular strips,
 radial constructions, quadrilateral separators, and convex hosts. The
 automatic planner builds and audits each supported candidate and selects by
 block count, then by a sampled condition-number diagnostic with stable
-tie-breaking. Exact area coverage, face incidences, and positive Jacobian
-bounds are acceptance conditions; the sampled score is not a certificate.
+tie-breaking. For this planner family, exact area coverage, face incidences,
+and positive Jacobian bounds are conservative admission conditions; the
+sampled score is not a certificate. D4 does not make strict positivity a
+universal CAD requirement: another construction may admit a boundary-singular
+map with its own proof of physical validity, shell closure, coverage and
+non-overlap.
 The convex-host path handles multiple disjoint convex cuts with shared
 separator points and floor cells for blind cuts. Candidate search is bounded
 and a refusal does not imply that the sketch is geometrically invalid.

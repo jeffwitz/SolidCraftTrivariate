@@ -115,11 +115,12 @@ exactly or refused.
 
 [`src/edge_ops/mod.rs`](../../src/edge_ops/mod.rs) declares the frozen request
 and result surface: `EdgeTreatmentRequest` carries an audited operand,
-persistent selection, operation, regularity mode and optional approximation
-override; `EdgeTreatmentOutcome` is complete acceptance with a report or a
-typed atomic refusal. Reports include curve class, exact/approximate status,
-certificates, singular sets, changed blocks, knot-closure size and volume
-change.
+persistent selection, operation, geometry-first CAD mode and optional
+approximation override; `EdgeTreatmentOutcome` is complete acceptance with a
+report or a typed atomic refusal. Analysis status is deferred and cannot gate
+the geometric operation. Reports include curve class, exact/approximate
+status, certificates, singular sets, changed blocks, knot-closure size and
+volume change.
 
 Graph call/in-degree inspection at this snapshot finds no production caller
 of `EdgeTreatmentRequest` or `certify_general_offset`; there is no dispatcher

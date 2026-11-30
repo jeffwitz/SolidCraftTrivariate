@@ -91,28 +91,41 @@ engineering work, and do not publish a claim from capability tests.
 - Host input is quantized. "Exact" means exact on the quantized input; state
   it that way.
 
-## 5. Regularity and analysis modes
+## 5. Geometric validity and deferred analysis
 
 Record three separate properties for every constructed body:
 
 1. **Geometric validity:** orientation, injectivity, boundary closure and
-   material coverage for the admitted construction.
-2. **Map regularity:** CAD edit requests use geometric mode by default. A zero
-   Jacobian may occur on a declared contact rail; it is not by itself a
-   geometric rejection. Record the singular set and certify strict regularity away
-   from it. An incomplete result remains indeterminate.
-3. **Analysis admissibility:** qualify the actual parameter map, field space,
-   integrals and quadrature. A strict positive-Jacobian certificate is
-   sufficient evidence in many cases, but is not a universal prerequisite for
-   IGA. For a singular map, establish orientation, coverage, integrability,
-   finite stiffness contributions and numerical-integration behavior for the
-   admitted basis. A zero Jacobian alone, or failure of a strict closed-span
-   certificate alone, does not prove inadmissibility. Unsupported or
-   unqualified singular maps remain explicitly unresolved or refused with a
-   reason tied to the missing analysis evidence.
+   material coverage, exact shared traces and absence of folds, intersections
+   or volumetric overlap for the admitted construction. A failed strict
+   positive-Jacobian test is not by itself a geometric rejection; use a proof
+   suited to the construction, such as an exact radial/injective map argument
+   and a complete non-overlapping cell decomposition. If geometric validity
+   itself remains unproved, refuse for that geometric reason.
+2. **Map regularity:** CAD geometry may have declared parameter-boundary
+   singularities, including collapsed control rows, rails, edges, vertices or
+   complete parameter faces. They are not limited to contact rails, and the
+   Jacobian need not be strictly positive on the closed parameter domain.
+   Record the singular set and its construction-specific characterization.
+   Do not admit an interior fold, reversed region or physical overlap.
+3. **Analysis admissibility:** this is a separate, later qualification of the
+   actual parameter map, field space, integrals and quadrature. It is not a
+   gate on CAD construction or design export in the current geometry-first
+   work. Record it as `deferred` or `unresolved`; do not add analysis-space,
+   singular-integration or reconstruction work to a geometry task unless the
+   owner explicitly requests it. A singular map is not thereby claimed to be
+   suitable for IGA.
 
 Keep these statuses visible in reports and the host. Never replace proof with
-sampling or claim that every singular map is admissible.
+sampling. A zero Jacobian or an indeterminate strict-positive certificate
+alone neither proves invalid geometry nor qualifies a singular map for
+analysis.
+
+For geometry selection, preserve existing supports where practical and prefer
+fewer logical volumes among candidates with proved physical validity. Spans,
+control counts and construction time may inform CAD representation choices;
+analysis cost and future solver convenience are diagnostic only and must not
+cause repartitioning in this geometry-first work.
 
 ## 6. CAD host contract
 

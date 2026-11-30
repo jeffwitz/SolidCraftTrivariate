@@ -23,7 +23,7 @@ The k term regularizes **the interior of the end faces**. Up to a positive const
 
 For t>0 this last term is strictly positive because 1−2t−t² ≥ −2t and 4R>2k. At t=0 it is positive whenever |a|<1. Thus the only zeros are the two circles at z=0 and their symmetric counterparts at z=8, at nominal radii 2.25 and 3.75 mm. The angular factor remains strictly positive as in the original part. To verify coverage, at fixed radius solve a=(3−ρ)/b(t). The permitted t values form an interval because b is increasing, and z is strictly increasing there in the interior by the Jacobian formula. The boundary describes the rounded profile, and the four angular sectors each cover their quadrant once.
 
-A cube edge between two tangent physical faces forces this rank loss in these four sectors. An IGA field test and qualification of this singular-map family remain to be done. The earlier report [on the strict Jacobian condition](annulus-four-block-topology.md) explains why the regular variant uses a different partition.
+A cube edge between two tangent physical faces forces this rank loss in these four sectors. This excludes the four-sector map from the regular-map class; it is not a CAD geometry rejection under D4. An IGA field test and qualification of this singular-map family remain deferred. The earlier report [on the strict Jacobian condition](annulus-four-block-topology.md) describes the regular variant's different partition, not a universal CAD requirement.
 
 ## Reproducible checks
 

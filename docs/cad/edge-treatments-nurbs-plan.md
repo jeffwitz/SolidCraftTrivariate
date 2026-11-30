@@ -126,8 +126,13 @@ floor blend, and a triangular cut for a chamfer. Its internal sides must have
 the same affine parameterizations as their neighbors. The formula is exact
 on the stored rational c, o and template; it is not a proof of rolling-ball
 accuracy. That accuracy requires a template bound plus the offset/join/storage
-bounds and 0 <= a/d <= 1 throughout. Every span receives the regularity
-certificate required by D4, factoring only the explicitly declared rail.
+bounds and 0 <= a/d <= 1 throughout. Every span receives a geometric-validity
+proof required by D4. Boundary singularities, including collapsed parameter
+faces used by the corner construction, are recorded and may be admitted when
+the physical map remains injective and material coverage is exact. Do not
+require a strictly positive Jacobian on the whole closed parameter domain or
+limit admissible singularities to contact rails. IGA qualification is
+deferred.
 
 Build each common trace once: ring/band, band/interior, ring/interior, floor
 layers, and consecutive curve spans. Copy the same controls, knots and
@@ -203,7 +208,7 @@ polyline to bypass the limit.
 | 3 V | `edge_ops/section_edit.rs`: isolate contacts, restrict entities, create conic/segment; recipe replay adapter | High-precision contact solve and section area difference times extrusion height; exact shared traces, lineage and closed shell |
 | 4a C/F J0 | `edge_ops/normal_template.rs`, `edge_ops/band.rs`: normal template, ring and layer assembly | Chain integral of removed/added section area with signed curvature correction; analytic line/circle limits |
 | 4b J1/J2 straight | `edge_ops/junction.rs`: exact trapezoidal domains and miter faces | Closed-form cut-prism volumes and actual normal-section identity away from vertices |
-| 4c curved/pole | Same junction module with certified boundaries and singular-set records | Bounded surface deviation, independent high-precision integral, rail-factor regularity; unresolved poles refused |
+| 4c curved/pole | Same junction module with certified boundaries and singular-set records | Bounded surface deviation, independent high-precision geometric oracle, no-fold/injectivity and coverage proof; record boundary singularities; IGA unresolved/deferred |
 | 5 regenerated bracket | Recipe v2 with explicit operation/entity lineage; delete demonstrators only after parity | Replay scenarios below, provenance retention, independent STEP readback |
 | 6 plugin | Frozen request adapter, recipe append, atomic timeline replace | Preview/apply equality, refused operation atomicity, undo/redo and save/reopen; explicit host-only fallback |
 

@@ -94,9 +94,12 @@ classify as `C`, polygonal pocket floors as `F`.
 
 ## Regularity
 
-Geometric mode: every block has a certified strictly positive Jacobian; no
-singular set is declared. Analysis admissibility is not claimed beyond this
-certificate.
+This planner currently admits its curved collars only when its family
+certificate proves a positive Jacobian. That is a conservative rule of this
+construction, not a global CAD requirement. D4 permits declared boundary
+singularities when a construction-specific geometric proof establishes shape,
+closure, coverage and absence of folds or overlap. Analysis admissibility is
+not claimed by this planner.
 
 ## Tests
 

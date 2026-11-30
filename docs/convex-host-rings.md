@@ -1,5 +1,10 @@
 # Convex hosts and quadrilateral rings
 
+> This report records a conservative admission policy for this planner family.
+> Its positive-Jacobian requirement is not a universal CAD rule: boundary-
+> singular constructions may use the geometry-first D4 proof in
+> [the D4 decision](decisions/2026-11-30-cad-first-singular-geometry.md).
+
 Starting revision: 5252a4e. The automatic polygonal sketch planner accepts a convex stock polygon, disjoint convex cut polygons and their axial intervals. The trial consumes the recipe contours without construction guides. User guides, forced triangulation and Boolean nesting retain their existing paths.
 
 The trial splits hosts, constructs rational quadrilateral rings and fills blind pocket floors. Existing candidates compete by certified block count and sampled condition on ties. Acceptance requires exact material area in every layer, conforming incidences and strictly positive closed-domain Jacobian bounds. Rebuild the frozen polygon corpus from its original recipes and compare against the previous kernel and the counts in the supplied Python study. Include fallbacks and all refusals in the results. Replaying older serialized models is a separate regression check.

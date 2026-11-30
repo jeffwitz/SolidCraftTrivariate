@@ -197,5 +197,7 @@ Native commands for the reference solids
   ``sharp``, ``chamfer`` or ``fillet``. The linear layout accepts sharp
   and chamfer states. The original quadratic layout preserves four volumes
   for all three states. Its fillet has zero determinant at the circular
-  rails. On the prepared ten-chart layout all 128 integration spans each
-  have a strict positive determinant certificate in all three states.
+  rails; this strict-J failure does not itself invalidate CAD geometry under
+  D4, while IGA remains unqualified. On the prepared ten-chart layout all 128
+  integration spans each have a strict positive determinant certificate in
+  all three states.

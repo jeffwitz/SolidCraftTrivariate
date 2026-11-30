@@ -17,7 +17,9 @@ an exact zero deviation bound, or a typed layer-level refusal.
 This is an algebraic primitive, not solid admission. Offset approximation and
 local curvature diagnostics are available as separate primitives below. Global
 self-interference, junctions, NURBS lineage completion and volume/plugin
-construction remain pending.
+construction remain pending. New volume construction is geometry-first under
+D4 and may use declared collapsed parameter boundaries when the physical
+solid remains valid.
 A mathematically exact offset can still be singular or self-intersecting;
 the primitive must not be used to approve a CAD edit before those gates exist.
 
@@ -58,8 +60,8 @@ SolidCraft sidecar mapping. Missing lineage yields `LineageUnavailable`.
 selection to exact shell coedges and block-edge spans, and returns an atomic
 outcome. The span resolver checks shell incidence and stored traces before
 returning a target. Until a complete volume constructor can transfer design
-lineage and pass whole-solid coverage and regularity checks, successful
-preflight returns `SectionPlannerRefused` with the original operand unchanged.
+lineage and pass whole-solid geometric validity checks, successful preflight
+returns `SectionPlannerRefused` with the original operand unchanged.
 It never invokes a demonstrator or host fallback. The separate
 `offset_failure` function maps layer refusals to frozen public codes while
 retaining the cause. The missing constructor bridge is documented in
@@ -85,7 +87,9 @@ host operation without an explicit user choice and status change.
 The public Rust types live in `src/edge_ops/`:
 
 - `EdgeTreatmentRequest`: audited operand, persistent selection, operation,
-  regularity mode and optional approximation override.
+  regularity/reporting mode and optional approximation override. The active
+  CAD constructor uses geometry-first D4 admission; an analysis flag is
+  reserved for later qualification and must not change geometric acceptance.
 - `EdgeTreatmentOutcome`: complete `Accepted { model, report }` or typed
   `Refused { code, details, previous_model }` result.
 - `ConstructionReport`: one record per resolved crease chain, including
@@ -112,20 +116,45 @@ per-span bound. If the bound cannot be proved, refuse with
 
 ## Regularity policy
 
-The default for CAD edits is `geometric` mode. A Jacobian may vanish on a
-declared fillet contact rail; certify strict regularity away from that rail
-and record the singular set. A zero Jacobian on the declared rail is not by itself a
-geometric rejection.
+CAD construction is geometry-first. A zero Jacobian or a collapsed parameter
+boundary is not by itself a geometric rejection. Declared singularities may
+include control rows, rails, edges, vertices or complete parameter faces; they
+are not restricted to contact rails. A strict positive-Jacobian certificate
+on the entire closed parameter domain is not an admission requirement.
 
-Analysis admissibility is a separate, problem-specific qualification of the
-map, basis, integrals and quadrature. A strict positive-Jacobian certificate
-is sufficient evidence in many cases, but is not a universal prerequisite for
-IGA. For a singular map, qualify orientation, material coverage, integrability,
-finite stiffness contributions and numerical integration for the actual
-basis. Do not reject a solve solely because a strict closed-span certificate
-fails. If the needed evidence is unavailable, report an unresolved or typed
-refusal with the missing analysis condition; do not claim the map is
-admissible based only on sampling.
+Every accepted result must instead establish the physical geometry: certified
+target deviation, exact shared traces, closed shell, complete material
+coverage, no fold/reversal in the material interior, no self-intersection and
+no volumetric overlap. Use exact construction identities or a suitable
+injectivity and coverage proof. Failure or indeterminacy of a strict
+positive-Jacobian test alone is not sufficient to refuse; unresolved
+geometric validity still is. Sampling is diagnostic only.
+
+Record the singular locus and the geometric argument used. Mark analysis
+qualification `deferred` or `unresolved`; field-space constraints, singular
+quadrature and regular-map reconstruction do not gate CAD construction in the
+current work. This does not claim that every singular map is suitable for
+simulation.
+
+## Collapsed parameter-boundary constructions
+
+The collapsed-corner path may represent a parameter face by a curve while
+retaining an ordinary rational tensor-product control net. Collapse must be
+proved as an identity of the rational map, not inferred from one row of
+controls: projective equality along each row is insufficient when relative
+row weights still depend on the allegedly collapsed parameter. Require an
+exact common-factor/separable-weight proof or another exact polynomial
+identity showing that the Euclidean image is independent of that parameter.
+Positive weights are required on the noncollapsed material map.
+
+For the prepared two-span corner, also prove the intended simple convex
+ordering and nonzero signed areas of both radial sectors. For a polar tile,
+the radial-section argument must be combined with a longitudinal injectivity
+argument; if none is available, keep the first admitted witness to a straight
+translational sweep. These are geometric validity checks, not IGA
+regularity conditions. Coincident collapsed images do not form ordinary
+two-dimensional interfaces, but their neighboring shell incidences must
+still close without zero-length design edges or unowned material.
 
 ## Edge classes and construction order
 

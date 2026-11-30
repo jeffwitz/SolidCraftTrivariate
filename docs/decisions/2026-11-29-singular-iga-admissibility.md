@@ -1,11 +1,11 @@
 # Decision: qualify singular IGA maps by the actual analysis
 
-**Status:** approved by the owner's direct instruction that a vanishing
-Jacobian on a contact rail is not by itself an IGA problem.
+**Status:** superseded on 2026-11-30 by
+[`2026-11-30-cad-first-singular-geometry.md`](2026-11-30-cad-first-singular-geometry.md).
 **Date:** 2026-11-29
 **Supersedes:** the strict-positive-Jacobian-only analysis gate in D4.
 
-## Decision
+## Previous decision (historical)
 
 Keep geometric validity, map regularity and analysis admissibility as separate
 properties. A zero Jacobian on a declared fillet contact rail is not by itself

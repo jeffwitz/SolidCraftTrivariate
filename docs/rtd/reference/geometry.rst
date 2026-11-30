@@ -63,8 +63,11 @@ SolidCraft separates the following claims:
 
 * **Representation fidelity:** the map equals its declared source geometry,
   or satisfies an explicitly bounded approximation contract.
-* **Local regularity:** the denominator and Jacobian determinant stay strictly
-  positive on a stated closed parametric domain.
+* **Local regularity:** for a regular-map candidate, the denominator and
+  Jacobian determinant stay strictly positive on a stated closed parametric
+  domain. D4 also permits boundary-singular CAD maps when a separate
+  construction-specific proof establishes physical validity; local
+  regularity is not a universal CAD gate.
 * **Injectivity:** the map is one-to-one on that domain. A positive Jacobian
   alone is local and does not establish global injectivity.
 * **Trace compatibility:** adjacent maps induce the same oriented geometry on
@@ -149,15 +152,17 @@ Bernstein bounds and rational maps
 
 Johnen, Remacle and Geuzaine give a method for bounding Jacobian determinants
 of curvilinear polynomial finite elements with Bernstein coefficients; their
-strictly positive lower bound certifies geometric validity for the polynomial
-elements in their scope. This is a polynomial-element precedent, not a proof
+strictly positive lower bound certifies regularity and geometric validity for
+the polynomial elements in their scope. This is a polynomial-element precedent, not a proof
 of SolidCraft's rational-map implementation. For a rational SolidCraft chart,
 the homogeneous determinant numerator and the weight denominator are checked
 under the family's stated positive-weight assumptions; the denominator must
 be accounted for before inferring the physical determinant sign. A failed
 strict-positivity proof at the subdivision budget is recorded separately
 from a demonstrated inversion. A boundary-singular fillet must also be
-identified separately from a regular chart.
+identified separately from a regular chart. Under D4, failure to prove a
+strictly positive bound is not alone a CAD rejection; the candidate needs a
+separate proof of its physical image, injectivity, shell and coverage.
 `Johnen et al. (2013), Journal of Computational Physics <https://doi.org/10.1016/j.jcp.2012.08.051>`__.
 
 For knot removal, Tiller presents algorithms with error analysis for rational

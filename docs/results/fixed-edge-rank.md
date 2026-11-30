@@ -6,7 +6,7 @@ This audit identifies block-parameter edges where two incident sides are both ex
 
 The independent scan found 36 such **block-parametric edge incidences** in the original 10-block bracket and 85 in the delivered 93-block S3 pocket. These are not deduplicated counts of physical B-rep crease curves; a geometric crease can be represented by multiple chart incidences. Exact rational derivative evaluations at five parameters per incidence classified every sampled pair as physically sharp; none was tangent. Representative pairs are listed below. Their existing certified positive Jacobian bounds show that the current maps are regular, so changing the two incident boundary faces to have equal tangent planes would contradict that regularity requirement.
 
-This is a local obstruction to smoothing the original two faces while retaining their shared block edge. It does not prove that no redesigned topology or added blend patches can produce a globally smooth solid. Such a redesign must replace the original face incidences and be certified separately.
+This is a local obstruction to smoothing the original two faces while retaining their shared block edge **as a regular map on that unchanged incidence**. Under D4 it is not a rejection of a CAD fillet: a boundary-singular construction or a changed topology may still represent the physical result if closure, coverage, injectivity and non-overlap are proved. The study did not construct that alternative. It does not prove that no redesigned topology or added blend patches can produce a globally smooth solid. Such a redesign must replace the original face incidences and be certified separately.
 
 ## Frozen inputs
 
@@ -34,7 +34,7 @@ P_r = span(F_s, F_t)  (r = r0)
 P_s = span(F_r, F_t)  (s = s0).
 ```
 
-The edge tangent is `F_t`, and regularity requires it and the two transverse directions to be linearly independent. If `P_r = P_s`, then `F_s` belongs to `span(F_r,F_t)`. Therefore `det(F_r,F_s,F_t)=0`. This contradicts a strictly positive Jacobian lower bound on the closed block. The same argument applies after permuting axes and at either endpoint of the free parameter. It is local to each edge, so satisfying additional tangent constraints at a shared vertex cannot make the determinant nonzero along the edge.
+The edge tangent is `F_t`, and regularity requires it and the two transverse directions to be linearly independent. If `P_r = P_s`, then `F_s` belongs to `span(F_r,F_t)`. Therefore `det(F_r,F_s,F_t)=0`. This contradicts a strictly positive Jacobian lower bound on the closed block. The same argument applies after permuting axes and at either endpoint of the free parameter. It is local to each edge, so satisfying additional tangent constraints at a shared vertex cannot make the determinant nonzero along the edge. The implication excludes only a regular map under that fixed-incidence condition; D4 permits other boundary-singular maps when their physical geometry is proved valid.
 
 An inserted fillet/blend patch can make the *new* surface chain smooth by replacing the old edge with two new rails and an intervening face. That changes the incident face set and requires new patch maps, interfaces, and positive-Jacobian certificates. It is not evidence that the two original exposed faces can be made tangent while preserving their existing common block edge.
 

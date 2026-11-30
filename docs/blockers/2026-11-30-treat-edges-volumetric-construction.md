@@ -34,10 +34,10 @@ connected to the frozen API.
   it does not carry a complete updated `design_faces` lineage map or a
   whole-model coverage/regularity report required by `EdgeTreatmentOutcome`.
 - `edge_treatment_complex::treat_complex_cell_edge` replaces one affine cell
-  and checks strict positive closed-cube certificates plus incidence. Its
-  assumptions do not implement the declared geometric-mode contact-rail
-  contract, and its output likewise does not provide semantic lineage for the
-  new treatment face.
+  and checks strict positive closed-cube certificates plus incidence. That
+  certificate is a narrower sufficient check than current D4 requires and
+  does not by itself establish whole-solid injectivity or coverage. Its output
+  likewise does not provide semantic lineage for the new treatment face.
 
 Calling either constructor from `treat_edges` and wrapping its blocks as an
 accepted model would therefore fabricate missing semantic ownership and
@@ -50,9 +50,11 @@ The public operation needs a constructor that consumes the resolved spans,
 constructs and shares the modified 3D traces, transfers untouched design-face
 lineage, assigns treatment-face lineage, and returns a complete candidate
 model. The candidate then needs an exact closed-shell and interface audit, a
-geometric validity/material-coverage check, and a certificate that allows
-only the declared contact rail to be singular in geometric mode. The current
-profile and propagation modules do not provide these steps as one operation.
+geometric validity/material-coverage check, and a construction-specific proof
+of no fold, reversal, self-intersection or volumetric overlap. D4 permits
+declared boundary singularities beyond contact rails; a strict closed-domain
+Jacobian certificate is not mandatory. The current profile and propagation
+modules do not provide these steps as one operation.
 
 ## Current scope
 

@@ -13,12 +13,13 @@ and the complete diff before authorizing each agent commit.
 Base cea5fd6. Plan: docs/cad/edge-treatments-nurbs-plan.md.
 Three Luna roles cover the offset operator, independent oracle, and lineage
 inventory. Coordinator owns arithmetic policy and integration. Phases 1 and 2
-are active; volume construction awaits review of the expanded proposal.
-Existing bracket treatment paths are frozen demonstrators. CI remains manual.
-Owner review of `154bddf` authorizes phases 1 and 2, including certified
-approximation, validity, provenance and frozen-API preflight. Volume phases
-3 onward remain gated. The expanded plan now describes the ring/band sweep,
-vertical edits, junctions, degree limits and independent acceptance oracles.
+remain active; the owner has now authorized geometry-first volume construction
+without an IGA-regularity gate. Existing bracket treatment paths remain
+frozen demonstrators until replaced. CI remains manual. Owner review of
+`154bddf` authorized offset, validity, provenance and frozen-API preflight.
+The expanded plan describes ring/band sweeps, vertical edits, junctions,
+degree limits and independent geometric oracles; analysis qualification is
+explicitly deferred.
 BigInt dependencies already introduced in `154bddf` are retained; no change
 to integer homogeneous storage or tolerance policy is proposed.
 
@@ -67,6 +68,47 @@ integration tests and ten NURBS Python oracle tests pass.
 Neither phase 1 nor phase 2 is declared complete. No volume constructor or
 plugin behavior is enabled by this slice. No full campaign or CI was run.
 
+## Collapsed-corner construction (2026-11-30)
+
+The owner approved boundary-parametric singularities as a CAD construction
+tool. The active Luna branch `luna/collapsed-corners` starts at `506b525`.
+The owner also approved D12: serialize `topology.collapsed_faces` only for
+models that contain such faces, with the existing schema tag and unchanged
+JSON for all noncollapsed models.
+Its scope is exact collapsed-face incidence/certification, prepared corner
+maps and propagated cuts, polar fillet/chamfer tiles, and a complete equal-size
+orthogonal mitre witness. L1/L2 and the prepared-corner/cut-propagation
+primitives have focused passing tests. The L5 translation-tile primitive now
+constructs exact profile sweeps; focused tests cover the generated circular
+conic and chamfer section, orientation, collapsed-face incidence, and the
+local quotient certificate. The L6 test witness now builds four rational
+sectors for equal orthogonal chamfers and fillets, passes `audit_complex` with
+four collapsed faces, four exact interfaces, twelve exterior faces and one
+shell, and compares stored-map volume against independent analytic formulas.
+The chamfer also passes the local quotient certificate. For the rational
+fillet the default strict quotient certificate is indeterminate; the test uses
+the exact monotone-section and coverage argument instead, as D4 permits. This
+is a construction witness, not a production solid operator: no result yet
+passes through `treat_edges` or the plugin. Focused checks on this branch:
+`cargo test --test mitre_corner` (2 passed),
+`cargo test --test collapsed_tile_smoke` (1 passed),
+`cargo test --lib edge_ops::local_edge_span::tile::tests` (4 passed), and
+`cargo test --lib collapsed` (13 passed). No CI or full suite was run.
+This is kernel geometry work, not plugin wiring. No implementation from this
+branch has yet been integrated into `main`.
+
+Geometric admission requires certified treatment error, exact common traces,
+closed shell, material coverage, and no fold, reversal, self-intersection or
+volumetric overlap. A singular boundary may be a collapsed control row, rail,
+edge, vertex or full parameter face. Such a singularity is recorded, but is
+not rejected merely because the Jacobian vanishes there or a strict
+closed-domain positive-Jacobian certificate is unavailable. Analysis
+qualification is deferred and cannot block this CAD construction work.
+The current incidence implementation supports a collapsed face whose image is
+a positive-weight curve; a face mapped to a point is not supported by this
+topology path yet. That scoped limitation is geometric/topological and does not
+reinstate a regularity or IGA gate.
+
 ## Curved sketch sections (2026-11-30)
 
 `sketch_layers_v2` recipes with Boolean operations now accept rational NURBS
@@ -80,7 +122,9 @@ material bounded by exact polygons (offset polygons for curved loops); an
 exact collar of `[p,1,1]` rational blocks joins each curve to its offset
 polygon. Boundary certificates (hull separation, offset clearance, exact
 nesting), positive Jacobian bounds and conforming incidence are required;
-geometry is exact on the quantized input. Lineage and source domains reach
+this is the current planner's conservative admission rule, not a universal D4
+requirement for geometry-first edge-treatment constructions. Geometry is exact
+on the quantized input. Lineage and source domains reach
 the design faces, and `edge_ops::request::classify_model` classifies curved
 bore rims as `C`.
 
@@ -172,10 +216,12 @@ previous timeline state.
 ## Current goal
 
 Complete the generic native chamfer and fillet path in the Rust trivariate
-kernel and SolidCraft adapter. Requests act on an audited native block
-complex, not on recipe names or fixture dimensions. Refusals are typed and
-atomic. The plugin maps persistent host selections to the kernel API, shows
-the result status, and never substitutes a host B-rep operation silently.
+kernel. The immediate goal is an audited geometric construction on NURBS block
+complexes, using knot insertion, degree elevation, knot multiplicity and
+control-net edits. CAD validity, not future simulation convenience, drives
+the construction. Requests act on audited geometry, not recipe names or
+fixture dimensions; refusals are typed and atomic. SolidCraft wiring follows
+the kernel operator as a separate adapter task.
 
 The V-rep block partition remains internal to the kernel. SolidCraft receives
 the design B-rep: faces and edges are grouped by explicit feature and sketch
@@ -196,7 +242,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | D1 — ownership | The kernel owns native bodies. A host-only operation on one changes its visible status to `host only`. Mechanical solves require a native body. |
 | D2 — approximation | Certified approximation defaults to `APPROX = 1 µm`. It is configurable per request. A value above 10 µm requires an explicit request field. |
 | D3 — persistence | Store the native operand in a sidecar in the document companion directory, keyed by host feature identity and content hash. STEP carries only the key and hash. Continue reading legacy STEP-comment operands. |
-| D4 — regularity | CAD edits allow a zero Jacobian only on a declared contact rail and require strict regularity elsewhere. A zero there is not by itself a geometric or IGA rejection. Qualify analysis for the actual basis, integrability, coverage and quadrature; a strict positive-Jacobian certificate is sufficient in many cases, not universally necessary. |
+| D4 — geometry before analysis | Boundary-parametric singularities, including collapsed rows, rails, edges, vertices and complete faces, are admissible when physical geometry is certified: target error, exact interfaces, closed shell, full material coverage, and no fold, reversal, self-intersection or overlap. No strict positive Jacobian is required on the entire closed parameter domain and singularities are not limited to contact rails. Record their locus. IGA qualification is deferred and is not a CAD-construction gate. Prefer existing supports and fewer logical volumes; do not repartition solely for deferred simulation. See [decision](decisions/2026-11-30-cad-first-singular-geometry.md). |
 | D5 — order | Qualify lines and circular arcs first, certified offsets of general rational curves next, and vertex junctions last. |
 
 ## Capability matrix
@@ -206,11 +252,12 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Affine cell edge edit | Local cell construction exists | Use only as a kernel primitive behind audited-complex admission |
 | Bracket cap rails and inner return | Fixture-specific paths exist | Route through generic edge-span construction and remove special paths |
 | FieldCraft bore mouths | Fixture-specific path exists | Route through generic operator |
-| Annulus rims | Family-specific paths exist | Qualify through generic operator with declared contact rails |
+| Annulus rims | Family-specific paths exist | Qualify through generic operator with declared boundary singular sets and geometric no-fold/coverage proofs |
 | S3 stock rim and offset rail | Family-specific path exists | Use certified curve/frame construction or typed refusal |
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
 | SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
+| Collapsed-corner constructions | Exact collapsed-face incidence, conditional `collapsed_faces` serialization, prepared orthogonal corner cells, cut propagation, an exact swept polar-tile primitive, and a four-sector orthogonal chamfer/fillet mitre witness with geometric audit are implemented on `luna/collapsed-corners` | Connect a general local volume constructor to `treat_edges`; the witness is test-only, and production operator/plugin integration remain pending; defer IGA qualification |
 
 ## Team and branches
 
@@ -221,11 +268,12 @@ recorded in the capability contract. The current host used for extended probes
 is SolidCraft 0.52.0 (`/usr/bin/solidcraft-cli`, SHA-256
 `b1bab82ffd952a23f734dd68b52d8768fc26aa051249bc91219c7b89327c6cb9`).
 
-The addendum is now active on `main` after coordinator commits `145d6d1`
-(design-B-rep and direct-record contract) and `73bd582` (analysis regularity
-at declared contact rails). The polygon-lineage blocker note was reviewed and
-integrated as `1dbb260`; Luna-G's independent analytic oracle was reviewed
-and integrated as `e793067`.
+The addendum is active on `main` after coordinator commit `145d6d1`
+(design-B-rep and direct-record contract). The earlier `73bd582` contact-rail
+regularity rule is historical and superseded by the owner's geometry-first D4
+decision. The polygon-lineage blocker note was reviewed and integrated as
+`1dbb260`; Luna-G's independent analytic oracle was reviewed and integrated as
+`e793067`.
 
 The owner approved strict sketch-lineage input v2 in
 `docs/decisions/2026-11-29-sketch-lineage-input-v2.md`. The contract requires

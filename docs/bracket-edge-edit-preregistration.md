@@ -1,5 +1,13 @@
 # Fixed-partition bore-edge edit preregistration
 
+> **Historical protocol, superseded for CAD admission by D4** in
+> [`2026-11-30-cad-first-singular-geometry.md`](decisions/2026-11-30-cad-first-singular-geometry.md).
+> Its strict-positive-Jacobian and nondegenerate-fixed-partition criteria apply
+> only to this recorded regular-map experiment. They are not active universal
+> requirements for chamfer or fillet construction; boundary-singular geometry
+> may be admitted under D4 with a physical-validity proof. Analysis remains
+> unqualified.
+
 ## Starting point and scope
 
 - Starting revision: `34b9720f059d9e93bb093edae557e77031f25582`.

@@ -1,5 +1,11 @@
 # Fixed-topology native edge treatment: bracket witness
 
+> Historical regular-map qualification. The strict-positive-Jacobian
+> threshold below was the acceptance contract for this fixed-partition
+> experiment. Under D4, its failure excludes that regular-map candidate, not
+> every geometrically valid CAD treatment; no singular alternative was built
+> in this study.
+
 ## Scope and starting data
 
 - Starting revision: `d25b6b6e17f1c95b8371a9ae714298fd87861677`.

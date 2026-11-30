@@ -6,11 +6,30 @@ The kernel constructs whole, untrimmed trivariate blocks with strong interblock 
 
 “Must”, “required” and “acceptance criterion” denote obligations. Research objectives and unqualified extensions are identified separately. Geometric representation, model validity and suitability for a particular analysis are three separate decisions.
 
+**Owner-approved geometry-first amendment (D4, 2026-11-30).** For CAD
+construction and editing, the requirements below do not impose a strict
+positive Jacobian on the entire closed parameter domain and do not restrict
+boundary singularities to contact rails. A declared collapsed row, rail, edge,
+vertex or parameter face may be used when the represented physical solid is
+proved valid: target error is exact or certified; shared traces and shell are
+closed; material coverage is complete; and folds, reversals, self-intersection
+and volumetric overlap are excluded. Record the singular locus and the
+construction-specific proof. This amendment does not qualify such a map for
+analysis. Field spaces, singular quadrature and analysis-specific map
+reconstruction are deferred and must not block CAD construction. Where this
+document specifies a strict positive-Jacobian bound, read it as a requirement
+for the explicitly regular-map family or analysis route in that section, not
+as a universal CAD invariant.
+Among physically valid CAD candidates, preserve existing supports where
+practical and prefer fewer logical volumes. Analysis cost is a diagnostic only
+in the current geometry-first phase and must not trigger extra volumes or
+repartitioning solely for a deferred simulation.
+
 ## 1. Context and design hypothesis
 
-The material domain is a finite assembly of injective, nondegenerate tensor-product B-spline or NURBS blocks. Each active block represents material over its entire parameter cube. Design operations construct and maintain these maps. The boundary representation and the analysis model are derived from the same assembly.
+The material domain is a finite assembly of whole, untrimmed tensor-product B-spline or NURBS blocks. Each block represents material over its entire parameter cube; its interior map is injective, while a declared parameter-boundary singularity is permitted under the D4 geometric proof. Design operations construct and maintain these maps. The boundary representation and any later analysis model derive from the same assembly.
 
-The first target is displacement-based three-dimensional linear elasticity in an $H^1$-conforming space. Adjacent blocks share degrees of freedom or impose strong constraints between nested trace spaces. This coupling requires no weak interface terms. The mechanical problem must still be well posed, with admissible materials and sufficient boundary conditions.
+The eventual analysis target is displacement-based three-dimensional linear elasticity in an $H^1$-conforming space. Adjacent blocks may share degrees of freedom or impose strong constraints between nested trace spaces. This coupling requires no weak interface terms. The mechanical problem must still be well posed, with admissible materials and sufficient boundary conditions. Under the owner-approved geometry-first sequencing, analysis-space and solver work is deferred and does not gate the current CAD construction campaign.
 
 **Motivation.** A boundary representation alone does not supply an interior map suitable for volumetric IGA. The kernel retains this map as design data that can also carry material fields. The construction history constrains the possible decompositions. Where equivalent transformations are permitted, the final partition need not follow the order of the design operations.
 
@@ -31,13 +50,13 @@ Section 21 lists the sources and their limits. The choice of native representati
 
 ## 2. Objectives, scope and exclusions
 
-The first deliverable pairs a displacement-based 3D linear elasticity solver with a prismatic kernel that represents a declared family of sections and operations exactly. Measure coverage on a corpus fixed before testing.
+The current deliverable is a geometry-first trivariate kernel that represents and edits declared families of sections and operations, including native fillets and chamfers. Measure geometric coverage and refusal reasons on the declared corpus. A displacement-based 3D elasticity solver and its analysis spaces are a later deliverable, not an admission gate for CAD geometry.
 
 | ID | Objective | Acceptance evidence |
 | --- | --- | --- |
-| O1 | Represent the material volume | Whole, injective, nondegenerate trivariate blocks with strong $C^0$ coupling of the analysis spaces |
+| O1 | Represent the material volume | Whole, untrimmed trivariate blocks with a valid physical image; strong $C^0$ coupling applies to an analysis space when one is qualified |
 | O2 | Construct and edit parts | Sketching, partitioning, extrusion, holes, pockets, patterns, fillets and chamfers in declared families. Qualify extensions one operator at a time. |
-| O3 | Establish validity | Jacobian certificates, injectivity and partition proofs, structural watertightness, consistent incidences and constraints |
+| O3 | Establish validity | Construction-appropriate physical-image proofs, injectivity and partition coverage, structural watertightness, consistent incidences and constraints; strict Jacobian certificates qualify regular-map candidates but are not universal CAD gates under D4 |
 | O4 | Support local edits | Invalidate by dependency, reuse unchanged data and measure reconstruction. Track domain, representation and validity events separately. |
 | O5 | Provide sensitivities | Complete derivatives of the required geometric and algebraic data within a declared regular regime |
 | O6 | Prepare analysis | Export compatible spaces, constraints, Dirichlet lifts and subface groups linked to design faces |
@@ -56,16 +75,16 @@ A request for guaranteed accuracy may accept exact representation within its num
 
 | Phase | Scope |
 | --- | --- |
-| 1. Prismatic families | Segment and arc profiles covered by a template, admissible sketch constraints, extrusion, parallel bores and pockets, patterns, longitudinal fillets and chamfers with a validated metric construction, and 3D linear elasticity. Admit NURBS only in qualified subfamilies with an explicit representation contract. |
-| 2. Edits and sensitivities | Representation branches, events and differentiability conditions. Differentiate control points and weights or homogeneous coordinates, constraints and lifts. Provide adjoint sensitivities. |
-| 3. Targeted 3D extensions | Revolutions with classified axis contacts, oblique bores in planar walls, bosses and end fillets with validated regular volume maps throughout their neighborhoods. |
+| 1. Geometry-first prismatic families | Segment, arc and rational NURBS profiles covered by explicit construction contracts; extrusion, parallel bores and pockets, patterns, and native fillets and chamfers. Boundary-singular parameterizations are eligible under D4 when physical validity is proved. |
+| 2. Geometry edits and sensitivities | Representation branches, events and differentiability conditions. Differentiate controls, weights, constraints and lifts only after the relevant geometry path is established. |
+| 3. Targeted 3D geometry extensions | Revolutions with classified axis contacts, oblique bores in planar walls, bosses and end fillets; use regular or boundary-singular maps with construction-specific geometric proofs. |
 | 4. Research extensions | Sweeps, lofts, approximate free-form Booleans, intersecting fillets, partial import of real feature histories and separately validated mechanical formulations. |
 
 Section 7.3 also specifies the qualified FieldCraft extension for transverse bores in two perpendicular arms.
 
 An operator needs an admissible domain, a construction, compatible interfaces and a certification procedure. Exact representation of its input curves does not establish those properties. Milestones J1 and J2 govern phase 1, J3 governs use of gradients, and J4 governs coverage and performance claims (Section 19).
 
-**Exclusions.** The initial model excludes trimmed material cells, including automatic fallback, and blocks with a collapsed edge or face or a zero Jacobian on a closed Bézier element. At low-continuity knot lines, check the appropriate one-sided derivatives. The target displacement space is $H^1$-conforming. Global $C^1$ continuity and general weak mortar or Nitsche coupling are outside this contract. Exclude tips, cusps, lower-dimensional contacts and nonmanifold configurations that violate the material-domain invariants. Adding a core block does not make an exact cone tip admissible.
+**Analysis exclusions.** The initial mechanical model does not yet admit trimmed cells, singular field spaces, singular quadrature, collapsed-edge or collapsed-face coefficient identification, or a zero Jacobian on a closed Bézier element. These are not exclusions from CAD construction: D4 allows a boundary-singular geometric map when its physical validity is separately established. At low-continuity knot lines, analysis checks the appropriate one-sided derivatives. The target displacement space is $H^1$-conforming. Global $C^1$ continuity and general weak mortar or Nitsche coupling are outside the current analysis contract. Tips, cusps, lower-dimensional contacts and nonmanifold configurations remain excluded when they violate physical material-domain invariants. Adding a core block alone does not prove an exact cone-tip construction valid.
 
 A complete interactive modeler, exhaustive proprietary format import, and general reconstruction from a B-rep or images are outside the initial scope. Large deformation and near-incompressibility require separate formulations and validation. An edit that changes the part to make it admissible, such as rounding a tip, requires explicit authorization and an approximation contract.
 
@@ -73,10 +92,10 @@ A complete interactive modeler, exhaustive proprietary format import, and genera
 
 | Term | Definition |
 | --- | --- |
-| Block (`Block`) | An injective, untrimmed tensor-product B-spline or NURBS map $X:[0,1]^3\to\mathbb R^3$. In an active block, the entire cube represents material. Certify a strictly positive Jacobian lower bound on every element, including the relevant one-sided limits. |
-| Section cell (`Cell2D`) | A four-sided region of a sketch partition, the full image of $[0,1]^2$ under a regular map. |
+| Block (`Block`) | An untrimmed tensor-product B-spline or NURBS map $X:[0,1]^3\to\mathbb R^3$ whose entire cube represents material. The interior image is injective. Boundary singularities may be declared for CAD under D4; a strict positive Jacobian bound on every element is required only by a regular-map or analysis contract that explicitly asks for it. |
+| Section cell (`Cell2D`) | A four-sided region of a sketch partition, the full image of $[0,1]^2$ under a map; a declared boundary singularity is permitted under D4 when its physical image is valid. |
 | Host | Reference map $S$ carrying a face or volume. A planar sketch has an affine host. Blocks derived from it still need certification. |
-| Partition | A covering by whole regular cells with disjoint interiors and recorded interfaces. Arrangement curves and surfaces guide the subdivision. |
+| Partition | A covering by whole cells with disjoint physical interiors and recorded interfaces. Arrangement curves and surfaces guide the subdivision. A regular cell map is one construction family, not a universal CAD requirement. |
 | Reparameterization | A map $\varphi_c:[0,1]^2\to c$ onto a cell in host parameter space. Its geometric patch is $S\circ\varphi_c$. |
 | Required cut | A curve or surface that must appear on a cell boundary, such as a hole wall, pocket floor or sketch profile. |
 | Structural cut | An additional separator that makes a regular partition possible, such as a spoke of an O-grid. |
@@ -95,7 +114,7 @@ A complete interactive modeler, exhaustive proprietary format import, and genera
 | Representation contract | The exact, estimated or certified geometric status defined in Section 2. Model validity requires separate evidence. |
 | Rejection | A documented failure to satisfy the contract or preconditions of an operation. Preserve the last valid state. |
 | Jacobian certificate | A proof of $\det DX\ge J_{\min}>0$ on each element, with one-sided limits at low-continuity knots. Injectivity and partition require additional evidence. |
-| Topological singularity | An interior vertex of a quadrilateral partition with valence other than four, or the corresponding 3D edge. Every incident block still needs a regular map. |
+| Topological singularity | An interior vertex of a quadrilateral partition with valence other than four, or the corresponding 3D edge. This combinatorial property is distinct from a singular parameter map; each construction proves its own geometric validity under D4. |
 | Corner assignment $k$ | Number of cells incident at a boundary corner. Its angle $\alpha$, admissible templates and quality target constrain this choice. |
 | Topological branch | A connected parameter region with unchanged material connectivity, tunnels, cavities and relevant adjacencies, independently of structural cuts. |
 | Representation branch | A regime with fixed structural cells and incidences, templates, assignments, master sides, degrees, knots and parametric subrectangles. |
@@ -326,7 +345,11 @@ This identity helps budget valences, check a partition, and characterize certain
 | Perforated rectangle, admissible template | 0 | 4 corners split with $k=2$, 45° sectors | 0 | 4-cell O-grid |
 | Perforated rectangle, right angles preserved | 0 | 4 corners with $k=1$ | $-4$ | 12 cells: a 3×3 grid with an O-grid replacing the center cell, and 4 interior vertices of valence 5 |
 
-The table describes templates subject to their placement and clearance conditions. A valence-3 or valence-5 “singularity” is combinatorial; it never permits a zero Jacobian in an incident map.
+The table describes regular-map templates subject to their placement and
+clearance conditions. A valence-3 or valence-5 “singularity” is combinatorial,
+not evidence that a parameter map may collapse. Conversely, D4 may admit a
+declared boundary-parametric singularity for a construction with a separate
+physical-geometry proof.
 
 For T-junctions, construct the conforming topological graph by subdividing edges at incidences. A geometric macro-cell may then have a topological boundary with $n_f$ sides without changing its tensor-product map. For simply connected topological cells and simple boundary components, check:
 
@@ -338,7 +361,7 @@ $$
 
 The degrees and side counts refer to the same conformized graph. Do not mix macro-cell parametric sides with the topological subentities of Section 6.
 
-The disk illustrates the non-degeneracy constraint: a single regular map of a square cannot map all four corners to an everywhere-smooth boundary while keeping a strictly positive Jacobian through the boundary. The perforated plate shows that the valence budget depends on the angles assigned to cells.
+The disk illustrates the limitation of the regular-map template: one map of a square cannot map all four corners to an everywhere-smooth boundary while keeping a strictly positive Jacobian through the boundary. D4 permits a boundary-singular CAD representation when a construction proves the physical image valid; it does not supply that proof for every disk template. The perforated plate shows that the valence budget depends on the angles assigned to cells.
 
 **7.6 Partition generation.**
 
@@ -365,13 +388,13 @@ $$
 
 **7.8 Outputs.** Cells; certified maps $\varphi_c$; topological adjacencies and subentities; interfaces; corner assignments; accuracy contracts; and provenance. After extrusion, each design-curve segment generates one or more faces tied to the same design intent.
 
-**7.9 Grounds for refusal.** Self-intersecting profile; unsupported or non-regular cusp or curve; ligament outside the admissible domain; corner incompatible with prescribed margins; uncertified incidence or intersection; no applicable template; incompatible interface; degree or cell budget exceeded; or required Jacobian, injectivity, or geometric error bound not certified. Refusal never permits a trimmed or degenerate output.
+**7.9 Grounds for refusal.** Self-intersecting profile; physically invalid cusp or curve; ligament outside the admissible domain; corner incompatible with prescribed margins; uncertified incidence or intersection; no applicable construction; incompatible interface; degree or cell budget exceeded; or required injectivity, material-coverage, non-overlap, or geometric-error proof not established. A boundary-singular parameterization is not by itself a refusal. Refusal never publishes an invalid physical solid, a trimmed material block, or an incomplete partition.
 
 ## 8. Volumetric operators and their contracts
 
-Each operator specifies its preconditions, construction, geometric contract, and grounds for refusal. Phase 1 targets exact representation for validated families of segments, arcs, and templates; it does not cover every sketch or configuration. An exact operation applied to an already approximated input does not remove inherited error.
+Each operator specifies its preconditions, construction, geometric contract, and grounds for refusal. Phase 1 targets exact representation for validated families of segments, arcs, and templates; it does not cover every sketch or configuration. An exact operation applied to an already approximated input does not remove inherited error. Under D4, a construction may use a declared boundary-singular parameter map when its physical image is valid and its construction-specific proof establishes target fidelity, closure, injectivity, material coverage, and non-overlap.
 
-The statuses `EXACT_REPRESENTATION`, `APPROX_ESTIMATED`, and `APPROX_CERTIFIED` follow Section 11. All require complete untrimmed blocks, certified non-degeneracy, and valid assembly. Refusal is a separate result and does not change the current valid state.
+The statuses `EXACT_REPRESENTATION`, `APPROX_ESTIMATED`, and `APPROX_CERTIFIED` follow Section 11. All require complete untrimmed material blocks and a valid assembly. A regular-map template may require a strict Jacobian certificate; a boundary-singular template instead records its singular locus and supplies its own geometric proof under D4. Refusal is a separate result and does not change the current valid state.
 
 | Operator | Phase | Construction | Contract covered | Main preconditions or grounds for refusal |
 | --- | --- | --- | --- | --- |
@@ -380,7 +403,7 @@ The statuses `EXACT_REPRESENTATION`, `APPROX_ESTIMATED`, and `APPROX_CERTIFIED` 
 | Parallel blind pocket | 1 | Axial-layer occupancy and nested interfaces | Exact for supported templates | Admissible depth; zero-depth or through-depth event has explicit semantics |
 | Linear or circular pattern | 1 | Duplicate profiles in the arrangement | Exact for supported transformations and profiles | Contacts and interference covered by a template; cell count within budget |
 | Longitudinal fillet or chamfer | 1 | Metric section construction, then extrusion | Exact for the first normal-extrusion template | Section 9 conditions; oblique case requires its own template |
-| Revolution | 3 | Off-axis profile × rational sectors; separate templates at axis contact | Exact for certified regular families | Unsupported axis contact, including an exact cone tip, is refused |
+| Revolution | 3 | Off-axis profile × rational sectors; dedicated construction at axis contact | Exact for certified families | Axis contact requires an explicit target-image, closure, injectivity, and coverage argument; boundary singularity alone is not grounds for refusal |
 | Oblique hole in a planar wall | 3 | Axis-oriented annulus and transition blocks | Exact for fully constructed and certified templates | Two transverse planar exits, sufficient clearance, compatible transitions |
 | Boss or non-coaxial union | 3 | Anticipatory partition | Exact in specific cases; qualified approximation in general | Intersections, partition, and interfaces must be certifiable |
 | Mirror | 1 | Block symmetry and reversal of a parametric direction | Preserve the input contract | Update orientations and provenance |
@@ -447,11 +470,11 @@ $$
 =r\,\det D_{(u,v)}(r,z)\,\big(c\,s'-s\,c'\big).
 $$
 
-The final factor is the derivative of the geometric angle. The certificate requires strictly positive lower bounds for $r$, the profile Jacobian, and this factor, with the stated orientations.
+The final factor is the derivative of the geometric angle. For this regular-sector candidate, the certificate requires strictly positive lower bounds for $r$, the profile Jacobian, and this factor, with the stated orientations. D4 also permits an axis-contact candidate with a boundary singularity when its physical image and coverage are proved by another construction-specific argument.
 
-Axis contacts require a different volumetric partition: a Cartesian core with peripheral blocks for validated families, such as a solid cylinder. It is not enough to revolve a cell that reaches $r=0$. Geometrically regular poles may require dedicated 3D templates.
+Axis contacts require a construction whose physical image and boundary are valid; a Cartesian core with peripheral blocks is one option for families such as a solid cylinder. A map that reaches $r=0$ is not rejected merely because its parameterization degenerates there. It may be admitted when the construction proves the target image, boundary closure, orientation away from the declared boundary singular set, and non-overlapping material coverage. A profile crossing the axis, an interior fold, or an unclassified contact remains a geometric failure.
 
-An exact cone tip or essential cusp is not admitted under the contract of regular rational maps on the closed domain: the boundary singularity forces degeneration of any face covering a sector up to the tip. The kernel refuses this exact contract. Regularized geometry is possible only as an explicitly identified approximation with its own error and certificates. A profile crossing the axis or an unclassified contact is also refused.
+An exact cone tip or essential cusp may therefore use a declared boundary-singular map. The singular locus and its order are recorded, and its physical geometry must be proved by a construction-specific argument; the regular-map certificate is not a universal CAD admission condition. Regularized geometry remains an option only when its approximation error is explicitly bounded.
 
 **8.5 Oblique hole.** The first template covers a cylindrical hole opening onto two planar faces transverse to its axis, away from edges, fillets, and other features. The intersections are then ellipses, possibly circles, and are rationally representable. This alone does not guarantee that transition blocks can be constructed.
 
@@ -468,11 +491,20 @@ Accept the template only after validating the complete assembly. A nearly tangen
 
 **8.6 Common specification for every operator.** Named inputs and parameters; admissible domain and margins; exact operation semantics; imposed cuts; discrete templates and choices; blocks created, rebuilt, or disabled; updated subentities and interfaces; provenance; dependencies and derivatives of geometric data, weights, and constraints under Section 14; error status and budget; required certificates; maximum costs; and refusal reason.
 
-Validation precedes publication of the new state. No operator bypasses its preconditions with a trimmed cell, degenerate map, or undeclared approximation.
+Validation precedes publication of the new state. No operator bypasses its
+preconditions with a trimmed material cell, undeclared singularity, or
+undeclared approximation. A declared boundary-singular map is not excluded by
+this rule; it must meet the D4 physical-geometry proof contract above.
 
 ## 9. Fillets and chamfers
 
-A fillet is represented by one or more block faces, with an explicit metric definition and geometric contract. Volumetric maps in its neighborhood must retain strictly positive thickness and Jacobian up to the edge. Rationality of the outer surface alone does not certify this neighborhood.
+A fillet is represented by one or more block faces, with an explicit metric
+definition and geometric contract. A construction may use a boundary-singular
+parameterization, including a collapsed wedge or rail, when the physical
+volume is valid under D4. Strictly positive thickness and Jacobian to the
+edge are sufficient for regular-map constructions but are not universal
+requirements. Rationality of the outer surface alone does not certify the
+neighborhood's physical coverage or absence of overlap.
 
 **Requirements.**
 
@@ -480,7 +512,7 @@ A fillet is represented by one or more block faces, with an explicit metric defi
 | --- | --- |
 | C-1 | Define the target fillet by a rolling ball of radius $r$, identifying the material side and tangent faces. `EXACT_REPRESENTATION` means the metric construction is represented without geometric adjustment; `APPROX_CERTIFIED` provides a deviation bound from that target. An estimated error alone does not meet a guaranteed-tolerance contract. |
 | C-2 | Both tangency lines are edges or edge chains in the complex. Include them in the partition cuts once their geometric dependencies are resolved. |
-| C-3 | Do not use only the added or removed rounded-wedge volume as a block that collapses onto its rails. Rebuild a neighborhood with positive thickness, then certify it with adjacent blocks. |
+| C-3 | A rounded-wedge block may collapse onto a declared boundary rail or face. Prove its represented target region, orientation away from the declared singular set, exact shared traces, shell closure, and non-overlap with adjacent blocks. A positive-thickness neighborhood is an alternative, not a prerequisite. |
 | C-4 | Construct or prove G1 geometric continuity of the fillet face with its neighbors, independently of C0 continuity of analysis fields. A small sampled angular deviation is not proof of exact G1 continuity. |
 | C-5 | For every fillet/chamfer template pair declared interchangeable, define a common parameter domain on which block topology and interfaces are identical. Do not claim this for all configurations. |
 
@@ -490,7 +522,11 @@ A fillet is represented by one or more block faces, with an explicit metric defi
 - A rectangle with four rounded corners has the same charge budget as a disk, for example a core and four side cells.
 - Extrusion turns these vertices into edges of corresponding valence. In a general 3D construction, they belong to a graph whose junctions and boundary endpoints are validated by vertex templates.
 
-These singularities are combinatorial; they do not permit a singular map or loss of thickness. For nested interfaces, perform the count on the conformized topological complex of Section 7.5.
+These singularities are combinatorial and distinct from parameter-map
+singularities. A valence change alone does not prove a collapsed map valid;
+when a construction also uses a boundary singularity, qualify it separately
+under D4. For nested interfaces, perform the count on the conformized
+topological complex of Section 7.5.
 
 **45° chamfer: a threshold case.** In a section with an original 90° corner, a symmetric chamfer creates two 135° corners. Assignments $k=1$ and $k=2$ are locally possible; global compatibility determines the choice. A template interchangeable with the fillet uses $k=2$ at both corners, preserving its charge budget and potentially its topology. This is a template-specific choice, not a universal rounding rule.
 
@@ -506,13 +542,13 @@ These singularities are combinatorial; they do not permit a singular map or loss
 | C | Fillets meeting at a vertex; variable radius | Vertex template and metric definition of the transition | Family-specific contract; refuse until supported | 4 |
 | Terminal straight chamfer | Chamfer along a straight edge between planes | Sloped planar face and reconstruction following the B1 approach | Exact in the admissible template | 3 |
 
-For level A, obliquely extruding a circle drawn in the sketch does not generally yield a fillet with the same metric radius: its cross-section normal to the edge is elliptical. The first template is therefore limited explicitly to normal extrusion. For B1 and B2, having an exact cylinder or torus does not replace constructing regular volumetric maps or certifying interfaces.
+For level A, obliquely extruding a circle drawn in the sketch does not generally yield a fillet with the same metric radius: its cross-section normal to the edge is elliptical. The first template is therefore limited explicitly to normal extrusion. For B1 and B2, having an exact cylinder or torus does not replace constructing physically valid volumetric maps or certifying interfaces. A construction may use a declared boundary singularity under D4; regular volumetric maps are one available template, not a universal admission requirement.
 
 **Operation order.** Fillets depend on the Booleans that create their edges. Anticipation identifies these dependencies and reserves the required cuts; tangency lines are computed once their supporting geometry is known. Operations may be grouped only if their references and construction results are preserved.
 
 The work of Masalha, Cirillo, and Elber (2021), cited in Section 21, is prior work on trivariate fillets, but their constructions do not establish the present contract: some degenerate along their rails, and the proposed blends are not all constant-radius metric fillets. The kernel must therefore validate its own regular-neighborhood templates.
 
-**Grounds for refusal.** Radius or footprint outside the admissible domain; complete consumption of a neighboring face not allowed by the template; irregular or uncertified rails; conflicting adjacent fillets; unsupported vertex meeting; required G1 continuity not established; thickness, Jacobian, injectivity, or interfaces not certified; or required error bound unavailable. Automatic substitution by a chamfer is allowed only within the certified common domain in C-5.
+**Grounds for refusal.** Radius or footprint outside the admissible domain; complete consumption of a neighboring face not allowed by the template; conflicting adjacent fillets; unsupported vertex meeting; a requested geometric continuity not established; physical thickness/coverage, injectivity, exact interfaces, absence of overlap, or target-error bound not certified. A strict Jacobian margin is a refusal condition only when required by the selected regular-map template, not by CAD geometry in general. Automatic substitution by a chamfer is allowed only within the certified common domain in C-5.
 
 ## 10. Interfaces between blocks
 
@@ -669,10 +705,10 @@ Geometric adjustment during refinement is a separate operation: it changes maps,
 
 | Parameter | Role | Definition rule |
 | --- | --- | --- |
-| $\varepsilon_{\mathrm{geo}}$ | Allowed geometric deviation from the target in a specified metric | Explicit budget for approximated operations; document its relation to mechanical accuracy |
+| $\varepsilon_{\mathrm{geo}}$ | Allowed geometric deviation from the target in a specified metric | Explicit budget for approximated operations; qualify any relation to analysis accuracy only in a later, separately requested analysis contract |
 | $\varepsilon_{\mathrm{num}}$ | Error bounds for calculations and stored representations | Include in certificates and geometric budgets |
 | $\varepsilon_{\mathrm{coinc}}$ | Scale for handling proximity or coincidence | Consistent with units, numerical resolution, and the smallest admissible feature; does not alone decide topological fusion |
-| $J_{\min}>0$ | Required Jacobian margin on normalized block parameters | Define relative to documented characteristic lengths, e.g. $J_{\min}=\beta\,\ell_1\ell_2\ell_3$ in 3D |
+| $J_{\min}>0$ | Optional Jacobian margin for a regular-map family or an explicitly qualified analysis route | Define relative to documented characteristic lengths, e.g. $J_{\min}=\beta\,\ell_1\ell_2\ell_3$ in 3D; it is not a universal CAD admission condition |
 | $\alpha_{\min}$ | Minimum admissible cell angle | Fix by template family and quality requirements |
 
 The relation $\varepsilon_{\mathrm{coinc}}\ll\varepsilon_{\mathrm{geo}}$ is not universal, particularly for exact representation. Declare and account for any fusion or geometric modification associated with a coincidence tolerance. Thresholds are distinct from sign certificates and robust topological decisions.
@@ -683,7 +719,7 @@ The report distinguishes proven validity of the stored map from any deviation fr
 
 ## 12. Block validity and certification
 
-A block enters a new valid state only after non-degeneracy is certified over its entire closed domain. Injectivity, watertightness, and partition validity are also required. An indeterminate result rejects the candidate construction and preserves the previous valid state. Approximated geometry is subject to the same validity requirements as exact-representation geometry.
+A block enters a new valid state only after the geometric proof appropriate to its construction is established. For a regular-map family this may include a strict Jacobian certificate over the entire closed domain. Under D4, a declared boundary singularity may instead use a construction-specific proof of the physical image, injectivity, watertightness, material coverage, and non-overlap. An indeterminate strict-J result alone does not reject a candidate when that alternate proof succeeds; an indeterminate required geometric proof does reject it and preserves the previous valid state. Approximated geometry is subject to the same physical-validity requirements as exact-representation geometry, plus its certified target-error bound.
 
 **12.1 Jacobian certificate.** On each Bézier piece of a polynomial block with degree at most $(p,q,r)$, the Jacobian is a polynomial of multidegree at most:
 
@@ -713,8 +749,13 @@ Procedure:
 1. Build Bernstein coefficients with rounding bounds for $\det DX-J_{\min}$ in the polynomial case, or for the equivalent polynomial in the rational case.
 2. If all lower bounds are nonnegative, the convex-hull property certifies the margin.
 3. Otherwise subdivide by de Casteljau and retry within the depth and cost limits. A negative coefficient alone does not prove that the map is invalid.
-4. A point evaluation certifying $\det DX\le0$ proves degeneration or inversion. An evaluation certifying $0<\det DX<J_{\min}$ proves only that the required margin is not met; both cases are rejected under this contract.
-5. If the bounds do not permit a conclusion within budget, the result is indeterminate and therefore rejected. An interval containing zero is not proof of degeneration.
+4. A point evaluation certifying $\det DX\le0$ proves a zero or reversal at that point. A zero on a declared parameter-boundary singular set is permitted by D4 and is not, by itself, a geometric rejection. An interior reversal remains invalid. An evaluation certifying $0<\det DX<J_{\min}$ proves only that a requested regular-map margin is not met.
+5. If the bounds do not permit a conclusion within budget, this strict-J certificate is indeterminate. A D4 construction may still be admitted by a separate successful geometric proof; otherwise the required geometric proof remains unresolved and the candidate is rejected. An interval containing zero is not proof of degeneration.
+
+This procedure qualifies a strict Jacobian margin when a regular-map family or
+an explicitly requested analysis route needs one. It is not the universal CAD
+admission procedure: declared boundary-singular maps use the construction-
+specific physical-geometry proof in Sections 12 and 12.2.
 
 The certificate also covers traces and piece boundaries. If the parameterization has internal interfaces that are only C0, check their compatibility and local non-overlap as block interfaces; determinant signs on either side are not the only check.
 
@@ -722,7 +763,7 @@ For extrusion under the Section 8.1 template, the 2D certificate and analytical 
 
 **12.2 Injectivity.**
 
-- **Within a block.** For the regular C1 maps considered, a strictly positive Jacobian and an injective boundary restriction imply global injectivity by a topological-degree argument. Certify all six faces together: each face has no self-intersection; face intersections occur only at intended incidences; and edges, vertices, and orientations are consistent. Sampled point tests are insufficient.
+- **Within a block.** For the regular C1 maps considered, a strictly positive Jacobian and an injective boundary restriction imply global injectivity by a topological-degree argument. A boundary-singular D4 construction needs a proof suited to its map (for example, a radial monotonicity or constructive non-overlapping decomposition); failure of the regular-map theorem is not itself a geometric rejection. In either case certify the boundary restriction: faces have no unintended self-intersection, intersections occur only at declared incidences, and edge, vertex and orientation data are consistent. Sampled point tests are insufficient.
 - **Between blocks.** Interior images must be disjoint, and block intersections must equal the declared complex entities. A template may guarantee this by construction if its preconditions are verified. Otherwise combine forbidden-intersection checks with inside/outside classification: blocks with disjoint boundaries can still be nested and overlap.
 - **Tool scope.** A bounding-volume hierarchy can eliminate pairs that are certainly separated; remaining pairs require a certified method or a construction proof. Handle permitted contacts with their orientations and provenance. Any unresolved ambiguity prevents publication of the new assembly.
 
@@ -798,9 +839,9 @@ A plane cutting a circular cylinder transversely produces an ellipse, possibly a
 
 The contract must then specify which entities are approximated and how their common representation is constructed. Coordinate adjustments on both sides to preserve exact-representation interfaces, and report error relative to the target operands.
 
-**13.6 Degenerate configurations.** Tangency, nearly coincident faces, a hole touching an edge, disappearing ligaments, or conflicting neighboring templates are events to classify. A threshold $\varepsilon_{\mathrm{coinc}}$ guides the search but does not replace an incidence certificate. Residual uncertainty results in refusal.
+**13.6 Geometric boundary events.** Tangency, nearly coincident faces, a hole touching an edge, disappearing ligaments, or conflicting neighboring templates are events to classify. A threshold $\varepsilon_{\mathrm{coinc}}$ guides the search but does not replace an incidence certificate. A positive but thin ligament is not rejected solely for future simulation convenience; a zero-thickness event or uncertain material ownership must be resolved geometrically.
 
-Apply a specific template when available. Otherwise refuse rather than create very flat blocks, silently change topology, or lower the Jacobian margin. Admit lower-dimensional contacts and non-manifold configurations only when their geometric and mechanical semantics are explicitly supported.
+Apply a specific template when available. Otherwise refuse when physical validity cannot be established; do not silently change topology. Flat parameter maps, collapsed control rows, rails, edges, vertices and parameter faces may be used when the physical material image remains valid under D4. A geometric contact or non-manifold arrangement is admitted only when its incidence and material-ownership semantics are explicitly supported. Mechanical semantics are a separate later qualification and do not gate CAD construction.
 
 **13.7 Inactive cells (optional).** Removed blocks may be retained as complete inactive blocks. The material domain remains a union of complete active blocks. Track their provenance, potential interfaces, and validity status.
 
@@ -808,9 +849,9 @@ Cancelling an operation may reduce to reactivation if required data and certific
 
 **13.8 General Booleans, Phase 4.** For non-coaxial bodies with free-form surfaces, the problem includes at least three tasks: computing intersections, constructing an admissible volume partition, and parameterizing and connecting cells with the required certificates. The last two tasks are additional to the surface/surface intersection problem in B-rep.
 
-When a curved host block is reparameterized, degree growth and crossings of its knot surfaces follow Section 11. Exact intersections do not guarantee a regular hexahedral partition or a low-degree atlas. The absence of a general guarantee is an acknowledged research topic; every extension must deliver a testable operation family with preconditions, budget, error contract, and grounds for refusal.
+When a curved host block is reparameterized, degree growth and crossings of its knot surfaces follow Section 11. Exact intersections do not guarantee a physically valid hexahedral partition or a low-degree atlas; a boundary-singular map remains an option when its geometry is proved under D4. The absence of a general guarantee is an acknowledged research topic; every extension must deliver a testable operation family with preconditions, budget, error contract, and grounds for refusal.
 
-The objective remains a native result made of untrimmed, non-degenerate trivariate blocks. Search and certification methods do not create an alternative physical representation.
+The objective remains a native result made of untrimmed trivariate blocks whose physical images cover the material without folds or overlaps. A parameter-boundary singularity does not make the physical block degenerate under D4. Search and certification methods do not create an alternative physical representation.
 
 ## 14. Parametric edits, topological events, and sensitivities
 
@@ -1126,7 +1167,7 @@ Tests use the EXACT_REPRESENTATION, APPROX_ESTIMATED, and APPROX_CERTIFIED contr
 | T-G7 | Set operations and axial intervals | Check difference, intersection, and union for extrusions of the same sections with equal, nested, and partially overlapping intervals. Check volume, connectivity, block selection, and boundary provenance. |
 | T-G8 | Rational representation and composition | Variable-opening arcs, arc restrictions, nonuniform weights, degree elevation, and composition crossing or not crossing a host knot. Check declared exact/approximate status, positive weights, and piecewise changes. |
 | T-G9 | Quality and scale changes | Highly anisotropic affine transforms, thin blocks, and unit changes. Check normalized metrics, Jacobian singular values, and quality decisions; constant determinant alone does not imply low distortion. |
-| T-G10 | Geometries excluded by contract | Collapsed edge or face, geometric singularity incompatible with required regular blocks, and out-of-template configuration. Return a reproducible typed refusal, distinct from indeterminate certification. |
+| T-G10 | Geometries without an admissible proof | Undeclared singularity, interior fold or reversal, overlap, incomplete coverage, and out-of-template configuration. A boundary-collapsed edge or face is not automatically excluded; require its D4 construction proof. Return a reproducible typed refusal, distinct from indeterminate evidence. |
 
 ### 18.2 Interface and conforming-space tests
 
@@ -1237,7 +1278,7 @@ Development starts with four limited demonstrators. Each has inputs, assumptions
 
 **Pass.** No mandatory-corpus failure; meet preregistered exploratory thresholds and campaign budgets; validate mechanical convergence and gradients for claimed uses. Set thresholds before testing, not after observing results. Begin targeted 3D operators only after this pass, with a separate contract for each.
 
-**Decision after failure.** Fix the algorithm, explicitly narrow scope in a new version, or add a research milestone. Scope reduction does not retroactively turn a failed campaign into a successful one. Do not abandon the required untrimmed, nondegenerate, conforming properties to pass a test.
+**Decision after failure.** Fix the algorithm, explicitly narrow scope in a new version, or add a research milestone. Scope reduction does not retroactively turn a failed campaign into a successful one. Do not abandon whole untrimmed material coverage, conformity or physical validity to pass a test. A boundary singularity allowed by D4 is not a relaxation of those geometric properties.
 
 ## 20. Risks and mitigations
 
@@ -1256,7 +1297,7 @@ The primary risk is actual coverage of regular construction at acceptable cost. 
 | Representation event mistaken for physical singularity | Medium | Separate signatures, compare branches and rebuilds | T-P3, continuity of quantities of interest |
 | Claimed locality despite dependencies or global optimizations | High | Invalidation log, distinguish precompile and incremental modes, verify caches | Blocks actually recomputed and edit cost |
 | Approximate geometry incorrectly called certified | High | Separate APPROX_ESTIMATED/APPROX_CERTIFIED; record bound provenance and budgets | T-G4; export status |
-| Terminal fillets, tips, and fillet corners outside available regular constructors | High for extension | Per-family contract, explicitly scope excluded geometric singularities, no collapsed-block substitute | Successful/refused 3D cases and reasons |
+| Terminal fillets, tips, and fillet corners outside available constructors | High for extension | Per-family geometric proof, explicit singular-locus record, and non-overlapping coverage; do not exclude a boundary singularity solely to satisfy analysis regularity | Successful/refused 3D cases and reasons |
 | Novelty overstated | Medium | Targeted review of Chen 2022/2024, IETI 2012, Hinz–Buffa 2024, Wang et al. 2026; table demonstrated differences | Written positioning before J4 |
 | Premature dependence on proprietary histories | Low if phased | Internal DSL first; versioned CADIR adapter later | No J1–J4 blocker due to codec |
 | General-kernel workload committed before foundations are validated | High | Four milestones, verifiable minimal solver, operator-by-operator extensions | Pass reports and versioned scopes |
@@ -1272,7 +1313,7 @@ The bibliography is current to 24 November 2026. Statuses below distinguish a ch
 | Candidate contribution | Prior work to account for | What this project must demonstrate |
 |---|---|---|
 | Direct volumetric construction from features | Chen et al. 2022 and 2024; iMSO platform described by Wang et al. 2026 | Operator contracts, preservation of invariants through operations, coverage, and reproducible incremental updates |
-| Untrimmed partition and reparameterization | Segmentation, untrimming, and spline-composition work | Regular blocks on closed domains, declared fidelity, subdivision decisions, and achieved coverage |
+| Untrimmed partition and reparameterization | Segmentation, untrimming, and spline-composition work | Physically valid whole blocks under D4, declared fidelity, subdivision decisions, and achieved coverage; regular-map qualification is reported separately |
 | Conforming nested interfaces | NURBS trace nesting and hanging nodes already treated in IETI 2012 | Admissible 3D configurations, edge consistency, partial boundaries, no overconstraint, measured propagation cost |
 | Certification during construction | Sufficient positivity conditions and parameterization optimization already studied | Certificates with controlled rounding, global-complex checks, transactions, and refusals distinct from success |
 | Sensitivities of the design program | Chen et al. 2024; differentiable parameterization and shape optimization | Derivatives of weights, maps, interfaces, and liftings; explicit differentiable regimes; Taylor tests and representation transitions |
@@ -1337,7 +1378,7 @@ These entries do not yet support any guarantee in this specification:
 
 ## 22. Remaining decisions and resolution order
 
-Native trivariate objectives, no trimming, no degenerate blocks, and a conforming displacement space are fixed. The following questions concern implementation and validity domains; they do not defer conditions essential to a claimed release.
+Native trivariate objectives, no trimming, no physically degenerate blocks, and a conforming displacement space for future qualified analyses are fixed. Declared boundary-singular parameterizations are permitted under D4. The following questions concern implementation and validity domains; they do not defer conditions essential to a claimed release.
 
 ### 22.1 Resolve before or during J1
 
@@ -1365,7 +1406,7 @@ Native trivariate objectives, no trimming, no degenerate blocks, and a conformin
 
 ### 22.4 Extensions after validating the foundation
 
-- [ ] **Targeted 3D.** Regular templates for revolutions, oblique bores, and terminal fillets; separate contract per family and explicit handling of excluded geometric singularities.
+- [ ] **Targeted 3D.** Geometry-first templates for revolutions, oblique bores, and terminal fillets; allow declared boundary-singular maps when target fidelity, closure, injectivity, and coverage are proved, and document singular loci for later analysis qualification.
 - [ ] **Composition and maximum degree.** Set degree/cost budgets for curved hosts and a strategy accounting for knot preimages.
 - [ ] **General decomposition.** Evaluate cross fields, separators, and combinatorial optimization as measured extensions to templates, without assuming coverage.
 - [ ] **THB refinement.** Study interaction with nested traces and differentiable regimes after tensor refinement is validated.

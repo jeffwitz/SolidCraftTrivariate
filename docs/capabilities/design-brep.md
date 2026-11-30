@@ -93,13 +93,19 @@ not accepted as semantic identity.
 ## Regularity
 
 Design export and CAD display use the campaign's geometric-validity contract.
-A zero Jacobian on a declared contact rail is permitted by D4; it does not by
-itself disqualify the design B-rep, SolidCraft transport or an IGA solve.
-Analysis admissibility is qualified separately from geometric export. A strict
-positive-Jacobian certificate is sufficient in many cases, not a universal
-prerequisite; singular maps require evidence for the actual field space,
-integrability, coverage and quadrature. Do not infer either that every
-singular map is admissible or that a zero alone invalidates it.
+Boundary singularities, including collapsed control rows, rails, edges,
+vertices and complete parameter faces, are allowed by D4 when the represented
+physical solid passes its geometric validity checks. Singularities are not
+limited to contact rails, and a strict positive-Jacobian certificate over the
+closed parameter domain is not required for design export. The exporter must
+record the singular locus and still establish exact/certified geometry,
+conforming traces, shell closure, no folds or overlaps, material coverage and
+lineage.
+
+Analysis admissibility is deferred and separate from geometric export. Do not
+gate design B-rep construction or SolidCraft transport on field spaces,
+singular quadrature or regular-map reconstruction. The record does not claim
+that every boundary-singular map is suitable for IGA.
 
 ## Refusals
 

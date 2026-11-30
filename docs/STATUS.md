@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-29. Integration target: `main`.
+Updated: 2026-11-30. Integration target: `main`.
 The parent edge-treatment specification was inspected at
 `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; its original execution base was
 `24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. The design-B-rep/SolidCraft
@@ -31,11 +31,21 @@ clearance are covered by focused tests. See
 
 The frozen request API now has lineage-based orthogonal-extrusion preflight,
 exact semantic selection-to-block-edge-span resolution, and atomic refusal.
-The local profile and cut-propagation modules still do not assemble and audit
-a complete treated solid or transfer treatment-face lineage. Consequently,
+The exact planar fillet profile now supports any convex angle whose integer
+rail directions have rational unit vectors. It computes the setback
+`r(1 + cos(theta))/|sin(theta)|` and rational conic weights, with exact
+circle-identity, tangent, rail-order and pose/scale tests. Non-Pythagorean
+directions still return `IrrationalUnitDirection`; this is a profile primitive,
+not an accepted 3D treatment. The local profile and cut-propagation modules
+still do not assemble and audit a complete treated solid or transfer
+treatment-face lineage. Consequently,
 `treat_edges` refuses valid resolved selections with `SectionPlannerRefused`;
 the implementation and reproducible gap are recorded in
 [`treat-edges-volumetric-construction.md`](blockers/2026-11-30-treat-edges-volumetric-construction.md).
+An audit of the first closed circular bore-rim target found that exact chain
+resolution and parametric cut propagation do not provide physical-setback
+inversion, replacement-net assembly, or whole-solid coverage certification;
+see [`circular-rim-volume-construction.md`](blockers/2026-11-30-circular-rim-volume-construction.md).
 No demonstrator or host fallback is called. Supplied curve entity IDs reach
 standalone convex rational
 profile-tool faces and replay audits; a circle profile resolves to its two

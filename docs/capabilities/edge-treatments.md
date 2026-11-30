@@ -219,6 +219,24 @@ are typed but the approximation refusal payload does not yet contain the
 failed interval and best achieved bound required by the complete campaign.
 `request::approximation_failure` maps these causes into the frozen API.
 
+## Exact local fillet profile primitive
+
+`local_edge_span_profile::construct_local_edge_profile` constructs an exact
+rational circular conic for a convex corner when both supplied integer rail
+vectors normalize to rational unit vectors. For the interior angle
+`theta in (0, pi)`, the contact setback is
+`r * (1 + cos(theta)) / abs(sin(theta))`; the conic uses positive weights
+proportional to `[1, 1, 2 / (1 - cos(theta))]`. The rail order is canonicalized
+by semantic name and stable geometric tie-breaks so reversed selections yield
+the same control net. The extent check uses the computed setback.
+
+This is only a 2D profile primitive. It does not sweep or insert a volume into
+the block complex, and `edge_ops::treat_edges` still returns
+`SectionPlannerRefused` after successful preflight. Integer directions whose
+norm is irrational remain explicitly refused; no certified approximate
+direction path is claimed here. Concave corners, vertex junctions and
+whole-solid certificates are not covered by this primitive.
+
 ## Local curvature diagnostics
 
 `edge_ops::offset_validity::certify_local_offset_validity` bounds the signed

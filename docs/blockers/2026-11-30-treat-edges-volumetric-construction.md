@@ -16,9 +16,10 @@ connected to the frozen API.
 
 ## Available native primitives examined
 
-- `local_edge_span_profile::construct_local_edge_profile` creates an exact 2D
-  fillet/chamfer profile for a rational orthogonal frame. It returns profile
-  controls and contact rails, not modified 3D block nets.
+- `local_edge_span_profile::construct_local_edge_profile` creates exact 2D
+  profiles. Circular fillets now support convex angles with rational unit rail
+  directions; chamfers remain straight setback segments. The function returns
+  profile controls and contact rails, not modified 3D block nets.
 - `local_edge_span_propagation::propagate_exact_cuts` closes requested tensor
   subdivisions over conforming block faces and checks exact restricted traces.
   It proves subdivision conformity, not treatment geometry, shell closure or

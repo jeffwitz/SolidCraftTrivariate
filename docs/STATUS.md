@@ -100,8 +100,9 @@ passes through `treat_edges` or the plugin. Focused checks on this branch:
 `cargo test --lib collapsed_topology_tests` (3 passed),
 `cargo test --test point_collapsed_face` (1 passed), and
 `cargo test --lib collapsed` (16 passed). No CI or full suite was run.
-This is kernel geometry work, not plugin wiring. No implementation from this
-branch has yet been integrated into `main`.
+This is kernel geometry work, not plugin wiring. The collapsed-corner witness
+and point-collapsed-face support are integrated into `main`; a complete
+production constructor is still not wired through `treat_edges` or the plugin.
 
 Geometric admission requires certified treatment error, exact common traces,
 closed shell, material coverage, and no fold, reversal, self-intersection or

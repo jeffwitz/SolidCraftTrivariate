@@ -103,6 +103,10 @@ pub fn construct_affine_cap_edge(
         (first_side, second_side)
     } else if second_side.axis == 2 {
         (second_side, first_side)
+    } else if span.parameter_axis == 2 && first_side.axis < 2 && second_side.axis < 2 {
+        // A class-V edge is the common extrusion edge of two lateral faces.
+        // Reuse the same 2D polar profile with its two transverse axes.
+        (second_side, first_side)
     } else {
         return Err(CapEdgeRefusal::UnsupportedSpan);
     };

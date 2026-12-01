@@ -565,10 +565,10 @@ pub(crate) fn construct_treat_edges_geometry(
         return Err(error);
     }
     let chain = &chains[0];
-    if chain.class != EdgeClass::C {
+    if !matches!(chain.class, EdgeClass::C | EdgeClass::V) {
         return Err(failure(
             RefusalCode::UnsupportedEdgeClass,
-            "the first native tile currently supports a straight cap-to-lateral edge (class C)",
+            "the native affine tile currently supports one straight cap edge (C) or extrusion edge (V)",
         ));
     }
     let resolved_chain = &resolved[0];
@@ -596,6 +596,7 @@ pub(crate) fn construct_treat_edges_geometry(
         chain.piece_index,
         &request.operation,
         request.regularity,
+        chain.class,
     );
     if let Err(error) = &mut result {
         if error.details.crease_chains.is_empty() {

@@ -39,7 +39,8 @@ directions. The 2026-11-30 baseline still refused other metric frames and did
 not assemble a complete treatment. The 2026-12-01 night branch now has an
 audited one-block class-C cap-edge constructor through `treat_edges`, replay
 history, and a certified dyadic contact path for orthogonal non-Pythagorean
-frames. This branch-only capability is documented in
+frames. The constructor also supports single-block orthogonal class-V
+extrusion edges in exact and dyadic frames. This branch-only capability is documented in
 [`edge-treatments.md`](capabilities/edge-treatments.md); the plugin desktop
 qualification so far covers the exact axis-aligned witness.
 An audit of the first closed circular bore-rim target found that exact chain
@@ -270,7 +271,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
 | SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
-| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. The night branch additionally accepts and replays one class-C cap-edge chamfer or fillet on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | Extend to multi-block spans, vertical/concave edges, junctions and curves; exercise the non-Pythagorean frame in SolidCraft; defer IGA qualification |
+| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. The night branch accepts and replays one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | Extend to multi-block spans, concave edges, junctions and curves; exercise rotated cases in SolidCraft; defer IGA qualification |
 
 ## Team and branches
 
@@ -367,9 +368,10 @@ sidecar map and plugin selection route are not implemented. `make
 check-design-brep` replays all 17 bounded analytic, lineage, and CLI-evidence
 checks and is included in `make check`. The SolidCraft ribbon's treatment
 entrypoint calls the native `treat_edges` API. The night branch has live-plugin
-qualification for the axis-aligned witness and kernel/replay qualification
-for a non-Pythagorean class-C frame. The plugin timeline round trip for that
-rotated case and broader coverage remain open. No coverage is claimed outside
+qualification for the axis-aligned class-C witness and kernel/replay
+qualification for non-Pythagorean class-C and class-V frames. The plugin
+timeline round trip for rotated and vertical cases and broader coverage remain
+open. No coverage is claimed outside
 the constructor's documented admitted class. Existing family paths remain
 historical evidence until individually admitted by the generic request and
 audit path.

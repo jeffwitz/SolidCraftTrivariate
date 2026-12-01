@@ -48,20 +48,21 @@ replay implementation, so accepting an edit requires exact equality between
 the stored candidate and a replay from the original native model. A refusal
 returns the untouched input model.
 
-The qualified witness is deliberately narrow: one open straight edge span on
-one degree-(1,1,1), unit-weight affine prism block; perpendicular cap and wall
-frame directions; symmetric chamfer or circular fillet; geometric regularity
-mode. Pythagorean axis lengths are handled exactly. For irrational axis
-lengths, contact parameters are rounded to the smallest dyadic denominator
-that bounds each contact coordinate error by `APPROX/4`; the positive-weight
-control-hull argument bounds the resulting surface deviation by `APPROX`.
-Shared traces are constructed once and copied. The constructor inserts exact
-parameter cuts, replaces the corner child with one rational collapsed polar
-tile, copies inherited face lineage and assigns a treatment face identity. It
-re-audits exact incidence, closed-shell connectivity and geometric
-orientation. The reported signed volume is an outward rational interval that
-includes edge-length and cross-section-scale enclosure error, as well as the
-fillet section's rational pi interval.
+The qualified witness is deliberately narrow: one open straight class-C
+cap-to-wall edge or class-V extrusion-parallel edge on one degree-(1,1,1),
+unit-weight affine prism block; perpendicular transverse directions;
+symmetric chamfer or circular fillet; geometric regularity mode. Pythagorean
+axis lengths are handled exactly. For irrational transverse lengths, contact
+parameters are rounded to the smallest dyadic denominator that bounds each
+contact coordinate error by `APPROX/4`; the positive-weight control-hull
+argument bounds the resulting surface deviation by `APPROX`. Shared traces
+are constructed once and copied. The constructor inserts exact parameter
+cuts, replaces the corner child with one rational collapsed polar tile, copies
+inherited face lineage and assigns a treatment face identity. It re-audits
+exact incidence, closed-shell connectivity and geometric orientation. The
+reported signed volume is an outward rational interval that includes
+edge-length and cross-section-scale enclosure error, as well as the fillet
+section's rational pi interval.
 
 The existing SolidCraft edge-treatment route already calls this public API
 and publishes the accepted native operand through one timeline edit. This
@@ -70,7 +71,7 @@ kernel constructor's admitted class.
 
 Requests in `RegularityMode::Analysis`, multiple chains, closed or segmented
 chains, multi-block spans, non-orthogonal frames, asymmetric chamfers and
-classes V/F/T return typed refusals. Face selection that expands to multiple
+classes F/T/X return typed refusals. Face selection that expands to multiple
 edges is currently refused as an unsupported junction. The non-Pythagorean
 path is qualified through the kernel API and replay audit; SolidCraft desktop
 qualification so far covers the exact axis-aligned witness only. There is no

@@ -29,9 +29,9 @@ use crate::edge_ops::request::RequestFailure;
 
 const VOLUME_DENOMINATOR: i128 = 1_000_000_000_000;
 
-/// Apply one edge treatment to a single affine prism block and build the
-/// audited, lineage-preserving treated-model geometry. Other cells in a
-/// multi-block operand are rejected until trace propagation across that
+/// Apply one class-C or class-V treatment to a single affine prism block and
+/// build the audited, lineage-preserving treated-model geometry. Other cells
+/// in a multi-block operand are rejected until trace propagation across that
 /// complex is part of the constructor.
 pub(crate) fn apply_single_affine_cap_edge(
     operand: &Json,
@@ -41,6 +41,7 @@ pub(crate) fn apply_single_affine_cap_edge(
     piece_index: usize,
     operation: &EdgeOperation,
     regularity: RegularityMode,
+    class: EdgeClass,
 ) -> Result<(Json, ConstructionReport), RequestFailure> {
     if regularity == RegularityMode::Analysis {
         return Err(refusal(
@@ -65,6 +66,14 @@ pub(crate) fn apply_single_affine_cap_edge(
         return Err(refusal(
             RefusalCode::HostIdentificationFailed,
             "the resolved block span is absent from the native operand",
+        ));
+    }
+    if !matches!(class, EdgeClass::C | EdgeClass::V)
+        || (class == EdgeClass::V) != (span.parameter_axis == 2)
+    {
+        return Err(refusal(
+            RefusalCode::UnsupportedEdgeClass,
+            "the resolved span axes do not match the admitted cap or extrusion edge class",
         ));
     }
     let face_rows = operand
@@ -280,7 +289,7 @@ pub(crate) fn apply_single_affine_cap_edge(
     let report = ConstructionReport {
         chains: vec![ChainConstructionReport {
             chain_id,
-            class: EdgeClass::C,
+            class,
             curve_type: crate::edge_ops::CurveType::Line,
             accuracy: if construction.approximation_bound_mm.is_some() {
                 ConstructionAccuracy::CertifiedApproximation

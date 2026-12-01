@@ -295,6 +295,103 @@ fn irrational_cap_wall_frame_is_admitted_with_a_bounded_dyadic_report() {
 }
 
 #[test]
+fn vertical_polygon_corner_fillet_and_chamfer_use_the_native_operator() {
+    let cases = [
+        (model(0, 0, 20, 12, 6), 6.0, false),
+        (rotated_square_prism(), 20.0, true),
+    ];
+    for (source, edge_length, uses_dyadic_contacts) in cases {
+        let source_volume = integrated_volume(&decoded_blocks(&source));
+        let chains = classify_model(&source)
+            .unwrap()
+            .into_iter()
+            .filter(|chain| chain.class == EdgeClass::V)
+            .collect::<Vec<_>>();
+        assert_eq!(chains.len(), 4);
+
+        for chain in &chains {
+            for (operation, section_area) in [
+                (
+                    EdgeOperation::Fillet {
+                        radius_mm: RationalMeasure {
+                            numerator: 1,
+                            denominator: 4,
+                        },
+                    },
+                    0.25_f64.powi(2) * (1.0 - std::f64::consts::PI / 4.0),
+                ),
+                (
+                    EdgeOperation::Chamfer {
+                        setback_first_mm: RationalMeasure {
+                            numerator: 1,
+                            denominator: 4,
+                        },
+                        setback_second_mm: RationalMeasure {
+                            numerator: 1,
+                            denominator: 4,
+                        },
+                    },
+                    0.25_f64.powi(2) / 2.0,
+                ),
+            ] {
+                let mut selected = request(source.clone());
+                selected.selection.target = SelectionTarget::Edge {
+                    adjacent_design_faces: chain.adjacent_design_faces.clone(),
+                    piece_index: chain.piece_index,
+                };
+                selected.operation = operation;
+                let (treated, report) = match treat_edges(selected) {
+                    EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+                    EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                        panic!(
+                            "vertical corner refused as {code:?}: {}",
+                            details.explanation
+                        )
+                    }
+                };
+                assert_eq!(report.chains[0].class, EdgeClass::V);
+                assert_eq!(
+                    report.chains[0].accuracy,
+                    if uses_dyadic_contacts {
+                        ConstructionAccuracy::CertifiedApproximation
+                    } else {
+                        ConstructionAccuracy::Exact
+                    }
+                );
+                assert_eq!(
+                    report.chains[0].approximation_bound_mm.is_some(),
+                    uses_dyadic_contacts
+                );
+                let measured_change = integrated_volume(&decoded_blocks(&treated)) - source_volume;
+                let ideal_change = -edge_length * section_area;
+                let dyadic_volume_bound = if uses_dyadic_contacts {
+                    // Each transverse contact point is within APPROX/4 per
+                    // coordinate; in this planar section its Euclidean
+                    // displacement is at most sqrt(2) times that value.
+                    let axis_error_mm = 2.0_f64.sqrt() * 0.001 / 4.0;
+                    edge_length * section_area * ((1.0 + axis_error_mm / 0.25).powi(2) - 1.0)
+                } else {
+                    0.0
+                };
+                assert!(
+                    (measured_change - ideal_change).abs() <= dyadic_volume_bound + 2e-8,
+                    "measured={measured_change}, ideal={ideal_change}, bound={dyadic_volume_bound}"
+                );
+                let reported = report.chains[0].signed_volume_change_mm3;
+                let reported = reported.numerator as f64 / reported.denominator as f64;
+                let error = report.chains[0]
+                    .signed_volume_error_bound_mm3
+                    .expect("the swept section volume must carry a bound");
+                let error = error.numerator as f64 / error.denominator as f64;
+                assert!((reported - measured_change).abs() <= error + 2e-8);
+                solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&treated)
+                    .expect("vertical treatment history must replay and audit");
+            }
+        }
+    }
+}
+
+#[test]
 fn analysis_mode_is_a_typed_atomic_refusal() {
     let source = model(0, 0, 20, 12, 6);
     let chain = classify_model(&source)

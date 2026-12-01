@@ -271,7 +271,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
 | SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
-| Collapsed-corner constructions | Exact collapsed-face incidence, conditional `collapsed_faces` serialization, prepared orthogonal corner cells, cut propagation, an exact swept polar-tile primitive, and a four-sector orthogonal chamfer/fillet mitre witness with geometric audit are implemented on `luna/collapsed-corners` | Connect a general local volume constructor to `treat_edges`; the witness is test-only, and production operator/plugin integration remain pending; defer IGA qualification |
+| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `treat_edges` now accepts and replays one exact class-C cap-edge chamfer or fillet on a single affine unit-weight prism block, with lineage transfer and a whole-complex geometric audit. | Extend from the one-span witness to non-Pythagorean frames, multi-block spans, vertical/concave edges, junctions and curves; qualify the existing SolidCraft timeline route; defer IGA qualification |
 
 ## Team and branches
 
@@ -366,10 +366,13 @@ R1.1-R1.8 and R1.13-R1.14; R1.9-R1.12 and R2 S2-S7 remain open. Strict polygon
 lineage is threaded and replayed, but the design B-rep exporter, record writer,
 sidecar map and plugin selection route are not implemented. `make
 check-design-brep` replays all 17 bounded analytic, lineage, and CLI-evidence
-checks and is included in `make check`. Do not wire P2 treatment requests into
-the SolidCraft ribbon before the identity and design-export gates pass.
-No generic chamfer/fillet coverage is claimed. Existing family paths remain
-historical evidence until admitted by the generic request and audit path.
+checks and is included in `make check`. The SolidCraft ribbon's treatment
+entrypoint calls the native `treat_edges` API; the first audited class-C
+single-span case is now available through it. The plugin timeline round trip
+and broader coverage remain to be qualified. No coverage is claimed outside
+the constructor's documented admitted class. Existing family paths remain
+historical evidence until individually admitted by the generic request and
+audit path.
 
 ## Deferred work
 

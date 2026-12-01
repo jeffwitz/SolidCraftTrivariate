@@ -2032,6 +2032,9 @@ fn replay_operation_on_current(
     request: &crate::json::Json,
 ) -> Result<crate::json::Json, &'static str> {
     use crate::json::{object, Json};
+    if request.field("engine").and_then(|value| value.text()).ok() == Some("treat_edges_v1") {
+        return crate::edge_ops::history::replay_treat_edges_v1(current, request);
+    }
     let selection = parse_treatment_selection(request.field("selection")?)?;
     let [numerator, denominator] = request.field("size_mm")?.items()? else {
         return Err("expected rational size");
@@ -2145,7 +2148,7 @@ fn apply_selected_model_payload(
     with_operand_history(edited, root, operations)
 }
 
-fn operand_history(
+pub(crate) fn operand_history(
     model: &crate::json::Json,
 ) -> Result<Option<(crate::json::Json, Vec<crate::json::Json>)>, &'static str> {
     use crate::json::Json;
@@ -2196,7 +2199,7 @@ pub fn audited_operand_geometry(
     Ok(stored)
 }
 
-fn with_operand_history(
+pub(crate) fn with_operand_history(
     geometry: crate::json::Json,
     root: crate::json::Json,
     operations: Vec<crate::json::Json>,

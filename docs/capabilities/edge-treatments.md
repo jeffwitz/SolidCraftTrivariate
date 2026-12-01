@@ -39,7 +39,37 @@ to every applicable source/offset/obstacle span pair. It does not establish
 self-injectivity, winding or the validity of the original loop arrangement.
 No solid may be admitted from this certificate alone.
 
-## Phase-2 preflight (construction gated)
+## Native cap-edge witness (current qualification)
+
+`edge_ops::treat_edges` now applies one audited class-C edit through the
+frozen request API and stores it in `solidcraft_operand` history as
+`engine: "treat_edges_v1"`. The geometry-only constructor is also the history
+replay implementation, so accepting an edit requires exact equality between
+the stored candidate and a replay from the original native model. A refusal
+returns the untouched input model.
+
+The qualified witness is deliberately narrow: one open straight edge span on
+one degree-(1,1,1), unit-weight affine prism block; perpendicular cap and wall
+frames with exact Pythagorean lengths; symmetric chamfer or circular fillet;
+geometric regularity mode. The constructor inserts exact cuts, replaces the
+corner child with one rational collapsed polar tile, copies inherited face
+lineage and assigns a treatment face identity. It re-audits exact incidence,
+closed-shell connectivity and geometric orientation. The fillet volume change
+is represented by a rational value with a certified error interval; the
+chamfer volume change is exact.
+
+The existing SolidCraft edge-treatment route already calls this public API
+and publishes the accepted native operand through one timeline edit. This
+release-path coupling is being qualified separately; it does not broaden the
+kernel constructor's admitted class.
+
+Requests in `RegularityMode::Analysis`, multiple chains, closed or segmented
+chains, multi-block spans, non-Pythagorean frames, asymmetric chamfers and
+classes V/F/T return typed refusals. Face selection that expands to multiple
+edges is currently refused as an unsupported junction. There is no claim of
+generic coverage for those cases.
+
+## Phase-2 preflight and construction coverage
 
 `edge_ops::request::classify_model` classifies creases of a structurally audited
 complex with complete operation/entity lineage. Its sufficient geometric
@@ -56,16 +86,12 @@ junction refusals. These names are a kernel preflight contract, not a qualified
 SolidCraft sidecar mapping. Missing lineage yields `LineageUnavailable`.
 
 `edge_ops::classify_request` resolves a face or edge request to this inventory.
-`edge_ops::treat_edges` consumes the frozen request, resolves its semantic
-selection to exact shell coedges and block-edge spans, and returns an atomic
-outcome. The span resolver checks shell incidence and stored traces before
-returning a target. Until a complete volume constructor can transfer design
-lineage and pass whole-solid geometric validity checks, successful preflight
-returns `SectionPlannerRefused` with the original operand unchanged.
-It never invokes a demonstrator or host fallback. The separate
-`offset_failure` function maps layer refusals to frozen public codes while
-retaining the cause. The missing constructor bridge is documented in
-[`treat-edges-volumetric-construction.md`](../blockers/2026-11-30-treat-edges-volumetric-construction.md).
+`edge_ops::treat_edges` checks the resolved spans against the admitted witness
+above and returns an atomic outcome. The span resolver checks shell incidence
+and stored traces before returning a target. The separate `offset_failure`
+function maps layer refusals to frozen public codes while retaining the cause.
+The prior constructor blocker remains historical context for the cases that
+are still refused.
 
 ## Goal
 

@@ -52,6 +52,7 @@ pub struct CapEdgeConstruction {
     pub treatment_face: BlockSide,
     pub cut_count: usize,
     pub removed_corner_block: String,
+    pub edge_length_mm: RationalMeasure,
 }
 
 /// Replace one straight cap edge of a single affine prism block.
@@ -394,6 +395,11 @@ pub fn construct_affine_cap_edge(
         treatment_face,
         cut_count: 2,
         removed_corner_block,
+        edge_length_mm: RationalMeasure {
+            numerator: i128::try_from(edge_length)
+                .map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?,
+            denominator: 1,
+        },
     })
 }
 

@@ -47,18 +47,24 @@ fn generated_prisms_classify_semantic_creases_without_accepting_an_edit() {
                 details,
                 previous_model,
             } => {
-                assert_eq!(code, RefusalCode::SectionPlannerRefused);
-                assert!(details.explanation.contains("resolved to "));
-                assert!(details.explanation.contains("exact block-edge spans"));
+                assert_eq!(
+                    code,
+                    RefusalCode::JunctionUnsupported {
+                        kind: JunctionKind::UnsupportedCreaseCount,
+                    }
+                );
+                assert!(details
+                    .explanation
+                    .contains("one selected design-edge chain"));
                 assert_eq!(source.to_string(), previous_model.to_string());
             }
-            _ => panic!("volume gate must remain closed"),
+            _ => panic!("a face request spanning several creases must refuse"),
         }
     }
 }
 
 #[test]
-fn edge_request_resolves_the_selected_lineage_pair_before_atomic_refusal() {
+fn edge_request_builds_and_replays_one_audited_cap_edge_treatment() {
     let source = model(-11, 7, 24, 18, 9);
     let chain = classify_model(&source).unwrap().remove(0);
     let mut selected = request(source.clone());
@@ -66,21 +72,122 @@ fn edge_request_resolves_the_selected_lineage_pair_before_atomic_refusal() {
         adjacent_design_faces: chain.adjacent_design_faces.clone(),
         piece_index: chain.piece_index,
     };
-    match edge_ops::treat_edges(selected) {
+    let EdgeTreatmentOutcome::Accepted {
+        model: treated,
+        report,
+    } = edge_ops::treat_edges(selected)
+    else {
+        panic!("one exact affine cap edge should produce an audited native treatment")
+    };
+    assert_eq!(report.chains.len(), 1);
+    assert_eq!(report.chains[0].class, EdgeClass::C);
+    assert_eq!(report.chains[0].accuracy, ConstructionAccuracy::Exact);
+    let replayed =
+        solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&treated)
+            .expect("accepted operation must replay and re-audit");
+    assert_eq!(
+        replayed.field("schema").unwrap().text().unwrap(),
+        "audited_treated_block_complex_v1"
+    );
+    assert_eq!(replayed.field("blocks").unwrap().items().unwrap().len(), 4);
+    let operations = treated
+        .field("solidcraft_operand")
+        .unwrap()
+        .field("operations")
+        .unwrap()
+        .items()
+        .unwrap();
+    assert_eq!(operations.len(), 1);
+    assert_eq!(
+        operations[0].field("engine").unwrap().text().unwrap(),
+        "treat_edges_v1"
+    );
+    assert_eq!(
+        operations[0]
+            .field("selection_space")
+            .unwrap()
+            .text()
+            .unwrap(),
+        "current"
+    );
+    assert_eq!(
+        operations[0].field("approximation_tolerance_mm").unwrap(),
+        &json::parse("[1,1000]").unwrap()
+    );
+    assert_eq!(
+        operations[0]
+            .field("operation")
+            .unwrap()
+            .field("sizes_mm")
+            .unwrap(),
+        &json::parse("[[1,4]]").unwrap()
+    );
+}
+
+#[test]
+fn analysis_mode_is_a_typed_atomic_refusal() {
+    let source = model(0, 0, 20, 12, 6);
+    let chain = classify_model(&source)
+        .unwrap()
+        .into_iter()
+        .find(|chain| chain.class == EdgeClass::C)
+        .unwrap();
+    let mut request = request(source.clone());
+    request.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: chain.adjacent_design_faces,
+        piece_index: chain.piece_index,
+    };
+    request.regularity = RegularityMode::Analysis;
+    match treat_edges(request) {
+        EdgeTreatmentOutcome::Refused {
+            code,
+            previous_model,
+            ..
+        } => {
+            assert_eq!(code, RefusalCode::AnalysisModeUnavailable);
+            assert_eq!(previous_model, source);
+        }
+        _ => panic!("analysis mode has no qualification for collapsed tiles"),
+    }
+}
+
+#[test]
+fn over_limit_request_reports_chain_and_measured_size_without_mutation() {
+    let source = model(0, 0, 20, 12, 6);
+    let chain = classify_model(&source)
+        .unwrap()
+        .into_iter()
+        .find(|chain| chain.class == EdgeClass::C)
+        .unwrap();
+    let mut request = request(source.clone());
+    request.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: chain.adjacent_design_faces,
+        piece_index: chain.piece_index,
+    };
+    request.operation = EdgeOperation::Chamfer {
+        setback_first_mm: RationalMeasure {
+            numerator: 20,
+            denominator: 1,
+        },
+        setback_second_mm: RationalMeasure {
+            numerator: 20,
+            denominator: 1,
+        },
+    };
+    match treat_edges(request) {
         EdgeTreatmentOutcome::Refused {
             code,
             details,
             previous_model,
         } => {
-            assert_eq!(code, RefusalCode::SectionPlannerRefused);
-            assert!(details.explanation.contains("resolved to "));
-            assert_eq!(
-                details.crease_chains,
-                vec![format!("{:?}", chain.adjacent_design_faces)]
-            );
+            assert_eq!(code, RefusalCode::SizeExceedsLocalLimit);
+            assert_eq!(details.crease_chains.len(), 1);
+            let measured = details.measured_quantity.unwrap();
+            assert_eq!(measured.name, "requested setback");
+            assert_eq!(measured.value.numerator, 20);
             assert_eq!(previous_model, source);
         }
-        _ => panic!("an unresolved volumetric backend must refuse atomically"),
+        _ => panic!("a setback larger than the prism section must be refused"),
     }
 }
 #[test]

@@ -4,6 +4,7 @@
 //! constructors live in submodules and must not mutate the request operand.
 
 pub mod curves;
+pub(crate) mod history;
 pub mod local_edge_span;
 pub mod offset;
 pub mod offset_approx;
@@ -175,8 +176,12 @@ pub struct ChainConstructionReport {
     pub certificates: Vec<CertificateRecord>,
     pub affected_blocks: Vec<String>,
     pub knot_closure_size: usize,
-    /// Signed change in material volume, in cubic millimeters.
+    /// Signed material-volume change in cubic millimeters. When the exact
+    /// value is irrational (for example a circular fillet), this is a
+    /// rational representative whose certified absolute error is recorded in
+    /// `signed_volume_error_bound_mm3`.
     pub signed_volume_change_mm3: RationalMeasure,
+    pub signed_volume_error_bound_mm3: Option<RationalMeasure>,
 }
 
 /// Evidence attached to a successfully constructed complete model.

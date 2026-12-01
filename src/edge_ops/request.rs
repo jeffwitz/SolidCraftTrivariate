@@ -538,35 +538,144 @@ fn resolve_selected_spans(
         .collect()
 }
 
-/// Atomic API wiring for semantic selection and exact local-span resolution.
-/// A complete volumetric treatment is still gated until block reconstruction,
-/// rail-aware certification and shell/material-coverage audit are available.
+/// Build the geometric candidate without attaching history. The same function
+/// is used by the public transaction and by deterministic history replay.
+pub(crate) fn construct_treat_edges_geometry(
+    request: &EdgeTreatmentRequest,
+) -> Result<(Json, ConstructionReport), RequestFailure> {
+    if request.regularity == RegularityMode::Analysis {
+        return Err(failure(
+            RefusalCode::AnalysisModeUnavailable,
+            "analysis qualification for collapsed edge-treatment geometry is deferred",
+        ));
+    }
+    let chains = classify_request(request)?;
+    let resolved = resolve_selected_spans(&request.operand, &chains)?;
+    if chains.len() != 1 || resolved.len() != 1 {
+        let mut error = failure(
+            RefusalCode::JunctionUnsupported {
+                kind: JunctionKind::UnsupportedCreaseCount,
+            },
+            "the current constructor accepts one selected design-edge chain per operation",
+        );
+        error.details.crease_chains = chains
+            .iter()
+            .map(|chain| format!("{:?}", chain.adjacent_design_faces))
+            .collect();
+        return Err(error);
+    }
+    let chain = &chains[0];
+    if chain.class != EdgeClass::C {
+        return Err(failure(
+            RefusalCode::UnsupportedEdgeClass,
+            "the first native tile currently supports a straight cap-to-lateral edge (class C)",
+        ));
+    }
+    let resolved_chain = &resolved[0];
+    if resolved_chain.closed || resolved_chain.segments.len() != 1 {
+        return Err(failure(
+            RefusalCode::UnsupportedEdgeClass,
+            "the first native tile requires one open, single-span straight edge",
+        ));
+    }
+    let segment = &resolved_chain.segments[0];
+    if segment.block_spans.len() != 1 {
+        return Err(failure(
+            RefusalCode::UnsupportedEdgeClass,
+            "the selected edge is shared by multiple construction spans",
+        ));
+    }
+    let blocks = crate::bracket_json::decode_blocks(&request.operand)
+        .map_err(|error| failure(RefusalCode::OperandNotNative, error))?;
+    let span = &segment.block_spans[0];
+    let mut result = crate::edge_ops::local_edge_span::apply::apply_single_affine_cap_edge(
+        &request.operand,
+        &blocks,
+        span,
+        &chain.adjacent_design_faces,
+        chain.piece_index,
+        &request.operation,
+        request.regularity,
+    );
+    if let Err(error) = &mut result {
+        if error.details.crease_chains.is_empty() {
+            error.details.crease_chains.push(format!(
+                "{}|{}|piece:{}",
+                chain.adjacent_design_faces[0], chain.adjacent_design_faces[1], chain.piece_index
+            ));
+        }
+        if error.code == RefusalCode::SizeExceedsLocalLimit {
+            let requested = match request.operation {
+                EdgeOperation::Fillet { radius_mm } => radius_mm,
+                EdgeOperation::Chamfer {
+                    setback_first_mm, ..
+                } => setback_first_mm,
+            };
+            error.details.measured_quantity = Some(MeasuredQuantity {
+                name: "requested setback".into(),
+                value: requested,
+                units: "mm".into(),
+                limit: None,
+            });
+        }
+    }
+    result
+}
+
+/// Apply one request atomically and persist it as a replayable native edit.
 pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
-    let result = classify_request(&request);
-    let failed = match result {
-        Err(error) => error,
-        Ok(chains) => match resolve_selected_spans(&request.operand, &chains) {
-            Err(error) => error,
-            Ok(resolved) => {
-                let mut error = failure(
-                    RefusalCode::SectionPlannerRefused,
-                    format!(
-                        "selection resolved to {} exact block-edge spans, but no complete local volume reconstruction and rail-aware solid audit is available",
-                        resolved.iter().map(|chain| chain.segments.iter().map(|segment| segment.block_spans.len()).sum::<usize>()).sum::<usize>()
-                    ),
-                );
-                error.details.crease_chains = chains
-                    .iter()
-                    .map(|c| format!("{:?}", c.adjacent_design_faces))
-                    .collect();
-                error
-            }
-        },
+    let previous_model = request.operand.clone();
+    let fail = |error: RequestFailure| EdgeTreatmentOutcome::Refused {
+        code: error.code,
+        details: error.details,
+        previous_model: previous_model.clone(),
     };
-    EdgeTreatmentOutcome::Refused {
-        code: failed.code,
-        details: failed.details,
-        previous_model: request.operand,
+    if request.regularity == RegularityMode::Analysis {
+        return fail(failure(
+            RefusalCode::AnalysisModeUnavailable,
+            "analysis qualification for collapsed edge-treatment geometry is deferred",
+        ));
+    }
+    if let Err(error) = classify_request(&request) {
+        return fail(error);
+    }
+    let geometry = match crate::edge_treatment_complex::audited_operand_geometry(&request.operand) {
+        Ok(model) => model,
+        Err(error) => {
+            return fail(failure(RefusalCode::OperandNotNative, error));
+        }
+    };
+    let mut geometric_request = request.clone();
+    geometric_request.operand = geometry.clone();
+    let (candidate, report) = match construct_treat_edges_geometry(&geometric_request) {
+        Ok(candidate) => candidate,
+        Err(error) => return fail(error),
+    };
+    let (root, mut operations) =
+        match crate::edge_treatment_complex::operand_history(&request.operand) {
+            Ok(Some((root, operations))) => (root, operations),
+            Ok(None) => (geometry, Vec::new()),
+            Err(error) => return fail(failure(RefusalCode::OperandNotNative, error)),
+        };
+    operations.push(crate::edge_ops::history::encode_treat_edges_v1(&request));
+    let payload = match crate::edge_treatment_complex::with_operand_history(
+        candidate.clone(),
+        root,
+        operations,
+    ) {
+        Ok(model) => model,
+        Err(error) => return fail(failure(RefusalCode::ArithmeticOverflow, error)),
+    };
+    match crate::edge_treatment_complex::audited_operand_geometry(&payload) {
+        Ok(replayed) if replayed == candidate => EdgeTreatmentOutcome::Accepted {
+            model: payload,
+            report,
+        },
+        Ok(_) => fail(failure(
+            RefusalCode::CertificateNegative,
+            "replaying the new treatment did not reproduce the candidate geometry exactly",
+        )),
+        Err(error) => fail(failure(RefusalCode::CertificateNegative, error)),
     }
 }
 

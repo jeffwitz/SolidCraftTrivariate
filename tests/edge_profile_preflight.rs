@@ -97,12 +97,17 @@ fn rational_profile_lineage_reaches_semantic_c_preflight_and_atomic_gate() {
     match outcome {
         EdgeTreatmentOutcome::Refused {
             code,
+            details,
             previous_model,
-            ..
         } => {
-            assert_eq!(code, RefusalCode::SectionPlannerRefused);
+            assert_eq!(code, RefusalCode::UnsupportedEdgeClass);
+            assert!(details
+                .explanation
+                .contains("one open, single-span straight edge"));
             assert_eq!(previous_model, model);
         }
-        EdgeTreatmentOutcome::Accepted { .. } => panic!("volume construction is not admitted"),
+        EdgeTreatmentOutcome::Accepted { .. } => {
+            panic!("the closed rational profile rim has no admitted 3D constructor")
+        }
     }
 }

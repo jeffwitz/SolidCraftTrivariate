@@ -4,6 +4,7 @@ pub mod bezier;
 pub mod nurbs;
 pub(crate) mod polynomial;
 pub(crate) mod tensor_jacobian;
+pub mod vector;
 
 use std::cmp::Ordering;
 

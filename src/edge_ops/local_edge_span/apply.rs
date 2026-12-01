@@ -1,6 +1,6 @@
 //! Audited model assembly for the first exact cap-edge construction.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use num_bigint::BigInt;
 use num_integer::Integer;
@@ -16,7 +16,8 @@ use crate::{
         ConstructionReport, EdgeClass, EdgeOperation, RationalMeasure, RefusalCode, RegularityMode,
         SingularSetRecord,
     },
-    incidence::{enumerate_faces, BlockSide},
+    exact::vector::cross3_i128,
+    incidence::{enumerate_faces, BlockSide, Interface},
     json::{object, Json},
     sketch_arrangement::LineageRole,
     spatial_certificate::{
@@ -24,19 +25,23 @@ use crate::{
     },
 };
 
-use super::{cap_edge::construct_affine_cap_edge, selection::BlockEdgeSpan};
-use crate::edge_ops::request::RequestFailure;
+use super::{
+    cap_edge::{construct_affine_cap_edge, ContactRowReplacement},
+    selection::BlockEdgeSpan,
+};
+use crate::{
+    edge_ops::request::RequestFailure, local_edge_span_propagation::close_local_edge_span,
+};
 
 const VOLUME_DENOMINATOR: i128 = 1_000_000_000_000;
 
-/// Apply one class-C or class-V treatment to a single affine prism block and
-/// build the audited, lineage-preserving treated-model geometry. Other cells
-/// in a multi-block operand are rejected until trace propagation across that
-/// complex is part of the constructor.
-pub(crate) fn apply_single_affine_cap_edge(
+/// Apply one class-C or class-V treatment across a conforming block chain and
+/// build audited, lineage-preserving geometry. A candidate is returned only
+/// after shell, interface, provenance, and map-certificate audits pass.
+pub(crate) fn apply_affine_cap_edge_spans(
     operand: &Json,
     blocks: &[BracketBlock],
-    span: &BlockEdgeSpan,
+    spans: &[BlockEdgeSpan],
     adjacent_faces: &[String; 2],
     piece_index: usize,
     operation: &EdgeOperation,
@@ -49,10 +54,10 @@ pub(crate) fn apply_single_affine_cap_edge(
             "the collapsed cap-edge tile is admitted for geometric CAD only; no field-space qualification exists",
         ));
     }
-    if blocks.len() != 1 {
+    if spans.is_empty() {
         return Err(refusal(
             RefusalCode::UnsupportedEdgeClass,
-            "the exact cap-edge tile is currently qualified for one source block; conforming propagation across a multi-block operand is not yet implemented",
+            "the selected design-edge chain has no block-edge spans",
         ));
     }
     if piece_index != 0 {
@@ -61,15 +66,10 @@ pub(crate) fn apply_single_affine_cap_edge(
             "the selected design-edge piece does not have a qualified source identity",
         ));
     }
-    let block = &blocks[0];
-    if block.id != span.block {
-        return Err(refusal(
-            RefusalCode::HostIdentificationFailed,
-            "the resolved block span is absent from the native operand",
-        ));
-    }
     if !matches!(class, EdgeClass::C | EdgeClass::V)
-        || (class == EdgeClass::V) != (span.parameter_axis == 2)
+        || spans
+            .iter()
+            .any(|span| (class == EdgeClass::V) != (span.parameter_axis == 2))
     {
         return Err(refusal(
             RefusalCode::UnsupportedEdgeClass,
@@ -86,7 +86,7 @@ pub(crate) fn apply_single_affine_cap_edge(
             )
         })?;
     let mut row_by_side = BTreeMap::<BlockSide, Json>::new();
-    let mut source_faces = Vec::new();
+    let mut feature_by_side = BTreeMap::<BlockSide, String>::new();
     let mut used_operation_ids = BTreeSet::new();
     for row in face_rows {
         let row_block = row.field("block").and_then(Json::text).map_err(|_| {
@@ -118,21 +118,13 @@ pub(crate) fn apply_single_affine_cap_edge(
                 "a design-face side is not a canonical u/v/w boundary name",
             )
         })?;
-        if side.block == block.id {
-            if row_by_side.insert(side.clone(), row.clone()).is_some() {
-                return Err(refusal(
-                    RefusalCode::LineageUnavailable,
-                    "the source block has duplicate design-face lineage rows",
-                ));
-            }
-            source_faces.push((side, feature.to_owned()));
+        if row_by_side.insert(side.clone(), row.clone()).is_some() {
+            return Err(refusal(
+                RefusalCode::LineageUnavailable,
+                "the source model has duplicate design-face lineage rows",
+            ));
         }
-    }
-    if source_faces.len() != 6 {
-        return Err(refusal(
-            RefusalCode::LineageUnavailable,
-            "the single-block cap-edge constructor requires all six source-face lineage records",
-        ));
+        feature_by_side.insert(side, feature.to_owned());
     }
     for lineage_id in existing_treatment_ids(operand) {
         used_operation_ids.insert(lineage_id);
@@ -142,26 +134,236 @@ pub(crate) fn apply_single_affine_cap_edge(
         "{}|{}|piece:{}",
         adjacent_faces[0], adjacent_faces[1], piece_index
     );
-    let construction =
-        construct_affine_cap_edge(block, &source_faces, span, operation, &operation_id)
-            .map_err(|error| map_constructor_refusal(error))?;
-
-    let mut design_rows = Vec::with_capacity(construction.inherited_face_sources.len() + 1);
-    for (candidate_side, source_side) in &construction.inherited_face_sources {
-        let source_row = row_by_side.get(source_side).ok_or_else(|| {
+    let block_index = blocks
+        .iter()
+        .enumerate()
+        .map(|(index, block)| (block.id.as_str(), index))
+        .collect::<BTreeMap<_, _>>();
+    let mut prepared = Vec::with_capacity(spans.len());
+    let mut cuts = Vec::with_capacity(spans.len() * 2);
+    let mut seen_sources = BTreeSet::new();
+    let mut canonical_direction = None;
+    for span in spans {
+        let source_index = *block_index.get(span.block.as_str()).ok_or_else(|| {
             refusal(
-                RefusalCode::LineageUnavailable,
-                "a candidate boundary patch has no exact source design-face lineage",
+                RefusalCode::HostIdentificationFailed,
+                "a resolved block span is absent from the native operand",
             )
         })?;
-        design_rows.push(rewrite_face_row(source_row, candidate_side)?);
+        if !seen_sources.insert(source_index) {
+            return Err(refusal(
+                RefusalCode::UnsupportedEdgeClass,
+                "the selected chain uses more than one edge span from the same source block",
+            ));
+        }
+        let source_faces = feature_by_side
+            .iter()
+            .filter(|(side, _)| side.block == span.block)
+            .map(|(side, feature)| (side.clone(), feature.clone()))
+            .collect::<Vec<_>>();
+        if let Some(missing) = span
+            .fixed_sides
+            .iter()
+            .find(|required| !source_faces.iter().any(|(side, _)| side == *required))
+        {
+            return Err(refusal(
+                RefusalCode::LineageUnavailable,
+                format!(
+                    "resolved span {} requires unowned side {}{}; owned sides are {:?}",
+                    span.block,
+                    if missing.axis == 0 {
+                        'u'
+                    } else if missing.axis == 1 {
+                        'v'
+                    } else {
+                        'w'
+                    },
+                    if missing.upper { '1' } else { '0' },
+                    source_faces
+                        .iter()
+                        .map(|(side, _)| (side.axis, side.upper))
+                        .collect::<Vec<_>>()
+                ),
+            ));
+        }
+        let construction = construct_affine_cap_edge(
+            &blocks[source_index],
+            &source_faces,
+            span,
+            operation,
+            &operation_id,
+        )
+        .map_err(map_constructor_refusal)?;
+        let chain_direction = if span.increasing_follows_chain {
+            construction.edge_vector
+        } else {
+            construction.edge_vector.map(|coordinate| -coordinate)
+        };
+        if let Some(direction) = canonical_direction {
+            let cross = cross3_i128(direction, chain_direction).map_err(|_| {
+                refusal(
+                    RefusalCode::ArithmeticOverflow,
+                    "edge direction comparison overflowed",
+                )
+            })?;
+            if cross != [0; 3] {
+                return Err(refusal(
+                    RefusalCode::UnsupportedEdgeClass,
+                    "the selected chain is not one straight physical edge",
+                ));
+            }
+        } else {
+            canonical_direction = Some(chain_direction);
+        }
+        // Seed the exact closure from one source span only. The incidence
+        // graph transports these two transverse cuts across the complete
+        // conforming chain; inserting a second, independently parameterized
+        // pair on each span creates duplicate slivers at mapped interfaces.
+        if prepared.is_empty() {
+            for mut cut in construction.cut_requests.clone() {
+                cut.block = source_index;
+                cuts.push(cut);
+            }
+        }
+        prepared.push((source_index, span.clone(), construction));
     }
-    design_rows.push(treatment_face_row(
-        &construction.treatment_face,
-        &operation_id,
-        &chain_id,
-    )?);
-    let blocks_json = bracket_json::encode_blocks(construction.blocks.clone());
+    let closure_budget = blocks.len().saturating_mul(20).max(10_000);
+    let mut plan = close_local_edge_span(blocks, &cuts, closure_budget).map_err(|error| {
+        refusal(
+            RefusalCode::CertificateNegative,
+            format!("the global edge-span cut closure failed: {error:?}"),
+        )
+    })?;
+
+    let mut removed_by_child = BTreeMap::<usize, usize>::new();
+    for (prepared_index, (source_index, span, _)) in prepared.iter().enumerate() {
+        let mut sides_by_child = BTreeMap::<usize, BTreeSet<(usize, bool)>>::new();
+        for boundary in &plan.propagation.boundary_children {
+            if boundary.source_block == *source_index {
+                sides_by_child
+                    .entry(boundary.child_block)
+                    .or_default()
+                    .insert((boundary.axis, boundary.upper));
+            }
+        }
+        let [first, second] = &span.fixed_sides;
+        let candidates = sides_by_child
+            .iter()
+            .filter(|(_, sides)| {
+                sides.contains(&(first.axis, first.upper))
+                    && sides.contains(&(second.axis, second.upper))
+            })
+            .map(|(child, _)| *child)
+            .collect::<Vec<_>>();
+        let [corner_child] = candidates.as_slice() else {
+            return Err(refusal(
+                RefusalCode::CertificateNegative,
+                "the global edge-span cut closure did not produce one corner child per source span",
+            ));
+        };
+        if removed_by_child
+            .insert(*corner_child, prepared_index)
+            .is_some()
+        {
+            return Err(refusal(
+                RefusalCode::UnsupportedEdgeClass,
+                "two selected spans share one corner child; a junction constructor is required",
+            ));
+        }
+    }
+    let mut corner_by_prepared = vec![None; prepared.len()];
+    for (corner, prepared_index) in &removed_by_child {
+        corner_by_prepared[*prepared_index] = Some(*corner);
+    }
+    let mut contact_edits = Vec::<(usize, ContactRowReplacement)>::new();
+    for (prepared_index, (_, _, construction)) in prepared.iter().enumerate() {
+        let seed = corner_by_prepared[prepared_index].ok_or_else(|| {
+            refusal(
+                RefusalCode::CertificateNegative,
+                "a selected corner child is missing from the contact-row map",
+            )
+        })?;
+        contact_edits.extend(
+            construction
+                .contact_replacements
+                .iter()
+                .cloned()
+                .map(|row| (seed, row)),
+        );
+    }
+    let mut tiles = prepared
+        .iter()
+        .map(|(_, _, construction)| construction.tile.clone())
+        .collect::<Vec<_>>();
+    recale_contact_controls(&mut plan.propagation.blocks, &mut tiles, &contact_edits)?;
+
+    let mut remap = vec![None; plan.propagation.blocks.len()];
+    let mut output_blocks =
+        Vec::with_capacity(plan.propagation.blocks.len() + prepared.len() - removed_by_child.len());
+    for (child_index, child) in plan.propagation.blocks.iter().enumerate() {
+        if !removed_by_child.contains_key(&child_index) {
+            remap[child_index] = Some(output_blocks.len());
+            output_blocks.push(child.clone());
+        }
+    }
+    for tile in &tiles {
+        output_blocks.push(tile.clone());
+    }
+
+    let mut design_rows = Vec::new();
+    for boundary in &plan.propagation.boundary_children {
+        let source_block = blocks.get(boundary.source_block).ok_or_else(|| {
+            refusal(
+                RefusalCode::CertificateNegative,
+                "the propagation map names a missing source block",
+            )
+        })?;
+        let source_side = BlockSide {
+            block: source_block.id.clone(),
+            axis: boundary.axis,
+            upper: boundary.upper,
+        };
+        if let Some(prepared_index) = removed_by_child.get(&boundary.child_block).copied() {
+            let (_, span, construction) = &prepared[prepared_index];
+            if boundary.axis == span.parameter_axis {
+                let tile_upper = boundary.upper != construction.edge_start_upper;
+                let tile_side = BlockSide {
+                    block: construction.tile.id.clone(),
+                    axis: 2,
+                    upper: tile_upper,
+                };
+                if let Some(source_row) = row_by_side.get(&source_side) {
+                    design_rows.push(rewrite_face_row(source_row, &tile_side)?);
+                }
+            }
+            continue;
+        }
+        let output_index = remap
+            .get(boundary.child_block)
+            .and_then(|index| *index)
+            .ok_or_else(|| {
+                refusal(
+                    RefusalCode::CertificateNegative,
+                    "a non-corner child is missing from the output block map",
+                )
+            })?;
+        let child_side = BlockSide {
+            block: output_blocks[output_index].id.clone(),
+            axis: boundary.axis,
+            upper: boundary.upper,
+        };
+        if let Some(source_row) = row_by_side.get(&source_side) {
+            design_rows.push(rewrite_face_row(source_row, &child_side)?);
+        }
+    }
+    for (_, _, construction) in &prepared {
+        design_rows.push(treatment_face_row(
+            &construction.treatment_face,
+            &operation_id,
+            &chain_id,
+        )?);
+    }
+    let blocks_json = bracket_json::encode_blocks(output_blocks.clone());
     let decoded =
         bracket_json::decode_blocks(&object([("blocks", blocks_json.clone())])).map_err(|_| {
             refusal(
@@ -169,13 +371,21 @@ pub(crate) fn apply_single_affine_cap_edge(
                 "candidate block encoding failed its own decoder",
             )
         })?;
-    let incidence = enumerate_faces(&decoded).map_err(|_| {
+    let incidence = enumerate_faces(&decoded).map_err(|error| {
+        let isolated_block = decoded
+            .iter()
+            .find(|block| enumerate_faces(std::slice::from_ref(*block)) == Err(error));
         refusal(
             RefusalCode::CertificateNegative,
-            "the candidate block faces do not form an exact conforming complex",
+            format!(
+                "candidate block faces are not exactly conforming: {error}{}",
+                isolated_block
+                    .map(|block| { format!(" in isolated block {}", block.id) })
+                    .unwrap_or_default()
+            ),
         )
     })?;
-    let design_face_inventory = design_rows
+    let mut design_face_inventory = design_rows
         .iter()
         .map(|row| {
             let block_id = row.field("block").and_then(Json::text).map_err(|_| {
@@ -205,10 +415,39 @@ pub(crate) fn apply_single_affine_cap_edge(
             Ok((side, feature.to_owned()))
         })
         .collect::<Result<Vec<_>, RequestFailure>>()?;
-    let audit = audit_complex(&decoded, &design_face_inventory).map_err(|_| {
+    let expected_sides = incidence.exterior.iter().cloned().collect::<BTreeSet<_>>();
+    let actual_sides = design_face_inventory
+        .iter()
+        .map(|(side, _)| side.clone())
+        .collect::<BTreeSet<_>>();
+    let unowned_sides = expected_sides
+        .difference(&actual_sides)
+        .cloned()
+        .collect::<Vec<_>>();
+    for new_side in unowned_sides {
+        // A cut closure can expose terminal faces where the replaced corner
+        // child met an unselected boundary. These faces are created by this
+        // treatment operation and therefore inherit its lineage.
+        let row = treatment_face_row(&new_side, &operation_id, &chain_id)?;
+        let feature = row
+            .field("feature")
+            .and_then(Json::text)
+            .map_err(|_| {
+                refusal(
+                    RefusalCode::LineageUnavailable,
+                    "new treatment boundary has no feature identity",
+                )
+            })?
+            .to_owned();
+        design_rows.push(row);
+        design_face_inventory.push((new_side, feature));
+    }
+    let audit = audit_complex(&decoded, &design_face_inventory).map_err(|error| {
         refusal(
             RefusalCode::CertificateNegative,
-            "the candidate failed the family-independent shell and interface audit",
+            format!(
+                "the candidate failed the family-independent shell and interface audit: {error:?}"
+            ),
         )
     })?;
     validate_geometric_certificates(&audit.blocks)?;
@@ -239,18 +478,52 @@ pub(crate) fn apply_single_affine_cap_edge(
         )
     })?;
 
-    let (signed_volume_change_mm3, signed_volume_error_bound_mm3, volume_method) =
-        signed_volume_change(
+    let mut total_volume_change = BigRational::zero();
+    let mut total_volume_error = BigRational::zero();
+    let mut volume_method = String::new();
+    let mut approximation_bound = None::<BigRational>;
+    let mut singular_sets = Vec::with_capacity(prepared.len());
+    let mut affected_blocks = BTreeSet::new();
+    for (source_index, _, construction) in &prepared {
+        let (change, error_bound, method) = signed_volume_change(
             construction.edge_length_mm,
             construction.edge_length_error_mm,
             construction.cross_section_scale_lower,
             construction.cross_section_scale_upper,
             operation,
         )?;
-    let singular_sets = vec![SingularSetRecord {
-        block_id: construction.treatment_face.block.clone(),
-        parameter_equation: "rho=0; polar tile axis is the declared collapse rail".into(),
-    }];
+        total_volume_change += big_rational(change)?;
+        if let Some(error_bound) = error_bound {
+            total_volume_error += big_rational(error_bound)?;
+        }
+        if volume_method.is_empty() {
+            volume_method = method;
+        }
+        if let Some(bound) = construction.approximation_bound_mm {
+            let bound = big_rational(bound)?;
+            approximation_bound = Some(
+                approximation_bound
+                    .map(|current| current.max(bound.clone()))
+                    .unwrap_or(bound),
+            );
+        }
+        singular_sets.push(SingularSetRecord {
+            block_id: construction.treatment_face.block.clone(),
+            parameter_equation: "rho=0; polar tile axis is the declared collapse rail".into(),
+        });
+        let source = &blocks[*source_index];
+        if let Some((_, children)) = plan
+            .propagation
+            .source_to_children
+            .iter()
+            .find(|(source_id, _)| source_id == &source.id)
+        {
+            affected_blocks.extend(children.iter().cloned());
+        }
+        affected_blocks.insert(construction.tile.id.clone());
+    }
+    let signed_volume_change_mm3 = to_measure_exact(&total_volume_change)?;
+    let signed_volume_error_bound_mm3 = Some(to_measure_exact(&total_volume_error)?);
     let mut certificates = vec![
         CertificateRecord {
             name: "shell_incidence_and_face_lineage".into(),
@@ -271,8 +544,8 @@ pub(crate) fn apply_single_affine_cap_edge(
         },
         CertificateRecord {
             name: "corner_material_coverage".into(),
-            domain: "the exactly cut affine corner cell".into(),
-            method: "isoparametric corner partition and exact radial profile tile".into(),
+            domain: "each corner child of the selected multi-block chain".into(),
+            method: "one global isoparametric cut closure, copied contact rows, and exact radial profile tiles".into(),
             status: CertificateStatus::Valid,
             bound: None,
         },
@@ -291,24 +564,23 @@ pub(crate) fn apply_single_affine_cap_edge(
             chain_id,
             class,
             curve_type: crate::edge_ops::CurveType::Line,
-            accuracy: if construction.approximation_bound_mm.is_some() {
+            accuracy: if approximation_bound.is_some() {
                 ConstructionAccuracy::CertifiedApproximation
             } else {
                 ConstructionAccuracy::Exact
             },
-            approximation_bound_mm: construction.approximation_bound_mm,
-            approximation_method: construction.approximation_bound_mm.map(|_| {
+            approximation_bound_mm: approximation_bound
+                .as_ref()
+                .map(to_measure_exact)
+                .transpose()?,
+            approximation_method: approximation_bound.as_ref().map(|_| {
                 "dyadic contact parameters; per-coordinate endpoint error at most APPROX/4; positive-weight control-hull bound".into()
             }),
             regularity,
             singular_sets,
             certificates,
-            affected_blocks: construction
-                .blocks
-                .iter()
-                .map(|candidate| candidate.id.clone())
-                .collect(),
-            knot_closure_size: construction.cut_count,
+            affected_blocks: affected_blocks.into_iter().collect(),
+            knot_closure_size: plan.propagation.propagated_cut_count,
             signed_volume_change_mm3,
             signed_volume_error_bound_mm3,
         }],
@@ -333,8 +605,8 @@ fn validate_geometric_certificates(blocks: &[BlockRegularity]) -> Result<(), Req
                 return Err(refusal(
                     RefusalCode::CertificateNegative,
                     format!(
-                        "strict geometric certificate is negative for block {}",
-                        block.block_id
+                        "strict geometric certificate is negative for block {} ({:?}, lower bound {:?}, reason {:?})",
+                        block.block_id, block.status, block.determinant_lower_bound_mm3, block.reason
                     ),
                 ));
             }
@@ -375,6 +647,282 @@ fn validate_geometric_certificates(blocks: &[BlockRegularity]) -> Result<(), Req
         }
     }
     Ok(())
+}
+
+fn recale_contact_controls(
+    blocks: &mut [BracketBlock],
+    tiles: &mut [BracketBlock],
+    replacement_rows: &[(usize, ContactRowReplacement)],
+) -> Result<(), RequestFailure> {
+    let mut common_scale = BigInt::one();
+    for (seed_block, row) in replacement_rows {
+        if row.indices.len() < 2 || row.target_controls.len() != row.indices.len() {
+            return Err(refusal(
+                RefusalCode::CertificateNegative,
+                "contact-row control indices and endpoints do not agree",
+            ));
+        }
+        let seed = blocks.get(*seed_block).ok_or_else(|| {
+            refusal(
+                RefusalCode::CertificateNegative,
+                "contact row refers to a missing cut-closure child",
+            )
+        })?;
+        for (&index, &target) in row.indices.iter().zip(&row.target_controls) {
+            let source = seed.controls.get(control_index(index)).ok_or_else(|| {
+                refusal(
+                    RefusalCode::CertificateNegative,
+                    "contact-row index is outside the cut-closure child net",
+                )
+            })?;
+            if source[3] <= 0 || target[3] <= 0 {
+                return Err(refusal(
+                    RefusalCode::CertificateNegative,
+                    "contact-row replacement contains a nonpositive homogeneous weight",
+                ));
+            }
+            let source_point = rational_point(*source)?;
+            let target_point = rational_point(target)?;
+            let displacement: [BigRational; 3] =
+                std::array::from_fn(|axis| &target_point[axis] - &source_point[axis]);
+            for component in &displacement {
+                common_scale = common_scale.lcm(component.denom());
+            }
+        }
+    }
+    for block in blocks.iter_mut() {
+        for control in &mut block.controls {
+            if control[3] <= 0 {
+                return Err(refusal(
+                    RefusalCode::CertificateNegative,
+                    "the global cut closure produced a nonpositive control weight",
+                ));
+            }
+            let weight = BigInt::from(control[3]) * &common_scale;
+            for axis in 0..3 {
+                control[axis] = (BigInt::from(control[axis]) * &common_scale)
+                    .to_i64()
+                    .ok_or_else(|| {
+                        refusal(
+                            RefusalCode::ArithmeticOverflow,
+                            "common homogeneous gauge exceeded the stored coefficient range",
+                        )
+                    })?;
+            }
+            control[3] = weight.to_i64().ok_or_else(|| {
+                refusal(
+                    RefusalCode::ArithmeticOverflow,
+                    "common homogeneous gauge exceeded the stored coefficient range",
+                )
+            })?;
+        }
+    }
+    for tile in tiles.iter_mut() {
+        for control in &mut tile.controls {
+            for value in control.iter_mut() {
+                *value = (BigInt::from(*value) * &common_scale)
+                    .to_i64()
+                    .ok_or_else(|| {
+                        refusal(
+                            RefusalCode::ArithmeticOverflow,
+                            "common homogeneous gauge exceeded the stored tile coefficient range",
+                        )
+                    })?;
+            }
+        }
+    }
+
+    // Transport each row over exact interface orientations. Coordinate-only
+    // matching can move unrelated controls when a complex has coincident
+    // vertices or repeated boundary points.
+    let incidence = enumerate_faces(blocks).map_err(|error| {
+        refusal(
+            RefusalCode::CertificateNegative,
+            format!("cut-closure faces are not conforming before contact edits: {error}"),
+        )
+    })?;
+    let block_indices = blocks
+        .iter()
+        .enumerate()
+        .map(|(index, block)| (block.id.clone(), index))
+        .collect::<BTreeMap<_, _>>();
+    let mut assigned = BTreeMap::<(usize, [usize; 3]), [BigRational; 3]>::new();
+    for (seed_block, row) in replacement_rows {
+        let seed = blocks.get(*seed_block).ok_or_else(|| {
+            refusal(
+                RefusalCode::CertificateNegative,
+                "contact row refers to a missing cut-closure child",
+            )
+        })?;
+        let mut points = Vec::with_capacity(row.indices.len());
+        for (&index, &target) in row.indices.iter().zip(&row.target_controls) {
+            let actual = seed.controls.get(control_index(index)).ok_or_else(|| {
+                refusal(
+                    RefusalCode::CertificateNegative,
+                    "contact-row index is outside the cut-closure child net",
+                )
+            })?;
+            points.push((index, rational_point(*actual)?, rational_point(target)?));
+        }
+        for (index, source, target) in points {
+            propagate_contact_point(
+                blocks,
+                &block_indices,
+                &incidence.interfaces,
+                *seed_block,
+                index,
+                source,
+                target,
+                &mut assigned,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn propagate_contact_point(
+    blocks: &mut [BracketBlock],
+    block_indices: &BTreeMap<String, usize>,
+    interfaces: &[Interface],
+    seed_block: usize,
+    seed_index: [usize; 3],
+    source: [BigRational; 3],
+    target: [BigRational; 3],
+    assigned: &mut BTreeMap<(usize, [usize; 3]), [BigRational; 3]>,
+) -> Result<(), RequestFailure> {
+    let mut queue = VecDeque::from([(seed_block, seed_index)]);
+    let mut visited = BTreeSet::<(usize, [usize; 3])>::new();
+    while let Some((block_index, index)) = queue.pop_front() {
+        if !visited.insert((block_index, index)) {
+            continue;
+        }
+        if blocks[block_index].degrees != [1, 1, 1] || blocks[block_index].controls.len() != 8 {
+            return Err(refusal(
+                RefusalCode::UnsupportedEdgeClass,
+                "contact-row propagation currently requires trilinear cut children",
+            ));
+        }
+        let key = (block_index, index);
+        if let Some(previous) = assigned.get(&key) {
+            if previous != &target {
+                return Err(refusal(
+                    RefusalCode::CertificateNegative,
+                    "exact interface paths assign conflicting contact targets",
+                ));
+            }
+        } else {
+            let control = &mut blocks[block_index].controls[control_index(index)];
+            if rational_point(*control)? != source {
+                return Err(refusal(
+                    RefusalCode::CertificateNegative,
+                    "an adjacent cut child does not carry the source contact point",
+                ));
+            }
+            let weight = BigInt::from(control[3]);
+            for axis in 0..3 {
+                let coordinate = &target[axis] * BigRational::from_integer(weight.clone());
+                if coordinate.denom() != &BigInt::one() {
+                    return Err(refusal(
+                        RefusalCode::ArithmeticOverflow,
+                        "contact target is not integral in the shared homogeneous gauge",
+                    ));
+                }
+                control[axis] = coordinate.numer().to_i64().ok_or_else(|| {
+                    refusal(
+                        RefusalCode::ArithmeticOverflow,
+                        "contact-row coordinate exceeded the stored coefficient range",
+                    )
+                })?;
+            }
+            assigned.insert(key, target.clone());
+        }
+        for interface in interfaces {
+            let (source_side, destination_side, source_is_first) =
+                if interface.first.block == blocks[block_index].id {
+                    (&interface.first, &interface.second, true)
+                } else if interface.second.block == blocks[block_index].id {
+                    (&interface.second, &interface.first, false)
+                } else {
+                    continue;
+                };
+            if index[source_side.axis] != usize::from(source_side.upper) {
+                continue;
+            }
+            let destination_index =
+                *block_indices.get(&destination_side.block).ok_or_else(|| {
+                    refusal(
+                        RefusalCode::CertificateNegative,
+                        "an exact interface references a missing cut child",
+                    )
+                })?;
+            let mapped = map_control_index(
+                index,
+                source_side,
+                destination_side,
+                interface,
+                source_is_first,
+            )?;
+            queue.push_back((destination_index, mapped));
+        }
+    }
+    Ok(())
+}
+
+fn map_control_index(
+    index: [usize; 3],
+    source: &BlockSide,
+    destination: &BlockSide,
+    interface: &Interface,
+    source_is_first: bool,
+) -> Result<[usize; 3], RequestFailure> {
+    let source_axes = (0..3)
+        .filter(|axis| *axis != source.axis)
+        .collect::<Vec<_>>();
+    let destination_axes = (0..3)
+        .filter(|axis| *axis != destination.axis)
+        .collect::<Vec<_>>();
+    let i = index[source_axes[0]];
+    let j = index[source_axes[1]];
+    let orientation = interface.orientation;
+    let (a, b) = match (source_is_first, orientation.swap) {
+        (true, false) => (
+            if orientation.flip_first { 1 - i } else { i },
+            if orientation.flip_second { 1 - j } else { j },
+        ),
+        (false, false) => (
+            if orientation.flip_first { 1 - i } else { i },
+            if orientation.flip_second { 1 - j } else { j },
+        ),
+        (true, true) => (
+            if orientation.flip_second { 1 - j } else { j },
+            if orientation.flip_first { 1 - i } else { i },
+        ),
+        (false, true) => (
+            if orientation.flip_first { 1 - j } else { j },
+            if orientation.flip_second { 1 - i } else { i },
+        ),
+    };
+    let mut mapped = [0; 3];
+    mapped[destination.axis] = usize::from(destination.upper);
+    mapped[destination_axes[0]] = a;
+    mapped[destination_axes[1]] = b;
+    Ok(mapped)
+}
+
+fn control_index(index: [usize; 3]) -> usize {
+    (index[0] * 2 + index[1]) * 2 + index[2]
+}
+
+fn rational_point(control: [i64; 4]) -> Result<[BigRational; 3], RequestFailure> {
+    if control[3] <= 0 {
+        return Err(refusal(
+            RefusalCode::CertificateNegative,
+            "a homogeneous control has a nonpositive weight",
+        ));
+    }
+    Ok(std::array::from_fn(|axis| {
+        BigRational::new(BigInt::from(control[axis]), BigInt::from(control[3]))
+    }))
 }
 
 fn parse_side(block: &str, name: &str) -> Option<BlockSide> {
@@ -679,9 +1227,17 @@ fn map_constructor_refusal(error: super::cap_edge::CapEdgeRefusal) -> RequestFai
             RefusalCode::UnsupportedEdgeClass,
             "the exact affine cap-edge tile currently supports symmetric chamfers",
         ),
-        E::UnsupportedAffineBlock | E::UnsupportedSpan | E::NonOrthogonalFrame => refusal(
+        E::UnsupportedAffineBlock => refusal(
             RefusalCode::UnsupportedEdgeClass,
-            "the selected cap edge is outside the qualified affine orthogonal-span domain",
+            "the selected source block is outside the degree-(1,1,1), unit-weight cap-edge constructor",
+        ),
+        E::UnsupportedSpan => refusal(
+            RefusalCode::UnsupportedEdgeClass,
+            "the selected block-edge span has unsupported axes or a varying local frame",
+        ),
+        E::NonOrthogonalFrame => refusal(
+            RefusalCode::UnsupportedEdgeClass,
+            "the selected cap and wall directions are not perpendicular",
         ),
         E::CutPropagationFailed => refusal(
             RefusalCode::ClosureBudgetExceeded,

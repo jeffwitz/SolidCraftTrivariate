@@ -1,4 +1,4 @@
-//! Exact cap-edge replacement for affine, right-angle prism spans.
+//! Exact cap-edge replacement for constant-gauge, right-angle prism spans.
 //!
 //! The source span is cut at the two physical setbacks. Its corner child is
 //! replaced by a swept rational profile whose collapsed radial face is a
@@ -15,7 +15,7 @@ use num_traits::{One, Signed, Zero};
 use crate::{
     bracket::BracketBlock,
     edge_ops::{EdgeOperation, RationalMeasure},
-    exact::normalize_homogeneous,
+    exact::{normalize_homogeneous, vector::cross3_i128},
     incidence::BlockSide,
     local_edge_span_profile::{
         construct_local_edge_profile, LocalEdgeProfileRequest, MaterialOrientation, Point2,
@@ -66,14 +66,32 @@ pub struct CapEdgeConstruction {
     pub cross_section_scale_lower: RationalMeasure,
     pub cross_section_scale_upper: RationalMeasure,
     pub approximation_bound_mm: Option<RationalMeasure>,
+    /// Parametric cuts before global closure. `block` is zero here and is
+    /// rebound by the chain adapter to the source block index.
+    pub cut_requests: [CutRequest; 2],
+    /// Parametric contact rows and their replacement controls. Indices are in
+    /// the corner child's tensor net; callers propagate them through exact
+    /// face orientations rather than matching unrelated controls by position.
+    pub contact_replacements: Vec<ContactRowReplacement>,
+    /// Polar treatment block, separated from the one-block audit result.
+    pub tile: BracketBlock,
+    /// Directed source edge vector before orientation normalization.
+    pub edge_vector: [i128; 3],
+    pub edge_start_upper: bool,
 }
 
-/// Replace one straight cap edge of a single affine prism block.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ContactRowReplacement {
+    pub indices: Vec<[usize; 3]>,
+    pub target_controls: Vec<[i64; 4]>,
+}
+
+/// Replace one straight cap edge of a single trilinear prism block.
 ///
 /// The supported span has one cap side on parameter axis 2 and one lateral
 /// side on parameter axis 0 or 1. The source cell must be a degree-(1,1,1)
-/// affine prism with unit homogeneous weights and orthogonal frame directions.
-/// Nonmatching inputs are refused before a candidate is published.
+/// prism with one constant positive homogeneous weight and perpendicular
+/// cap/wall faces. Nonmatching inputs are refused before publication.
 pub fn construct_affine_cap_edge(
     block: &BracketBlock,
     source_faces: &[(BlockSide, String)],
@@ -81,9 +99,11 @@ pub fn construct_affine_cap_edge(
     operation: &EdgeOperation,
     treatment_id: &str,
 ) -> Result<CapEdgeConstruction, CapEdgeRefusal> {
+    let source_weight = block.controls.first().map(|point| point[3]).unwrap_or(0);
     if block.degrees != [1, 1, 1]
         || block.controls.len() != 8
-        || block.controls.iter().any(|point| point[3] != 1)
+        || source_weight <= 0
+        || block.controls.iter().any(|point| point[3] != source_weight)
     {
         return Err(CapEdgeRefusal::UnsupportedAffineBlock);
     }
@@ -119,54 +139,102 @@ pub fn construct_affine_cap_edge(
             .iter()
             .find(|(candidate, _)| candidate == side)
             .map(|(_, feature)| feature.clone())
-            .ok_or(CapEdgeRefusal::MissingSourceFace)
     };
     let source_features = source_faces
         .iter()
         .filter(|(side, _)| side.block == block.id)
         .map(|(side, feature)| ((side.axis, side.upper), feature.clone()))
         .collect::<BTreeMap<_, _>>();
-    if source_features.len() != 6 {
+    if source_features.len() != source_faces.len() {
         return Err(CapEdgeRefusal::MissingSourceFace);
     }
 
     let wall_axis = wall_side.axis;
     let cap_axis = cap_side.axis;
     let edge_axis = span.parameter_axis;
-    let wall_vector = axis_vector(block, wall_axis)?;
-    let cap_vector = axis_vector(block, cap_axis)?;
-    let edge_vector = axis_vector(block, edge_axis)?;
-
-    let inward_wall = if wall_side.upper {
-        negate(wall_vector)?
-    } else {
-        wall_vector
-    };
-    let inward_cap = if cap_side.upper {
-        negate(cap_vector)?
-    } else {
-        cap_vector
-    };
-    let dot_wc = dot(inward_wall, inward_cap)?;
-    let dot_we = dot(inward_wall, edge_vector)?;
-    let dot_ce = dot(inward_cap, edge_vector)?;
-    if dot_wc != 0 || dot_we != 0 || dot_ce != 0 {
+    if source_feature(wall_side).is_none() || source_feature(cap_side).is_none() {
+        return Err(CapEdgeRefusal::MissingSourceFace);
+    }
+    let edge_start = corner_point(
+        block,
+        edge_axis,
+        false,
+        wall_axis,
+        wall_side.upper,
+        cap_axis,
+        cap_side.upper,
+    )?;
+    let edge_end = corner_point(
+        block,
+        edge_axis,
+        true,
+        wall_axis,
+        wall_side.upper,
+        cap_axis,
+        cap_side.upper,
+    )?;
+    let edge_vector = subtract(edge_end, edge_start)?;
+    let wall_vector = inward_transverse_vector(
+        block,
+        edge_axis,
+        false,
+        wall_axis,
+        wall_side.upper,
+        cap_axis,
+        cap_side.upper,
+    )?;
+    let wall_vector_at_end = inward_transverse_vector(
+        block,
+        edge_axis,
+        true,
+        wall_axis,
+        wall_side.upper,
+        cap_axis,
+        cap_side.upper,
+    )?;
+    let cap_vector = inward_transverse_vector(
+        block,
+        edge_axis,
+        false,
+        cap_axis,
+        cap_side.upper,
+        wall_axis,
+        wall_side.upper,
+    )?;
+    let cap_vector_at_end = inward_transverse_vector(
+        block,
+        edge_axis,
+        true,
+        cap_axis,
+        cap_side.upper,
+        wall_axis,
+        wall_side.upper,
+    )?;
+    let wall_projection = projected_axis(wall_vector, edge_vector, dot(edge_vector, edge_vector)?)?;
+    let wall_projection_end = projected_axis(
+        wall_vector_at_end,
+        edge_vector,
+        dot(edge_vector, edge_vector)?,
+    )?;
+    let cap_projection = projected_axis(cap_vector, edge_vector, dot(edge_vector, edge_vector)?)?;
+    let cap_projection_end = projected_axis(
+        cap_vector_at_end,
+        edge_vector,
+        dot(edge_vector, edge_vector)?,
+    )?;
+    if !same_positive_direction(wall_projection, wall_projection_end)?
+        || !same_positive_direction(cap_projection, cap_projection_end)?
+    {
+        return Err(CapEdgeRefusal::UnsupportedSpan);
+    }
+    let edge_squared = dot(edge_vector, edge_vector)?;
+    let inward_wall = wall_projection;
+    let inward_cap = cap_projection;
+    if dot(inward_wall, inward_cap)? != 0 {
         return Err(CapEdgeRefusal::NonOrthogonalFrame);
     }
-    let edge_numerator = [
-        inward_wall[1]
-            .checked_mul(inward_cap[2])
-            .and_then(|v| v.checked_sub(inward_wall[2].checked_mul(inward_cap[1])?))
-            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?,
-        inward_wall[2]
-            .checked_mul(inward_cap[0])
-            .and_then(|v| v.checked_sub(inward_wall[0].checked_mul(inward_cap[2])?))
-            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?,
-        inward_wall[0]
-            .checked_mul(inward_cap[1])
-            .and_then(|v| v.checked_sub(inward_wall[1].checked_mul(inward_cap[0])?))
-            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?,
-    ];
+    let edge_numerator =
+        cross3_i128(inward_wall, inward_cap).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
     let Some(pivot) = edge_numerator
         .iter()
         .position(|coordinate| *coordinate != 0)
@@ -216,8 +284,13 @@ pub fn construct_affine_cap_edge(
     };
     let wall_distance = rational_length_value(setback_wall)?;
     let cap_distance = rational_length_value(setback_cap)?;
-    let wall_frame = contact_frame(wall_vector, &wall_distance).map_err(map_metric_refusal)?;
-    let cap_frame = contact_frame(cap_vector, &cap_distance).map_err(map_metric_refusal)?;
+    let projection_scale = BigRational::from_integer(BigInt::from(edge_squared));
+    let source_weight_rational = BigRational::from_integer(BigInt::from(source_weight));
+    let wall_scaled_distance = &wall_distance * &projection_scale * &source_weight_rational;
+    let cap_scaled_distance = &cap_distance * &projection_scale * &source_weight_rational;
+    let wall_frame =
+        contact_frame(inward_wall, &wall_scaled_distance).map_err(map_metric_refusal)?;
+    let cap_frame = contact_frame(inward_cap, &cap_scaled_distance).map_err(map_metric_refusal)?;
     let wall_cut = cut_parameter(&wall_frame.parameter, wall_side.upper)?;
     let cap_cut = cut_parameter(&cap_frame.parameter, cap_side.upper)?;
     let profile = construct_local_edge_profile(&LocalEdgeProfileRequest {
@@ -289,10 +362,15 @@ pub fn construct_affine_cap_edge(
         inward_cap,
         &cap_frame.scale_per_mm,
         edge_sweep_direction,
+        source_weight,
     )
     .map_err(map_metric_refusal)?;
 
-    let edge_length_interval = length_interval(edge_vector).map_err(map_metric_refusal)?;
+    let edge_length_raw = length_interval(edge_vector).map_err(map_metric_refusal)?;
+    let edge_length_interval = (
+        &edge_length_raw.0 / &source_weight_rational,
+        &edge_length_raw.1 / &source_weight_rational,
+    );
     let edge_length_midpoint = (&edge_length_interval.0 + &edge_length_interval.1)
         / BigRational::from_integer(BigInt::from(2));
     let edge_length_mm =
@@ -306,10 +384,10 @@ pub fn construct_affine_cap_edge(
         + (&rounded_edge_length - &edge_length_midpoint).abs();
     let edge_length_error_mm =
         rational_measure_ceil(&edge_length_error).map_err(map_metric_refusal)?;
-    let wall_scale_lower = &wall_frame.parameter * &wall_frame.length_lower / &wall_distance;
-    let wall_scale_upper = &wall_frame.parameter * &wall_frame.length_upper / &wall_distance;
-    let cap_scale_lower = &cap_frame.parameter * &cap_frame.length_lower / &cap_distance;
-    let cap_scale_upper = &cap_frame.parameter * &cap_frame.length_upper / &cap_distance;
+    let wall_scale_lower = &wall_frame.parameter * &wall_frame.length_lower / &wall_scaled_distance;
+    let wall_scale_upper = &wall_frame.parameter * &wall_frame.length_upper / &wall_scaled_distance;
+    let cap_scale_lower = &cap_frame.parameter * &cap_frame.length_lower / &cap_scaled_distance;
+    let cap_scale_upper = &cap_frame.parameter * &cap_frame.length_upper / &cap_scaled_distance;
     let cross_scale_lower = &wall_scale_lower * &cap_scale_lower;
     let cross_scale_upper = &wall_scale_upper * &cap_scale_upper;
     let (cross_section_scale_lower, cross_section_scale_upper) =
@@ -360,6 +438,20 @@ pub fn construct_affine_cap_edge(
         return Err(CapEdgeRefusal::InvalidCandidate);
     };
     let corner_index = *corner_index;
+    let contact_replacements = contact_row_replacements(
+        block,
+        &plan.blocks[corner_index],
+        &tile,
+        edge_axis,
+        edge_start_upper,
+        wall_axis,
+        wall_side.upper,
+        cap_axis,
+        cap_side.upper,
+        edge_vector,
+        wall_vector,
+        source_weight,
+    )?;
     let removed_corner_block = plan.blocks[corner_index].id.clone();
 
     let mut output_blocks = Vec::with_capacity(plan.blocks.len());
@@ -396,20 +488,26 @@ pub fn construct_affine_cap_edge(
             axis: boundary.axis,
             upper: boundary.upper,
         };
-        inherited_faces.push((candidate_side.clone(), source_feature(&source_side)?));
-        inherited_face_sources.push((candidate_side, source_side));
+        if let Some(feature) = source_feature(&source_side) {
+            inherited_faces.push((candidate_side.clone(), feature));
+            inherited_face_sources.push((candidate_side, source_side));
+        }
     }
-    let [Some(tile_lower_source), Some(tile_upper_source)] = tile_end_sources else {
-        return Err(CapEdgeRefusal::InvalidCandidate);
-    };
-    for (tile_upper, source_side) in [(false, tile_lower_source), (true, tile_upper_source)] {
-        let candidate_side = BlockSide {
-            block: tile.id.clone(),
-            axis: 2,
-            upper: tile_upper,
-        };
-        inherited_faces.push((candidate_side.clone(), source_feature(&source_side)?));
-        inherited_face_sources.push((candidate_side, source_side));
+    for (tile_upper, source_side) in [
+        (false, tile_end_sources[0].clone()),
+        (true, tile_end_sources[1].clone()),
+    ] {
+        if let Some(source_side) = source_side {
+            if let Some(feature) = source_feature(&source_side) {
+                let candidate_side = BlockSide {
+                    block: tile.id.clone(),
+                    axis: 2,
+                    upper: tile_upper,
+                };
+                inherited_faces.push((candidate_side.clone(), feature));
+                inherited_face_sources.push((candidate_side, source_side));
+            }
+        }
     }
     inherited_faces.push((
         BlockSide {
@@ -421,7 +519,7 @@ pub fn construct_affine_cap_edge(
     ));
 
     let treatment_face = BlockSide {
-        block: tile.id,
+        block: tile.id.clone(),
         axis: 0,
         upper: true,
     };
@@ -444,41 +542,176 @@ pub fn construct_affine_cap_edge(
         cross_section_scale_lower,
         cross_section_scale_upper,
         approximation_bound_mm,
+        cut_requests: faces,
+        contact_replacements,
+        tile,
+        edge_vector,
+        edge_start_upper,
     })
 }
 
-fn axis_vector(block: &BracketBlock, axis: usize) -> Result<[i128; 3], CapEdgeRefusal> {
-    let base = euclidean_control(block, [0, 0, 0])?;
-    let mut end_index = [0, 0, 0];
-    end_index[axis] = 1;
-    let end = euclidean_control(block, end_index)?;
-    let vector = subtract(end, base)?;
-    if vector.iter().all(|value| *value == 0) {
+fn projected_axis(
+    axis: [i128; 3],
+    edge: [i128; 3],
+    edge_squared: i128,
+) -> Result<[i128; 3], CapEdgeRefusal> {
+    let projection_numerator = dot(axis, edge)?;
+    let mut projected = [0; 3];
+    for coordinate in 0..3 {
+        projected[coordinate] = axis[coordinate]
+            .checked_mul(edge_squared)
+            .and_then(|value| {
+                value.checked_sub(edge[coordinate].checked_mul(projection_numerator)?)
+            })
+            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?;
+    }
+    if projected.iter().all(|coordinate| *coordinate == 0) {
+        return Err(CapEdgeRefusal::UnsupportedSpan);
+    }
+    Ok(projected)
+}
+
+fn inward_transverse_vector(
+    block: &BracketBlock,
+    edge_axis: usize,
+    edge_upper: bool,
+    transverse_axis: usize,
+    transverse_upper: bool,
+    other_axis: usize,
+    other_upper: bool,
+) -> Result<[i128; 3], CapEdgeRefusal> {
+    let boundary = corner_point(
+        block,
+        edge_axis,
+        edge_upper,
+        transverse_axis,
+        transverse_upper,
+        other_axis,
+        other_upper,
+    )?;
+    let interior = corner_point(
+        block,
+        edge_axis,
+        edge_upper,
+        transverse_axis,
+        !transverse_upper,
+        other_axis,
+        other_upper,
+    )?;
+    subtract(interior, boundary)
+}
+
+fn same_positive_direction(a: [i128; 3], b: [i128; 3]) -> Result<bool, CapEdgeRefusal> {
+    let cross = cross3_i128(a, b).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
+    Ok(cross == [0; 3] && dot(a, b)? > 0)
+}
+
+fn contact_row_replacements(
+    source: &BracketBlock,
+    corner: &BracketBlock,
+    tile: &BracketBlock,
+    edge_axis: usize,
+    edge_start_upper: bool,
+    wall_axis: usize,
+    wall_upper: bool,
+    cap_axis: usize,
+    cap_upper: bool,
+    edge_vector: [i128; 3],
+    wall_vector: [i128; 3],
+    source_weight: i64,
+) -> Result<Vec<ContactRowReplacement>, CapEdgeRefusal> {
+    if corner.degrees != [1, 1, 1] || tile.degrees[0] != 1 || tile.degrees[2] != 1 {
         return Err(CapEdgeRefusal::UnsupportedAffineBlock);
     }
-    for i in 0..=1 {
-        for j in 0..=1 {
-            for k in 0..=1 {
-                let mut start = [i, j, k];
-                start[axis] = 0;
-                let mut finish = start;
-                finish[axis] = 1;
-                if subtract(
-                    euclidean_control(block, finish)?,
-                    euclidean_control(block, start)?,
-                )? != vector
-                {
-                    return Err(CapEdgeRefusal::UnsupportedAffineBlock);
+    let cap_normal =
+        cross3_i128(edge_vector, wall_vector).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
+    let degree = tile.degrees[1];
+    let mut pc_row = Vec::with_capacity(2);
+    let mut pc_indices = Vec::with_capacity(2);
+    let mut axis_row = Vec::with_capacity(2);
+    let mut axis_indices = Vec::with_capacity(2);
+    for edge_upper in [false, true] {
+        let origin = corner_point(
+            source, edge_axis, edge_upper, wall_axis, wall_upper, cap_axis, cap_upper,
+        )?;
+        let sweep_index = usize::from(edge_upper != edge_start_upper);
+        let mut old_index = [0; 3];
+        old_index[edge_axis] = usize::from(edge_upper);
+        old_index[wall_axis] = usize::from(!wall_upper);
+        old_index[cap_axis] = usize::from(cap_upper);
+        pc_indices.push(old_index);
+        old_index[cap_axis] = usize::from(!cap_upper);
+        axis_indices.push(old_index);
+
+        let mut pc_target = None;
+        for theta in [0, degree] {
+            let candidate = tile.controls[tile_index(1, theta, sweep_index, degree)];
+            if lies_in_cap_plane(candidate, origin, source_weight, cap_normal)? {
+                if pc_target.replace(candidate).is_some() {
+                    return Err(CapEdgeRefusal::InvalidCandidate);
                 }
             }
         }
+        let Some(new_pc) = pc_target else {
+            return Err(CapEdgeRefusal::InvalidCandidate);
+        };
+        let new_o = tile.controls[tile_index(0, 0, sweep_index, degree)];
+        pc_row.push(new_pc);
+        axis_row.push(new_o);
     }
-    Ok(vector)
+    let to_replacement = |target_controls, indices| ContactRowReplacement {
+        indices,
+        target_controls,
+    };
+    Ok(vec![
+        to_replacement(pc_row, pc_indices),
+        to_replacement(axis_row, axis_indices),
+    ])
+}
+
+fn lies_in_cap_plane(
+    control: [i64; 4],
+    origin: [i128; 3],
+    source_weight: i64,
+    normal: [i128; 3],
+) -> Result<bool, CapEdgeRefusal> {
+    if source_weight <= 0 {
+        return Err(CapEdgeRefusal::UnsupportedAffineBlock);
+    }
+    let mut numerator = 0_i128;
+    for axis in 0..3 {
+        let delta = i128::from(control[axis])
+            .checked_mul(i128::from(source_weight))
+            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?
+            .checked_sub(
+                origin[axis]
+                    .checked_mul(i128::from(control[3]))
+                    .ok_or(CapEdgeRefusal::ArithmeticOverflow)?,
+            )
+            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?;
+        numerator = numerator
+            .checked_add(
+                delta
+                    .checked_mul(normal[axis])
+                    .ok_or(CapEdgeRefusal::ArithmeticOverflow)?,
+            )
+            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?;
+    }
+    Ok(numerator == 0)
+}
+
+fn tile_index(rho: usize, theta: usize, sweep: usize, degree: usize) -> usize {
+    (rho * (degree + 1) + theta) * 2 + sweep
 }
 
 fn euclidean_control(block: &BracketBlock, index: [usize; 3]) -> Result<[i128; 3], CapEdgeRefusal> {
     let control = block.controls[(index[0] * 2 + index[1]) * 2 + index[2]];
-    if control[3] != 1 {
+    if control[3] <= 0
+        || block
+            .controls
+            .iter()
+            .any(|candidate| candidate[3] != control[3])
+    {
         return Err(CapEdgeRefusal::UnsupportedAffineBlock);
     }
     Ok([

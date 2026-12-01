@@ -384,10 +384,15 @@ fn two_successive_corner_edges_are_refused_without_changing_the_first_treatment(
 
     match edge_ops::treat_edges(second_request) {
         EdgeTreatmentOutcome::Refused {
-            code: RefusalCode::UnsupportedEdgeClass,
+            code: RefusalCode::SizeExceedsLocalLimit,
+            details,
             previous_model,
-            ..
-        } => assert_eq!(previous_model.to_string(), once_treated.to_string()),
+        } => {
+            assert!(details
+                .explanation
+                .contains("exceeds the exact local corner cell"));
+            assert_eq!(previous_model.to_string(), once_treated.to_string());
+        }
         EdgeTreatmentOutcome::Refused { code, details, .. } => panic!(
             "the unsupported multi-block junction needs a stable typed refusal, got {code:?}: {}",
             details.explanation
@@ -468,7 +473,7 @@ fn circular_bore_rims_have_an_independent_volume_oracle_and_typed_closed_chain_r
             assert!(
                 details
                     .explanation
-                    .contains("one open, single-span straight edge"),
+                    .contains("requires an open design-edge chain"),
                 "{}",
                 details.explanation
             );

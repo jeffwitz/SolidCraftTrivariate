@@ -123,9 +123,14 @@ pub(crate) fn transform_tile_rational(
     cap_direction: [i128; 3],
     cap_scale_per_mm: &BigRational,
     edge_direction: [i128; 3],
+    source_weight: i64,
 ) -> Result<BracketBlock, MetricFrameError> {
+    if source_weight <= 0 {
+        return Err(MetricFrameError::ArithmeticOverflow);
+    }
     let mut rational_controls = Vec::with_capacity(tile.controls.len());
     let mut common_denominator = BigInt::one();
+    let source_weight = BigInt::from(source_weight);
     for control in &tile.controls {
         let [x, y, z, weight] = control.map(i128::from);
         if weight <= 0 {
@@ -134,16 +139,20 @@ pub(crate) fn transform_tile_rational(
         let weight = BigInt::from(weight);
         let mut world: [BigRational; 4] = std::array::from_fn(|_| BigRational::zero());
         for axis in 0..3 {
-            world[axis] = BigRational::from_integer(BigInt::from(origin[axis]) * &weight)
-                + wall_scale_per_mm
-                    * BigRational::from_integer(
-                        BigInt::from(wall_direction[axis]) * BigInt::from(x),
-                    )
-                + cap_scale_per_mm
-                    * BigRational::from_integer(
-                        BigInt::from(cap_direction[axis]) * BigInt::from(y),
-                    )
-                + BigRational::from_integer(BigInt::from(edge_direction[axis]) * BigInt::from(z));
+            world[axis] =
+                BigRational::new(BigInt::from(origin[axis]) * &weight, source_weight.clone())
+                    + wall_scale_per_mm
+                        * BigRational::from_integer(
+                            BigInt::from(wall_direction[axis]) * BigInt::from(x),
+                        )
+                    + cap_scale_per_mm
+                        * BigRational::from_integer(
+                            BigInt::from(cap_direction[axis]) * BigInt::from(y),
+                        )
+                    + BigRational::new(
+                        BigInt::from(edge_direction[axis]) * BigInt::from(z),
+                        source_weight.clone(),
+                    );
             common_denominator = common_denominator.lcm(world[axis].denom());
         }
         world[3] = BigRational::from_integer(weight);

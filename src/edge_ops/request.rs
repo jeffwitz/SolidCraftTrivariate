@@ -572,26 +572,29 @@ pub(crate) fn construct_treat_edges_geometry(
         ));
     }
     let resolved_chain = &resolved[0];
-    if resolved_chain.closed || resolved_chain.segments.len() != 1 {
+    if resolved_chain.closed || resolved_chain.segments.is_empty() {
         return Err(failure(
             RefusalCode::UnsupportedEdgeClass,
-            "the first native tile requires one open, single-span straight edge",
+            "the native cap-edge tile currently requires an open design-edge chain",
         ));
     }
-    let segment = &resolved_chain.segments[0];
-    if segment.block_spans.len() != 1 {
+    let spans = resolved_chain
+        .segments
+        .iter()
+        .flat_map(|segment| segment.block_spans.iter().cloned())
+        .collect::<Vec<_>>();
+    if spans.is_empty() {
         return Err(failure(
             RefusalCode::UnsupportedEdgeClass,
-            "the selected edge is shared by multiple construction spans",
+            "the selected design-edge chain has no resolvable block spans",
         ));
     }
     let blocks = crate::bracket_json::decode_blocks(&request.operand)
         .map_err(|error| failure(RefusalCode::OperandNotNative, error))?;
-    let span = &segment.block_spans[0];
-    let mut result = crate::edge_ops::local_edge_span::apply::apply_single_affine_cap_edge(
+    let mut result = crate::edge_ops::local_edge_span::apply::apply_affine_cap_edge_spans(
         &request.operand,
         &blocks,
-        span,
+        &spans,
         &chain.adjacent_design_faces,
         chain.piece_index,
         &request.operation,

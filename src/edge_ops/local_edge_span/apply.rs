@@ -16,7 +16,7 @@ use crate::{
         ConstructionReport, EdgeClass, EdgeOperation, RationalMeasure, RefusalCode, RegularityMode,
         SingularSetRecord,
     },
-    exact::vector::cross3_i128,
+    exact::vector::{cross3_i128, encode_homogeneous_q},
     incidence::{enumerate_faces, BlockSide, Interface},
     json::{object, Json},
     sketch_arrangement::LineageRole,
@@ -28,9 +28,12 @@ use crate::{
 use super::{
     cap_edge::{construct_affine_cap_edge, ContactRowReplacement},
     selection::BlockEdgeSpan,
+    terminal_fan::{apply_terminal_fans, plan_terminal_fans, TerminalFanRefusal},
+    terminal_tile::{build_terminal_tile, TerminalTileRefusal},
 };
 use crate::{
-    edge_ops::request::RequestFailure, local_edge_span_propagation::close_local_edge_span,
+    edge_ops::request::RequestFailure,
+    local_edge_span_propagation::{close_local_edge_span, LocalEdgeSpanRefusal},
 };
 
 const VOLUME_DENOMINATOR: i128 = 1_000_000_000_000;
@@ -228,10 +231,36 @@ pub(crate) fn apply_affine_cap_edge_spans(
         prepared.push((source_index, span.clone(), construction));
     }
     let closure_budget = blocks.len().saturating_mul(20).max(10_000);
-    let mut plan = close_local_edge_span(blocks, &cuts, closure_budget).map_err(|error| {
+    let initial = close_local_edge_span(blocks, &cuts, closure_budget)
+        .map_err(|error| closure_failure("initial", error))?;
+    let fan_plan = plan_terminal_fans(
+        blocks,
+        &prepared,
+        &feature_by_side,
+        &initial.propagation.cuts,
+    )
+    .map_err(|error| {
         refusal(
-            RefusalCode::CertificateNegative,
-            format!("the global edge-span cut closure failed: {error:?}"),
+            if matches!(&error, TerminalFanRefusal::ArithmeticOverflow) {
+                RefusalCode::ArithmeticOverflow
+            } else {
+                RefusalCode::UnsupportedEdgeClass
+            },
+            format!("the terminal fan is outside the qualified prism class: {error:?}"),
+        )
+    })?;
+    cuts.extend(fan_plan.cuts.iter().cloned());
+    let mut plan = close_local_edge_span(blocks, &cuts, closure_budget)
+        .map_err(|error| closure_failure("global", error))?;
+
+    let fan_prepared = apply_terminal_fans(&mut plan.propagation, &fan_plan).map_err(|error| {
+        refusal(
+            if matches!(&error, TerminalFanRefusal::ArithmeticOverflow) {
+                RefusalCode::ArithmeticOverflow
+            } else {
+                RefusalCode::CertificateNegative
+            },
+            format!("the exact terminal-fan preparation failed: {error:?}"),
         )
     })?;
 
@@ -295,13 +324,56 @@ pub(crate) fn apply_affine_cap_edge_spans(
         .iter()
         .map(|(_, _, construction)| construction.tile.clone())
         .collect::<Vec<_>>();
-    recale_contact_controls(&mut plan.propagation.blocks, &mut tiles, &contact_edits)?;
+    recale_contact_controls(&mut plan.propagation.blocks, &contact_edits)?;
+
+    let mut terminal_by_child = BTreeMap::new();
+    let mut expected_terminal_proofs = BTreeMap::new();
+    let mut last_by_endpoint = BTreeMap::<(usize, bool), (usize, bool)>::new();
+    for wedge in &fan_prepared.wedges {
+        let cell = &fan_plan.cells[wedge.cell_index];
+        let (_, _, central) = &prepared[cell.prepared_index];
+        let key = (cell.prepared_index, cell.selected_endpoint_upper);
+        let (adjacent, adjacent_upper) = last_by_endpoint.get(&key).copied().unwrap_or((
+            cell.prepared_index,
+            cell.selected_endpoint_upper != central.edge_start_upper,
+        ));
+        let terminal = build_terminal_tile(
+            format!(
+                "{}::treatment::{}::terminal",
+                blocks[cell.source_index].id, operation_id
+            ),
+            &tiles[adjacent],
+            adjacent_upper,
+            central.edge_vector,
+            cell.exit_plane,
+        )
+        .map_err(|error| {
+            refusal(
+                if matches!(&error, TerminalTileRefusal::StorageOverflow) {
+                    RefusalCode::ArithmeticOverflow
+                } else {
+                    RefusalCode::CertificateNegative
+                },
+                format!("the exact terminal tile failed its geometric proof: {error:?}"),
+            )
+        })?;
+        let exit_upper = !terminal.shared_upper;
+        terminal_by_child.insert(
+            wedge.removed_child,
+            (wedge.cell_index, tiles.len(), exit_upper),
+        );
+        last_by_endpoint.insert(key, (tiles.len(), exit_upper));
+        expected_terminal_proofs.insert(terminal.block.id.clone(), terminal.certificate);
+        tiles.push(terminal.block);
+    }
 
     let mut remap = vec![None; plan.propagation.blocks.len()];
     let mut output_blocks =
         Vec::with_capacity(plan.propagation.blocks.len() + prepared.len() - removed_by_child.len());
     for (child_index, child) in plan.propagation.blocks.iter().enumerate() {
-        if !removed_by_child.contains_key(&child_index) {
+        if !removed_by_child.contains_key(&child_index)
+            && !terminal_by_child.contains_key(&child_index)
+        {
             remap[child_index] = Some(output_blocks.len());
             output_blocks.push(child.clone());
         }
@@ -323,6 +395,24 @@ pub(crate) fn apply_affine_cap_edge_spans(
             axis: boundary.axis,
             upper: boundary.upper,
         };
+        if let Some((cell_index, tile_index, exit_upper)) =
+            terminal_by_child.get(&boundary.child_block)
+        {
+            let cell = &fan_plan.cells[*cell_index];
+            if source_side == cell.exit_side {
+                if let Some(source_row) = row_by_side.get(&source_side) {
+                    design_rows.push(rewrite_face_row(
+                        source_row,
+                        &BlockSide {
+                            block: tiles[*tile_index].id.clone(),
+                            axis: 2,
+                            upper: *exit_upper,
+                        },
+                    )?);
+                }
+            }
+            continue;
+        }
         if let Some(prepared_index) = removed_by_child.get(&boundary.child_block).copied() {
             let (_, span, construction) = &prepared[prepared_index];
             if boundary.axis == span.parameter_axis {
@@ -352,13 +442,21 @@ pub(crate) fn apply_affine_cap_edge_spans(
             axis: boundary.axis,
             upper: boundary.upper,
         };
+        let child_side = fan_prepared
+            .face_remaps
+            .get(&child_side)
+            .unwrap_or(&child_side);
         if let Some(source_row) = row_by_side.get(&source_side) {
-            design_rows.push(rewrite_face_row(source_row, &child_side)?);
+            design_rows.push(rewrite_face_row(source_row, child_side)?);
         }
     }
-    for (_, _, construction) in &prepared {
+    for tile in &tiles {
         design_rows.push(treatment_face_row(
-            &construction.treatment_face,
+            &BlockSide {
+                block: tile.id.clone(),
+                axis: 0,
+                upper: true,
+            },
             &operation_id,
             &chain_id,
         )?);
@@ -385,7 +483,7 @@ pub(crate) fn apply_affine_cap_edge_spans(
             ),
         )
     })?;
-    let mut design_face_inventory = design_rows
+    let design_face_inventory = design_rows
         .iter()
         .map(|row| {
             let block_id = row.field("block").and_then(Json::text).map_err(|_| {
@@ -424,23 +522,11 @@ pub(crate) fn apply_affine_cap_edge_spans(
         .difference(&actual_sides)
         .cloned()
         .collect::<Vec<_>>();
-    for new_side in unowned_sides {
-        // A cut closure can expose terminal faces where the replaced corner
-        // child met an unselected boundary. These faces are created by this
-        // treatment operation and therefore inherit its lineage.
-        let row = treatment_face_row(&new_side, &operation_id, &chain_id)?;
-        let feature = row
-            .field("feature")
-            .and_then(Json::text)
-            .map_err(|_| {
-                refusal(
-                    RefusalCode::LineageUnavailable,
-                    "new treatment boundary has no feature identity",
-                )
-            })?
-            .to_owned();
-        design_rows.push(row);
-        design_face_inventory.push((new_side, feature));
+    if !unowned_sides.is_empty() {
+        return Err(refusal(
+            RefusalCode::LineageUnavailable,
+            format!("candidate has exterior sides without constructive lineage: {unowned_sides:?}"),
+        ));
     }
     let audit = audit_complex(&decoded, &design_face_inventory).map_err(|error| {
         refusal(
@@ -451,6 +537,19 @@ pub(crate) fn apply_affine_cap_edge_spans(
         )
     })?;
     validate_geometric_certificates(&audit.blocks)?;
+    for (id, proof) in &expected_terminal_proofs {
+        let recomputed = audit
+            .blocks
+            .iter()
+            .find(|block| &block.block_id == id)
+            .and_then(|block| block.terminal_wedge_certificate.as_ref());
+        if recomputed != Some(proof) {
+            return Err(refusal(
+                RefusalCode::CertificateIndeterminate,
+                "the stored terminal tile did not reproduce its constructive certificate",
+            ));
+        }
+    }
     if audit.boundary_components != 1 {
         return Err(refusal(
             RefusalCode::CertificateNegative,
@@ -483,8 +582,16 @@ pub(crate) fn apply_affine_cap_edge_spans(
     let mut volume_method = String::new();
     let mut approximation_bound = None::<BigRational>;
     let mut singular_sets = Vec::with_capacity(prepared.len());
-    let mut affected_blocks = BTreeSet::new();
-    for (source_index, _, construction) in &prepared {
+    let original_by_id = blocks
+        .iter()
+        .map(|block| (block.id.as_str(), block))
+        .collect::<BTreeMap<_, _>>();
+    let affected_blocks = decoded
+        .iter()
+        .filter(|block| original_by_id.get(block.id.as_str()).copied() != Some(*block))
+        .map(|block| block.id.clone())
+        .collect::<BTreeSet<_>>();
+    for (_, _, construction) in &prepared {
         let (change, error_bound, method) = signed_volume_change(
             construction.edge_length_mm,
             construction.edge_length_error_mm,
@@ -507,20 +614,27 @@ pub(crate) fn apply_affine_cap_edge_spans(
                     .unwrap_or(bound),
             );
         }
+    }
+    for collapsed in &audit.incidence.collapsed {
         singular_sets.push(SingularSetRecord {
-            block_id: construction.treatment_face.block.clone(),
-            parameter_equation: "rho=0; polar tile axis is the declared collapse rail".into(),
+            block_id: collapsed.side.block.clone(),
+            parameter_equation: format!(
+                "{}={}; certified boundary collapse",
+                ["u", "v", "w"][collapsed.side.axis],
+                u8::from(collapsed.side.upper)
+            ),
         });
-        let source = &blocks[*source_index];
-        if let Some((_, children)) = plan
-            .propagation
-            .source_to_children
-            .iter()
-            .find(|(source_id, _)| source_id == &source.id)
-        {
-            affected_blocks.extend(children.iter().cloned());
+    }
+    for block in &audit.blocks {
+        if let Some(certificate) = &block.terminal_wedge_certificate {
+            singular_sets.push(SingularSetRecord {
+                block_id: block.block_id.clone(),
+                parameter_equation: format!(
+                    "rho=1, theta={}; longitudinal contact edge collapses",
+                    u8::from(certificate.contact_theta_upper)
+                ),
+            });
         }
-        affected_blocks.insert(construction.tile.id.clone());
     }
     let signed_volume_change_mm3 = to_measure_exact(&total_volume_change)?;
     let signed_volume_error_bound_mm3 = Some(to_measure_exact(&total_volume_error)?);
@@ -536,16 +650,16 @@ pub(crate) fn apply_affine_cap_edge_spans(
         },
         CertificateRecord {
             name: "geometric_map_orientation".into(),
-            domain: "every output block outside its declared collapsed face".into(),
-            method: "strict spatial certificates or collapsed-face Bernstein quotient certificates"
+            domain: "every output block away from its explicitly declared boundary singularities".into(),
+            method: "strict spatial certificates, collapsed-face quotients, or exact injective terminal-wedge certificates"
                 .into(),
             status: CertificateStatus::Valid,
             bound: None,
         },
         CertificateRecord {
             name: "corner_material_coverage".into(),
-            domain: "each corner child of the selected multi-block chain".into(),
-            method: "one global isoparametric cut closure, copied contact rows, and exact radial profile tiles".into(),
+            domain: "the selected chain and its complete terminal fans".into(),
+            method: "incidence-transported seed cuts, completed global closure, exact convex sector partitions, preserved longitudinal planes, and matching radial profile tiles".into(),
             status: CertificateStatus::Valid,
             bound: None,
         },
@@ -588,10 +702,27 @@ pub(crate) fn apply_affine_cap_edge_spans(
     Ok((geometry, report))
 }
 
+fn closure_failure(stage: &str, error: LocalEdgeSpanRefusal) -> RequestFailure {
+    let code = match error {
+        LocalEdgeSpanRefusal::Propagation(
+            "mapped_cut_integer_overflow" | "mapped_cut_child_control_exceeds_i64",
+        ) => RefusalCode::ArithmeticOverflow,
+        LocalEdgeSpanRefusal::Propagation("mapped_cut_block_budget") => {
+            RefusalCode::ClosureBudgetExceeded
+        }
+        _ => RefusalCode::CertificateNegative,
+    };
+    refusal(
+        code,
+        format!("the {stage} edge-span cut closure failed: {error:?}"),
+    )
+}
+
 fn validate_geometric_certificates(blocks: &[BlockRegularity]) -> Result<(), RequestFailure> {
     for block in blocks {
         match block.collapsed_face_count {
             0 if block.status == SpatialStatus::Valid => {}
+            0 if block.terminal_wedge_certificate.is_some() => {}
             0 if block.status == SpatialStatus::Indeterminate => {
                 return Err(refusal(
                     RefusalCode::CertificateIndeterminate,
@@ -625,7 +756,7 @@ fn validate_geometric_certificates(blocks: &[BlockRegularity]) -> Result<(), Req
                                 }
                             )
                     });
-                if !accepted {
+                if !accepted && block.terminal_wedge_certificate.is_none() {
                     return Err(refusal(
                         RefusalCode::CertificateIndeterminate,
                         format!(
@@ -651,87 +782,8 @@ fn validate_geometric_certificates(blocks: &[BlockRegularity]) -> Result<(), Req
 
 fn recale_contact_controls(
     blocks: &mut [BracketBlock],
-    tiles: &mut [BracketBlock],
     replacement_rows: &[(usize, ContactRowReplacement)],
 ) -> Result<(), RequestFailure> {
-    let mut common_scale = BigInt::one();
-    for (seed_block, row) in replacement_rows {
-        if row.indices.len() < 2 || row.target_controls.len() != row.indices.len() {
-            return Err(refusal(
-                RefusalCode::CertificateNegative,
-                "contact-row control indices and endpoints do not agree",
-            ));
-        }
-        let seed = blocks.get(*seed_block).ok_or_else(|| {
-            refusal(
-                RefusalCode::CertificateNegative,
-                "contact row refers to a missing cut-closure child",
-            )
-        })?;
-        for (&index, &target) in row.indices.iter().zip(&row.target_controls) {
-            let source = seed.controls.get(control_index(index)).ok_or_else(|| {
-                refusal(
-                    RefusalCode::CertificateNegative,
-                    "contact-row index is outside the cut-closure child net",
-                )
-            })?;
-            if source[3] <= 0 || target[3] <= 0 {
-                return Err(refusal(
-                    RefusalCode::CertificateNegative,
-                    "contact-row replacement contains a nonpositive homogeneous weight",
-                ));
-            }
-            let source_point = rational_point(*source)?;
-            let target_point = rational_point(target)?;
-            let displacement: [BigRational; 3] =
-                std::array::from_fn(|axis| &target_point[axis] - &source_point[axis]);
-            for component in &displacement {
-                common_scale = common_scale.lcm(component.denom());
-            }
-        }
-    }
-    for block in blocks.iter_mut() {
-        for control in &mut block.controls {
-            if control[3] <= 0 {
-                return Err(refusal(
-                    RefusalCode::CertificateNegative,
-                    "the global cut closure produced a nonpositive control weight",
-                ));
-            }
-            let weight = BigInt::from(control[3]) * &common_scale;
-            for axis in 0..3 {
-                control[axis] = (BigInt::from(control[axis]) * &common_scale)
-                    .to_i64()
-                    .ok_or_else(|| {
-                        refusal(
-                            RefusalCode::ArithmeticOverflow,
-                            "common homogeneous gauge exceeded the stored coefficient range",
-                        )
-                    })?;
-            }
-            control[3] = weight.to_i64().ok_or_else(|| {
-                refusal(
-                    RefusalCode::ArithmeticOverflow,
-                    "common homogeneous gauge exceeded the stored coefficient range",
-                )
-            })?;
-        }
-    }
-    for tile in tiles.iter_mut() {
-        for control in &mut tile.controls {
-            for value in control.iter_mut() {
-                *value = (BigInt::from(*value) * &common_scale)
-                    .to_i64()
-                    .ok_or_else(|| {
-                        refusal(
-                            RefusalCode::ArithmeticOverflow,
-                            "common homogeneous gauge exceeded the stored tile coefficient range",
-                        )
-                    })?;
-            }
-        }
-    }
-
     // Transport each row over exact interface orientations. Coordinate-only
     // matching can move unrelated controls when a complex has coincident
     // vertices or repeated boundary points.
@@ -748,6 +800,12 @@ fn recale_contact_controls(
         .collect::<BTreeMap<_, _>>();
     let mut assigned = BTreeMap::<(usize, [usize; 3]), [BigRational; 3]>::new();
     for (seed_block, row) in replacement_rows {
+        if row.indices.len() < 2 || row.target_controls.len() != row.indices.len() {
+            return Err(refusal(
+                RefusalCode::CertificateNegative,
+                "contact-row control indices and endpoints do not agree",
+            ));
+        }
         let seed = blocks.get(*seed_block).ok_or_else(|| {
             refusal(
                 RefusalCode::CertificateNegative,
@@ -777,11 +835,37 @@ fn recale_contact_controls(
             )?;
         }
     }
+    // Keep source weights unchanged, and encode one rational net per affected
+    // block only after every exact incidence path has agreed. A global gauge
+    // needlessly multiplies unrelated controls and can overflow even though
+    // each edited net has a small exact integer representation.
+    let mut edited = BTreeMap::<usize, Vec<[BigRational; 4]>>::new();
+    for ((block_index, index), target) in assigned {
+        let controls = edited.entry(block_index).or_insert_with(|| {
+            blocks[block_index]
+                .controls
+                .iter()
+                .map(|control| control.map(|value| BigRational::from_integer(value.into())))
+                .collect()
+        });
+        let control = &mut controls[control_index(index)];
+        for axis in 0..3 {
+            control[axis] = &target[axis] * &control[3];
+        }
+    }
+    for (block_index, controls) in edited {
+        blocks[block_index].controls = encode_homogeneous_q(&controls).map_err(|error| {
+            refusal(
+                RefusalCode::ArithmeticOverflow,
+                format!("the edited contact net exceeds exact storage: {error}"),
+            )
+        })?;
+    }
     Ok(())
 }
 
 fn propagate_contact_point(
-    blocks: &mut [BracketBlock],
+    blocks: &[BracketBlock],
     block_indices: &BTreeMap<String, usize>,
     interfaces: &[Interface],
     seed_block: usize,
@@ -811,28 +895,12 @@ fn propagate_contact_point(
                 ));
             }
         } else {
-            let control = &mut blocks[block_index].controls[control_index(index)];
+            let control = &blocks[block_index].controls[control_index(index)];
             if rational_point(*control)? != source {
                 return Err(refusal(
                     RefusalCode::CertificateNegative,
                     "an adjacent cut child does not carry the source contact point",
                 ));
-            }
-            let weight = BigInt::from(control[3]);
-            for axis in 0..3 {
-                let coordinate = &target[axis] * BigRational::from_integer(weight.clone());
-                if coordinate.denom() != &BigInt::one() {
-                    return Err(refusal(
-                        RefusalCode::ArithmeticOverflow,
-                        "contact target is not integral in the shared homogeneous gauge",
-                    ));
-                }
-                control[axis] = coordinate.numer().to_i64().ok_or_else(|| {
-                    refusal(
-                        RefusalCode::ArithmeticOverflow,
-                        "contact-row coordinate exceeded the stored coefficient range",
-                    )
-                })?;
             }
             assigned.insert(key, target.clone());
         }

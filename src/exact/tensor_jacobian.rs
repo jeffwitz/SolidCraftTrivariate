@@ -118,6 +118,17 @@ pub(crate) fn point_collapsed_quotient_has_zero_boundary_plane(
     }))
 }
 
+/// Exact Bernstein coefficients of det(H_u, H_v, H_w, H).
+/// Construction-specific certificates may inspect this numerator without
+/// duplicating homogeneous differentiation or determinant arithmetic.
+pub(crate) fn homogeneous_jacobian_coefficients(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+) -> Result<([usize; 3], Vec<BigRational>), &'static str> {
+    let numerator = exact_homogeneous_jacobian_numerator(degrees, controls)?;
+    Ok((numerator.degrees, numerator.values))
+}
+
 fn exact_homogeneous_jacobian_numerator(
     degrees: [usize; 3],
     controls: &[[i64; 4]],

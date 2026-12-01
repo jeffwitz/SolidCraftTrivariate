@@ -124,22 +124,45 @@ incidence, the cone audit, the quotient certificate, point-image serialization,
 the unchanged curve-image JSON shape, and omission of the field for models
 without collapsed faces.
 
-## Multiblock cap-edge treatment attempt (2026-12-01)
+## Multiblock straight cap-edge repair (2026-12-01)
 
-Branch `luna/edge-multiblock`, commit `95c9313`, generalizes the request path
-to pass all block spans of an open straight design-edge chain. It computes one
-global isoparametric cut closure, transfers design-face lineage through the
-propagation map, and constructs one collapsed polar tile per selected span.
-The focused fixture is a 40 x 40 x 12 mm plate with an exact circular
-through-bore. Its outer cap edge resolves across multiple partition blocks,
-but the 0.25 mm fillet candidate is atomically refused with
-`CertificateNegative`: strict geometric certification detects a nonpositive
-Jacobian bound in a generated child. A no-recalage diagnostic instead fails
-the closed-shell audit. The passing two-operation replay is only a single-block
-prism baseline. No accepted multiblock geometry, independent volume result,
-STEP orientation check, or plugin qualification is claimed. See the
-[multiblock blocker](blockers/2026-12-01-multiblock-j1-endpoint.md) and
-[campaign journal](plans/2026-12-01-edge-multiblock.md).
+The `luna/edge-multiblock` attempt at `95c9313`/`8786848` correctly refused an
+interior fold. The repair branch `codex/fix-edge-multiblock-j1`, based on
+`8786848`, preserves central longitudinal planes and constructs exact terminal
+fans through the existing public operator. Fan preparation extends through
+supporting prism layers. The terminal-wedge proof is recomputed from stored
+controls and also qualifies radial descendants cut by later operations; the
+original folded child remains invalid. No strict-certificate threshold,
+request schema, homogeneous storage width, or analysis policy is changed.
+
+The real 40 x 40 x 12 mm perforated plate now accepts both a 0.25 mm fillet and
+symmetric chamfer. A second 0.05 mm fillet on the opposite edge of the same
+accepted multiblock body passes exact replay, independent stored-map volumes,
+and tamper rejection. The source has 38 blocks; the first result has 146, and
+the two-operation result 353. These are geometric constructions, not claims
+of optimal partition size or analysis admissibility.
+
+Independent STEP checks cover the source, a placed/scaled source, both first
+operations, and the two-operation result: one valid closed solid per state,
+opposite edge uses, preserved exported poles and weights, and material probes
+including both terminations. The local setback must remain inside the source
+cells; the generated positive corpus measures that bound independently and
+retains its original oversized case as an explicit refusal. See the
+[correction and validation report](cad/edge-multiblock-j1-validation.md),
+[historical blocker and resolution](blockers/2026-12-01-multiblock-j1-endpoint.md),
+and [campaign journal](plans/2026-12-01-edge-multiblock.md).
+Validation: 381 library tests, 33 targeted integration tests, the complete
+50-case generated corpus, and all five STEP states pass. Published-geometry
+checks pass, including 38 parity comparisons and 239 recipe replays. The
+legacy replay failure was independently reproduced on an untouched `8786848`
+checkout. The optimized global run completed with 819 passes, 2 baseline
+failures and 10 ignored tests. The obsolete closed-profile message assertion
+was corrected and passed a focused rerun, leaving the legacy replay failure.
+Exact integer storage can still refuse a request inside the geometric
+local bound; this has its own atomic `ArithmeticOverflow` regression.
+SolidCraft desktop/MCP qualification was unavailable in this environment.
+The repair is a proposed patch; this status does not claim integration into
+`main` or qualification of circular rims, vertex blends, or multiblock class V.
 
 ## Curved sketch sections (2026-11-30)
 
@@ -289,7 +312,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
 | SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
-| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The `luna/edge-multiblock` branch forwards all spans and closes cuts globally, but its real multiblock candidate still fails the strict geometric certificate; it is not qualified. The two-edge mitre blocker remains. See `docs/blockers/2026-12-01-two-edge-mitre.md` and `docs/blockers/2026-12-01-multiblock-j1-endpoint.md`. |
+| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The repair branch qualifies straight class-C multiblock edits with convex prism terminal fans, including a second nonadjacent treatment on the same perforated body. Exact wedge certificates admit only proved boundary singularities. The two-edge mitre and circular-rim tasks remain separate. See `docs/cad/edge-multiblock-j1-validation.md` and `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches
 

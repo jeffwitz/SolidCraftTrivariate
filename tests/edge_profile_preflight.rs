@@ -103,7 +103,7 @@ fn rational_profile_lineage_reaches_semantic_c_preflight_and_atomic_gate() {
             assert_eq!(code, RefusalCode::UnsupportedEdgeClass);
             assert!(details
                 .explanation
-                .contains("one open, single-span straight edge"));
+                .contains("requires an open design-edge chain"));
             assert_eq!(previous_model, model);
         }
         EdgeTreatmentOutcome::Accepted { .. } => {

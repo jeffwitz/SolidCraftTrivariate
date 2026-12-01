@@ -41,6 +41,63 @@ pub(crate) struct ContactFrame {
     pub dyadic_bits: Option<usize>,
 }
 
+pub(crate) struct EndpointFrame {
+    directions: [[i128; 3]; 2],
+    scales_per_mm: [BigRational; 2],
+}
+
+/// Keep each longitudinal end plane while using the same physical transverse
+/// setback. Check the approximation budget on the full sheared displacement,
+/// not only on its projection perpendicular to the selected edge.
+pub(crate) fn endpoint_frame(
+    mut directions: [[i128; 3]; 2],
+    projections: [[i128; 3]; 2],
+    contact: &ContactFrame,
+    scaled_distance: &BigRational,
+    projection_scale: &BigRational,
+    source_weight: i64,
+    reverse: bool,
+) -> Result<EndpointFrame, MetricFrameError> {
+    let pivot = projections[1]
+        .iter()
+        .position(|value| *value != 0)
+        .ok_or(MetricFrameError::DegenerateAxis)?;
+    let ratio = BigRational::new(projections[0][pivot].into(), projections[1][pivot].into());
+    if source_weight <= 0
+        || ratio <= BigRational::zero()
+        || &contact.parameter * &ratio >= BigRational::one()
+    {
+        return Err(MetricFrameError::SizeExceedsAxis);
+    }
+    let error = (&contact.parameter - scaled_distance / &contact.length_lower)
+        .abs()
+        .max((&contact.parameter - scaled_distance / &contact.length_upper).abs());
+    let tolerance = BigRational::new(
+        APPROX.numerator.into(),
+        BigInt::from(APPROX.denominator) * BigInt::from(4),
+    );
+    for (direction, factor) in directions.iter().zip([BigRational::one(), ratio.clone()]) {
+        for coordinate in direction {
+            let bound = &error
+                * &factor
+                * BigRational::new(BigInt::from(*coordinate).abs(), source_weight.into());
+            if bound > tolerance {
+                return Err(MetricFrameError::ApproximationUnavailable);
+            }
+        }
+    }
+    let scale = &contact.scale_per_mm * projection_scale;
+    let mut scales_per_mm = [scale.clone(), scale * ratio];
+    if reverse {
+        directions.reverse();
+        scales_per_mm.reverse();
+    }
+    Ok(EndpointFrame {
+        directions,
+        scales_per_mm,
+    })
+}
+
 pub(crate) fn contact_frame(
     vector: [i128; 3],
     distance_mm: &BigRational,
@@ -118,20 +175,22 @@ pub(crate) fn length_interval(
 pub(crate) fn transform_tile_rational(
     mut tile: BracketBlock,
     origin: [i128; 3],
-    wall_direction: [i128; 3],
-    wall_scale_per_mm: &BigRational,
-    cap_direction: [i128; 3],
-    cap_scale_per_mm: &BigRational,
+    wall: &EndpointFrame,
+    cap: &EndpointFrame,
     edge_direction: [i128; 3],
     source_weight: i64,
 ) -> Result<BracketBlock, MetricFrameError> {
-    if source_weight <= 0 {
+    if source_weight <= 0 || tile.degrees[2] != 1 {
         return Err(MetricFrameError::ArithmeticOverflow);
     }
     let mut rational_controls = Vec::with_capacity(tile.controls.len());
     let mut common_denominator = BigInt::one();
     let source_weight = BigInt::from(source_weight);
-    for control in &tile.controls {
+    for (index, control) in tile.controls.iter().enumerate() {
+        // A longitudinal generator joins the two original end planes. Their
+        // shear components must survive; projecting both ends perpendicular
+        // to the edge changes the material partition at a terminal fan.
+        let endpoint = index % 2;
         let [x, y, z, weight] = control.map(i128::from);
         if weight <= 0 {
             return Err(MetricFrameError::ArithmeticOverflow);
@@ -141,13 +200,13 @@ pub(crate) fn transform_tile_rational(
         for axis in 0..3 {
             world[axis] =
                 BigRational::new(BigInt::from(origin[axis]) * &weight, source_weight.clone())
-                    + wall_scale_per_mm
+                    + &wall.scales_per_mm[endpoint]
                         * BigRational::from_integer(
-                            BigInt::from(wall_direction[axis]) * BigInt::from(x),
+                            BigInt::from(wall.directions[endpoint][axis]) * BigInt::from(x),
                         )
-                    + cap_scale_per_mm
+                    + &cap.scales_per_mm[endpoint]
                         * BigRational::from_integer(
-                            BigInt::from(cap_direction[axis]) * BigInt::from(y),
+                            BigInt::from(cap.directions[endpoint][axis]) * BigInt::from(y),
                         )
                     + BigRational::new(
                         BigInt::from(edge_direction[axis]) * BigInt::from(z),

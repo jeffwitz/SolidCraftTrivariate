@@ -31,7 +31,7 @@ being preserved untouched.
 - **N11:** qualify newly admitted classes in SolidCraft 0.52 when its MCP is
   available; otherwise record the unavailable step.
 
-## Baseline and integration
+## Baseline at campaign start and integration
 
 - `origin/main` is `55201046cf57e18520e4353980fab7f3987e06c8`. The previous
   edge-treatment campaign is already present on `main` from `3163bb4` and
@@ -49,11 +49,11 @@ being preserved untouched.
 |---|---|---|---|
 | T2 — exact point-face quotient boundary classification | done | `c856ccb`, `bd06124` | Exact homogeneous Jacobian coefficients are divided by the declared point-face factor twice; higher-order boundary zeros are classified as indeterminate before interval subdivision. The regression is present on `main`. |
 | T1 — integrate night edge-treatment branch | already integrated | `3163bb4`, `5520104` | Present on `main`; current campaign base also includes T2. |
-| T3.1–T3.5 — class C chain across multiple blocks | blocked after implementation attempt | `95c9313` | The request now forwards all resolved spans, performs one global cut closure and transfers lineage. On the real perforated-plate multiblock edge, the candidate fails the strict geometric Jacobian certificate and is atomically refused. No accepted multiblock body or volume oracle result exists. See `docs/blockers/2026-12-01-multiblock-j1-endpoint.md`. |
-| T3.9 — STEP orientation | not started | — | Signed-volume and opposite edge-use oracle remain outstanding. |
+| T3.1–T3.5 — class C chain across multiple blocks | repaired on patch branch | based on `8786848` | Exact central end planes plus complete convex terminal fans; the real perforated-plate fillet and chamfer pass geometry, volume and replay. See the correction report for generated-corpus results and scope. |
+| T3.9 — STEP orientation | passed on patch branch | based on `8786848` | Five native/STEP states pass raw and imported opposite-edge-use, closed-solid, coefficient, signed-volume and material-probe checks. |
 | T3.10 — plugin | not started | — | No multiblock plugin qualification. The existing single-block plugin case is not evidence for this task. |
-| T3.6 — second nonadjacent treatment | partial, criterion unmet | `95c9313` | Replay succeeds for two nonadjacent edges on a single-block prism only. The required second operation on the multiblock perforated body is blocked by T3.1–T3.5. |
-| T3.8 — arbitrary directions | partial, not qualified | `95c9313` | Dyadic frame support is present in the attempted constructor, but no accepted multiblock result qualifies it. |
+| T3.6 — second nonadjacent treatment | passed on patch branch | based on `8786848` | Two operations on the same perforated multiblock body, with support-layer preparation, qualified radial descendants, exact current-selection replay and volume checks. |
+| T3.8 — arbitrary directions | partial, general directions unqualified | based on `8786848` | Corpus covers exact monomial rotations, translations and uniform scales. Existing one-block dyadic qualification does not establish arbitrary-direction multiblock coverage. |
 | T3.7 — vertical edges over layers | not started | — | No vertical-edge multiblock result. |
 | Background — certificate module split | queued | — | Mechanical refactor only, preserve behavior. |
 | Background — legacy two-treatment replay | queued | — | Repair only if it preserves the test's intent; otherwise document blocker. |
@@ -96,9 +96,46 @@ being preserved untouched.
   release library tests, the prescribed targeted suite, and the renamed
   single-block replay test pass. No full CI or `make check` was run.
 
+- 2026-12-01: Resumed from `8786848` for the owner-requested repair. The old
+  child has exact determinant `-237679/60000` at a strictly interior point.
+  Preserving source end planes alone removed the fold but left incomplete
+  terminal material treatment. Added exact convex fan preparation, polar
+  terminal wedges, and support-layer transport without a host fallback.
+- 2026-12-01: Qualified the contact-edge singularity and exact radial children
+  created by subsequent cuts. Qualification is reconstructed from control nets;
+  the strict certificate remains separate. The second opposite-edge treatment
+  now succeeds on the actual multiblock result, not only the prism baseline.
+- 2026-12-01: Generated variants exposed redundant physical entry cuts and a
+  global homogeneous-gauge overflow. Entry cuts now reuse the initial exact
+  closure; contact targets are planned before mutation and encoded per block.
+  The original corpus case 19 at 0.25 mm is outside its exact local bound
+  7/96 mm, so it remains a negative regression; positive generated sizes use
+  an independent bound while retaining all shapes, placements and the seed.
+- 2026-12-01: Independent OCP qualification is complete for source, placed
+  source, fillet, chamfer, and two operations. The import-volume threshold is
+  1e-6 mm^3 times scale^3, separately documented from the unchanged native
+  2e-8 mm^3 times scale^3 check. Raw STEP surface coefficients are also verified.
+  Detailed final test and integration-gate results are in
+  `docs/cad/edge-multiblock-j1-validation.md`.
+- 2026-12-01: The repair is split into reviewed commits `c4c247e` (exact wedge
+  proof and shared arithmetic), `37c7a56` (terminal fan preparation), and
+  `967f90b` (public integration and independent regressions). The 50-case corpus,
+  381 library tests and 32 focused integration tests pass. A separate exact
+  storage near-miss is retained with `ArithmeticOverflow`. Formatting and the
+  generality ratchet pass. The legacy replay failure is reproduced unchanged
+  on a clean `8786848` checkout. No remote branch or workflow was modified.
+- 2026-12-01: The global optimized Rust suite completed: 819 passed, two
+  preexisting failures and ten ignored. The obsolete closed-profile diagnostic
+  assertion also fails on clean `8786848`; `41176fb` aligns it with the existing
+  open-chain restriction while preserving typed refusal and atomicity checks.
+  Its focused rerun passes, bringing the targeted total to 33. Only the legacy
+  curved-rail replay failure remains unresolved. The debug `make check` was
+  interrupted during the slow curved-source corpus; the published-geometry
+  gate passed independently. CI and SolidCraft desktop qualification were not run.
+
 ## Next action
 
-Continue T3 by designing and qualifying the terminal closure for the open
-class-C chain (J1), or select a multiblock witness whose endpoints have an
-already-supported closure. Do not fast-forward this branch to `main` until an
-accepted multiblock operation passes the geometric audit and volume oracle.
+Review and integrate the prepared J1 patch using the validation report. Run
+SolidCraft 0.52 desktop qualification when its MCP is available. Multiblock
+class V over layers, arbitrary-direction multiblock frames, circular rims and
+vertex blends retain their separate qualification tasks and blockers.

@@ -16,6 +16,8 @@ use crate::{
 };
 use std::collections::BTreeSet;
 
+pub use crate::edge_ops::local_edge_span::terminal_tile::TerminalTileCertificate;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct BlockRegularity {
     pub block_id: String,
@@ -32,6 +34,10 @@ pub struct BlockRegularity {
     /// It certifies local orientation off that face, not global injectivity or
     /// material coverage.
     pub collapsed_certificate: Option<CollapsedSpatialCertificate>,
+    /// Exact construction-specific proof for a polar terminal wedge with an
+    /// optional collapsed face and a contact edge. Recomputed from controls;
+    /// it does not change the strict certificate or analysis admission.
+    pub terminal_wedge_certificate: Option<TerminalTileCertificate>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -113,6 +119,14 @@ pub fn audit_complex(
                 reason: certificate.reason,
                 collapsed_face_count: collapsed_faces.len(),
                 collapsed_certificate,
+                terminal_wedge_certificate: if collapsed_faces.len() <= 1
+                    && certificate.status != CertificateStatus::Valid
+                {
+                    crate::edge_ops::local_edge_span::terminal_tile::qualify_terminal_tile(block)
+                        .ok()
+                } else {
+                    None
+                },
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -332,6 +346,7 @@ mod tests {
                 reason: Some("budget"),
                 collapsed_face_count: 0,
                 collapsed_certificate: None,
+                terminal_wedge_certificate: None,
             }],
             boundary_components: 0,
         };

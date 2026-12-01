@@ -1,6 +1,6 @@
 # Native trivariate chamfers and fillets
 
-**Status:** active implementation contract, 2026-11-29
+**Status:** active implementation contract, updated 2026-12-01
 **Plan:** [edge-treatments-plan.md](../cad/edge-treatments-plan.md)
 **Project status:** [../STATUS.md](../STATUS.md)
 
@@ -39,7 +39,7 @@ to every applicable source/offset/obstacle span pair. It does not establish
 self-injectivity, winding or the validity of the original loop arrangement.
 No solid may be admitted from this certificate alone.
 
-## Native cap-edge witness (current qualification)
+## Native straight cap-edge construction (current qualification)
 
 `edge_ops::treat_edges` now applies one audited class-C edit through the
 frozen request API and stores it in `solidcraft_operand` history as
@@ -48,17 +48,26 @@ replay implementation, so accepting an edit requires exact equality between
 the stored candidate and a replay from the original native model. A refusal
 returns the untouched input model.
 
-The qualified witness is deliberately narrow: one open straight class-C
-cap-to-wall edge or class-V extrusion-parallel edge on one degree-(1,1,1),
-unit-weight affine prism block; perpendicular transverse directions;
-symmetric chamfer or circular fillet; geometric regularity mode. Pythagorean
+The qualified class-C path supports an open straight cap-to-wall edge across
+conforming degree-(1,1,1) translation-prism spans with constant positive
+homogeneous weights, perpendicular transverse directions, a symmetric chamfer
+or circular fillet, and geometric regularity mode. The terminal sectors must
+form convex prism fans identified by exact incidence; external terminations
+must be perpendicular to the selected edge. The original single-block class-V
+extrusion-parallel path remains available on true translation prisms. Pythagorean
 axis lengths are handled exactly. For irrational transverse lengths, contact
 parameters are rounded to the smallest dyadic denominator that bounds each
 contact coordinate error by `APPROX/4`; the positive-weight control-hull
 argument bounds the resulting surface deviation by `APPROX`. Shared traces
-are constructed once and copied. The constructor inserts exact parameter
-cuts, replaces the corner child with one rational collapsed polar tile, copies
-inherited face lineage and assigns a treatment face identity. It re-audits
+are constructed once and copied. The constructor transports the initial
+parameter cuts through exact interfaces, completes the terminal-fan cuts,
+and replaces the selected corner children with rational polar tiles.
+Central tiles preserve their original oblique end planes;
+terminal wedges complete the treatment up to the physical stock ends. Fan
+preparation is also transported through exact cap interfaces into supporting
+layers, preserving the interfaces needed for a second nonadjacent treatment.
+Inherited face lineage is transferred through the cut and triangle maps; only
+constructively identified treatment faces receive new provenance. It re-audits
 exact incidence, closed-shell connectivity and geometric orientation. The
 reported signed volume is an outward rational interval that includes
 edge-length and cross-section-scale enclosure error, as well as the fillet
@@ -69,13 +78,41 @@ and publishes the accepted native operand through one timeline edit. This
 release-path coupling is being qualified separately; it does not broaden the
 kernel constructor's admitted class.
 
-Requests in `RegularityMode::Analysis`, multiple chains, closed or segmented
-chains, multi-block spans, non-orthogonal frames, asymmetric chamfers and
-classes F/T/X return typed refusals. Face selection that expands to multiple
+Requests in `RegularityMode::Analysis`, multiple selected chains, closed or
+segmented physical edges, non-orthogonal frames, asymmetric chamfers and
+classes F/T/X return typed refusals. Additional longitudinal subdivisions,
+incompatible sector cuts, non-prismatic terminal neighborhoods, and unproved
+geometric candidates also remain refusals. The requested size must fit the
+local source cells: a physically feasible blend can exceed this partition's
+qualified local setback. This is necessary but not sufficient: each exactly
+reduced homogeneous net must also fit the existing integer storage. A size
+inside the geometric bound can return atomic `ArithmeticOverflow`; admission
+is not monotone with decreasing size. This patch does not add traversal across
+whole cells for larger treatments. Face selection that expands to multiple
 edges is currently refused as an unsupported junction. The non-Pythagorean
 path is qualified through the kernel API and replay audit; SolidCraft desktop
 qualification so far covers the exact axis-aligned witness only. There is no
 claim of generic coverage for the refused cases.
+
+The terminal-wedge certificate is recomputed from stored controls, including
+exact radial descendants produced by a later operation. It proves interior
+injection, positive orientation, and the declared optional polar face and
+contact-edge singularity. It does not promote the strict closed-domain
+certificate or analysis admissibility. Contact edits are planned on immutable
+source nets, then encoded with one exact homogeneous gauge per affected
+block, preserving relative weights and common traces without a global gauge.
+
+The perforated-plate regression now accepts both a 0.25 mm fillet and chamfer,
+and a second 0.05 mm fillet on the opposite edge of the same accepted body.
+Stored-map volumes, replay, tamper rejection, and independent STEP geometry
+are checked. See the [J1 correction and validation report](../cad/edge-multiblock-j1-validation.md).
+The generated multiblock acceptance corpus contains 50 varied shapes with
+proper monomial rotations, translations and uniform scales. Arbitrary-direction
+multiblock qualification remains open; the existing single-block irrational
+frame tests do not establish that larger scope.
+The method used to build its curved source already has a canonical geometric
+audit and is now admitted to the existing STEP/affine consumers; changed
+source controls still fail canonical replay.
 
 The night campaign's circular-bore witness confirms that both closed cap rims
 are classified as class C and that the source complex's integrated volume
@@ -233,10 +270,10 @@ a later qualification stage.
 ## Two-edge corner junctions
 
 The night campaign does not yet construct a two-edge cap mitre. The explicit
-vertex request is refused with `JunctionUnsupported`. Applying a second
-adjacent cap-edge operation after a first accepted operation is refused with
-`UnsupportedEdgeClass` because the edited operand is multi-block and the
-current local constructor admits one source block. The test-only z-sliced
+vertex request is refused with `JunctionUnsupported`. The new multiblock
+straight-edge path qualifies a second **nonadjacent** operation. It does not
+qualify adjacent treated creases or a vertex mitre; those requests remain
+subject to the existing junction refusals. The test-only z-sliced
 mitre witness is an oracle, not a production construction: its parameter
 traces do not satisfy the campaign's N1 production contract. See
 `docs/blockers/2026-12-01-two-edge-mitre.md`.

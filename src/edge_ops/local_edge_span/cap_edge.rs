@@ -26,8 +26,8 @@ use crate::{
 
 use super::{
     metric_frame::{
-        contact_frame, length_interval, outward_scale_bounds, rational_measure_ceil,
-        rational_measure_nearest, transform_tile_rational, MetricFrameError,
+        contact_frame, endpoint_frame, length_interval, outward_scale_bounds,
+        rational_measure_ceil, rational_measure_nearest, transform_tile_rational, MetricFrameError,
     },
     selection::BlockEdgeSpan,
     tile::build_translation_tile,
@@ -106,6 +106,18 @@ pub fn construct_affine_cap_edge(
         || block.controls.iter().any(|point| point[3] != source_weight)
     {
         return Err(CapEdgeRefusal::UnsupportedAffineBlock);
+    }
+    let extrusion: [i128; 3] = std::array::from_fn(|axis| {
+        i128::from(block.controls[1][axis]) - i128::from(block.controls[0][axis])
+    });
+    for pair in block.controls.chunks_exact(2) {
+        let delta =
+            std::array::from_fn(|axis| i128::from(pair[1][axis]) - i128::from(pair[0][axis]));
+        if delta != extrusion {
+            // Both the fan partition and the swept-area volume proof require
+            // a translation prism, including for a vertical selected edge.
+            return Err(CapEdgeRefusal::UnsupportedAffineBlock);
+        }
     }
     if treatment_id.is_empty() || span.block != block.id || span.parameter_axis > 2 {
         return Err(CapEdgeRefusal::UnsupportedSpan);
@@ -354,13 +366,31 @@ pub fn construct_affine_cap_edge(
     } else {
         edge_vector
     };
+    let wall_endpoints = endpoint_frame(
+        [wall_vector, wall_vector_at_end],
+        [inward_wall, wall_projection_end],
+        &wall_frame,
+        &wall_scaled_distance,
+        &projection_scale,
+        source_weight,
+        edge_start_upper,
+    )
+    .map_err(map_metric_refusal)?;
+    let cap_endpoints = endpoint_frame(
+        [cap_vector, cap_vector_at_end],
+        [inward_cap, cap_projection_end],
+        &cap_frame,
+        &cap_scaled_distance,
+        &projection_scale,
+        source_weight,
+        edge_start_upper,
+    )
+    .map_err(map_metric_refusal)?;
     let tile = transform_tile_rational(
         tile,
         origin,
-        inward_wall,
-        &wall_frame.scale_per_mm,
-        inward_cap,
-        &cap_frame.scale_per_mm,
+        &wall_endpoints,
+        &cap_endpoints,
         edge_sweep_direction,
         source_weight,
     )

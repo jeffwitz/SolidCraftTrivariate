@@ -32,9 +32,10 @@ def classify_added_line(line: str, path: str = "") -> list[str]:
         reasons.append("fixture-specific schema or face identity")
     if FIXED_COORDINATE.search(line):
         reasons.append("fixed homogeneous coordinate comparison")
-    # The shared exact module includes its arbitrary-precision polynomial
-    # submodule. Feature-local copies remain forbidden.
-    if path not in {"src/exact.rs", "src/exact/polynomial.rs"} and LOCAL_HELPER.search(line):
+    # Arithmetic belongs to the shared exact module and its submodules.
+    # Feature-local copies remain forbidden.
+    shared_exact = path == "src/exact.rs" or path.startswith("src/exact/")
+    if not shared_exact and LOCAL_HELPER.search(line):
         reasons.append("new local gcd/lcm/cross/Bernstein helper")
     return reasons
 
@@ -146,6 +147,7 @@ index 0000000..1111111 100644
         print("self-test failed for canonical exact helper module", file=sys.stderr)
         return 1
     for path, allowed in (("src/exact/polynomial.rs", True),
+                          ("src/exact/vector.rs", True),
                           ("src/edge_ops/polynomial.rs", False)):
         blocked = bool(classify_added_line("pub(crate) fn bernstein_to_power() {}", path))
         if blocked == allowed:

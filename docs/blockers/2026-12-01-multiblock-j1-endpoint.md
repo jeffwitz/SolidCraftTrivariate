@@ -1,10 +1,30 @@
-# Multiblock cap-edge treatment reaches a folded terminal candidate
+# Multiblock J1: original fold and geometric resolution
 
 Date: 2026-12-01  
 Branch: `luna/edge-multiblock`  
 Reproducer commit: `95c9313e8ecee348dc0beda213405278e8c50c88`
 
-## Reproducer
+## Resolution on the repair branch
+
+The J1 construction is repaired on `codex/fix-edge-multiblock-j1`, based on
+`8786848`. Central tiles keep their source longitudinal planes and exact
+terminal-fan wedges complete the edge. Convex-sector preparation extends
+through supporting layers. A stored-control certificate admits the declared
+boundary singularities, including radial descendants, while the original
+interior fold remains invalid. No strict-certificate threshold was changed.
+
+The 0.25 mm fillet and chamfer, and a second 0.05 mm nonadjacent fillet on the
+same perforated multiblock body, now pass native geometry, analytic volume,
+replay, and independent STEP checks. See the
+[correction report](../cad/edge-multiblock-j1-validation.md) for the
+current generated-corpus and integration-gate results and remaining scope.
+SolidCraft desktop qualification is separate and was unavailable here.
+
+The following record describes the historical failure at the reproducer
+commit; it is retained so the resolved construction defect is not confused
+with an allowed boundary singularity.
+
+## Historical reproducer
 
 Run:
 
@@ -39,7 +59,7 @@ byte-identical in the refusal.
   is a useful baseline but does not demonstrate a second treatment on this
   multiblock body.
 
-## Required next construction
+## Original required next construction
 
 Add and qualify a terminal closure for the open chain (J1), or choose a
 multiblock chain whose terminal junctions already have a supported closure.

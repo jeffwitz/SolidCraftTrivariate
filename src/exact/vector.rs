@@ -51,27 +51,60 @@ pub(crate) fn encode_homogeneous_q(
         .iter()
         .flatten()
         .fold(BigInt::one(), |common, value| common.lcm(value.denom()));
-    let integers = controls
+    let integers: Vec<[BigInt; 4]> = controls
         .iter()
         .map(|point| {
-            let mut out = [0_i128; 4];
-            for axis in 0..4 {
-                out[axis] = (point[axis].numer() * (&denominator / point[axis].denom()))
-                    .to_i128()
-                    .ok_or("rational homogeneous net exceeds i128")?;
-            }
-            Ok(out)
+            std::array::from_fn(|axis| point[axis].numer() * (&denominator / point[axis].denom()))
         })
-        .collect::<Result<Vec<_>, &'static str>>()?;
-    crate::exact::normalize_homogeneous(&integers)?
-        .into_iter()
+        .collect();
+    // Homogeneous scale carries no geometry. An arbitrarily large common
+    // gauge must be removed before applying the unchanged i64 storage limit.
+    let divisor = integers
+        .iter()
+        .flatten()
+        .fold(BigInt::zero(), |g, n| g.gcd(n));
+    integers
+        .iter()
         .map(|point| {
             let mut out = [0_i64; 4];
             for axis in 0..4 {
-                out[axis] = i64::try_from(point[axis])
-                    .map_err(|_| "rational homogeneous net exceeds i64")?;
+                out[axis] = (&point[axis] / &divisor)
+                    .to_i64()
+                    .ok_or("rational homogeneous net exceeds i64")?;
             }
             Ok(out)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod storage_tests {
+    use super::encode_homogeneous_q;
+    use num_bigint::BigInt;
+    use num_rational::BigRational as Q;
+
+    #[test]
+    fn large_homogeneous_gauge_does_not_change_storable_geometry() {
+        let original = [[1_i64, 2, 3, 1], [5, 7, 11, 2]];
+        let gauge = Q::new(BigInt::from(10).pow(70), 7.into());
+        let scaled: Vec<_> = original
+            .iter()
+            .map(|p| p.map(|n| Q::from_integer(n.into()) * &gauge))
+            .collect();
+        assert_eq!(encode_homogeneous_q(&scaled).unwrap(), original);
+    }
+
+    #[test]
+    fn primitive_coefficients_still_have_to_fit_i64() {
+        let net = [[
+            Q::from_integer(BigInt::from(i64::MAX) + 1),
+            Q::from_integer(0.into()),
+            Q::from_integer(0.into()),
+            Q::from_integer(1.into()),
+        ]];
+        assert_eq!(
+            encode_homogeneous_q(&net),
+            Err("rational homogeneous net exceeds i64")
+        );
+    }
 }

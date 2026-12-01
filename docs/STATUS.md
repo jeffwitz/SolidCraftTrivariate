@@ -385,8 +385,13 @@ rational-circle test; a 3D closed-chain treatment constructor is still
 missing. M9 now has focused public-API tests confirming that concave
 pocket-floor edges, a face expanding to several cap edges and cross-entity
 tangent-chain expansion return typed refusals with the operand unchanged.
-These are coverage of the refusal boundary, not treatment support. No merge to
-`main` is authorized by this status update.
+These are coverage of the refusal boundary, not treatment support. The final
+release suite passes every target except two reproduced baseline failures:
+the higher-order point-collapse certificate-reason assertion and the legacy
+two-treatment replay. The stale profile-preflight expectation has been updated
+to the current typed refusal and now passes. The campaign branch remains
+separate from `main` because the required integration gate is not green; see
+[`edge-treatment-night/README.md`](results/edge-treatment-night/README.md).
 
 ## Deferred work
 

@@ -3,8 +3,8 @@
 Updated: 2026-12-01. Integration target: `main`; the edge-treatment night
 campaign was fast-forwarded to `main` at `3163bb4` after the owner reiterated
 that completed work should be available there. The higher-order point-collapse
-certificate regression is fixed on the current work branch; the legacy
-two-treatment replay remains red pending investigation.
+certificate regression is fixed by `c856ccb`; the legacy two-treatment replay
+remains red pending investigation.
 The parent edge-treatment specification was inspected at
 `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; its original execution base was
 `24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. The design-B-rep/SolidCraft
@@ -388,7 +388,7 @@ missing. M9 now has focused public-API tests confirming that concave
 pocket-floor edges, a face expanding to several cap edges and cross-entity
 tangent-chain expansion return typed refusals with the operand unchanged.
 These are coverage of the refusal boundary, not treatment support. The final
-release suite passes every target except the reproduced legacy two-treatment
+full release suite passes every target except the reproduced legacy two-treatment
 replay. The higher-order point-collapse case now classifies an exact zero
 boundary plane of the twice-divided Jacobian quotient as indeterminate before
 subdivision; the first-order positive quotient and reversed-orientation negative

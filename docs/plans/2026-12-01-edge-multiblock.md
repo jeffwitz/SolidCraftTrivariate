@@ -47,7 +47,7 @@ being preserved untouched.
 
 | Task | Status | Commit | Result / next gate |
 |---|---|---|---|
-| T2 — exact point-face quotient boundary classification | done | pending | Exact homogeneous Jacobian coefficients are divided by the declared point-face factor twice; any zero coefficient plane is classified as indeterminate before interval subdivision. Positive and reversed-orientation cases retain their statuses. |
+| T2 — exact point-face quotient boundary classification | done | `c856ccb` | Exact homogeneous Jacobian coefficients are divided by the declared point-face factor twice; any zero coefficient plane is classified as indeterminate before interval subdivision. Positive and reversed-orientation cases retain their statuses. |
 | T1 — integrate night edge-treatment branch | already integrated | `3163bb4`, `5520104` | Current `origin/main` contains it; after T2, advance `main` with the T2 fix. |
 | T3.1–T3.5 — class C chain across multiple blocks | queued | — | Oracle-first construction, shared trace propagation, collapsed tiles, replay, audit and volume. |
 | T3.9 — STEP orientation | queued | — | Diagnose repaired faces; signed-volume and opposite edge-use oracle. |
@@ -70,11 +70,15 @@ being preserved untouched.
 - 2026-12-01: T2 exact boundary classifier implemented in the shared exact
   tensor module. Focused `point_face` tests pass (6); complete release library
   suite passes (375). The higher-order case returns the prescribed indeterminate
-  reason with zero leaves and zero subdivision depth. Next: commit T2, fast-forward
-  `main`, then start T3.1–T3.5 from the updated main.
+  reason with zero leaves and zero subdivision depth. The complete release suite
+  has only the documented baseline failure in `edge_treatment_complex`; all
+  other targets pass. The plugin suite passes (23), and the locked release WASM
+  build succeeds (13 existing `dead_code` warnings). The edge-generality ratchet
+  and formatting check pass. Next: fast-forward `main`, then start T3.1–T3.5
+  from the updated main.
 
 ## Next action
 
-Commit the green T2 fix and fast-forward `main`; then begin T3.1–T3.5 on a real
+Fast-forward the green T2 fix and begin T3.1–T3.5 on a real
 multi-block cap-edge chain, using the class-C construction described in the
 owner's latest addendum.

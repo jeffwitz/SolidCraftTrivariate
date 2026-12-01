@@ -1,8 +1,9 @@
 # Project status
 
 Updated: 2026-12-01. Integration target: `main`; the edge-treatment night
-branch is being developed separately and has not advanced `main` because the
-baseline full-suite gate remains red.
+campaign was fast-forwarded to `main` at `3163bb4` after the owner reiterated
+that completed work should be available there. Two known baseline tests remain
+red; see the campaign report.
 The parent edge-treatment specification was inspected at
 `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; its original execution base was
 `24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. The design-B-rep/SolidCraft
@@ -389,8 +390,9 @@ These are coverage of the refusal boundary, not treatment support. The final
 release suite passes every target except two reproduced baseline failures:
 the higher-order point-collapse certificate-reason assertion and the legacy
 two-treatment replay. The stale profile-preflight expectation has been updated
-to the current typed refusal and now passes. The campaign branch remains
-separate from `main` because the required integration gate is not green; see
+to the current typed refusal and now passes. The campaign was fast-forwarded to
+`main` at `3163bb4` after the owner clarified the integration priority; no
+history was rewritten. The known failures remain visible; see
 [`edge-treatment-night/README.md`](results/edge-treatment-night/README.md).
 
 ## Deferred work

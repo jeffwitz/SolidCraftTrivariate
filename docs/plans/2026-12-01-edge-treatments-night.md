@@ -20,6 +20,12 @@ When a required unit normal is irrational, round each computed contact point onc
 
 Advance `main` by fast-forward at every green milestone. This is an exception to prior review-before-integration rules; Astra will review in the morning. Never force-push `main`.
 
+**Integration clarification after the final report:** the owner reiterated
+that completed campaign work must be available on `main`. The coordinator
+fast-forwarded `origin/main` from `4e2d998` to `3163bb4` without rewriting
+history, despite the two documented baseline failures. All campaign commits
+remain marked `[skip ci]`.
+
 ### N5 — Analysis
 
 D4 applies: analysis is deferred. Requests with `RegularityMode::Analysis` are refused with `AnalysisModeUnavailable`. No field-space work or singular quadrature.
@@ -51,7 +57,7 @@ The supplied night specification names M0–M9 but does not include a separate m
 | M6 — extrusion-parallel (V) edges | done (branch only) | `Capability: add local extrusion-edge fillet and chamfer` | A single affine block accepts class-V fillets and chamfers on all four vertical corners of an axis-aligned and a rotated square prism (16 request/operation cases). Exact frames remain exact; diagonal frames use the bounded dyadic path. Re-audit and independent volume comparisons pass. Live SolidCraft selection for class V remains unqualified. |
 | M7 — two-edge mitres / corner junctions | blocked | `Capability: record two-edge mitre blocker` | Vertex selection is an atomic `JunctionUnsupported`; a second adjacent edge after one accepted edit is an atomic `UnsupportedEdgeClass` because the edited operand is multi-block. The existing collapsed profile corner is not a 3D mitre constructor. See `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 | M8 — circular cap rims and other closed edge chains | blocked | `ae3e7b0` | Both circular bore rims classify as C and the source volume matches the analytic oracle. The exact rational-circle offset primitive passes, but the solid operator refuses a closed multi-edge chain because it only constructs one open straight span. See `docs/blockers/2026-12-01-circular-cap-rim.md`. |
-| M9 — concave edges, multiple/tangent selections, final docs and integration checks | done on branch; main gate blocked by baseline failures | `972cb13`, `2bbfccf`, final report commit | Three atomic typed-refusal tests cover concave pocket-floor edges, multi-edge face selection, and tangent-chain expansion. Full release suite exits 101 only on the documented baseline library certificate assertion (372 passed, 1 failed) and legacy `edge_treatment_complex` replay (9 passed, 1 failed); all other targets pass. The stale profile-preflight expectation was corrected to `UnsupportedEdgeClass`. Plugin unit tests (23) and locked release WASM build pass. Final report: `docs/results/edge-treatment-night/README.md`. |
+| M9 — concave edges, multiple/tangent selections, final docs and integration checks | done; campaign fast-forwarded to `main` at `3163bb4` | `972cb13`, `2bbfccf`, `3163bb4` | Three atomic typed-refusal tests cover concave pocket-floor edges, multi-edge face selection, and tangent-chain expansion. Full release suite exits 101 only on the documented baseline library certificate assertion (372 passed, 1 failed) and legacy `edge_treatment_complex` replay (9 passed, 1 failed); all other targets pass. The stale profile-preflight expectation was corrected to `UnsupportedEdgeClass`. Plugin unit tests (23) and locked release WASM build pass. Final report: `docs/results/edge-treatment-night/README.md`. |
 
 ## Known failing tests
 
@@ -88,7 +94,8 @@ The supplied night specification names M0–M9 but does not include a separate m
 - The 0.52.0 `plugin test --require-cases --json` baseline reports 39 passed and 23 failed. Failures include native ribbon selections lacking lineage, multi-selection currently rejected, and older extrusion fixture expectations; the detailed JSON remains in `/tmp/sct-edge-night-tools/` only. These are baseline observations, not regressions from this branch.
 
 - 2026-12-01 11:45 CET: The second full `cargo test --release --no-fail-fast` run exits 101 with exactly two failing targets: `--lib` (372 passed, 1 failed at the already reproduced higher-order point-collapse certificate-reason assertion) and `--test edge_treatment_complex` (9 passed, 1 failed at the already documented legacy two-treatment replay). Every other target passes, including the corrected `edge_profile_preflight`, M9 tests, and curved geometry tests. Reran the two failing targets individually and captured their exact failures. `make check` has the same baseline library assertion. Final report is complete; M7 and M8 remain explicitly blocked. No fast-forward to `main` because the night specification requires a green full gate.
+- 2026-12-01 11:47 CET: The owner clarified that completed work should be on `main`. `origin/main` had not advanced beyond the campaign base, so `git push origin HEAD:main` fast-forwarded it from `4e2d998` to `3163bb4`; no force push or CI workflow change. Updated status and report to keep the two known failing tests visible while making the integration state explicit.
 
 ## Next action
 
-No additional construction task remains in this night queue. Keep the pushed campaign branch separate from `main`; the full integration gate is blocked by the two reproduced baseline failures recorded above. The morning reviewer can resume from this report and journal.
+No additional construction task remains in this night queue. `main` now contains the pushed campaign at `3163bb4`; the morning reviewer can resume from the report and journal, with the two baseline test failures and the M7/M8 blockers documented.

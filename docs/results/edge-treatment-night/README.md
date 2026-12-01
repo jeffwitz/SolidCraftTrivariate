@@ -4,8 +4,8 @@
 
 - Start revision: `4e2d998f3ad1c33eee53898885eb2ee24574f6e0` (`origin/main` at M0).
 - Campaign branch: `luna/edge-treatments-night`.
-- Evidence revision before this report: `2bbfccf`.
-- The branch is pushed. `main` was not advanced because the required `make check` gate fails on a reproduced baseline unit-test assertion.
+- Evidence revision: `3163bb4`; the campaign was fast-forwarded to `main` at this revision after the owner reiterated that completed work should be available there.
+- The fast-forward did not rewrite history. Two baseline tests remain red and are recorded below; all commits retain `[skip ci]` and no workflow files changed.
 - Geometry-first construction follows N1. Analysis qualification remains deferred under N5. All campaign commits use `[skip ci]`; no workflow files were changed.
 
 ## Qualified construction
@@ -77,5 +77,5 @@ straight prism case: select, fillet/chamfer, native timeline edit, undo/redo,
 save/reopen and re-audit. The operator is not yet generic across the listed
 classes. The M7 and M8 blockers and typed F/multi-selection refusals are
 reproducible, documented limits. `make check` and the full release run remain
-red on the two documented baseline tests, so the campaign branch remains
-separate from `main`.
+red on the two documented baseline tests; the campaign nevertheless now lives
+on `main` at the owner's direction, with those failures kept visible.

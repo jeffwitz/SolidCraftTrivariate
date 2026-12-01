@@ -4,6 +4,14 @@ Kind: Capability.
 Base: `origin/main`, `300e68466ef76283363688890370446d31a38464`.
 Delivery branch: `codex/nurbs-curved-edge-treatments`.
 
+Status update: construction extension paused on 2026-12-01 after the owner's
+architecture correction. The implemented geometric primitives and tests are a
+checkpoint, not the target persistent representation. Retain the useful contact
+and knot-placement logic; retarget it to authoritative NURBS parents under
+[D6](../decisions/2026-12-01-native-nurbs-parents.md) and the
+[migration contract](../capabilities/native-nurbs-volumes.md). Temporary Bezier
+extraction is allowed; persistent partition growth requires an explicit reason.
+
 The owner requested native curved NURBS edge treatments and a remotely
 accessible branch for Luna. This task continues the geometry-first D4 policy;
 analysis qualification is deferred. The public request, model schema,
@@ -57,5 +65,7 @@ refusals.
 - Publish reviewed code, tests, scope and commands on the remote branch and
   independently fetch its final commit before giving Luna recovery commands.
 
-Implementation and qualification are in progress. This plan does not claim
-that any new curved-edge operation has already passed these gates.
+The circular-rim subset has passing public-operation evidence, but the complete
+qualification is unfinished and the noncircular PH case remains a recorded
+storage blocker. No result here qualifies the NURBS-parent architecture or
+authorizes continued growth of the persistent Bezier partition as its default.

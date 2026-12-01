@@ -184,7 +184,6 @@ pub(crate) fn split_bernstein_half(
 /// boundary parameter factor. The selected boundary coefficient plane must
 /// vanish coefficientwise. Controls are flattened with the last axis varying
 /// fastest, matching the trivariate block convention.
-#[cfg(test)]
 pub(crate) fn divide_tensor_bernstein_boundary(
     degrees: [usize; 3],
     controls: &[BigRational],
@@ -385,7 +384,7 @@ fn certify_positive_recursive(
     )
 }
 
-fn binomial(n: usize, k: usize) -> BigInt {
+pub(crate) fn binomial(n: usize, k: usize) -> BigInt {
     let k = k.min(n - k);
     let mut value = BigInt::one();
     for i in 0..k {

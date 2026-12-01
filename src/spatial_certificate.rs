@@ -5,7 +5,10 @@
 //! establish injectivity, boundary compatibility, or partition of a solid.
 
 use crate::{
-    exact::{normalize_homogeneous_points, polynomial::tensor_boundary_division_terms},
+    exact::{
+        normalize_homogeneous_points, polynomial::tensor_boundary_division_terms,
+        tensor_jacobian::point_collapsed_quotient_has_zero_boundary_plane,
+    },
     planar::{binomial_ratio, Interval},
 };
 use num_bigint::BigInt;
@@ -597,6 +600,24 @@ pub fn certify_with_point_collapsed_face(
     }
     if budget.max_leaves == 0 || budget.max_depth > 31 {
         return indeterminate_collapsed("invalid search budget", 0, 0);
+    }
+
+    match point_collapsed_quotient_has_zero_boundary_plane(degrees, controls, face_axis, upper) {
+        Ok(true) => {
+            return indeterminate_collapsed(
+                "point-face quotient vanishes on a parameter boundary; higher-order or additional boundary singularity is unresolved",
+                0,
+                0,
+            );
+        }
+        Ok(false) => {}
+        Err(_) => {
+            return indeterminate_collapsed(
+                "exact point-face quotient boundary classification could not be completed",
+                0,
+                0,
+            );
+        }
     }
 
     let (numerator, weights) = homogeneous_jacobian(degrees, controls);
@@ -1445,6 +1466,8 @@ mod tests {
             certificate.reason,
             Some("point-face quotient vanishes on a parameter boundary; higher-order or additional boundary singularity is unresolved")
         );
+        assert_eq!(certificate.leaves_used, 0);
+        assert_eq!(certificate.max_depth_reached, 0);
     }
 
     #[test]

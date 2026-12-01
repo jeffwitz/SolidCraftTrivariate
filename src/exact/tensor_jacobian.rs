@@ -1,0 +1,309 @@
+//! Exact tensor Bernstein Jacobian helpers used by singular-map certificates.
+
+use super::polynomial::{binomial, divide_tensor_bernstein_boundary};
+use num_bigint::BigInt;
+use num_rational::BigRational;
+use num_traits::{One, Zero};
+
+#[derive(Clone)]
+struct TensorBernstein {
+    degrees: [usize; 3],
+    values: Vec<BigRational>,
+}
+
+impl TensorBernstein {
+    fn new(degrees: [usize; 3], values: Vec<BigRational>) -> Result<Self, &'static str> {
+        let count = coefficient_count(degrees)?;
+        if values.len() != count {
+            return Err("invalid exact tensor Bernstein coefficient count");
+        }
+        Ok(Self { degrees, values })
+    }
+
+    fn zeros(degrees: [usize; 3]) -> Result<Self, &'static str> {
+        Self::new(
+            degrees,
+            vec![BigRational::zero(); coefficient_count(degrees)?],
+        )
+    }
+
+    fn derivative(&self, axis: usize) -> Result<Self, &'static str> {
+        if axis >= 3 || self.degrees[axis] == 0 {
+            return Err("exact tensor Bernstein derivative requires positive degree");
+        }
+        let mut degrees = self.degrees;
+        degrees[axis] -= 1;
+        let mut values = vec![BigRational::zero(); coefficient_count(degrees)?];
+        let factor = BigRational::from_integer(BigInt::from(self.degrees[axis]));
+        for_each_index(degrees, |target| {
+            let mut next = target;
+            next[axis] += 1;
+            values[flat(target, degrees)] = (&self.values[flat(next, self.degrees)]
+                - &self.values[flat(target, self.degrees)])
+                * &factor;
+        });
+        Self::new(degrees, values)
+    }
+
+    fn product(&self, other: &Self) -> Result<Self, &'static str> {
+        let degrees: [Option<usize>; 3] =
+            std::array::from_fn(|axis| self.degrees[axis].checked_add(other.degrees[axis]));
+        let degrees = [
+            degrees[0].ok_or("exact Jacobian degree overflow")?,
+            degrees[1].ok_or("exact Jacobian degree overflow")?,
+            degrees[2].ok_or("exact Jacobian degree overflow")?,
+        ];
+        let mut values = vec![BigRational::zero(); coefficient_count(degrees)?];
+        for_each_index(self.degrees, |left| {
+            for_each_index(other.degrees, |right| {
+                let target = [left[0] + right[0], left[1] + right[1], left[2] + right[2]];
+                let mut factor = BigRational::one();
+                for axis in 0..3 {
+                    factor *= BigRational::new(
+                        binomial(self.degrees[axis], left[axis])
+                            * binomial(other.degrees[axis], right[axis]),
+                        binomial(degrees[axis], target[axis]),
+                    );
+                }
+                values[flat(target, degrees)] += &self.values[flat(left, self.degrees)]
+                    * &other.values[flat(right, other.degrees)]
+                    * factor;
+            });
+        });
+        Self::new(degrees, values)
+    }
+
+    fn add_signed(&mut self, other: &Self, sign: i8) -> Result<(), &'static str> {
+        if self.degrees != other.degrees {
+            return Err("exact Jacobian determinant terms have inconsistent degrees");
+        }
+        for (left, right) in self.values.iter_mut().zip(&other.values) {
+            if sign > 0 {
+                *left += right;
+            } else {
+                *left -= right;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Prove whether the exact twice-divided homogeneous Jacobian numerator has
+/// an identically zero coefficient plane on any parameter boundary.
+///
+/// This is a conservative classification predicate: `true` means strict
+/// positivity on the closed quotient domain cannot hold. It deliberately
+/// performs no subdivision or floating-point evaluation.
+pub(crate) fn point_collapsed_quotient_has_zero_boundary_plane(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    face_axis: usize,
+    upper: bool,
+) -> Result<bool, &'static str> {
+    if face_axis >= 3 || degrees.iter().any(|degree| *degree == 0) {
+        return Err("invalid exact point-face Jacobian input");
+    }
+    if controls.len() != coefficient_count(degrees)? {
+        return Err("invalid exact point-face control count");
+    }
+    let numerator = exact_homogeneous_jacobian_numerator(degrees, controls)?;
+    let (quotient_degrees, quotient) =
+        divide_tensor_bernstein_boundary(numerator.degrees, &numerator.values, face_axis, upper)?;
+    let (quotient_degrees, quotient) =
+        divide_tensor_bernstein_boundary(quotient_degrees, &quotient, face_axis, upper)?;
+    Ok((0..3).any(|axis| {
+        [false, true]
+            .into_iter()
+            .any(|upper| boundary_plane_is_zero(&quotient, quotient_degrees, axis, upper))
+    }))
+}
+
+fn exact_homogeneous_jacobian_numerator(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+) -> Result<TensorBernstein, &'static str> {
+    let component = |component: usize| {
+        TensorBernstein::new(
+            degrees,
+            controls
+                .iter()
+                .map(|point| BigRational::from_integer(BigInt::from(point[component])))
+                .collect(),
+        )
+    };
+    let components = [component(0)?, component(1)?, component(2)?, component(3)?];
+    let derivatives = [
+        [
+            components[0].derivative(0)?,
+            components[0].derivative(1)?,
+            components[0].derivative(2)?,
+        ],
+        [
+            components[1].derivative(0)?,
+            components[1].derivative(1)?,
+            components[1].derivative(2)?,
+        ],
+        [
+            components[2].derivative(0)?,
+            components[2].derivative(1)?,
+            components[2].derivative(2)?,
+        ],
+        [
+            components[3].derivative(0)?,
+            components[3].derivative(1)?,
+            components[3].derivative(2)?,
+        ],
+    ];
+    let matrix: [[TensorBernstein; 4]; 4] = std::array::from_fn(|row| {
+        [
+            derivatives[row][0].clone(),
+            derivatives[row][1].clone(),
+            derivatives[row][2].clone(),
+            components[row].clone(),
+        ]
+    });
+
+    let mut determinant: Option<TensorBernstein> = None;
+    for permutation in permutations_4() {
+        let mut term = matrix[0][permutation[0]].clone();
+        for row in 1..4 {
+            term = term.product(&matrix[row][permutation[row]])?;
+        }
+        let sign = permutation_sign(&permutation);
+        if let Some(sum) = &mut determinant {
+            sum.add_signed(&term, sign)?;
+        } else if sign > 0 {
+            determinant = Some(term);
+        } else {
+            let mut negative = TensorBernstein::zeros(term.degrees)?;
+            negative.add_signed(&term, -1)?;
+            determinant = Some(negative);
+        }
+    }
+    determinant.ok_or("empty exact homogeneous Jacobian determinant")
+}
+
+fn coefficient_count(degrees: [usize; 3]) -> Result<usize, &'static str> {
+    degrees.iter().try_fold(1usize, |count, degree| {
+        count
+            .checked_mul(
+                degree
+                    .checked_add(1)
+                    .ok_or("exact tensor Bernstein size overflow")?,
+            )
+            .ok_or("exact tensor Bernstein size overflow")
+    })
+}
+
+fn flat(index: [usize; 3], degrees: [usize; 3]) -> usize {
+    (index[0] * (degrees[1] + 1) + index[1]) * (degrees[2] + 1) + index[2]
+}
+
+fn for_each_index(degrees: [usize; 3], mut visit: impl FnMut([usize; 3])) {
+    for i in 0..=degrees[0] {
+        for j in 0..=degrees[1] {
+            for k in 0..=degrees[2] {
+                visit([i, j, k]);
+            }
+        }
+    }
+}
+
+fn permutations_4() -> [[usize; 4]; 24] {
+    let mut output = [[0; 4]; 24];
+    let mut count = 0;
+    fn visit(
+        output: &mut [[usize; 4]; 24],
+        count: &mut usize,
+        current: &mut [usize; 4],
+        used: &mut [bool; 4],
+        depth: usize,
+    ) {
+        if depth == 4 {
+            output[*count] = *current;
+            *count += 1;
+            return;
+        }
+        for value in 0..4 {
+            if !used[value] {
+                used[value] = true;
+                current[depth] = value;
+                visit(output, count, current, used, depth + 1);
+                used[value] = false;
+            }
+        }
+    }
+    visit(&mut output, &mut count, &mut [0; 4], &mut [false; 4], 0);
+    output
+}
+
+fn permutation_sign(permutation: &[usize; 4]) -> i8 {
+    let inversions = (0..4)
+        .flat_map(|i| (i + 1..4).map(move |j| (i, j)))
+        .filter(|(i, j)| permutation[*i] > permutation[*j])
+        .count();
+    if inversions % 2 == 0 {
+        1
+    } else {
+        -1
+    }
+}
+
+fn boundary_plane_is_zero(
+    coefficients: &[BigRational],
+    degrees: [usize; 3],
+    axis: usize,
+    upper: bool,
+) -> bool {
+    let boundary = if upper { degrees[axis] } else { 0 };
+    let mut zero = true;
+    for_each_index(degrees, |index| {
+        if index[axis] == boundary && !coefficients[flat(index, degrees)].is_zero() {
+            zero = false;
+        }
+    });
+    zero
+}
+
+#[cfg(test)]
+mod tests {
+    use super::point_collapsed_quotient_has_zero_boundary_plane;
+
+    fn first_order_cone() -> (Vec<[i64; 4]>, [usize; 3]) {
+        let controls = (0..=1)
+            .flat_map(|i| (0..=1).flat_map(move |j| (0..=1).map(move |k| [i, i * j, i * k, 1])))
+            .collect();
+        (controls, [1, 1, 1])
+    }
+
+    fn second_order_cone() -> (Vec<[i64; 4]>, [usize; 3]) {
+        let controls = (0..=2)
+            .flat_map(|i| {
+                (0..=1).flat_map(move |j| {
+                    (0..=1).map(move |k| {
+                        let radial = i64::from(i == 2);
+                        [radial, radial * j, radial * k, 1]
+                    })
+                })
+            })
+            .collect();
+        (controls, [2, 1, 1])
+    }
+
+    #[test]
+    fn first_order_point_face_quotient_has_no_zero_boundary_plane() {
+        let (controls, degrees) = first_order_cone();
+        assert!(
+            !point_collapsed_quotient_has_zero_boundary_plane(degrees, &controls, 0, false)
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn higher_order_point_face_quotient_detects_exact_boundary_zero() {
+        let (controls, degrees) = second_order_cone();
+        assert!(
+            point_collapsed_quotient_has_zero_boundary_plane(degrees, &controls, 0, false).unwrap()
+        );
+    }
+}

@@ -214,6 +214,17 @@ all constructions consume an offset and its bound. Exactness is the outcome
 of a polynomial identity, not curve-type recognition. Vertex junctions remain
 a later qualification stage.
 
+## Two-edge corner junctions
+
+The night campaign does not yet construct a two-edge cap mitre. The explicit
+vertex request is refused with `JunctionUnsupported`. Applying a second
+adjacent cap-edge operation after a first accepted operation is refused with
+`UnsupportedEdgeClass` because the edited operand is multi-block and the
+current local constructor admits one source block. The test-only z-sliced
+mitre witness is an oracle, not a production construction: its parameter
+traces do not satisfy the campaign's N1 production contract. See
+`docs/blockers/2026-12-01-two-edge-mitre.md`.
+
 ## Supported outcomes and refusals
 
 For every requested crease of every admitted body and size, return either a

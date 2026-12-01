@@ -295,6 +295,92 @@ fn irrational_cap_wall_frame_is_admitted_with_a_bounded_dyadic_report() {
 }
 
 #[test]
+fn two_successive_corner_edges_are_refused_without_changing_the_first_treatment() {
+    let source = model(-11, 7, 24, 18, 9);
+    let cap = design_face_name("stock-op", "cap_end", None);
+    let side_a = design_face_name("stock-op", "lateral", Some("a"));
+    let side_b = design_face_name("stock-op", "lateral", Some("b"));
+    let first_chain = classify_model(&source)
+        .unwrap()
+        .into_iter()
+        .find(|chain| {
+            chain.class == EdgeClass::C
+                && chain.adjacent_design_faces.contains(&cap)
+                && chain.adjacent_design_faces.contains(&side_a)
+        })
+        .expect("the first top edge borders the first two sketch entities");
+    let mut first_request = request(source.clone());
+    first_request.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: first_chain.adjacent_design_faces.clone(),
+        piece_index: first_chain.piece_index,
+    };
+    let EdgeTreatmentOutcome::Accepted {
+        model: once_treated,
+        ..
+    } = edge_ops::treat_edges(first_request)
+    else {
+        panic!("the first isolated cap-edge treatment should be accepted")
+    };
+
+    let second_chain = classify_model(&once_treated)
+        .expect("the first treated body remains classifiable")
+        .into_iter()
+        .find(|chain| {
+            chain.class == EdgeClass::C
+                && chain.adjacent_design_faces.contains(&cap)
+                && chain.adjacent_design_faces.contains(&side_b)
+        })
+        .expect("the neighboring top edge remains a cap-edge crease");
+    let mut second_request = request(once_treated.clone());
+    second_request.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: second_chain.adjacent_design_faces,
+        piece_index: second_chain.piece_index,
+    };
+
+    match edge_ops::treat_edges(second_request) {
+        EdgeTreatmentOutcome::Refused {
+            code: RefusalCode::UnsupportedEdgeClass,
+            previous_model,
+            ..
+        } => assert_eq!(previous_model.to_string(), once_treated.to_string()),
+        EdgeTreatmentOutcome::Refused { code, details, .. } => panic!(
+            "the unsupported multi-block junction needs a stable typed refusal, got {code:?}: {}",
+            details.explanation
+        ),
+        EdgeTreatmentOutcome::Accepted { .. } => {
+            panic!("a second treatment must not silently produce an uncertified junction")
+        }
+    }
+}
+
+#[test]
+fn design_vertex_junction_is_a_typed_atomic_refusal() {
+    let source = model(-11, 7, 24, 18, 9);
+    let mut selected = request(source.clone());
+    selected.selection.target = SelectionTarget::Vertex {
+        design_vertex: "stock-op/cap_end/corner".into(),
+    };
+
+    match edge_ops::treat_edges(selected) {
+        EdgeTreatmentOutcome::Refused {
+            code:
+                RefusalCode::JunctionUnsupported {
+                    kind: JunctionKind::UnsupportedCornerGeometry,
+                },
+            previous_model,
+            ..
+        } => assert_eq!(previous_model.to_string(), source.to_string()),
+        EdgeTreatmentOutcome::Refused { code, details, .. } => panic!(
+            "a design vertex must expose a junction refusal, got {code:?}: {}",
+            details.explanation
+        ),
+        EdgeTreatmentOutcome::Accepted { .. } => {
+            panic!("an unqualified vertex junction must not be modified")
+        }
+    }
+}
+
+#[test]
 fn vertical_polygon_corner_fillet_and_chamfer_use_the_native_operator() {
     let cases = [
         (model(0, 0, 20, 12, 6), 6.0, false),

@@ -271,7 +271,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
 | SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
-| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. The night branch accepts and replays one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | Extend to multi-block spans, concave edges, junctions and curves; exercise rotated cases in SolidCraft; defer IGA qualification |
+| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. The night branch accepts and replays one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | Two-edge cap mitres remain blocked: a vertex request is refused atomically, and a second adjacent treatment after the first is refused because the current constructor requires one source block. The test-only z-sliced witness is not a production path under N1. See `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches
 
@@ -375,6 +375,10 @@ open. No coverage is claimed outside
 the constructor's documented admitted class. Existing family paths remain
 historical evidence until individually admitted by the generic request and
 audit path.
+
+M7 on `luna/edge-treatments-night` is blocked by the missing common
+parameter-space corner tile for two cap-edge treatments; M8 and M9 continue on
+that branch. No merge to `main` is authorized by this status update.
 
 ## Deferred work
 

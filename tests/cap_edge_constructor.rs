@@ -32,6 +32,29 @@ fn prism() -> BracketBlock {
     }
 }
 
+fn diagonal_prism() -> BracketBlock {
+    let mut controls = Vec::new();
+    for (i, j, k) in [
+        (0, 0, 0),
+        (0, 0, 1),
+        (0, 1, 0),
+        (0, 1, 1),
+        (1, 0, 0),
+        (1, 0, 1),
+        (1, 1, 0),
+        (1, 1, 1),
+    ] {
+        let wall = [10 * i as i64, 10 * i as i64, 0];
+        let edge = [-10 * j as i64, 10 * j as i64, 0];
+        controls.push([wall[0] + edge[0], wall[1] + edge[1], 20 * k as i64, 1]);
+    }
+    BracketBlock {
+        id: "diagonal-prism".into(),
+        degrees: [1, 1, 1],
+        controls,
+    }
+}
+
 fn source_faces(block: &BracketBlock) -> Vec<(BlockSide, String)> {
     (0..3)
         .flat_map(|axis| {
@@ -205,4 +228,83 @@ fn exact_cap_fillet_and_chamfer_replace_the_corner_and_audit() {
         construct_affine_cap_edge(&source, &faces, &invalid_span, &too_large, "refused"),
         Err(CapEdgeRefusal::SizeExceedsLocalLimit)
     );
+}
+
+#[test]
+fn irrational_wall_frame_uses_certified_dyadic_contacts_and_volume_interval() {
+    let source = diagonal_prism();
+    let faces = source_faces(&source);
+    let span = solidcraft_trivariate::edge_ops::local_edge_span::selection::BlockEdgeSpan {
+        block: source.id.clone(),
+        parameter_axis: 1,
+        fixed_sides: [
+            BlockSide {
+                block: source.id.clone(),
+                axis: 0,
+                upper: false,
+            },
+            BlockSide {
+                block: source.id.clone(),
+                axis: 2,
+                upper: true,
+            },
+        ],
+        increasing_follows_chain: true,
+    };
+    let source_volume = integrated_volume(std::slice::from_ref(&source));
+    let edge_length = 10.0 * 2.0_f64.sqrt();
+
+    for (operation, section_area) in [
+        (
+            EdgeOperation::Fillet {
+                radius_mm: RationalMeasure {
+                    numerator: 2,
+                    denominator: 1,
+                },
+            },
+            4.0 * (1.0 - std::f64::consts::PI / 4.0),
+        ),
+        (
+            EdgeOperation::Chamfer {
+                setback_first_mm: RationalMeasure {
+                    numerator: 2,
+                    denominator: 1,
+                },
+                setback_second_mm: RationalMeasure {
+                    numerator: 2,
+                    denominator: 1,
+                },
+            },
+            2.0,
+        ),
+    ] {
+        let candidate =
+            construct_affine_cap_edge(&source, &faces, &span, &operation, "diagonal-treatment")
+                .unwrap();
+        let audit = audit_complex(&candidate.blocks, &candidate.inherited_faces).unwrap();
+        assert_eq!(audit.boundary_components, 1);
+        assert!(candidate.approximation_bound_mm.is_some());
+
+        let removed = source_volume - integrated_volume(&candidate.blocks);
+        let ideal_removed = edge_length * section_area;
+        let to_f64 =
+            |measure: RationalMeasure| measure.numerator as f64 / measure.denominator as f64;
+        let length_center = to_f64(candidate.edge_length_mm);
+        let length_error = to_f64(candidate.edge_length_error_mm);
+        let scale_lower = to_f64(candidate.cross_section_scale_lower);
+        let scale_upper = to_f64(candidate.cross_section_scale_upper);
+        let volume_lower = (length_center - length_error) * section_area * scale_lower;
+        let volume_upper = (length_center + length_error) * section_area * scale_upper;
+        assert!(
+            removed >= volume_lower - 2e-8 && removed <= volume_upper + 2e-8,
+            "removed={removed}, certified interval=[{volume_lower}, {volume_upper}]"
+        );
+        let ideal_deviation_bound = (ideal_removed - volume_lower)
+            .abs()
+            .max((volume_upper - ideal_removed).abs());
+        assert!(
+            (removed - ideal_removed).abs() <= ideal_deviation_bound + 2e-8,
+            "removed={removed}, ideal={ideal_removed}, deviation bound={ideal_deviation_bound}"
+        );
+    }
 }

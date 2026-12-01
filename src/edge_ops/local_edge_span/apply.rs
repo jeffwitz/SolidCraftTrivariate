@@ -231,7 +231,13 @@ pub(crate) fn apply_single_affine_cap_edge(
     })?;
 
     let (signed_volume_change_mm3, signed_volume_error_bound_mm3, volume_method) =
-        signed_volume_change(construction.edge_length_mm, operation)?;
+        signed_volume_change(
+            construction.edge_length_mm,
+            construction.edge_length_error_mm,
+            construction.cross_section_scale_lower,
+            construction.cross_section_scale_upper,
+            operation,
+        )?;
     let singular_sets = vec![SingularSetRecord {
         block_id: construction.treatment_face.block.clone(),
         parameter_equation: "rho=0; polar tile axis is the declared collapse rail".into(),
@@ -276,9 +282,15 @@ pub(crate) fn apply_single_affine_cap_edge(
             chain_id,
             class: EdgeClass::C,
             curve_type: crate::edge_ops::CurveType::Line,
-            accuracy: ConstructionAccuracy::Exact,
-            approximation_bound_mm: None,
-            approximation_method: None,
+            accuracy: if construction.approximation_bound_mm.is_some() {
+                ConstructionAccuracy::CertifiedApproximation
+            } else {
+                ConstructionAccuracy::Exact
+            },
+            approximation_bound_mm: construction.approximation_bound_mm,
+            approximation_method: construction.approximation_bound_mm.map(|_| {
+                "dyadic contact parameters; per-coordinate endpoint error at most APPROX/4; positive-weight control-hull bound".into()
+            }),
             regularity,
             singular_sets,
             certificates,
@@ -461,6 +473,9 @@ fn existing_treatment_ids(model: &Json) -> Vec<String> {
 
 fn signed_volume_change(
     edge_length: RationalMeasure,
+    edge_length_error: RationalMeasure,
+    cross_section_scale_lower: RationalMeasure,
+    cross_section_scale_upper: RationalMeasure,
     operation: &EdgeOperation,
 ) -> Result<(RationalMeasure, Option<RationalMeasure>, String), RequestFailure> {
     if edge_length.numerator <= 0 || edge_length.denominator <= 0 {
@@ -469,49 +484,72 @@ fn signed_volume_change(
             "edge length is not a positive rational",
         ));
     }
+    if edge_length_error.numerator < 0
+        || edge_length_error.denominator <= 0
+        || cross_section_scale_lower.numerator <= 0
+        || cross_section_scale_lower.denominator <= 0
+        || cross_section_scale_upper.numerator < cross_section_scale_lower.numerator
+        || cross_section_scale_upper.denominator != cross_section_scale_lower.denominator
+    {
+        return Err(refusal(
+            RefusalCode::ArithmeticOverflow,
+            "the certified frame or edge-length interval is malformed",
+        ));
+    }
     let length = big_rational(edge_length)?;
-    match operation {
+    let length_error = big_rational(edge_length_error)?;
+    let length_lower = &length - &length_error;
+    let length_upper = &length + &length_error;
+    let scale_lower = big_rational(cross_section_scale_lower)?;
+    let scale_upper = big_rational(cross_section_scale_upper)?;
+    if length_lower <= BigRational::zero() || scale_upper < scale_lower {
+        return Err(refusal(
+            RefusalCode::ArithmeticOverflow,
+            "the certified frame or edge-length interval is not positive",
+        ));
+    }
+    let (area_lower, area_upper, method) = match operation {
         EdgeOperation::Chamfer {
             setback_first_mm,
             setback_second_mm,
         } => {
-            if big_rational(*setback_first_mm)? != big_rational(*setback_second_mm)? {
+            let first = big_rational(*setback_first_mm)?;
+            let second = big_rational(*setback_second_mm)?;
+            if first != second {
                 return Err(refusal(
                     RefusalCode::UnsupportedEdgeClass,
                     "asymmetric chamfers are not yet qualified by the affine cap-edge tile",
                 ));
             }
-            let distance = big_rational(*setback_first_mm)?;
-            let change = -(length * distance.clone() * distance
-                / BigRational::from_integer(BigInt::from(2)));
-            Ok((
-                to_measure_exact(&change)?,
-                None,
-                "exact rational triangular-section volume".into(),
-            ))
+            let area = first * second / BigRational::from_integer(BigInt::from(2));
+            (area.clone(), area, "rational triangular section")
         }
         EdgeOperation::Fillet { radius_mm } => {
             let radius = big_rational(*radius_mm)?;
-            let scale = length * radius.clone() * radius;
+            let radius_squared = &radius * &radius;
             let (pi_lower, pi_upper) = certified_pi_interval();
             let four = BigRational::from_integer(BigInt::from(4));
             let one = BigRational::one();
-            let lower = scale.clone() * (pi_lower / four.clone() - one.clone());
-            let upper = scale * (pi_upper / four - one);
-            let center = (&lower + &upper) / BigRational::from_integer(BigInt::from(2));
-            let rounded = round_to_denominator(&center, VOLUME_DENOMINATOR)?;
-            let error_lower = (&rounded - &lower).abs();
-            let error_upper = (&upper - &rounded).abs();
-            let error = error_lower.max(error_upper);
-            let bound = ceil_to_denominator(&error, VOLUME_DENOMINATOR)?;
-            Ok((
-                to_measure_exact(&rounded)?,
-                Some(to_measure_exact(&bound)?),
-                "Machin pi interval from alternating arctan series; volume interval L*r^2*(pi/4-1)"
-                    .into(),
-            ))
+            (
+                radius_squared.clone() * (one.clone() - pi_upper / four.clone()),
+                radius_squared * (one - pi_lower / four),
+                "rational pi interval for circular section",
+            )
         }
-    }
+    };
+    let volume_lower = &length_lower * &scale_lower * &area_lower;
+    let volume_upper = &length_upper * &scale_upper * &area_upper;
+    let center = (&volume_lower + &volume_upper) / BigRational::from_integer(BigInt::from(2));
+    let rounded = round_to_denominator(&center, VOLUME_DENOMINATOR)?;
+    let error = (&rounded - &volume_lower)
+        .abs()
+        .max((&volume_upper - &rounded).abs());
+    let bound = ceil_to_denominator(&error, VOLUME_DENOMINATOR)?;
+    Ok((
+        to_measure_exact(&(-rounded))?,
+        Some(to_measure_exact(&bound)?),
+        format!("{method}; outward edge-length and dyadic cross-section-scale intervals"),
+    ))
 }
 
 fn certified_pi_interval() -> (BigRational, BigRational) {
@@ -624,9 +662,9 @@ fn map_constructor_refusal(error: super::cap_edge::CapEdgeRefusal) -> RequestFai
             RefusalCode::LineageUnavailable,
             "a required source face has no design identity",
         ),
-        E::NonPythagoreanFrame => refusal(
+        E::OffsetNotCertifiable => refusal(
             RefusalCode::OffsetNotCertifiable,
-            "the frame length is irrational; the certified dyadic contact path is not yet wired",
+            "the dyadic contact or frame enclosure could not be certified within the arithmetic budget",
         ),
         E::AsymmetricChamferUnavailable => refusal(
             RefusalCode::UnsupportedEdgeClass,

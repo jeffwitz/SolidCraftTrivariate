@@ -1,6 +1,8 @@
 # Project status
 
-Updated: 2026-11-30. Integration target: `main`.
+Updated: 2026-12-01. Integration target: `main`; the edge-treatment night
+branch is being developed separately and has not advanced `main` because the
+baseline full-suite gate remains red.
 The parent edge-treatment specification was inspected at
 `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; its original execution base was
 `24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. The design-B-rep/SolidCraft
@@ -32,17 +34,14 @@ clearance are covered by focused tests. See
 
 The frozen request API now has lineage-based orthogonal-extrusion preflight,
 exact semantic selection-to-block-edge-span resolution, and atomic refusal.
-The exact planar fillet profile now supports any convex angle whose integer
-rail directions have rational unit vectors. It computes the setback
-`r(1 + cos(theta))/|sin(theta)|` and rational conic weights, with exact
-circle-identity, tangent, rail-order and pose/scale tests. Non-Pythagorean
-directions still return `IrrationalUnitDirection`; this is a profile primitive,
-not an accepted 3D treatment. The local profile and cut-propagation modules
-still do not assemble and audit a complete treated solid or transfer
-treatment-face lineage. Consequently,
-`treat_edges` refuses valid resolved selections with `SectionPlannerRefused`;
-the implementation and reproducible gap are recorded in
-[`treat-edges-volumetric-construction.md`](blockers/2026-11-30-treat-edges-volumetric-construction.md).
+The exact planar fillet profile supports convex angles with rational unit rail
+directions. The 2026-11-30 baseline still refused other metric frames and did
+not assemble a complete treatment. The 2026-12-01 night branch now has an
+audited one-block class-C cap-edge constructor through `treat_edges`, replay
+history, and a certified dyadic contact path for orthogonal non-Pythagorean
+frames. This branch-only capability is documented in
+[`edge-treatments.md`](capabilities/edge-treatments.md); the plugin desktop
+qualification so far covers the exact axis-aligned witness.
 An audit of the first closed circular bore-rim target found that exact chain
 resolution and parametric cut propagation do not provide physical-setback
 inversion, replacement-net assembly, or whole-solid coverage certification;
@@ -271,7 +270,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
 | SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
-| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `treat_edges` now accepts and replays one exact class-C cap-edge chamfer or fillet on a single affine unit-weight prism block, with lineage transfer and a whole-complex geometric audit. | Extend from the one-span witness to non-Pythagorean frames, multi-block spans, vertical/concave edges, junctions and curves; qualify the existing SolidCraft timeline route; defer IGA qualification |
+| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. The night branch additionally accepts and replays one class-C cap-edge chamfer or fillet on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | Extend to multi-block spans, vertical/concave edges, junctions and curves; exercise the non-Pythagorean frame in SolidCraft; defer IGA qualification |
 
 ## Team and branches
 
@@ -367,9 +366,10 @@ lineage is threaded and replayed, but the design B-rep exporter, record writer,
 sidecar map and plugin selection route are not implemented. `make
 check-design-brep` replays all 17 bounded analytic, lineage, and CLI-evidence
 checks and is included in `make check`. The SolidCraft ribbon's treatment
-entrypoint calls the native `treat_edges` API; the first audited class-C
-single-span case is now available through it. The plugin timeline round trip
-and broader coverage remain to be qualified. No coverage is claimed outside
+entrypoint calls the native `treat_edges` API. The night branch has live-plugin
+qualification for the axis-aligned witness and kernel/replay qualification
+for a non-Pythagorean class-C frame. The plugin timeline round trip for that
+rotated case and broader coverage remain open. No coverage is claimed outside
 the constructor's documented admitted class. Existing family paths remain
 historical evidence until individually admitted by the generic request and
 audit path.

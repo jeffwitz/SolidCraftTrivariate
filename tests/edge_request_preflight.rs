@@ -1,8 +1,118 @@
 use solidcraft_trivariate::{
+    bracket::BracketBlock,
     edge_ops::{self, request::*, *},
     interchange,
     json::{self, Json},
+    RationalBezierMap,
 };
+
+fn gauss_legendre(order: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut points = Vec::with_capacity(order);
+    for i in 0..order {
+        let mut x = (std::f64::consts::PI * (i as f64 + 0.75) / (order as f64 + 0.5)).cos();
+        let mut derivative = 0.0;
+        for _ in 0..40 {
+            let (mut p0, mut p1) = (1.0, x);
+            for degree in 2..=order {
+                let p =
+                    ((2 * degree - 1) as f64 * x * p1 - (degree - 1) as f64 * p0) / degree as f64;
+                p0 = p1;
+                p1 = p;
+            }
+            let pn = if order == 1 { x } else { p1 };
+            let pnm1 = if order == 1 { 1.0 } else { p0 };
+            derivative = order as f64 * (x * pn - pnm1) / (x * x - 1.0);
+            let next = x - pn / derivative;
+            if (next - x).abs() < 2e-16 {
+                x = next;
+                break;
+            }
+            x = next;
+        }
+        points.push((
+            (x + 1.0) / 2.0,
+            1.0 / ((1.0 - x * x) * derivative * derivative),
+        ));
+    }
+    points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    (
+        points.iter().map(|point| point.0).collect(),
+        points.iter().map(|point| point.1).collect(),
+    )
+}
+
+fn integrated_volume(blocks: &[BracketBlock]) -> f64 {
+    let (nodes, weights) = gauss_legendre(32);
+    blocks
+        .iter()
+        .map(|block| {
+            let map = RationalBezierMap::new(
+                block.degrees,
+                block
+                    .controls
+                    .iter()
+                    .map(|control| control.map(|value| value as f64))
+                    .collect(),
+            )
+            .unwrap();
+            let mut volume = 0.0;
+            for (i, u) in nodes.iter().copied().enumerate() {
+                for (j, v) in nodes.iter().copied().enumerate() {
+                    for (k, w) in nodes.iter().copied().enumerate() {
+                        let [a, b, c] = map.evaluate([u, v, w]).unwrap().jacobian_columns;
+                        let det = a[0] * (b[1] * c[2] - b[2] * c[1])
+                            - b[0] * (a[1] * c[2] - a[2] * c[1])
+                            + c[0] * (a[1] * b[2] - a[2] * b[1]);
+                        volume += weights[i] * weights[j] * weights[k] * det;
+                    }
+                }
+            }
+            volume
+        })
+        .sum()
+}
+
+fn decoded_blocks(model: &Json) -> Vec<BracketBlock> {
+    model
+        .field("blocks")
+        .unwrap()
+        .items()
+        .unwrap()
+        .iter()
+        .map(|block| BracketBlock {
+            id: block.field("id").unwrap().text().unwrap().to_owned(),
+            degrees: block
+                .field("degrees")
+                .unwrap()
+                .items()
+                .unwrap()
+                .iter()
+                .map(Json::number::<usize>)
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap()
+                .try_into()
+                .unwrap(),
+            controls: block
+                .field("controls")
+                .unwrap()
+                .items()
+                .unwrap()
+                .iter()
+                .map(|control| {
+                    control
+                        .items()
+                        .unwrap()
+                        .iter()
+                        .map(Json::number::<i64>)
+                        .collect::<Result<Vec<_>, _>>()
+                        .unwrap()
+                        .try_into()
+                        .unwrap()
+                })
+                .collect(),
+        })
+        .collect()
+}
 
 fn model(x: i32, y: i32, width: i32, height: i32, depth: i32) -> Json {
     let text = format!(
@@ -11,6 +121,14 @@ fn model(x: i32, y: i32, width: i32, height: i32, depth: i32) -> Json {
         top = y + height
     );
     interchange::build(&json::parse(&text).unwrap()).unwrap()
+}
+
+fn rotated_square_prism() -> Json {
+    let recipe = json::parse(
+        r#"{"family":"sketch_layers_v2","base_operation_id":"stock-op","outer":{"id":"outline","vertices":[[0,0],[10,10],[0,20],[-10,10]],"entity_ids":["a","b","c","d"]},"operations":[],"height_mm":20}"#,
+    )
+    .unwrap();
+    interchange::build(&recipe).unwrap()
 }
 fn request(model: Json) -> EdgeTreatmentRequest {
     EdgeTreatmentRequest {
@@ -122,6 +240,58 @@ fn edge_request_builds_and_replays_one_audited_cap_edge_treatment() {
             .unwrap(),
         &json::parse("[[1,4]]").unwrap()
     );
+}
+
+#[test]
+fn irrational_cap_wall_frame_is_admitted_with_a_bounded_dyadic_report() {
+    let source = rotated_square_prism();
+    let chain = classify_model(&source)
+        .unwrap()
+        .into_iter()
+        .find(|chain| chain.class == EdgeClass::C)
+        .unwrap();
+    let mut selected = request(source.clone());
+    selected.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: chain.adjacent_design_faces,
+        piece_index: chain.piece_index,
+    };
+    let EdgeTreatmentOutcome::Accepted {
+        model: treated,
+        report,
+    } = treat_edges(selected)
+    else {
+        panic!("a diagonal orthogonal cap-wall frame should use the dyadic path")
+    };
+    let chain = &report.chains[0];
+    assert_eq!(chain.accuracy, ConstructionAccuracy::CertifiedApproximation);
+    assert_eq!(
+        chain.approximation_bound_mm,
+        Some(RationalMeasure {
+            numerator: 1,
+            denominator: 1_000,
+        })
+    );
+    assert!(chain
+        .approximation_method
+        .as_deref()
+        .unwrap()
+        .contains("dyadic"));
+    let signed_volume = chain.signed_volume_change_mm3.numerator as f64
+        / chain.signed_volume_change_mm3.denominator as f64;
+    let volume_error = chain
+        .signed_volume_error_bound_mm3
+        .expect("the report must bound its rounded volume");
+    let signed_volume_error = volume_error.numerator as f64 / volume_error.denominator as f64;
+    let source_blocks = decoded_blocks(&source);
+    let treated_blocks = decoded_blocks(&treated);
+    let measured_signed_volume =
+        integrated_volume(&treated_blocks) - integrated_volume(&source_blocks);
+    assert!(
+        (signed_volume - measured_signed_volume).abs() <= signed_volume_error + 2e-8,
+        "reported={signed_volume}, integrated={measured_signed_volume}, bound={signed_volume_error}"
+    );
+    solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&treated)
+        .expect("the dyadic result must replay and re-audit");
 }
 
 #[test]

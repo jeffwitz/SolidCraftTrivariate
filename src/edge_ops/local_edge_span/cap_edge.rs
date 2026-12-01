@@ -8,7 +8,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use num_integer::Roots;
+use num_bigint::BigInt;
+use num_rational::BigRational;
+use num_traits::{One, Signed, Zero};
 
 use crate::{
     bracket::BracketBlock,
@@ -22,14 +24,21 @@ use crate::{
     mapped_cut_propagation::{propagate_exact_cuts, CutParameter, CutRequest},
 };
 
-use super::{selection::BlockEdgeSpan, tile::build_translation_tile};
+use super::{
+    metric_frame::{
+        contact_frame, length_interval, outward_scale_bounds, rational_measure_ceil,
+        rational_measure_nearest, transform_tile_rational, MetricFrameError,
+    },
+    selection::BlockEdgeSpan,
+    tile::build_translation_tile,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CapEdgeRefusal {
     UnsupportedAffineBlock,
     UnsupportedSpan,
     MissingSourceFace,
-    NonPythagoreanFrame,
+    OffsetNotCertifiable,
     NonOrthogonalFrame,
     AsymmetricChamferUnavailable,
     SizeExceedsLocalLimit,
@@ -53,13 +62,17 @@ pub struct CapEdgeConstruction {
     pub cut_count: usize,
     pub removed_corner_block: String,
     pub edge_length_mm: RationalMeasure,
+    pub edge_length_error_mm: RationalMeasure,
+    pub cross_section_scale_lower: RationalMeasure,
+    pub cross_section_scale_upper: RationalMeasure,
+    pub approximation_bound_mm: Option<RationalMeasure>,
 }
 
 /// Replace one straight cap edge of a single affine prism block.
 ///
 /// The supported span has one cap side on parameter axis 2 and one lateral
 /// side on parameter axis 0 or 1. The source cell must be a degree-(1,1,1)
-/// affine prism with unit homogeneous weights and Pythagorean axis lengths.
+/// affine prism with unit homogeneous weights and orthogonal frame directions.
 /// Nonmatching inputs are refused before a candidate is published.
 pub fn construct_affine_cap_edge(
     block: &BracketBlock,
@@ -119,9 +132,6 @@ pub fn construct_affine_cap_edge(
     let wall_vector = axis_vector(block, wall_axis)?;
     let cap_vector = axis_vector(block, cap_axis)?;
     let edge_vector = axis_vector(block, edge_axis)?;
-    let wall_length = pythagorean_length(wall_vector)?;
-    let cap_length = pythagorean_length(cap_vector)?;
-    let edge_length = pythagorean_length(edge_vector)?;
 
     let inward_wall = if wall_side.upper {
         negate(wall_vector)?
@@ -200,26 +210,24 @@ pub fn construct_affine_cap_edge(
             )
         }
     };
-    let wall_cut = cut_parameter(setback_wall, wall_length, wall_side.upper)?;
-    let cap_cut = cut_parameter(setback_cap, cap_length, cap_side.upper)?;
+    let wall_distance = rational_length_value(setback_wall)?;
+    let cap_distance = rational_length_value(setback_cap)?;
+    let wall_frame = contact_frame(wall_vector, &wall_distance).map_err(map_metric_refusal)?;
+    let cap_frame = contact_frame(cap_vector, &cap_distance).map_err(map_metric_refusal)?;
+    let wall_cut = cut_parameter(&wall_frame.parameter, wall_side.upper)?;
+    let cap_cut = cut_parameter(&cap_frame.parameter, cap_side.upper)?;
     let profile = construct_local_edge_profile(&LocalEdgeProfileRequest {
         first: TangentSegment {
             name: format!("wall-axis-{wall_axis}"),
             corner: Point2 { x: 0, y: 0 },
             direction: Vector2 { x: 1, y: 0 },
-            extent: Some(RationalLength::new(
-                i128::try_from(wall_length).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?,
-                1,
-            )),
+            extent: None,
         },
         second: TangentSegment {
             name: format!("cap-axis-{cap_axis}"),
             corner: Point2 { x: 0, y: 0 },
             direction: Vector2 { x: 0, y: 1 },
-            extent: Some(RationalLength::new(
-                i128::try_from(cap_length).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?,
-                1,
-            )),
+            extent: None,
         },
         operation: profile_operation,
         material: MaterialOrientation::LeftOfFirstRail,
@@ -252,10 +260,7 @@ pub fn construct_affine_cap_edge(
         format!("{}::treatment::{}", block.id, treatment_id),
         &profile,
         center,
-        [
-            0,
-            i64::try_from(edge_length).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?,
-        ],
+        [0, 1],
     )
     .map_err(|_| CapEdgeRefusal::TileConstructionFailed)?;
     let origin = corner_point(
@@ -267,18 +272,53 @@ pub fn construct_affine_cap_edge(
         cap_axis,
         cap_side.upper,
     )?;
-    let tile = transform_tile(
+    let edge_sweep_direction = if edge_start_upper {
+        negate(edge_vector)?
+    } else {
+        edge_vector
+    };
+    let tile = transform_tile_rational(
         tile,
         origin,
         inward_wall,
-        wall_length,
+        &wall_frame.scale_per_mm,
         inward_cap,
-        cap_length,
-        edge_numerator,
-        wall_length
-            .checked_mul(cap_length)
-            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?,
-    )?;
+        &cap_frame.scale_per_mm,
+        edge_sweep_direction,
+    )
+    .map_err(map_metric_refusal)?;
+
+    let edge_length_interval = length_interval(edge_vector).map_err(map_metric_refusal)?;
+    let edge_length_midpoint = (&edge_length_interval.0 + &edge_length_interval.1)
+        / BigRational::from_integer(BigInt::from(2));
+    let edge_length_mm =
+        rational_measure_nearest(&edge_length_midpoint).map_err(map_metric_refusal)?;
+    let rounded_edge_length = BigRational::new(
+        BigInt::from(edge_length_mm.numerator),
+        BigInt::from(edge_length_mm.denominator),
+    );
+    let edge_length_error = (&edge_length_midpoint - &edge_length_interval.0)
+        .max(&edge_length_interval.1 - &edge_length_midpoint)
+        + (&rounded_edge_length - &edge_length_midpoint).abs();
+    let edge_length_error_mm =
+        rational_measure_ceil(&edge_length_error).map_err(map_metric_refusal)?;
+    let wall_scale_lower = &wall_frame.parameter * &wall_frame.length_lower / &wall_distance;
+    let wall_scale_upper = &wall_frame.parameter * &wall_frame.length_upper / &wall_distance;
+    let cap_scale_lower = &cap_frame.parameter * &cap_frame.length_lower / &cap_distance;
+    let cap_scale_upper = &cap_frame.parameter * &cap_frame.length_upper / &cap_distance;
+    let cross_scale_lower = &wall_scale_lower * &cap_scale_lower;
+    let cross_scale_upper = &wall_scale_upper * &cap_scale_upper;
+    let (cross_section_scale_lower, cross_section_scale_upper) =
+        outward_scale_bounds(&cross_scale_lower, &cross_scale_upper).map_err(map_metric_refusal)?;
+    let approximation_bound_mm =
+        if wall_frame.dyadic_bits.is_some() || cap_frame.dyadic_bits.is_some() {
+            Some(RationalMeasure {
+                numerator: crate::tolerance::APPROX.numerator,
+                denominator: crate::tolerance::APPROX.denominator,
+            })
+        } else {
+            None
+        };
 
     let faces = [
         CutRequest {
@@ -395,11 +435,11 @@ pub fn construct_affine_cap_edge(
         treatment_face,
         cut_count: 2,
         removed_corner_block,
-        edge_length_mm: RationalMeasure {
-            numerator: i128::try_from(edge_length)
-                .map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?,
-            denominator: 1,
-        },
+        edge_length_mm,
+        edge_length_error_mm,
+        cross_section_scale_lower,
+        cross_section_scale_upper,
+        approximation_bound_mm,
     })
 }
 
@@ -442,23 +482,6 @@ fn euclidean_control(block: &BracketBlock, index: [usize; 3]) -> Result<[i128; 3
         i128::from(control[1]),
         i128::from(control[2]),
     ])
-}
-
-fn pythagorean_length(vector: [i128; 3]) -> Result<u128, CapEdgeRefusal> {
-    let squared = vector.iter().try_fold(0_u128, |sum, value| {
-        let magnitude = value.unsigned_abs();
-        sum.checked_add(
-            magnitude
-                .checked_mul(magnitude)
-                .ok_or(CapEdgeRefusal::ArithmeticOverflow)?,
-        )
-        .ok_or(CapEdgeRefusal::ArithmeticOverflow)
-    })?;
-    let length = squared.sqrt();
-    if length.checked_mul(length) != Some(squared) || length == 0 {
-        return Err(CapEdgeRefusal::NonPythagoreanFrame);
-    }
-    Ok(length)
 }
 
 fn dot(a: [i128; 3], b: [i128; 3]) -> Result<i128, CapEdgeRefusal> {
@@ -504,24 +527,39 @@ fn rational_length(value: RationalMeasure) -> Result<RationalLength, CapEdgeRefu
     Ok(RationalLength::new(value.numerator, value.denominator))
 }
 
-fn cut_parameter(
-    setback: RationalLength,
-    axis_length: u128,
-    upper: bool,
-) -> Result<CutParameter, CapEdgeRefusal> {
-    let length = i128::try_from(axis_length).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
-    let denominator = setback
-        .denominator
-        .checked_mul(length)
-        .ok_or(CapEdgeRefusal::ArithmeticOverflow)?;
-    let numerator = if upper {
-        denominator
-            .checked_sub(setback.numerator)
-            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?
+fn rational_length_value(value: RationalLength) -> Result<BigRational, CapEdgeRefusal> {
+    if value.numerator <= 0 || value.denominator <= 0 {
+        return Err(CapEdgeRefusal::SizeExceedsLocalLimit);
+    }
+    Ok(BigRational::new(
+        BigInt::from(value.numerator),
+        BigInt::from(value.denominator),
+    ))
+}
+
+fn cut_parameter(parameter: &BigRational, upper: bool) -> Result<CutParameter, CapEdgeRefusal> {
+    if parameter <= &BigRational::zero() || parameter >= &BigRational::one() {
+        return Err(CapEdgeRefusal::SizeExceedsLocalLimit);
+    }
+    let parameter = if upper {
+        BigRational::one() - parameter
     } else {
-        setback.numerator
+        parameter.clone()
     };
+    let numerator =
+        i128::try_from(parameter.numer()).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
+    let denominator =
+        i128::try_from(parameter.denom()).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
     CutParameter::new(numerator, denominator).map_err(|_| CapEdgeRefusal::SizeExceedsLocalLimit)
+}
+
+fn map_metric_refusal(error: MetricFrameError) -> CapEdgeRefusal {
+    match error {
+        MetricFrameError::DegenerateAxis => CapEdgeRefusal::UnsupportedAffineBlock,
+        MetricFrameError::SizeExceedsAxis => CapEdgeRefusal::SizeExceedsLocalLimit,
+        MetricFrameError::ArithmeticOverflow => CapEdgeRefusal::ArithmeticOverflow,
+        MetricFrameError::ApproximationUnavailable => CapEdgeRefusal::OffsetNotCertifiable,
+    }
 }
 
 fn corner_point(
@@ -538,70 +576,4 @@ fn corner_point(
     index[wall_axis] = usize::from(wall_upper);
     index[cap_axis] = usize::from(cap_upper);
     euclidean_control(block, index)
-}
-
-fn transform_tile(
-    mut tile: BracketBlock,
-    origin: [i128; 3],
-    wall_direction: [i128; 3],
-    wall_length: u128,
-    cap_direction: [i128; 3],
-    cap_length: u128,
-    edge_numerator: [i128; 3],
-    frame_denominator: u128,
-) -> Result<BracketBlock, CapEdgeRefusal> {
-    let wall_length =
-        i128::try_from(wall_length).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
-    let cap_length = i128::try_from(cap_length).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
-    let frame_denominator =
-        i128::try_from(frame_denominator).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
-    let mut controls = Vec::with_capacity(tile.controls.len());
-    for control in &tile.controls {
-        let [x, y, z, weight] = control.map(i128::from);
-        let scaled_wall = wall_length;
-        let scaled_cap = cap_length;
-        let world_weight = weight
-            .checked_mul(frame_denominator)
-            .ok_or(CapEdgeRefusal::ArithmeticOverflow)?;
-        let transform_coordinate = |axis: usize| -> Result<i128, CapEdgeRefusal> {
-            origin[axis]
-                .checked_mul(world_weight)
-                .and_then(|value| {
-                    value.checked_add(
-                        wall_direction[axis]
-                            .checked_mul(scaled_cap)?
-                            .checked_mul(x)?,
-                    )
-                })
-                .and_then(|value| {
-                    value.checked_add(
-                        cap_direction[axis]
-                            .checked_mul(scaled_wall)?
-                            .checked_mul(y)?,
-                    )
-                })
-                .and_then(|value| value.checked_add(edge_numerator[axis].checked_mul(z)?))
-                .ok_or(CapEdgeRefusal::ArithmeticOverflow)
-        };
-        controls.push([
-            transform_coordinate(0)?,
-            transform_coordinate(1)?,
-            transform_coordinate(2)?,
-            world_weight,
-        ]);
-    }
-    let normalized =
-        normalize_homogeneous(&controls).map_err(|_| CapEdgeRefusal::ArithmeticOverflow)?;
-    tile.controls = normalized
-        .into_iter()
-        .map(|control| {
-            control
-                .map(|value| i64::try_from(value).map_err(|_| CapEdgeRefusal::ArithmeticOverflow))
-                .into_iter()
-                .collect::<Result<Vec<_>, _>>()?
-                .try_into()
-                .map_err(|_| CapEdgeRefusal::ArithmeticOverflow)
-        })
-        .collect::<Result<Vec<[i64; 4]>, CapEdgeRefusal>>()?;
-    Ok(tile)
 }

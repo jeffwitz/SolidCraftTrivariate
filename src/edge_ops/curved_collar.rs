@@ -241,10 +241,14 @@ pub(crate) fn detect_columns(
     blocks: &[BracketBlock],
     chain: &ResolvedDesignChain,
 ) -> Result<Vec<CollarColumn>, CollarRefusal> {
+    detect_span_columns(blocks, &chain_spans(chain)?)
+}
+
+fn chain_spans(chain: &ResolvedDesignChain) -> Result<Vec<BlockEdgeSpan>, CollarRefusal> {
     if !chain.closed || chain.segments.is_empty() {
         return Err(CollarRefusal::OpenOrEmptyChain);
     }
-    let spans = chain
+    chain
         .segments
         .iter()
         .map(|segment| {
@@ -253,14 +257,41 @@ pub(crate) fn detect_columns(
             };
             Ok(span.clone())
         })
-        .collect::<Result<Vec<_>, _>>()?;
-    detect_span_columns(blocks, &spans)
+        .collect::<Result<Vec<_>, _>>()
+}
+
+/// Recognize the selected closed prism layer without requiring every axial
+/// neighbor to be a prism. Exact normal-aligned corner replacements preserve
+/// those neighboring faces through cut propagation instead of rebuilding them.
+pub(crate) fn detect_rim_layers(
+    blocks: &[BracketBlock],
+    chain: &ResolvedDesignChain,
+) -> Result<Vec<CollarLayer>, CollarRefusal> {
+    detect_rim_span_layers(blocks, &chain_spans(chain)?)
+}
+
+pub(crate) fn detect_rim_span_layers(
+    blocks: &[BracketBlock],
+    spans: &[BlockEdgeSpan],
+) -> Result<Vec<CollarLayer>, CollarRefusal> {
+    Ok(detect_impl(blocks, spans, false)?
+        .into_iter()
+        .map(|mut c| c.layers.remove(0))
+        .collect())
 }
 
 /// Internal counterpart for an exactly subdivided, already resolved cycle.
 pub(crate) fn detect_span_columns(
     blocks: &[BracketBlock],
     spans: &[BlockEdgeSpan],
+) -> Result<Vec<CollarColumn>, CollarRefusal> {
+    detect_impl(blocks, spans, true)
+}
+
+fn detect_impl(
+    blocks: &[BracketBlock],
+    spans: &[BlockEdgeSpan],
+    follow_axial: bool,
 ) -> Result<Vec<CollarColumn>, CollarRefusal> {
     if spans.is_empty() {
         return Err(CollarRefusal::OpenOrEmptyChain);
@@ -280,9 +311,13 @@ pub(crate) fn detect_span_columns(
     let mut columns = Vec::new();
     for span in spans {
         let initial = first_layer(blocks, &indices, span)?;
-        columns.push(follow_column(
-            blocks, &indices, &by_side, &exterior, initial,
-        )?);
+        columns.push(if follow_axial {
+            follow_column(blocks, &indices, &by_side, &exterior, initial)?
+        } else {
+            CollarColumn {
+                layers: vec![initial],
+            }
+        });
     }
     let reference = &columns[0].layers[0];
     let origin: [Q; 3] = std::array::from_fn(|a| &reference.curve[0][a] / &reference.curve[0][3]);

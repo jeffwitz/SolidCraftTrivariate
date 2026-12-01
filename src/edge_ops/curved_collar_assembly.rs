@@ -24,6 +24,9 @@ use super::{
     local_edge_span::selection::{BlockEdgeSpan, ResolvedDesignChain},
 };
 
+#[path = "curved_normal_replacement.rs"]
+mod normal_replacement;
+
 #[derive(Debug)]
 pub(crate) enum CollarAssemblyRefusal {
     Detection(CollarRefusal),
@@ -46,12 +49,12 @@ impl From<CurvedBandRefusal> for CollarAssemblyRefusal {
 /// A candidate plus constructive provenance. The caller must certify its
 /// geometry and require every exterior side to have exactly one owner.
 pub(crate) struct CollarAssembly {
+    pub coverage_method: &'static str,
     pub blocks: Vec<BracketBlock>,
     pub source_faces: Vec<(BlockSide, BlockSide)>,
     pub treatment_faces: Vec<BlockSide>,
     pub offset_error_bound: Q,
     pub propagated_cut_count: usize,
-    pub affected_sources: Vec<String>,
     /// Every replacement cell requiring a recomputed normal/ruled certificate.
     pub constructed_blocks: Vec<String>,
     /// Replacement cells and retained descendants of propagated cuts.
@@ -412,6 +415,11 @@ pub(crate) fn assemble_closed_collar(
     deviation: &Q,
     operation: &str,
 ) -> Result<CollarAssembly, CollarAssemblyRefusal> {
+    if let Some(result) =
+        normal_replacement::try_assemble(blocks, chain, size, fillet, deviation, operation)?
+    {
+        return Ok(result);
+    }
     let columns = detect_columns(blocks, chain).map_err(CollarAssemblyRefusal::Detection)?;
     let cuts = initial_cuts(&columns, size, deviation, operation)?;
     let plan = close_local_edge_span(blocks, &cuts, blocks.len().saturating_mul(64).max(10_000))
@@ -440,20 +448,8 @@ pub(crate) fn assemble_closed_collar(
             },
         );
     }
-    let changed: BTreeSet<_> = plan
-        .cuts
-        .iter()
-        .map(|cut| cut.block)
-        .chain(columns.iter().flat_map(|c| {
-            c.layers.iter().map(|l| {
-                plan.source_to_children
-                    .iter()
-                    .position(|(_, children)| children.contains(&plan.blocks[l.source].id))
-                    .unwrap_or(blocks.len())
-            })
-        }))
-        .collect();
     let mut result = CollarAssembly {
+        coverage_method: "complete closed collar reconstruction with unchanged boundary loops, oriented exact seams and positive normal/ruled charts; retained normal templates partition the cap band",
         blocks: Vec::new(),
         source_faces: Vec::new(),
         treatment_faces: Vec::new(),
@@ -463,10 +459,6 @@ pub(crate) fn assemble_closed_collar(
             .max()
             .unwrap_or_else(Q::zero),
         propagated_cut_count: plan.propagated_cut_count,
-        affected_sources: changed
-            .into_iter()
-            .filter_map(|i| blocks.get(i).map(|b| b.id.clone()))
-            .collect(),
         constructed_blocks: Vec::new(),
         affected_output_blocks: Vec::new(),
         volume_charts: Vec::new(),

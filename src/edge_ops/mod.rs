@@ -3,6 +3,11 @@
 //! These types describe a request and its complete outcome. Geometry
 //! constructors live in submodules and must not mutate the request operand.
 
+pub(crate) mod curved_band;
+pub(crate) mod curved_cap;
+pub(crate) mod curved_collar;
+pub(crate) mod curved_collar_assembly;
+pub(crate) mod curved_volume;
 pub mod curves;
 pub(crate) mod history;
 pub mod local_edge_span;

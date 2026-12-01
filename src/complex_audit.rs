@@ -16,6 +16,7 @@ use crate::{
 };
 use std::collections::BTreeSet;
 
+pub use crate::edge_ops::curved_band::{CurvedPieceCertificate, CurvedPieceKind};
 pub use crate::edge_ops::local_edge_span::terminal_tile::TerminalTileCertificate;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -38,6 +39,9 @@ pub struct BlockRegularity {
     /// optional collapsed face and a contact edge. Recomputed from controls;
     /// it does not change the strict certificate or analysis admission.
     pub terminal_wedge_certificate: Option<TerminalTileCertificate>,
+    /// Recomputed ruled/normal-chart identity and orientation proof. Global
+    /// collar coverage remains the operation's responsibility.
+    pub curved_band_certificate: Option<CurvedPieceCertificate>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -81,14 +85,34 @@ pub fn audit_complex(
     let regularity = blocks
         .iter()
         .map(|block| {
-            let certificate =
-                certify_spatial(block.degrees, &block.controls, CertificateBudget::default());
+            let curved_band_certificate = crate::edge_ops::curved_band::certify_curved_piece(block);
+            let proved_singular = curved_band_certificate
+                .as_ref()
+                .is_some_and(|proof| proof.collapsed_face.is_some());
+            // A recomputed structured proof has already excluded every
+            // interior fold and identified an exact boundary zero. Generic
+            // closed-domain subdivision cannot establish strict positivity
+            // there. Keep that diagnostic unresolved without repeating a
+            // futile search; analysis admission remains unchanged.
+            let certificate = if proved_singular {
+                crate::spatial_certificate::SpatialCertificate {
+                    status: CertificateStatus::Indeterminate,
+                    determinant_lower_bound_mm3: None,
+                    witness: None,
+                    leaves_used: 0,
+                    max_depth_reached: 0,
+                    reason: Some("proved curved chart has an exact boundary singularity"),
+                }
+            } else {
+                certify_spatial(block.degrees, &block.controls, CertificateBudget::default())
+            };
             let collapsed_faces = incidence
                 .collapsed
                 .iter()
                 .filter(|face| face.side.block == block.id)
                 .collect::<Vec<_>>();
             let collapsed_certificate = match collapsed_faces.as_slice() {
+                _ if proved_singular => None,
                 [face] => Some(match &face.image {
                     CollapsedFaceImage::Curve { direction, .. } => certify_with_collapsed_face(
                         block.degrees,
@@ -127,6 +151,7 @@ pub fn audit_complex(
                 } else {
                     None
                 },
+                curved_band_certificate,
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -347,6 +372,7 @@ mod tests {
                 collapsed_face_count: 0,
                 collapsed_certificate: None,
                 terminal_wedge_certificate: None,
+                curved_band_certificate: None,
             }],
             boundary_components: 0,
         };

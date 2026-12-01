@@ -1,5 +1,5 @@
-//! Preflight for the frozen native request API. No volumetric construction is
-//! admitted here: successful classification is not an Accepted CAD operation.
+//! Preflight, native construction dispatch and atomic history transactions.
+//! Classification alone never admits a CAD operation.
 use super::*;
 use crate::{
     boundary_shell::{BoundaryShell, ShellFace},
@@ -572,6 +572,12 @@ pub(crate) fn construct_treat_edges_geometry(
         ));
     }
     let resolved_chain = &resolved[0];
+    if resolved_chain.closed && chain.class == EdgeClass::C {
+        let blocks = crate::bracket_json::decode_blocks(&request.operand)
+            .map_err(|error| failure(RefusalCode::OperandNotNative, error))?;
+        let result = super::curved_cap::apply_closed_cap(request, &blocks, chain, resolved_chain);
+        return annotate_construction(result, request, chain);
+    }
     if resolved_chain.closed || resolved_chain.segments.is_empty() {
         return Err(failure(
             RefusalCode::UnsupportedEdgeClass,
@@ -591,7 +597,7 @@ pub(crate) fn construct_treat_edges_geometry(
     }
     let blocks = crate::bracket_json::decode_blocks(&request.operand)
         .map_err(|error| failure(RefusalCode::OperandNotNative, error))?;
-    let mut result = crate::edge_ops::local_edge_span::apply::apply_affine_cap_edge_spans(
+    let result = crate::edge_ops::local_edge_span::apply::apply_affine_cap_edge_spans(
         &request.operand,
         &blocks,
         &spans,
@@ -601,6 +607,14 @@ pub(crate) fn construct_treat_edges_geometry(
         request.regularity,
         chain.class,
     );
+    annotate_construction(result, request, chain)
+}
+
+fn annotate_construction(
+    mut result: Result<(Json, ConstructionReport), RequestFailure>,
+    request: &EdgeTreatmentRequest,
+    chain: &ClassifiedChain,
+) -> Result<(Json, ConstructionReport), RequestFailure> {
     if let Err(error) = &mut result {
         if error.details.crease_chains.is_empty() {
             error.details.crease_chains.push(format!(

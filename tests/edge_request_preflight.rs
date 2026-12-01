@@ -431,7 +431,7 @@ fn design_vertex_junction_is_a_typed_atomic_refusal() {
 }
 
 #[test]
-fn circular_bore_rims_have_an_independent_volume_oracle_and_typed_closed_chain_refusal() {
+fn circular_bore_rims_reach_the_closed_chain_constructor() {
     let source = square_with_circular_through_bore();
     let audit = interchange::audit(&source).expect("the circular bore source is audited");
     assert_eq!(audit.field("status").unwrap().text().unwrap(), "valid");
@@ -465,26 +465,22 @@ fn circular_bore_rims_have_an_independent_volume_oracle_and_typed_closed_chain_r
         piece_index: chain.piece_index,
     };
     match edge_ops::treat_edges(selected) {
-        EdgeTreatmentOutcome::Refused {
-            code: RefusalCode::UnsupportedEdgeClass,
-            details,
-            previous_model,
-        } => {
-            assert!(
-                details
-                    .explanation
-                    .contains("requires an open design-edge chain"),
-                "{}",
-                details.explanation
-            );
-            assert_eq!(previous_model.to_string(), source.to_string());
-        }
         EdgeTreatmentOutcome::Refused { code, details, .. } => panic!(
-            "closed circular rim must have the measured multi-span refusal, got {code:?}: {}",
+            "closed circular rim must reach its native constructor, got {code:?}: {}",
             details.explanation
         ),
-        EdgeTreatmentOutcome::Accepted { .. } => {
-            panic!("a circular rim must not be accepted by the straight-span constructor")
+        EdgeTreatmentOutcome::Accepted { model, report } => {
+            // Pappus/Steiner integration for the removed quarter-section at a
+            // circular bore: circumference times area plus 2*pi first moment.
+            let r = 0.25_f64;
+            let area = r.powi(2) * (1.0 - std::f64::consts::PI / 4.0);
+            let moment = r.powi(3) * (5.0 / 6.0 - std::f64::consts::PI / 4.0);
+            let removed = 2.0 * std::f64::consts::PI * (5.0 * area + moment);
+            let actual = integrated_volume(&decoded_blocks(&model));
+            assert!((actual - (expected_volume - removed)).abs() < 1e-8);
+            assert_eq!(report.chains[0].class, EdgeClass::C);
+            assert_eq!(report.chains[0].accuracy, ConstructionAccuracy::Exact);
+            assert!(report.chains[0].knot_closure_size > 0);
         }
     }
 }

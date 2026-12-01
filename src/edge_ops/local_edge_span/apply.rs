@@ -702,7 +702,7 @@ pub(crate) fn apply_affine_cap_edge_spans(
     Ok((geometry, report))
 }
 
-fn closure_failure(stage: &str, error: LocalEdgeSpanRefusal) -> RequestFailure {
+pub(crate) fn closure_failure(stage: &str, error: LocalEdgeSpanRefusal) -> RequestFailure {
     let code = match error {
         LocalEdgeSpanRefusal::Propagation(
             "mapped_cut_integer_overflow" | "mapped_cut_child_control_exceeds_i64",
@@ -718,8 +718,13 @@ fn closure_failure(stage: &str, error: LocalEdgeSpanRefusal) -> RequestFailure {
     )
 }
 
-fn validate_geometric_certificates(blocks: &[BlockRegularity]) -> Result<(), RequestFailure> {
+pub(crate) fn validate_geometric_certificates(
+    blocks: &[BlockRegularity],
+) -> Result<(), RequestFailure> {
     for block in blocks {
+        if block.curved_band_certificate.is_some() {
+            continue;
+        }
         match block.collapsed_face_count {
             0 if block.status == SpatialStatus::Valid => {}
             0 if block.terminal_wedge_certificate.is_some() => {}

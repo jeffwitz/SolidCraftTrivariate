@@ -86,6 +86,13 @@ NURBS offset adapter has an exact rational-circular-span test, but it does not
 construct or audit a 3D treated complex. See
 [`2026-12-01-circular-cap-rim.md`](../blockers/2026-12-01-circular-cap-rim.md).
 
+The night campaign also exercises the remaining refusal paths through the
+public API: a blind-pocket floor/wall edge (class F), a face selection that
+expands to multiple cap edges, and cross-entity tangent-chain expansion all
+return typed refusals with the original operand unchanged. These checks make
+the current admission boundary explicit; they do not qualify those classes
+for treatment.
+
 ## Phase-2 preflight and construction coverage
 
 `edge_ops::request::classify_model` classifies creases of a structurally audited

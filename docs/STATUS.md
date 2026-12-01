@@ -382,9 +382,11 @@ the circular through-bore's closed class-C rims are identified and audited,
 but the production request path refuses them because it only constructs one
 open, straight span. The planar exact NURBS offset primitive passes its
 rational-circle test; a 3D closed-chain treatment constructor is still
-missing. M9 continues on the night branch to record the remaining concave,
-multiple-edge and tangent-chain limitations with atomic request evidence. No
-merge to `main` is authorized by this status update.
+missing. M9 now has focused public-API tests confirming that concave
+pocket-floor edges, a face expanding to several cap edges and cross-entity
+tangent-chain expansion return typed refusals with the operand unchanged.
+These are coverage of the refusal boundary, not treatment support. No merge to
+`main` is authorized by this status update.
 
 ## Deferred work
 

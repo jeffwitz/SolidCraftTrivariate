@@ -369,11 +369,17 @@ fn tensor_face_map_equal(
         .copied()
         .max()
         .ok_or("empty tensor-face degree")?;
-    let (first_degree, first) =
-        crate::exact::elevate_tensor_face(first_degree, first.to_vec(), target)?;
-    let (second_degree, second) =
-        crate::exact::elevate_tensor_face(second_degree, second.to_vec(), target)?;
-    Ok(first_degree == second_degree && crate::exact::homogeneous_nets_equal(&first, &second)?)
+    let first_fast = crate::exact::elevate_tensor_face(first_degree, first.to_vec(), target);
+    let second_fast = crate::exact::elevate_tensor_face(second_degree, second.to_vec(), target);
+    if let (Ok((_, a)), Ok((_, b))) = (first_fast, second_fast) {
+        if crate::exact::homogeneous_nets_equal(&a, &b)? {
+            return Ok(true);
+        }
+    }
+    Ok(
+        crate::exact::projective::canonical_face(first_degree, first, target)?
+            == crate::exact::projective::canonical_face(second_degree, second, target)?,
+    )
 }
 
 fn elevate_curve_for_comparison(
@@ -402,9 +408,15 @@ fn bezier_curve_map_equal(first: &[[i128; 4]], second: &[[i128; 4]]) -> Result<b
     let first_degree = first.len().checked_sub(1).ok_or("empty exact curve net")?;
     let second_degree = second.len().checked_sub(1).ok_or("empty exact curve net")?;
     let target = first_degree.max(second_degree);
-    let first = elevate_curve_for_comparison(first, target)?;
-    let second = elevate_curve_for_comparison(second, target)?;
-    crate::exact::homogeneous_nets_equal(&first, &second)
+    let first_fast = elevate_curve_for_comparison(first, target);
+    let second_fast = elevate_curve_for_comparison(second, target);
+    if let (Ok(a), Ok(b)) = (first_fast, second_fast) {
+        if crate::exact::homogeneous_nets_equal(&a, &b)? {
+            return Ok(true);
+        }
+    }
+    Ok(crate::exact::projective::canonical_curve(first, target)?
+        == crate::exact::projective::canonical_curve(second, target)?)
 }
 
 fn edge_span_for_slot(

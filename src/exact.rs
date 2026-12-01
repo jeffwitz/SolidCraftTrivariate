@@ -1,8 +1,10 @@
 //! Shared checked arithmetic for exact geometric predicates.
 
 pub mod bezier;
+pub(crate) mod integration;
 pub mod nurbs;
 pub(crate) mod polynomial;
+pub(crate) mod projective;
 pub(crate) mod tensor_jacobian;
 pub mod vector;
 

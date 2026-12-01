@@ -993,7 +993,7 @@ fn rational_point(control: [i64; 4]) -> Result<[BigRational; 3], RequestFailure>
     }))
 }
 
-fn parse_side(block: &str, name: &str) -> Option<BlockSide> {
+pub(crate) fn parse_side(block: &str, name: &str) -> Option<BlockSide> {
     let bytes = name.as_bytes();
     if bytes.len() != 2 {
         return None;
@@ -1026,7 +1026,10 @@ fn side_name(side: &BlockSide) -> Result<String, RequestFailure> {
     Ok(format!("{axis}{}", u8::from(side.upper)))
 }
 
-fn rewrite_face_row(source: &Json, candidate_side: &BlockSide) -> Result<Json, RequestFailure> {
+pub(crate) fn rewrite_face_row(
+    source: &Json,
+    candidate_side: &BlockSide,
+) -> Result<Json, RequestFailure> {
     let Json::Object(mut fields) = source.clone() else {
         return Err(refusal(
             RefusalCode::LineageUnavailable,
@@ -1038,7 +1041,7 @@ fn rewrite_face_row(source: &Json, candidate_side: &BlockSide) -> Result<Json, R
     Ok(Json::Object(fields))
 }
 
-fn treatment_face_row(
+pub(crate) fn treatment_face_row(
     side: &BlockSide,
     operation_id: &str,
     chain_id: &str,
@@ -1065,7 +1068,7 @@ fn treatment_face_row(
     ]))
 }
 
-fn next_operation_id(existing: &BTreeSet<String>) -> Result<String, RequestFailure> {
+pub(crate) fn next_operation_id(existing: &BTreeSet<String>) -> Result<String, RequestFailure> {
     let mut index = 1_u64;
     loop {
         let candidate = format!("edge-treatment-{index}");
@@ -1081,7 +1084,7 @@ fn next_operation_id(existing: &BTreeSet<String>) -> Result<String, RequestFailu
     }
 }
 
-fn existing_treatment_ids(model: &Json) -> Vec<String> {
+pub(crate) fn existing_treatment_ids(model: &Json) -> Vec<String> {
     model
         .field("solidcraft_operand")
         .and_then(|history| history.field("operations"))
@@ -1152,7 +1155,7 @@ fn signed_volume_change(
         EdgeOperation::Fillet { radius_mm } => {
             let radius = big_rational(*radius_mm)?;
             let radius_squared = &radius * &radius;
-            let (pi_lower, pi_upper) = certified_pi_interval();
+            let (pi_lower, pi_upper) = crate::exact::integration::pi_interval();
             let four = BigRational::from_integer(BigInt::from(4));
             let one = BigRational::one();
             (
@@ -1175,39 +1178,6 @@ fn signed_volume_change(
         Some(to_measure_exact(&bound)?),
         format!("{method}; outward edge-length and dyadic cross-section-scale intervals"),
     ))
-}
-
-fn certified_pi_interval() -> (BigRational, BigRational) {
-    let (atan5_lower, atan5_upper) = arctan_interval(5, 24);
-    let (atan239_lower, atan239_upper) = arctan_interval(239, 8);
-    (
-        BigRational::from_integer(BigInt::from(16)) * atan5_lower
-            - BigRational::from_integer(BigInt::from(4)) * atan239_upper,
-        BigRational::from_integer(BigInt::from(16)) * atan5_upper
-            - BigRational::from_integer(BigInt::from(4)) * atan239_lower,
-    )
-}
-
-fn arctan_interval(reciprocal: u32, even_last: u32) -> (BigRational, BigRational) {
-    (
-        arctan_partial(reciprocal, even_last - 1),
-        arctan_partial(reciprocal, even_last),
-    )
-}
-
-fn arctan_partial(reciprocal: u32, last: u32) -> BigRational {
-    let mut sum = BigRational::zero();
-    for index in 0..=last {
-        let exponent = 2 * index + 1;
-        let denominator = BigInt::from(reciprocal).pow(exponent) * BigInt::from(exponent);
-        let term = BigRational::new(BigInt::one(), denominator);
-        if index % 2 == 0 {
-            sum += term;
-        } else {
-            sum -= term;
-        }
-    }
-    sum
 }
 
 fn big_rational(value: RationalMeasure) -> Result<BigRational, RequestFailure> {
@@ -1322,7 +1292,7 @@ fn map_constructor_refusal(error: super::cap_edge::CapEdgeRefusal) -> RequestFai
     }
 }
 
-fn refusal(code: RefusalCode, explanation: impl Into<String>) -> RequestFailure {
+pub(crate) fn refusal(code: RefusalCode, explanation: impl Into<String>) -> RequestFailure {
     RequestFailure {
         code,
         details: crate::edge_ops::RefusalDetails {

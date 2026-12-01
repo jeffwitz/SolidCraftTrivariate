@@ -107,10 +107,25 @@ pub(crate) fn normal_area_density(
             )
         })
     };
+    let mut components = [
+        determinant(&weighted_derivative(&c)),
+        determinant(&weighted_derivative(&d)),
+        mul(&mul(&w, &w), &w),
+    ];
+    let factor = common_factor(&components).map_err(|_| CurvedBandRefusal::ArithmeticOverflow)?;
+    for p in &mut components {
+        *p = exact_div(p, &factor).ok_or(CurvedBandRefusal::ArithmeticOverflow)?;
+    }
+    if evaluate(&components[2], &Q::zero()).is_negative() {
+        for value in components.iter_mut().flatten() {
+            *value = -value.clone();
+        }
+    }
+    let [constant_numerator, linear_numerator, denominator] = components;
     Ok(NormalAreaDensity {
-        constant_numerator: determinant(&weighted_derivative(&c)),
-        linear_numerator: determinant(&weighted_derivative(&d)),
-        denominator: mul(&mul(&w, &w), &w),
+        constant_numerator,
+        linear_numerator,
+        denominator,
     })
 }
 
@@ -361,6 +376,15 @@ mod tests {
         for fillet in [false, true] {
             let tile = normal_tile("tile".into(), &c, &offset.offset, &n, &size, fillet).unwrap();
             assert!(certify_curved_piece(&tile.block).is_some());
+            for interval in [[q(0, 1), q(3, 4)], [q(1, 4), q(1, 1)], [q(1, 4), q(3, 4)]] {
+                let descendant = certificate::radial_restriction(&tile.block, &interval).unwrap();
+                let proof = certify_curved_piece(&descendant).unwrap();
+                assert_eq!(proof.radial_lower_bound, Some(&interval[0] / &interval[1]));
+                assert_eq!(proof.collapsed_face.is_some(), interval[0].is_zero());
+                let mut altered = descendant.clone();
+                altered.controls[4][0] += altered.controls[4][3];
+                assert!(certify_curved_piece(&altered).is_none());
+            }
             for s in [q(0, 1), q(1, 3), q(1, 1)] {
                 let source_s = if tile.curve_reversed {
                     Q::one() - &s
@@ -429,10 +453,44 @@ mod tests {
             let tile = normal_tile("ph-tile".into(), &c, &o.offset, &n, &size, fillet).unwrap();
             assert_eq!(tile.block.degrees[0], 5);
             assert!(certify_curved_piece(&tile.block).is_some());
+            let descendant =
+                certificate::radial_restriction(&tile.block, &[q(1, 3), q(2, 3)]).unwrap();
+            let proof = certify_curved_piece(&descendant).unwrap();
+            assert_eq!(proof.radial_lower_bound, Some(q(1, 2)));
+            assert!(proof.collapsed_face.is_none());
         }
         let source_gauged = multiply_linear(&c, &q(2, 1), &q(3, 1)).unwrap();
         let tile = normal_tile("gauge".into(), &source_gauged, &o.offset, &n, &size, true).unwrap();
         assert_eq!(tile.block.degrees[0], 5);
         assert!(certify_curved_piece(&tile.block).is_some());
+    }
+
+    #[test]
+    fn independently_approximated_nurbs_spans_share_the_same_world_endpoint() {
+        use crate::exact::bezier::{projectively_equal, restrict};
+        let c: Curve = [[5, 0, 0, 1], [5, 3, 0, 1], [0, 6, 0, 2]]
+            .into_iter()
+            .map(|h| h.map(|v| q(v, 1)))
+            .collect();
+        let d: Curve = c
+            .iter()
+            .map(|h| [&h[0] * q(2, 1), &h[1] * q(2, 1), h[2].clone(), h[3].clone()])
+            .collect();
+        let e = [q(0, 1), q(0, 1), q(12, 1)];
+        let mut pieces = Vec::new();
+        for interval in [[q(0, 1), q(1, 4)], [q(1, 4), q(1, 1)]] {
+            let source = restrict(&c, &interval[0], &interval[1]).unwrap();
+            let back = restrict(&d, &interval[0], &interval[1]).unwrap();
+            let spans = offset_span(&source, &back, &e, &q(1, 4), &q(1, 1000)).unwrap();
+            assert!(spans.len() > 1);
+            assert!(spans.iter().all(|span| span.error_bound > Q::zero()));
+            pieces.push(spans);
+        }
+        let left = pieces[0].last().unwrap().offset.last().unwrap();
+        let right = &pieces[1][0].offset[0];
+        assert!(projectively_equal(left, right));
+        // Previously the local origins at this non-grid point made both
+        // world coordinates differ by exactly 1/3_400_000 mm.
+        assert_eq!(position(left), position(right));
     }
 }

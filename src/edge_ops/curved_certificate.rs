@@ -8,17 +8,17 @@ use super::{normal_area_density, normal_tile, powers, unit_direction, Curve};
 use crate::{
     bracket::BracketBlock,
     exact::{
-        bezier::Q,
+        bezier::{evaluate as evaluate_curve, restrict, Q},
         polynomial::{
             add, certify_strict_positive_bernstein, degree, is_zero, mul, power_to_bernstein,
             scale, sub,
         },
         projective::primitive_tensor,
-        vector::dot3_q,
+        vector::{dot3_q, encode_homogeneous_q},
     },
     spatial_certificate::CollapsedFaceDeclaration,
 };
-use num_traits::Zero;
+use num_traits::{One, Signed, Zero};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CurvedPieceKind {
@@ -31,6 +31,9 @@ pub enum CurvedPieceKind {
 pub struct CurvedPieceCertificate {
     pub kind: CurvedPieceKind,
     pub collapsed_face: Option<CollapsedFaceDeclaration>,
+    /// Radius of an exact normal-template restriction, relative to its outer
+    /// profile. Ruled strips have no radial profile and report None.
+    pub radial_lower_bound: Option<Q>,
     pub method: &'static str,
 }
 
@@ -157,6 +160,7 @@ fn certify_strip(block: &BracketBlock) -> Option<CurvedPieceCertificate> {
             upper: true,
             collapse_axis: 0,
         }),
+        radial_lower_bound: None,
         method:
             "stored Euclidean ruled extrusion; exact positive radial-endpoint Jacobian polynomials",
     })
@@ -164,7 +168,7 @@ fn certify_strip(block: &BracketBlock) -> Option<CurvedPieceCertificate> {
 
 fn certify_template(block: &BracketBlock) -> Option<CurvedPieceCertificate> {
     let q = block.degrees[2];
-    let centre = curve(block, 0, 0);
+    let (centre, lower) = polar_centre(block)?;
     let offset = curve(block, 1, q);
     let e = constant_difference(&offset, &centre)?;
     let (n, size) = unit_direction(&e).ok()?;
@@ -173,15 +177,74 @@ fn certify_template(block: &BracketBlock) -> Option<CurvedPieceCertificate> {
         return None;
     }
     let expected = normal_tile(block.id.clone(), &source, &offset, &n, &size, q == 2).ok()?;
-    if !same_map(block, &expected.block) {
+    let descendant = radial_restriction(&expected.block, &[lower.clone(), Q::one()])?;
+    if !same_map(block, &descendant) {
         return None;
     }
     Some(CurvedPieceCertificate {
         kind: if q == 2 { CurvedPieceKind::NormalFillet } else { CurvedPieceKind::NormalChamfer },
-        collapsed_face: Some(CollapsedFaceDeclaration {
+        collapsed_face: lower.is_zero().then_some(CollapsedFaceDeclaration {
             face_axis: 1, upper: false, collapse_axis: 2,
         }),
-        method: "stored rational normal-template identity; exact positive normal-chart Jacobian and polar-profile inverse",
+        radial_lower_bound: Some(lower),
+        method: "stored rational normal-template radial restriction; exact positive normal-chart Jacobian and polar-profile inverse",
+    })
+}
+
+/// Recover a centre common to all radial rulings from the two profile-end
+/// rulings. Extrapolation parameter t=-a/(b-a) gives normalized lower radius
+/// a/b. Full-net reconstruction checks the other rulings independently.
+fn polar_centre(block: &BracketBlock) -> Option<(Curve, Q)> {
+    let q = block.degrees[2];
+    let (inner, outer) = (curve(block, 0, 0), curve(block, 1, 0));
+    let (last_inner, last_outer) = (curve(block, 0, q), curve(block, 1, q));
+    for row in block.controls.chunks_exact(2 * (q + 1)) {
+        if (0..=q).any(|theta| row[theta][3] != row[q + 1 + theta][3]) {
+            return None;
+        }
+    }
+    let (a, b, c, d) = (
+        point(&inner[0]),
+        point(&outer[0]),
+        point(&last_inner[0]),
+        point(&last_outer[0]),
+    );
+    let delta: [Q; 3] = std::array::from_fn(|k| (&b[k] - &a[k]) - (&d[k] - &c[k]));
+    let coordinate = (0..3).find(|&k| !delta[k].is_zero())?;
+    let t = (&c[coordinate] - &a[coordinate]) / &delta[coordinate];
+    if t.is_positive() || (0..3).any(|k| &c[k] - &a[k] != &t * &delta[k]) {
+        return None;
+    }
+    let lower = -&t / (Q::one() - &t);
+    let centre = inner
+        .iter()
+        .zip(&outer)
+        .map(|(a, b)| evaluate_curve(&[a.clone(), b.clone()], &t))
+        .collect();
+    Some((centre, lower))
+}
+
+pub(super) fn radial_restriction(block: &BracketBlock, interval: &[Q; 2]) -> Option<BracketBlock> {
+    let [p, radial, q] = block.degrees;
+    if radial != 1 {
+        return None;
+    }
+    let mut controls = vec![[Q::zero(), Q::zero(), Q::zero(), Q::zero()]; block.controls.len()];
+    for s in 0..=p {
+        for theta in 0..=q {
+            let a = block.controls[(s * 2) * (q + 1) + theta].map(|v| Q::from_integer(v.into()));
+            let b =
+                block.controls[(s * 2 + 1) * (q + 1) + theta].map(|v| Q::from_integer(v.into()));
+            let line = restrict(&[a, b], &interval[0], &interval[1]).ok()?;
+            for radial in 0..=1 {
+                controls[(s * 2 + radial) * (q + 1) + theta] = line[radial].clone();
+            }
+        }
+    }
+    Some(BracketBlock {
+        id: block.id.clone(),
+        degrees: block.degrees,
+        controls: encode_homogeneous_q(&controls).ok()?,
     })
 }
 

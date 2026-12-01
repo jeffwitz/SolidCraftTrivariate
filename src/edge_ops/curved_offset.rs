@@ -133,7 +133,11 @@ pub(crate) fn offset_span(
 
 fn frame(curve: &Curve, inward: &[Q; 3]) -> Result<Frame, CurvedBandRefusal> {
     let n = unit_direction(inward)?.0;
-    let origin = point(&curve[0])?;
+    // Every span on this plane uses the same frame and rounding grid. A
+    // per-span endpoint origin would make separately approximated joins
+    // differ after lifting, even when both endpoint bounds are respected.
+    let plane_height = dot3_q(&point(&curve[0])?, &n);
+    let origin = std::array::from_fn(|k| &n[k] * &plane_height);
     // Rational Householder reflection of e_z into n. The exceptional identity
     // case is exact; every vector and norm below remains in the same field.
     let ez: [Q; 3] = [Q::zero(), Q::zero(), Q::one()];

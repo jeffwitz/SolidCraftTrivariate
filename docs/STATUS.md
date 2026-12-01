@@ -1,10 +1,9 @@
 # Project status
 
-Updated: 2026-12-01. Integration target: `main`; the edge-treatment night
-campaign was fast-forwarded to `main` at `3163bb4` after the owner reiterated
-that completed work should be available there. The higher-order point-collapse
-certificate regression is fixed by `c856ccb`; the legacy two-treatment replay
-remains red pending investigation.
+Updated: 2026-12-01. Integration target: `main` at `bd061246`; the edge-treatment
+night campaign was fast-forwarded at `3163bb4`, and the point-collapse regression
+fix plus T2 status record (`c856ccb`, `bd06124`) are also on `main`. The legacy
+two-treatment replay remains red pending investigation.
 The parent edge-treatment specification was inspected at
 `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; its original execution base was
 `24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. The design-B-rep/SolidCraft
@@ -124,6 +123,23 @@ make the generic treatment operator available. Focused checks cover point
 incidence, the cone audit, the quotient certificate, point-image serialization,
 the unchanged curve-image JSON shape, and omission of the field for models
 without collapsed faces.
+
+## Multiblock cap-edge treatment attempt (2026-12-01)
+
+Branch `luna/edge-multiblock`, commit `95c9313`, generalizes the request path
+to pass all block spans of an open straight design-edge chain. It computes one
+global isoparametric cut closure, transfers design-face lineage through the
+propagation map, and constructs one collapsed polar tile per selected span.
+The focused fixture is a 40 x 40 x 12 mm plate with an exact circular
+through-bore. Its outer cap edge resolves across multiple partition blocks,
+but the 0.25 mm fillet candidate is atomically refused with
+`CertificateNegative`: strict geometric certification detects a nonpositive
+Jacobian bound in a generated child. A no-recalage diagnostic instead fails
+the closed-shell audit. The passing two-operation replay is only a single-block
+prism baseline. No accepted multiblock geometry, independent volume result,
+STEP orientation check, or plugin qualification is claimed. See the
+[multiblock blocker](blockers/2026-12-01-multiblock-j1-endpoint.md) and
+[campaign journal](plans/2026-12-01-edge-multiblock.md).
 
 ## Curved sketch sections (2026-11-30)
 
@@ -273,7 +289,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
 | SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
-| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. The night branch accepts and replays one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | Two-edge cap mitres remain blocked: a vertex request is refused atomically, and a second adjacent treatment after the first is refused because the current constructor requires one source block. The test-only z-sliced witness is not a production path under N1. See `docs/blockers/2026-12-01-two-edge-mitre.md`. |
+| Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The `luna/edge-multiblock` branch forwards all spans and closes cuts globally, but its real multiblock candidate still fails the strict geometric certificate; it is not qualified. The two-edge mitre blocker remains. See `docs/blockers/2026-12-01-two-edge-mitre.md` and `docs/blockers/2026-12-01-multiblock-j1-endpoint.md`. |
 
 ## Team and branches
 

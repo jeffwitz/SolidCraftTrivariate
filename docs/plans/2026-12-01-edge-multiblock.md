@@ -1,7 +1,7 @@
 # Edge-treatment multiblock campaign (2026-12-01)
 
-Kind: Capability. Worktree branch: `luna/edge-treatment-t2`; starting
-revision: `55201046cf57e18520e4353980fab7f3987e06c8`. The requested source
+Kind: Capability. Worktree branch: `luna/edge-multiblock`; current
+integration base: `bd061246c827a5108095cb03ed0241945118b912`. The requested source
 contract is `CdC_Luna_integration_et_multiblocs_2026-12-01.md` in the user's
 existing worktree. That worktree has unrelated uncommitted changes and is
 being preserved untouched.
@@ -47,14 +47,14 @@ being preserved untouched.
 
 | Task | Status | Commit | Result / next gate |
 |---|---|---|---|
-| T2 — exact point-face quotient boundary classification | done | `c856ccb` | Exact homogeneous Jacobian coefficients are divided by the declared point-face factor twice; any zero coefficient plane is classified as indeterminate before interval subdivision. Positive and reversed-orientation cases retain their statuses. |
-| T1 — integrate night edge-treatment branch | already integrated | `3163bb4`, `5520104` | Current `origin/main` contains it; after T2, advance `main` with the T2 fix. |
-| T3.1–T3.5 — class C chain across multiple blocks | queued | — | Oracle-first construction, shared trace propagation, collapsed tiles, replay, audit and volume. |
-| T3.9 — STEP orientation | queued | — | Diagnose repaired faces; signed-volume and opposite edge-use oracle. |
-| T3.10 — plugin | queued | — | New multiblock and second-treatment cases; SolidCraft 0.52 qualification if available. |
-| T3.6 — second nonadjacent treatment | queued | — | Require replay; adjacent treatment remains a typed junction refusal. |
-| T3.8 — arbitrary directions | queued | — | Apply certified dyadic contact path to each span. |
-| T3.7 — vertical edges over layers | queued | — | Start with one layer; report split-corner refusals. |
+| T2 — exact point-face quotient boundary classification | done | `c856ccb`, `bd06124` | Exact homogeneous Jacobian coefficients are divided by the declared point-face factor twice; higher-order boundary zeros are classified as indeterminate before interval subdivision. The regression is present on `main`. |
+| T1 — integrate night edge-treatment branch | already integrated | `3163bb4`, `5520104` | Present on `main`; current campaign base also includes T2. |
+| T3.1–T3.5 — class C chain across multiple blocks | blocked after implementation attempt | `95c9313` | The request now forwards all resolved spans, performs one global cut closure and transfers lineage. On the real perforated-plate multiblock edge, the candidate fails the strict geometric Jacobian certificate and is atomically refused. No accepted multiblock body or volume oracle result exists. See `docs/blockers/2026-12-01-multiblock-j1-endpoint.md`. |
+| T3.9 — STEP orientation | not started | — | Signed-volume and opposite edge-use oracle remain outstanding. |
+| T3.10 — plugin | not started | — | No multiblock plugin qualification. The existing single-block plugin case is not evidence for this task. |
+| T3.6 — second nonadjacent treatment | partial, criterion unmet | `95c9313` | Replay succeeds for two nonadjacent edges on a single-block prism only. The required second operation on the multiblock perforated body is blocked by T3.1–T3.5. |
+| T3.8 — arbitrary directions | partial, not qualified | `95c9313` | Dyadic frame support is present in the attempted constructor, but no accepted multiblock result qualifies it. |
+| T3.7 — vertical edges over layers | not started | — | No vertical-edge multiblock result. |
 | Background — certificate module split | queued | — | Mechanical refactor only, preserve behavior. |
 | Background — legacy two-treatment replay | queued | — | Repair only if it preserves the test's intent; otherwise document blocker. |
 | Background — docs and final check | queued | — | Capability matrix, plugin README, final `make check`, coverage report. |
@@ -74,11 +74,31 @@ being preserved untouched.
   has only the documented baseline failure in `edge_treatment_complex`; all
   other targets pass. The plugin suite passes (23), and the locked release WASM
   build succeeds (13 existing `dead_code` warnings). The edge-generality ratchet
-  and formatting check pass. Next: fast-forward `main`, then start T3.1–T3.5
-  from the updated main.
+  and formatting check pass. T2 was committed as `c856ccb` and documented in
+  `bd06124`; both are already on `main` at the current base revision.
+- 2026-12-01: T3 implementation attempt committed and pushed on
+  `luna/edge-multiblock` as `95c9313e8ecee348dc0beda213405278e8c50c88`.
+  `request.rs` now forwards all block spans of an open straight design-edge
+  chain. The constructor uses a single pair of seed cuts, closes them over the
+  conforming block-face graph, transfers source-face lineage through
+  `boundary_children`, and creates one polar tile per span. The real fixture is
+  a 40 x 40 x 12 mm plate with an exact circular through-bore; the selected
+  outer cap edge resolves across multiple partition blocks. A 0.25 mm fillet
+  is refused atomically with `CertificateNegative`: strict geometric
+  certification finds a nonpositive determinant bound on a generated child.
+  Reducing the size and trying a chamfer do not qualify the chain. Omitting the
+  contact-row recale instead makes the output shell non-manifold. The safe
+  regression therefore checks typed refusal and byte-identical prior state;
+  it does not count as T3 acceptance.
+- 2026-12-01: a separate two-treatment replay passes on a single-block prism
+  (0.25 mm, then 0.05 mm on a nonadjacent edge). This is only a single-block
+  baseline, not the required multiblock second treatment. Formatting, all 375
+  release library tests, the prescribed targeted suite, and the renamed
+  single-block replay test pass. No full CI or `make check` was run.
 
 ## Next action
 
-Fast-forward the green T2 fix and begin T3.1–T3.5 on a real
-multi-block cap-edge chain, using the class-C construction described in the
-owner's latest addendum.
+Continue T3 by designing and qualifying the terminal closure for the open
+class-C chain (J1), or select a multiblock witness whose endpoints have an
+already-supported closure. Do not fast-forward this branch to `main` until an
+accepted multiblock operation passes the geometric audit and volume oracle.

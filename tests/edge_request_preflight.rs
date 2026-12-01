@@ -130,6 +130,51 @@ fn rotated_square_prism() -> Json {
     .unwrap();
     interchange::build(&recipe).unwrap()
 }
+fn line_entity(id: &str, a: [i64; 2], b: [i64; 2]) -> String {
+    format!(
+        r#"{{"id":"{id}","degree":1,"knots":[0,0,1,1],"controls":[[{},{},1],[{},{},1]]}}"#,
+        a[0], a[1], b[0], b[1]
+    )
+}
+
+fn circle_entity(id: &str, cx: i64, cy: i64, radius: i64) -> String {
+    let base = [
+        (1_i64, 0_i64, 1_i64),
+        (1, 1, 1),
+        (0, 2, 2),
+        (-2, 2, 2),
+        (-4, 0, 4),
+        (-4, -4, 4),
+        (0, -8, 8),
+        (8, -8, 8),
+        (16, 0, 16),
+    ];
+    let controls = base
+        .iter()
+        .map(|&(x, y, w)| format!("[{}, {}, {}]", w * cx + radius * x, w * cy + radius * y, w))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!(
+        r#"{{"id":"{id}","degree":2,"knots":[0,0,0,1,1,3,3,7,7,10,10,10],"controls":[{controls}]}}"#
+    )
+}
+
+fn square_with_circular_through_bore() -> Json {
+    let vertices = [[0_i64, 0_i64], [40, 0], [40, 40], [0, 40]];
+    let outer = vertices
+        .iter()
+        .enumerate()
+        .map(|(index, a)| line_entity(&format!("outer-{index}"), *a, vertices[(index + 1) % 4]))
+        .collect::<Vec<_>>()
+        .join(",");
+    let bore = circle_entity("bore-circle", 20, 20, 5);
+    let recipe = json::parse(&format!(
+        r#"{{"family":"sketch_layers_v2","base_operation_id":"stock-op","outer":{{"id":"outline","nurbs_entities":[{outer}]}},"operations":[{{"id":"bore","operation_id":"bore-op","operation":"remove","z_interval_mm":[0,12],"nurbs_entities":[{bore}]}}],"height_mm":12}}"#
+    ))
+    .expect("the circular bore recipe is valid JSON");
+    interchange::build(&recipe).expect("the exact circular bore body builds")
+}
+
 fn request(model: Json) -> EdgeTreatmentRequest {
     EdgeTreatmentRequest {
         operand: model,
@@ -376,6 +421,65 @@ fn design_vertex_junction_is_a_typed_atomic_refusal() {
         ),
         EdgeTreatmentOutcome::Accepted { .. } => {
             panic!("an unqualified vertex junction must not be modified")
+        }
+    }
+}
+
+#[test]
+fn circular_bore_rims_have_an_independent_volume_oracle_and_typed_closed_chain_refusal() {
+    let source = square_with_circular_through_bore();
+    let audit = interchange::audit(&source).expect("the circular bore source is audited");
+    assert_eq!(audit.field("status").unwrap().text().unwrap(), "valid");
+    let measured_volume = integrated_volume(&decoded_blocks(&source));
+    let expected_volume = (40.0_f64.powi(2) - std::f64::consts::PI * 5.0_f64.powi(2)) * 12.0;
+    assert!(
+        (measured_volume - expected_volume).abs() < 1e-8,
+        "stored volume {measured_volume}, analytic volume {expected_volume}"
+    );
+
+    let chains = classify_model(&source).expect("both circle rims resolve from lineage");
+    let bore_rims = chains
+        .iter()
+        .filter(|chain| {
+            chain.class == EdgeClass::C
+                && chain
+                    .adjacent_design_faces
+                    .iter()
+                    .any(|face| face.contains("bore-circle"))
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(bore_rims.len(), 2, "{chains:?}");
+    assert!(bore_rims
+        .iter()
+        .all(|chain| chain.partition_edges.len() > 1));
+
+    let chain = bore_rims[0];
+    let mut selected = request(source.clone());
+    selected.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: chain.adjacent_design_faces.clone(),
+        piece_index: chain.piece_index,
+    };
+    match edge_ops::treat_edges(selected) {
+        EdgeTreatmentOutcome::Refused {
+            code: RefusalCode::UnsupportedEdgeClass,
+            details,
+            previous_model,
+        } => {
+            assert!(
+                details
+                    .explanation
+                    .contains("one open, single-span straight edge"),
+                "{}",
+                details.explanation
+            );
+            assert_eq!(previous_model.to_string(), source.to_string());
+        }
+        EdgeTreatmentOutcome::Refused { code, details, .. } => panic!(
+            "closed circular rim must have the measured multi-span refusal, got {code:?}: {}",
+            details.explanation
+        ),
+        EdgeTreatmentOutcome::Accepted { .. } => {
+            panic!("a circular rim must not be accepted by the straight-span constructor")
         }
     }
 }

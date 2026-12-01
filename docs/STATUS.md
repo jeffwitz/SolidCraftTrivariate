@@ -377,8 +377,14 @@ historical evidence until individually admitted by the generic request and
 audit path.
 
 M7 on `luna/edge-treatments-night` is blocked by the missing common
-parameter-space corner tile for two cap-edge treatments; M8 and M9 continue on
-that branch. No merge to `main` is authorized by this status update.
+parameter-space corner tile for two cap-edge treatments. M8 is also blocked:
+the circular through-bore's closed class-C rims are identified and audited,
+but the production request path refuses them because it only constructs one
+open, straight span. The planar exact NURBS offset primitive passes its
+rational-circle test; a 3D closed-chain treatment constructor is still
+missing. M9 continues on the night branch to record the remaining concave,
+multiple-edge and tangent-chain limitations with atomic request evidence. No
+merge to `main` is authorized by this status update.
 
 ## Deferred work
 

@@ -77,6 +77,15 @@ path is qualified through the kernel API and replay audit; SolidCraft desktop
 qualification so far covers the exact axis-aligned witness only. There is no
 claim of generic coverage for the refused cases.
 
+The night campaign's circular-bore witness confirms that both closed cap rims
+are classified as class C and that the source complex's integrated volume
+matches the analytic through-bore volume. `treat_edges` still refuses a rim
+with `UnsupportedEdgeClass`: it needs an ordered closed-chain constructor that
+builds the per-span treatment band and preserves shared traces. The separate
+NURBS offset adapter has an exact rational-circular-span test, but it does not
+construct or audit a 3D treated complex. See
+[`2026-12-01-circular-cap-rim.md`](../blockers/2026-12-01-circular-cap-rim.md).
+
 ## Phase-2 preflight and construction coverage
 
 `edge_ops::request::classify_model` classifies creases of a structurally audited

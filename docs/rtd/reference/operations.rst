@@ -92,9 +92,10 @@ Native parents and embedded edges
 The native-parent route constructs fillets and chamfers by editing prepared
 NURBS volumes. A sharp design edge is an interior knot on the exterior side
 of a folded parent. After preparation, admitted edits preserve the complete
-set of parent IDs; knot insertion and temporary Bézier extraction do not
-create persistent children. The common degree-two contact basis supports
-chamfer-to-fillet replacement by changes of controls and weights.
+set of parent IDs. Knot insertion adds spans inside a parent and temporary
+Bézier extraction derives the corresponding cell views. Chamfer-to-fillet
+replacement recomputes the adaptive degree-two contact basis and controls
+from the prepared source fold.
 
 See :doc:`persistent-volumes`, :doc:`exact-interfaces` and
 :doc:`embedded-edges` for the construction and its exact obligations.
@@ -104,9 +105,10 @@ entry points are ``embedded_edge_edit::prepare_operand`` and
 ``edge_ops::treat_edges``. The
 `native capability contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md>`_
 specifies the admitted straight extrusion-parallel chains, local metric
-frames, clearance checks and atomic refusals. It does not qualify arbitrary
-curved NURBS edges. Internal cap changes require a matching neighbor or a
-qualified termination; :doc:`pocket-terminations` explains the current gate.
+frames, clearance checks and atomic refusals. General curved NURBS edges
+have their own gate. Internal cap changes require a matching neighbor or a
+qualified termination; :doc:`pocket-terminations` describes the tested
+rectangular floor fillet.
 
 Legacy operands and geometric studies
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

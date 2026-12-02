@@ -46,16 +46,16 @@ a simple degree-one source boundary support the material-coverage argument.
 The source must already be a valid material complex.
 
 Adaptive contact parameters on the prepared folds
-------------------------------------------------
+-------------------------------------------------
 
 The edit computes exact contact parameters independently on the two outer
 rails, using the requested size and the geometry of the prepared reference
 fold. The two parameters can move between requests. The chamfer restricts
 the straight chord at the original crease with a common affine parameter
-speed. For a reentrant fold, exact half-plane clipping limits each contact
-width so the inner row stays in the admitted section. The fillet uses a
-rational conic with exact contact derivatives. Both operations use degree
-two and multiplicity two at the contacts.
+speed. Exact half-plane constraints keep inner contacts on the material
+side of the chord and place the join inside both inner-rail half-planes.
+The fillet uses a rational conic with exact contact derivatives. Both
+operations use degree two and multiplicity two at the contacts.
 
 Each straight outer tail is reparameterized to meet the new contact. The
 inner side and the two radial section ends preserve their exact maps.

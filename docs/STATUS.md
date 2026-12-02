@@ -73,6 +73,13 @@ geometry contract and refusal scope, and the
 [SolidCraft reference](rtd/reference/solidcraft-plugin.rst) for the host
 adapter contract. Host publication and persistence require separate evidence.
 
+On the guide worktree, `make check-docs-figures` verified all nine generated
+figures. `make docs` with Sphinx 9.1.0 built the CLI catalogue and strict
+Rust API reference and checked 33 manual pages, 162 local targets and the
+internal anchors. The cold local build took 360.36 seconds. CI remains
+manual.
+
+
 
 ## Integrated capability record: embedded edges (2026-12-01)
 

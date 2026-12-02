@@ -8,7 +8,7 @@ use solidcraft_trivariate::{
         self, ConstructionReport, EdgeOperation, EdgeTreatmentOutcome, EdgeTreatmentRequest,
         EdgeTreatmentSelection, RationalMeasure, RefusalCode, RegularityMode, SelectionTarget,
     },
-    embedded_edge_edit::{audit_operand, export_operand_step, prepare_operand},
+    embedded_edge_edit::{audit_operand, export_operand_step, prepare_operand, HostProjection},
     embedded_edge_prepare::PreparationPolicy,
     interchange,
     json::{self, object, Json},
@@ -452,6 +452,32 @@ fn sequence(name: &str, source: &Json, steps: usize, export: bool) -> Result<Jso
         audit_operand(&roundtrip).map_err(|e| format!("replay: {e:?}"))?,
         current
     );
+    let projection =
+        HostProjection::from_operand(&roundtrip).map_err(|e| format!("host projection: {e:?}"))?;
+    let projected_keys = projection
+        .edge_targets
+        .iter()
+        .flatten()
+        .collect::<BTreeSet<_>>();
+    let expected_keys = current
+        .embedded_edges
+        .iter()
+        .map(|edge| {
+            let mut pair = edge.adjacent_design_faces.clone();
+            pair.sort();
+            (pair, edge.piece_index)
+        })
+        .collect::<BTreeSet<_>>();
+    assert_eq!(projected_keys, expected_keys.iter().collect());
+    if export {
+        save(
+            &directory,
+            "final-grouped-host.step",
+            projection
+                .export_step()
+                .map_err(|e| format!("host STEP: {e:?}"))?,
+        );
+    }
     let result = object([
         ("status", text("accepted")),
         ("prepared_parents", number(preparation.prepared_parents)),

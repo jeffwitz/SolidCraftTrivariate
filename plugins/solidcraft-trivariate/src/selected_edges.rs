@@ -3,11 +3,30 @@
 //! Tangent propagation is configurable for host blends across split rims.
 
 use super::*;
+use solidcraft_trivariate::{
+    edge_ops::{EdgeClass, request::ClassifiedChain},
+    embedded_edge_edit::{self, HostProjection},
+    json::Json as KernelJson,
+};
 use std::collections::{BTreeSet, HashMap};
 
-fn trivariate_operand(
-    body: &str,
-) -> Result<Option<(u64, solidcraft_trivariate::json::Json)>, PluginError> {
+struct NativeImport {
+    feature_id: u64,
+    model: KernelJson,
+    projection: Option<HostProjection>,
+}
+
+fn preparation_failure(failure: embedded_edge_edit::RequestFailure) -> PluginError {
+    bad(
+        "selection",
+        format!(
+            "native edge treatment refused ({:?}): {}",
+            failure.code, failure.details.explanation
+        ),
+    )
+}
+
+fn trivariate_operand(body: &str) -> Result<Option<NativeImport>, PluginError> {
     let raw = commands::run("model.body_features", "{}")?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
     let row = data
@@ -20,35 +39,53 @@ fn trivariate_operand(
     else {
         return Ok(None);
     };
-    let [feature] = features.as_slice() else {
-        return Ok(None);
-    };
-    let Some(id) = feature.get("id").and_then(Value::as_u64) else {
-        return Ok(None);
-    };
     let timeline = export_timeline()?;
-    let Some(feature) = timeline
+    let imports = timeline
         .pointer("/script/commands")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(|step| step.pointer("/params/feature"))
-        .find(|feature| feature["id"].as_u64() == Some(id) && feature["type"] == "import")
+        .filter(|feature| feature["type"] == "import");
+    let [feature] = features.as_slice() else {
+        let ids = features
+            .iter()
+            .filter_map(|row| row["id"].as_u64())
+            .collect::<BTreeSet<_>>();
+        let has_native_import = imports
+            .filter(|feature| feature["id"].as_u64().is_some_and(|id| ids.contains(&id)))
+            .any(|feature| {
+                feature.get("solidcraft_trivariate_model").is_some()
+                    || feature["step"].as_str().is_some_and(|step| {
+                        step.contains(MODEL_MARKER) || step.contains(LEGACY_MODEL_MARKER)
+                    })
+            });
+        if has_native_import {
+            return Err(bad(
+                "selection",
+                "the native operand is not the selected body's sole feature",
+            ));
+        }
+        return Ok(None);
+    };
+    let Some(id) = feature.get("id").and_then(Value::as_u64) else {
+        return Ok(None);
+    };
+    let Some(feature) = imports
+        .into_iter()
+        .find(|feature| feature["id"].as_u64() == Some(id))
     else {
-        // A SolidCraft body without a corresponding imported STEP feature is
-        // an ordinary host B-rep target. Do not associate it with a stale
-        // companion file merely because feature IDs happen to coincide.
+        // Feature IDs without a corresponding STEP import cannot designate
+        // a native operand, even if a companion file uses the same ID.
         return Ok(None);
     };
     let step = feature["step"]
         .as_str()
         .ok_or_else(|| bad("model", "selected import feature has no STEP data"))?;
-    let model = if let Some(value) = feature.get("solidcraft_trivariate_model") {
-        let model =
-            solidcraft_trivariate::json::parse(&value.to_string()).map_err(|e| bad("model", e))?;
+    let model = if let Some(model) = step_embedded_model(step)? {
         model
-    } else if let Some(model) = step_embedded_model(step)? {
-        model
+    } else if let Some(value) = feature.get("solidcraft_trivariate_model") {
+        solidcraft_trivariate::json::parse(&value.to_string()).map_err(|e| bad("model", e))?
     } else {
         // The companion file is only an initial source model. Never trust it
         // for an edited import unless it still reproduces the active STEP.
@@ -61,21 +98,39 @@ fn trivariate_operand(
         )
         .map_err(|e| bad("model", e))?
     };
-    let expected_exchange =
-        solidcraft_trivariate::edge_treatment_complex::export_audited_operand_step(&model)
-            .map_err(|e| bad("model", e))?;
-    let expected_host =
-        solidcraft_trivariate::edge_treatment_complex::export_host_operand_step(&model)
-            .map_err(|e| bad("model", e))?;
-    if step_data(step) != step_data(&expected_exchange)
-        && step_data(step) != step_data(&expected_host)
-    {
-        return Err(bad(
-            "model",
-            "stored trivariate operand does not match the selected feature geometry",
-        ));
-    }
-    Ok(Some((id, model)))
+    let projection = if embedded_edge_edit::is_operand(&model) {
+        let projection = HostProjection::from_operand(&model).map_err(preparation_failure)?;
+        let expected = projection.export_step().map_err(preparation_failure)?;
+        if step_data(step).is_none() || step_data(step) != step_data(&expected) {
+            return Err(bad(
+                "model",
+                "stored native parents do not reproduce the selected feature",
+            ));
+        }
+        Some(projection)
+    } else {
+        let expected_exchange =
+            solidcraft_trivariate::edge_treatment_complex::export_audited_operand_step(&model)
+                .map_err(|e| bad("model", e))?;
+        let expected_host =
+            solidcraft_trivariate::edge_treatment_complex::export_host_operand_step(&model)
+                .map_err(|e| bad("model", e))?;
+        if step_data(step).is_none()
+            || (step_data(step) != step_data(&expected_exchange)
+                && step_data(step) != step_data(&expected_host))
+        {
+            return Err(bad(
+                "model",
+                "stored trivariate operand does not match the selected feature geometry",
+            ));
+        }
+        None
+    };
+    Ok(Some(NativeImport {
+        feature_id: id,
+        model,
+        projection,
+    }))
 }
 
 const MODEL_MARKER: &str = "/* SOLIDCRAFT_TRIVARIATE_MODEL_V1_PART:";
@@ -182,7 +237,7 @@ fn decode_hex(hex: &str) -> Result<Vec<u8>, PluginError> {
     Ok(bytes)
 }
 
-fn embed_model_in_step(
+pub(crate) fn embed_model_in_step(
     step: &str,
     model: &solidcraft_trivariate::json::Json,
 ) -> Result<String, PluginError> {
@@ -766,15 +821,119 @@ fn face_boundary_edges_direct(
     Ok(result.into_iter().collect())
 }
 
+/// SolidCraft 0.52's exact STEP-import face handle is scoped to the feature
+/// and carries the ordinal of its face in the imported shell. Selection is
+/// constrained to the two incident handles before witnesses verify the edge.
+fn imported_face_pair(edge: &EdgeRow, feature_id: u64) -> Result<[usize; 2], PluginError> {
+    let name = edge
+        .name
+        .as_deref()
+        .ok_or_else(|| bad("selection", "selected edge has no live host handle"))?;
+    let sides = edge_face_sides(name);
+    let [first, second] = sides.as_slice() else {
+        return Err(bad(
+            "selection",
+            "selected edge needs two incident import faces",
+        ));
+    };
+    let prefix = format!("F{feature_id}:face:");
+    let ordinal = |side: &str| {
+        side.strip_prefix(&prefix)
+            .and_then(|value| value.parse::<usize>().ok())
+            .ok_or_else(|| {
+                bad(
+                    "selection",
+                    "selected edge lacks exact STEP-import face identity",
+                )
+            })
+    };
+    let pair = [ordinal(first)?, ordinal(second)?];
+    if pair[0] == pair[1] {
+        return Err(bad(
+            "selection",
+            "selected edge has duplicated host face identity",
+        ));
+    }
+    Ok(pair)
+}
+
+fn exact_import_edge(
+    shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
+    edge: &EdgeRow,
+    candidates: impl IntoIterator<Item = usize>,
+) -> Result<usize, PluginError> {
+    let (Some(a), Some(b), Some(mid)) = (edge.start, edge.end, edge.mid) else {
+        return Err(bad(
+            "selection",
+            "selected edge needs endpoint and midpoint witnesses",
+        ));
+    };
+    let quantum = solidcraft_trivariate::tolerance::QUANTUM;
+    let tolerance = quantum.numerator as f64 / quantum.denominator as f64;
+    let mut matches = candidates.into_iter().filter(|&index| {
+        let native = &shell.edges[index];
+        let (Ok(first), Ok(last), Ok(center)) = (
+            homogeneous_point(native.controls[0]),
+            homogeneous_point(native.controls[native.controls.len() - 1]),
+            curve_point(&native.controls, 0.5),
+        ) else {
+            return false;
+        };
+        distance(mid, center) <= tolerance
+            && ((distance(a, first) <= tolerance && distance(b, last) <= tolerance)
+                || (distance(b, first) <= tolerance && distance(a, last) <= tolerance))
+    });
+    let candidate = matches.next().ok_or_else(|| {
+        bad(
+            "selection",
+            "host witnesses disagree with the imported face pair",
+        )
+    })?;
+    if matches.next().is_some() {
+        return Err(bad(
+            "selection",
+            "host face pair has ambiguous edge witnesses",
+        ));
+    }
+    Ok(candidate)
+}
+
+fn find_edge(edges: &[EdgeRow], index: u64) -> Result<&EdgeRow, PluginError> {
+    edges
+        .iter()
+        .find(|edge| edge.index == index)
+        .ok_or_else(|| {
+            bad(
+                "selection",
+                "selected edge is absent from SolidCraft topology",
+            )
+        })
+}
+
+fn projected_edge(
+    projection: &HostProjection,
+    edge: &EdgeRow,
+    feature_id: u64,
+) -> Result<([String; 2], usize), PluginError> {
+    let pair = imported_face_pair(edge, feature_id)?;
+    let index = exact_import_edge(projection.shell(), edge, projection.incident_edges(pair))?;
+    projection.edge_targets[index].clone().ok_or_else(|| {
+        bad(
+            "selection",
+            "selected edge has no prepared vertical crease lineage",
+        )
+    })
+}
+
 fn apply_kernel_treatment(
     feature_id: u64,
-    model: &solidcraft_trivariate::json::Json,
-    target: solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
+    model: &KernelJson,
+    target: ([String; 2], usize),
     entry: &str,
     amount: f64,
-    tangent_chain: bool,
+    tangent_chain: Option<bool>,
 ) -> Result<String, PluginError> {
-    let scale = 1_000_000_i64;
+    let scale = solidcraft_trivariate::tolerance::QUANTUM.denominator as i64;
     let numerator = (amount * scale as f64).round() as i64;
     if numerator <= 0 || ((numerator as f64 / scale as f64) - amount).abs() > 5e-10 {
         return Err(bad(
@@ -786,9 +945,7 @@ fn apply_kernel_treatment(
             "kernel edge treatment accepts at most six decimal places in millimetres",
         ));
     }
-    let shell = solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(model)
-        .map_err(|e| bad("model", e))?;
-    let (adjacent_design_faces, piece_index) = resolve_classified_chain(model, &shell, &target)?;
+    let (adjacent_design_faces, piece_index) = target;
     use solidcraft_trivariate::edge_ops::{
         EdgeOperation, EdgeTreatmentRequest, EdgeTreatmentSelection, RationalMeasure,
         RegularityMode, SelectionTarget,
@@ -812,7 +969,7 @@ fn apply_kernel_treatment(
                 adjacent_design_faces,
                 piece_index,
             },
-            include_tangent_chain: Some(tangent_chain),
+            include_tangent_chain: tangent_chain,
         },
         operation,
         regularity: RegularityMode::Geometric,
@@ -830,7 +987,12 @@ fn apply_kernel_treatment(
         "timeline.edit",
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
     )?;
-    Ok(json!({"feature_id":feature_id,"updated":true,"kernel":"trivariate","operation":entry,"selection":"edge","operand_history":true}).to_string())
+    Ok(json!({
+        "feature_id":feature_id,"updated":true,"kernel":"trivariate","operation":entry,
+        "selection":"edge","operand_history":true,"body_status":"native",
+        "operand_schema":next_model.field("schema").and_then(KernelJson::text).ok()
+    })
+    .to_string())
 }
 
 fn treatment_outcome_model(
@@ -865,8 +1027,13 @@ fn treatment_outcome_model(
 fn export_treated_operand(
     model: &solidcraft_trivariate::json::Json,
 ) -> Result<String, PluginError> {
-    let step =
-        solidcraft_trivariate::step_boundary::export_step(model).map_err(|e| bad("model", e))?;
+    let step = if embedded_edge_edit::is_operand(model) {
+        HostProjection::from_operand(model)
+            .and_then(|projection| projection.export_step())
+            .map_err(preparation_failure)?
+    } else {
+        solidcraft_trivariate::step_boundary::export_step(model).map_err(|e| bad("model", e))?
+    };
     embed_model_in_step(&step, model)
 }
 
@@ -874,7 +1041,7 @@ fn resolve_classified_chain(
     model: &solidcraft_trivariate::json::Json,
     shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
     selection: &solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
-) -> Result<([String; 2], usize), PluginError> {
+) -> Result<ClassifiedChain, PluginError> {
     use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
     let references = match selection {
         EdgeSelection::Edge {
@@ -944,13 +1111,13 @@ fn resolve_classified_chain(
                 ),
             )
         })?;
-    classified_chain_match(&chains, &selected_edges)
+    classified_chain_match(&chains, &selected_edges).cloned()
 }
 
-fn classified_chain_match(
-    chains: &[solidcraft_trivariate::edge_ops::request::ClassifiedChain],
+fn classified_chain_match<'a>(
+    chains: &'a [ClassifiedChain],
     selected_edges: &BTreeSet<usize>,
-) -> Result<([String; 2], usize), PluginError> {
+) -> Result<&'a ClassifiedChain, PluginError> {
     let matches = chains
         .iter()
         .filter(|chain| {
@@ -972,7 +1139,7 @@ fn classified_chain_match(
             ),
         ));
     };
-    Ok((chain.adjacent_design_faces.clone(), chain.piece_index))
+    Ok(chain)
 }
 
 fn format_treatment_refusal(
@@ -1550,7 +1717,7 @@ fn stock_corner_plan(
     amount: f64,
     chamfer: bool,
 ) -> Result<solidcraft_trivariate::stock_corner::StockCornerPlan, &'static str> {
-    use solidcraft_trivariate::stock_corner::{analyze, Edge, Face, Input, Treatment};
+    use solidcraft_trivariate::stock_corner::{Edge, Face, Input, Treatment, analyze};
 
     let selected = edges
         .iter()
@@ -1658,7 +1825,23 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .iter()
         .map(|item| resolve_edge(item, &edges, &body))
         .collect::<Result<_, _>>()?;
-    if let Some((feature_id, model)) = trivariate_operand(&body)? {
+    if let Some(NativeImport {
+        feature_id,
+        model,
+        projection,
+    }) = trivariate_operand(&body)?
+    {
+        if let Some(projection) = projection {
+            if !face_items.is_empty() || edge_items.len() != 1 {
+                return Err(bad(
+                    "selection",
+                    "select one vertical crease or treatment contact edge",
+                ));
+            }
+            let edge = find_edge(&edges, *selected_edges.first().expect("one validated edge"))?;
+            let target = projected_edge(&projection, edge, feature_id)?;
+            return apply_kernel_treatment(feature_id, &model, target, entry, amount, None);
+        }
         let geometry =
             solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&model)
                 .map_err(|e| bad("model", e))?;
@@ -1735,11 +1918,48 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         } else {
             EdgeSelection::Group(targets)
         };
+        let chain = resolve_classified_chain(&model, &shell, &target)?;
+        let target = (chain.adjacent_design_faces, chain.piece_index);
+        if chain.class == EdgeClass::V && model.field("solidcraft_operand").is_err() {
+            let (prepared, _) = embedded_edge_edit::prepare_operand(&model, &Default::default())
+                .map_err(preparation_failure)?;
+            let [item] = edge_items.as_slice() else {
+                return Err(bad(
+                    "selection",
+                    "select one vertical crease on the native source",
+                ));
+            };
+            let edge = find_edge(&edges, resolve_edge(item, &edges, &body)?)?;
+            let [first, second] = imported_face_pair(edge, feature_id)?;
+            let uses = |face: usize, edge| {
+                shell
+                    .faces
+                    .get(face)
+                    .is_some_and(|patch| patch.loop_edges.iter().any(|&(index, _)| index == edge))
+            };
+            let index = exact_import_edge(
+                &shell,
+                find_edge(&local_edges, edge.index)?,
+                chain
+                    .partition_edges
+                    .into_iter()
+                    .filter(|&edge| uses(first, edge) && uses(second, edge)),
+            )?;
+            debug_assert!(uses(first, index) && uses(second, index));
+            return apply_kernel_treatment(feature_id, &prepared, target, entry, amount, None);
+        }
         let tangent_chain = params
             .get("tangent_chain")
             .and_then(Value::as_bool)
             .unwrap_or(solidcraft_trivariate::stock_corner::DEFAULT_TANGENT_CHAIN);
-        return apply_kernel_treatment(feature_id, &model, target, entry, amount, tangent_chain);
+        return apply_kernel_treatment(
+            feature_id,
+            &model,
+            target,
+            entry,
+            amount,
+            Some(tangent_chain),
+        );
     }
     if !face_items.is_empty() {
         selected_edges.extend(face_boundary_edges(
@@ -1848,7 +2068,7 @@ mod tests {
         };
         assert_eq!(
             resolve_classified_chain(&model, &shell, &selection).unwrap(),
-            (chain.adjacent_design_faces, chain.piece_index)
+            chain
         );
     }
 
@@ -1871,8 +2091,27 @@ mod tests {
         };
         assert_eq!(
             resolve_classified_chain(&model, &shell, &selection).unwrap(),
-            (chain.adjacent_design_faces, chain.piece_index)
+            chain
         );
+    }
+
+    #[test]
+    fn exact_import_handles_are_scoped_to_the_selected_feature() {
+        let edge = |name: &str| EdgeRow {
+            index: 0,
+            name: Some(name.into()),
+            length: 1.0,
+            start: None,
+            end: None,
+            mid: None,
+        };
+        assert_eq!(
+            imported_face_pair(&edge("F7:face:2|F7:face:3~1"), 7).unwrap(),
+            [2, 3]
+        );
+        assert!(imported_face_pair(&edge("F7:face:2|F8:face:3"), 7).is_err());
+        assert!(imported_face_pair(&edge("F7:face:2|F7:face:2"), 7).is_err());
+        assert!(imported_face_pair(&edge("left|right"), 7).is_err());
     }
 
     #[test]
@@ -1949,10 +2188,12 @@ mod tests {
         let shell =
             solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();
         let group = EdgeSelection::Group(vec![EdgeSelection::EdgeChain { edges: Vec::new() }]);
-        assert!(resolve_classified_chain(&model, &shell, &group)
-            .unwrap_err()
-            .to_string()
-            .contains("ungrouped design edge chain"));
+        assert!(
+            resolve_classified_chain(&model, &shell, &group)
+                .unwrap_err()
+                .to_string()
+                .contains("ungrouped design edge chain")
+        );
 
         let reference = EdgeReference {
             block: shell.faces[0].block.clone(),
@@ -1962,10 +2203,12 @@ mod tests {
         let duplicate = EdgeSelection::EdgeChain {
             edges: vec![reference.clone(), reference],
         };
-        assert!(resolve_classified_chain(&model, &shell, &duplicate)
-            .unwrap_err()
-            .to_string()
-            .contains("duplicate partition edge"));
+        assert!(
+            resolve_classified_chain(&model, &shell, &duplicate)
+                .unwrap_err()
+                .to_string()
+                .contains("duplicate partition edge")
+        );
     }
 
     #[test]
@@ -2143,20 +2386,26 @@ mod tests {
 
     #[test]
     fn rejects_empty_body_mixed_owner_and_malformed_selections() {
-        assert!(one_body(&[])
-            .unwrap_err()
-            .to_string()
-            .contains("select at least one"));
+        assert!(
+            one_body(&[])
+                .unwrap_err()
+                .to_string()
+                .contains("select at least one")
+        );
         let whole = json!([{"type":"body","body":"B"}]);
-        assert!(one_body(whole.as_array().unwrap())
-            .unwrap_err()
-            .to_string()
-            .contains("not a whole body"));
+        assert!(
+            one_body(whole.as_array().unwrap())
+                .unwrap_err()
+                .to_string()
+                .contains("not a whole body")
+        );
         let mixed = json!([{"type":"edge","body":"A"},{"type":"face","body":"B"}]);
-        assert!(one_body(mixed.as_array().unwrap())
-            .unwrap_err()
-            .to_string()
-            .contains("one body"));
+        assert!(
+            one_body(mixed.as_array().unwrap())
+                .unwrap_err()
+                .to_string()
+                .contains("one body")
+        );
     }
     #[test]
     fn point_witness_must_match_sparse_edge_index() {

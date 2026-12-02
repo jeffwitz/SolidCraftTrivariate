@@ -18,6 +18,23 @@ contact span has no matching support span. Earlier negative-Jacobian reports
 below describe the original pocket-only revision. The twelve-pocket workflow
 remains exploratory.
 
+## SolidCraft embedded vertical-edge candidate (2026-12-03)
+
+Branch `codex/night-vertical-plugin`, based on the adaptive-parent
+replacement qualification at `14d3862`. The plugin routes one exact
+extrusion-parallel crease from a strict-lineage source to native preparation
+and `treat_edges`. It replays the authoritative native parent body before
+serving the grouped host view and reconciling its current STEP import. The
+two live import-face handles constrain the physical edge verification. A
+treated contact resolves the same original face-pair key, including after
+replacement. The existing STEP-in-feature comments carry the audited operand.
+See the [SolidCraft adapter contract](capabilities/solidcraft-embedded-vertical-edges.md).
+
+Initial SolidCraft 0.52.0 pixel picks on the sharp through-bored plate resolve
+both wall faces to their current import handles and the same vertical edge.
+Package build, accepted edit/replacement, desktop save/reopen, and atomic
+refusal checks are in progress. This branch is isolated and CI remains manual.
+
 ## Current integrated state: persistent NURBS parents (2026-12-02)
 
 The owner-approved persistent-parent and embedded-edge implementation from

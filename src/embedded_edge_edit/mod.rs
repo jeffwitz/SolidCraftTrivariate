@@ -3,6 +3,7 @@
 mod clearance;
 mod floor_termination;
 mod history;
+mod host_projection;
 mod semantics;
 mod trace_transfer;
 mod volume;
@@ -17,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub use crate::edge_ops::request::RequestFailure;
 pub use history::{audit_operand, export_operand_step, prepare_operand, SCHEMA};
+pub use host_projection::HostProjection;
 type Result<T> = std::result::Result<T, RequestFailure>;
 type EdgeKey = ([String; 2], usize);
 

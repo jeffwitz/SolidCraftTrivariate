@@ -9,7 +9,7 @@ use solidcraft_trivariate::{
 
 #[path = "pocket_cap_boundary/exact_oracle.rs"]
 mod exact_oracle;
-pub(crate) use exact_oracle::stored_fillet_volume_oracle;
+pub(crate) use exact_oracle::{stored_chamfer_volume, stored_fillet_volume_oracle};
 
 #[derive(Clone)]
 struct HomogeneousPoint {

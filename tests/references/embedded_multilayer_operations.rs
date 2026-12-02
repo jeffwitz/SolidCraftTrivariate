@@ -762,15 +762,175 @@ fn twelve_multilayer_pockets_record_floor_outcomes_as_exploration() {
     );
 }
 
+fn floor_parent_ids(body: &NurbsBody, operation: &str) -> BTreeSet<String> {
+    let ids = body
+        .boundary_regions
+        .iter()
+        .filter(|region| {
+            region.lineage.field("operation_id").and_then(Json::text) == Ok(operation)
+                && region.lineage.field("role").and_then(Json::text) == Ok("pocket_floor")
+        })
+        .map(|region| region.region.parent_id.clone())
+        .collect::<BTreeSet<_>>();
+    assert_eq!(ids.len(), 1);
+    ids
+}
+
+fn assert_pocket_transaction(
+    baseline: &NurbsBody,
+    candidate: &NurbsBody,
+    treated: &Json,
+    fold_id: &str,
+    lower_ids: &BTreeSet<String>,
+    floor: &Q,
+) {
+    assert_eq!(
+        baseline
+            .parents
+            .iter()
+            .map(|parent| &parent.id)
+            .collect::<Vec<_>>(),
+        candidate
+            .parents
+            .iter()
+            .map(|parent| &parent.id)
+            .collect::<Vec<_>>(),
+    );
+    for original in &baseline.parents {
+        if original.id != fold_id && !lower_ids.contains(&original.id) {
+            assert_eq!(candidate.parent(&original.id).unwrap(), original);
+        }
+    }
+    assert_eq!(candidate.interfaces, baseline.interfaces);
+    candidate.validate_structure().unwrap();
+    candidate.validate_interface_orientation().unwrap();
+    assert_lower_parent_connectivity(candidate, lower_ids);
+    assert_lower_orientation_positive(candidate, lower_ids);
+    pocket_complex_links::assert_polygonal_three_ball(baseline, lower_ids);
+    pocket_complex_links::assert_polygonal_three_ball(candidate, lower_ids);
+    assert_lower_boundary_fixed(baseline, candidate, lower_ids, floor);
+    let source_cap = pocket_cap_boundary::boundary(baseline, floor).unwrap();
+    let candidate_cap = pocket_cap_boundary::boundary(candidate, floor).unwrap();
+    pocket_cap_boundary::same_boundary(&source_cap, &candidate_cap).unwrap();
+    assert_eq!(
+        audit_operand(&json::parse(&treated.to_string()).unwrap()).unwrap(),
+        *candidate
+    );
+}
+
+fn parameter_value(value: Ratio) -> Q {
+    Q::new(value.numerator().into(), value.denominator().into())
+}
+
+fn assert_new_trace_knots(
+    baseline: &NurbsBody,
+    candidate: &NurbsBody,
+    interface: &VolumeInterface,
+    source: &BoundaryRegion,
+    target: &BoundaryRegion,
+) -> usize {
+    let source_before = baseline.parent(&source.parent_id).unwrap();
+    let source_after = candidate.parent(&source.parent_id).unwrap();
+    let target_before = baseline.parent(&target.parent_id).unwrap();
+    let target_after = candidate.parent(&target.parent_id).unwrap();
+    let mut missing = 0;
+    for first in 0..2 {
+        let second = if interface.orientation.swap {
+            1 - first
+        } else {
+            first
+        };
+        let (from, to) = if source == &interface.first {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        let source_axis = tangent_axes(source.axis)[from];
+        let target_axis = tangent_axes(target.axis)[to];
+        let [a, b] = source.domain[from].map(parameter_value);
+        let [c, d] = target.domain[to].map(parameter_value);
+        let reverse = [
+            interface.orientation.flip_first,
+            interface.orientation.flip_second,
+        ][first];
+        let unique = source_after.knots[source_axis]
+            .iter()
+            .copied()
+            .map(parameter_value)
+            .collect::<BTreeSet<_>>();
+        let before = source_before.knots[source_axis]
+            .iter()
+            .copied()
+            .map(parameter_value)
+            .collect::<BTreeSet<_>>();
+        for knot in unique
+            .difference(&before)
+            .filter(|knot| a < **knot && **knot < b)
+        {
+            let t = (knot - &a) / (&b - &a);
+            let mapped = &c + (&d - &c) * if reverse { q(1, 1) - t } else { t };
+            let count = |parent: &NurbsVolume| {
+                parent.knots[target_axis]
+                    .iter()
+                    .copied()
+                    .filter(|&value| parameter_value(value) == mapped)
+                    .count()
+            };
+            assert_eq!(count(target_after), target_after.degrees[target_axis]);
+            missing += usize::from(count(target_before) == 0);
+        }
+    }
+    missing
+}
+
+fn assert_exact_contact_knots(
+    baseline: &NurbsBody,
+    candidate: &NurbsBody,
+    edge: &EmbeddedDesignEdge,
+    lower_ids: &BTreeSet<String>,
+) {
+    let fold = &edge.segments[0].parent_id;
+    let supports = floor_support_ids(baseline, fold);
+    let mut missing = [0; 2];
+    for interface in &candidate.interfaces {
+        for (source, target) in [
+            (&interface.first, &interface.second),
+            (&interface.second, &interface.first),
+        ] {
+            let hop = if &source.parent_id == fold && supports.contains(&target.parent_id) {
+                0
+            } else if supports.contains(&source.parent_id)
+                && lower_ids.contains(&target.parent_id)
+                && !supports.contains(&target.parent_id)
+            {
+                1
+            } else {
+                continue;
+            };
+            missing[hop] += assert_new_trace_knots(baseline, candidate, interface, source, target);
+            interface
+                .compare(
+                    candidate.parent(&interface.first.parent_id).unwrap(),
+                    candidate.parent(&interface.second.parent_id).unwrap(),
+                )
+                .unwrap();
+        }
+    }
+    assert!(
+        missing.into_iter().all(|count| count > 0),
+        "each transfer must add a previously absent exact contact knot: {missing:?}"
+    );
+}
+
 #[test]
-fn pocket_floor_chamfer_without_matching_support_span_is_atomically_refused() {
+fn pocket_floor_chamfer_closes_adaptive_contact_spans() {
     let recipe = corpus::named()
         .into_iter()
         .find(|(name, _)| name == "v2_rectangle_blind_pocket")
         .expect("the named rectangular blind-pocket witness is available")
         .1;
     let source = interchange::build(&recipe).unwrap();
-    let (_, pocket_operation, _, _) = pocket_parameters(&recipe);
+    let (_, pocket_operation, depth, floor) = pocket_parameters(&recipe);
     let (model, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
     let baseline = body(&model);
     let edge = baseline
@@ -783,12 +943,43 @@ fn pocket_floor_chamfer_without_matching_support_span_is_atomically_refused() {
         setback_first_mm: measure(&radius),
         setback_second_mm: measure(&radius),
     };
-    // `apply` checks that the refusal returns the byte-identical input model.
-    let refusal = apply(&model, edge, operation).unwrap_err();
-    assert!(
-        refusal.starts_with("InteractionWithFeature: no target span matches source"),
-        "expected a missing support span at the floor: {refusal}"
+    let (treated, report) = apply(&model, edge, operation)
+        .unwrap_or_else(|reason| panic!("adaptive pocket chamfer refused: {reason}"));
+    let too_large = EdgeOperation::Chamfer {
+        setback_first_mm: measure(&q(1000, 1)),
+        setback_second_mm: measure(&q(1000, 1)),
+    };
+    let refusal = apply(&treated, edge, too_large).unwrap_err();
+    assert!(refusal.starts_with("SizeExceedsLocalLimit:"), "{refusal}");
+    let candidate = body(&treated);
+    let mut lower_ids = assert_prepared_pocket_floor_support_map(&baseline, edge);
+    lower_ids.extend(floor_parent_ids(&baseline, pocket_operation));
+    assert_pocket_transaction(
+        &baseline,
+        &candidate,
+        &treated,
+        &edge.segments[0].parent_id,
+        &lower_ids,
+        &floor,
     );
+    assert_exact_contact_knots(&baseline, &candidate, edge, &lower_ids);
+
+    let fold = &edge.segments[0];
+    let section_height = depth - floor;
+    let actual = pocket_cap_boundary::stored_chamfer_volume(
+        &baseline,
+        &candidate,
+        &fold.parent_id,
+        fold.axial_axis,
+        &section_height,
+    )
+    .unwrap();
+    let expected = &radius * &radius * section_height / q(2, 1);
+    assert_eq!(actual, expected);
+    let chain = &report.chains[0];
+    let center = value(chain.signed_volume_change_mm3);
+    let uncertainty = value(chain.signed_volume_error_bound_mm3.unwrap());
+    assert!(&center - &uncertainty <= expected && expected <= center + uncertainty);
 }
 
 #[test]
@@ -820,44 +1011,17 @@ fn one_rectangle_pocket_floor_termination_runs_through_public_transaction() {
     let (treated, report) = apply(&prepared, edge, operation)
         .unwrap_or_else(|reason| panic!("public floor-termination request refused: {reason}"));
     let candidate = body(&treated);
-    let parent_ids = baseline
-        .parents
-        .iter()
-        .map(|parent| parent.id.clone())
-        .collect::<BTreeSet<_>>();
-    assert_eq!(candidate.parents.len(), baseline.parents.len());
-    assert_eq!(
-        candidate
-            .parents
-            .iter()
-            .map(|parent| parent.id.clone())
-            .collect::<BTreeSet<_>>(),
-        parent_ids
-    );
-    assert_eq!(candidate.interfaces, baseline.interfaces);
-    candidate.validate_structure().unwrap();
-    candidate.validate_interface_orientation().unwrap();
-
-    let floor_ids = candidate
-        .boundary_regions
-        .iter()
-        .filter(|region| {
-            region.lineage.field("operation_id").and_then(Json::text) == Ok(pocket_operation)
-                && region.lineage.field("role").and_then(Json::text) == Ok("pocket_floor")
-        })
-        .map(|region| region.region.parent_id.clone())
-        .collect::<BTreeSet<_>>();
-    assert_eq!(floor_ids.len(), 1);
+    let floor_ids = floor_parent_ids(&candidate, pocket_operation);
     let mut lower_ids = floor_supports.clone();
     lower_ids.extend(floor_ids.iter().cloned());
-    assert_lower_parent_connectivity(&candidate, &lower_ids);
-    assert_lower_orientation_positive(&candidate, &lower_ids);
-    pocket_complex_links::assert_polygonal_three_ball(&baseline, &lower_ids);
-    pocket_complex_links::assert_polygonal_three_ball(&candidate, &lower_ids);
-    assert_lower_boundary_fixed(&baseline, &candidate, &lower_ids, &floor);
-    let source_cap = pocket_cap_boundary::boundary(&baseline, &floor).unwrap();
-    let candidate_cap = pocket_cap_boundary::boundary(&candidate, &floor).unwrap();
-    pocket_cap_boundary::same_boundary(&source_cap, &candidate_cap).unwrap();
+    assert_pocket_transaction(
+        &baseline,
+        &candidate,
+        &treated,
+        &edge.segments[0].parent_id,
+        &lower_ids,
+        &floor,
+    );
 
     let floor_region = candidate
         .boundary_regions
@@ -936,8 +1100,39 @@ fn one_rectangle_pocket_floor_termination_runs_through_public_transaction() {
         &center - &error <= expected.0 && &center + &error >= expected.1,
         "public volume report does not contain the independent conic oracle"
     );
-    assert_eq!(
-        audit_operand(&json::parse(&treated.to_string()).unwrap()).unwrap(),
-        candidate
+    let replacement_radius = &radius / q(2, 1);
+    let replacement = EdgeOperation::Fillet {
+        radius_mm: measure(&replacement_radius),
+    };
+    let (replaced, replacement_report) = apply(&treated, edge, replacement).unwrap();
+    let replaced_body = body(&replaced);
+    assert_pocket_transaction(
+        &baseline,
+        &replaced_body,
+        &replaced,
+        &fold.parent_id,
+        &lower_ids,
+        &floor,
     );
+    let (direct, _) = apply(&prepared, edge, replacement).unwrap();
+    let direct = body(&direct);
+    assert_eq!(direct.parents, replaced_body.parents);
+    assert_eq!(direct.interfaces, replaced_body.interfaces);
+    let replacement_volume = pocket_cap_boundary::stored_fillet_volume_oracle(
+        &baseline,
+        &replaced_body,
+        &fold.parent_id,
+        fold.axial_axis,
+        &replacement_radius,
+        &(depth - floor),
+    )
+    .unwrap();
+    let delta = (
+        replacement_volume.0 - expected.1,
+        replacement_volume.1 - expected.0,
+    );
+    let replacement_chain = &replacement_report.chains[0];
+    let center = value(replacement_chain.signed_volume_change_mm3);
+    let bound = value(replacement_chain.signed_volume_error_bound_mm3.unwrap());
+    assert!(&center - &bound <= delta.0 && center + bound >= delta.1);
 }

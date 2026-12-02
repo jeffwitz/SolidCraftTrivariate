@@ -192,20 +192,32 @@ persistent knot insertions observed in the run report, and a declared
 order-one singular boundary stratum including its extracted Bezier span
 domain.
 
-This does not qualify general closed-pocket preparation. Holes, multiple or
-curved cap boundaries, other termination/junction classes, replacement,
-radius changes, disjoint concurrent edits and plugin integration remain open.
+For adaptive contacts, each transfer uses the union of the exact source
+and target knot breaks restricted to their interface rectangles. The
+interface orientation supplies the tangent permutation and reversals. The
+affine map of each tangent interval sends the breaks into the destination
+parameter domain. On each side, interior breaks are fully refined to that
+tangent's degree for exact Bezier terminal-row transfer. Source refinement is
+temporary. Target refinement persists in the same NURBS parent and propagates
+through the support-to-floor interface where its contact is strictly internal
+to the partial trace. Whole-parent IDs, interface regions and the geometric
+acceptance checks are preserved. An incompatible degree, exact encoding
+failure or incompatible homogeneous gauge still refuses the transaction.
+
+The combined review regression mapped the edited fold span `[0,191/192]`
+to `[1/192,1]` on a reversed support tangent. The support already carried
+`1/2` and had inserted `1/192`, so it contained two spans where the fold trace
+still contained one. Restricting the fold trace at the mapped prepared break
+completes the common partition without modifying the persistent fold basis.
+
 The 12-pocket T3 workflow labels every composed floor request
 `exploration_only`, records accepted outcomes separately from refusals by
 typed code, and does not count those requests as supported successes. Its
-summary reports zero required-support cases because the positive isolated
-witness is a separate mandatory test. That workflow has not yet been rerun on
-this branch. The isolated positive public transaction remains the support
-guard; the symmetric floor-chamfer refusal is a named known-refusal regression
-on this branch base, not evidence that the composed fillet class is qualified.
-The synthetic W/F/R witnesses remain separate construction oracles; the
-public test invokes the native transaction rather than the test-only transfer
-candidate.
+summary reports zero required-support cases because the isolated rectangular
+witness is a separate mandatory test. Holes, multiple or curved cap
+boundaries, other termination/junction classes, disjoint concurrent edits and
+plugin integration remain open. The synthetic W/F/R witnesses are separate
+construction oracles. The public tests invoke the native transaction.
 
 The W+F+R exploration now has both a synthetic chamfer witness and a synthetic
 circular fillet witness, each retaining the same four persistent parent IDs.

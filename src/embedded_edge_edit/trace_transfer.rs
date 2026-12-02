@@ -530,6 +530,7 @@ mod tests {
 
     #[test]
     fn trace_transfer_refines_both_partitions_under_all_orientations() {
+        let mut seed = 0x7d34_u32;
         for swap in [false, true] {
             for flip_first in [false, true] {
                 for flip_second in [false, true] {
@@ -539,19 +540,21 @@ mod tests {
                         flip_second,
                     };
                     for source_is_first in [false, true] {
-                        assert_refined_trace(orientation, source_is_first);
+                        for _ in 0..4 {
+                            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                            assert_refined_trace(orientation, source_is_first, seed);
+                        }
                     }
                 }
             }
         }
     }
 
-    fn assert_refined_trace(orientation: Orientation, source_is_first: bool) {
-        let first = parent("first", [2; 3], 0, false)
-            .insert_knot(1, ratio(1, 3), 1)
-            .unwrap();
+    fn assert_refined_trace(orientation: Orientation, source_is_first: bool, seed: u32) {
+        let first_knot = ratio(1, i128::from(3 + 2 * (seed % 5)));
+        let second_knot = ratio(1, i128::from(4 + 2 * ((seed >> 8) % 5)));
+        let mut first = parent("first", [2; 3], 0, false);
         let second_axis = if orientation.swap { 2 } else { 1 };
-        let other_knot = ratio(1, 4);
         let mut second = parent("second", [2; 3], 0, true);
         for control in &mut second.controls {
             let [x, mut y, mut z, w] = *control;
@@ -566,7 +569,16 @@ mod tests {
             }
             *control = [x, y, z, w];
         }
-        let second = second.insert_knot(second_axis, other_knot, 1).unwrap();
+        // Apply the same rigid coordinate permutation, translation and
+        // uniform scale to the two exact maps before varying their bases.
+        let scale = i64::from(1 + seed % 7);
+        let offset = i64::from((seed >> 15) % 29);
+        for control in first.controls.iter_mut().chain(&mut second.controls) {
+            let [x, y, z, w] = *control;
+            *control = [z * scale + offset * w, x * scale, y * scale, w];
+        }
+        let first = first.insert_knot(1, first_knot, 1).unwrap();
+        let second = second.insert_knot(second_axis, second_knot, 1).unwrap();
         let region = |parent: &NurbsVolume, upper| BoundaryRegion {
             parent_id: parent.id.clone(),
             axis: 0,
@@ -591,9 +603,9 @@ mod tests {
                 &second,
                 second_axis,
                 if orientation.flip_first {
-                    ratio(2, 3)
+                    ratio(first_knot.denominator() - 1, first_knot.denominator())
                 } else {
-                    ratio(1, 3)
+                    first_knot
                 },
             )
         } else {
@@ -602,9 +614,9 @@ mod tests {
                 &first,
                 1,
                 if orientation.flip_first {
-                    ratio(3, 4)
+                    ratio(second_knot.denominator() - 1, second_knot.denominator())
                 } else {
-                    other_knot
+                    second_knot
                 },
             )
         };

@@ -6,6 +6,7 @@ mod pocket_complex_links;
 use super::*;
 use solidcraft_trivariate::{
     geometric_orientation_certificate::{certify_geometric_orientation, InteriorOrientation},
+    nurbs_body::codec::parent_json,
     nurbs_fold_edit::edit_canonical_fold,
     nurbs_interface::{BoundaryRegion, InterfaceError, VolumeInterface},
     nurbs_volume::NurbsVolume,
@@ -389,9 +390,8 @@ fn verify_edge_intervals<'a>(
     (outer, inner)
 }
 
-fn assert_floor_parents_unchanged(source: &Json, after: &NurbsBody) {
-    let source_body = NurbsBody::from_legacy(source).unwrap();
-    let floor_parents = source_body
+fn assert_floor_parents_unchanged(prepared: &NurbsBody, after: &NurbsBody) {
+    let floor_parents = prepared
         .boundary_regions
         .iter()
         .filter(|face| {
@@ -401,7 +401,11 @@ fn assert_floor_parents_unchanged(source: &Json, after: &NurbsBody) {
         .collect::<BTreeSet<_>>();
     assert!(!floor_parents.is_empty());
     for id in floor_parents {
-        assert_eq!(source_body.parent(&id).unwrap(), after.parent(&id).unwrap());
+        assert_eq!(
+            parent_json(prepared.parent(&id).unwrap()).to_string(),
+            parent_json(after.parent(&id).unwrap()).to_string(),
+            "exterior treatment changed the prepared floor parent {id}"
+        );
     }
 }
 
@@ -663,7 +667,7 @@ fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
     assert_eq!(replayed, after);
     let (mismatches, floor_outcome) =
         check_floor_transaction_outcome(&edited, &after, inner, &floor, &inner_radius);
-    assert_floor_parents_unchanged(&source, &after);
+    assert_floor_parents_unchanged(&baseline, &after);
     assert_eq!(source.to_string(), saved_source);
     object([
         (

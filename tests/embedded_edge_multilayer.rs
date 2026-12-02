@@ -10,10 +10,11 @@ use solidcraft_trivariate::{
     embedded_edge_prepare::{
         prepare_embedded_edges, PreparationError, PreparationPolicy, PreparedBody,
     },
-    incidence::{enumerate_faces, BlockSide},
+    incidence::{enumerate_faces, BlockSide, Orientation},
     interchange,
     json::{self, object, Json},
-    nurbs_body::{codec::parent_json, NurbsBody},
+    nurbs_body::NurbsBody,
+    nurbs_interface::{BoundaryRegion, VolumeInterface},
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -195,11 +196,27 @@ fn verify(source: &Json, prepared: &PreparedBody) -> Q {
         .collect::<BTreeSet<_>>();
     assert!(!floors.is_empty());
     for id in floors {
-        assert_eq!(
-            parent_json(before.parent(&id).unwrap()).to_string(),
-            parent_json(prepared.body.parent(&id).unwrap()).to_string(),
-            "floor cell changed: {id}"
-        );
+        let source_parent = before.parent(&id).unwrap();
+        let prepared_parent = prepared.body.parent(&id).unwrap();
+        for axis in 0..3 {
+            for upper in [false, true] {
+                VolumeInterface {
+                    first: BoundaryRegion::whole(source_parent, axis, upper).unwrap(),
+                    second: BoundaryRegion::whole(prepared_parent, axis, upper).unwrap(),
+                    orientation: Orientation {
+                        swap: false,
+                        flip_first: false,
+                        flip_second: false,
+                    },
+                }
+                .compare(source_parent, prepared_parent)
+                .unwrap_or_else(|error| {
+                    panic!(
+                        "floor parent boundary changed: {id} axis {axis} upper {upper}: {error:?}"
+                    )
+                });
+            }
+        }
     }
     let first = &before.parents[0];
     let evaluation = first

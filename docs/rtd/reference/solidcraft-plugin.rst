@@ -17,8 +17,9 @@ edge on a body carried by a single native STEP import feature. Start from a
 **Build Recipe** result with canonical sketch lineage. In **Chamfer** or
 **Fillet**, choose one straight vertical corner in the viewport and enter
 the setback or radius in millimetres. To replace the treatment, select one
-of its current vertical contact edges. Each contact resolves to the same
-original native design-face pair and piece index. Select another eligible
+of its current vertical contact edges against the original walls. Each
+contact resolves to the same original native design-face pair and piece
+index. Select another eligible
 sharp corner to apply a separate edit.
 
 The host passes the two current incident import-face handles, and the
@@ -60,8 +61,13 @@ both kept five parents and the same original native edge key. Their
 measured volumes were 19,199.625 mm³ and 19,199.839048622547 mm³. That run
 exercised the actual selection and dialog path.
 
+For the optional through-bored stress case, run the same command with
+``--bore --guest-ms 120000``. The plugin candidate completed the same
+sequence with 44 native parents under that isolated test ceiling. The
+rectangle uses the default 30,000 ms guest ceiling.
+
 The adapter contract and trial procedure are in the
-`candidate branch reference <https://github.com/jeffwitz/SolidCraftTrivariate/blob/9744236c9542cdaa1e7fa3e5b26620c3f088e705/docs/capabilities/solidcraft-embedded-vertical-edges.md>`_.
+`candidate branch reference <https://github.com/jeffwitz/SolidCraftTrivariate/blob/83d936bcd913ece65ba3e76436cb8f01a050b7ec/docs/capabilities/solidcraft-embedded-vertical-edges.md>`_.
 See :doc:`embedded-edges` for the kernel contract and the
 `capability matrix <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
 for the verified host scope.

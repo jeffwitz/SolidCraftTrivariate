@@ -21,8 +21,14 @@ tests pass in 339.66 seconds, including the 12 named and 50 generated
 preparation cases. The corrected composed workflow passes all 12 cases in
 867.52 seconds: six rectangular floor edits accepted and six two-hole
 variants refused atomically with `LineageUnavailable`. There were no
-unexpected errors. This corpus remains exploratory. The 50-plate public
-treatment corpus is still running in release mode.
+unexpected errors. This corpus remains exploratory.
+
+The first complete release run of `embedded_edge_operations` passed 12
+tests in 1,871.36 seconds, including all 50 generated plates and their 200
+transactions. Its sole failure was the obsolete comparison of legacy
+and prepared floor controls. The corrected composed workflow was rerun
+against the same release library and passed separately. The public
+operation coverage on this branch includes both runs.
 
 
 ## Combined adaptive-contact and floor-support review

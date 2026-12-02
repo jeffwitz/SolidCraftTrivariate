@@ -149,6 +149,7 @@ fn replay(model: &Json) -> Result<State> {
         current: baseline.clone(),
         baseline,
         latest: BTreeMap::new(),
+        latest_parent_ids: BTreeMap::new(),
     };
     for (i, record) in operations.iter().enumerate() {
         let request = crate::edge_ops::history::decode_treat_edges_v1(&Json::Null, record)

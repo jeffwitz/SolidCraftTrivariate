@@ -52,7 +52,16 @@ fn separated(a: &[Point], b: &[Point]) -> bool {
     })
 }
 
+#[cfg(test)]
 pub(super) fn check(body: &NurbsBody, edited: &EditedFold) -> Result<()> {
+    check_excluding(body, edited, &BTreeSet::new())
+}
+
+pub(super) fn check_excluding(
+    body: &NurbsBody,
+    edited: &EditedFold,
+    coupled: &BTreeSet<String>,
+) -> Result<()> {
     if !edited.material_added {
         return Ok(());
     }
@@ -75,7 +84,11 @@ pub(super) fn check(body: &NurbsBody, edited: &EditedFold) -> Result<()> {
     if signed_area(&triangle) < Q::zero() {
         triangle.reverse();
     }
-    for parent in body.parents.iter().filter(|p| p.id != edited.parent.id) {
+    for parent in body
+        .parents
+        .iter()
+        .filter(|p| p.id != edited.parent.id && !coupled.contains(&p.id))
+    {
         let projected = parent
             .controls
             .iter()

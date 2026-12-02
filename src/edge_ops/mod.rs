@@ -180,6 +180,7 @@ pub struct ChainConstructionReport {
     pub singular_sets: Vec<SingularSetRecord>,
     pub certificates: Vec<CertificateRecord>,
     pub affected_blocks: Vec<String>,
+    /// Knot insertions propagated outside the directly edited parents or blocks.
     pub knot_closure_size: usize,
     /// Signed material-volume change in cubic millimeters. When the exact
     /// value is irrational (for example a circular fillet), this is a

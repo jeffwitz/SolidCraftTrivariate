@@ -147,7 +147,10 @@ structure. Replacement may adapt the stored basis. Each affected parent must
 match a direct construction of the requested operation from the same reference,
 including its controls, knots and lattice size. This bounds storage independently
 of the number of replacements. Protected interface maps are compared exactly
-on common refinement.
+on common refinement. The `knot_closure_size` report counts inserted knot
+values, including multiplicity, relative to the previous accepted body on
+propagated parents. The affected-parent list includes the selected fold
+parents and all propagated parents.
 
 The `embedded_nurbs_operand_v1` envelope holds the immutable source snapshot,
 the dimensionless preparation policy, operation records and current native
@@ -167,9 +170,70 @@ this compatibility adapter's budget.
 The previous persisted-Bezier request path remains available for legacy
 operands. It is not extended by this capability. Top/bottom edges, arbitrary
 curved chains, three-edge vertex blends and SolidCraft UI replacement retain
-their separate gates. The owner-approved L6 design decision is needed before
-implementing a vertex/termination template; this gate is not bypassed by
-extending a pocket-edge selection below its actual endpoint.
+their separate gates. The owner-approved Q12 W/F/R disposition enables only
+the specific pocket-floor termination class described below; it does not
+qualify other vertex or termination templates.
+
+## Pocket-floor termination work (narrow public class)
+
+At the worktree base `c95d74d14050c5906b950b5f3009fde872c738b8`, editing a
+blind-pocket fold parent alone changed its floor trace and correctly refused
+with `InteractionWithFeature`. The isolated branch now couples the matching
+lower support and floor parents for the narrow class below.
+
+The owner approved Q12 on 2026-12-02 for the W/F/R disposition on a straight
+orthogonal concave edge terminating at a planar pocket floor. The isolated
+branch now enables one narrow public native class: a rectangular blind pocket
+with one simple polygonal horizontal cap, one planar floor lineage, one unique
+pair of support parents and a straight orthogonal concave selected edge. The
+operator transfers exact traces through the fold/support/floor interfaces,
+checks all affected interfaces and orientation, and proves lower material
+coverage by the admitted cap-boundary and local 3-ball checks. The first public
+fillet test passes with unchanged parent IDs/count, exact visible floor
+co-edge, an independent volume oracle, deterministic operand replay, positive knot propagation to the lower
+parents, and a declared
+order-one singular boundary stratum including its extracted Bezier span
+domain.
+
+This does not qualify general closed-pocket preparation. Holes, multiple or
+curved cap boundaries, other termination/junction classes, replacement,
+radius changes, disjoint concurrent edits and plugin integration remain open.
+The 12-pocket T3 workflow labels every composed floor request
+`exploration_only`, records accepted outcomes separately from refusals by
+typed code, and does not count those requests as supported successes. Its
+summary reports zero required-support cases because the positive isolated
+witness is a separate mandatory test. That workflow has not yet been rerun on
+this branch. The isolated positive public transaction remains the support
+guard; the symmetric floor-chamfer refusal is a named known-refusal regression
+on this branch base, not evidence that the composed fillet class is qualified.
+The synthetic W/F/R witnesses remain separate construction oracles; the
+public test invokes the native transaction rather than the test-only transfer
+candidate.
+
+The W+F+R exploration now has both a synthetic chamfer witness and a synthetic
+circular fillet witness, each retaining the same four persistent parent IDs.
+For the fillet, extracted Bezier spans remain temporary: exact interface
+comparisons, positive spatial certificates, fixed external traces, exact
+adjacent-rail checks with Bernstein cones, vertex-fan checks, and pairwise
+separation establish the lower partition. The exterior boundary is proved
+to be one fixed simple rectangle. An
+independent analytic oracle reads the stored upper-parent controls, proves the
+modified boundary is the full quarter circle (polynomial circle identity plus
+Bernstein monotonicity), and uses a rational Machin interval for pi to bound
+the resulting volume change `(1-pi/4) r^2 h` below `10^-18 mm^3`. This is a
+synthetic local witness, not a closed-pocket operator. It does not activate
+`treat_edges` or the SolidCraft plugin. Details and one-command reproduction
+are in
+[`termination-l6a.md`](../cad/embedded-edge-operations/termination-l6a.md).
+
+For this task, routine validation uses the repository's current tiers:
+`make check-dev` (T0), `make check-fast` (T1), `make check-integration` (T2,
+also the `make check` compatibility alias), and `make check-full` (T3).
+Only focused checks pertinent to the current exploratory milestone are run;
+the large generated qualification is reserved for its explicit milestone.
+Per-request geometric certificates, exact interface comparisons, material
+coverage and atomic refusals remain mandatory and are not relaxed by the
+shorter development loop. See [`docs/validation.md`](../validation.md).
 
 ## Qualification log
 

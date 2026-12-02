@@ -44,7 +44,7 @@ pub struct VolumeInterface {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommonKnot {
-    /// Parameter in the first region's normalized comparison domain [0,1].
+    /// Parameter in the first region's normalized comparison domain `[0,1]`.
     pub parameter: Ratio,
     pub multiplicity: usize,
 }

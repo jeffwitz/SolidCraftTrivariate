@@ -4,14 +4,18 @@ Geometry representation and certificates
 Rational tensor-product maps
 ----------------------------
 
-The native crate represents a volume block as a rational tensor-product
-Bézier/NURBS map over the closed unit cube. Control points are homogeneous;
-positive weights are required where the family contract says so. Physical
-coordinates and dimensions are in millimeters. Parametric coordinates are
-dimensionless. The public primitive API starts with
-``RationalBezierMap::new`` and ``evaluate`` in the
-`Bézier map implementation <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/bezier.rs>`_;
-the crate documentation is the authoritative type-level API.
+The editable native representation is a complex of rational tensor-product
+``NurbsVolume`` parents with explicit degrees, knot vectors, tensor shape and
+homogeneous controls, assembled in a ``NurbsBody``. Each parent has the active
+parameter domain defined by its knots. Temporary Bézier cells use a local
+unit cube and retain their original parent intervals; extraction does not
+replace persistent parents. Physical coordinates are in millimeters and
+parameters are dimensionless. See the
+`volume API <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_volume.rs>`_,
+`body API <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_body/mod.rs>`_,
+and :doc:`persistent-volumes`. The
+`RationalBezierMap API <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/bezier.rs>`_
+remains a low-level primitive used by derived views and earlier families.
 
 A model contains both geometry and topology. Geometry includes degrees, knots,
 homogeneous controls and span domains. Topology includes block sides, oriented
@@ -19,11 +23,23 @@ face incidences, boundary status, provenance, and persistent identities where
 the family provides them. Geometry equality alone does not define an
 interface: restrictions must match under the recorded parameter orientation
 and, for nested traces, under a certified refinement relation.
+The construction rationale starts in :doc:`kernel-philosophy`; exact storage
+and the separate proof obligations are explained in :doc:`exact-arithmetic`
+and :doc:`proof-contract`.
 
 NURBS span extraction and exact simplification
 -----------------------------------------------
 
-The curve utilities in the
+Native parents expose ``insert_knot``, ``elevate_degree``, ``remove_knot`` and
+``extract_bezier`` through ``NurbsVolume``. Their shared
+`exact spline operations <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/exact/spline.rs>`_
+use rational arithmetic and preserve the map within checked degree, storage
+and work budgets. Knot insertion changes a parent's representation, not its
+persistent identity. Removal inverts insertion and verifies the recovered
+representation by exact reinsertion; it supports the native degree range,
+not only degree one. A knot that cannot be removed exactly is refused.
+
+Earlier curve utilities in the
 `NURBS curve module <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_curve.rs>`_
 extract active Bézier spans by exact knot insertion in integer/rational
 arithmetic. The source degree and knot multiplicities are preserved as
@@ -32,16 +48,19 @@ controls may be rescaled by a common nonzero factor without changing the
 represented curve. Degree elevation and span subdivision are exact coefficient
 transformations when they remain within checked arithmetic.
 
-The crate also contains
+The crate also retains the separate legacy
 `knot-reduction utilities <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_knot_reduction.rs>`_.
-This module removes only interior degree-one knots, and only when reinsertion
+That module removes only interior degree-one knots, and only when reinsertion
 reconstructs every homogeneous control component exactly; nonremovable knots
-are retained. It does not implement tolerance-based approximate knot removal.
-That is a separate operation with a declared error measure and tolerance, as
+are retained. This restriction does not describe the native parent API.
+Neither route implements tolerance-based approximate knot removal. That is
+a separate operation with a declared error measure and tolerance, as
 in the knot-removal literature. Sampling alone does not establish exactness.
 Unsupported degree, malformed/non-monotone knot vectors, nonpositive weights
-where disallowed, inconsistent gauges, and integer overflow are rejection
-cases. NURBS theory and standard extraction operations are covered in Piegl and Tiller, *The NURBS Book*, 2nd ed.,
+where disallowed, and unrepresentable coefficients are rejection cases.
+Native rational trace comparison accepts different positive gauges through
+cross-product identities; see :doc:`exact-interfaces`. NURBS theory and
+standard extraction operations are covered in Piegl and Tiller, *The NURBS Book*, 2nd ed.,
 Springer, DOI <https://doi.org/10.1007/978-3-642-59223-2>. This reference
 describes the general representation; it does not certify any particular
 SolidCraft model.
@@ -135,8 +154,10 @@ proof.
 Analysis export
 ---------------
 
-``export-analysis`` creates a versioned conforming space package for the
-supported geometry family and requested quadrature order. Geometry degree,
+The existing ``export-analysis`` route creates a versioned conforming space
+package for its supported geometry families and requested quadrature order.
+It is a separate, bounded analysis route: the general native parent editing
+path does not inherit that qualification automatically. Geometry degree,
 trace orientation, exact degree elevation, common DOF numbering, and volume
 quadrature are recorded according to the package schema. Analysis suitability
 is then checked independently through affine-field reproduction, interface
@@ -169,8 +190,8 @@ For knot removal, Tiller presents algorithms with error analysis for rational
 B-spline curves and surfaces; Eck and Hadenfeld study removal of one interior
 knot and optimize the remaining degrees of freedom under several error norms,
 including a continuous local min-max criterion. These are references for
-tolerance-based removal methods, distinct from the crate's exact degree-one
-removal operation described above: W. Tiller, “Knot-removal algorithms for
+tolerance-based removal methods, distinct from both exact removal routes
+described above: W. Tiller, “Knot-removal algorithms for
 NURBS curves and surfaces,” *Computer-Aided Design* 24(8) (1992), 445--453,
 `DOI 10.1016/0010-4485(92)90012-Y <https://doi.org/10.1016/0010-4485(92)90012-Y>`_;
 M. Eck and J. Hadenfeld, “Knot removal for B-spline curves,” *Computer Aided

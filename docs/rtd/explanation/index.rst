@@ -1,6 +1,15 @@
 Explanation
 ===========
 
+The :doc:`construction philosophy <../reference/kernel-philosophy>` introduces
+the native-parent architecture: design intent, persistent rational volume maps,
+local modification and explicit proof obligations. Its diagrams show why a
+knot span, a parent volume and a design face must remain different objects.
+
+The questions below explain the earlier geometry-to-analysis studies. Their
+recorded field results apply to the stated families; they are not an automatic
+analysis qualification of every new native-parent construction.
+
 .. toctree::
    :maxdepth: 1
 

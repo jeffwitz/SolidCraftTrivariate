@@ -51,6 +51,20 @@ T0–T2 steps (warm receipts); `cargo-nextest` is unavailable here, so per-test
 top-20 profiling remains open for a future T3 refresh. No owner decision is
 needed for routine development.
 
+## Construction reference guide (2026-12-03)
+
+The illustrated [construction philosophy](rtd/reference/kernel-philosophy.rst)
+introduces the native model. The reference chapters cover persistent parents,
+exact interfaces, embedded-edge preparation and editing, pocket-floor
+coupling, rational arithmetic, proof obligations and figure maintenance.
+
+Branch `codex/night-kernel-guide` preserves the guide and local documentation
+tooling from `codex/kernel-construction-guide` at `b19c2db`. Nine figures are
+generated from tracked sources. Use `make docs-figures` to regenerate them,
+`make check-docs-figures` to check freshness, and `make docs` to build the
+manual and API reference. With prepared inputs, `make docs-html` provides the
+short Sphinx and navigation check loop.
+
 ## Integrated capability record: embedded edges (2026-12-01)
 
 The owner authorized the supplied embedded-edge specification on

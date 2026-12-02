@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+<title id="title">End the physical feature at the floor</title>
+<desc id="desc">The source and treated local floor sections partition a square into W, F and R. A circular profile transfers a small area from F to W. An axial guide distinguishes the upper material edit from the unchanged lower physical union.</desc>
+<metadata>{&quot;generator_sha256&quot;:&quot;52e61bb3d081ae22613951fa61180131ef556ba92d17c4af61be76a32d25eb47&quot;,&quot;id&quot;:&quot;pocket-termination&quot;,&quot;kind&quot;:&quot;analytic-example&quot;,&quot;parameters_sha256&quot;:&quot;b681bf9f2c7ff7d7725949a63ee410f1cfd2b0a455b98051458ceedd486e4e5e&quot;,&quot;references&quot;:[&quot;docs/plans/2026-12-01-embedded-edge-terminations.md&quot;,&quot;docs/capabilities/embedded-edge-treatments.md&quot;],&quot;scope&quot;:&quot;Local W/F/R construction idea \u2014 not a qualified general pocket or three-edge vertex operator.&quot;,&quot;source&quot;:&quot;docs/rtd/_figure_sources/kernel-figures.json&quot;}</metadata>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif}path,line,rect,polygon,polyline,circle{vector-effect:non-scaling-stroke}</style>
+<rect x="0" y="0" width="1120" height="680" rx="0" fill="#f7f9fc" stroke="none" stroke-width="1.5"/>
+<text x="40" y="44" font-size="26" fill="#152b43" text-anchor="start" font-weight="700">End the physical feature at the floor</text>
+<text x="40" y="75" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">The lower charts may exchange material while their union remains the same solid.</text>
+<line x1="40" y1="92" x2="1080" y2="92" stroke="#d5dfe9" stroke-width="1"/>
+<text x="40" y="657" font-size="14" fill="#52677d" text-anchor="start" font-weight="400">Local W/F/R construction idea — not a qualified general pocket or three-edge vertex operator.</text>
+<rect x="40" y="120" width="355" height="455" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="60" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Source floor section</text>
+<rect x="415" y="120" width="355" height="455" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="435" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Treated floor section</text>
+<rect x="790" y="120" width="290" height="455" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="810" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Axial principle</text>
+<polygon points="75,505 375,505 375,405 175,405 175,205 75,205" fill="#dceafa" stroke="#285f98" stroke-width="1.6"/>
+<polygon points="375,405 175,405 175,205 275,205 275,305 375,305" fill="#d7eeea" stroke="#147d77" stroke-width="1.6"/>
+<polygon points="275,305 375,305 375,205 275,205" fill="#e3e8ef" stroke="#61748d" stroke-width="1.6"/>
+<polyline points="375,405 175,405 175,205" fill="none" stroke="#7053b1" stroke-width="3" stroke-linejoin="round"/>
+<text x="125" y="462" font-size="24" fill="#285f98" text-anchor="middle" font-weight="700">W</text>
+<text x="307" y="362" font-size="24" fill="#147d77" text-anchor="middle" font-weight="700">F</text>
+<text x="325" y="262" font-size="24" fill="#61748d" text-anchor="middle" font-weight="700">R</text>
+<polygon points="450,505 750,505 750,405 575,405 574.182,404.9866 573.3649,404.9465 572.5496,404.8796 571.7368,404.7861 570.9276,404.6661 570.1227,404.5196 569.3231,404.3469 568.5295,404.1481 567.7429,403.9235 566.964,403.6733 566.1937,403.3976 565.4329,403.097 564.6823,402.7716 563.9428,402.4218 563.2151,402.048 562.5,401.6506 561.7983,401.2301 561.1107,400.7867 560.4381,400.3212 559.781,399.8338 559.1402,399.3253 558.5164,398.796 557.9102,398.2466 557.3223,397.6777 556.7534,397.0898 556.204,396.4836 555.6747,395.8598 555.1662,395.219 554.6788,394.5619 554.2133,393.8893 553.7699,393.2017 553.3494,392.5 552.952,391.7849 552.5782,391.0572 552.2284,390.3177 551.903,389.5671 551.6024,388.8063 551.3267,388.036 551.0765,387.2571 550.8519,386.4705 550.6531,385.6769 550.4804,384.8773 550.3339,384.0724 550.2139,383.2632 550.1204,382.4504 550.0535,381.6351 550.0134,380.818 550,380 550,205 450,205" fill="#dceafa" stroke="#285f98" stroke-width="1.6"/>
+<polygon points="750,405 575,405 574.182,404.9866 573.3649,404.9465 572.5496,404.8796 571.7368,404.7861 570.9276,404.6661 570.1227,404.5196 569.3231,404.3469 568.5295,404.1481 567.7429,403.9235 566.964,403.6733 566.1937,403.3976 565.4329,403.097 564.6823,402.7716 563.9428,402.4218 563.2151,402.048 562.5,401.6506 561.7983,401.2301 561.1107,400.7867 560.4381,400.3212 559.781,399.8338 559.1402,399.3253 558.5164,398.796 557.9102,398.2466 557.3223,397.6777 556.7534,397.0898 556.204,396.4836 555.6747,395.8598 555.1662,395.219 554.6788,394.5619 554.2133,393.8893 553.7699,393.2017 553.3494,392.5 552.952,391.7849 552.5782,391.0572 552.2284,390.3177 551.903,389.5671 551.6024,388.8063 551.3267,388.036 551.0765,387.2571 550.8519,386.4705 550.6531,385.6769 550.4804,384.8773 550.3339,384.0724 550.2139,383.2632 550.1204,382.4504 550.0535,381.6351 550.0134,380.818 550,380 550,205 650,205 650,305 750,305" fill="#d7eeea" stroke="#147d77" stroke-width="1.6"/>
+<polygon points="650,305 750,305 750,205 650,205" fill="#e3e8ef" stroke="#61748d" stroke-width="1.6"/>
+<polyline points="750,405 575,405 574.182,404.9866 573.3649,404.9465 572.5496,404.8796 571.7368,404.7861 570.9276,404.6661 570.1227,404.5196 569.3231,404.3469 568.5295,404.1481 567.7429,403.9235 566.964,403.6733 566.1937,403.3976 565.4329,403.097 564.6823,402.7716 563.9428,402.4218 563.2151,402.048 562.5,401.6506 561.7983,401.2301 561.1107,400.7867 560.4381,400.3212 559.781,399.8338 559.1402,399.3253 558.5164,398.796 557.9102,398.2466 557.3223,397.6777 556.7534,397.0898 556.204,396.4836 555.6747,395.8598 555.1662,395.219 554.6788,394.5619 554.2133,393.8893 553.7699,393.2017 553.3494,392.5 552.952,391.7849 552.5782,391.0572 552.2284,390.3177 551.903,389.5671 551.6024,388.8063 551.3267,388.036 551.0765,387.2571 550.8519,386.4705 550.6531,385.6769 550.4804,384.8773 550.3339,384.0724 550.2139,383.2632 550.1204,382.4504 550.0535,381.6351 550.0134,380.818 550,380 550,205" fill="none" stroke="#d86430" stroke-width="3" stroke-linejoin="round"/>
+<text x="500" y="462" font-size="24" fill="#285f98" text-anchor="middle" font-weight="700">W</text>
+<text x="682" y="362" font-size="24" fill="#147d77" text-anchor="middle" font-weight="700">F</text>
+<text x="700" y="262" font-size="24" fill="#61748d" text-anchor="middle" font-weight="700">R</text>
+<line x1="623.25" y1="447.75" x2="563.25" y2="405.75" stroke="#d86430" stroke-width="2"/>
+<polygon points="563.25,405.75 572.1949,406.7445 567.2461,413.8142" fill="#d86430" stroke="#d86430" stroke-width="1"/>
+<text x="630.25" y="452.75" font-size="18" fill="#d86430" text-anchor="start" font-weight="400">Shared</text>
+<text x="630.25" y="474.75" font-size="18" fill="#d86430" text-anchor="start" font-weight="400">arc</text>
+<text x="217" y="543" font-size="18" fill="#152b43" text-anchor="middle" font-weight="400">W + F + R = the same square</text>
+<text x="592" y="535" font-size="18" fill="#152b43" text-anchor="middle" font-weight="400">Area transfers from F to W</text>
+<text x="592" y="562" font-size="18" fill="#d86430" text-anchor="middle" font-weight="400">ΔA = (1 − π/4) r²</text>
+<rect x="822" y="215" width="106" height="130" rx="0" fill="#dceafa" stroke="#285f98" stroke-width="2"/>
+<text x="875" y="262" font-size="24" fill="#285f98" text-anchor="middle" font-weight="700">W</text>
+<text x="875" y="292" font-size="18" fill="#285f98" text-anchor="middle" font-weight="400">upper</text>
+<text x="934" y="250" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">Pocket</text>
+<text x="934" y="277" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">void</text>
+<rect x="822" y="345" width="225" height="146" rx="0" fill="#d7eeea" stroke="#61748d" stroke-width="2"/>
+<polygon points="822,345 928,345 914,491 822,491" fill="#dceafa" stroke="#285f98" stroke-width="1.6"/>
+<rect x="1004" y="345" width="43" height="146" rx="0" fill="#e3e8ef" stroke="#61748d" stroke-width="1.6"/>
+<line x1="809" y1="345" x2="1060" y2="345" stroke="#61748d" stroke-width="2" stroke-dasharray="6 4"/>
+<line x1="928" y1="215" x2="928" y2="345" stroke="#d86430" stroke-width="4"/>
+<circle cx="928" cy="345" r="5" fill="#d86430" stroke="#f7f9fc" stroke-width="1.5"/>
+<text x="1045" y="335" font-size="18" fill="#61748d" text-anchor="end" font-weight="400">floor: z = 0</text>
+<text x="1045" y="199" font-size="18" fill="#52677d" text-anchor="end" font-weight="400">z = 4</text>
+<text x="1045" y="509" font-size="18" fill="#52677d" text-anchor="end" font-weight="400">z = −1</text>
+<text x="846" y="427" font-size="21" fill="#285f98" text-anchor="start" font-weight="400">W</text>
+<text x="952" y="427" font-size="21" fill="#147d77" text-anchor="start" font-weight="400">F</text>
+<text x="1025" y="427" font-size="21" fill="#61748d" text-anchor="middle" font-weight="400">R</text>
+<text x="935" y="536" font-size="18" fill="#152b43" text-anchor="middle" font-weight="400">Below: unchanged material</text>
+<text x="935" y="563" font-size="18" fill="#152b43" text-anchor="middle" font-weight="400">Charts may redistribute it</text>
+<text x="560" y="613" font-size="20" fill="#285f98" text-anchor="middle" font-weight="400">The design edge stops at the floor; its parameter supports may continue below.</text>
+</svg>

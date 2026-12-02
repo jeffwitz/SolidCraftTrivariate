@@ -21,6 +21,43 @@ pub(super) fn certify_body(value: &NurbsBody) {
     }
 }
 
+pub(super) fn assert_quarter_conic_on_circle(spans: &[CurveSpan], radius: &Q) {
+    assert_eq!(spans.len(), 2);
+    let center = [radius.clone(), radius.clone()];
+    for (index, span) in spans.iter().enumerate() {
+        assert_eq!(span.len(), 3);
+        let power = |component: usize| {
+            let h: [Q; 3] = std::array::from_fn(|i| {
+                if component == 2 {
+                    span[i].weight.clone()
+                } else {
+                    &span[i].point[component] * &span[i].weight
+                }
+            });
+            [
+                h[0].clone(),
+                q(2, 1) * (&h[1] - &h[0]),
+                &h[0] - q(2, 1) * &h[1] + &h[2],
+            ]
+        };
+        let w = power(2);
+        let x: [Q; 3] = std::array::from_fn(|i| power(0)[i].clone() - &center[0] * &w[i]);
+        let y: [Q; 3] = std::array::from_fn(|i| power(1)[i].clone() - &center[1] * &w[i]);
+        let mut residual = vec![Q::zero(); 5];
+        for i in 0..3 {
+            for j in 0..3 {
+                residual[i + j] += &x[i] * &x[j] + &y[i] * &y[j] - radius.pow(2) * &w[i] * &w[j];
+            }
+        }
+        assert!(
+            residual.iter().all(Zero::is_zero),
+            "conic half {index} is not exactly on the circle: {residual:?}"
+        );
+    }
+    assert_eq!(spans[0][2].point, spans[1][0].point);
+    assert_eq!(spans[0][2].weight, spans[1][0].weight);
+}
+
 fn assert_boundary_face_equal(
     source: &NurbsVolume,
     target: &NurbsVolume,
@@ -142,47 +179,7 @@ fn quadratic_bernstein(values: [Q; 3]) -> [Q; 3] {
     ]
 }
 
-#[derive(Clone)]
-struct CellMotion {
-    before: [Point; 4],
-    after: [Point; 4],
-}
-
-fn section_motions(before: &Section, after: &Section) -> Vec<CellMotion> {
-    (0..before.len() - 1)
-        .map(|span| CellMotion {
-            before: quad_at(before, after, span, &Q::zero()),
-            after: quad_at(before, after, span, &Q::one()),
-        })
-        .collect()
-}
-
-fn motion_at(motion: &CellMotion, t: &Q) -> [Point; 4] {
-    std::array::from_fn(|index| lerp_point(&motion.before[index], &motion.after[index], t))
-}
-
-fn separates_for_blend(fixed: &CellMotion, moving: &CellMotion) -> bool {
-    let parameters = [Q::zero(), q(1, 2), Q::one()];
-    (0..4).any(|edge| {
-        let signs: Vec<[Q; 3]> = (0..4)
-            .map(|vertex| {
-                quadratic_bernstein(std::array::from_fn(|sample| {
-                    let t = &parameters[sample];
-                    let fixed = motion_at(fixed, t);
-                    let moving = motion_at(moving, t);
-                    cross(&fixed[edge], &fixed[(edge + 1) % 4], &moving[vertex])
-                }))
-            })
-            .collect();
-        let positive = signs
-            .iter()
-            .all(|polynomial| polynomial.iter().all(|v| v > &Q::zero()));
-        let negative = signs
-            .iter()
-            .all(|polynomial| polynomial.iter().all(|v| v < &Q::zero()));
-        positive || negative
-    })
-}
+mod separation;
 
 pub(super) fn assert_section_partition_disjoint(
     w_source: &Section,
@@ -192,75 +189,7 @@ pub(super) fn assert_section_partition_disjoint(
     a: &Q,
     c: &Q,
 ) {
-    let mut cells = section_motions(w_source, w_target);
-    let w_count = cells.len();
-    cells.extend(section_motions(f_source, f_target));
-    let f_start = w_count;
-    let r_start = cells.len();
-    let middle = (a + c) / q(2, 1);
-    let coords = [c.clone(), middle, a.clone()];
-    for x_segment in 0..2 {
-        for y_segment in 0..2 {
-            let x0 = &coords[2 - x_segment];
-            let x1 = &coords[1 - x_segment];
-            let y0 = &coords[2 - y_segment];
-            let y1 = &coords[1 - y_segment];
-            cells.push(CellMotion {
-                before: [
-                    point(x0.clone(), y0.clone()),
-                    point(x1.clone(), y0.clone()),
-                    point(x1.clone(), y1.clone()),
-                    point(x0.clone(), y1.clone()),
-                ],
-                after: [
-                    point(x0.clone(), y0.clone()),
-                    point(x1.clone(), y0.clone()),
-                    point(x1.clone(), y1.clone()),
-                    point(x0.clone(), y1.clone()),
-                ],
-            });
-        }
-    }
-    let mut adjacent = BTreeSet::new();
-    let mut mark = |a: usize, b: usize| {
-        adjacent.insert((a.min(b), a.max(b)));
-    };
-    for start in [0, f_start] {
-        for index in start..start + 3 {
-            mark(index, index + 1);
-        }
-    }
-    for w in 0..w_count {
-        mark(w, f_start + (w_count - 1 - w));
-    }
-    mark(f_start, r_start + 1);
-    mark(f_start + 1, r_start + 3);
-    mark(f_start + 2, r_start + 3);
-    mark(f_start + 3, r_start + 2);
-    for x0 in 0..2 {
-        for y0 in 0..2 {
-            let first = r_start + x0 * 2 + y0;
-            for x1 in 0..2 {
-                for y1 in 0..2 {
-                    if x0 + y0 < x1 + y1 && x0.abs_diff(x1) + y0.abs_diff(y1) == 1 {
-                        mark(first, r_start + x1 * 2 + y1);
-                    }
-                }
-            }
-        }
-    }
-    for first in 0..cells.len() {
-        for second in first + 1..cells.len() {
-            if adjacent.contains(&(first, second)) {
-                continue;
-            }
-            assert!(
-                separates_for_blend(&cells[first], &cells[second])
-                    || separates_for_blend(&cells[second], &cells[first]),
-                "section cells {first} and {second} are not proved disjoint across W/F/R"
-            );
-        }
-    }
+    separation::assert_section_partition_disjoint(w_source, w_target, f_source, f_target, a, c);
 }
 
 pub(super) fn assert_ruled_cells_stay_strictly_convex(before: &Section, after: &Section) {

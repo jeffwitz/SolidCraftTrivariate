@@ -10,6 +10,10 @@ use solidcraft_trivariate::{
     constraint_system::Ratio,
     incidence::Orientation,
     json::Json,
+    local_edge_span_profile::{
+        construct_local_edge_profile, LocalEdgeProfileRequest, MaterialOrientation, Point2,
+        ProfileOperation, RationalLength, TangentSegment, Vector2,
+    },
     nurbs_body::{DesignBoundaryRegion, NurbsBody},
     nurbs_interface::{BoundaryRegion, VolumeInterface},
     nurbs_volume::NurbsVolume,
@@ -24,7 +28,7 @@ struct Pole {
     weight: Q,
 }
 
-type CurveSpan = [Pole; 2];
+type CurveSpan = Vec<Pole>;
 type Section = Vec<[Pole; 2]>;
 
 fn q(n: i64, d: i64) -> Q {
@@ -36,7 +40,7 @@ fn point(x: Q, y: Q) -> Point {
 }
 
 fn linear_span(start: Point, end: Point) -> CurveSpan {
-    [
+    vec![
         Pole {
             point: start,
             weight: Q::one(),
@@ -46,6 +50,49 @@ fn linear_span(start: Point, end: Point) -> CurveSpan {
             weight: Q::one(),
         },
     ]
+}
+
+fn quadratic_line_span(start: Point, end: Point, weights: [&Q; 3]) -> CurveSpan {
+    let midpoint = std::array::from_fn(|axis| (&start[axis] + &end[axis]) / q(2, 1));
+    [start, midpoint, end]
+        .into_iter()
+        .zip(weights)
+        .map(|(point, weight)| Pole {
+            point,
+            weight: weight.clone(),
+        })
+        .collect()
+}
+
+fn pole_from_homogeneous(control: [Q; 3]) -> Pole {
+    Pole {
+        point: [
+            control[0].clone() / &control[2],
+            control[1].clone() / &control[2],
+        ],
+        weight: control[2].clone(),
+    }
+}
+
+fn split_conic_half(controls: &[[i128; 3]]) -> (CurveSpan, CurveSpan) {
+    assert_eq!(controls.len(), 3);
+    let h: [[Q; 3]; 3] = std::array::from_fn(|i| {
+        std::array::from_fn(|j| Q::from_integer(BigInt::from(controls[i][j])))
+    });
+    let average =
+        |a: &[Q; 3], b: &[Q; 3]| std::array::from_fn(|axis| (&a[axis] + &b[axis]) / q(2, 1));
+    let h01 = average(&h[0], &h[1]);
+    let h12 = average(&h[1], &h[2]);
+    let middle = average(&h01, &h12);
+    let left = [h[0].clone(), h01, middle.clone()]
+        .into_iter()
+        .map(pole_from_homogeneous)
+        .collect();
+    let right = [middle, h12, h[2].clone()]
+        .into_iter()
+        .map(pole_from_homogeneous)
+        .collect();
+    (left, right)
 }
 
 fn join_spans(spans: &[CurveSpan]) -> Vec<Pole> {
@@ -60,7 +107,7 @@ fn reverse_spans(spans: &[CurveSpan]) -> Vec<CurveSpan> {
     spans
         .iter()
         .rev()
-        .map(|span| [span[1].clone(), span[0].clone()])
+        .map(|span| span.iter().rev().cloned().collect())
         .collect()
 }
 
@@ -96,6 +143,80 @@ fn chamfer_outer(a: &Q, setback: &Q) -> Vec<CurveSpan> {
     ]
 }
 
+fn quadratic_lines(points: &[Point], weights: &[Q]) -> Vec<CurveSpan> {
+    assert_eq!(weights.len(), 2 * points.len() - 1);
+    (0..points.len() - 1)
+        .map(|span| {
+            quadratic_line_span(
+                points[span].clone(),
+                points[span + 1].clone(),
+                [
+                    &weights[2 * span],
+                    &weights[2 * span + 1],
+                    &weights[2 * span + 2],
+                ],
+            )
+        })
+        .collect()
+}
+
+fn fillet_outer(a: &Q, radius: &Q) -> (Vec<CurveSpan>, Vec<CurveSpan>) {
+    let profile = construct_local_edge_profile(&LocalEdgeProfileRequest {
+        first: TangentSegment {
+            name: "x-rail".into(),
+            corner: Point2 { x: 0, y: 0 },
+            direction: Vector2 { x: 1, y: 0 },
+            extent: None,
+        },
+        second: TangentSegment {
+            name: "y-rail".into(),
+            corner: Point2 { x: 0, y: 0 },
+            direction: Vector2 { x: 0, y: 1 },
+            extent: None,
+        },
+        operation: ProfileOperation::Fillet {
+            radius: RationalLength::new(
+                radius.numer().to_i128().unwrap(),
+                radius.denom().to_i128().unwrap(),
+            ),
+        },
+        material: MaterialOrientation::LeftOfFirstRail,
+    })
+    .unwrap();
+    let (arc_first, arc_second) = split_conic_half(&profile.controls);
+    let first_contact = arc_first[0].clone();
+    let second_contact = arc_second[2].clone();
+    assert_eq!(first_contact.point, point(radius.clone(), Q::zero()));
+    assert_eq!(second_contact.point, point(Q::zero(), radius.clone()));
+    let first_weight = first_contact.weight.clone();
+    let last_weight = second_contact.weight.clone();
+    let target = vec![
+        quadratic_line_span(
+            point(a.clone(), Q::zero()),
+            first_contact.point.clone(),
+            [&first_weight, &first_weight, &first_weight],
+        ),
+        arc_first,
+        arc_second,
+        quadratic_line_span(
+            second_contact.point,
+            point(Q::zero(), a.clone()),
+            [&last_weight, &last_weight, &last_weight],
+        ),
+    ];
+    let target_controls = join_spans(&target);
+    let weights: Vec<_> = target_controls
+        .iter()
+        .map(|pole| pole.weight.clone())
+        .collect();
+    let source_points: Vec<_> = join_spans(&source_outer(a, radius))
+        .into_iter()
+        .map(|pole| pole.point)
+        .collect();
+    let source = quadratic_lines(&source_points, &weights);
+    (source, target)
+}
+
 fn w_inner(a: &Q, b: &Q) -> Vec<CurveSpan> {
     let mid = (a - b) / q(2, 1);
     vec![
@@ -120,14 +241,7 @@ fn section(inner: &[CurveSpan], outer: &[CurveSpan]) -> Section {
     let inner = join_spans(inner);
     let outer = join_spans(outer);
     assert_eq!(inner.len(), outer.len());
-    inner
-        .into_iter()
-        .zip(outer)
-        .map(|(i, o)| {
-            assert_eq!(i.weight, o.weight);
-            [i, o]
-        })
-        .collect()
+    inner.into_iter().zip(outer).map(|(i, o)| [i, o]).collect()
 }
 
 fn ratio(n: i128, d: i128) -> Ratio {
@@ -141,6 +255,23 @@ fn linear_u_knots() -> Vec<Ratio> {
         ratio(1, 2),
         ratio(1, 1),
         ratio(3, 2),
+        ratio(2, 1),
+        ratio(2, 1),
+    ]
+}
+
+fn quadratic_u_knots() -> Vec<Ratio> {
+    vec![
+        ratio(0, 1),
+        ratio(0, 1),
+        ratio(0, 1),
+        ratio(1, 2),
+        ratio(1, 2),
+        ratio(1, 1),
+        ratio(1, 1),
+        ratio(3, 2),
+        ratio(3, 2),
+        ratio(2, 1),
         ratio(2, 1),
         ratio(2, 1),
     ]
@@ -223,29 +354,30 @@ fn volume(
 }
 
 fn prism(id: &str, section: &Section, z0: Q, z1: Q) -> NurbsVolume {
-    volume(
-        id,
-        section,
-        section,
-        1,
-        linear_u_knots(),
-        unit_knots(),
-        z0,
-        z1,
-    )
+    let (degree, knots) = section_basis(section);
+    volume(id, section, section, degree, knots, unit_knots(), z0, z1)
 }
 
 fn lower_transition(id: &str, from: &Section, to: &Section) -> NurbsVolume {
+    let (degree, knots) = section_basis(from);
     volume(
         id,
         from,
         to,
-        1,
-        linear_u_knots(),
+        degree,
+        knots,
         unit_knots(),
         q(-1, 1),
         Q::zero(),
     )
+}
+
+fn section_basis(section: &Section) -> (usize, Vec<Ratio>) {
+    match section.len() {
+        5 => (1, linear_u_knots()),
+        9 => (2, quadratic_u_knots()),
+        count => panic!("unsupported section control count: {count}"),
+    }
 }
 
 fn rational_square_parent(id: &str, a: &Q, c: &Q) -> NurbsVolume {
@@ -411,6 +543,17 @@ fn witness(treated: bool, setback: &Q) -> NurbsBody {
     };
     let r_lower = rational_square_parent("R_lower", &a, &c);
     body(vec![w_upper, w_lower, f_lower, r_lower])
+}
+
+#[test]
+fn shared_profile_split_is_an_exact_quarter_circle() {
+    let radius = q(1, 4);
+    let (_, target) = fillet_outer(&q(2, 1), &radius);
+    assert_eq!(target.len(), 4);
+    assert!(target.iter().all(|span| span.len() == 3));
+    proofs::assert_quarter_conic_on_circle(&target[1..3], &radius);
+    assert_eq!(target[0][2].point, target[1][0].point);
+    assert_eq!(target[2][2].point, target[3][0].point);
 }
 
 #[test]

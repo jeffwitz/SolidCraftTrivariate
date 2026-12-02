@@ -45,8 +45,9 @@ commands; its results are not silently attributed to this base.
 | Reproduce the uncoupled floor refusal once | Done | One named rectangular-pocket test; one or more exact floor-trace mismatches and atomic `InteractionWithFeature` refusal |
 | W+F+R source partition | Done (synthetic local witness) | Four persistent parents, four section spans on W/F, 2x2 spans on R, exact maps |
 | Chamfer candidate and lower coupling | Done (synthetic local witness) | Exact interfaces, cross-parent disjointness proof, fixed external traces, stored-volume oracle |
-| Circular fillet candidate and lower coupling | Pending | Exact interfaces, coverage and analytic volume oracle |
-| Remote checkpoint for Q12 review | Pending | Branch SHA and one-command reproduction |
+| Circular fillet profile split | Done (profile only) | Shared exact profile split into two rational conic spans; polynomial circle identity passes |
+| Circular fillet W+F+R candidate and lower coupling | Pending | Exact interfaces, coverage and analytic volume oracle |
+| Remote checkpoint for Q12 review | Pending publication | Candidate `54f33991426cff8905fafc8b0a4f5b7e54da8553` on `luna/native-pocket-termination` |
 
 ## Baseline refusal reproduction
 
@@ -140,8 +141,13 @@ Run the witness with:
 cargo test --release --locked --offline --test embedded_edge_terminations -- --exact witness::chamfered_wfr_parent_stays_conforming_and_preserves_lower_domain --nocapture
 ```
 
-Result after the exact section and volume proofs were added: **1 passed in
-0.35 s** after incremental compilation. The previous uncoupled public refusal
-remains independently covered by the baseline command above. The conic fillet,
-closed-pocket preparation, public operator, plugin wiring and Q12 decision
-remain open.
+Run the two focused tests (chamfer witness plus exact conic profile split) with:
+
+```sh
+cargo test --release --locked --offline --test embedded_edge_terminations -- --nocapture
+```
+
+Result: **2 passed in 0.60 s** after incremental compilation. The exact conic
+profile split is a profile-level check only. The full fillet parent, independent
+fillet volume oracle, closed-pocket preparation, public operator, plugin wiring
+and Q12 decision remain open.

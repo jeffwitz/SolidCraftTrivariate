@@ -176,8 +176,12 @@ partial F/R interfaces, proves per-span orientation and non-adjacent section
 separation over the full linear lower blend, and checks the lower union volume
 and upper chamfer gain by exact integration of the stored degree-one Bezier
 spans. This is a local construction proof only; it does not yet include a
-circular fillet or a closed pocket. Details and the one-command reproduction
-are in [`termination-l6a.md`](../cad/embedded-edge-operations/termination-l6a.md).
+circular fillet parent, lower coupling, coverage or volume. The shared rational
+fillet profile is now split exactly at its midpoint; the two conic spans satisfy
+the circle equation as a polynomial identity and share their endpoint and
+weight. This profile check does not qualify a fillet solid. Details and the
+one-command reproduction are in
+[`termination-l6a.md`](../cad/embedded-edge-operations/termination-l6a.md).
 
 For this task, routine validation uses the repository's current tiers:
 `make check-dev` (T0), `make check-fast` (T1), `make check-integration` (T2,

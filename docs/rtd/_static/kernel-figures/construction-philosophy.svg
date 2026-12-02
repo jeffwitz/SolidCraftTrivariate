@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+<title id="title">Construct the material, keep the construction</title>
+<desc id="desc">Three geometric stages connect a sketch with named edges, a persistent parent volume with internal spans, and a certified local edit. Derived boundary and analysis views remain separate.</desc>
+<metadata>{&quot;generator_sha256&quot;:&quot;52e61bb3d081ae22613951fa61180131ef556ba92d17c4af61be76a32d25eb47&quot;,&quot;id&quot;:&quot;construction-philosophy&quot;,&quot;kind&quot;:&quot;schematic&quot;,&quot;parameters_sha256&quot;:&quot;818dedff73d7bef39f1496e147de496114cafe649f612a6383cdb386adc24b9e&quot;,&quot;references&quot;:[&quot;docs/decisions/2026-12-01-native-nurbs-parents.md&quot;,&quot;docs/capabilities/embedded-edge-treatments.md&quot;],&quot;scope&quot;:&quot;Schematic architecture \u2014 diagrams explain contracts; they are not kernel certificates.&quot;,&quot;source&quot;:&quot;docs/rtd/_figure_sources/kernel-figures.json&quot;}</metadata>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif}path,line,rect,polygon,polyline,circle{vector-effect:non-scaling-stroke}</style>
+<rect x="0" y="0" width="1120" height="680" rx="0" fill="#f7f9fc" stroke="none" stroke-width="1.5"/>
+<text x="40" y="44" font-size="26" fill="#152b43" text-anchor="start" font-weight="700">Construct the material, keep the construction</text>
+<text x="40" y="75" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">Geometry, design identity and evidence travel together through a native edit.</text>
+<line x1="40" y1="92" x2="1080" y2="92" stroke="#d5dfe9" stroke-width="1"/>
+<text x="40" y="657" font-size="14" fill="#52677d" text-anchor="start" font-weight="400">Schematic architecture — diagrams explain contracts; they are not kernel certificates.</text>
+<rect x="40" y="120" width="310" height="420" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="60" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">1  Design information</text>
+<rect x="405" y="120" width="310" height="420" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="425" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">2  Persistent volume</text>
+<rect x="770" y="120" width="310" height="420" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="790" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">3  Accepted native edit</text>
+<rect x="80" y="207" width="220" height="180" rx="0" fill="#d7eeea" stroke="#147d77" stroke-width="2.2"/>
+<circle cx="188" cy="295" r="42" fill="#ffffff" stroke="#147d77" stroke-width="1.5"/>
+<line x1="80" y1="207" x2="300" y2="207" stroke="#d86430" stroke-width="4"/>
+<text x="81" y="185" font-size="18" fill="#d86430" text-anchor="start" font-weight="400">Named sketch boundary</text>
+<text x="62" y="439" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Contours + feature parameters</text>
+<text x="62" y="466" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Source faces + material intent</text>
+<polygon points="446,232 494,197.5 644,197.5 596,232" fill="#ffffff" stroke="#285f98" stroke-width="1.5"/>
+<polygon points="596,232 644,197.5 644,347.5 596,382" fill="#dceafa" stroke="#285f98" stroke-width="1.5"/>
+<rect x="446" y="232" width="150" height="150" rx="0" fill="#dceafa" stroke="#285f98" stroke-width="2.2"/>
+<line x1="495.5" y1="232" x2="495.5" y2="382" stroke="#7053b1" stroke-width="1.5"/>
+<line x1="495.5" y1="232" x2="543.5" y2="197.5" stroke="#7053b1" stroke-width="1.5"/>
+<line x1="546.5" y1="232" x2="546.5" y2="382" stroke="#7053b1" stroke-width="1.5"/>
+<line x1="546.5" y1="232" x2="594.5" y2="197.5" stroke="#7053b1" stroke-width="1.5"/>
+<rect x="465" y="425" width="142" height="31" rx="15" fill="#dceafa" stroke="none" stroke-width="1.5"/>
+<text x="536" y="446" font-size="18" fill="#285f98" text-anchor="middle" font-weight="700">Parent P</text>
+<text x="425" y="484" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Knots refine the representation.</text>
+<text x="425" y="511" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">The parent keeps its identity.</text>
+<path d="M 812 385 L 812 218 L 967 218 A 47 47 0 0 1 1014 265 L 1014 385 Z" fill="#dceafa" stroke="#285f98" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M 967 218 A 47 47 0 0 1 1014 265" fill="none" stroke="#d86430" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="967" cy="218" r="4" fill="#d86430" stroke="#f7f9fc" stroke-width="1.5"/>
+<circle cx="1014" cy="265" r="4" fill="#d86430" stroke="#f7f9fc" stroke-width="1.5"/>
+<text x="790" y="442" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Same prepared parent IDs</text>
+<text x="790" y="469" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Exact interfaces + target proof</text>
+<text x="790" y="496" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Recorded edit and replay</text>
+<line x1="360" y1="310" x2="395" y2="310" stroke="#52677d" stroke-width="2"/>
+<polygon points="395,310 387.1018,314.3148 387.1018,305.6852" fill="#52677d" stroke="#52677d" stroke-width="1"/>
+<line x1="725" y1="310" x2="760" y2="310" stroke="#52677d" stroke-width="2"/>
+<polygon points="760,310 752.1018,314.3148 752.1018,305.6852" fill="#52677d" stroke="#52677d" stroke-width="1"/>
+<line x1="70" y1="579" x2="1050" y2="579" stroke="#d5dfe9" stroke-width="1"/>
+<text x="70" y="611" font-size="19" fill="#61748d" text-anchor="start" font-weight="700">Derived views</text>
+<text x="275" y="611" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Bézier extraction</text>
+<text x="529" y="611" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">STEP boundary</text>
+<text x="788" y="611" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Analysis space: separate gate</text>
+</svg>

@@ -21,6 +21,7 @@
   "cover-cylinder": "Assemble a two- or three-volume cover of the tall three-layer cylinder, including its seam incidence.",
   "reduce-axial-knots": "Attempt exact geometry-knot removal on compatible axial chains. Retain source subintervals and selections.",
   "export-step": "Write the oriented boundary of an admitted model as STEP for independent CAD readback.",
+  "export-host-step": "Write the audited operand's STEP presentation for the host, grouping approved planar design-face owners when available.",
   "export-geometry-vtu": "Sample the geometry at the requested subdivision count for a VTK viewer.",
   "export-field-vtu": "Sample the field from a supported result package for VTK visualization.",
   "export-analysis": "Construct the family's analysis package with the specified Gauss order.",

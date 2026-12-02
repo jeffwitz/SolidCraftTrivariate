@@ -1,13 +1,16 @@
 Technical reference
 ===================
 
-Use the command and recipe catalogue to identify an entry point, then consult
-the corresponding chapter for inputs, coordinate conventions, evidence and
-admission limits.
+Begin with :doc:`kernel-philosophy` for the construction strategy and its
+illustrated chapters. Then use the command and recipe catalogue to identify
+an entry point and consult the corresponding reference for inputs, coordinate
+conventions, evidence and admission limits. Historical analysis studies retain
+their own geometry and field contracts.
 
 .. toctree::
    :maxdepth: 2
 
+   kernel-philosophy
    catalog
    construction
    geometry

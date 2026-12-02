@@ -65,8 +65,22 @@ Rebuild the manual and API
    python3 -m http.server --directory build/manual 8000
 
 Open ``http://localhost:8000/``. The build generates the command and recipe
-catalogue from the Rust executable and includes the crate's rustdoc. Read the
-Docs uses the repository's ``.readthedocs.yaml`` to prepare the same inputs.
+catalogue from the Rust executable, includes the crate's rustdoc and
+regenerates the construction guide's SVG figures. After that first build,
+a prose or illustration change can use the shorter loop:
+
+.. code-block:: sh
+
+   make docs-figures
+   make docs-html SPHINXBUILD=.venv/bin/sphinx-build
+
+``docs-html`` checks figure freshness and local navigation without rebuilding
+the CLI or Rust API. Re-run ``make docs`` when those inputs change. See
+:doc:`../reference/illustration-workflow` for editable parameters, figure
+registration and visual review. Documentation changes do not require a full
+geometry qualification campaign.
+
+Read the Docs uses the repository's ``.readthedocs.yaml`` to prepare the same inputs.
 For a hosted Read the Docs project, import the public GitHub repository
 ``jeffwitz/SolidCraftTrivariate``, select ``main`` and use the configuration
 in the repository root. The import requires access to a Read the Docs

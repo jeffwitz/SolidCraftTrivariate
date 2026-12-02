@@ -4,6 +4,28 @@
 
 Start with the [project README](../README.md) to build the Rust CLI and run a sketch through planning, construction and audit. The [interactive gallery](https://jeffwitz.github.io/SolidCraftTrivariate/) lets you inspect published models and download their inputs.
 
+## Understand the kernel first
+
+The illustrated [construction philosophy](rtd/reference/kernel-philosophy.rst)
+explains how design features, persistent NURBS volumes and geometric proofs
+fit together. Follow it through [parents and spans](rtd/reference/persistent-volumes.rst),
+[exact interfaces](rtd/reference/exact-interfaces.rst),
+[embedded edges](rtd/reference/embedded-edges.rst),
+[pocket terminations](rtd/reference/pocket-terminations.rst),
+[exact arithmetic](rtd/reference/exact-arithmetic.rst) and
+[the construction and proof contract](rtd/reference/proof-contract.rst).
+
+Each chapter states what changes, what remains invariant, which checks support
+acceptance and which configurations are still outside its scope. The
+[current status](STATUS.md) and its active capability specifications remain
+authoritative for development. Historical experiments below retain their own
+representation and analysis contracts.
+
+The [figure workflow](rtd/reference/illustration-workflow.rst) explains the
+versioned inputs and the commands `make docs-figures`, `make check-docs-figures`
+and `make docs-html`. A prose or diagram edit can be checked without replaying
+the geometry qualification corpus.
+
 ## Design and implementation
 
 | Question | Where to look |
@@ -15,7 +37,7 @@ Start with the [project README](../README.md) to build the Rust CLI and run a sk
 | How does a sketch become a volumetric model? | [Architecture](architecture.md), [partitioning from construction lines](partition-esquisses.md), [prepartitioning NURBS sketches](prepartition-esquisse-nurbs.md) |
 | Which native profiles and imported curves are supported? | [Primitive templates](gabarits-primitives-nurbs.md), [NURBS strip extrusion](nurbs-sketch.md), [crossed NURBS profiles](nurbs-cross.md), [intersecting cylinders](steinmetz.md) |
 | How is a partition selected? | [Current convex-host planner and measured results](convex-host-rings.md), [pocket partition comparison and lower bounds](partition-poche-comparaison.md), [curved sketch corpus](galerie-esquisses-courbes.md), [FieldCraft bracket comparison](results/fieldcraft-compact.md) |
-| Which properties have certificates? | [Planar maps](planar-certificate.md), [annular maps](annular-certificate.md), [early interface contract](L1.md) |
+| Which properties have certificates? | [Construction and proof contract](rtd/reference/proof-contract.rst), [planar maps](planar-certificate.md), [annular maps](annular-certificate.md), [early interface contract](L1.md) |
 | Which edge treatments preserve the block topology? | [Four-block annulus](annulus-four-block-topology.md), [annulus edge states](annulus-original-edge-states.md), [bracket study](results/bracket-native-feasibility.md), [S3 pocket study](results/s3-native-edge-feasibility.md) |
 
 ## Experiments and reproduction
@@ -32,6 +54,6 @@ The [planar quality report](results/polygon-extrusion-quality/README.md) separat
 
 The [campaign summary](bilan-campagne-20261125.md) gives the outcomes of the initial ten-hour run. The [chronological log](campagne-20261125.md) explains its intermediate results and failures. The [detailed run ledger](campaign-run-ledger.md) retains the individual protocols, implementation revisions, budgets and outcomes. Later work on sketch loops, crossed extrusions and face pockets is recorded in the [multi-loop campaign](cycle-nurbs-multiboucles.md).
 
-The [research positioning](positionnement-campagne-20261125.md), [development workflow study](archive/development-workflow-study.md) and [FieldCraft and SolidCraft design study](archive/fieldcraft-design-study.md) document the project's starting assumptions. For current development conventions, see the [repository instructions](../AGENTS.md) and [Luna guide](LUNA.md).
+The [research positioning](positionnement-campagne-20261125.md), [development workflow study](archive/development-workflow-study.md) and [FieldCraft and SolidCraft design study](archive/fieldcraft-design-study.md) document the project's starting assumptions. For current development conventions, see [STATUS](STATUS.md), the [repository instructions](../AGENTS.md) and the [validation policy](validation.md). The [Luna guide](LUNA.md) is historical context.
 
 The [blind sketch-planner evaluation protocol](sketch-planner-blind-evaluation.md) includes the paired comparison against revision `e5bd5c6`. The [bracket propagation study](results/propagated-bores.md) records block counts, map quality and independent STEP readback for ten controls.

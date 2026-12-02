@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+<title id="title">Use the operation to choose a construction</title>
+<desc id="desc">Two polygonal sketch regions are combined in the plane and the resulting L-shaped material region is extruded. The product-domain identity is shown, with feature identity separate from parameter subdivisions.</desc>
+<metadata>{&quot;generator_sha256&quot;:&quot;52e61bb3d081ae22613951fa61180131ef556ba92d17c4af61be76a32d25eb47&quot;,&quot;id&quot;:&quot;construction-recipes&quot;,&quot;kind&quot;:&quot;analytic-example&quot;,&quot;parameters_sha256&quot;:&quot;c8aab411c95da58232e78b531787fc8497a447ed1aa4146927ef58af240bbd30&quot;,&quot;references&quot;:[&quot;docs/rtd/reference/construction.rst&quot;,&quot;docs/rtd/reference/operations.rst&quot;,&quot;src/sketch_layers.rs&quot;],&quot;scope&quot;:&quot;Same-interval prismatic example \u2014 no general three-dimensional Boolean closure is implied.&quot;,&quot;source&quot;:&quot;docs/rtd/_figure_sources/kernel-figures.json&quot;}</metadata>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif}path,line,rect,polygon,polyline,circle{vector-effect:non-scaling-stroke}</style>
+<rect x="0" y="0" width="1120" height="680" rx="0" fill="#f7f9fc" stroke="none" stroke-width="1.5"/>
+<text x="40" y="44" font-size="26" fill="#152b43" text-anchor="start" font-weight="700">Use the operation to choose a construction</text>
+<text x="40" y="75" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">A sketch and an extrusion interval expose useful structure before the volume is built.</text>
+<line x1="40" y1="92" x2="1080" y2="92" stroke="#d5dfe9" stroke-width="1"/>
+<text x="40" y="657" font-size="14" fill="#52677d" text-anchor="start" font-weight="400">Same-interval prismatic example — no general three-dimensional Boolean closure is implied.</text>
+<rect x="40" y="120" width="310" height="420" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="60" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Sketch operands</text>
+<rect x="405" y="120" width="310" height="420" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="425" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Material section</text>
+<rect x="770" y="120" width="310" height="420" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="790" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Extruded construction</text>
+<rect x="80" y="226" width="220" height="165" rx="0" fill="#dceafa" stroke="#285f98" stroke-width="2"/>
+<rect x="190" y="226" width="110" height="82.5" rx="0" fill="#ffeadf" stroke="#d86430" stroke-width="2"/>
+<text x="100" y="363" font-size="27" fill="#285f98" text-anchor="start" font-weight="700">A</text>
+<text x="245" y="275.25" font-size="25" fill="#d86430" text-anchor="middle" font-weight="700">B</text>
+<text x="64" y="451" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Exact contours and identities</text>
+<text x="64" y="478" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Extrusion interval I = [0, 2.5]</text>
+<polygon points="445,391 665,391 665,308.5 555,308.5 555,226 445,226" fill="#d7eeea" stroke="#147d77" stroke-width="2.2"/>
+<text x="556" y="451" font-size="26" fill="#147d77" text-anchor="middle" font-weight="700">A ∖ B</text>
+<text x="556" y="490" font-size="18" fill="#52677d" text-anchor="middle" font-weight="400">Choose and certify local maps</text>
+<polygon points="802,413 984.6,413 1042.6,331 860,331" fill="#dceafa" stroke="#285f98" stroke-width="1.5"/>
+<polygon points="984.6,413 984.6,344.525 1042.6,262.525 1042.6,331" fill="#dceafa" stroke="#285f98" stroke-width="1.5"/>
+<polygon points="984.6,344.525 893.3,344.525 951.3,262.525 1042.6,262.525" fill="#dceafa" stroke="#285f98" stroke-width="1.5"/>
+<polygon points="860,331 1042.6,331 1042.6,262.525 951.3,262.525 951.3,194.05 860,194.05" fill="#d7eeea" stroke="#147d77" stroke-width="2"/>
+<polyline points="802,413 984.6,413 984.6,344.525 893.3,344.525 893.3,276.05 802,276.05 802,413" fill="none" stroke="#285f98" stroke-width="2" stroke-linejoin="round"/>
+<text x="793" y="461" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">History guides preparation.</text>
+<text x="793" y="488" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">It does not prove validity.</text>
+<line x1="360" y1="300" x2="395" y2="300" stroke="#52677d" stroke-width="2"/>
+<polygon points="395,300 387.1018,304.3148 387.1018,295.6852" fill="#52677d" stroke="#52677d" stroke-width="1"/>
+<line x1="725" y1="300" x2="760" y2="300" stroke="#52677d" stroke-width="2"/>
+<polygon points="760,300 752.1018,304.3148 752.1018,295.6852" fill="#52677d" stroke="#52677d" stroke-width="1"/>
+<text x="560" y="591" font-size="26" fill="#285f98" text-anchor="middle" font-weight="400">(A × I) ∖ (B × I) = (A ∖ B) × I</text>
+<text x="560" y="625" font-size="18" fill="#52677d" text-anchor="middle" font-weight="400">This identity applies to the illustrated common-interval extrusion.</text>
+</svg>

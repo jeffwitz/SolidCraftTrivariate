@@ -54,6 +54,58 @@ fn same_curve(first: &OrientedCurve, second: &OrientedCurve) -> bool {
     })
 }
 
+fn is_line(curve: &OrientedCurve) -> bool {
+    let Some(first) = curve.poles.first() else {
+        return false;
+    };
+    let Some(last) = curve.poles.last() else {
+        return false;
+    };
+    let dx = &last.numerator[0] * &first.weight - &first.numerator[0] * &last.weight;
+    let dy = &last.numerator[1] * &first.weight - &first.numerator[1] * &last.weight;
+    curve.poles.iter().all(|pole| {
+        let px = &pole.numerator[0] * &first.weight - &first.numerator[0] * &pole.weight;
+        let py = &pole.numerator[1] * &first.weight - &first.numerator[1] * &pole.weight;
+        &dx * py == &dy * px
+    })
+}
+
+/// Extracts the boundary Bezier curves of a complete horizontal parent face.
+/// The returned curves retain their exact homogeneous controls and knot-span
+/// domains, so a caller can compare the edge inherited by a pocket floor with
+/// the same edge on the edited fold without sampling.
+pub(super) fn horizontal_face_curves(
+    body: &NurbsBody,
+    parent_id: &str,
+    upper: bool,
+) -> Result<Vec<OrientedCurve>, String> {
+    let parent = body.parent(parent_id).map_err(str::to_owned)?;
+    let fixed = if upper {
+        parent.knots[2][parent.shape[2]]
+    } else {
+        parent.knots[2][parent.degrees[2]]
+    };
+    let cells = parent
+        .extract_bezier()
+        .map_err(|error| format!("{} extraction: {error:?}", parent.id))?;
+    let mut curves = Vec::new();
+    for cell in cells
+        .iter()
+        .filter(|cell| cell.domain[2][usize::from(upper)] == fixed)
+    {
+        curves.extend(face_edges(cell, upper));
+    }
+    Ok(curves)
+}
+
+pub(super) fn same_curve_up_to_orientation(first: &OrientedCurve, second: &OrientedCurve) -> bool {
+    same_curve(first, second) || same_curve(first, &reverse(second))
+}
+
+pub(super) fn is_curved(curve: &OrientedCurve) -> bool {
+    !is_line(curve)
+}
+
 fn zero_length(curve: &OrientedCurve) -> bool {
     curve.poles.first().is_some_and(|first| {
         curve.poles.iter().all(|other| {

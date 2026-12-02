@@ -253,6 +253,15 @@ links whose two full regions are exactly planar at the floor; those belong to
 the cap-chain comparison. The NURBS interface coorientation check is run
 explicitly on both bodies.
 
+The visible `pocket_floor` lineage still names the complete upper face of the
+same floor parent (axis 2, upper side, full parameter domain). The candidate
+face is exactly planar at the floor, and its extracted terminal boundary
+contains a curved co-edge projectively identical, up to orientation, to a
+curved co-edge on the edited fold's lower terminal face. This is a test oracle
+for the real pocket witness; runtime validation must establish the same
+relationship from generic lineage and interface data, without recognizing this
+fixture or requiring a circular edge.
+
 For this polygonal, hole-free witness only, a test-side local cell-complex audit
 uses the parents in `lower_parent_ids` and their extracted Bezier spans. Exact
 face incidence after the prepared knot insertions gives the local cell complex.

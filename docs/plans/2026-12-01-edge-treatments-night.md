@@ -146,3 +146,12 @@ claimed. The test-only code checkpoint is commit `102623a` (`Capability: audit
 pocket-floor W/F/R candidate [skip ci]`). This journal confirmation is a
 follow-up documentation commit on `luna/native-pocket-termination`; `main` was
 not changed.
+
+2026-12-02 follow-up: the focused test now also extracts the complete planar
+`pocket_floor` face and the edited fold's lower terminal face. It confirms an
+exact projective match (up to orientation) between their curved co-edges;
+`pocket_floor` remains the full upper face domain of its persistent parent.
+`cargo test --release --locked --offline --test embedded_edge_operations
+one_rectangle_pocket_floor_refusal_is_atomic -- --nocapture` passes **1/1**
+(68.61 s); `cargo fmt --all` was applied. This remains a test-only oracle; the
+public transaction and runtime proof are still open.

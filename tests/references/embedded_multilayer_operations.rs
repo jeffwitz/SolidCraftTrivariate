@@ -846,6 +846,36 @@ fn one_rectangle_pocket_floor_refusal_is_atomic() {
             .unwrap();
         candidate.parents[index] = transferred;
     }
+    let floor_regions = candidate
+        .boundary_regions
+        .iter()
+        .filter(|region| {
+            region.lineage.field("operation_id").and_then(Json::text) == Ok(operation.as_str())
+                && region.lineage.field("role").and_then(Json::text) == Ok("pocket_floor")
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(floor_regions.len(), 1);
+    let floor_region = &floor_regions[0].region;
+    let floor_parent = candidate.parent(&floor_region.parent_id).unwrap();
+    assert!(is_floor_cap_region(floor_region, floor_parent, &floor));
+    let fold_cap_curves =
+        pocket_cap_boundary::horizontal_face_curves(&candidate, &fold.parent_id, false).unwrap();
+    let floor_curves =
+        pocket_cap_boundary::horizontal_face_curves(&candidate, &floor_region.parent_id, true)
+            .unwrap();
+    assert!(
+        fold_cap_curves.iter().any(|fold_curve| {
+            pocket_cap_boundary::is_curved(fold_curve)
+                && floor_curves.iter().any(|floor_curve| {
+                    pocket_cap_boundary::is_curved(floor_curve)
+                        && pocket_cap_boundary::same_curve_up_to_orientation(
+                            fold_curve,
+                            floor_curve,
+                        )
+                })
+        }),
+        "the visible pocket-floor boundary must contain the exact edited fold conic"
+    );
     let floor_parent_ids = floor_ids.clone();
     let mut lower_parent_ids = floor_supports.clone();
     lower_parent_ids.extend(floor_parent_ids.iter().cloned());

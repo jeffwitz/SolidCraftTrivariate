@@ -62,6 +62,7 @@ check-fast: check-dev
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest tests/validation/fast-rust.json
 
 check-integration: check-fast
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-replacement -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations asymmetric_chamfer_uses_the_requested_face_order -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-atomicity -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations altered_parent_controls_knots_history_and_invalid_requests_refuse_atomically -- --exact
 ifeq ($(CHECK_PLUGIN),1)

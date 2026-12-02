@@ -356,7 +356,7 @@ fn sequence(name: &str, source: &Json, steps: usize, export: bool) -> Result<Jso
         .collect::<Vec<_>>();
     let (source_volume, source_minimum) = volume_oracle::integrate(source, 24);
     assert!(source_minimum > 0.0);
-    let mut model = prepared;
+    let mut model = prepared.clone();
     let mut current = baseline.clone();
     let mut total = (Q::zero(), Q::zero());
     if export {
@@ -406,20 +406,12 @@ fn sequence(name: &str, source: &Json, steps: usize, export: bool) -> Result<Jso
         };
         let next_body = body(&next);
         if step == steps {
+            let (direct, _) = apply(&prepared, &edges[index], operation)?;
+            let direct = body(&direct);
             for fold in &edges[index].segments {
-                let old = current.parent(&fold.parent_id).unwrap();
-                let replacement = next_body.parent(&fold.parent_id).unwrap();
                 assert_eq!(
-                    old.degrees, replacement.degrees,
-                    "replacement changed degree"
-                );
-                assert_eq!(
-                    old.knots, replacement.knots,
-                    "replacement changed the prepared knot vectors"
-                );
-                assert_eq!(
-                    old.shape, replacement.shape,
-                    "replacement changed the control-lattice dimensions"
+                    next_body.parent(&fold.parent_id),
+                    direct.parent(&fold.parent_id)
                 );
             }
         }
@@ -562,6 +554,98 @@ fn concave_edge_admits_added_material_only_with_global_clearance() {
     let (v, _) = volume_oracle::integrate(&source, 24);
     assert_volume(v, &after, &expected);
     assert_eq!(audit_operand(&edited).unwrap(), after);
+}
+
+#[test]
+fn vertical_edge_size_matrix_requires_small_operations_to_be_admitted() {
+    let recipe = corpus::polygon(
+        "reentrant",
+        &[[0, 0], [30, 0], [30, 10], [10, 10], [10, 30], [0, 30]],
+    );
+    let source = interchange::build(&recipe).unwrap();
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let baseline = body(&prepared);
+    assert_eq!(baseline.embedded_edges.len(), 6);
+    let sizes = [q(1, 4), q(1, 2), q(1, 1)];
+    let mut cases = 0;
+    for edge in &baseline.embedded_edges {
+        let (first, second, axial) = edge_frame(&baseline, edge);
+        let adds_material = dot(&cross(&first, &second), &axial) < Q::zero();
+        let edge_height = height(&baseline, edge);
+        for size in &sizes {
+            let operations = [
+                EdgeOperation::Fillet {
+                    radius_mm: measure(size),
+                },
+                EdgeOperation::Chamfer {
+                    setback_first_mm: measure(size),
+                    setback_second_mm: measure(size),
+                },
+            ];
+            for operation in operations {
+                let (edited, report) = apply(&prepared, edge, operation).unwrap_or_else(|error| {
+                    panic!(
+                        "edge {:?}, size {size}, operation {operation:?}: {error}",
+                        edge.adjacent_design_faces
+                    )
+                });
+                let after = body(&edited);
+                let affected = assert_stable(&baseline, &after, edge);
+                assert_report(
+                    &report,
+                    &signed_change(operation, &edge_height, adds_material),
+                    &affected,
+                );
+                if adds_material
+                    && *size == q(1, 4)
+                    && matches!(operation, EdgeOperation::Chamfer { .. })
+                {
+                    assert_eq!(audit_operand(&edited).unwrap(), after);
+                }
+                cases += 1;
+            }
+        }
+    }
+    assert_eq!(cases, 36);
+
+    let reentrant = baseline
+        .embedded_edges
+        .iter()
+        .find(|edge| {
+            let (first, second, axial) = edge_frame(&baseline, edge);
+            dot(&cross(&first, &second), &axial) < Q::zero()
+        })
+        .unwrap();
+    let mut current = prepared.clone();
+    for size_and_kind in [(1, false), (1, true), (2, false), (1, false)] {
+        let size = measure(&q(size_and_kind.0, 4));
+        let op = if size_and_kind.1 {
+            EdgeOperation::Fillet { radius_mm: size }
+        } else {
+            EdgeOperation::Chamfer {
+                setback_first_mm: size,
+                setback_second_mm: size,
+            }
+        };
+        let (replacement, _) = apply(&current, reentrant, op).unwrap();
+        let (direct, _) = apply(&prepared, reentrant, op).unwrap();
+        let replay = audit_operand(&replacement).unwrap();
+        assert_eq!(replay, body(&replacement));
+        assert_eq!(replay.parents, body(&direct).parents);
+        current = replacement;
+    }
+    let too_large = EdgeOperation::Chamfer {
+        setback_first_mm: RationalMeasure {
+            numerator: 1000,
+            denominator: 1,
+        },
+        setback_second_mm: RationalMeasure {
+            numerator: 1000,
+            denominator: 1,
+        },
+    };
+    let refusal = apply(&prepared, reentrant, too_large).unwrap_err();
+    assert!(refusal.starts_with("SizeExceedsLocalLimit:"), "{refusal}");
 }
 
 #[test]
@@ -728,3 +812,153 @@ fn altered_parent_controls_knots_history_and_invalid_requests_refuse_atomically(
 
 #[path = "references/embedded_multilayer_operations.rs"]
 mod multilayer_operations;
+
+fn vertical_sweep_shapes() -> Vec<(&'static str, Vec<[i64; 2]>)> {
+    vec![
+        (
+            "L",
+            vec![[0, 0], [30, 0], [30, 10], [10, 10], [10, 30], [0, 30]],
+        ),
+        ("Vnotch", vec![[0, 0], [48, 0], [48, 36], [24, 18], [0, 36]]),
+        ("triangle", vec![[0, 0], [12, 0], [0, 16]]),
+        (
+            "U",
+            vec![
+                [0, 0],
+                [40, 0],
+                [40, 30],
+                [28, 30],
+                [28, 12],
+                [12, 12],
+                [12, 30],
+                [0, 30],
+            ],
+        ),
+    ]
+}
+
+fn vertical_sweep_operations(size: &Q) -> [(&'static str, EdgeOperation); 4] {
+    let twice = size * q(2, 1);
+    [
+        (
+            "fillet",
+            EdgeOperation::Fillet {
+                radius_mm: measure(size),
+            },
+        ),
+        (
+            "symmetric chamfer",
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure(size),
+                setback_second_mm: measure(size),
+            },
+        ),
+        (
+            "chamfer (s,2s)",
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure(size),
+                setback_second_mm: measure(&twice),
+            },
+        ),
+        (
+            "chamfer (2s,s)",
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure(&twice),
+                setback_second_mm: measure(size),
+            },
+        ),
+    ]
+}
+
+fn run_vertical_edge_operation_sweep(sizes: &[Q]) {
+    for (name, points) in vertical_sweep_shapes() {
+        let source = interchange::build(&corpus::polygon(name, &points)).unwrap();
+        let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+        let baseline = body(&prepared);
+        let mut accepted = vec![vec![vec![false; sizes.len()]; 4]; baseline.embedded_edges.len()];
+
+        for (edge_index, edge) in baseline.embedded_edges.iter().enumerate() {
+            let (first, second, axial) = edge_frame(&baseline, edge);
+            let concave = dot(&cross(&first, &second), &axial) < Q::zero();
+            let adds_material = concave;
+            let edge_height = height(&baseline, edge);
+            for (size_index, size) in sizes.iter().enumerate() {
+                for (operation_index, (operation_name, operation)) in
+                    vertical_sweep_operations(size).into_iter().enumerate()
+                {
+                    let context = format!(
+                        "{name} edge {edge_index} {} {operation_name} at {size} mm ({operation:?})",
+                        if concave { "concave" } else { "convex" }
+                    );
+                    match apply(&prepared, edge, operation) {
+                        Ok((edited, report)) => {
+                            accepted[edge_index][operation_index][size_index] = true;
+                            let after = body(&edited);
+                            let affected = assert_stable(&baseline, &after, edge);
+                            if dot(&first, &second).is_zero() {
+                                assert_report(
+                                    &report,
+                                    &signed_change(operation, &edge_height, adds_material),
+                                    &affected,
+                                );
+                            }
+                        }
+                        Err(reason) => {
+                            let code = reason.split(':').next().unwrap_or("?");
+                            assert_eq!(
+                                code, "SizeExceedsLocalLimit",
+                                "unexpected refusal for {context}: {reason}"
+                            );
+                            assert!(
+                                !reason.contains("CertificateNegative")
+                                    && !reason.contains("CertificateIndeterminate"),
+                                "certificate failure before size limit for {context}: {reason}"
+                            );
+                        }
+                    }
+                }
+            }
+            for operation_index in 0..4 {
+                let mut saw_size_refusal = false;
+                for accepted_size in &accepted[edge_index][operation_index] {
+                    if *accepted_size {
+                        assert!(
+                            !saw_size_refusal,
+                            "nonmonotone size admission for {name} edge {edge_index}, operation {operation_index}"
+                        );
+                    } else {
+                        saw_size_refusal = true;
+                    }
+                }
+            }
+        }
+
+        assert!(
+            accepted
+                .iter()
+                .all(|edge| edge.iter().any(|kind| kind.iter().any(|ok| *ok))),
+            "at least one treatment must be admitted for every edge of {name}"
+        );
+        let edge = &baseline.embedded_edges[0];
+        let too_large = EdgeOperation::Chamfer {
+            setback_first_mm: RationalMeasure {
+                numerator: 1000,
+                denominator: 1,
+            },
+            setback_second_mm: RationalMeasure {
+                numerator: 1000,
+                denominator: 1,
+            },
+        };
+        let refusal = apply(&prepared, edge, too_large).unwrap_err();
+        assert!(
+            refusal.starts_with("SizeExceedsLocalLimit:"),
+            "{name} atomic refusal: {refusal}"
+        );
+    }
+}
+
+#[test]
+fn vertical_edge_operation_sweep_t2() {
+    run_vertical_edge_operation_sweep(&[q(1, 8), q(1, 2), q(1, 1)]);
+}

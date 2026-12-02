@@ -28,6 +28,29 @@ integration tests. `make check-published-geometry` passes: 68 gallery models,
 the owner's request while `tests/curved_skeleton.rs` was running; it has no
 final pass/fail result in this integration. CI remains manual.
 
+## Validation cadence (2026-12-02)
+
+Routine development now uses four explicit levels: `make check-dev` (T0,
+under 15 seconds warm), `make check-fast` (T1, under 60 seconds warm),
+`make check-integration` (T2, under three minutes warm) and the explicit
+`make check-full` (T3 qualification). `make check` is the T2 compatibility
+alias. Large generated corpora, 50-case families, long transaction sequences,
+240 historical recipe replays, exhaustive STEP oracles and mechanical
+convergence remain available at T3; they are not routine commit gates.
+
+The recorded integration evidence above remains valid for its exact tree and
+configuration. The later full `make check` was interrupted by the owner and
+has no result. Successful command receipts are shared by linked worktrees
+only when the source content, command, toolchain, dependency/configuration
+fingerprint and relevant environment are identical. Each geometric
+operation still runs its own kernel validity checks; the new cadence changes
+software test frequency, not geometric acceptance criteria. See
+[`docs/validation.md`](validation.md) for targets, cache behavior and timing
+evidence. The final local measurement sums to 14.39 seconds across successful
+T0–T2 steps (warm receipts); `cargo-nextest` is unavailable here, so per-test
+top-20 profiling remains open for a future T3 refresh. No owner decision is
+needed for routine development.
+
 ## Integrated capability record: embedded edges (2026-12-01)
 
 The owner authorized the supplied embedded-edge specification on

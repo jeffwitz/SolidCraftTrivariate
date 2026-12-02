@@ -1,0 +1,138 @@
+# Validation cadence
+
+## Purpose
+
+Use a short feedback loop while building the geometry kernel, and keep the
+exhaustive evidence for capability and scientific milestones. These tiers
+change how often test campaigns run. They do not change the geometric
+certificates, atomicity checks, or validity refusals performed by a kernel
+operation.
+
+Time budgets are warm-cache targets. Cold compilation and installation of
+optional tools are recorded separately. They are targets to measure, not
+claims that every machine meets them.
+
+## Four tiers
+
+| Tier | Command | Routine scope | Warm target |
+|---|---|---|---:|
+| T0 | `make check-dev` | Rust formatting and focused library tests | < 15 s |
+| T1 | `make check-fast` | T0 plus representative parent, interface, classification, treatment and refusal cases | < 60 s |
+| T2 | `make check-integration` | T1 plus replacement and atomicity workflows; use plugin tests when the adapter changed | < 3 min |
+| T3 | `make check-full` | Full seeded corpora, long transaction sequences, published geometry, historical replay, STEP and mechanical campaigns | No routine limit |
+
+`make check` remains available as a compatibility alias for T2. Run T3 at a
+capability/scientific milestone or when requested. CI remains manual.
+
+T0–T2 use a few deterministic cases selected for mathematical diversity:
+convex and re-entrant geometry, rational and non-rational frames, reversed
+orientation, changed knot layouts, storage limits and atomic refusals. The
+full 50-case family generators, 200-transaction sequences, 240 recipe replays
+and convergence campaigns remain available to T3. Tests that preserve a
+reproduced bug stay in the narrow tier that covers the affected code.
+
+When changing code outside the current native NURBS edge path, add the
+corresponding focused tests to T1/T2 or run them explicitly and record the
+command. Set `CHECK_PLUGIN=1` for `make check-integration` when changing the
+SolidCraft adapter, or run `make check-integration-plugin` directly.
+
+## Reusing validation receipts
+
+`scripts/validation_receipt.py` wraps each check used by the routine targets.
+It stores receipts and logs below the repository's common Git directory, so
+linked worktrees share them. A receipt records:
+
+- the Git tree and a content hash that includes tracked edits and
+  non-ignored untracked files;
+- Cargo lockfiles and applicable Cargo configuration files;
+- the exact argument vector, Rust/Cargo/Python toolchain, installed Python
+  package fingerprint, relevant environment and target configuration;
+- start time, duration, exit status and the SHA-256 of the full command log.
+
+Only a successful receipt with an identical fingerprint is reused. Failed
+runs are logged but always execute again. Cache hits name the original log;
+add `--replay-cached-log` to the wrapper to print it. Use
+`make check-full VALIDATION_NO_CACHE=1` (or `--no-cache` on the wrapper) when a
+command depends on external or ignored state that is not represented by its
+inputs. Do not treat a cached receipt as a new independent measurement.
+
+Override the T0 test substring when editing another module, for example
+`make check-dev CHECK_DEV_FILTER=exact::nurbs`. The default focuses on the
+current edge-span unit tests; T1 broadens coverage to representative native
+geometry and request suites.
+
+The fast Make targets pass the main worktree's `target/` directory, derived
+from the common Git directory. Linked worktrees therefore share compiled
+dependencies, while Rust still checks source and compiler fingerprints and
+rebuilds changed crates. The exhaustive legacy targets keep their normal
+`target/` paths because some scripts consume those paths directly.
+
+## Optional individual-test profiler
+
+Existing logs record test-binary totals, not individual test-case durations.
+The optional `make profile-tests` target uses `cargo-nextest` to emit JUnit,
+then writes `build/test-profile/top20.md` and `.json` with per-test durations,
+the tree fingerprint, toolchain and environment. It runs the Rust test suite,
+so use it only when refreshing the T3 timing profile. `cargo-nextest` is an
+optional local tool and is not required by the routine targets or CI.
+
+## Existing timing evidence
+
+The table below ranks the largest available test-target durations. It combines
+historical release and debug logs from
+`docs/cad/embedded-edge-operations/native-combined-run.txt`,
+`docs/cad/embedded-edge-operations/repository-check-run.txt` and
+`docs/cad/embedded-edge-operations/integration-results.json`. These runs used
+different profiles and are not a controlled benchmark. They do not provide a
+true top 20 of individual Rust test cases; `make profile-tests` produces that
+report when nextest is available.
+
+| Rank | Test target | Recorded duration | Profile |
+|---:|---|---:|---|
+| 1 | `embedded_edge_operations` | 649.53 s | release |
+| 2 | `curved_skeleton` | 148.90 s | debug |
+| 3 | `embedded_edge_preparation` | 123.40 s | release |
+| 4 | `embedded_edge_multilayer` | 41.75 s | release |
+| 5 | `crossed_bending` | 36.55 s | debug |
+| 6 | `conforming_bending` | 18.33 s | debug |
+| 7 | library tests | 12.68 s | debug |
+| 8 | `nurbs_volume` | 7.34 s | release |
+| 9 | library tests | 7.22 s | release |
+| 10 | `edge_profile_preflight` | 3.88 s | release |
+| 11 | `nurbs_fold_edit` | 3.62 s | release |
+| 12 | `edge_request_preflight` | 3.62 s | release |
+| 13 | `automatic_convex_rings` | 2.52 s | release |
+| 14 | `counterbores_audit` | 2.10 s | release |
+| 15 | `embedded_edge_templates` | 1.84 s | release |
+| 16 | `bracket_mechanics_session` | 1.66 s | release |
+| 17 | `box_cylinder_boolean` | 1.36 s | release |
+| 18 | `native_nurbs_body_views` | 1.17 s | release |
+| 19 | `nurbs_parent_interfaces` | 0.97 s | release |
+| 20 | `adaptive_traction` | 0.63 s | release |
+
+The recorded slow cases include the 50-plate public edge workflow, the
+multilayer pocket workflow, 50-source preparation, and the seeded curved
+Boolean sketch corpus. Their individual durations have not yet been measured.
+
+## First local measurement (2026-12-02)
+
+The focused T0 library filter passed all 20 tests. The final successful
+receipts record 6.17 s for those tests and 4.25 s for formatting. T1's six
+exact cases took 1.81 s total. T2's additional replacement/atomicity cases
+took 0.52 s and 1.63 s. Their summed step durations are 14.39 s, within the
+proposed warm budgets. This is a sum of per-step receipt durations, not a
+separate wall-clock benchmark. The final `make check-integration` reran all
+three tiers and passed 20 T0 unit tests, six T1 cases and two additional T2
+cases.
+
+A cold Rust build in this linked worktree took about 142 s before the shared
+target cache was warm. That setup cost is reported separately from the warm
+test budgets. `cargo-nextest` is not installed here, so no individual-test
+top-20 timing report or internal phase attribution (model reconstruction,
+certification, quadrature, STEP export, replay) has been produced yet. The
+optional profiler target is ready for a deliberate T3 timing refresh; existing
+measurements rank test binaries only. No owner decision is needed for routine
+development; individual timing is deferred until the optional tool is
+installed for a T3 profile refresh. The proposed 80–95% reduction remains an
+objective, not a measured result: the current comparison uses a deliberately
+smaller test scope than the historical exhaustive campaigns.

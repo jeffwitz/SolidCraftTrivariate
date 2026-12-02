@@ -1,4 +1,11 @@
-.PHONY: bootstrap refs test demo demo-native check check-strict check-published-geometry check-edge-generality check-design-brep
+.PHONY: bootstrap refs test demo demo-native check check-strict check-dev check-fast check-integration check-integration-plugin check-full check-full-run profile-tests check-published-geometry check-edge-generality check-design-brep
+CARGO_DEV_TARGET_DIR ?= $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/../target
+VALIDATION_RECEIPT = python3 scripts/validation_receipt.py
+VALIDATION_NO_CACHE ?= 0
+VALIDATION_FLAGS = $(if $(filter 1,$(VALIDATION_NO_CACHE)),--no-cache,)
+CHECK_PLUGIN ?= 0
+CHECK_DEV_FILTER ?= edge_ops::local_edge_span
+
 bootstrap:
 	bash scripts/references.sh clone
 refs:
@@ -45,8 +52,47 @@ check-design-brep:
 check-embedded-edges:
 	cargo test --locked --offline --release --lib --test nurbs_volume --test nurbs_parent_interfaces --test native_nurbs_body_views --test embedded_edge_templates --test nurbs_fold_edit --test embedded_edge_preparation --test embedded_edge_multilayer --test embedded_edge_operations
 
-check: check-edge-generality test demo check-design-brep check-published-geometry
-check-strict: refs check
+# Routine development checks are intentionally small. Budgets assume a warm
+# shared Cargo target; a cold build is compilation setup, not test runtime.
+check-dev:
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-dev-format -- cargo fmt --all -- --check
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-dev-library -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --lib "$(CHECK_DEV_FILTER)"
+
+check-fast: check-dev
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest tests/validation/fast-rust.json
+
+check-integration: check-fast
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-replacement -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations asymmetric_chamfer_uses_the_requested_face_order -- --exact
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-atomicity -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations altered_parent_controls_knots_history_and_invalid_requests_refuse_atomically -- --exact
+ifeq ($(CHECK_PLUGIN),1)
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-plugin -- cargo test --locked --offline --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path plugins/solidcraft-trivariate/Cargo.toml
+endif
+
+# Compatibility alias: ordinary `make check` is now the targeted integration
+# tier. Exhaustive campaigns are deliberately opt-in through `check-full`.
+check: check-integration
+
+# Keep the prior exhaustive geometry/replay suites and scientific campaigns as
+# an explicit manual qualification bundle. Run serially because some targets
+# share generated files under build/ and target/.
+check-full:
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-full -- make --no-print-directory -j1 check-full-run
+
+check-full-run:
+	$(MAKE) --no-print-directory -j1 check-edge-generality test demo check-design-brep check-embedded-edges check-published-geometry check-cylinder-iga check-crossed-bending check-inherited-corpus check-local-thb check-continuity-followup check-curved-pocket-fields
+
+check-integration-plugin:
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-plugin -- cargo test --locked --offline --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path plugins/solidcraft-trivariate/Cargo.toml
+
+check-strict: refs check-full
+
+# Optional individual-test timing report. Install cargo-nextest separately;
+# this target never runs as part of the routine tiers.
+profile-tests:
+	@command -v cargo-nextest >/dev/null 2>&1 || { echo "cargo-nextest is required; see docs/validation.md" >&2; exit 2; }
+	mkdir -p build/test-profile
+	cargo nextest run --locked --offline --junit build/test-profile/junit.xml
+	python3 scripts/summarize_test_profile.py --junit build/test-profile/junit.xml --output build/test-profile/top20.md
 
 .PHONY: check-cylinder-iga
 check-cylinder-iga: check-axial-knot-reduction

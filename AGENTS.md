@@ -43,9 +43,11 @@ engineering work, and do not publish a claim from capability tests.
 3. Every capability is invariant under rigid motions and uniform rescaling
    within the input contract. Its test suite includes translated, rotated
    (by axis permutations at least) and rescaled copies of every fixture.
-4. Acceptance requires the seeded generator to produce at least the number
-   of admitted instances stated in the spec (default 50) that all pass, plus
-   the named fixtures. A named fixture alone never qualifies a capability.
+4. Full capability qualification (T3) requires the seeded generator to
+   produce at least the number of admitted instances stated in the spec
+   (default 50) that all pass, plus the named fixtures. A named fixture alone
+   never qualifies a capability. Routine T0–T2 checks use a small,
+   mathematically diverse deterministic subset and do not claim qualification.
 5. Making a required case pass by special-casing it is a failure, not a pass.
    If the general construction is not available, apply the stop rule (§7).
 
@@ -182,9 +184,31 @@ cause repartitioning in this geometry-first work.
   `docs/STATUS.md` decisions.
 - Keep a pull request under about 800 net lines of production code; tests
   and fixtures excluded.
-- During development run the narrow Rust tests for the capability being
-  changed. Run `make check` and `make check-published-geometry` at integration.
-  Desktop and Xvfb tests run in CI or on request.
+- Use the four validation tiers in [the validation policy](docs/validation.md):
+  - T0 `make check-dev`: formatting and the fast library/unit loop; target
+    under 15 seconds with a warm shared build cache.
+  - T1 `make check-fast`: T0 plus representative native geometry, treatment
+    and refusal cases; target under 60 seconds warm.
+  - T2 `make check-integration`: tests selected for the changed components and
+    a few complete workflows; target under three minutes warm. Add
+    `CHECK_PLUGIN=1` when the SolidCraft adapter is changed.
+  - T3 `make check-full`: explicit manual qualification of exhaustive
+    generated corpora, long transaction sequences, STEP/replay audits and
+    scientific campaigns. It has no routine time budget.
+- `make check` is a compatibility alias for T2. Do not run T3 campaigns on
+  every edit, commit or ordinary integration. Run them at a capability or
+  scientific milestone, or when the owner asks. CI remains manual.
+- Use validation receipts to reuse a successful result only when the source
+  tree, exact command, toolchain, dependency locks, Cargo/Python configuration
+  and relevant environment match. Receipts retain command, duration and log;
+  a failed result is never reused as a pass. Receipts do not replace the
+  geometric certificates executed by each kernel operation or the required
+  counterexample regressions.
+- `make check-dev`, `make check-fast` and `make check-integration` share a
+  Cargo target directory under the common Git directory, so linked worktrees
+  can reuse compiled dependencies. Cold compilation time is reported
+  separately from the warm execution budgets. Desktop and Xvfb tests run on
+  request or as part of a named T3 gate, not automatically in CI.
 - **Stop rule.** Stop a task and write `docs/blockers/<date>-<topic>.md`
   when two different general approaches have failed, when the general
   construction needs a mathematical or product decision, or when the only
@@ -200,8 +224,11 @@ cause repartitioning in this geometry-first work.
 - Keep analytical references in `tests/references`, invalid inputs in
   `tests/counterexamples`, reproduced defects in `tests/regressions` with the
   assertion that fails on the old revision.
-- Every capability has generated tests (§2.4), invariance tests (§2.3) and
-  near-miss refusals. A refusal leaves the previous state byte-identical.
+- Every capability retains generated tests (§2.4), discriminating invariance
+  tests (§2.3) and near-miss refusals. T0–T2 select a few representative
+  cases; T3 runs the full seeded generator and corpus. A refusal leaves the
+  previous state byte-identical. Keep bug-revealing counterexamples in all
+  applicable routine tiers.
 - Sampling is diagnostic. A certificate names its domain and method. An
   incomplete proof yields an indeterminate result, never a pass.
 - If a construction conflicts with its oracle, keep the counterexample and

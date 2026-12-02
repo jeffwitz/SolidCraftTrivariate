@@ -98,6 +98,7 @@ Use the prepared blind-pocket source as the first endpoint test. Its lower
 material must remain identical as a physical set, and no selected edge may
 continue below the recorded pocket floor. Include an oversized request,
 interaction with a nearby bore, incompatible endpoint sizes and two
-successive edits. Preserve every failed witness. Add at least 50 generated
-admitted configurations and their rigid/scaling transforms before declaring
-the capability qualified.
+successive edits. Preserve every failed witness. The T3 qualification adds at
+least 50 generated admitted configurations and their rigid/scaling transforms
+before declaring the capability qualified. T0–T2 use up to five
+mathematically diverse cases and do not claim qualification.

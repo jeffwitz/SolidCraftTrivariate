@@ -2,7 +2,7 @@
 
 The campaign develops the kernel and its audits in Rust. **Current owner sequencing (2026-11-30) is geometry first:** native construction and editing, including collapsed-boundary fillet/chamfer maps, is the active deliverable. Simulation, analysis spaces, singular quadrature and regular-map reconstruction are deferred and must not constrain a CAD construction when its physical geometry is proved valid under D4. The solver milestones below remain future qualification work, not gates for the current geometry campaign. The Python description records the historical starting point.
 
-Increment L1 is implemented in `src/bezier.rs`, with native tests in `tests/bezier.rs`. The historical `make check` instruction applies at the original integration milestone; the current owner has explicitly requested focused development checks without CI or the full suite until asked.
+Increment L1 is implemented in `src/bezier.rs`, with native tests in `tests/bezier.rs`. This roadmap is historical. Current work follows the four-level validation policy in [`docs/validation.md`](validation.md): use focused T0–T2 checks during development and reserve exhaustive T3 campaigns for milestones or an explicit owner request. CI remains manual.
 
 ## L1 — Evaluate a native rational map
 

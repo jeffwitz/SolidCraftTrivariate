@@ -222,13 +222,15 @@ Multiple selected chains and cross-entity tangent-chain expansion retain their
 existing junction refusals. This capability does not qualify the singular
 parameter maps for IGA or claim a general rolling-ball blend operator.
 
-The qualification suite requires the named circular-bore witness on both
+The T3 qualification suite requires the named circular-bore witness on both
 caps with both operations, at least 50 seeded transformed/scaled admitted
 instances, a genuinely noncircular rational-normal source with an independent
 area/perimeter oracle, exact source lineage, independent stored-map volumes,
-STEP export, exact replay, tamper rejection and byte-identical refusals. Final
-results and any remaining limitations belong in the validation record; a
-primitive test alone does not satisfy this public-operation qualification.
+STEP export, exact replay, tamper rejection and byte-identical refusals. This
+is a milestone qualification, not a per-edit or per-commit gate. T0–T2 use a
+small diverse deterministic subset and never claim full capability coverage.
+Final results and any remaining limitations belong in the validation record;
+a primitive test alone does not satisfy this public-operation qualification.
 
 ## Phase-2 preflight and construction coverage
 

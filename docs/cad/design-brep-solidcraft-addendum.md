@@ -262,5 +262,9 @@ Each agent uses its own worktree and branch based on current `origin/main`.
 The coordinator reviews the complete diff and ancestry before authorizing an
 agent commit. No agent edits `docs/STATUS.md` or commits before that review.
 Keep production review units under about 800 net lines. English for source,
-comments, docs and commit messages. Run narrow checks during development;
-`make check` and `make check-published-geometry` are integration gates.
+comments, docs and commit messages. Follow the four-tier cadence in
+[`docs/validation.md`](../validation.md): use `make check-dev` and
+`make check-fast` during development, then targeted `make check-integration`
+for changed components. The exhaustive `make check-full`, published-geometry
+replays and desktop qualification are T3 milestone checks. `make check` is
+the T2 compatibility alias; CI remains manual.

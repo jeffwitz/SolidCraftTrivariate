@@ -354,9 +354,12 @@ other tasks.
   `inside_fillet`, fixed-millimeter comparisons such as `== 40 *`, or local
   duplicate `gcd`, `lcm`, cross-product or Bernstein helpers.
 - Invariance tests are the second half of the generality gate.
-- Run narrow Rust tests during development. At integration run `cargo fmt
-  --check`, `make check`, `make check-published-geometry`, and desktop tests
-  in CI.
+- Follow the four-tier cadence in [`docs/validation.md`](../validation.md).
+  Run `make check-dev` and `make check-fast` during development, then targeted
+  `make check-integration` for changed components. The exhaustive
+  `make check-full`, published-geometry replays and desktop qualification are
+  reserved for T3 milestones; `make check` is the T2 compatibility alias and
+  CI remains manual.
 - `upstream/` is read-only. Record origin, revision, license, required notices
   and numerical contract before porting code.
 - Stop after two distinct failed general approaches, a required product or

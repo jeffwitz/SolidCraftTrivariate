@@ -11,8 +11,9 @@ and [native parents](native-nurbs-volumes.md).
 ## Ordered gates
 
 1. N1: authoritative NURBS volume, exact rational knots, evaluation,
-   insertion, degree elevation and extraction, with at least 50 generated
-   cases, transformations and atomic storage/invalid-input refusals.
+   insertion, degree elevation and extraction. Full T3 qualification uses at
+   least 50 generated cases, transformations and atomic storage/invalid-input
+   refusals; routine T0–T2 checks use a small diverse subset.
 2. N2: compare oriented partial parent sides by temporary common refinement.
    Inserting a knot in one parent leaves its neighbor byte-identical.
 3. Census: count sharp design-edge sector valences using semantic lineage,
@@ -153,6 +154,11 @@ implementing a vertex/termination template; this gate is not bypassed by
 extending a pocket-edge selection below its actual endpoint.
 
 ## Qualification log
+
+The corpus sizes and transaction counts below are completed T3 qualification
+evidence, not a per-commit requirement. For routine development, see the
+representative checks in [`docs/validation.md`](../validation.md); retain the
+full campaign for future capability milestones and explicit requalification.
 
 The focused native-parent suite passes 8 volume tests (including 60 generated
 parents), 8 interface tests (including 50 generated interfaces and all eight

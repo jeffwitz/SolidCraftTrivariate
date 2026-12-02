@@ -98,15 +98,18 @@ W/F/R partition. Closed-pocket transfer remains open. The synthetic witness
 is still outside the public operator and plugin. Q12 approval is limited to
 this W/F/R layout and edge class. Jalon B (real-pocket preparation and
 transaction/history wiring) remains open. The current branch also adds an
-experimental, geometry-neutral degree-elevation pass to the two support parents
-and their pocket-floor parent when one unique cap side is linked by exact
-interfaces to the matching `pocket_floor` lineage. The focused real-pocket
-test confirms those face bases are enriched, the folded parent remains in its
-degree-one edit format, parent IDs/count and lineage are unchanged, the exact
-stored maps and interfaces validate, and operand replay reconstructs the same
-prepared body. This pass only prepares degrees of freedom; the public floor
-termination still refuses atomically, and no W/F/R treatment on this real
-pocket is implemented. Jalon B remains open. The active development gates are
+experimental, geometry-neutral basis pass to the two support parents and their
+pocket-floor parent when one unique cap side is linked by exact interfaces to
+the matching `pocket_floor` lineage. The pass elevates tangent degrees and
+inserts exact contact knots `1/2` and `3/2` in the support parents, propagating
+each knot through a partial support-floor interface only when it lies strictly
+inside that interface domain. On the focused rectangular pocket, contact knot
+`1/2` maps through partial floor trace `[3/4,1]` to `7/8`; the reciprocal map
+and all eight interface orientations are tested. The real-pocket test confirms
+unchanged parent IDs/count and lineage, unchanged exact stored maps, valid
+interfaces, and deterministic operand replay. This only prepares degrees of
+freedom; the public floor termination still refuses atomically, and no W/F/R
+treatment on this real pocket is implemented. Jalon B remains open. The active development gates are
 `make check-dev`, `make check-fast`, `make check-integration` (`make check` is
 its compatibility alias), and `make check-full`; routine work runs only the
 relevant short checks. Per-operation certificates and exact interface checks

@@ -205,20 +205,25 @@ limited W/F/R layout and edge class described above.
 ## Real-pocket support-basis probe (experimental)
 
 On the isolated `luna/native-pocket-termination` branch, preparation of the
-single named rectangular blind pocket now performs exact degree elevation on
-the two support parents and their pocket-floor parent when one unique cap side
-of a pocket-wall fold is joined to those supports and to the matching
-`pocket_floor` operation lineage. The fold parent remains degree one so the
-existing canonical fold editor still accepts it. Selection is based on edge
-lineage and exact interface incidence; the floor-side cap is the unique cap
-linked through both supports to the corresponding floor lineage.
+single named rectangular blind pocket performs exact tangent degree elevation
+on the two support parents and their pocket-floor parent when one unique cap
+side of a pocket-wall fold is joined to those supports and to the matching
+`pocket_floor` operation lineage. It also inserts the exact contact knots
+`1/2` and `3/2` in the support parents, mapped from the fold-cap interfaces.
+The fold parent remains degree one so the existing canonical fold editor still
+accepts it. Selection is based on edge lineage and exact interface incidence;
+the floor-side cap is the unique cap linked through both supports to the
+corresponding floor lineage.
 
-The pass checks the extracted rational maps before and after elevation by
-exact homogeneous tensor identities on every unchanged span domain. It also
-checks that parent IDs/count, boundary regions and embedded-edge lineage are
-unchanged, then revalidates the full interface structure. The focused real
-pocket test confirms the two support faces and the floor-parent face have the
-degree-two tangential basis, the folded parent remains `[1,1,1]`, and
+Each knot is propagated through the support's unique partial interface to the
+floor only when it lies strictly inside the support-side interface domain;
+endpoints and out-of-domain values are not extrapolated. On the focused pocket
+the contact `1/2` maps through the partial floor interval `[3/4,1]` to `7/8`.
+Unit tests cover the in-domain, endpoint and out-of-domain cases and round-trip
+both parameter directions under all eight swap/flip orientations with
+non-unit domains. The real-pocket test confirms the mapped `7/8` knot is stored
+on the floor parent, parent IDs/count, boundary regions and edge lineage are
+unchanged, the extracted rational maps and interfaces validate exactly, and
 `audit_operand` replays to the same prepared body. The same test still confirms
 that the public treatment refuses the uncoupled floor edit atomically.
 

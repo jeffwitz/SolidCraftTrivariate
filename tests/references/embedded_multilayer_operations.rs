@@ -315,7 +315,18 @@ fn assert_floor_support_basis(
 ) {
     assert_eq!(edge.segments.len(), 1);
     let fold = &edge.segments[0];
-    assert_eq!(body.parent(&fold.parent_id).unwrap().degrees, [1, 1, 1]);
+    let fold_parent = body.parent(&fold.parent_id).unwrap();
+    assert_eq!(fold_parent.degrees, [1, 1, 1]);
+    assert_eq!(
+        fold_parent.knots[fold.crease_axis],
+        [
+            ratio(0, 1),
+            ratio(0, 1),
+            ratio(1, 1),
+            ratio(2, 1),
+            ratio(2, 1)
+        ]
+    );
     let operation = json::parse(&edge.adjacent_design_faces[0])
         .unwrap()
         .items()
@@ -363,6 +374,29 @@ fn assert_floor_support_basis(
             1,
             "support has one floor-lineage interface"
         );
+        let cap_link = cap_links[0];
+        let fold_region = [&cap_link.first, &cap_link.second]
+            .into_iter()
+            .find(|region| region.parent_id == fold.parent_id)
+            .unwrap();
+        let support_region = [&cap_link.first, &cap_link.second]
+            .into_iter()
+            .find(|region| region.parent_id == *support)
+            .unwrap();
+        let fold_tangent = tangent_axes(fold_region.axis)
+            .iter()
+            .position(|axis| *axis == fold.crease_axis)
+            .unwrap();
+        let support_tangent = if cap_link.orientation.swap {
+            1 - fold_tangent
+        } else {
+            fold_tangent
+        };
+        let support_axis = tangent_axes(support_region.axis)[support_tangent];
+        assert!(
+            body.parent(support).unwrap().knots[support_axis].contains(&ratio(1, 2)),
+            "support contact knot was not mapped from the fold face"
+        );
         for link in cap_links.iter().chain(&floor_links) {
             let support_region = [&link.first, &link.second]
                 .into_iter()
@@ -376,6 +410,20 @@ fn assert_floor_support_basis(
             .find(|region| floor_ids.contains(&region.parent_id))
             .unwrap();
         assert_tangent_basis(body, floor_region);
+        let floor_parent = body.parent(&floor_region.parent_id).unwrap();
+        assert!(tangent_axes(floor_region.axis).into_iter().any(|axis| {
+            let domain = floor_parent.domain().unwrap()[axis];
+            floor_parent.knots[axis]
+                .iter()
+                .any(|knot| domain[0].cmp_value(knot).is_lt() && knot.cmp_value(&domain[1]).is_lt())
+        }));
+        assert!(
+            floor_parent
+                .knots
+                .iter()
+                .any(|knots| knots.contains(&ratio(7, 8))),
+            "the support contact at 1/2 maps through the partial floor face to 7/8"
+        );
     }
 }
 

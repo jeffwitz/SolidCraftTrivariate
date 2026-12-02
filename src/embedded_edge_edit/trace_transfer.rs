@@ -379,8 +379,9 @@ pub(super) fn copy_face_trace(
             }
         }
         let target_span = cell_span(&target, target_cell)?;
-        for i in 0..=target_face_degree[0] {
-            for j in 0..=target_face_degree[1] {
+        let target_tangents = tangents(target_region.axis);
+        for i in 0..=target_face_degree[target_tangents[0]] {
+            for j in 0..=target_face_degree[target_tangents[1]] {
                 let target_normal = if target_region.upper {
                     target_face_degree[target_region.axis]
                 } else {
@@ -388,7 +389,6 @@ pub(super) fn copy_face_trace(
                 };
                 let mut target_local = [0; 3];
                 target_local[target_region.axis] = target_normal;
-                let target_tangents = tangents(target_region.axis);
                 target_local[target_tangents[0]] = i;
                 target_local[target_tangents[1]] = j;
                 let mut source_local = [0; 3];
@@ -461,4 +461,112 @@ pub(super) fn copy_face_trace(
     target
         .replace_controls_exact(&controls)
         .map_err(|error| format!("support terminal row encoding: {error:?}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ratio(numerator: i128, denominator: i128) -> Ratio {
+        Ratio::new(numerator, denominator).unwrap()
+    }
+
+    fn parent(id: &str, degrees: [usize; 3], normal: usize, target: bool) -> NurbsVolume {
+        let shape = degrees.map(|degree| degree + 1);
+        let controls = (0..shape[0])
+            .flat_map(|i| {
+                (0..shape[1]).flat_map(move |j| {
+                    (0..shape[2]).map(move |k| {
+                        let at = [i, j, k];
+                        let weight = if target && degrees[0] == 3 { 3 } else { 1 };
+                        let mut point = [0_i64; 3];
+                        for axis in 0..3 {
+                            if target && axis == normal {
+                                point[axis] = 2 * weight + at[axis] as i64 * weight;
+                            } else if target && axis == 0 && degrees[0] == 3 {
+                                point[axis] = 2 * at[axis] as i64;
+                            } else if target && axis == 2 && normal == 1 {
+                                point[axis] = (2 - at[axis] as i64) * weight;
+                            } else {
+                                point[axis] = at[axis] as i64 * weight;
+                            }
+                        }
+                        [point[0], point[1], point[2], weight]
+                    })
+                })
+            })
+            .collect();
+        let knots = std::array::from_fn(|axis| {
+            [
+                vec![ratio(0, 1); degrees[axis] + 1],
+                vec![ratio(1, 1); degrees[axis] + 1],
+            ]
+            .concat()
+        });
+        NurbsVolume {
+            id: id.into(),
+            degrees,
+            knots,
+            shape,
+            controls,
+        }
+    }
+
+    fn transfer_for(normal: usize, orientation: Orientation) {
+        let source = parent("source", [2, 2, 2], normal, false);
+        let target = parent("target", [3, 2, 2], normal, true);
+        let region = |parent: &NurbsVolume, axis, upper| BoundaryRegion {
+            parent_id: parent.id.clone(),
+            axis,
+            upper,
+            domain: [[ratio(0, 1), ratio(1, 1)]; 2],
+        };
+        let interface = VolumeInterface {
+            first: region(&source, normal, true),
+            second: region(&target, normal, false),
+            orientation,
+        };
+        let body = NurbsBody {
+            parents: vec![source.clone(), target.clone()],
+            interfaces: vec![interface.clone()],
+            boundary_regions: Vec::new(),
+            embedded_edges: Vec::new(),
+        };
+        let edited = copy_face_trace(&body, &interface, true, &source, &target).unwrap();
+        assert!(
+            edited
+                .controls
+                .iter()
+                .zip(&target.controls)
+                .all(|(edited, original)| {
+                    (0..4).all(|axis| edited[axis] * original[3] == original[axis] * edited[3])
+                }),
+            "an already matching trace must preserve every projective control"
+        );
+        interface.compare(&source, &edited).unwrap();
+    }
+
+    #[test]
+    fn trace_transfer_indexes_anisotropic_degree_two_face_tangents() {
+        transfer_for(
+            0,
+            Orientation {
+                swap: false,
+                flip_first: false,
+                flip_second: false,
+            },
+        );
+    }
+
+    #[test]
+    fn trace_transfer_maps_reversed_tangents_on_anisotropic_face() {
+        transfer_for(
+            1,
+            Orientation {
+                swap: false,
+                flip_first: false,
+                flip_second: true,
+            },
+        );
+    }
 }

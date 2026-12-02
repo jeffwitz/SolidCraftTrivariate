@@ -201,13 +201,18 @@ fn edge_levels(body: &NurbsBody, edge: &EmbeddedDesignEdge) -> BTreeSet<Q> {
         .collect()
 }
 
+struct FloorTransactionOutcome {
+    status: &'static str,
+    refusal_code: Option<String>,
+}
+
 fn check_floor_transaction_outcome(
     model: &Json,
     current: &NurbsBody,
     edge: &EmbeddedDesignEdge,
     floor: &Q,
     radius: &Q,
-) -> (usize, &'static str) {
+) -> (usize, FloorTransactionOutcome) {
     let operation = EdgeOperation::Fillet {
         radius_mm: measure(radius),
     };
@@ -291,19 +296,25 @@ fn check_floor_transaction_outcome(
             pocket_cap_boundary::same_boundary(&before_cap, &after_cap)
                 .unwrap_or_else(|reason| panic!("floor material boundary changed: {reason}"));
             assert!(!report.chains.is_empty());
-            "accepted"
+            FloorTransactionOutcome {
+                status: "accepted",
+                refusal_code: None,
+            }
         }
         EdgeTreatmentOutcome::Refused {
+            code,
             details,
             previous_model,
-            ..
         } => {
             assert!(
                 !details.explanation.is_empty(),
                 "typed refusal needs details"
             );
             assert_eq!(previous_model.to_string(), saved);
-            "refused"
+            FloorTransactionOutcome {
+                status: "refused",
+                refusal_code: Some(format!("{code:?}")),
+            }
         }
     };
     assert_eq!(model.to_string(), saved);
@@ -650,7 +661,7 @@ fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
     let (actual, expected_volume) = assert_volume(source_volume, &after, &expected);
     let replayed = audit_operand(&json::parse(&edited.to_string()).unwrap()).unwrap();
     assert_eq!(replayed, after);
-    let (mismatches, floor_status) =
+    let (mismatches, floor_outcome) =
         check_floor_transaction_outcome(&edited, &after, inner, &floor, &inner_radius);
     assert_floor_parents_unchanged(&source, &after);
     assert_eq!(source.to_string(), saved_source);
@@ -659,7 +670,14 @@ fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
             "status",
             text("exterior accepted; pocket-floor transaction checked atomically"),
         ),
-        ("floor_treatment", text(floor_status)),
+        ("floor_classification", text("exploration_only")),
+        ("floor_treatment", text(floor_outcome.status)),
+        (
+            "floor_refusal_code",
+            floor_outcome
+                .refusal_code
+                .map_or(Json::Null, |code| text(code)),
+        ),
         ("persistent_parents", number(after.parents.len())),
         ("stock_height", rational(&depth)),
         ("pocket_floor", rational(&floor)),
@@ -672,7 +690,7 @@ fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
 }
 
 #[test]
-fn twelve_multilayer_pockets_accept_exterior_edges_and_check_floor_transactions() {
+fn twelve_multilayer_pockets_record_floor_outcomes_as_exploration() {
     let cases = corpus::named()
         .into_iter()
         .filter(|(name, _)| {
@@ -682,14 +700,66 @@ fn twelve_multilayer_pockets_accept_exterior_edges_and_check_floor_transactions(
         .collect::<Vec<_>>();
     assert_eq!(cases.len(), 12);
     let mut records = BTreeMap::new();
+    let mut exploration_accepted = 0;
+    let mut refusals_by_code = BTreeMap::<String, usize>::new();
+    let mut unexpected_outcomes = Vec::new();
     for (name, recipe) in cases {
-        records.insert(name.clone(), multilayer_workflow(&name, &recipe));
+        let result = multilayer_workflow(&name, &recipe);
+        assert_eq!(
+            result
+                .field("floor_classification")
+                .and_then(Json::text)
+                .unwrap(),
+            "exploration_only"
+        );
+        match result
+            .field("floor_treatment")
+            .and_then(Json::text)
+            .unwrap()
+        {
+            "accepted" => exploration_accepted += 1,
+            "refused" => {
+                let code = result
+                    .field("floor_refusal_code")
+                    .and_then(Json::text)
+                    .expect("a refusal records its typed code");
+                *refusals_by_code.entry(code.to_owned()).or_default() += 1;
+            }
+            other => {
+                unexpected_outcomes.push((name.clone(), other.to_owned()));
+            }
+        }
+        records.insert(name.clone(), result);
         save(
             Path::new("build/embedded-edge-operations"),
             "multilayer-12.json",
             Json::Object(records.clone()),
         );
     }
+    assert_eq!(
+        exploration_accepted + refusals_by_code.values().sum::<usize>(),
+        12
+    );
+    assert!(
+        unexpected_outcomes.is_empty(),
+        "unclassified floor outcomes: {unexpected_outcomes:?}"
+    );
+    let refusals = refusals_by_code
+        .iter()
+        .map(|(code, count)| (code.clone(), number(count)))
+        .collect();
+    save(
+        Path::new("build/embedded-edge-operations"),
+        "multilayer-12-summary.json",
+        object([
+            ("classification", text("exploration_only")),
+            ("support_required_successes", number(0)),
+            ("exploration_accepted", number(exploration_accepted)),
+            ("refusals_by_code", Json::Object(refusals)),
+            ("unexpected_errors", number(unexpected_outcomes.len())),
+            ("cases", number(12)),
+        ]),
+    );
 }
 
 #[test]

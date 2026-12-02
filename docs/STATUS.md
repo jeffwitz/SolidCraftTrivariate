@@ -24,6 +24,19 @@ general pocket preparation, the SolidCraft plugin, or support for holes,
 multiple cap loops, curved terminations or intersecting treatments. IGA
 qualification is deferred; no solver benefit is claimed.
 
+## Pocket termination hardening candidate (not integrated)
+
+Branch `codex/harden-pocket-termination` starts at the current
+`luna/native-pocket-termination` tip `bea4142`. This narrow hardening fixes
+anisotropic face-trace indexing, refuses closed nonconstant cap curves in the
+polygonal contour overlay, and records the 12 composed pocket-floor outcomes
+as exploration only with typed-refusal counters. The isolated rectangular
+pocket fillet remains the required positive guard; the composed 12-case T3
+workflow has not been run as part of this change. The earlier symmetric
+floor-chamfer refusal is specific to this branch base and must be revisited
+when the reentrant chamfer correction is integrated. These changes do not
+expand the admitted pocket topology or qualify the plugin.
+
 Verified during integration: `cargo fmt --all -- --check` passes, and
 `make check-embedded-edges` passes with 407 library tests and 54 targeted
 integration tests. `make check-published-geometry` passes: 68 gallery models,
@@ -498,7 +511,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 | Native NURBS volume editing | Integrated in `main`: authoritative parent volumes, exact knot operations, partial-interface comparison and temporary audit/STEP views; legacy operands retain their previous route | Extend source-builder admission and SolidCraft persistence/selection; preserve parent identity. Persistent subdivision needs an explicit geometric or topological reason. |
 | Embedded extrusion-edge preparation | 50 generated plates, 30 named sources and 50 generated axial pocket columns pass; source floor parents and actual selection endpoints preserved | Improve initial compactness and allocated depth without changing material or introducing fixture-specific admission. |
-| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; common degree-two basis for chamfer-to-fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks. Branch `luna/native-pocket-termination` passes one public fillet transaction on a hole-free rectangular pocket with exact coupled traces, cap coverage proof, singular-set report, independent volume and exact replay. Three chamfer formulations on the fixed symmetric pocket witness are refused by a strict negative Jacobian certificate; only the fillet is currently admitted on the branch. | Resolve the chamfer negative-Jacobian construction, then test replacement/radius edits and replay on one prepared operand; qualify more pocket topologies. Plugin, top/bottom and curved edges, and junctions remain separate. IGA remains deferred. |
+| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; common degree-two basis for chamfer-to-fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks. Branch `luna/native-pocket-termination` passes one public fillet transaction on a hole-free rectangular pocket with exact coupled traces, cap coverage proof, singular-set report, independent volume and exact replay. Branch `codex/harden-pocket-termination` adds anisotropic trace-transfer and closed-cap-curve regressions and makes the 12 composed floor outcomes explicitly exploratory; focused positive witness required, T3 not run. | Revisit the symmetric floor-chamfer refusal after integrating the reentrant chamfer correction; then qualify replacement/radius edits and more pocket topologies. Plugin, top/bottom and curved edges, and junctions remain separate. IGA remains deferred. |
 | Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The repair branch qualifies straight class-C multiblock edits with convex prism terminal fans, including a second nonadjacent treatment on the same perforated body. Exact wedge certificates admit only proved boundary singularities. The two-edge mitre and circular-rim tasks remain separate. See `docs/cad/edge-multiblock-j1-validation.md` and `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches

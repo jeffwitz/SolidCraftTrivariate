@@ -177,8 +177,14 @@ domain.
 This does not qualify general closed-pocket preparation. Holes, multiple or
 curved cap boundaries, other termination/junction classes, replacement,
 radius changes, disjoint concurrent edits and plugin integration remain open.
-The 12-pocket T3 workflow now checks either a valid accepted floor transaction
-or an atomic typed refusal; it has not yet been rerun on this branch.
+The 12-pocket T3 workflow labels every composed floor request
+`exploration_only`, records accepted outcomes separately from refusals by
+typed code, and does not count those requests as supported successes. Its
+summary reports zero required-support cases because the positive isolated
+witness is a separate mandatory test. That workflow has not yet been rerun on
+this branch. The isolated positive public transaction remains the support
+guard; the symmetric floor-chamfer refusal is a named known-refusal regression
+on this branch base, not evidence that the composed fillet class is qualified.
 The synthetic W/F/R witnesses remain separate construction oracles; the
 public test invokes the native transaction rather than the test-only transfer
 candidate.

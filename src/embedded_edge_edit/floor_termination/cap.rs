@@ -343,7 +343,13 @@ fn line_chain(
         let dx = &end[0] - &start[0];
         let dy = &end[1] - &start[1];
         if dx.is_zero() && dy.is_zero() {
-            continue;
+            if zero_length(edge) {
+                continue;
+            }
+            return Err(format!(
+                "cap edge has coincident endpoints but nonconstant controls: {} axis2-upper={} cell={:?} edge={}",
+                edge.parent_id, edge.upper, edge.domain, edge.edge_index
+            ));
         }
         let axis = usize::from(dx.is_zero());
         let coordinates = edge
@@ -535,11 +541,15 @@ fn assert_simple_positive_cycle(
 
 #[cfg(test)]
 mod tests {
-    use super::{same_boundary, HomogeneousPoint, OrientedCurve, Q};
+    use super::{line_chain, same_boundary, HomogeneousPoint, OrientedCurve, Q};
     use crate::constraint_system::Ratio;
     use num_traits::One;
 
     fn curve(start: [i64; 2], end: [i64; 2], edge_index: usize) -> OrientedCurve {
+        curve_with_controls(vec![start, end], edge_index)
+    }
+
+    fn curve_with_controls(points: Vec<[i64; 2]>, edge_index: usize) -> OrientedCurve {
         let pole = |point: [i64; 2]| HomogeneousPoint {
             numerator: [
                 Q::from_integer(point[0].into()),
@@ -550,7 +560,7 @@ mod tests {
         };
         let endpoint = Ratio::new(0, 1).unwrap();
         OrientedCurve {
-            poles: vec![pole(start), pole(end)],
+            poles: points.into_iter().map(pole).collect(),
             parent_id: format!("parent-{edge_index}"),
             domain: [[endpoint; 2]; 3],
             upper: false,
@@ -572,5 +582,21 @@ mod tests {
         assert!(super::same_curve(&source[0], &target[0]));
         let error = same_boundary(&source, &target).unwrap_err();
         assert!(error.contains("cap contour differs"), "{error}");
+    }
+
+    #[test]
+    fn line_chain_rejects_closed_nonconstant_curve() {
+        let curve = curve_with_controls(vec![[0, 0], [1, 1], [0, 0]], 4);
+        let error = match line_chain(&[curve]) {
+            Err(error) => error,
+            Ok(_) => panic!("a closed nonconstant cap curve was accepted"),
+        };
+        assert!(error.contains("coincident endpoints but nonconstant controls"));
+    }
+
+    #[test]
+    fn line_chain_ignores_only_projectively_constant_curve() {
+        let curve = curve_with_controls(vec![[2, 3], [2, 3], [2, 3]], 5);
+        assert!(line_chain(&[curve]).unwrap().is_empty());
     }
 }

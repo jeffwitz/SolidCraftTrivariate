@@ -129,6 +129,42 @@ pub(crate) fn homogeneous_jacobian_coefficients(
     Ok((numerator.degrees, numerator.values))
 }
 
+/// Exact Bernstein coefficients of the numerator `P_axis W - P W_axis`
+/// for one rational coordinate `P/W`.
+pub(crate) fn homogeneous_coordinate_derivative_numerator(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+    component: usize,
+    axis: usize,
+) -> Result<([usize; 3], Vec<BigRational>), &'static str> {
+    if component >= 3 || axis >= 3 || controls.iter().any(|point| point[3] <= 0) {
+        return Err("invalid homogeneous coordinate derivative input");
+    }
+    if controls.len() != coefficient_count(degrees)? {
+        return Err("invalid homogeneous coordinate control count");
+    }
+    if degrees[axis] == 0 {
+        return Ok((degrees, vec![BigRational::zero(); controls.len()]));
+    }
+    let coordinate = TensorBernstein::new(
+        degrees,
+        controls
+            .iter()
+            .map(|point| BigRational::from_integer(BigInt::from(point[component])))
+            .collect(),
+    )?;
+    let weight = TensorBernstein::new(
+        degrees,
+        controls
+            .iter()
+            .map(|point| BigRational::from_integer(BigInt::from(point[3])))
+            .collect(),
+    )?;
+    let mut numerator = coordinate.derivative(axis)?.product(&weight)?;
+    numerator.add_signed(&coordinate.product(&weight.derivative(axis)?)?, -1)?;
+    Ok((numerator.degrees, numerator.values))
+}
+
 fn exact_homogeneous_jacobian_numerator(
     degrees: [usize; 3],
     controls: &[[i64; 4]],

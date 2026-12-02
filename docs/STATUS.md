@@ -1,5 +1,14 @@
 # Project status
 
+## Combined adaptive-contact and floor-support review
+
+The public rectangular pocket fillet passes on the combined branches. The
+symmetric pocket chamfer clears the fold certificate and refuses atomically
+with `InteractionWithFeature` during floor trace transfer. Its adaptive
+contact span has no matching support span. Earlier negative-Jacobian reports
+below describe the original pocket-only revision. The twelve-pocket workflow
+remains exploratory.
+
 ## Current integrated state: persistent NURBS parents (2026-12-02)
 
 The owner-approved persistent-parent and embedded-edge implementation from
@@ -12,14 +21,30 @@ edits. Bezier cells are temporary views for construction, audit, evaluation
 and STEP interchange. Knot insertion and treatment edits do not persist a
 growing cell partition.
 
-The admitted treatment class is prepared straight extrusion-parallel design
+The integrated treatment class is prepared straight extrusion-parallel design
 edges on the qualified prism families, including repeated edits and
-replacement while preserving the persistent parent set. This integration does
-not complete the migration of all body builders or the SolidCraft plugin.
-Top/bottom edges, arbitrary curved edges, pocket-floor terminations, edge
-intersections and multi-edge vertex junctions remain separate construction
-gates. Initial pocket preparation is not compactness-optimal. IGA
+replacement while preserving the persistent parent set. On the isolated
+`luna/native-pocket-termination` branch, the first public native pocket-floor
+termination has also passed for a rectangular blind pocket with one simple
+polygonal cap, a straight orthogonal concave edge and a planar floor. The
+coupled support/floor parents are edited atomically without changing the
+persistent parent IDs or count. This narrow branch result does not complete
+general pocket preparation, the SolidCraft plugin, or support for holes,
+multiple cap loops, curved terminations or intersecting treatments. IGA
 qualification is deferred; no solver benefit is claimed.
+
+## Pocket termination hardening candidate (not integrated)
+
+Branch `codex/harden-pocket-termination` starts at the current
+`luna/native-pocket-termination` tip `bea4142`. This narrow hardening fixes
+anisotropic face-trace indexing, refuses closed nonconstant cap curves in the
+polygonal contour overlay, and records the 12 composed pocket-floor outcomes
+as exploration only with typed-refusal counters. The isolated rectangular
+pocket fillet remains the required positive guard; the composed 12-case T3
+workflow has not been run as part of this change. The earlier symmetric
+floor-chamfer refusal is specific to this branch base and must be revisited
+when the reentrant chamfer correction is integrated. These changes do not
+expand the admitted pocket topology or qualify the plugin.
 
 Verified during integration: `cargo fmt --all -- --check` passes, and
 `make check-embedded-edges` passes with 407 library tests and 54 targeted
@@ -77,8 +102,53 @@ The 12 public pocket witnesses admit exterior through-layer edits, retain
 their actual floor endpoint and refuse uncoupled concave floor terminations
 as `InteractionWithFeature`. Coordinated preparation is not a termination
 operator. The [L6/Q12 design note](plans/2026-12-01-embedded-edge-terminations.md)
-compares regular corner parents with prepared singular-boundary layouts;
-owner review of that layout remains the required next design decision.
+compares regular corner parents with prepared singular-boundary layouts. On
+2026-12-02 the owner approved the W/F/R disposition for a straight orthogonal
+concave edge terminating at a planar pocket floor. This approves that local
+construction candidate; the isolated branch now also has a first public
+transaction for one rectangular blind-pocket class, described below.
+The focused L6a pocket-floor termination exploration starts from
+`c95d74d14050c5906b950b5f3009fde872c738b8`. Jalon A is limited to a local
+W+F+R witness and certified lower connection. A four-parent synthetic
+orthogonal witness now constructs a degree-one chamfer, proves the section
+partition throughout the lower blend, preserves the lower union volume exactly
+and verifies the upper stored-volume gain. The shared fillet profile is split
+exactly into two rational conic spans and passes a polynomial circle-identity
+check. A synthetic fillet W/F/R parent now also passes exact interface and
+section-separation proofs; its stored upper-parent controls prove the quarter
+circle and bound the analytic volume change with a rational Machin interval.
+The focused witness checks exact adjacent-rail orientation and Bernstein
+cones, vertex fans, a fixed simple rectangular boundary and the complete W/F/R
+partition. Q12 approval is limited to this W/F/R layout and edge class. The
+branch adds a geometry-neutral basis pass to the two support parents and their
+pocket-floor parent when one unique cap side is linked by exact interfaces to
+the matching `pocket_floor` lineage. It elevates tangent degrees and inserts
+exact contact knots `1/2` and `3/2` in the support parents, propagating each
+knot through a partial support-floor interface only when it lies strictly
+inside that interface domain. On the focused rectangular pocket, contact knot
+`1/2` maps through partial floor trace `[3/4,1]` to `7/8`; the reciprocal map
+and all eight interface orientations are tested. The real-pocket public test
+now passes one fillet transaction on a single rectangular blind pocket without
+holes: unchanged persistent parent IDs/count, exact fold-to-floor co-edge,
+independent volume oracle, exact operand replay, 11 persistent knot insertions
+observed in the run report, and an order-one boundary singular stratum with
+its extracted Bezier span domain. Runtime coverage is limited to this one-loop
+polygonal case;
+replacement, radius changes and disjoint concurrent edits remain open. This
+branch result is not yet integrated into `main` and does not qualify the
+SolidCraft plugin. Three chamfer formulations tested on the fixed symmetric
+blind-pocket witness are refused by the strict Jacobian certificate with a
+negative corner determinant; only the fillet currently passes the public
+floor-termination path. Chamfer construction remains WIP and is not admitted.
+The 12-pocket T3 workflow now checks accepted floor transactions or atomic
+typed refusals rather than assuming every floor edit is unsupported; that
+workflow has not been rerun on this branch.
+The active development gates are
+`make check-dev`, `make check-fast`, `make check-integration` (`make check` is
+its compatibility alias), and `make check-full`; routine work runs only the
+relevant short checks. Per-operation certificates and exact interface checks
+remain mandatory. See
+[`docs/cad/embedded-edge-operations/termination-l6a.md`](cad/embedded-edge-operations/termination-l6a.md).
 The native operand and STEP view have an explicit
 [format record](decisions/2026-12-01-native-nurbs-body-format.md).
 
@@ -465,7 +535,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 | Native NURBS volume editing | Integrated in `main`: authoritative parent volumes, exact knot operations, partial-interface comparison and temporary audit/STEP views; legacy operands retain their previous route | Extend source-builder admission and SolidCraft persistence/selection; preserve parent identity. Persistent subdivision needs an explicit geometric or topological reason. |
 | Embedded extrusion-edge preparation | 50 generated plates, 30 named sources and 50 generated axial pocket columns pass; source floor parents and actual selection endpoints preserved | Improve initial compactness and allocated depth without changing material or introducing fixture-specific admission. |
-| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; degree-two contacts with multiplicity-compatible chamfer/fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks. Branch `codex/adaptive-parent-replacement` preserves protected maps and direct-reference replacement and passes the reduced vertical sweep. | Qualify top/bottom and general curved edges, Q12 terminations and junctions; then migrate SolidCraft selection/display/persistence. IGA remains deferred. |
+| Embedded native edge treatments | The combined review branch passes direct-reference replacements on prepared vertical edges, the reduced sweep and the rectangular pocket fillet. The latter preserves the floor cap and exact coupled traces. | Align adaptive chamfer contact spans with floor supports. The twelve composed pocket workflows remain exploratory. Curved edges and SolidCraft migration remain separate. |
 | Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The repair branch qualifies straight class-C multiblock edits with convex prism terminal fans, including a second nonadjacent treatment on the same perforated body. Exact wedge certificates admit only proved boundary singularities. The two-edge mitre and circular-rim tasks remain separate. See `docs/cad/edge-multiblock-j1-validation.md` and `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches

@@ -3,6 +3,7 @@
 //! retain the resulting parent identities and never propagate logical splits.
 
 mod axial;
+mod floor_basis;
 mod parents;
 mod planner;
 mod prism;
@@ -74,8 +75,9 @@ pub fn prepare_embedded_edges(model: &Json, policy: &PreparationPolicy) -> Resul
         crate::embedded_edge_census::census(model).map_err(PreparationError::MissingLineage)?;
     let planned = planner::prepare(&source, &census, model, policy)?;
     let (parents, edges) = parents::assemble(&source, &planned)?;
-    let body = crate::nurbs_body::assembly::assemble(&source, parents, edges)
+    let mut body = crate::nurbs_body::assembly::assemble(&source, parents, edges)
         .map_err(|e| PreparationError::Assembly(e.into()))?;
+    floor_basis::prepare_support_basis(&mut body)?;
     let mut report = planned.report;
     report.prepared_parents = body.parents.len();
     report.extracted_spans = body

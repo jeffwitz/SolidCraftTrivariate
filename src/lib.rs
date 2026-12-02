@@ -50,6 +50,7 @@ pub mod exact_bore;
 pub mod exact_bore_audit;
 pub mod face_constraints;
 pub mod face_partition;
+pub mod geometric_orientation_certificate;
 pub mod h_refine;
 pub mod host_composition;
 mod host_design_edges;

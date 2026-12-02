@@ -142,5 +142,7 @@ Results: certificate unit tests **3/3**; focused real-pocket candidate/refusal
 **1/1** (69.54 s); rustfmt and diff checks pass. The 12-pocket corpus and full
 qualification were not run. The API still refuses the actual floor edit
 atomically; no successful public termination, replacement, or replay is
-claimed. The test-only checkpoint was committed and pushed on
-`luna/native-pocket-termination` as `<checkpoint-sha>`; `main` was not changed.
+claimed. The test-only code checkpoint is commit `102623a` (`Capability: audit
+pocket-floor W/F/R candidate [skip ci]`). This journal confirmation is a
+follow-up documentation commit on `luna/native-pocket-termination`; `main` was
+not changed.

@@ -79,32 +79,29 @@ separation of its swept contact triangle from every other current parent.
 This conservative hull test may refuse a geometrically possible edit; it
 cannot silently accept an unresolved intersection.
 
-The contact knot values are derived from the exact profile and fold geometry.
-For a chamfer, set `f1` and `f2` to the exact fractions of the two outer rail
-lengths from the crease to their requested contacts. Use
-`delta = min(1/2, max(f1, f2))` and contact knots `[1-delta, 1+delta]`.
-This keeps the two equal halves of the straight chord symmetric about the
-crease while moving them toward it for small setbacks. For a fillet, choose
-the neighboring span widths from the exact one-sided rational derivatives so
-the outer tails and conic meet with the same global parameter derivative.
-Contact knots retain multiplicity two. The inner side and two radial end maps
-remain exactly unchanged; certificates and exact interface comparisons guard
-the changed outer parameterization. Replacing a treatment may therefore
-insert different exact contact knot values while retaining the parent
-identity, degree, shape and multiplicity structure. Recompute starts from the
-immutable prepared parent and replay reconstructs those values from the
-request. Axial cap maps change with the requested material change. An internal
-cap therefore requires a matching edited neighbor or a certified termination;
-an unmatched cap is refused as `InteractionWithFeature`. The circular profile
-is effectively C1 at both contacts: complete homogeneous derivative identities
-are tested on both sides, including all interior-to-exterior and axial control
-rows.
+The integrated `main` path uses contact knots at 1/2 and 3/2. An unmerged
+reentrant-chamfer candidate also fixes these values across fillets and
+chamfers, retains the crease knot in every result, and puts an asymmetric
+chamfer join at the intersection of its contact chord with the inner-crease
+line. This preserves one replacement basis, but the fixed-knot candidate has
+a strict negative Jacobian witness on the reentrant L-prism at 1/8 mm. It is
+not a qualified extension. The earlier request-derived-knot attempt passed
+the small L-prism matrix but failed three existing replacement tests because
+its fillet and chamfer knot vectors differed. See
+[`docs/blockers/2026-12-02-fixed-contact-knot-reentrant-chamfer.md`](../blockers/2026-12-02-fixed-contact-knot-reentrant-chamfer.md).
 
-Variant B retains the old crease because its inner trace requires it.
-Variant A removes it only after exact whole-parent knot removal. Mere
+On `main`, Variant B retains the old crease because its inner trace requires
+it. Variant A removes it only after exact whole-parent knot removal. Mere
 collinearity of three inner points is insufficient: their parameter speeds
 must also match. Arithmetic exhaustion during removal refuses the operation;
-it must not choose A or B according to storage accident.
+it must not choose A or B according to storage accident. The unmerged
+fixed-basis candidate deliberately retains the crease for every operation to
+avoid replacement-dependent knot vectors. Axial cap maps change with the
+requested material change. An internal cap therefore requires a matching
+edited neighbor or a certified termination; an unmatched cap is refused as
+`InteractionWithFeature`. The circular profile is effectively C1 at both
+contacts: complete homogeneous derivative identities are tested on both
+sides, including all interior-to-exterior and axial control rows.
 
 ## Refusals and invariants
 

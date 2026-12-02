@@ -91,104 +91,30 @@ fn tail_monotone(tail: &[[Q; 3]]) -> bool {
 struct BoundaryProfile {
     composite: Vec<[Q; 4]>,
     contacts: [Point3; 2],
-    contact_knots: [Ratio; 2],
     center: Option<Point3>,
     radius: Option<Q>,
     metric: LocalEdgeProfile,
 }
 
-fn parameter_ratio(value: Q) -> Result<Ratio> {
-    Ratio::new(
-        value
-            .numer()
-            .to_i128()
-            .ok_or(FoldEditError::CoefficientOverflow)?,
-        value
-            .denom()
-            .to_i128()
-            .ok_or(FoldEditError::CoefficientOverflow)?,
-    )
-    .map_err(|_| FoldEditError::CoefficientOverflow)
-}
-
-fn contact_fraction(source: &SourceFold, rail_index: usize, contact: &[Q; 2]) -> Result<Q> {
-    let zero = [Q::zero(), Q::zero()];
-    let rail = source.project(&source.outer[rail_index]);
-    if rail.iter().all(|v| v.is_zero())
-        || planar::cross2(&rail, contact) != Q::zero()
-        || !planar::on_segment(&zero, &rail, contact)
-    {
+/// Put the middle chamfer split on the parameter line from the inner fold row
+/// to the original crease. Splitting the physical chord there keeps the u=1
+/// cross-section on the original fold line even when the setbacks differ.
+fn chamfer_join(source: &SourceFold, first: &[Q; 2], second: &[Q; 2]) -> Result<[Q; 2]> {
+    let inner = source.project(&source.inner[1]);
+    let toward_crease = [-inner[0].clone(), -inner[1].clone()];
+    let chord = [&second[0] - &first[0], &second[1] - &first[1]];
+    let denominator = planar::cross2(&chord, &toward_crease);
+    if denominator.is_zero() {
         return Err(FoldEditError::ContactOutsideFold);
     }
-    let axis = if rail[0] != Q::zero() { 0 } else { 1 };
-    let fraction = &contact[axis] / &rail[axis];
-    if fraction <= Q::zero() || fraction >= Q::one() {
+    let from_first = [&inner[0] - &first[0], &inner[1] - &first[1]];
+    let parameter = planar::cross2(&from_first, &toward_crease) / denominator;
+    if parameter <= Q::zero() || parameter >= Q::one() {
         return Err(FoldEditError::ContactOutsideFold);
     }
-    Ok(fraction)
-}
-
-fn endpoint_derivative(controls: &[[Q; 3]], at_end: bool) -> [Q; 2] {
-    let (endpoint, adjacent, endpoint_weight, adjacent_weight) = if at_end {
-        (&controls[2], &controls[1], &controls[2][2], &controls[1][2])
-    } else {
-        (&controls[0], &controls[1], &controls[0][2], &controls[1][2])
-    };
-    let scale = Q::from_integer(2.into()) * adjacent_weight / endpoint_weight;
-    std::array::from_fn(|axis| {
-        if at_end {
-            &scale * (&endpoint[axis] / endpoint_weight - &adjacent[axis] / adjacent_weight)
-        } else {
-            &scale * (&adjacent[axis] / adjacent_weight - &endpoint[axis] / endpoint_weight)
-        }
-    })
-}
-
-fn positive_tangent_ratio(numerator: &[Q; 2], denominator: &[Q; 2]) -> Result<Q> {
-    if numerator.iter().all(|v| v.is_zero())
-        || denominator.iter().all(|v| v.is_zero())
-        || planar::cross2(numerator, denominator) != Q::zero()
-    {
-        return Err(FoldEditError::UnsupportedParent);
-    }
-    let axis = if denominator[0] != Q::zero() { 0 } else { 1 };
-    let ratio = &numerator[axis] / &denominator[axis];
-    if ratio <= Q::zero() {
-        return Err(FoldEditError::UnsupportedParent);
-    }
-    Ok(ratio)
-}
-
-fn fillet_contact_knots(
-    left_tail: &[[Q; 3]],
-    right_tail: &[[Q; 3]],
-    left_arc: &[[Q; 3]],
-    right_arc: &[[Q; 3]],
-) -> Result<[Ratio; 2]> {
-    let left_ratio = positive_tangent_ratio(
-        &endpoint_derivative(left_tail, true),
-        &endpoint_derivative(left_arc, false),
-    )?;
-    let right_ratio = positive_tangent_ratio(
-        &endpoint_derivative(right_tail, false),
-        &endpoint_derivative(right_arc, true),
-    )?;
-    let left_knot = &left_ratio / (&left_ratio + Q::one());
-    let right_knot = Q::one() + Q::one() / (&right_ratio + Q::one());
-    Ok([parameter_ratio(left_knot)?, parameter_ratio(right_knot)?])
-}
-
-/// Move both chamfer contacts toward the crease as their physical setbacks
-/// shrink. Equal half-segments of the straight profile need symmetric knot
-/// spans; the larger rail fraction bounds both requested contacts.
-fn contact_knots(source: &SourceFold, contacts: &[[Q; 2]; 2]) -> Result<[Ratio; 2]> {
-    let first = contact_fraction(source, 0, &contacts[0])?;
-    let second = contact_fraction(source, 2, &contacts[1])?;
-    let reach = first.max(second).min(Q::new(1.into(), 2.into()));
-    Ok([
-        parameter_ratio(Q::one() - &reach)?,
-        parameter_ratio(Q::one() + reach)?,
-    ])
+    Ok(std::array::from_fn(|axis| {
+        &first[axis] + &parameter * &chord[axis]
+    }))
 }
 
 fn boundary(source: &SourceFold, operation: EdgeOperation) -> Result<BoundaryProfile> {
@@ -223,16 +149,36 @@ fn boundary(source: &SourceFold, operation: EdgeOperation) -> Result<BoundaryPro
     if !tail_monotone(&left) || !tail_monotone(&right) {
         return Err(FoldEditError::TailNotMonotone);
     }
-    let (a, b) = bezier::split(&arc, &Q::new(1.into(), 2.into()));
-    let contact_knots = if metric.kind == ProfileKind::FilletConic {
-        fillet_contact_knots(&left, &right, &a, &b)?
+    let (first_middle, second_middle) = if metric.kind == ProfileKind::FilletConic {
+        bezier::split(&arc, &Q::new(1.into(), 2.into()))
     } else {
-        contact_knots(source, &contacts2)?
+        let join = match operation {
+            EdgeOperation::Chamfer {
+                setback_first_mm,
+                setback_second_mm,
+            } if setback_first_mm == setback_second_mm => std::array::from_fn(|axis| {
+                (&contacts2[0][axis] + &contacts2[1][axis]) / Q::from_integer(2.into())
+            }),
+            EdgeOperation::Chamfer { .. } => chamfer_join(source, &contacts2[0], &contacts2[1])?,
+            EdgeOperation::Fillet { .. } => unreachable!(),
+        };
+        (
+            bezier::elevate(
+                &[arc[0].clone(), [join[0].clone(), join[1].clone(), Q::one()]],
+                2,
+            )
+            .map_err(|_| FoldEditError::UnsupportedParent)?,
+            bezier::elevate(
+                &[[join[0].clone(), join[1].clone(), Q::one()], arc[2].clone()],
+                2,
+            )
+            .map_err(|_| FoldEditError::UnsupportedParent)?,
+        )
     };
     let composite = left
         .iter()
-        .chain(&a[1..])
-        .chain(&b[1..])
+        .chain(&first_middle[1..])
+        .chain(&second_middle[1..])
         .chain(&right[1..])
         .map(|h| source.lift(h))
         .collect();
@@ -254,7 +200,6 @@ fn boundary(source: &SourceFold, operation: EdgeOperation) -> Result<BoundaryPro
     Ok(BoundaryProfile {
         composite,
         contacts,
-        contact_knots,
         center,
         radius,
         metric,
@@ -267,7 +212,7 @@ fn replace_outer(
     profile: &BoundaryProfile,
 ) -> Result<NurbsVolume> {
     let mut parent = source.elevate_degree(0, 2)?;
-    for knot in profile.contact_knots {
+    for knot in [Ratio::new(1, 2).unwrap(), Ratio::new(3, 2).unwrap()] {
         parent = parent.insert_knot(0, knot, 2)?;
     }
     if parent.shape[0] != profile.composite.len() {
@@ -299,17 +244,15 @@ fn replace_outer(
 /// Edit a canonical constant-weight folded prism: u=[0,2], crease u=1,
 /// inner v=0, outer v=1. Each axial span is a positive translation of the
 /// same section. The parent ID and all three unaffected interface maps stay
-/// fixed. Geometry-derived contact knots reparameterize only the two outer
-/// tails while keeping the requested profile on the physical boundary.
+/// fixed. Contact knots stay fixed so a chamfer/fillet replacement changes
+/// only controls and weights on the persistent parent.
 pub fn edit_canonical_fold(parent: &NurbsVolume, operation: EdgeOperation) -> Result<EditedFold> {
     let source = geometry::source(parent)?;
     let profile = boundary(&source, operation)?;
+    // Keep the prepared crease knot in every result. An asymmetric chamfer
+    // needs a C0 join here, while fillets and symmetric chamfers may be C1;
+    // retaining one basis makes replacement independent of that continuity.
     let candidate = replace_outer(parent, &source, &profile)?;
-    let (candidate, removal) = match candidate.remove_knot(0, Ratio::one(), 0) {
-        Ok(reduced) => (reduced, None),
-        Err(reason @ NurbsVolumeError::KnotRemovalFailed) => (candidate, Some(reason)),
-        Err(reason) => return Err(reason.into()),
-    };
     let mut spans = Vec::new();
     for cell in candidate.extract_bezier()? {
         let certificate = certify_spatial(
@@ -330,8 +273,8 @@ pub fn edit_canonical_fold(parent: &NurbsVolume, operation: EdgeOperation) -> Re
         sweep:source.axial_translations.last().unwrap().clone(), edge_height:source.height,
         contact_triangle:[profile.contacts[0].clone(),source.corner,profile.contacts[1].clone()],
         material_added:source.material_added, right_angle:source.right_angle,
-        contact_knots:profile.contact_knots,
-        variant_a:removal.is_none(), crease_removal_refusal:removal,
+        contact_knots:[Ratio::new(1,2).unwrap(),Ratio::new(3,2).unwrap()],
+        variant_a:false, crease_removal_refusal:None,
         metric_basis:source.basis, metric_profile:profile.metric,
         circle_center:profile.center, circle_radius:profile.radius,
         certificate:FoldCertificate {

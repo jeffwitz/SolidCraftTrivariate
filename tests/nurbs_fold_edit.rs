@@ -15,19 +15,6 @@ fn q(n: i64, d: i64) -> Q {
 fn ratio(n: i128, d: i128) -> Ratio {
     Ratio::new(n, d).unwrap()
 }
-fn multiplicity_signature(knots: &[Ratio]) -> Vec<usize> {
-    let mut result = Vec::new();
-    let mut previous = None;
-    for knot in knots {
-        if previous == Some(*knot) {
-            *result.last_mut().unwrap() += 1;
-        } else {
-            result.push(1);
-            previous = Some(*knot);
-        }
-    }
-    result
-}
 fn measure(value: &Q) -> RationalMeasure {
     RationalMeasure {
         numerator: value.numer().to_i128().unwrap(),
@@ -352,48 +339,21 @@ fn fifty_folded_parents_keep_exact_interfaces_and_profile_under_rigid_poses() {
             fillet(q(2 + (seed % 4) as i64, 16)),
             chamfer(q(5 + (seed % 5) as i64, 20), q(2 + (seed % 3) as i64, 10)),
         ];
-        let mut layouts = Vec::new();
         for operation in operations {
             let result = edit_canonical_fold(&source, operation)
                 .unwrap_or_else(|e| panic!("seed {seed}: {e:?}"));
             assert_eq!(result.parent.id, source.id);
             assert!(!result.material_added);
-            assert_eq!(
-                result.variant_a,
-                seed % 2 == 0,
-                "seed {seed}, operation {operation:?}"
-            );
             assert_eq!(result.right_angle, seed % 4 == 0);
+            assert_eq!(result.contact_knots, [ratio(1, 2), ratio(3, 2)]);
             assert_unchanged_interfaces(&source, &result.parent, result.contact_knots);
             assert_profile(&result);
-            layouts.push((
-                result.parent.degrees,
-                result.parent.knots.clone(),
-                result.parent.shape,
-                result.contact_knots,
-            ));
             let posed = transform(&source, seed);
             let posed_result = edit_canonical_fold(&posed, scaled_operation(operation, seed))
                 .unwrap_or_else(|e| panic!("pose seed {seed}: {e:?}"));
             assert_eq!(posed_result.parent, transform(&result.parent, seed));
             assert_unchanged_interfaces(&posed, &posed_result.parent, posed_result.contact_knots);
             assert_profile(&posed_result);
-        }
-        assert_eq!(layouts[0].0, layouts[1].0);
-        assert_eq!(layouts[0].2, layouts[1].2);
-        assert_eq!(layouts[0].1[1..], layouts[1].1[1..]);
-        assert_eq!(
-            multiplicity_signature(&layouts[0].1[0]),
-            multiplicity_signature(&layouts[1].1[0]),
-            "replacement retains the same degree-two knot multiplicity structure"
-        );
-        for layout in &layouts {
-            for contact in layout.3 {
-                assert_eq!(
-                    layout.1[0].iter().filter(|knot| **knot == contact).count(),
-                    2
-                );
-            }
         }
         assert_eq!(source, original);
     }

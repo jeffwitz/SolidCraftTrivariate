@@ -423,13 +423,17 @@ change explicitly.
 ## Unmerged native chamfer correction
 
 Branch `codex/fix-reentrant-chamfer` starts at `c95d74d` and fixes the
-reentrant vertical-chamfer parameterization in the persistent parent. The old
-fixed contact knots produce a certified negative Jacobian at `(u=3/2,v=1,w=0)`
-on the prepared L-prism parent for 0.25 mm and 0.5 mm symmetric chamfers, while
-the 1 mm request passes. The candidate derives symmetric contact knots from
-the physical rail fractions, retains degree-two contact multiplicity and
-parent identity, and passes the six-edge × two-operation × three-size matrix
-(36 public requests). It is not integrated into `main`; see the branch diff
+The request-derived contact-knot candidate at `46e468a` passes the
+six-edge × two-operation × three-size L-prism matrix, but changes the prepared
+knot vector when replacing its asymmetric chamfer with a fillet. Three existing
+parent-preserving workflow tests reproduce that regression. A fixed-knot
+follow-up restores contacts at 1/2 and 3/2 and retains the crease knot for a
+common replacement basis; its reduced all-prism sweep now fails on the
+reentrant L at 1/8 mm with a strict negative Jacobian witness. Restoring exact
+crease-knot removal also fails a fixed-knot reentrant chamfer at 1/4 mm and
+reintroduces a replacement-knot mismatch. The 50-case local fold-profile suite
+passes, but the capability is blocked and neither candidate is integrated into
+`main`. See [the blocker](blockers/2026-12-02-fixed-contact-knot-reentrant-chamfer.md)
 and the updated [embedded-edge capability](capabilities/embedded-edge-treatments.md).
 
 Read the normative [edge-treatment capability contract](capabilities/edge-treatments.md),
@@ -462,7 +466,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 | Native NURBS volume editing | Integrated in `main`: authoritative parent volumes, exact knot operations, partial-interface comparison and temporary audit/STEP views; legacy operands retain their previous route | Extend source-builder admission and SolidCraft persistence/selection; preserve parent identity. Persistent subdivision needs an explicit geometric or topological reason. |
 | Embedded extrusion-edge preparation | 50 generated plates, 30 named sources and 50 generated axial pocket columns pass; source floor parents and actual selection endpoints preserved | Improve initial compactness and allocated depth without changing material or introducing fixture-specific admission. |
-| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; degree-two contacts with multiplicity-compatible chamfer/fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks. Candidate branch `codex/fix-reentrant-chamfer` adds request-derived chamfer knots and passes the 36-case vertical-edge matrix; not yet integrated. | Qualify top/bottom and general curved edges, Q12 terminations and junctions; then migrate SolidCraft selection/display/persistence. IGA remains deferred. |
+| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; degree-two contacts with multiplicity-compatible chamfer/fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks. The unmerged reentrant-chamfer correction is blocked by the conflict between request-derived knots and fixed-basis Jacobian validity; see the blocker note. | Resolve the contact-basis construction without weakening certificates or replacement tests. Then qualify top/bottom and general curved edges, Q12 terminations and junctions; migrate SolidCraft selection/display/persistence afterward. IGA remains deferred. |
 | Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The repair branch qualifies straight class-C multiblock edits with convex prism terminal fans, including a second nonadjacent treatment on the same perforated body. Exact wedge certificates admit only proved boundary singularities. The two-edge mitre and circular-rim tasks remain separate. See `docs/cad/edge-multiblock-j1-validation.md` and `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches

@@ -194,7 +194,7 @@ pub(crate) fn write_shell_in_frame(
     compact: bool,
     origin_z_mm: i64,
 ) -> Result<String, &'static str> {
-    write_presentation(shell, compact, origin_z_mm, &Default::default())
+    write_presentation(&shell, compact, origin_z_mm, &Default::default())
 }
 
 pub(crate) fn write_grouped_planes(
@@ -204,11 +204,11 @@ pub(crate) fn write_grouped_planes(
 ) -> Result<String, &'static str> {
     let planes = crate::host_planar_faces::group(&mut shell, owners)?;
     // Preserve exact edge spans; merged design edges currently break host p-curves.
-    write_presentation(shell, false, origin_z_mm, &planes)
+    write_presentation(&shell, false, origin_z_mm, &planes)
 }
 
-fn write_presentation(
-    shell: BoundaryShell,
+pub(crate) fn write_presentation(
+    shell: &BoundaryShell,
     compact: bool,
     origin_z_mm: i64,
     planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,

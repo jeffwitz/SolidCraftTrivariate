@@ -6,9 +6,8 @@ use crate::{
     nurbs_interface::BoundaryRegion,
 };
 
-fn name(face: &DesignBoundaryRegion) -> Result<String> {
+pub(super) fn face_name(lineage: &Json) -> Result<String> {
     let read = || -> std::result::Result<String, &'static str> {
-        let lineage = &face.lineage;
         let entity = match lineage.field("sketch_entity_id") {
             Ok(Json::Null) | Err(_) => None,
             Ok(value) => Some(value.text()?),
@@ -67,7 +66,7 @@ pub(super) fn oriented_operation(
                 "source semantic boundary crosses the declared crease",
             ));
         };
-        let actual = name(face)?;
+        let actual = face_name(&face.lineage)?;
         if slot.as_ref().is_some_and(|v| v != &actual) {
             return Err(error(
                 RefusalCode::LineageUnavailable,

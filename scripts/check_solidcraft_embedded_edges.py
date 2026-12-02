@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Run the embedded vertical-edge transaction sequence on installed SolidCraft."""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+import time
+
+from check_solidcraft_edge_history import ROOT, active_feature, measure, operand_payload
+from solidcraft_desktop_smoke import McpClient
+
+
+def plate():
+    """The named 40×40×12 mm plate with an exact circular through bore."""
+    return {
+        "family": "sketch_layers_v2",
+        "base_operation_id": "stock-op",
+        "outer": {
+            "id": "outline",
+            "vertices": [[0, 0], [40, 0], [40, 40], [0, 40]],
+            "entity_ids": [f"outer-{i}" for i in range(4)],
+        },
+        "operations": [{
+            "id": "bore", "operation_id": "bore-op", "operation": "remove",
+            "z_interval_mm": [0, 12],
+            "nurbs_entities": [{
+                "id": "bore-curve", "degree": 2,
+                "knots": [0, 0, 0, 1, 1, 3, 3, 7, 7, 10, 10, 10],
+                "controls": [[25, 20, 1], [25, 25, 1], [40, 50, 2],
+                             [30, 50, 2], [60, 80, 4], [60, 60, 4],
+                             [160, 120, 8], [200, 120, 8], [400, 320, 16]],
+            }],
+        }],
+        "height_mm": 12,
+    }
+
+
+def current(client):
+    return active_feature(client.execute("timeline.export_script", {}))
+
+
+def parents(model):
+    assert model["schema"] == "embedded_nurbs_operand_v1"
+    assert model["body"]["schema"] == "native_nurbs_body_v1"
+    volumes = model["body"]["parents"]
+    return {parent["id"]: parent for parent in volumes}
+
+
+def body_name(client):
+    [body] = client.execute("model.body_features", {})["bodies"]
+    return body["body"]
+
+
+def select_edge(client, xy):
+    body = body_name(client)
+    edges = client.execute("model.edges", {"body": body})["edges"]
+    hits = [
+        edge for edge in edges
+        if math.dist(edge["mid"][:2], xy) < 1e-5
+        and abs(edge["end"][2] - edge["start"][2]) > 1e-5
+    ]
+    assert len(hits) == 1, (xy, [(e["index"], e["mid"]) for e in hits])
+    edge = hits[0]
+    return {"type": "edge", "body": body, "index": edge["index"], "point": edge["mid"]}
+
+
+def run_workflow(client, run, out):
+    report = {
+        "host": subprocess.check_output(["solidcraft-cli", "--version"], text=True).strip(),
+        "selection": "live desktop model.edges index and midpoint; entry invoked by plugin.run",
+        "steps": [],
+    }
+
+    def snapshot(label, expected_removed=None):
+        feature = current(client)
+        model = json.loads(operand_payload(feature["step"]))
+        volume = measure(client)
+        if expected_removed is not None:
+            expected_volume = 12 * (40**2 - math.pi * 25) - expected_removed
+            assert math.isclose(volume, expected_volume, abs_tol=0.005), (
+                label, volume, expected_volume
+            )
+        report["steps"].append({
+            "label": label, "volume_mm3": volume,
+            "step_sha256": hashlib.sha256(feature["step"].encode()).hexdigest(),
+            "feature_name": feature["name"],
+            "parent_count": len(parents(model)) if "body" in model else None,
+            "operation_count": len(model.get("operations", [])),
+        })
+        (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+        return feature, model, volume
+
+    def edit(entry, xy, amount):
+        field = "distance_mm" if entry == "chamfer" else "radius_mm"
+        pick = select_edge(client, xy)
+        return run(entry, {"selection": [pick], field: amount})
+
+    run("build-recipe", {"recipe": "vertical-plate.recipe.json"})
+    # The unprepared native source must be self-contained before the first pick.
+    companion = out / "profile" / "companion" / "trivariate-model-1.json"
+    if companion.exists():
+        companion.rename(out / "original-companion.held-out.json")
+    sharp, _, _ = snapshot("sharp plate", 0)
+    client.execute("file.save_as", {"path": str(out / "sharp.sc")})
+    first_reply = edit("chamfer", (0, 0), 0.5)
+    first, first_model, _ = snapshot("first vertical chamfer", 1.5)
+    assert first["id"] == sharp["id"] and len(first_model["operations"]) == 1, first_reply
+
+    fillet_volume = lambda radius: 12 * (1 - math.pi / 4) * radius**2
+    edit("fillet", (40, 0), 0.5)
+    _, second_model, _ = snapshot("independent vertical fillet", 1.5 + fillet_volume(0.5))
+    assert parents(first_model).keys() == parents(second_model).keys()
+    second_edit = {key for key, value in parents(second_model).items()
+                   if value != parents(first_model)[key]}
+    assert second_edit
+
+    edit("fillet", (0.5, 0), 0.75)
+    replacement, replacement_model, replacement_volume = snapshot(
+        "replace first chamfer from its current contact edge", fillet_volume(0.5) + fillet_volume(0.75)
+    )
+    assert len(replacement_model["operations"]) == 3
+    assert parents(second_model).keys() == parents(replacement_model).keys()
+    for key in second_edit:
+        assert parents(replacement_model)[key] == parents(second_model)[key]
+    first_key = first_model["operations"][0]["selection"]
+    assert replacement_model["operations"][-1]["selection"] == first_key
+    report["resolved_native_selection"] = first_key
+
+    client.execute("file.save_as", {"path": str(out / "vertical-parent-demo.sc")})
+    client.execute("doc.open", {"path": str(out / "vertical-parent-demo.sc")})
+    reopened, reopened_model, _ = snapshot("save and reopen", fillet_volume(0.5) + fillet_volume(0.75))
+    assert reopened == replacement and reopened_model == replacement_model
+
+    try:
+        edit("chamfer", (0.75, 0), 100)
+    except RuntimeError as error:
+        assert "SizeExceedsLocalLimit" in str(error), str(error)
+        report["refusal"] = str(error)[-1000:]
+    else:
+        raise AssertionError("oversized replacement unexpectedly accepted")
+    refused, refused_model, refused_volume = snapshot("oversized replacement refused atomically")
+    assert refused == reopened and refused_model == reopened_model
+    assert refused_volume == replacement_volume
+    edit("chamfer", (0.75, 0), 0.375)
+    _, continued, _ = snapshot("valid replacement after reopen", fillet_volume(0.5) + 6 * 0.375**2)
+    assert parents(continued).keys() == parents(reopened_model).keys()
+    assert continued["operations"][-1]["selection"] == first_key
+    print(json.dumps(report, indent=2))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package", type=Path)
+    parser.add_argument("out", type=Path)
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        parser.error(f"output directory must be empty: {out}")
+    profile = out / "profile"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts/solidcraft_compact_desktop.py"),
+         str(args.package.resolve(strict=True)), "--profile", str(profile), "--prepare-only"],
+        check=True, cwd=ROOT,
+    )
+    (profile / "companion" / "vertical-plate.recipe.json").write_text(json.dumps(plate()))
+    env = {
+        **os.environ, "XDG_DATA_HOME": str(profile / "data"),
+        "SOLIDCRAFT_SETTINGS_DIR": str(profile / "settings"),
+        "SOLIDCRAFT_CONTROL_DIR": str(profile / "control"),
+        "SOLIDCRAFT_CONTROL_TOKEN": secrets.token_hex(32),
+    }
+    installed = profile / "data" / "solidcraft" / "plugins" / "solidcraft-trivariate"
+    grants = json.loads(subprocess.check_output(
+        ["solidcraft-cli", "--keep-plugin-approvals", "exec", "plugin.grants", "{}"], env=env
+    ))["grants"]
+    grant = next(g for g in grants if g["id"] == "solidcraft-trivariate" and g["status"] == "current")
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    with (out / "solidcraft.log").open("w") as log:
+        app = subprocess.Popen(
+            ["solidcraft", "--new-instance", "--control", str(port)],
+            env=env, cwd=ROOT, stdout=log, stderr=log,
+        )
+        client = None
+        try:
+            until = time.monotonic() + 30
+            while time.monotonic() < until and app.poll() is None:
+                try:
+                    client = McpClient(port, env)
+                    client.execute("document.inspect", {})
+                    break
+                except (OSError, RuntimeError, TimeoutError):
+                    if client:
+                        client.close()
+                        client = None
+                    time.sleep(0.3)
+            if client is None:
+                raise RuntimeError(f"desktop startup failed, see {out / 'solidcraft.log'}")
+
+            def run(entry, params):
+                reply = client.execute("plugin.run", {
+                    "path": str(installed), "approval": grant["package_hash"],
+                    "entry": entry, "params": params,
+                })
+                if reply.get("status") in {"error", "failed"}:
+                    raise RuntimeError(reply)
+                return reply
+
+            run_workflow(client, run, out)
+        finally:
+            if client:
+                client.close()
+            app.terminate()
+            try:
+                app.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                app.kill()
+                app.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    main()

@@ -507,6 +507,12 @@ impl NurbsBody {
         Ok(view)
     }
 
+    /// The closed shell and the exact parent-region provenance of its patches.
+    pub(crate) fn boundary_view(&self) -> Result<(BoundaryShell, Json)> {
+        let view = raw_view(self, DEFAULT_CELL_BUDGET)?;
+        Ok((checked_shell(&view)?, view))
+    }
+
     /// Exact stored boundary in world coordinates; parents remain byte-identical.
     pub fn export_step(&self) -> Result<String> {
         let view = raw_view(self, DEFAULT_CELL_BUDGET)?;

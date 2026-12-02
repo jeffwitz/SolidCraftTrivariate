@@ -283,9 +283,31 @@ fn insert_step_content_with_model(
         .unwrap_or(0)
         .checked_add(1)
         .ok_or_else(|| invalid("timeline", "feature id space is exhausted"))?;
+    let marked_step = model
+        .filter(|model| {
+            model
+                .field("design_faces")
+                .and_then(solidcraft_trivariate::json::Json::items)
+                .is_ok_and(|faces| {
+                    !faces.is_empty()
+                        && faces.iter().all(|face| {
+                            face.field("lineage")
+                                .and_then(|lineage| lineage.field("operation_id"))
+                                .is_ok()
+                        })
+                })
+        })
+        .map(|model| ribbon::embed_model_in_step(step, model))
+        .transpose()?;
+    let name = if marked_step.is_some() {
+        "Native trivariate"
+    } else {
+        "Trivariate result"
+    };
+    let step = marked_step.as_deref().unwrap_or(step);
     let feature = json!({
         "type": "import",
-        "name": "Trivariate result",
+        "name": name,
         "file": "result.step",
         "step": step,
         "id": next_id,
@@ -302,8 +324,13 @@ fn insert_step_content_with_model(
             "host did not confirm the imported result feature id",
         ));
     }
-    commands::run("view.visual_style", &json!({"style": "shaded"}).to_string())?;
-    Ok(json!({"feature_id": next_id, "name": "Trivariate result"}).to_string())
+    let style = if marked_step.is_some() {
+        "shaded_with_edges"
+    } else {
+        "shaded"
+    };
+    commands::run("view.visual_style", &json!({"style": style}).to_string())?;
+    Ok(json!({"feature_id": next_id, "name": name}).to_string())
 }
 
 fn store_trivariate_model(

@@ -18,12 +18,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r docs/rtd/requirements.txt
+      - run: make check-docs-figures
       - run: make docs
       - run: python3 scripts/prepare_manual.py --replay
       - name: Check the manual and API entry points
         run: |
           test -s build/manual/index.html
           test -s build/manual/reference/catalog.html
+          test -s build/manual/reference/kernel-philosophy.html
+          test -s build/manual/reference/proof-contract.html
           test -s build/manual/api/solidcraft_trivariate/index.html
       - uses: actions/upload-artifact@v4
         with:
@@ -98,7 +101,12 @@ jobs:
                    "_images/curved-pocket-fields.svg", "reference/automatic-continuity.html", "_images/pocket-load.svg",
                    "_images/interface-joins.svg", "_images/curved-pocket-sections.svg",
                    "_images/parameter-lines.png", "_images/mixed-sizes.svg", "_images/fieldcraft-bracket-pa5-energy-dof.svg",
-                   "reference/catalog.html", "api/solidcraft_trivariate/index.html",
+                   "reference/catalog.html", "reference/kernel-philosophy.html",
+                   "reference/persistent-volumes.html", "reference/proof-contract.html",
+                   "reference/illustration-workflow.html",
+                   "_images/construction-philosophy.svg", "_images/embedded-edge.svg",
+                   "_images/proof-contract.svg", "_static/kernel-figures/manifest.json",
+                   "api/solidcraft_trivariate/index.html",
                    recipe.relative_to(root).as_posix()]
           expected = {p: hashlib.sha256((root / p).read_bytes()).digest() for p in paths}
           for attempt in range(36):

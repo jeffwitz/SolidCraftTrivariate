@@ -197,7 +197,7 @@ fn replace_outer(
     Ok(parent)
 }
 
-/// Edit a canonical constant-weight folded prism: u=[0,2], crease u=1,
+/// Edit a canonical constant-weight folded prism: `u=[0,2]`, crease `u=1`,
 /// inner v=0, outer v=1. Each axial span is a positive translation of the
 /// same section. The parent ID and all three unaffected interface maps stay
 /// fixed. Contact parameters 1/2 and 3/2 reparameterize only the outer rails.

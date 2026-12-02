@@ -41,10 +41,18 @@ treated contact resolves the same original face-pair key, including after
 replacement. The existing STEP-in-feature comments carry the audited operand.
 See the [SolidCraft adapter contract](capabilities/solidcraft-embedded-vertical-edges.md).
 
-Initial SolidCraft 0.52.0 pixel picks on the sharp through-bored plate resolve
-both wall faces to their current import handles and the same vertical edge.
-Package build, accepted edit/replacement, desktop save/reopen, and atomic
-refusal checks are in progress. This branch is isolated and CI remains manual.
+SolidCraft 0.52.0, installed component, default 30 s guest ceiling:
+the rectangular plate passes the desktop command sequence through chamfer,
+an independent fillet, replacement, exact save/reopen, unchanged state on a
+100 mm refusal, and a valid edit after reopen. The five native parent IDs
+stay constant and the independently edited parent compares byte-for-byte.
+A separate hands-on viewport run used the actual ribbon to select a sharp
+edge, chamfer, select a current contact edge and replace it by a fillet on
+the same two original walls. The initial (through-bored) stress case hit
+the default 30 s guest ceiling before publishing an edit. A higher-budget
+isolated check is in progress. Package, sharp and edited rectangular .sc
+files, and launch script are delivered in the workstation's dedicated
+desktop folder. This branch is isolated and CI remains manual.
 
 ## Current integrated state: persistent NURBS parents (2026-12-02)
 

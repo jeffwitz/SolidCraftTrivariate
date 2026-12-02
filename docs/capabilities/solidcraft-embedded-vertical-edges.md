@@ -40,10 +40,33 @@ contract. No SolidCraft solver qualification follows from the adapter.
 The named desktop procedure is
 `python3 scripts/check_solidcraft_embedded_edges.py PACKAGE.zip EMPTY_OUT_DIR`.
 It runs the installed graphical host with an isolated plugin profile and
-uses its live edge rows for application entry checks. The independent stock,
+uses its live edge rows for application entry checks. It defaults to a
+rectangular plate. The optional `--bore` variant stresses the through-bore
+case. The independent stock,
 chamfer and fillet volume formulas, exact parent comparison, exact import
 payload comparison and source-companion holdout are in the procedure. The
 existing 50-case translated, axis-permuted and rescaled plate workflow also
 checks semantic projection after three edge edits and a replacement. Real
 viewport and ribbon observations are recorded separately from calls to the
 desktop's plugin command.
+
+## Desktop qualification at 9744236
+
+SolidCraft 0.52.0 qualified a 40 × 40 × 12 mm rectangular plate at the
+default 30,000 ms guest ceiling. The sharp volume was 19,200 mm³. One 0.5 mm
+chamfer measured 19,198.5 mm³; a second 0.5 mm fillet measured
+19,197.856194490192 mm³. Replacing the first chamfer with a 0.75 mm fillet by
+selecting its contact gave 19,197.907632093127 mm³. Save and reopen preserved
+the exact import and native operand. Replacing that fillet at 100 mm produced
+`SizeExceedsLocalLimit` with the exact previous feature and measured volume.
+A valid 0.375 mm chamfer then gave 19,198.512444490192 mm³. Parent count
+stayed five. These seven desktop states use `plugin.run` on live host edge rows.
+
+A separate actual ribbon run clicked the sharp corner between lateral
+`outer-0` and `outer-1` at piece 0, applied a 0.25 mm chamfer, and picked
+its visible side contact to replace it with a 0.25 mm fillet. The persisted
+operation key was identical. The volumes were 19,199.625 and
+19,199.839048622547 mm³. Picking the central representation seam of an oblique
+chamfer has no embedded-edge identity. Pick either of the two outer
+contacts against the original walls. SolidCraft reports loop-orientation
+repairs while opening these STEP imports.

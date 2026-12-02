@@ -1,0 +1,247 @@
+{
+  "candidate": "9744236",
+  "package_sha256": "bc455c9b909679dde11009799cb6672802c7b4fdb2d5eb670c77c6c694b2851c",
+  "host": "SolidCraft 0.52.0",
+  "live_desktop_commands": {
+    "host": "solidcraft-cli 0.52.0",
+    "selection": "live desktop model.edges index and midpoint; entry invoked by plugin.run",
+    "steps": [
+      {
+        "label": "sharp rectangular plate",
+        "volume_mm3": 19200.0,
+        "step_sha256": "4a38a918691046cf8fb7c211932a7dc21180a9b734220a1090d18c10b6ae9a02",
+        "feature_name": "Native trivariate",
+        "parent_count": null,
+        "operation_count": 0
+      },
+      {
+        "label": "first vertical chamfer",
+        "volume_mm3": 19198.5,
+        "step_sha256": "aab748011c4c8930a5d6394a67df06d3ef1d23f9976524af60b3531177c742dc",
+        "feature_name": "Native trivariate",
+        "parent_count": 5,
+        "operation_count": 1
+      },
+      {
+        "label": "independent vertical fillet",
+        "volume_mm3": 19197.856194490192,
+        "step_sha256": "6a110dd1f5be02153e94789ebf46e7ae8d06a40904ae370d18a74fc76f7f5697",
+        "feature_name": "Native trivariate",
+        "parent_count": 5,
+        "operation_count": 2
+      },
+      {
+        "label": "replace first chamfer from its current contact edge",
+        "volume_mm3": 19197.907632093127,
+        "step_sha256": "6e386ba504fafc3dd40648f4c3a9bbd28a55ec4b7cd1a93c942db00786ec4001",
+        "feature_name": "Native trivariate",
+        "parent_count": 5,
+        "operation_count": 3
+      },
+      {
+        "label": "save and reopen",
+        "volume_mm3": 19197.907632093127,
+        "step_sha256": "6e386ba504fafc3dd40648f4c3a9bbd28a55ec4b7cd1a93c942db00786ec4001",
+        "feature_name": "Native trivariate",
+        "parent_count": 5,
+        "operation_count": 3
+      },
+      {
+        "label": "oversized replacement refused atomically",
+        "volume_mm3": 19197.907632093127,
+        "step_sha256": "6e386ba504fafc3dd40648f4c3a9bbd28a55ec4b7cd1a93c942db00786ec4001",
+        "feature_name": "Native trivariate",
+        "parent_count": 5,
+        "operation_count": 3
+      },
+      {
+        "label": "valid replacement after reopen",
+        "volume_mm3": 19198.512444490192,
+        "step_sha256": "0b528dcc31eb4d8c9238a5dd2f4c7fd5155262c3e0d3c3f13fb6de5e6c6be112",
+        "feature_name": "Native trivariate",
+        "parent_count": 5,
+        "operation_count": 4
+      }
+    ],
+    "resolved_native_selection": {
+      "adjacent_design_faces": [
+        "[\"stock-op\",\"lateral\",\"outer-0\"]",
+        "[\"stock-op\",\"lateral\",\"outer-3\"]"
+      ],
+      "include_tangent_chain": null,
+      "kind": "edge",
+      "piece_index": 0
+    },
+    "refusal": "execute plugin.run failed: ['SolidCraft Trivariate: trivariate chamfer refused (SizeExceedsLocalLimit): native folded-parent edit refused: Profile(ContactOutsideSegment) (feature 1, requested 100 mm)']"
+  },
+  "actual_ribbon": {
+    "selection": "ordinary X11 pointer and native ribbon form",
+    "window_pixels": [
+      1920,
+      1156
+    ],
+    "sharp_corner_pixel": [
+      1174,
+      910
+    ],
+    "chamfer_contact_pixel": [
+      1171,
+      908
+    ],
+    "chamfer": {
+      "feature_name": "Native trivariate",
+      "parents": 5,
+      "operation": {
+        "approximation_override_mm": null,
+        "approximation_tolerance_mm": [
+          1,
+          1000
+        ],
+        "engine": "treat_edges_v1",
+        "operation": {
+          "kind": "chamfer",
+          "sizes_mm": [
+            [
+              250000,
+              1000000
+            ],
+            [
+              250000,
+              1000000
+            ]
+          ]
+        },
+        "regularity": "geometric",
+        "selection": {
+          "adjacent_design_faces": [
+            "[\"stock-op\",\"lateral\",\"outer-0\"]",
+            "[\"stock-op\",\"lateral\",\"outer-1\"]"
+          ],
+          "include_tangent_chain": null,
+          "kind": "edge",
+          "piece_index": 0
+        },
+        "selection_space": "current"
+      },
+      "volume_mm3": 19199.625
+    },
+    "replacement": {
+      "feature_name": "Native trivariate",
+      "parents": 5,
+      "operation": {
+        "approximation_override_mm": null,
+        "approximation_tolerance_mm": [
+          1,
+          1000
+        ],
+        "engine": "treat_edges_v1",
+        "operation": {
+          "kind": "fillet",
+          "sizes_mm": [
+            [
+              250000,
+              1000000
+            ]
+          ]
+        },
+        "regularity": "geometric",
+        "selection": {
+          "adjacent_design_faces": [
+            "[\"stock-op\",\"lateral\",\"outer-0\"]",
+            "[\"stock-op\",\"lateral\",\"outer-1\"]"
+          ],
+          "include_tangent_chain": null,
+          "kind": "edge",
+          "piece_index": 0
+        },
+        "selection_space": "current"
+      },
+      "volume_mm3": 19199.839048622547
+    }
+  },
+  "integrated_delivery": {
+    "source_revision": "df5997c043cce772cf971ec521952c9af3270674",
+    "component_sha256": "11ecdb8d353d0e96c5a03ac6a4b50a918ba41c8513c480ec6c4ff78554cf9390",
+    "standard_package_sha256": "c06cbf917ce210bb0876c4ea018a3b32bef746eb8f72350cc74c68744b3ed368",
+    "stress_package_sha256": "84878e35cf1b1306a22b2b165405b478ce1a3e63f3ee7e37357f2c69c8d82193",
+    "independent_rectangle_elapsed_s": 19.4,
+    "independent_rectangle": {
+      "host": "solidcraft-cli 0.52.0",
+      "selection": "live desktop model.edges index and midpoint; entry invoked by plugin.run",
+      "steps": [
+        {
+          "label": "sharp rectangular plate",
+          "volume_mm3": 19200.0,
+          "step_sha256": "4a38a918691046cf8fb7c211932a7dc21180a9b734220a1090d18c10b6ae9a02",
+          "feature_name": "Native trivariate",
+          "parent_count": null,
+          "operation_count": 0
+        },
+        {
+          "label": "first vertical chamfer",
+          "volume_mm3": 19198.5,
+          "step_sha256": "aab748011c4c8930a5d6394a67df06d3ef1d23f9976524af60b3531177c742dc",
+          "feature_name": "Native trivariate",
+          "parent_count": 5,
+          "operation_count": 1
+        },
+        {
+          "label": "independent vertical fillet",
+          "volume_mm3": 19197.856194490192,
+          "step_sha256": "6a110dd1f5be02153e94789ebf46e7ae8d06a40904ae370d18a74fc76f7f5697",
+          "feature_name": "Native trivariate",
+          "parent_count": 5,
+          "operation_count": 2
+        },
+        {
+          "label": "replace first chamfer from its current contact edge",
+          "volume_mm3": 19197.907632093127,
+          "step_sha256": "6e386ba504fafc3dd40648f4c3a9bbd28a55ec4b7cd1a93c942db00786ec4001",
+          "feature_name": "Native trivariate",
+          "parent_count": 5,
+          "operation_count": 3
+        },
+        {
+          "label": "save and reopen",
+          "volume_mm3": 19197.907632093127,
+          "step_sha256": "6e386ba504fafc3dd40648f4c3a9bbd28a55ec4b7cd1a93c942db00786ec4001",
+          "feature_name": "Native trivariate",
+          "parent_count": 5,
+          "operation_count": 3
+        },
+        {
+          "label": "oversized replacement refused atomically",
+          "volume_mm3": 19197.907632093127,
+          "step_sha256": "6e386ba504fafc3dd40648f4c3a9bbd28a55ec4b7cd1a93c942db00786ec4001",
+          "feature_name": "Native trivariate",
+          "parent_count": 5,
+          "operation_count": 3
+        },
+        {
+          "label": "valid replacement after reopen",
+          "volume_mm3": 19198.512444490192,
+          "step_sha256": "0b528dcc31eb4d8c9238a5dd2f4c7fd5155262c3e0d3c3f13fb6de5e6c6be112",
+          "feature_name": "Native trivariate",
+          "parent_count": 5,
+          "operation_count": 4
+        }
+      ],
+      "resolved_native_selection": {
+        "adjacent_design_faces": [
+          "[\"stock-op\",\"lateral\",\"outer-0\"]",
+          "[\"stock-op\",\"lateral\",\"outer-3\"]"
+        ],
+        "include_tangent_chain": null,
+        "kind": "edge",
+        "piece_index": 0
+      },
+      "refusal": "execute plugin.run failed: ['SolidCraft Trivariate: trivariate chamfer refused (SizeExceedsLocalLimit): native folded-parent edit refused: Profile(ContactOutsideSegment) (feature 1, requested 100 mm)']"
+    }
+  },
+  "reentrant_L_build_only": {
+    "feature_name": "Native trivariate",
+    "volume_mm3": 4000.0,
+    "source_schema": "sketch_layers_v2",
+    "qualified": "Build Recipe on SolidCraft 0.52.0; source only"
+  }
+}

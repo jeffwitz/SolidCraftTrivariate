@@ -14,8 +14,9 @@ face traces on a common exact knot partition, including breakpoints supplied
 by either side. The two-radius fillet test compares replacement against
 direct construction and replays the saved operand. The chamfer test also
 checks an oversized request leaves the previous operand intact. Both
-check signed material volume independently. The twelve composed pocket
-cases are exploratory.
+check signed material volume independently. The branch-B exploratory run accepted six of twelve composed pockets;
+the six two-hole variants refused atomically with `LineageUnavailable`.
+Its public plate corpus accepted 200 transactions on 50 bodies.
 
 The knot-closure counter measures insertions propagated outside the selected
 fold parents. The affected-parent list includes the fold and its edited
@@ -69,7 +70,8 @@ growing cell partition.
 
 The integrated treatment class is prepared straight extrusion-parallel design
 edges on the qualified prism families, including repeated edits and
-replacement while preserving the persistent parent set. The current rectangular floor termination uses coupled support edits as
+replacement while preserving the persistent parent set. The current rectangular floor termination uses
+coupled support edits as
 described above. Curved terminations, multiply connected floor caps and
 intersecting treatments remain outside this class.
 

@@ -41,7 +41,11 @@ fn key(pair: &[String; 2], piece: usize) -> EdgeKey {
     (pair, piece)
 }
 
-fn knot_closure_size(before: &NurbsBody, after: &NurbsBody, ids: &BTreeSet<String>) -> usize {
+fn knot_closure_size<'a>(
+    before: &NurbsBody,
+    after: &NurbsBody,
+    ids: impl Iterator<Item = &'a String>,
+) -> usize {
     let mut inserted = 0;
     for id in ids {
         let (Ok(old), Ok(new)) = (before.parent(id), after.parent(id)) else {
@@ -265,10 +269,11 @@ fn construct(
         &edits,
         operation_index,
     )?;
-    let mut affected = edits
+    let fold_parent_ids = edits
         .iter()
         .map(|edit| edit.parent.id.clone())
         .collect::<BTreeSet<_>>();
+    let mut affected = fold_parent_ids.clone();
     let singular_sets = if floor_termination::has_floor_lineage(&state.baseline, &edge) {
         affected.extend(floor_termination::couple_floor_traces(
             &state.baseline,
@@ -312,7 +317,11 @@ fn construct(
             clearance::check_excluding(&candidate, edit, excluded)?;
         }
     }
-    let closure_size = knot_closure_size(&previous_body, &candidate, &affected);
+    let closure_size = knot_closure_size(
+        &previous_body,
+        &candidate,
+        affected.difference(&fold_parent_ids),
+    );
     let coupled_floor = affected.len() > edits.len();
     let report = report(
         &selected,

@@ -147,7 +147,10 @@ structure. Replacement may adapt the stored basis. Each affected parent must
 match a direct construction of the requested operation from the same reference,
 including its controls, knots and lattice size. This bounds storage independently
 of the number of replacements. Protected interface maps are compared exactly
-on common refinement.
+on common refinement. The `knot_closure_size` report counts inserted knot
+values, including multiplicity, relative to the previous accepted body on
+propagated parents. The affected-parent list includes the selected fold
+parents and all propagated parents.
 
 The `embedded_nurbs_operand_v1` envelope holds the immutable source snapshot,
 the dimensionless preparation policy, operation records and current native
@@ -187,8 +190,8 @@ operator transfers exact traces through the fold/support/floor interfaces,
 checks all affected interfaces and orientation, and proves lower material
 coverage by the admitted cap-boundary and local 3-ball checks. The first public
 fillet test passes with unchanged parent IDs/count, exact visible floor
-co-edge, an independent volume oracle, deterministic operand replay, 11
-persistent knot insertions observed in the run report, and a declared
+co-edge, an independent volume oracle, deterministic operand replay, positive knot propagation to the lower
+parents, and a declared
 order-one singular boundary stratum including its extracted Bezier span
 domain.
 

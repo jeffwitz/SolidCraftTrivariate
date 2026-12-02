@@ -1,5 +1,14 @@
 # Project status
 
+## Propagated knot-closure reporting candidate (2026-12-03)
+
+Branch `codex/night-pocket-reports`, based on `b78ea3c`, reports knot
+insertions on propagated parents relative to the preceding accepted body.
+Directly edited fold parents remain in the affected-parent report. The
+existing public prism and rectangular pocket fillet assertions guard the
+zero and positive propagation cases respectively. Release validation is
+in progress on the isolated branch.
+
 ## Combined adaptive-contact and floor-support review
 
 The public rectangular pocket fillet passes on the combined branches. The

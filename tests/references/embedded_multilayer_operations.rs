@@ -195,6 +195,100 @@ fn assert_floor_parents_unchanged(source: &Json, after: &NurbsBody) {
     }
 }
 
+fn floor_support_ids(body: &NurbsBody, folded: &str) -> BTreeSet<String> {
+    let mut lower_links = body
+        .interfaces
+        .iter()
+        .filter(|link| {
+            (&link.first.parent_id == folded && link.first.axis == 2 && !link.first.upper)
+                || (&link.second.parent_id == folded && link.second.axis == 2 && !link.second.upper)
+        })
+        .collect::<Vec<_>>();
+    lower_links.sort_by_key(|link| {
+        if link.first.parent_id == *folded {
+            link.first.domain[0][0]
+        } else {
+            link.second.domain[0][0]
+        }
+    });
+    let lower_domains = lower_links
+        .iter()
+        .map(|link| {
+            if link.first.parent_id == *folded {
+                link.first.domain[0]
+            } else {
+                link.second.domain[0]
+            }
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(lower_domains.len(), 2);
+    assert_eq!(
+        lower_domains[0],
+        [Ratio::new(0, 1).unwrap(), Ratio::new(1, 1).unwrap()]
+    );
+    assert_eq!(
+        lower_domains[1],
+        [Ratio::new(1, 1).unwrap(), Ratio::new(2, 1).unwrap()]
+    );
+    let supports = lower_links
+        .iter()
+        .map(|link| {
+            if link.first.parent_id == *folded {
+                link.second.parent_id.clone()
+            } else {
+                link.first.parent_id.clone()
+            }
+        })
+        .collect::<BTreeSet<_>>();
+    assert_eq!(supports.len(), 2);
+    supports
+}
+
+fn assert_floor_meets_supports(body: &NurbsBody, supports: &BTreeSet<String>) {
+    let floor_id = body
+        .boundary_regions
+        .iter()
+        .find(|region| {
+            region
+                .lineage
+                .field("role")
+                .ok()
+                .and_then(|value| value.text().ok())
+                == Some("pocket_floor")
+        })
+        .expect("the source pocket has one semantic floor region")
+        .region
+        .parent_id
+        .clone();
+    let floor_links = body
+        .interfaces
+        .iter()
+        .filter(|link| {
+            (link.first.parent_id == floor_id && supports.contains(&link.second.parent_id))
+                || (link.second.parent_id == floor_id && supports.contains(&link.first.parent_id))
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(floor_links.len(), 2);
+    assert!(floor_links.iter().all(|link| {
+        [&link.first, &link.second]
+            .iter()
+            .any(|region| region.parent_id == floor_id)
+            && [&link.first, &link.second]
+                .iter()
+                .any(|region| supports.contains(&region.parent_id))
+    }));
+}
+
+fn assert_prepared_pocket_floor_support_map(
+    body: &NurbsBody,
+    edge: &EmbeddedDesignEdge,
+) -> BTreeSet<String> {
+    assert_eq!(edge.segments.len(), 1);
+    let supports = floor_support_ids(body, &edge.segments[0].parent_id);
+    assert_floor_meets_supports(body, &supports);
+    supports
+}
+
 fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
     let source = interchange::build(recipe).unwrap();
     let saved_source = source.to_string();
@@ -256,11 +350,26 @@ fn one_rectangle_pocket_floor_refusal_is_atomic() {
         .iter()
         .find(|edge| edge_of_operation(edge, pocket_operation))
         .expect("the prepared pocket has a semantic edge");
+    let parent_ids = baseline
+        .parents
+        .iter()
+        .map(|parent| parent.id.clone())
+        .collect::<BTreeSet<_>>();
+    let floor_supports = assert_prepared_pocket_floor_support_map(&baseline, edge);
     assert_eq!(height(&baseline, edge), depth - floor.clone());
     let radius = allocated_radius(&baseline, edge);
     assert!(radius > Q::zero());
     let changed = assert_uncoupled_floor_refusal(&prepared, &baseline, edge, &floor, &radius);
     assert!(changed > 0);
+    assert_eq!(
+        baseline
+            .parents
+            .iter()
+            .map(|parent| parent.id.clone())
+            .collect::<BTreeSet<_>>(),
+        parent_ids
+    );
+    assert_eq!(floor_supports.len(), 2);
 }
 
 #[test]

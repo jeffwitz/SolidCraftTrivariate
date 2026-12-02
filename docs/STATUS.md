@@ -596,3 +596,10 @@ history was rewritten. The remaining known failure is visible; see
 
 T-splines, THB convergence campaigns and broader multipatch-analysis studies
 are out of scope for this edge-treatment campaign.
+
+## Night integration of vertical edits
+
+The T2 sweep selects distinct convexity and orthogonality classes in the L and
+triangle profiles. Each selected edge exercises both asymmetric setback orders,
+the symmetric chamfer and the fillet at 1/8 and 1 mm. The seven-size sweep keeps
+all four profiles and every edge and runs in the manual check-full target.

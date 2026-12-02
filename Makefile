@@ -80,6 +80,7 @@ check-full:
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-full -- make --no-print-directory -j1 check-full-run
 
 check-full-run:
+	cargo test --locked --offline --release --test embedded_edge_operations vertical_edge_operation_sweep_full -- --exact --ignored
 	$(MAKE) --no-print-directory -j1 check-edge-generality test demo check-design-brep check-embedded-edges check-published-geometry check-cylinder-iga check-crossed-bending check-inherited-corpus check-local-thb check-continuity-followup check-curved-pocket-fields
 
 check-integration-plugin:

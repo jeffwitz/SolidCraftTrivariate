@@ -870,16 +870,25 @@ fn vertical_sweep_operations(size: &Q) -> [(&'static str, EdgeOperation); 4] {
     ]
 }
 
-fn run_vertical_edge_operation_sweep(sizes: &[Q]) {
+fn run_vertical_edge_operation_sweep(sizes: &[Q], reduced: bool) {
     for (name, points) in vertical_sweep_shapes() {
+        if reduced && !matches!(name, "L" | "triangle") {
+            continue;
+        }
         let source = interchange::build(&corpus::polygon(name, &points)).unwrap();
         let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
         let baseline = body(&prepared);
         let mut accepted = vec![vec![vec![false; sizes.len()]; 4]; baseline.embedded_edges.len()];
 
+        let mut classes = BTreeSet::new();
+        let mut tested = Vec::new();
         for (edge_index, edge) in baseline.embedded_edges.iter().enumerate() {
             let (first, second, axial) = edge_frame(&baseline, edge);
             let concave = dot(&cross(&first, &second), &axial) < Q::zero();
+            if reduced && !classes.insert((concave, dot(&first, &second).is_zero())) {
+                continue;
+            }
+            tested.push(edge_index);
             let adds_material = concave;
             let edge_height = height(&baseline, edge);
             for (size_index, size) in sizes.iter().enumerate() {
@@ -934,8 +943,9 @@ fn run_vertical_edge_operation_sweep(sizes: &[Q]) {
         }
 
         assert!(
-            accepted
+            tested
                 .iter()
+                .map(|&i| &accepted[i])
                 .all(|edge| edge.iter().any(|kind| kind.iter().any(|ok| *ok))),
             "at least one treatment must be admitted for every edge of {name}"
         );
@@ -960,5 +970,22 @@ fn run_vertical_edge_operation_sweep(sizes: &[Q]) {
 
 #[test]
 fn vertical_edge_operation_sweep_t2() {
-    run_vertical_edge_operation_sweep(&[q(1, 8), q(1, 2), q(1, 1)]);
+    run_vertical_edge_operation_sweep(&[q(1, 8), q(1, 1)], true);
+}
+
+#[test]
+#[ignore = "seven-size qualification sweep"]
+fn vertical_edge_operation_sweep_full() {
+    run_vertical_edge_operation_sweep(
+        &[
+            q(1, 16),
+            q(1, 8),
+            q(1, 4),
+            q(1, 2),
+            q(1, 1),
+            q(2, 1),
+            q(3, 1),
+        ],
+        false,
+    );
 }

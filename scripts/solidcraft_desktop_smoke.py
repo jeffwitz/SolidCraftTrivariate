@@ -14,9 +14,14 @@ import time
 
 class McpClient:
     """Use the installed SolidCraft CLI bridge, not a headless model session."""
-    def __init__(self, port: int, env: dict):
+    def __init__(self, port: int, env: dict, allow_path: Path | None = None,
+                 response_timeout: float = 40):
+        self.response_timeout = response_timeout
+        args = ["solidcraft-cli", "mcp", "--connect", f"127.0.0.1:{port}"]
+        if allow_path is not None:
+            args.extend(["--allow-path", str(allow_path)])
         self.process = subprocess.Popen(
-            ["solidcraft-cli", "mcp", "--connect", f"127.0.0.1:{port}"],
+            args,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, bufsize=1, env=env,
         )
@@ -34,7 +39,7 @@ class McpClient:
         self.process.stdin.write(json.dumps({"jsonrpc": "2.0", "id": req_id, "method": method, "params": params}) + "\n")
         self.process.stdin.flush()
         while True:
-            ready, _, _ = select.select([self.process.stdout], [], [], 40)
+            ready, _, _ = select.select([self.process.stdout], [], [], self.response_timeout)
             if not ready:
                 raise TimeoutError(f"MCP {method} timed out")
             line = self.process.stdout.readline()

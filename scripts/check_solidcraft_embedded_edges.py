@@ -16,7 +16,7 @@ from check_solidcraft_edge_history import ROOT, active_feature, measure, operand
 from solidcraft_desktop_smoke import McpClient
 
 
-def plate():
+def plate(bore=True):
     """The named 40×40×12 mm plate with an exact circular through bore."""
     return {
         "family": "sketch_layers_v2",
@@ -36,7 +36,7 @@ def plate():
                              [30, 50, 2], [60, 80, 4], [60, 60, 4],
                              [160, 120, 8], [200, 120, 8], [400, 320, 16]],
             }],
-        }],
+        }] if bore else [],
         "height_mm": 12,
     }
 
@@ -70,7 +70,7 @@ def select_edge(client, xy):
     return {"type": "edge", "body": body, "index": edge["index"], "point": edge["mid"]}
 
 
-def run_workflow(client, run, out):
+def run_workflow(client, run, out, bore):
     report = {
         "host": subprocess.check_output(["solidcraft-cli", "--version"], text=True).strip(),
         "selection": "live desktop model.edges index and midpoint; entry invoked by plugin.run",
@@ -82,7 +82,7 @@ def run_workflow(client, run, out):
         model = json.loads(operand_payload(feature["step"]))
         volume = measure(client)
         if expected_removed is not None:
-            expected_volume = 12 * (40**2 - math.pi * 25) - expected_removed
+            expected_volume = 12 * (40**2 - (math.pi * 25 if bore else 0)) - expected_removed
             assert math.isclose(volume, expected_volume, abs_tol=0.005), (
                 label, volume, expected_volume
             )
@@ -91,7 +91,7 @@ def run_workflow(client, run, out):
             "step_sha256": hashlib.sha256(feature["step"].encode()).hexdigest(),
             "feature_name": feature["name"],
             "parent_count": len(parents(model)) if "body" in model else None,
-            "operation_count": len(model.get("operations", [])),
+            "operation_count": len(model.get("operations", [])) if "body" in model else 0,
         })
         (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
         return feature, model, volume
@@ -106,7 +106,7 @@ def run_workflow(client, run, out):
     companion = out / "profile" / "companion" / "trivariate-model-1.json"
     if companion.exists():
         companion.rename(out / "original-companion.held-out.json")
-    sharp, _, _ = snapshot("sharp plate", 0)
+    sharp, _, _ = snapshot("sharp through-bored plate" if bore else "sharp rectangular plate", 0)
     client.execute("file.save_as", {"path": str(out / "sharp.sc")})
     first_reply = edit("chamfer", (0, 0), 0.5)
     first, first_model, _ = snapshot("first vertical chamfer", 1.5)
@@ -158,18 +158,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--bore", action="store_true", help="use the through-bore stress case")
+    parser.add_argument("--guest-ms", type=int, default=30000,
+                        help="set the isolated GUI and CLI guest ceilings to this value")
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         parser.error(f"output directory must be empty: {out}")
     profile = out / "profile"
-    subprocess.run(
-        [sys.executable, str(ROOT / "scripts/solidcraft_compact_desktop.py"),
-         str(args.package.resolve(strict=True)), "--profile", str(profile), "--prepare-only"],
-        check=True, cwd=ROOT,
-    )
-    (profile / "companion" / "vertical-plate.recipe.json").write_text(json.dumps(plate()))
+    prepare = [
+        sys.executable, str(ROOT / "scripts/solidcraft_compact_desktop.py"),
+        str(args.package.resolve(strict=True)), "--profile", str(profile), "--prepare-only",
+    ]
+    if args.guest_ms != 30000:
+        if args.guest_ms <= 0:
+            parser.error("--guest-ms must be positive")
+        limits = out / "plugin-limits.json"
+        limits.write_text(json.dumps({"max_deadline_ms": args.guest_ms}))
+        prepare.extend(["--plugin-limits", str(limits)])
+    subprocess.run(prepare, check=True, cwd=ROOT)
+    (profile / "companion" / "vertical-plate.recipe.json").write_text(json.dumps(plate(args.bore)))
     env = {
         **os.environ, "XDG_DATA_HOME": str(profile / "data"),
         "SOLIDCRAFT_SETTINGS_DIR": str(profile / "settings"),
@@ -194,7 +203,8 @@ def main():
             until = time.monotonic() + 30
             while time.monotonic() < until and app.poll() is None:
                 try:
-                    client = McpClient(port, env)
+                    client = McpClient(port, env, allow_path=out,
+                                       response_timeout=max(40, args.guest_ms / 1000 + 15))
                     client.execute("document.inspect", {})
                     break
                 except (OSError, RuntimeError, TimeoutError):
@@ -214,7 +224,7 @@ def main():
                     raise RuntimeError(reply)
                 return reply
 
-            run_workflow(client, run, out)
+            run_workflow(client, run, out, args.bore)
         finally:
             if client:
                 client.close()

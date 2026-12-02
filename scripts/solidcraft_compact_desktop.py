@@ -168,6 +168,8 @@ def main():
                         help="Process one queued FieldCraft analysis without opening SolidCraft")
     parser.add_argument("--external-consumer", action="store_true",
                         help="Keep the bridge available for a separately managed consumer")
+    parser.add_argument("--plugin-limits", type=Path,
+                        help="Use explicit SolidCraft CLI ceilings during package installation")
     parser.add_argument("--control", type=int, metavar="PORT",
                         help="Enable SolidCraft's localhost control interface on PORT")
     args = parser.parse_args()
@@ -175,7 +177,9 @@ def main():
     document = args.document.resolve(strict=True)
     package = args.package.resolve(strict=True)
     settings = profile / "settings"
-    seed(settings)
+    limits_path = args.plugin_limits.resolve(strict=True) if args.plugin_limits else None
+    limits = json.loads(limits_path.read_text()) if limits_path else {}
+    seed(settings, guest_ceiling_ms=limits.get("max_deadline_ms"))
     companion = profile / "companion"
     companion.mkdir(exist_ok=True)
     demo_inputs_ready = seed_analysis_inputs(companion)
@@ -216,8 +220,12 @@ def main():
         env.setdefault("SOLIDCRAFT_CONTROL_DIR", str(profile / "control"))
 
     def command(name, params):
-        raw = subprocess.check_output(["solidcraft-cli", "--keep-plugin-approvals", "exec",
-                                       name, json.dumps(params)], env=env)
+        invocation = ["solidcraft-cli", "--keep-plugin-approvals"]
+        if limits_path is not None:
+            invocation.extend(["--plugin-limits", str(limits_path)])
+        raw = subprocess.check_output(
+            [*invocation, "exec", name, json.dumps(params)], env=env,
+        )
         return json.loads(raw)
 
     review = command("plugin.install", {"path": str(package), "dry_run": True})

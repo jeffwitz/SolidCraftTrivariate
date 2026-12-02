@@ -213,6 +213,18 @@ to `[1/192,1]` on a reversed support tangent. The support already carried
 still contained one. Restricting the fold trace at the mapped prepared break
 completes the common partition without modifying the persistent fold basis.
 
+The narrow rectangular witness accepts a symmetric chamfer and two
+different fillet radii through the public operation. The chamfer places
+previously absent oriented contact knots in both persistent lower stages
+at full tangent degree. The second fillet replaces the first and reproduces
+the same parents as a direct fillet at that radius. The tests verify exact
+operand replay, stable parent IDs and unaffected parent controls, a fixed
+lower cap and independent signed material-volume bounds from the stored
+prismatic profiles. An oversized replacement refuses atomically. The trace
+transfer unit test covers 64 seeded exact basis pairs over all eight
+orientations in both traversal directions, with rigidly transformed and
+uniformly rescaled maps.
+
 The 12-pocket T3 workflow labels every composed floor request
 `exploration_only`, records accepted outcomes separately from refusals by
 typed code, and does not count those requests as supported successes. Its

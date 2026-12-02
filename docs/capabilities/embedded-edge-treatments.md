@@ -170,6 +170,15 @@ Jalon B, after that review, is the separate work of preparing a real closed
 pocket and wiring the transaction, replacement, replay and semantics. No
 completion of either gate is implied by this paragraph.
 
+The current branch checkpoint has a synthetic four-parent W+F+R chamfer
+witness. It keeps the persistent parent count and IDs, verifies exact W/F and
+partial F/R interfaces, proves per-span orientation and non-adjacent section
+separation over the full linear lower blend, and checks the lower union volume
+and upper chamfer gain by exact integration of the stored degree-one Bezier
+spans. This is a local construction proof only; it does not yet include a
+circular fillet or a closed pocket. Details and the one-command reproduction
+are in [`termination-l6a.md`](../cad/embedded-edge-operations/termination-l6a.md).
+
 For this task, routine validation uses the repository's current tiers:
 `make check-dev` (T0), `make check-fast` (T1), `make check-integration` (T2,
 also the `make check` compatibility alias), and `make check-full` (T3).

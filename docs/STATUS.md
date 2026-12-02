@@ -81,10 +81,14 @@ compares regular corner parents with prepared singular-boundary layouts;
 owner review of that layout remains the required next design decision.
 The focused L6a pocket-floor termination exploration starts from
 `c95d74d14050c5906b950b5f3009fde872c738b8`. Jalon A is limited to a local
-W+F+R witness and certified lower connection; it does not activate the public
-operator or plugin. The candidate must be reviewed under Q12 before production
-adoption. Jalon B (real-pocket preparation and transaction/history wiring)
-remains outside the current work package. The active development gates are
+W+F+R witness and certified lower connection. A four-parent synthetic
+orthogonal witness now constructs a degree-one chamfer, proves the section
+partition throughout the lower blend, preserves the lower union volume exactly
+and verifies the upper stored-volume gain. Its conic fillet and closed-pocket
+transfer are still open. It does not activate the public operator or plugin;
+the candidate layout must be reviewed under Q12 before production adoption.
+Jalon B (real-pocket preparation and transaction/history wiring) remains
+outside the current work package. The active development gates are
 `make check-dev`, `make check-fast`, `make check-integration` (`make check` is
 its compatibility alias), and `make check-full`; routine work runs only the
 relevant short checks. Per-operation certificates and exact interface checks

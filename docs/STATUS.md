@@ -77,8 +77,11 @@ The 12 public pocket witnesses admit exterior through-layer edits, retain
 their actual floor endpoint and refuse uncoupled concave floor terminations
 as `InteractionWithFeature`. Coordinated preparation is not a termination
 operator. The [L6/Q12 design note](plans/2026-12-01-embedded-edge-terminations.md)
-compares regular corner parents with prepared singular-boundary layouts;
-owner review of that layout remains the required next design decision.
+compares regular corner parents with prepared singular-boundary layouts. On
+2026-12-02 the owner approved the W/F/R disposition for a straight orthogonal
+concave edge terminating at a planar pocket floor. This approves that local
+construction candidate only; it does not qualify a real-pocket preparation
+or the public operator.
 The focused L6a pocket-floor termination exploration starts from
 `c95d74d14050c5906b950b5f3009fde872c738b8`. Jalon A is limited to a local
 W+F+R witness and certified lower connection. A four-parent synthetic
@@ -89,11 +92,12 @@ exactly into two rational conic spans and passes a polynomial circle-identity
 check. A synthetic fillet W/F/R parent now also passes exact interface and
 section-separation proofs; its stored upper-parent controls prove the quarter
 circle and bound the analytic volume change with a rational Machin interval.
-Closed-pocket transfer remains open. The work is still outside the public
-operator and plugin;
-the candidate layout must be reviewed under Q12 before production adoption.
-Jalon B (real-pocket preparation and transaction/history wiring) remains
-outside the current work package. The active development gates are
+The focused witness now checks exact adjacent-rail orientation and Bernstein
+cones, vertex fans, a fixed simple rectangular boundary and the complete
+W/F/R partition. Closed-pocket transfer remains open. The synthetic witness
+is still outside the public operator and plugin. Q12 approval is limited to
+this W/F/R layout and edge class. Jalon B (real-pocket preparation and
+transaction/history wiring) remains open. The active development gates are
 `make check-dev`, `make check-fast`, `make check-integration` (`make check` is
 its compatibility alias), and `make check-full`; routine work runs only the
 relevant short checks. Per-operation certificates and exact interface checks

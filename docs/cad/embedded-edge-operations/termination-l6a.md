@@ -1,11 +1,13 @@
-# L6a pocket-floor termination: exploratory checkpoint
+# L6a pocket-floor termination: synthetic witness checkpoint
 
-Kind: Capability development record; the candidate layout is not approved for
-the public operator.
+Kind: Capability development record; Q12 is approved for the limited W/F/R
+layout, but no public operator is qualified.
 Worktree base: `c95d74d14050c5906b950b5f3009fde872c738b8` (`origin/main`,
 2026-12-02).
-Review gate: owner decision Q12, after the complete Jalon A witness is
-available.
+Owner decision: Q12 approved on 2026-12-02 for a straight orthogonal concave
+edge terminating at a planar pocket floor, using the W/F/R layout below.
+Approval is limited to this synthetic construction; real-pocket preparation
+and public integration remain separate gates.
 
 ## Scope
 
@@ -15,7 +17,7 @@ actual planar pocket floor. The persistent NURBS parent identities and count
 must remain fixed through treatment; extracted Bezier cells are temporary.
 The material below the floor, external interfaces and unrelated parents must
 remain physically unchanged. The public `treat_edges` route and SolidCraft
-plugin are explicitly out of scope until Q12 approves the concrete witness.
+plugin remain explicitly out of scope in this checkpoint.
 
 The current public path's baseline refusal is
 `InteractionWithFeature`: editing the upper folded parent changes its lower
@@ -47,7 +49,9 @@ commands; its results are not silently attributed to this base.
 | Chamfer candidate and lower coupling | Done (synthetic local witness) | Exact interfaces, cross-parent disjointness proof, fixed external traces, stored-volume oracle |
 | Circular fillet profile split | Done (profile only) | Shared exact profile split into two rational conic spans; polynomial circle identity passes |
 | Circular fillet W+F+R candidate and lower coupling | Done (synthetic local witness) | Same four parent IDs; exact interfaces and coverage proof; stored conics prove quarter-circle boundary; analytic volume oracle `(1-pi/4) r^2 h` |
-| Remote checkpoint for Q12 review | Published, awaiting owner review | `0d71206739e881ecac3a6566c771f5847b0f5f6d` on `luna/native-pocket-termination` |
+| W/F/R layout decision Q12 | Approved, limited class | Owner approval on 2026-12-02; straight orthogonal concave edge ending at planar floor |
+| Exact section partition proof | Done (synthetic witness) | Exact shared rails and oriented incidences; opposite Bernstein cones; fixed simple rectangular boundary; connected vertex fans; pairwise separation |
+| Corrected witness checkpoint | In progress | Branch `luna/native-pocket-termination`; publish SHA after targeted tests |
 
 ## Baseline refusal reproduction
 
@@ -74,8 +78,9 @@ after it exceeded 60 s; no full corpus result is claimed. An earlier command
 with an unqualified `--exact` selector matched zero tests and is not counted as
 validation.
 
-No Q12 candidate is accepted by this report. No public operator or plugin
-behavior is enabled by this work package.
+The W/F/R disposition is accepted by Q12 only for the stated edge class and
+synthetic construction. No real closed-pocket preparation, public operator or
+plugin behavior is enabled by this work package.
 
 ## W+F+R chamfer witness
 
@@ -147,12 +152,18 @@ these sections through `z=[-1,0]`; `W_upper` is a prism on the target section
 through `z=[0,4]`; `R_lower` is unchanged.
 
 The source and candidate bodies each validate with the same four IDs. Every
-stored Bezier span passes the spatial orientation certificate. Interface
-comparison proves W/F and both partial F/R traces exactly; the existing
-section-motion proof adaptively separates every non-adjacent W/F/R cell over
-the whole lower blend, while declared adjacent cells share the exact mapped
-trace. Fixed external traces plus that non-overlap proof establish unchanged
-material under the floor. No persistent subdivision is created.
+stored Bezier span passes the spatial orientation certificate before the
+section coverage proof runs. Interface comparison proves W/F and both partial
+F/R traces exactly. Each adjacent pair is checked for exact shared controls,
+oppositely oriented incidence, and opposite Bernstein-certified tangent cones
+over the complete blend; straight shared rails additionally have control hulls
+in opposite half-planes. Non-adjacent pairs are separated or accepted only as
+an exact vertex contact belonging to the incidence graph. Interior vertex fans
+form one cycle, boundary fans one path, and the exterior is one fixed simple
+rectangle with exact perimeter coverage. Together with positive orientation
+on every span, these assertions establish degree-one coverage for this
+specific W/F/R disk. Fixed external traces therefore preserve the material
+under the floor. No persistent subdivision is created.
 
 The volume oracle reads the actual `W_upper` integer controls back from each
 parent. It checks that both are prisms, that the inner rail and the two
@@ -174,19 +185,19 @@ Run the witness with:
 cargo test --release --locked --offline --test embedded_edge_terminations -- --exact witness::chamfered_wfr_parent_stays_conforming_and_preserves_lower_domain --nocapture
 ```
 
-Run the focused tests (chamfer witness, exact profile split and complete
-synthetic fillet W+F+R witness) with:
+Run the focused tests (chamfer witness, exact profile split, complete
+synthetic fillet W+F+R witness and partition-proof regressions) with:
 
 ```sh
 cargo test --release --locked --offline --test embedded_edge_terminations -- --nocapture
 ```
 
-Result: **3 passed**; the complete synthetic fillet witness passed in 1.08 s
-after incremental compilation. Its oracle reads the stored upper-parent
-controls, proves the changed boundary is precisely the quarter-circle arc
-(circle identity and Bernstein monotonicity), verifies the other section
-boundaries are unchanged, then compares the resulting analytic volume interval
-`(1-pi/4) r^2 h` using a Machin-series rational bound for pi; the interval width
-is asserted below `10^-18 mm^3`. This certifies the synthetic local construction
-only. Closed-pocket preparation, public operator, plugin wiring and Q12 decision
-remain open.
+Result on the corrected branch: **8 passed**. The complete synthetic fillet
+witness oracle reads stored upper-parent controls, proves the changed boundary
+is precisely the quarter-circle arc (circle identity and Bernstein
+monotonicity), verifies other section boundaries are unchanged, then compares
+the analytic volume interval `(1-pi/4) r^2 h` using a Machin-series rational
+bound for pi; the interval width is asserted below `10^-18 mm^3`. This
+certifies the synthetic local construction only. Closed-pocket preparation,
+public operator and plugin wiring remain open. Q12 is approved only for the
+limited W/F/R layout and edge class described above.

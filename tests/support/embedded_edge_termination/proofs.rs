@@ -60,7 +60,7 @@ pub(super) fn assert_quarter_conic_on_circle(spans: &[CurveSpan], radius: &Q) {
     assert_eq!(spans[0][2].weight, spans[1][0].weight);
 }
 
-fn assert_boundary_face_equal(
+pub(super) fn assert_boundary_face_equal(
     source: &NurbsVolume,
     target: &NurbsVolume,
     axis: usize,
@@ -80,7 +80,8 @@ fn assert_boundary_face_equal(
         }
         let degree = source_cell.block.degrees;
         assert_eq!(degree, target_cell.block.degrees);
-        let fixed = usize::from(upper);
+        let fixed = if upper { degree[axis] } else { 0 };
+        let sizes = [degree[0] + 1, degree[1] + 1, degree[2] + 1];
         let controls = |cell: &solidcraft_trivariate::nurbs_volume::BezierCellView| {
             let mut selected = Vec::new();
             for i in 0..=degree[0] {
@@ -88,7 +89,8 @@ fn assert_boundary_face_equal(
                     for k in 0..=degree[2] {
                         let at = [i, j, k];
                         if at[axis] == fixed {
-                            selected.push(cell.block.controls[(i * 2 + j) * 2 + k]);
+                            let index = (i * sizes[1] + j) * sizes[2] + k;
+                            selected.push(cell.block.controls[index]);
                         }
                     }
                 }

@@ -612,7 +612,6 @@ fn chamfered_wfr_parent_stays_conforming_and_preserves_lower_domain() {
     let f_target = section(&inner_f, &outer_target);
     proofs::assert_ruled_cells_stay_strictly_convex(&w_source, &w_target);
     proofs::assert_ruled_cells_stay_strictly_convex(&f_source, &f_target);
-    proofs::assert_section_partition_disjoint(&w_source, &w_target, &f_source, &f_target, &a, &c);
     for index in 0..w_source.len() {
         assert_eq!(
             w_source[index][1].point,
@@ -630,6 +629,7 @@ fn chamfered_wfr_parent_stays_conforming_and_preserves_lower_domain() {
     let candidate = witness(true, &q(1, 4));
     proofs::certify_body(&source);
     proofs::certify_body(&candidate);
+    proofs::assert_section_partition_disjoint(&w_source, &w_target, &f_source, &f_target, &a, &c);
     assert_eq!(source.parents.len(), candidate.parents.len());
     assert_eq!(
         source
@@ -699,6 +699,10 @@ fn filleted_wfr_parent_stays_conforming_and_preserves_lower_domain() {
     let w_target_section = section(&inner_w, &reverse_spans(&outer_target));
     let f_source_section = section(&inner_f, &outer_source);
     let f_target_section = section(&inner_f, &outer_target);
+    let source = fillet_witness(false, &radius);
+    let candidate = fillet_witness(true, &radius);
+    proofs::certify_body(&source);
+    proofs::certify_body(&candidate);
     proofs::assert_section_partition_disjoint(
         &w_source_section,
         &w_target_section,
@@ -707,11 +711,6 @@ fn filleted_wfr_parent_stays_conforming_and_preserves_lower_domain() {
         &a,
         &q(1, 1),
     );
-
-    let source = fillet_witness(false, &radius);
-    let candidate = fillet_witness(true, &radius);
-    proofs::certify_body(&source);
-    proofs::certify_body(&candidate);
     assert_eq!(source.parents.len(), candidate.parents.len());
     assert_eq!(
         source
@@ -745,4 +744,56 @@ fn filleted_wfr_parent_stays_conforming_and_preserves_lower_domain() {
         &radius,
         &q(4, 1),
     );
+}
+
+#[test]
+#[should_panic(expected = "boundary face 0=true changed")]
+fn boundary_face_check_detects_change_to_terminal_degree_row() {
+    let source = fillet_witness(false, &q(1, 4));
+    let mut changed = source.parent("W_upper").unwrap().clone();
+    let u = changed.shape[0] - 1;
+    let index = (u * changed.shape[1]) * changed.shape[2];
+    let weight = changed.controls[index][3];
+    changed.controls[index][0] += weight;
+    proofs::assert_boundary_face_equal(source.parent("W_upper").unwrap(), &changed, 0, true);
+}
+
+#[test]
+fn r_parent_cells_follow_u_times_two_plus_v_and_tile_the_section() {
+    let parent = rational_square_parent("R_lower", &q(2, 1), &q(1, 1));
+    let cells = parent.extract_bezier().unwrap();
+    assert_eq!(cells.len(), 4);
+    let coordinates = [q(2, 1), q(3, 2), q(1, 1)];
+    for u in 0..2 {
+        for v in 0..2 {
+            let index = u * 2 + v;
+            let cell = &cells[index];
+            assert_eq!(
+                cell.domain[0],
+                [ratio(u as i128, 2), ratio((u + 1) as i128, 2)]
+            );
+            assert_eq!(
+                cell.domain[1],
+                [ratio(v as i128, 2), ratio((v + 1) as i128, 2)]
+            );
+            let expected = [
+                point(coordinates[u].clone(), coordinates[v].clone()),
+                point(coordinates[u].clone(), coordinates[v + 1].clone()),
+                point(coordinates[u + 1].clone(), coordinates[v].clone()),
+                point(coordinates[u + 1].clone(), coordinates[v + 1].clone()),
+            ];
+            for (slot, expected_point) in expected.iter().enumerate() {
+                let i = slot / 2;
+                let j = slot % 2;
+                let control = cell.block.controls[(i * 2 + j) * 2];
+                assert_eq!(
+                    [
+                        Q::new(control[0].into(), control[3].into()),
+                        Q::new(control[1].into(), control[3].into()),
+                    ],
+                    *expected_point
+                );
+            }
+        }
+    }
 }

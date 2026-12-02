@@ -92,7 +92,25 @@ fn assert_coordinate_monotone(span: &[Pole], axis: usize, increasing: bool) {
 
 fn stored_section(parent: &NurbsVolume, z_index: usize) -> Vec<[Pole; 2]> {
     assert_eq!(parent.degrees, [2, 1, 1]);
-    assert_eq!(parent.shape[1..], [2, 2]);
+    assert_eq!(parent.shape, [9, 2, 2]);
+    assert_eq!(
+        parent.knots[0],
+        vec![
+            super::super::ratio(0, 1),
+            super::super::ratio(0, 1),
+            super::super::ratio(0, 1),
+            super::super::ratio(1, 2),
+            super::super::ratio(1, 2),
+            super::super::ratio(1, 1),
+            super::super::ratio(1, 1),
+            super::super::ratio(3, 2),
+            super::super::ratio(3, 2),
+            super::super::ratio(2, 1),
+            super::super::ratio(2, 1),
+            super::super::ratio(2, 1),
+        ],
+        "volume oracle requires the four-span quadratic parent knot vector"
+    );
     assert!(z_index < 2);
     (0..parent.shape[0])
         .map(|u| {

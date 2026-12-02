@@ -13,6 +13,9 @@ struct CellMotion {
     degree_u: usize,
 }
 
+mod adjacency;
+pub(super) use adjacency::assert_section_partition_disjoint;
+
 fn section_motions(before: &Section, after: &Section) -> Vec<CellMotion> {
     assert_eq!(before.len(), after.len());
     let degree = if before.len() == 5 { 1 } else { 2 };
@@ -125,6 +128,26 @@ fn split_cell(motion: &CellMotion, axis: usize) -> [CellMotion; 2] {
     }
 }
 
+fn rectangular_cell(x0: &Q, x1: &Q, y0: &Q, y1: &Q) -> CellMotion {
+    let points = [
+        point(x0.clone(), y0.clone()),
+        point(x0.clone(), y1.clone()),
+        point(x1.clone(), y0.clone()),
+        point(x1.clone(), y1.clone()),
+    ];
+    CellMotion {
+        controls: points
+            .into_iter()
+            .map(|point| MovingControl {
+                before: point.clone(),
+                after: point,
+                weight: Q::one(),
+            })
+            .collect(),
+        degree_u: 1,
+    }
+}
+
 fn separates_for_blend(fixed: &CellMotion, moving: &CellMotion) -> bool {
     for axis in 0..2 {
         let fixed_min = fixed
@@ -207,7 +230,7 @@ fn separates_for_blend(fixed: &CellMotion, moving: &CellMotion) -> bool {
     })
 }
 
-fn has_vertex_contact_separation(first: &CellMotion, second: &CellMotion) -> bool {
+fn vertex_contact_separation(first: &CellMotion, second: &CellMotion) -> Option<(Point, Point)> {
     let parameters = [Q::zero(), q(1, 2), Q::one()];
     for shared_first in 0..first.controls.len() {
         for shared_second in 0..second.controls.len() {
@@ -276,7 +299,10 @@ fn has_vertex_contact_separation(first: &CellMotion, second: &CellMotion) -> boo
                                 || (strict_sign(&first_signs, first, false)
                                     && strict_sign(&second_signs, second, true))
                             {
-                                return true;
+                                return Some((
+                                    shared_motion.before.clone(),
+                                    shared_motion.after.clone(),
+                                ));
                             }
                         }
                     }
@@ -286,7 +312,11 @@ fn has_vertex_contact_separation(first: &CellMotion, second: &CellMotion) -> boo
             }
         }
     }
-    false
+    None
+}
+
+fn has_vertex_contact_separation(first: &CellMotion, second: &CellMotion) -> bool {
+    vertex_contact_separation(first, second).is_some()
 }
 
 fn separated_with_subdivision(
@@ -313,84 +343,139 @@ fn separated_with_subdivision(
     }
 }
 
-pub(super) fn assert_section_partition_disjoint(
-    w_source: &Section,
-    w_target: &Section,
-    f_source: &Section,
-    f_target: &Section,
-    a: &Q,
-    c: &Q,
-) {
-    let mut cells = section_motions(w_source, w_target);
-    let w_count = cells.len();
-    cells.extend(section_motions(f_source, f_target));
-    let f_start = w_count;
-    let r_start = cells.len();
-    let middle = (a + c) / q(2, 1);
-    let coords = [c.clone(), middle, a.clone()];
-    for x_segment in 0..2 {
-        for y_segment in 0..2 {
-            let x0 = &coords[2 - x_segment];
-            let x1 = &coords[1 - x_segment];
-            let y0 = &coords[2 - y_segment];
-            let y1 = &coords[1 - y_segment];
-            cells.push(CellMotion {
-                controls: vec![
-                    point(x0.clone(), y0.clone()),
-                    point(x1.clone(), y0.clone()),
-                    point(x1.clone(), y1.clone()),
-                    point(x0.clone(), y1.clone()),
-                ]
-                .into_iter()
-                .map(|point| MovingControl {
-                    before: point.clone(),
-                    after: point,
-                    weight: Q::one(),
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_motion() -> CellMotion {
+        let before = [
+            point(q(0, 1), q(0, 1)),
+            point(q(0, 1), q(1, 1)),
+            point(q(2, 1), q(0, 1)),
+            point(q(2, 1), q(1, 1)),
+        ];
+        let after = [
+            point(q(1, 5), q(1, 4)),
+            point(q(1, 4), q(5, 4)),
+            point(q(9, 5), q(1, 5)),
+            point(q(2, 1), q(6, 5)),
+        ];
+        let weights = [q(1, 1), q(2, 1), q(3, 1), q(4, 1)];
+        CellMotion {
+            controls: (0..4)
+                .map(|index| MovingControl {
+                    before: before[index].clone(),
+                    after: after[index].clone(),
+                    weight: weights[index].clone(),
                 })
                 .collect(),
-                degree_u: 1,
-            });
+            degree_u: 1,
         }
     }
-    let mut adjacent = BTreeSet::new();
-    let mut mark = |a: usize, b: usize| {
-        adjacent.insert((a.min(b), a.max(b)));
-    };
-    for start in [0, f_start] {
-        for index in start..start + 3 {
-            mark(index, index + 1);
+
+    fn homogeneous_at(motion: &CellMotion, u: &Q, v: &Q, blend: &Q) -> [Q; 3] {
+        let bu = [Q::one() - u, u.clone()];
+        let bv = [Q::one() - v, v.clone()];
+        let mut result = [Q::zero(), Q::zero(), Q::zero()];
+        for i in 0..2 {
+            for j in 0..2 {
+                let control = &motion.controls[i * 2 + j];
+                let weight = &control.weight * &bu[i] * &bv[j];
+                for axis in 0..2 {
+                    let coordinate =
+                        &control.before[axis] * (Q::one() - blend) + &control.after[axis] * blend;
+                    result[axis] += coordinate * &weight;
+                }
+                result[2] += weight;
+            }
         }
+        result
     }
-    for w in 0..w_count {
-        mark(w, f_start + (w_count - 1 - w));
+
+    fn inside_control_hull(point: &Point, motion: &CellMotion, blend: &Q) -> bool {
+        let corner_indices = [0, 1, 3, 2];
+        let corners: Vec<Point> = corner_indices
+            .iter()
+            .map(|&index| {
+                let control = &motion.controls[index];
+                std::array::from_fn(|axis| {
+                    &control.before[axis] * (Q::one() - blend) + &control.after[axis] * blend
+                })
+            })
+            .collect();
+        let orientation = cross(&corners[0], &corners[1], &corners[2]);
+        assert_ne!(orientation, Q::zero());
+        corners.iter().enumerate().all(|(index, _)| {
+            let sign = cross(&corners[index], &corners[(index + 1) % 4], point);
+            if orientation > Q::zero() {
+                sign >= Q::zero()
+            } else {
+                sign <= Q::zero()
+            }
+        })
     }
-    mark(f_start, r_start + 1);
-    mark(f_start + 1, r_start + 3);
-    mark(f_start + 2, r_start + 3);
-    mark(f_start + 3, r_start + 2);
-    for x0 in 0..2 {
-        for y0 in 0..2 {
-            let first = r_start + x0 * 2 + y0;
-            for x1 in 0..2 {
-                for y1 in 0..2 {
-                    if x0 + y0 < x1 + y1 && x0.abs_diff(x1) + y0.abs_diff(y1) == 1 {
-                        mark(first, r_start + x1 * 2 + y1);
-                    }
+
+    fn assert_child_hulls_within_parent(parent: &CellMotion, children: &[CellMotion; 2]) {
+        for blend in [Q::zero(), Q::one()] {
+            for child in children {
+                for control in &child.controls {
+                    let point = std::array::from_fn(|axis| {
+                        &control.before[axis] * (Q::one() - &blend) + &control.after[axis] * &blend
+                    });
+                    assert!(inside_control_hull(&point, parent, &blend));
                 }
             }
         }
     }
-    for first in 0..cells.len() {
-        for second in first + 1..cells.len() {
-            if adjacent.contains(&(first, second)) {
-                continue;
+
+    #[test]
+    fn rational_cell_split_is_exact_and_children_stay_in_parent_hull() {
+        let parent = test_motion();
+        let samples = [Q::zero(), q(1, 2), Q::one()];
+        for axis in 0..2 {
+            let children = split_cell(&parent, axis);
+            assert_child_hulls_within_parent(&parent, &children);
+            for blend in [Q::zero(), Q::one()] {
+                for first in &samples {
+                    for second in &samples {
+                        let (child_parameter, untouched) = if axis == 0 {
+                            (first, second)
+                        } else {
+                            (second, first)
+                        };
+                        let left_parent = child_parameter / q(2, 1);
+                        let right_parent = (Q::one() + child_parameter) / q(2, 1);
+                        let (left_u, left_v) = if axis == 0 {
+                            (&left_parent, untouched)
+                        } else {
+                            (untouched, &left_parent)
+                        };
+                        let (right_u, right_v) = if axis == 0 {
+                            (&right_parent, untouched)
+                        } else {
+                            (untouched, &right_parent)
+                        };
+                        let (left_child_u, left_child_v) = if axis == 0 {
+                            (child_parameter, untouched)
+                        } else {
+                            (untouched, child_parameter)
+                        };
+                        let (right_child_u, right_child_v) = if axis == 0 {
+                            (child_parameter, untouched)
+                        } else {
+                            (untouched, child_parameter)
+                        };
+                        assert_eq!(
+                            homogeneous_at(&children[0], left_child_u, left_child_v, &blend),
+                            homogeneous_at(&parent, left_u, left_v, &blend),
+                        );
+                        assert_eq!(
+                            homogeneous_at(&children[1], right_child_u, right_child_v, &blend),
+                            homogeneous_at(&parent, right_u, right_v, &blend),
+                        );
+                    }
+                }
             }
-            let separate = separated_with_subdivision(&cells[first], &cells[second], 0, 10)
-                || separated_with_subdivision(&cells[second], &cells[first], 0, 10);
-            assert!(
-                separate,
-                "section cells {first} and {second} are not proved disjoint across W/F/R"
-            );
         }
     }
 }

@@ -162,26 +162,27 @@ the matching lower support must be constructed as part of the same local
 neighborhood. The current public operator correctly refuses this case as
 `InteractionWithFeature`.
 
-The L6a work is staged. Jalon A is an exploratory, reproducible W+F+R witness
-and a certified lower termination for a straight orthogonal concave edge.
-It is not enabled by `treat_edges` or the SolidCraft plugin. The candidate
-layout must be reviewed under Q12 before any production route is adopted.
-Jalon B, after that review, is the separate work of preparing a real closed
-pocket and wiring the transaction, replacement, replay and semantics. No
-completion of either gate is implied by this paragraph.
+The L6a work is staged. The owner approved Q12 on 2026-12-02 for the W/F/R
+disposition on a straight orthogonal concave edge terminating at a planar
+pocket floor. Jalon A remains a synthetic, reproducible witness: it is not
+enabled by `treat_edges` or the SolidCraft plugin and does not qualify a real
+closed-pocket preparation. Jalon B is the separate work of preparing one real
+closed pocket and wiring transaction, replacement, replay and semantics.
 
 The W+F+R exploration now has both a synthetic chamfer witness and a synthetic
 circular fillet witness, each retaining the same four persistent parent IDs.
 For the fillet, extracted Bezier spans remain temporary: exact interface
-comparisons, positive spatial certificates, fixed external traces and an
-adaptive convex-hull separation proof establish the lower partition. An
+comparisons, positive spatial certificates, fixed external traces, exact
+adjacent-rail checks with Bernstein cones, vertex-fan checks, and pairwise
+separation establish the lower partition. The exterior boundary is proved
+to be one fixed simple rectangle. An
 independent analytic oracle reads the stored upper-parent controls, proves the
 modified boundary is the full quarter circle (polynomial circle identity plus
 Bernstein monotonicity), and uses a rational Machin interval for pi to bound
 the resulting volume change `(1-pi/4) r^2 h` below `10^-18 mm^3`. This is a
 synthetic local witness, not a closed-pocket operator. It does not activate
-`treat_edges` or the SolidCraft plugin; Q12 review is still required. Details
-and one-command reproduction are in
+`treat_edges` or the SolidCraft plugin. Details and one-command reproduction
+are in
 [`termination-l6a.md`](../cad/embedded-edge-operations/termination-l6a.md).
 
 For this task, routine validation uses the repository's current tiers:

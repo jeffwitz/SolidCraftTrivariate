@@ -81,9 +81,13 @@ cannot silently accept an unresolved intersection.
 
 The contact knot values are derived from the exact profile and fold geometry.
 For a chamfer, set `f1` and `f2` to the exact fractions of the two outer rail
-lengths from the crease to their requested contacts. Use knots
-`[1-f1, 1+f2]` and split the chord at fraction `f1/(f1+f2)` to retain
-constant parameter speed between the contacts. For a fillet, choose
+lengths from the crease to their requested contacts. Use them as the starting
+span widths. In the projected section each inner contact must lie strictly
+on the material side of the directed chord. When a width reaches the half-plane
+boundary, take half the distance to that boundary in parameter space. Clip
+the chord split to the open interval visible from both inner rails, choosing
+the interval midpoint if the natural split is outside. Scale the widths down
+together to realize that split with constant global chord speed. For a fillet, choose
 the neighboring span widths from the exact one-sided rational derivatives so
 the outer tails and conic meet with the same global parameter derivative.
 Contact knots retain multiplicity two. The inner side and two radial end maps

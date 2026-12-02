@@ -426,6 +426,13 @@ Branch `codex/adaptive-parent-replacement` uses each rail's own physical
 setback fraction. The replacement contract permits the contact basis to vary.
 The affected parents must equal a direct edit from the prepared source, with
 exact protected maps, the requested metric profile and deterministic replay.
+The inner-contact half-plane construction passes the 36-request L matrix,
+a direct-reference replacement and resize sequence, and the reduced
+four-prism sweep (264 requests, each accepted or refused on size).
+The two public tests together took 205.52 s after a 2 min 55 s build.
+The reduced sweep exceeds its 60 s target. The five fold tests passed in
+6.93 s and the named perforated-plate public workflow in 31.91 s.
+The seven-size sweep and generated 50-plate workflow remain outstanding.
 The fixed-knot experiment remains archived at `2b3a975`.
 
 Read the normative [edge-treatment capability contract](capabilities/edge-treatments.md),
@@ -458,7 +465,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 | Native NURBS volume editing | Integrated in `main`: authoritative parent volumes, exact knot operations, partial-interface comparison and temporary audit/STEP views; legacy operands retain their previous route | Extend source-builder admission and SolidCraft persistence/selection; preserve parent identity. Persistent subdivision needs an explicit geometric or topological reason. |
 | Embedded extrusion-edge preparation | 50 generated plates, 30 named sources and 50 generated axial pocket columns pass; source floor parents and actual selection endpoints preserved | Improve initial compactness and allocated depth without changing material or introducing fixture-specific admission. |
-| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; degree-two contacts with multiplicity-compatible chamfer/fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks. Candidate branch `codex/fix-reentrant-chamfer` adds request-derived chamfer knots and passes the 36-case vertical-edge matrix; not yet integrated. | Qualify top/bottom and general curved edges, Q12 terminations and junctions; then migrate SolidCraft selection/display/persistence. IGA remains deferred. |
+| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; degree-two contacts with multiplicity-compatible chamfer/fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks. Branch `codex/adaptive-parent-replacement` preserves protected maps and direct-reference replacement and passes the reduced vertical sweep. | Qualify top/bottom and general curved edges, Q12 terminations and junctions; then migrate SolidCraft selection/display/persistence. IGA remains deferred. |
 | Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The repair branch qualifies straight class-C multiblock edits with convex prism terminal fans, including a second nonadjacent treatment on the same perforated body. Exact wedge certificates admit only proved boundary singularities. The two-edge mitre and circular-rim tasks remain separate. See `docs/cad/edge-multiblock-j1-validation.md` and `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches

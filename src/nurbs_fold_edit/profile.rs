@@ -178,15 +178,62 @@ fn fillet_contact_knots(
     Ok([parameter_ratio(left_knot)?, parameter_ratio(right_knot)?])
 }
 
-/// Align each contact with its own rail fraction on the protected inner row.
-fn contact_knots(source: &SourceFold, contacts: &[[Q; 2]; 2]) -> Result<[Ratio; 2]> {
-    let first = contact_fraction(source, 0, &contacts[0])?;
-    let second = contact_fraction(source, 2, &contacts[1])?;
-
-    Ok([
-        parameter_ratio(Q::one() - first)?,
-        parameter_ratio(Q::one() + second)?,
-    ])
+/// Keep the inner contacts on the material side of the chamfer chord.
+fn chamfer_partition(source: &SourceFold, contacts: &[[Q; 2]; 2]) -> Result<([Ratio; 2], Q)> {
+    let inner = source.inner.each_ref().map(|p| source.project(p));
+    let [a, b] = contacts;
+    let mut widths = [
+        contact_fraction(source, 0, a)?,
+        contact_fraction(source, 2, b)?,
+    ];
+    let side = |p: &[Q; 2]| planar::orient(b, a, p);
+    let at_crease = side(&inner[1]);
+    if at_crease <= Q::zero() {
+        return Err(FoldEditError::TreatmentTouchesUnchangedBoundary);
+    }
+    for (width, endpoint) in widths.iter_mut().zip([&inner[0], &inner[2]]) {
+        let end = side(endpoint);
+        if end <= Q::zero() {
+            let limit = &at_crease / (&at_crease - end);
+            if *width >= limit {
+                *width = limit / Q::from_integer(2.into());
+            }
+        }
+    }
+    // Both inner rails must see the join on their positive side.
+    let mut lo = Q::zero();
+    let mut hi = Q::one();
+    for pair in inner.windows(2) {
+        let x = planar::orient(&pair[0], &pair[1], a);
+        let y = planar::orient(&pair[0], &pair[1], b);
+        if x <= Q::zero() && y <= Q::zero() {
+            return Err(FoldEditError::TreatmentTouchesUnchangedBoundary);
+        }
+        if x <= Q::zero() {
+            lo = lo.max(&x / (&x - &y));
+        }
+        if y <= Q::zero() {
+            hi = hi.min(&x / (&x - &y));
+        }
+    }
+    if lo >= hi {
+        return Err(FoldEditError::TreatmentTouchesUnchangedBoundary);
+    }
+    let natural = &widths[0] / (&widths[0] + &widths[1]);
+    let join = if natural > lo && natural < hi {
+        natural
+    } else {
+        (lo + hi) / Q::from_integer(2.into())
+    };
+    let other = Q::one() - &join;
+    let total = (&widths[0] / &join).min(&widths[1] / &other);
+    Ok((
+        [
+            parameter_ratio(Q::one() - &total * &join)?,
+            parameter_ratio(Q::one() + total * other)?,
+        ],
+        join,
+    ))
 }
 
 fn boundary(source: &SourceFold, operation: EdgeOperation) -> Result<BoundaryProfile> {
@@ -221,19 +268,14 @@ fn boundary(source: &SourceFold, operation: EdgeOperation) -> Result<BoundaryPro
     if !tail_monotone(&left) || !tail_monotone(&right) {
         return Err(FoldEditError::TailNotMonotone);
     }
-    let (a, b) = bezier::split(&arc, &Q::new(1.into(), 2.into()));
-    let contact_knots = if metric.kind == ProfileKind::FilletConic {
-        fillet_contact_knots(&left, &right, &a, &b)?
+    let (a, b, contact_knots) = if metric.kind == ProfileKind::FilletConic {
+        let (a, b) = bezier::split(&arc, &Q::new(1.into(), 2.into()));
+        let knots = fillet_contact_knots(&left, &right, &a, &b)?;
+        (a, b, knots)
     } else {
-        contact_knots(source, &contacts2)?
-    };
-    // Restrict the chord at the original crease using its global affine speed.
-    let (a, b) = if metric.kind == ProfileKind::FilletConic {
-        (a, b)
-    } else {
-        let first = contact_fraction(source, 0, &contacts2[0])?;
-        let second = contact_fraction(source, 2, &contacts2[1])?;
-        bezier::split(&arc, &(&first / (&first + second)))
+        let (knots, join) = chamfer_partition(source, &contacts2)?;
+        let (a, b) = bezier::split(&arc, &join);
+        (a, b, knots)
     };
     let composite = left
         .iter()

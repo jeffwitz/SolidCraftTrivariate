@@ -139,6 +139,52 @@ fn map_axes(
     })
 }
 
+fn refine_trace_axis(
+    parent: &mut NurbsVolume,
+    axis: usize,
+    interface_domain: [Ratio; 2],
+    other_knots: &[Ratio],
+    other_domain: [Ratio; 2],
+    reverse: bool,
+) -> Result<(), String> {
+    let domain = parent
+        .domain()
+        .map_err(|error| format!("trace parent domain: {error:?}"))?[axis];
+    let mut breaks = interface_domain.to_vec();
+    breaks.extend(
+        parent.knots[axis]
+            .iter()
+            .copied()
+            .filter(|&knot| inside(knot, interface_domain)),
+    );
+    for &knot in other_knots {
+        if inside(knot, other_domain) {
+            breaks.push(mapped_interval([knot; 2], other_domain, interface_domain, reverse)?[0]);
+        }
+    }
+    breaks.sort_by(Ratio::cmp_value);
+    breaks.dedup();
+    let degree = parent.degrees[axis];
+    for knot in breaks {
+        if domain[0].cmp_value(&knot).is_lt()
+            && knot.cmp_value(&domain[1]).is_lt()
+            && parent.knots[axis]
+                .iter()
+                .filter(|&&value| value == knot)
+                .count()
+                < degree
+        {
+            *parent = parent.insert_knot(axis, knot, degree).map_err(|error| {
+                format!(
+                    "terminal trace refinement {} axis {axis} at {knot:?}: {error:?}",
+                    parent.id
+                )
+            })?;
+        }
+    }
+    Ok(())
+}
+
 fn cell_span(parent: &NurbsVolume, cell: &BezierCellView) -> Result<[usize; 3], String> {
     let mut span = [0; 3];
     for axis in 0..3 {
@@ -231,72 +277,28 @@ pub(super) fn copy_face_trace(
                 .map_err(|error| format!("temporary source trace degree elevation: {error:?}"))?;
         }
     }
-    for (tangent, axis) in tangents(source_region.axis).into_iter().enumerate() {
-        for knot in source_region.domain[tangent] {
-            let domain = source
-                .domain()
-                .map_err(|error| format!("source domain: {error:?}"))?[axis];
-            if domain[0].cmp_value(&knot).is_lt()
-                && knot.cmp_value(&domain[1]).is_lt()
-                && source.knots[axis]
-                    .iter()
-                    .filter(|value| **value == knot)
-                    .count()
-                    < source.degrees[axis]
-            {
-                source = source
-                    .insert_knot(axis, knot, source.degrees[axis])
-                    .map_err(|error| format!("temporary source trace split: {error:?}"))?;
-            }
-        }
-    }
     let mut target = target.clone();
-    for (source_axis_info, target_axis_info, reverse) in axes {
-        let [source_axis, source_tangent] = source_axis_info;
-        let [target_axis, target_tangent] = target_axis_info;
+    for ([source_axis, source_tangent], [target_axis, target_tangent], reverse) in axes {
         let source_domain = source_region.domain[source_tangent];
         let target_domain = target_region.domain[target_tangent];
-        for boundary in target_domain {
-            let domain = target
-                .domain()
-                .map_err(|error| format!("target domain: {error:?}"))?[target_axis];
-            if domain[0].cmp_value(&boundary).is_lt()
-                && boundary.cmp_value(&domain[1]).is_lt()
-                && target.knots[target_axis]
-                    .iter()
-                    .filter(|value| **value == boundary)
-                    .count()
-                    < target.degrees[target_axis]
-            {
-                let degree = target.degrees[target_axis];
-                target = target
-                    .insert_knot(target_axis, boundary, degree)
-                    .map_err(|error| format!("temporary target interface split: {error:?}"))?;
-            }
-        }
-        let source_knots = source.knots[source_axis].clone();
-        for knot in source_knots {
-            if !inside(knot, source_domain) {
-                continue;
-            }
-            let mapped = mapped_interval([knot, knot], source_domain, target_domain, reverse)?[0];
-            if !inside(mapped, target_domain) {
-                continue;
-            }
-            let degree = target.degrees[target_axis];
-            if mapped != target_domain[0]
-                && mapped != target_domain[1]
-                && target.knots[target_axis]
-                    .iter()
-                    .filter(|value| **value == mapped)
-                    .count()
-                    < degree
-            {
-                target = target
-                    .insert_knot(target_axis, mapped, degree)
-                    .map_err(|error| format!("temporary target trace split: {error:?}"))?;
-            }
-        }
+        // Restrict both traces to the same exact partition. The source copy
+        // is temporary. Only target refinements persist in the edited body.
+        refine_trace_axis(
+            &mut source,
+            source_axis,
+            source_domain,
+            &target.knots[target_axis],
+            target_domain,
+            reverse,
+        )?;
+        refine_trace_axis(
+            &mut target,
+            target_axis,
+            target_domain,
+            &source.knots[source_axis],
+            source_domain,
+            reverse,
+        )?;
     }
     let source_cells = face_cells(&source, source_region)?;
     let target_cells = face_cells(&target, target_region)?;
@@ -397,30 +399,10 @@ pub(super) fn copy_face_trace(
                 } else {
                     0
                 };
-                for target_tangent in 0..2 {
-                    let output = if source_is_first && interface.orientation.swap {
-                        1 - target_tangent
-                    } else {
-                        target_tangent
-                    };
-                    let source_tangent = if source_is_first {
-                        output
-                    } else if interface.orientation.swap {
-                        1 - output
-                    } else {
-                        output
-                    };
-                    let reverse = if output == 0 {
-                        interface.orientation.flip_first
-                    } else {
-                        interface.orientation.flip_second
-                    };
-                    let source_axis = tangents(source_region.axis)[source_tangent];
-                    let target_axis = target_tangents[target_tangent];
+                for ([source_axis, _], [target_axis, _], reverse) in axes {
                     let target_value = target_local[target_axis];
-                    let degree = source_cell.block.degrees[source_axis];
                     source_local[source_axis] = if reverse {
-                        degree - target_value
+                        source_face_degree[source_axis] - target_value
                     } else {
                         target_value
                     };
@@ -544,6 +526,102 @@ mod tests {
             "an already matching trace must preserve every projective control"
         );
         interface.compare(&source, &edited).unwrap();
+    }
+
+    #[test]
+    fn trace_transfer_refines_both_partitions_under_all_orientations() {
+        for swap in [false, true] {
+            for flip_first in [false, true] {
+                for flip_second in [false, true] {
+                    let orientation = Orientation {
+                        swap,
+                        flip_first,
+                        flip_second,
+                    };
+                    for source_is_first in [false, true] {
+                        assert_refined_trace(orientation, source_is_first);
+                    }
+                }
+            }
+        }
+    }
+
+    fn assert_refined_trace(orientation: Orientation, source_is_first: bool) {
+        let first = parent("first", [2; 3], 0, false)
+            .insert_knot(1, ratio(1, 3), 1)
+            .unwrap();
+        let second_axis = if orientation.swap { 2 } else { 1 };
+        let other_knot = ratio(1, 4);
+        let mut second = parent("second", [2; 3], 0, true);
+        for control in &mut second.controls {
+            let [x, mut y, mut z, w] = *control;
+            if orientation.swap {
+                std::mem::swap(&mut y, &mut z);
+            }
+            if orientation.flip_first {
+                y = 2 * w - y;
+            }
+            if orientation.flip_second {
+                z = 2 * w - z;
+            }
+            *control = [x, y, z, w];
+        }
+        let second = second.insert_knot(second_axis, other_knot, 1).unwrap();
+        let region = |parent: &NurbsVolume, upper| BoundaryRegion {
+            parent_id: parent.id.clone(),
+            axis: 0,
+            upper,
+            domain: [[ratio(0, 1), ratio(1, 1)]; 2],
+        };
+        let interface = VolumeInterface {
+            first: region(&first, true),
+            second: region(&second, false),
+            orientation,
+        };
+        interface.compare(&first, &second).unwrap();
+        let body = NurbsBody {
+            parents: vec![first.clone(), second.clone()],
+            interfaces: vec![interface.clone()],
+            boundary_regions: Vec::new(),
+            embedded_edges: Vec::new(),
+        };
+        let (source, target, target_axis, missing) = if source_is_first {
+            (
+                &first,
+                &second,
+                second_axis,
+                if orientation.flip_first {
+                    ratio(2, 3)
+                } else {
+                    ratio(1, 3)
+                },
+            )
+        } else {
+            (
+                &second,
+                &first,
+                1,
+                if orientation.flip_first {
+                    ratio(3, 4)
+                } else {
+                    other_knot
+                },
+            )
+        };
+        assert!(!target.knots[target_axis].contains(&missing));
+        let edited = copy_face_trace(&body, &interface, source_is_first, source, target).unwrap();
+        assert_eq!(
+            edited.knots[target_axis]
+                .iter()
+                .filter(|&&knot| knot == missing)
+                .count(),
+            2
+        );
+        if source_is_first {
+            interface.compare(source, &edited).unwrap();
+        } else {
+            interface.compare(&edited, source).unwrap();
+        }
     }
 
     #[test]

@@ -57,6 +57,19 @@ fn cover_side(
 }
 
 impl NurbsBody {
+    /// Checks the combinatorial coorientation of every parent interface.
+    /// With positive interior map orientation, this ensures adjacent parent
+    /// interiors occupy opposite sides of the shared face. Trace equality and
+    /// geometric injectivity remain separate checks.
+    pub fn validate_interface_orientation(&self) -> Result<(), &'static str> {
+        for link in &self.interfaces {
+            if !super::geometry::opposed(&link.first, &link.second, link.orientation) {
+                return Err("NURBS interface does not have opposed parent orientations");
+            }
+        }
+        Ok(())
+    }
+
     /// Validates parent data, exact interface maps and complete side coverage.
     /// Global physical injectivity belongs to the constructor's separate proof.
     pub fn validate_structure(&self) -> Result<BodyStructure, &'static str> {

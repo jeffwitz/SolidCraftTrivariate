@@ -1,28 +1,29 @@
-# L6a pocket-floor termination: synthetic witness checkpoint
+# L6a pocket-floor termination: W/F/R witnesses and public fillet checkpoint
 
 Kind: Capability development record; Q12 is approved for the limited W/F/R
-layout, but no public operator is qualified.
+layout. The branch now has one narrow public fillet transaction; broader
+termination coverage and plugin integration are not qualified.
 Worktree base: `c95d74d14050c5906b950b5f3009fde872c738b8` (`origin/main`,
 2026-12-02).
 Owner decision: Q12 approved on 2026-12-02 for a straight orthogonal concave
 edge terminating at a planar pocket floor, using the W/F/R layout below.
-Approval is limited to this synthetic construction; real-pocket preparation
-and public integration remain separate gates.
+Approval is limited to this W/F/R construction class. The public transaction
+uses it for one rectangular blind-pocket witness; other pocket classes remain
+separate gates.
 
 ## Scope
 
-Jalon A constructs a local W+F+R neighborhood for a straight orthogonal
-concave edge, then couples its lower support so a fillet or chamfer ends at the
-actual planar pocket floor. The persistent NURBS parent identities and count
-must remain fixed through treatment; extracted Bezier cells are temporary.
-The material below the floor, external interfaces and unrelated parents must
-remain physically unchanged. The public `treat_edges` route and SolidCraft
-plugin remain explicitly out of scope in this checkpoint.
+The synthetic Jalon A constructs a local W+F+R neighborhood for a straight
+orthogonal concave edge. The later public branch path couples the lower support
+so a fillet can end at the actual planar pocket floor. Persistent NURBS parent
+identities and count remain fixed; extracted Bezier cells are temporary. The
+material below the floor and external interfaces are preserved. SolidCraft
+plugin integration remains out of scope for this checkpoint.
 
-The current public path's baseline refusal is
-`InteractionWithFeature`: editing the upper folded parent changes its lower
-floor trace without changing the support beneath it. The exact diagnostic is
-in `tests/references/embedded_multilayer_operations.rs`.
+Historical baseline on `c95d74d`: editing the upper folded parent alone changed
+its lower floor trace and correctly refused with `InteractionWithFeature`. The
+current branch couples the corresponding support and floor traces for the
+narrow class described below.
 
 ## Development and validation policy
 
@@ -51,20 +52,18 @@ commands; its results are not silently attributed to this base.
 | Circular fillet W+F+R candidate and lower coupling | Done (synthetic local witness) | Same four parent IDs; exact interfaces and coverage proof; stored conics prove quarter-circle boundary; analytic volume oracle `(1-pi/4) r^2 h` |
 | W/F/R layout decision Q12 | Approved, limited class | Owner approval on 2026-12-02; straight orthogonal concave edge ending at planar floor |
 | Exact section partition proof | Done (synthetic witness) | Exact shared rails and oriented incidences; opposite Bernstein cones; fixed simple rectangular boundary; connected vertex fans; pairwise separation |
-| Corrected witness checkpoint | Done on isolated branch | Test-only local topology proof and real-pocket transfer candidate; public route remains refused |
+| Public fillet checkpoint | Done on isolated branch | One rectangular blind-pocket transaction; exact trace transfer, lower coverage proof, unchanged parent IDs/count, analytic volume oracle and operand replay |
 
-## Baseline refusal reproduction
+## Historical baseline refusal
 
-The focused regression is
-`multilayer_operations::one_rectangle_pocket_floor_refusal_is_atomic`. It
-builds the named rectangular blind pocket, prepares its persistent NURBS body,
-selects one concave pocket edge, constructs the local folded-parent edit and
-checks the exact incident interfaces. At least one changed trace is on the
-actual floor (`z = floor`); any other incident interface must remain exact.
-The public operation refuses with `InteractionWithFeature`, and the serialized
-operand is byte-identical before and after the refusal.
+On base `c95d74d`, the regression built the named rectangular blind pocket,
+prepared its persistent NURBS body, selected a concave pocket edge, and showed
+that a fold-only edit changes an exact interface at the actual floor. The
+public operation then refused atomically with `InteractionWithFeature`. This
+is historical evidence for the original uncoupled implementation, not the
+current expected behavior for the admitted class.
 
-Reproduce only this case with:
+Reproduce the historical baseline case after checking out `c95d74d` with:
 
 ```sh
 cargo test --release --locked --offline --test embedded_edge_operations \
@@ -73,14 +72,16 @@ cargo test --release --locked --offline --test embedded_edge_operations \
 ```
 
 Result on the worktree base: **1 passed in 2.97 s** after incremental
-compilation (4.23 s). The 12-pocket test was initially launched but stopped
-after it exceeded 60 s; no full corpus result is claimed. An earlier command
-with an unqualified `--exact` selector matched zero tests and is not counted as
-validation.
+compilation (4.23 s). The former 12-pocket T3 workflow was not completed on
+this branch. Its stale expectation that every floor treatment refuses has now
+been replaced by checks for either a valid accepted transaction or an atomic
+typed refusal; the updated T3 workflow has not yet been rerun. An earlier
+command with an unqualified `--exact` selector matched zero tests and is not
+counted as validation.
 
-The W/F/R disposition is accepted by Q12 only for the stated edge class and
-synthetic construction. No real closed-pocket preparation, public operator or
-plugin behavior is enabled by this work package.
+Q12 approves the W/F/R disposition only for the stated edge class. The public
+fillet transaction below is limited to one simple polygonal pocket cap with no
+holes; it does not qualify plugin behavior or other closed-pocket layouts.
 
 ## W+F+R chamfer witness
 
@@ -197,12 +198,12 @@ witness oracle reads stored upper-parent controls, proves the changed boundary
 is precisely the quarter-circle arc (circle identity and Bernstein
 monotonicity), verifies other section boundaries are unchanged, then compares
 the analytic volume interval `(1-pi/4) r^2 h` using a Machin-series rational
-bound for pi; the interval width is asserted below `10^-18 mm^3`. This
-certifies the synthetic local construction only. Closed-pocket preparation,
-public operator and plugin wiring remain open. Q12 is approved only for the
-limited W/F/R layout and edge class described above.
+bound for pi; the interval width is asserted below `10^-18 mm^3`. This remains
+a synthetic local witness; the public transaction below is a separate real-
+pocket path. Plugin integration and broader pocket classes remain open. Q12 is
+approved only for the limited W/F/R layout and edge class described above.
 
-## Real-pocket support-basis probe (experimental)
+## Real-pocket support-basis preparation
 
 On the isolated `luna/native-pocket-termination` branch, preparation of the
 single named rectangular blind pocket performs exact tangent degree elevation
@@ -221,28 +222,25 @@ endpoints and out-of-domain values are not extrapolated. On the focused pocket
 the contact `1/2` maps through the partial floor interval `[3/4,1]` to `7/8`.
 Unit tests cover the in-domain, endpoint and out-of-domain cases and round-trip
 both parameter directions under all eight swap/flip orientations with
-non-unit domains. The real-pocket test confirms the mapped `7/8` knot is stored
-on the floor parent, parent IDs/count, boundary regions and edge lineage are
-unchanged, the extracted rational maps and interfaces validate exactly, and
-`audit_operand` replays to the same prepared body. The same test still confirms
-that the public treatment refuses the uncoupled floor edit atomically.
+non-unit domains. The focused preparation test confirms the mapped `7/8` knot
+is stored on the floor parent, parent IDs/count, boundary regions and edge
+lineage are unchanged, the extracted rational maps and interfaces validate
+exactly, and `audit_operand` replays to the same prepared body. The historical
+uncoupled refusal was observed before the coupled public path was added.
 
-The basis pass itself only enriches geometric degrees of freedom without
-changing the map. A separate test-only trace-transfer candidate now uses that
-prepared state; its scope and remaining public-operation work are recorded
-below.
+The basis pass enriches geometric degrees of freedom without changing the map.
+The public termination path uses the prepared state and transfers its edited
+trace to the adjacent support and floor parents.
 
-## Real-pocket W/F/R trace-transfer candidate (test-only)
+## Real-pocket W/F/R trace transfer and coverage proof
 
-The focused test `multilayer_operations::one_rectangle_pocket_floor_refusal_is_atomic`
-now constructs a fillet candidate from the same prepared rectangular-pocket
-operand used for the refusal baseline. The candidate stores the exact
-degree-elevated edited fold parent used as the source of the copied support
-traces, then transfers those traces across the two support interfaces and the
-two partial support-to-floor interfaces. The parent ID set and count remain
-unchanged. Candidate structure and all oriented interfaces compare exactly.
-No production path calls this candidate builder; `treat_edges` still returns
-the original atomic `InteractionWithFeature` refusal.
+The public transaction test
+`one_rectangle_pocket_floor_termination_runs_through_public_transaction`
+constructs the candidate from the prepared rectangular-pocket operand. It
+stores the exact degree-elevated edited fold parent as the source of copied
+support traces, then transfers those traces across the two support interfaces
+and two partial support-to-floor interfaces. The parent ID set and count
+remain unchanged; structure and oriented interfaces compare exactly.
 
 The cap oracle extracts the entire lower horizontal section at the actual floor,
 cancels internal coedges, and compares the remaining oriented segment chain by
@@ -257,10 +255,9 @@ The visible `pocket_floor` lineage still names the complete upper face of the
 same floor parent (axis 2, upper side, full parameter domain). The candidate
 face is exactly planar at the floor, and its extracted terminal boundary
 contains a curved co-edge projectively identical, up to orientation, to a
-curved co-edge on the edited fold's lower terminal face. This was first a test
-oracle; the runtime path now establishes the corresponding planarity and exact
-trace transfer from generic lineage and interface data, without recognizing
-this fixture or requiring a circular edge.
+curved co-edge on the edited fold's lower terminal face. The runtime path
+establishes planarity and exact trace transfer from lineage and interface data,
+without recognizing this fixture or requiring a circular edge.
 
 For this polygonal, hole-free witness only, a test-side local cell-complex audit
 uses the parents in `lower_parent_ids` and their extracted Bezier spans. Exact
@@ -271,11 +268,9 @@ connected shell with Euler characteristic 2; and the 3-complex has Euler
 characteristic 1. Both source and candidate spans have positive interior
 orientation. With the exact opposing interface maps, unchanged non-cap outer
 faces, and equal simple positive cap boundary, the degree argument gives the
-same degree-one coverage for this local domain. The test does not qualify
-curved pockets, pockets with holes, other junctions, or a public operation.
+same degree-one coverage for this local domain. The proof does not qualify
+curved pockets, pockets with holes, or other junctions.
 
-The original test-only candidate is retained as historical proof code; the
-current public test calls the native transaction and does not use that helper.
 The runtime resolves semantic floor lineage and exact two-support incidence,
 temporarily elevates the source trace to the target tangent degree, performs
 exact partial-domain transfer, checks all interfaces incident to the modified
@@ -296,8 +291,9 @@ Checkpoint validation on this branch: the public transaction passes **1/1**
 (82.67 s). The fillet retains the prepared parent ID set and count, preserves
 exact interface conformity and orientation, reproduces the visible exact
 floor co-edge, passes the independent volume oracle, and replays exactly from
-the operand history. The report counts 11 persistent knot insertions and
-records the order-one stratum on the floor parent with its span interval.
+the operand history. One run report counted 11 persistent knot insertions; the
+test asserts a positive count, not the exact value. The report also records the
+order-one stratum on the floor parent with its span interval.
 This checkpoint admits only the one simple polygonal cap case without holes;
 replacement, radius changes, a disjoint exterior operation, and other cap
 topologies remain to be tested before widening the class.

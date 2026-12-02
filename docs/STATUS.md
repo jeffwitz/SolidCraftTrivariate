@@ -109,14 +109,18 @@ and all eight interface orientations are tested. The real-pocket public test
 now passes one fillet transaction on a single rectangular blind pocket without
 holes: unchanged persistent parent IDs/count, exact fold-to-floor co-edge,
 independent volume oracle, exact operand replay, 11 persistent knot insertions
-reported, and an order-one boundary singular stratum with its extracted Bezier
-span domain. Runtime coverage is limited to this one-loop polygonal case;
+observed in the run report, and an order-one boundary singular stratum with
+its extracted Bezier span domain. Runtime coverage is limited to this one-loop
+polygonal case;
 replacement, radius changes and disjoint concurrent edits remain open. This
 branch result is not yet integrated into `main` and does not qualify the
 SolidCraft plugin. Three chamfer formulations tested on the fixed symmetric
 blind-pocket witness are refused by the strict Jacobian certificate with a
 negative corner determinant; only the fillet currently passes the public
 floor-termination path. Chamfer construction remains WIP and is not admitted.
+The 12-pocket T3 workflow now checks accepted floor transactions or atomic
+typed refusals rather than assuming every floor edit is unsupported; that
+workflow has not been rerun on this branch.
 The active development gates are
 `make check-dev`, `make check-fast`, `make check-integration` (`make check` is
 its compatibility alias), and `make check-full`; routine work runs only the

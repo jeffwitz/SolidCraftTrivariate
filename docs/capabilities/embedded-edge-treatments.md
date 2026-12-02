@@ -149,18 +149,16 @@ this compatibility adapter's budget.
 The previous persisted-Bezier request path remains available for legacy
 operands. It is not extended by this capability. Top/bottom edges, arbitrary
 curved chains, three-edge vertex blends and SolidCraft UI replacement retain
-their separate gates. The owner-approved L6 design decision is needed before
-implementing a vertex/termination template; this gate is not bypassed by
-extending a pocket-edge selection below its actual endpoint.
+their separate gates. The owner-approved Q12 W/F/R disposition enables only
+the specific pocket-floor termination class described below; it does not
+qualify other vertex or termination templates.
 
 ## Pocket-floor termination work (narrow public class)
 
-The next work starts from `origin/main` at
-`c95d74d14050c5906b950b5f3009fde872c738b8`. A blind-pocket edge still stops
-at its actual floor. Editing its upper parent alone changes the floor trace;
-the matching lower support must be constructed as part of the same local
-neighborhood. The current public operator correctly refuses this case as
-`InteractionWithFeature`.
+At the worktree base `c95d74d14050c5906b950b5f3009fde872c738b8`, editing a
+blind-pocket fold parent alone changed its floor trace and correctly refused
+with `InteractionWithFeature`. The isolated branch now couples the matching
+lower support and floor parents for the narrow class below.
 
 The owner approved Q12 on 2026-12-02 for the W/F/R disposition on a straight
 orthogonal concave edge terminating at a planar pocket floor. The isolated
@@ -172,12 +170,15 @@ checks all affected interfaces and orientation, and proves lower material
 coverage by the admitted cap-boundary and local 3-ball checks. The first public
 fillet test passes with unchanged parent IDs/count, exact visible floor
 co-edge, an independent volume oracle, deterministic operand replay, 11
-persistent knot insertions reported, and a declared order-one singular
-boundary stratum including its extracted Bezier span domain.
+persistent knot insertions observed in the run report, and a declared
+order-one singular boundary stratum including its extracted Bezier span
+domain.
 
 This does not qualify general closed-pocket preparation. Holes, multiple or
 curved cap boundaries, other termination/junction classes, replacement,
 radius changes, disjoint concurrent edits and plugin integration remain open.
+The 12-pocket T3 workflow now checks either a valid accepted floor transaction
+or an atomic typed refusal; it has not yet been rerun on this branch.
 The synthetic W/F/R witnesses remain separate construction oracles; the
 public test invokes the native transaction rather than the test-only transfer
 candidate.

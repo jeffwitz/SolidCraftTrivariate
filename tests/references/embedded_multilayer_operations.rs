@@ -201,13 +201,13 @@ fn edge_levels(body: &NurbsBody, edge: &EmbeddedDesignEdge) -> BTreeSet<Q> {
         .collect()
 }
 
-fn assert_uncoupled_floor_refusal(
+fn check_floor_transaction_outcome(
     model: &Json,
     current: &NurbsBody,
     edge: &EmbeddedDesignEdge,
     floor: &Q,
     radius: &Q,
-) -> usize {
+) -> (usize, &'static str) {
     let operation = EdgeOperation::Fillet {
         radius_mm: measure(radius),
     };
@@ -260,20 +260,54 @@ fn assert_uncoupled_floor_refusal(
     }
     assert!(changed_floor_traces > 0);
     let saved = model.to_string();
-    match edge_ops::treat_edges(request(model, edge, operation)) {
+    let status = match edge_ops::treat_edges(request(model, edge, operation)) {
+        EdgeTreatmentOutcome::Accepted {
+            model: accepted,
+            report,
+        } => {
+            let result = body(&accepted);
+            let before_ids = current
+                .parents
+                .iter()
+                .map(|parent| parent.id.clone())
+                .collect::<BTreeSet<_>>();
+            let after_ids = result
+                .parents
+                .iter()
+                .map(|parent| parent.id.clone())
+                .collect::<BTreeSet<_>>();
+            assert_eq!(
+                before_ids, after_ids,
+                "a floor edit changed persistent parent identities"
+            );
+            assert_eq!(current.parents.len(), result.parents.len());
+            result.validate_structure().unwrap();
+            result.validate_interface_orientation().unwrap();
+            assert_eq!(audit_operand(&accepted).unwrap(), result);
+            let before_cap = pocket_cap_boundary::boundary(current, floor)
+                .unwrap_or_else(|reason| panic!("current floor cap: {reason}"));
+            let after_cap = pocket_cap_boundary::boundary(&result, floor)
+                .unwrap_or_else(|reason| panic!("treated floor cap: {reason}"));
+            pocket_cap_boundary::same_boundary(&before_cap, &after_cap)
+                .unwrap_or_else(|reason| panic!("floor material boundary changed: {reason}"));
+            assert!(!report.chains.is_empty());
+            "accepted"
+        }
         EdgeTreatmentOutcome::Refused {
-            code,
             details,
             previous_model,
+            ..
         } => {
-            assert_eq!(code, RefusalCode::InteractionWithFeature);
-            assert!(details.explanation.contains("cannot preserve interface"));
+            assert!(
+                !details.explanation.is_empty(),
+                "typed refusal needs details"
+            );
             assert_eq!(previous_model.to_string(), saved);
+            "refused"
         }
-        _ => panic!("a pocket fillet changed its internal floor trace without a termination"),
-    }
+    };
     assert_eq!(model.to_string(), saved);
-    changed_floor_traces
+    (changed_floor_traces, status)
 }
 
 fn pocket_parameters(recipe: &Json) -> (&str, &str, Q, Q) {
@@ -616,14 +650,16 @@ fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
     let (actual, expected_volume) = assert_volume(source_volume, &after, &expected);
     let replayed = audit_operand(&json::parse(&edited.to_string()).unwrap()).unwrap();
     assert_eq!(replayed, after);
-    let mismatches = assert_uncoupled_floor_refusal(&edited, &after, inner, &floor, &inner_radius);
+    let (mismatches, floor_status) =
+        check_floor_transaction_outcome(&edited, &after, inner, &floor, &inner_radius);
     assert_floor_parents_unchanged(&source, &after);
     assert_eq!(source.to_string(), saved_source);
     object([
         (
             "status",
-            text("exterior accepted; uncoupled pocket termination refused"),
+            text("exterior accepted; pocket-floor transaction checked atomically"),
         ),
+        ("floor_treatment", text(floor_status)),
         ("persistent_parents", number(after.parents.len())),
         ("stock_height", rational(&depth)),
         ("pocket_floor", rational(&floor)),
@@ -632,12 +668,11 @@ fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
         ("actual_volume", number(actual)),
         ("expected_volume", number(expected_volume)),
         ("changed_internal_floor_traces", number(mismatches)),
-        ("refusal", text("InteractionWithFeature")),
     ])
 }
 
 #[test]
-fn twelve_multilayer_pockets_accept_exterior_edges_and_refuse_uncoupled_floor_terminations() {
+fn twelve_multilayer_pockets_accept_exterior_edges_and_check_floor_transactions() {
     let cases = corpus::named()
         .into_iter()
         .filter(|(name, _)| {

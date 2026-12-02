@@ -5,9 +5,20 @@
 Branch `codex/night-pocket-reports`, based on `b78ea3c`, reports knot
 insertions on propagated parents relative to the preceding accepted body.
 Directly edited fold parents remain in the affected-parent report. The
-existing public prism and rectangular pocket fillet assertions guard the
-zero and positive propagation cases respectively. Release validation is
-in progress on the isolated branch.
+existing public prism and rectangular pocket fillet assertions pass and
+guard zero and positive propagation respectively. On the baseline
+`b78ea3c`, the unchanged concave prism assertion fails with a closure
+count of 7. The release fold suite passes 5 tests and the synthetic
+termination suite passes 8 tests.
+
+The twelve-pocket workflow exposed a stale comparison of legacy and
+prepared floor controls. Preparation may elevate degree and insert knots.
+The preparation tests compare all six floor-parent boundary maps exactly
+and retain the independent exact material-volume check. The public
+workflow compares canonical floor-parent bytes against the prepared
+snapshot before the exterior edit. The complete generated public and
+pocket reruns are in progress. The pocket corpus remains exploratory.
+
 
 ## Combined adaptive-contact and floor-support review
 

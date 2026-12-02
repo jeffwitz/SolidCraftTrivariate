@@ -148,6 +148,13 @@ steps and their knot multiplicities, compares signed volume with an
 independent straight-section oracle, and checks parent IDs, interfaces,
 lower coverage, replay and an atomic oversized replacement refusal.
 
+The companion fillet test applies the admitted radius, replaces it at half
+that radius, and compares the stored parents and interfaces against a direct
+edit from the prepared source. It verifies exact replay, stable parent
+identities, unchanged unrelated controls and the fixed lower material
+boundary. An independent stored-conic integral bounds the replacement's
+signed volume change from the preceding state.
+
 The composed workflow records acceptance or typed refusal per case as
 exploration. General floor topologies with multiple cap loops, curved
 boundaries, intersecting edits and host integration remain open. See the

@@ -139,15 +139,20 @@ the report names its parent-domain span and locus. Analysis admissibility,
 integration near the singularity and solver accuracy require separate
 evidence for the intended basis.
 
-In the combined review at ``b78ea3c``, the symmetric chamfer cleared the
-upper fold certificate but refused during lower support matching with
-``InteractionWithFeature``. The regression verifies the returned operand is
-byte-identical. This describes the missing support span at that revision.
-The positive single-pocket fillet remains the required guard. The composed
-workflow records acceptance or typed refusal per case as exploration.
-General floor topologies with multiple cap loops, curved boundaries,
-intersecting edits, replacement on coupled pockets and host integration
-remain open.
+At ``b78ea3c``, the symmetric chamfer cleared the upper fold certificate
+and refused with ``InteractionWithFeature`` when the lower support span
+partition differed. The earlier atomic-refusal regression checks the
+returned operand bytes. The exact refinement candidate at ``96a7c35``
+admits that rectangular chamfer. The public test checks both trace-transfer
+steps and their knot multiplicities, compares signed volume with an
+independent straight-section oracle, and checks parent IDs, interfaces,
+lower coverage, replay and an atomic oversized replacement refusal.
+
+The composed workflow records acceptance or typed refusal per case as
+exploration. General floor topologies with multiple cap loops, curved
+boundaries, intersecting edits and host integration remain open. See the
+project status for the tested replacement scope.
+
 
 Evidence and implementation status
 -----------------------------------
@@ -161,6 +166,11 @@ exercise coordinated axial preparation. The
 exercise the isolated fillet and known chamfer refusal through the public
 request API. They include an independent stored-conic volume oracle and
 verify the complete set of affected parents.
+
+The
+`adaptive rectangular chamfer test <https://github.com/jeffwitz/SolidCraftTrivariate/blob/96a7c359e529a1203ff5efc1818f31e14fe838e2/tests/references/embedded_multilayer_operations.rs>`_
+checks the accepted transaction after exact common refinement.
+
 
 The
 `L6a research snapshot <https://github.com/jeffwitz/SolidCraftTrivariate/tree/6cc365934ca3774954b0ba62d25075fca6632881>`_

@@ -15,8 +15,8 @@ Select any diagram to open its vector version at full size.
 .. note::
 
    **Scope of this guide.** The kernel includes persistent parents and
-   prepared straight extrusion-edge treatments. The combined review covers
-   adaptive contact placement and a rectangular pocket-floor fillet.
+   prepared straight extrusion-edge treatments. The review candidates
+   cover adaptive contact placement and rectangular pocket-floor edits.
    General curved-edge edits, broader floor layouts, host migration and
    analysis qualification have separate gates. The
    `current status <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_

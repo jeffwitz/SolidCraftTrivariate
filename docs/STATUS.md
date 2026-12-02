@@ -72,7 +72,9 @@ from `cd185bd`. See [embedded edges](rtd/reference/embedded-edges.rst) and
 geometry contract and refusal scope, and the
 [SolidCraft reference](rtd/reference/solidcraft-plugin.rst) for the host
 adapter contract. It explains the exact oriented common knot partition
-from the trace candidate at `96a7c35`. The plugin section includes the
+from the trace candidate at `96a7c35`, where the named rectangular
+chamfer passes the public coverage, exact interfaces, material-volume,
+replay and atomic oversize refusal checks. The plugin section includes the
 single-edge route and desktop smoke procedure from `9744236`. SolidCraft
 0.52.0 viewport observations on the sharp through-bored plate identified
 the vertical edge and both incident import faces. Host publication and

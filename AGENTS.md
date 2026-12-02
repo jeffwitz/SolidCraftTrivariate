@@ -83,6 +83,13 @@ engineering work, and do not publish a claim from capability tests.
   volume together with its exact knot vectors, control lattice, interfaces and
   design-boundary lineage. The approved wire formats are documented in
   `docs/decisions/2026-12-01-native-nurbs-body-format.md`.
+- Store embedded design-edge semantics explicitly with the native body and
+  operation history: stable design-edge identity, its incident design faces
+  and piece, the owning parent(s), crease parameter and fold segments. Keep
+  that identity after the physical sharp line is replaced by a fillet or
+  chamfer so edits, replacement and replay resolve the original embedded
+  edge. Do not expect future code to reconstruct this meaning from extracted
+  cells or geometric coincidence.
 - Distinguish a logical parent volume, its nonzero knot spans, temporary
   extracted Bezier cells, and user-facing design faces and edges. Extraction
   is allowed for construction, certification, evaluation and interchange; it

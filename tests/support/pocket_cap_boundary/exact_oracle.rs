@@ -428,6 +428,34 @@ fn cancel_common_boundary_curves(
     Ok((source_residual, target_residual))
 }
 
+/// Exact signed material change inferred from the two stored prismatic
+/// sections. Green's theorem reduces each straight boundary to its endpoints.
+pub(crate) fn stored_chamfer_volume(
+    source: &NurbsBody,
+    candidate: &NurbsBody,
+    parent_id: &str,
+    axial_axis: usize,
+    height: &Q,
+) -> Result<Q, String> {
+    let axes = tangents(axial_axis);
+    let area = |body: &NurbsBody| -> Result<Q, String> {
+        prismatic_axis(body.parent(parent_id)?, axial_axis, height)?;
+        let curves =
+            cancel_internal_edges(face_curves_on_axis(body, parent_id, axial_axis, false)?)?;
+        let mut double_area = Q::zero();
+        for curve in curves {
+            if !is_line_in_axes(&curve, axes) {
+                return Err("chamfer section contains a nonstraight exposed boundary".into());
+            }
+            let [x0, y0] = curve_endpoint(&curve, false, axes);
+            let [x1, y1] = curve_endpoint(&curve, true, axes);
+            double_area += x0 * y1 - x1 * y0;
+        }
+        Ok(double_area.abs() / Q::from_integer(2.into()))
+    };
+    Ok((area(candidate)? - area(source)?) * height)
+}
+
 /// Independent analytic volume oracle for a stored orthogonal blind-pocket
 /// fillet. It reads the real fold-parent cap, proves an exact quarter-circle
 /// replacement of two orthogonal source segments, and verifies prismaticity.

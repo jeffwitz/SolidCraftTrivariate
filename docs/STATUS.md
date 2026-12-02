@@ -71,7 +71,12 @@ from `cd185bd`. See [embedded edges](rtd/reference/embedded-edges.rst) and
 [pocket-floor terminations](rtd/reference/pocket-terminations.rst) for the
 geometry contract and refusal scope, and the
 [SolidCraft reference](rtd/reference/solidcraft-plugin.rst) for the host
-adapter contract. Host publication and persistence require separate evidence.
+adapter contract. It explains the exact oriented common knot partition
+from the trace candidate at `96a7c35`. The plugin section includes the
+single-edge route and desktop smoke procedure from `9744236`. SolidCraft
+0.52.0 viewport observations on the sharp through-bored plate identified
+the vertical edge and both incident import faces. Host publication and
+persistence checks are in progress.
 
 On the guide worktree, `make check-docs-figures` verified all nine generated
 figures. `make docs` with Sphinx 9.1.0 built the CLI catalogue and strict

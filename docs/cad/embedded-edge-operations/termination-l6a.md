@@ -47,7 +47,7 @@ commands; its results are not silently attributed to this base.
 | Chamfer candidate and lower coupling | Done (synthetic local witness) | Exact interfaces, cross-parent disjointness proof, fixed external traces, stored-volume oracle |
 | Circular fillet profile split | Done (profile only) | Shared exact profile split into two rational conic spans; polynomial circle identity passes |
 | Circular fillet W+F+R candidate and lower coupling | Done (synthetic local witness) | Same four parent IDs; exact interfaces and coverage proof; stored conics prove quarter-circle boundary; analytic volume oracle `(1-pi/4) r^2 h` |
-| Remote checkpoint for Q12 review | Pending review/publication | Remote baseline is `2919a4a2669a64720091a47efc1dd804218772ab`; the complete fillet witness is local and awaits review |
+| Remote checkpoint for Q12 review | Published, awaiting owner review | `0d71206739e881ecac3a6566c771f5847b0f5f6d` on `luna/native-pocket-termination` |
 
 ## Baseline refusal reproduction
 

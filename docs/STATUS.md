@@ -49,10 +49,18 @@ stay constant and the independently edited parent compares byte-for-byte.
 A separate hands-on viewport run used the actual ribbon to select a sharp
 edge, chamfer, select a current contact edge and replace it by a fillet on
 the same two original walls. The initial (through-bored) stress case hit
-the default 30 s guest ceiling before publishing an edit. A higher-budget
-isolated check is in progress. Package, sharp and edited rectangular .sc
-files, and launch script are delivered in the workstation's dedicated
-desktop folder. This branch is isolated and CI remains manual.
+the default 30 s guest ceiling before publishing an edit. On the final
+integration component at `df5997c`, installed SolidCraft completes the
+same through-bore sequence at a 120 s guest ceiling in its dedicated
+profile, with 44 stable parents and exact refusal/reopen state. A separate
+launch opens that treated operand and confirms the effective host budget
+and the installed component SHA-256. A direct click on the rounded
+contact after reopening the rectangular ribbon example also resolves its
+current exact host edge. The separate L-profile example is qualified
+through Build Recipe and save, at 4,000 mm³. The workstation packages,
+profiles, source and edited examples, launch scripts and French notice
+are delivered. The standard SolidCraft profile remains open on the
+editable sharp rectangle at 30 s. CI remains manual.
 
 ## Current integrated state: persistent NURBS parents (2026-12-02)
 

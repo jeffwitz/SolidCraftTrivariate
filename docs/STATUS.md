@@ -79,6 +79,17 @@ as `InteractionWithFeature`. Coordinated preparation is not a termination
 operator. The [L6/Q12 design note](plans/2026-12-01-embedded-edge-terminations.md)
 compares regular corner parents with prepared singular-boundary layouts;
 owner review of that layout remains the required next design decision.
+The focused L6a pocket-floor termination exploration starts from
+`c95d74d14050c5906b950b5f3009fde872c738b8`. Jalon A is limited to a local
+W+F+R witness and certified lower connection; it does not activate the public
+operator or plugin. The candidate must be reviewed under Q12 before production
+adoption. Jalon B (real-pocket preparation and transaction/history wiring)
+remains outside the current work package. The active development gates are
+`make check-dev`, `make check-fast`, `make check-integration` (`make check` is
+its compatibility alias), and `make check-full`; routine work runs only the
+relevant short checks. Per-operation certificates and exact interface checks
+remain mandatory. See
+[`docs/cad/embedded-edge-operations/termination-l6a.md`](cad/embedded-edge-operations/termination-l6a.md).
 The native operand and STEP view have an explicit
 [format record](decisions/2026-12-01-native-nurbs-body-format.md).
 

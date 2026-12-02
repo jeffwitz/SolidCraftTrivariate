@@ -241,6 +241,29 @@ fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
 }
 
 #[test]
+fn one_rectangle_pocket_floor_refusal_is_atomic() {
+    let recipe = corpus::named()
+        .into_iter()
+        .find(|(name, _)| name == "v2_rectangle_blind_pocket")
+        .expect("the named rectangular blind-pocket witness is available")
+        .1;
+    let source = interchange::build(&recipe).unwrap();
+    let (_, pocket_operation, depth, floor) = pocket_parameters(&recipe);
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let baseline = body(&prepared);
+    let edge = baseline
+        .embedded_edges
+        .iter()
+        .find(|edge| edge_of_operation(edge, pocket_operation))
+        .expect("the prepared pocket has a semantic edge");
+    assert_eq!(height(&baseline, edge), depth - floor.clone());
+    let radius = allocated_radius(&baseline, edge);
+    assert!(radius > Q::zero());
+    let changed = assert_uncoupled_floor_refusal(&prepared, &baseline, edge, &floor, &radius);
+    assert!(changed > 0);
+}
+
+#[test]
 fn twelve_multilayer_pockets_accept_exterior_edges_and_refuse_uncoupled_floor_terminations() {
     let cases = corpus::named()
         .into_iter()

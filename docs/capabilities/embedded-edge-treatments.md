@@ -153,6 +153,32 @@ their separate gates. The owner-approved L6 design decision is needed before
 implementing a vertex/termination template; this gate is not bypassed by
 extending a pocket-edge selection below its actual endpoint.
 
+## Pocket-floor termination work (exploratory, not public)
+
+The next work starts from `origin/main` at
+`c95d74d14050c5906b950b5f3009fde872c738b8`. A blind-pocket edge still stops
+at its actual floor. Editing its upper parent alone changes the floor trace;
+the matching lower support must be constructed as part of the same local
+neighborhood. The current public operator correctly refuses this case as
+`InteractionWithFeature`.
+
+The L6a work is staged. Jalon A is an exploratory, reproducible W+F+R witness
+and a certified lower termination for a straight orthogonal concave edge.
+It is not enabled by `treat_edges` or the SolidCraft plugin. The candidate
+layout must be reviewed under Q12 before any production route is adopted.
+Jalon B, after that review, is the separate work of preparing a real closed
+pocket and wiring the transaction, replacement, replay and semantics. No
+completion of either gate is implied by this paragraph.
+
+For this task, routine validation uses the repository's current tiers:
+`make check-dev` (T0), `make check-fast` (T1), `make check-integration` (T2,
+also the `make check` compatibility alias), and `make check-full` (T3).
+Only focused checks pertinent to the current exploratory milestone are run;
+the large generated qualification is reserved for its explicit milestone.
+Per-request geometric certificates, exact interface comparisons, material
+coverage and atomic refusals remain mandatory and are not relaxed by the
+shorter development loop. See [`docs/validation.md`](../validation.md).
+
 ## Qualification log
 
 The corpus sizes and transaction counts below are completed T3 qualification

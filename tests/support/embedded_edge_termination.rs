@@ -160,6 +160,14 @@ fn quadratic_lines(points: &[Point], weights: &[Q]) -> Vec<CurveSpan> {
         .collect()
 }
 
+fn elevate_linear_spans(spans: &[CurveSpan]) -> Vec<CurveSpan> {
+    let points: Vec<_> = join_spans(spans)
+        .into_iter()
+        .map(|pole| pole.point)
+        .collect();
+    quadratic_lines(&points, &vec![Q::one(); 2 * points.len() - 1])
+}
+
 fn fillet_outer(a: &Q, radius: &Q) -> (Vec<CurveSpan>, Vec<CurveSpan>) {
     let profile = construct_local_edge_profile(&LocalEdgeProfileRequest {
         first: TangentSegment {
@@ -545,6 +553,38 @@ fn witness(treated: bool, setback: &Q) -> NurbsBody {
     body(vec![w_upper, w_lower, f_lower, r_lower])
 }
 
+fn fillet_witness(treated: bool, radius: &Q) -> NurbsBody {
+    let a = q(2, 1);
+    let b = q(1, 1);
+    let c = q(1, 1);
+    let (outer_source, outer_target) = fillet_outer(&a, radius);
+    let inner_w = elevate_linear_spans(&w_inner(&a, &b));
+    let inner_f = elevate_linear_spans(&f_inner(&a, &c));
+    let w_start = section(&inner_w, &reverse_spans(&outer_source));
+    let w_end = section(&inner_w, &reverse_spans(&outer_target));
+    let f_start = section(&inner_f, &outer_source);
+    let f_end = section(&inner_f, &outer_target);
+    let (w_upper, w_lower, f_lower) = if treated {
+        (
+            prism("W_upper", &w_end, Q::zero(), q(4, 1)),
+            lower_transition("W_lower", &w_start, &w_end),
+            lower_transition("F_lower", &f_start, &f_end),
+        )
+    } else {
+        (
+            prism("W_upper", &w_start, Q::zero(), q(4, 1)),
+            lower_transition("W_lower", &w_start, &w_start),
+            lower_transition("F_lower", &f_start, &f_start),
+        )
+    };
+    body(vec![
+        w_upper,
+        w_lower,
+        f_lower,
+        rational_square_parent("R_lower", &a, &c),
+    ])
+}
+
 #[test]
 fn shared_profile_split_is_an_exact_quarter_circle() {
     let radius = q(1, 4);
@@ -645,4 +685,64 @@ fn chamfered_wfr_parent_stays_conforming_and_preserves_lower_domain() {
     let oracle_delta = q(1, 2) * &setback * &setback * q(4, 1);
     assert_eq!(stored_delta, oracle_delta);
     assert_eq!(oracle_delta, q(1, 8));
+}
+
+#[test]
+fn filleted_wfr_parent_stays_conforming_and_preserves_lower_domain() {
+    let radius = q(1, 4);
+    let a = q(2, 1);
+    let (outer_source, outer_target) = fillet_outer(&a, &radius);
+    proofs::assert_quarter_conic_on_circle(&outer_target[1..3], &radius);
+    let inner_w = elevate_linear_spans(&w_inner(&a, &q(1, 1)));
+    let inner_f = elevate_linear_spans(&f_inner(&a, &q(1, 1)));
+    let w_source_section = section(&inner_w, &reverse_spans(&outer_source));
+    let w_target_section = section(&inner_w, &reverse_spans(&outer_target));
+    let f_source_section = section(&inner_f, &outer_source);
+    let f_target_section = section(&inner_f, &outer_target);
+    proofs::assert_section_partition_disjoint(
+        &w_source_section,
+        &w_target_section,
+        &f_source_section,
+        &f_target_section,
+        &a,
+        &q(1, 1),
+    );
+
+    let source = fillet_witness(false, &radius);
+    let candidate = fillet_witness(true, &radius);
+    proofs::certify_body(&source);
+    proofs::certify_body(&candidate);
+    assert_eq!(source.parents.len(), candidate.parents.len());
+    assert_eq!(
+        source
+            .parents
+            .iter()
+            .map(|p| p.id.clone())
+            .collect::<BTreeSet<_>>(),
+        candidate
+            .parents
+            .iter()
+            .map(|p| p.id.clone())
+            .collect::<BTreeSet<_>>(),
+    );
+    proofs::assert_lower_external_traces_fixed(&source, &candidate);
+    for model in [&source, &candidate] {
+        assert!(model.interfaces.iter().all(|interface| interface
+            .compare(
+                model.parent(&interface.first.parent_id).unwrap(),
+                model.parent(&interface.second.parent_id).unwrap(),
+            )
+            .is_ok()));
+    }
+    assert_eq!(candidate.interfaces[1].orientation.flip_first, true);
+    assert_eq!(candidate.interfaces[3].orientation.flip_first, true);
+    // The pairwise hull separation proof plus positive orientation excludes
+    // overlap; exact W/F/R interface cancellation and unchanged external
+    // traces therefore preserve the lower material domain for every height.
+    proofs::assert_stored_fillet_volume_oracle(
+        source.parent("W_upper").unwrap(),
+        candidate.parent("W_upper").unwrap(),
+        &radius,
+        &q(4, 1),
+    );
 }

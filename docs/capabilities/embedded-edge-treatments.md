@@ -170,17 +170,18 @@ Jalon B, after that review, is the separate work of preparing a real closed
 pocket and wiring the transaction, replacement, replay and semantics. No
 completion of either gate is implied by this paragraph.
 
-The current branch checkpoint has a synthetic four-parent W+F+R chamfer
-witness. It keeps the persistent parent count and IDs, verifies exact W/F and
-partial F/R interfaces, proves per-span orientation and non-adjacent section
-separation over the full linear lower blend, and checks the lower union volume
-and upper chamfer gain by exact integration of the stored degree-one Bezier
-spans. This is a local construction proof only; it does not yet include a
-circular fillet parent, lower coupling, coverage or volume. The shared rational
-fillet profile is now split exactly at its midpoint; the two conic spans satisfy
-the circle equation as a polynomial identity and share their endpoint and
-weight. This profile check does not qualify a fillet solid. Details and the
-one-command reproduction are in
+The W+F+R exploration now has both a synthetic chamfer witness and a synthetic
+circular fillet witness, each retaining the same four persistent parent IDs.
+For the fillet, extracted Bezier spans remain temporary: exact interface
+comparisons, positive spatial certificates, fixed external traces and an
+adaptive convex-hull separation proof establish the lower partition. An
+independent analytic oracle reads the stored upper-parent controls, proves the
+modified boundary is the full quarter circle (polynomial circle identity plus
+Bernstein monotonicity), and uses a rational Machin interval for pi to bound
+the resulting volume change `(1-pi/4) r^2 h` below `10^-18 mm^3`. This is a
+synthetic local witness, not a closed-pocket operator. It does not activate
+`treat_edges` or the SolidCraft plugin; Q12 review is still required. Details
+and one-command reproduction are in
 [`termination-l6a.md`](../cad/embedded-edge-operations/termination-l6a.md).
 
 For this task, routine validation uses the repository's current tiers:

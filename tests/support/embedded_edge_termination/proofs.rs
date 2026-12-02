@@ -1,5 +1,7 @@
 use super::*;
 
+mod oracle;
+
 pub(super) fn certify_body(value: &NurbsBody) {
     let report = value.validate_structure().unwrap();
     assert_eq!(report.parents, 4);
@@ -190,6 +192,15 @@ pub(super) fn assert_section_partition_disjoint(
     c: &Q,
 ) {
     separation::assert_section_partition_disjoint(w_source, w_target, f_source, f_target, a, c);
+}
+
+pub(super) fn assert_stored_fillet_volume_oracle(
+    source: &NurbsVolume,
+    target: &NurbsVolume,
+    radius: &Q,
+    height: &Q,
+) {
+    oracle::assert_stored_fillet_volume_oracle(source, target, radius, height);
 }
 
 pub(super) fn assert_ruled_cells_stay_strictly_convex(before: &Section, after: &Section) {

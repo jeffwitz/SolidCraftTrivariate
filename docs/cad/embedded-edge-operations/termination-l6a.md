@@ -46,8 +46,8 @@ commands; its results are not silently attributed to this base.
 | W+F+R source partition | Done (synthetic local witness) | Four persistent parents, four section spans on W/F, 2x2 spans on R, exact maps |
 | Chamfer candidate and lower coupling | Done (synthetic local witness) | Exact interfaces, cross-parent disjointness proof, fixed external traces, stored-volume oracle |
 | Circular fillet profile split | Done (profile only) | Shared exact profile split into two rational conic spans; polynomial circle identity passes |
-| Circular fillet W+F+R candidate and lower coupling | Pending | Exact interfaces, coverage and analytic volume oracle |
-| Remote checkpoint for Q12 review | Pending publication | Candidate `54f33991426cff8905fafc8b0a4f5b7e54da8553` on `luna/native-pocket-termination` |
+| Circular fillet W+F+R candidate and lower coupling | Done (synthetic local witness) | Same four parent IDs; exact interfaces and coverage proof; stored conics prove quarter-circle boundary; analytic volume oracle `(1-pi/4) r^2 h` |
+| Remote checkpoint for Q12 review | Pending review/publication | Remote baseline is `2919a4a2669a64720091a47efc1dd804218772ab`; the complete fillet witness is local and awaits review |
 
 ## Baseline refusal reproduction
 
@@ -135,19 +135,58 @@ union exactly 9 before and after. The W/F section areas change by `+1/32` and
 those areas. The upper chamfer adds exactly `s^2/2 * 4 = 1/8`, independently
 recomputed from the stored map.
 
+## Circular fillet W+F+R witness
+
+The synthetic fillet uses the same four persistent parent IDs and the same
+section domains, but degree two in `u`. Its knot vector is
+`[0,0,0,1/2,1/2,1,1,3/2,3/2,2,2,2]`: four temporary quadratic Bezier spans
+share the contacts at `1/2`, `1`, and `3/2`. The source corner remains a C0
+polyline with collinear rational controls and the target has a split rational
+quarter-circle arc on the same spans. `W_lower` and `F_lower` blend between
+these sections through `z=[-1,0]`; `W_upper` is a prism on the target section
+through `z=[0,4]`; `R_lower` is unchanged.
+
+The source and candidate bodies each validate with the same four IDs. Every
+stored Bezier span passes the spatial orientation certificate. Interface
+comparison proves W/F and both partial F/R traces exactly; the existing
+section-motion proof adaptively separates every non-adjacent W/F/R cell over
+the whole lower blend, while declared adjacent cells share the exact mapped
+trace. Fixed external traces plus that non-overlap proof establish unchanged
+material under the floor. No persistent subdivision is created.
+
+The volume oracle reads the actual `W_upper` integer controls back from each
+parent. It checks that both are prisms, that the inner rail and the two
+unmodified outer spans are identical, that the source corner spans lie on the
+two coordinate axes, and that the stored target's two spans satisfy the
+quarter-circle equation as an exact polynomial identity. Bernstein
+coefficients of `X'W-XW'` and `Y'W-YW'` prove monotonicity on each arc half, so
+the identity cannot describe a different loop: the stored boundary is the
+full quarter circle. The source axes and target arc enclose exactly
+`r^2 - pi*r^2/4`; multiplying by the stored prism height gives the actual
+volume change. A Machin-series alternating rational interval bounds `pi`; for
+this witness the volume interval width is asserted below `10^-18 mm^3`.
+This is a geometry-level synthetic witness, not yet a treatment of a closed
+pocket or a public operator.
+
 Run the witness with:
 
 ```sh
 cargo test --release --locked --offline --test embedded_edge_terminations -- --exact witness::chamfered_wfr_parent_stays_conforming_and_preserves_lower_domain --nocapture
 ```
 
-Run the two focused tests (chamfer witness plus exact conic profile split) with:
+Run the focused tests (chamfer witness, exact profile split and complete
+synthetic fillet W+F+R witness) with:
 
 ```sh
 cargo test --release --locked --offline --test embedded_edge_terminations -- --nocapture
 ```
 
-Result: **2 passed in 0.60 s** after incremental compilation. The exact conic
-profile split is a profile-level check only. The full fillet parent, independent
-fillet volume oracle, closed-pocket preparation, public operator, plugin wiring
-and Q12 decision remain open.
+Result: **3 passed**; the complete synthetic fillet witness passed in 1.08 s
+after incremental compilation. Its oracle reads the stored upper-parent
+controls, proves the changed boundary is precisely the quarter-circle arc
+(circle identity and Bernstein monotonicity), verifies the other section
+boundaries are unchanged, then compares the resulting analytic volume interval
+`(1-pi/4) r^2 h` using a Machin-series rational bound for pi; the interval width
+is asserted below `10^-18 mm^3`. This certifies the synthetic local construction
+only. Closed-pocket preparation, public operator, plugin wiring and Q12 decision
+remain open.

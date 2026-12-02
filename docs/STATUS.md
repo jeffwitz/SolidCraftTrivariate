@@ -86,8 +86,11 @@ orthogonal witness now constructs a degree-one chamfer, proves the section
 partition throughout the lower blend, preserves the lower union volume exactly
 and verifies the upper stored-volume gain. The shared fillet profile is split
 exactly into two rational conic spans and passes a polynomial circle-identity
-check; the complete conic W/F/R solid and independent volume oracle remain
-open. The closed-pocket transfer is also open. It does not activate the public operator or plugin;
+check. A synthetic fillet W/F/R parent now also passes exact interface and
+section-separation proofs; its stored upper-parent controls prove the quarter
+circle and bound the analytic volume change with a rational Machin interval.
+Closed-pocket transfer remains open. The work is still outside the public
+operator and plugin;
 the candidate layout must be reviewed under Q12 before production adoption.
 Jalon B (real-pocket preparation and transaction/history wiring) remains
 outside the current work package. The active development gates are

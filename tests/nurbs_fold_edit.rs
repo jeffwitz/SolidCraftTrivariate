@@ -15,6 +15,19 @@ fn q(n: i64, d: i64) -> Q {
 fn ratio(n: i128, d: i128) -> Ratio {
     Ratio::new(n, d).unwrap()
 }
+fn multiplicity_signature(knots: &[Ratio]) -> Vec<usize> {
+    let mut result = Vec::new();
+    let mut previous = None;
+    for knot in knots {
+        if previous == Some(*knot) {
+            *result.last_mut().unwrap() += 1;
+        } else {
+            result.push(1);
+            previous = Some(*knot);
+        }
+    }
+    result
+}
 fn measure(value: &Q) -> RationalMeasure {
     RationalMeasure {
         numerator: value.numer().to_i128().unwrap(),
@@ -166,10 +179,14 @@ fn scaled_operation(operation: EdgeOperation, seed: usize) -> EdgeOperation {
     }
 }
 
-fn assert_unchanged_interfaces(original: &NurbsVolume, edited: &NurbsVolume) {
+fn assert_unchanged_interfaces(
+    original: &NurbsVolume,
+    edited: &NurbsVolume,
+    contact_knots: [Ratio; 2],
+) {
     let mut left = original.elevate_degree(0, 2).unwrap();
     let mut right = edited.clone();
-    for knot in [ratio(1, 2), ratio(1, 1), ratio(3, 2)] {
+    for knot in [contact_knots[0], ratio(1, 1), contact_knots[1]] {
         left = left.insert_knot(0, knot, 2).unwrap();
         right = right.insert_knot(0, knot, 2).unwrap();
     }
@@ -247,8 +264,12 @@ fn assert_profile(result: &EditedFold) {
     let mut arcs = 0;
     for view in result.parent.extract_bezier().unwrap() {
         if view.domain[2][0] != ratio(0, 1)
-            || view.domain[0][0].cmp_value(&ratio(1, 2)).is_lt()
-            || view.domain[0][1].cmp_value(&ratio(3, 2)).is_gt()
+            || view.domain[0][0]
+                .cmp_value(&result.contact_knots[0])
+                .is_lt()
+            || view.domain[0][1]
+                .cmp_value(&result.contact_knots[1])
+                .is_gt()
         {
             continue;
         }
@@ -337,26 +358,43 @@ fn fifty_folded_parents_keep_exact_interfaces_and_profile_under_rigid_poses() {
                 .unwrap_or_else(|e| panic!("seed {seed}: {e:?}"));
             assert_eq!(result.parent.id, source.id);
             assert!(!result.material_added);
-            assert_eq!(result.variant_a, seed % 2 == 0);
+            assert_eq!(
+                result.variant_a,
+                seed % 2 == 0,
+                "seed {seed}, operation {operation:?}"
+            );
             assert_eq!(result.right_angle, seed % 4 == 0);
-            assert_unchanged_interfaces(&source, &result.parent);
+            assert_unchanged_interfaces(&source, &result.parent, result.contact_knots);
             assert_profile(&result);
             layouts.push((
                 result.parent.degrees,
                 result.parent.knots.clone(),
                 result.parent.shape,
+                result.contact_knots,
             ));
             let posed = transform(&source, seed);
             let posed_result = edit_canonical_fold(&posed, scaled_operation(operation, seed))
                 .unwrap_or_else(|e| panic!("pose seed {seed}: {e:?}"));
             assert_eq!(posed_result.parent, transform(&result.parent, seed));
-            assert_unchanged_interfaces(&posed, &posed_result.parent);
+            assert_unchanged_interfaces(&posed, &posed_result.parent, posed_result.contact_knots);
             assert_profile(&posed_result);
         }
+        assert_eq!(layouts[0].0, layouts[1].0);
+        assert_eq!(layouts[0].2, layouts[1].2);
+        assert_eq!(layouts[0].1[1..], layouts[1].1[1..]);
         assert_eq!(
-            layouts[0], layouts[1],
-            "chamfer and fillet retain one common basis"
+            multiplicity_signature(&layouts[0].1[0]),
+            multiplicity_signature(&layouts[1].1[0]),
+            "replacement retains the same degree-two knot multiplicity structure"
         );
+        for layout in &layouts {
+            for contact in layout.3 {
+                assert_eq!(
+                    layout.1[0].iter().filter(|knot| **knot == contact).count(),
+                    2
+                );
+            }
+        }
         assert_eq!(source, original);
     }
 }
@@ -387,7 +425,7 @@ fn nonaffine_parameter_speed_on_a_straight_inner_rail_keeps_variant_b() {
             .count(),
         2
     );
-    assert_unchanged_interfaces(&source, &result.parent);
+    assert_unchanged_interfaces(&source, &result.parent, result.contact_knots);
 }
 
 #[test]
@@ -417,7 +455,7 @@ fn concave_fold_reports_added_material_and_an_explicit_clearance_triangle() {
                 result.contacts[1].clone()
             ]
         );
-        assert_unchanged_interfaces(&source, &result.parent);
+        assert_unchanged_interfaces(&source, &result.parent, result.contact_knots);
         assert_profile(&result);
     }
 }

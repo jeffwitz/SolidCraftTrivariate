@@ -565,6 +565,80 @@ fn concave_edge_admits_added_material_only_with_global_clearance() {
 }
 
 #[test]
+fn vertical_edge_size_matrix_requires_small_operations_to_be_admitted() {
+    let recipe = corpus::polygon(
+        "reentrant",
+        &[[0, 0], [30, 0], [30, 10], [10, 10], [10, 30], [0, 30]],
+    );
+    let source = interchange::build(&recipe).unwrap();
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let baseline = body(&prepared);
+    assert_eq!(baseline.embedded_edges.len(), 6);
+    let sizes = [q(1, 4), q(1, 2), q(1, 1)];
+    let mut cases = 0;
+    for edge in &baseline.embedded_edges {
+        let (first, second, axial) = edge_frame(&baseline, edge);
+        let adds_material = dot(&cross(&first, &second), &axial) < Q::zero();
+        let edge_height = height(&baseline, edge);
+        for size in &sizes {
+            let operations = [
+                EdgeOperation::Fillet {
+                    radius_mm: measure(size),
+                },
+                EdgeOperation::Chamfer {
+                    setback_first_mm: measure(size),
+                    setback_second_mm: measure(size),
+                },
+            ];
+            for operation in operations {
+                let (edited, report) = apply(&prepared, edge, operation).unwrap_or_else(|error| {
+                    panic!(
+                        "edge {:?}, size {size}, operation {operation:?}: {error}",
+                        edge.adjacent_design_faces
+                    )
+                });
+                let after = body(&edited);
+                let affected = assert_stable(&baseline, &after, edge);
+                assert_report(
+                    &report,
+                    &signed_change(operation, &edge_height, adds_material),
+                    &affected,
+                );
+                if adds_material
+                    && *size == q(1, 4)
+                    && matches!(operation, EdgeOperation::Chamfer { .. })
+                {
+                    assert_eq!(audit_operand(&edited).unwrap(), after);
+                }
+                cases += 1;
+            }
+        }
+    }
+    assert_eq!(cases, 36);
+
+    let reentrant = baseline
+        .embedded_edges
+        .iter()
+        .find(|edge| {
+            let (first, second, axial) = edge_frame(&baseline, edge);
+            dot(&cross(&first, &second), &axial) < Q::zero()
+        })
+        .unwrap();
+    let too_large = EdgeOperation::Chamfer {
+        setback_first_mm: RationalMeasure {
+            numerator: 1000,
+            denominator: 1,
+        },
+        setback_second_mm: RationalMeasure {
+            numerator: 1000,
+            denominator: 1,
+        },
+    };
+    let refusal = apply(&prepared, reentrant, too_large).unwrap_err();
+    assert!(refusal.starts_with("SizeExceedsLocalLimit:"), "{refusal}");
+}
+
+#[test]
 fn nonorthogonal_rational_corner_has_a_certified_physical_volume_change() {
     let source = interchange::build(&corpus::polygon(
         "metric-triangle",

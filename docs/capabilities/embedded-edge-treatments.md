@@ -79,16 +79,26 @@ separation of its swept contact triangle from every other current parent.
 This conservative hull test may refuse a geometrically possible edit; it
 cannot silently accept an unresolved intersection.
 
-The two contact parameters are one half and three halves in the canonical
-fold coordinate. They reparameterize only the outer straight tails; the
-inner side and the two radial ends of the section remain exactly unchanged.
-Axial cap maps change with the requested material change. An internal cap
-therefore requires a matching edited neighbor or a certified termination;
-an unmatched cap is refused as `InteractionWithFeature`. Both operations retain
-contact multiplicity two, so replacement in degree two changes only controls
-and weights. The circular profile is nevertheless effectively C1 at both
-contacts: complete homogeneous derivative identities are tested on both
-sides, including all interior-to-exterior and axial control rows.
+The contact knot values are derived from the exact profile and fold geometry.
+For a chamfer, set `f1` and `f2` to the exact fractions of the two outer rail
+lengths from the crease to their requested contacts. Use
+`delta = min(1/2, max(f1, f2))` and contact knots `[1-delta, 1+delta]`.
+This keeps the two equal halves of the straight chord symmetric about the
+crease while moving them toward it for small setbacks. For a fillet, choose
+the neighboring span widths from the exact one-sided rational derivatives so
+the outer tails and conic meet with the same global parameter derivative.
+Contact knots retain multiplicity two. The inner side and two radial end maps
+remain exactly unchanged; certificates and exact interface comparisons guard
+the changed outer parameterization. Replacing a treatment may therefore
+insert different exact contact knot values while retaining the parent
+identity, degree, shape and multiplicity structure. Recompute starts from the
+immutable prepared parent and replay reconstructs those values from the
+request. Axial cap maps change with the requested material change. An internal
+cap therefore requires a matching edited neighbor or a certified termination;
+an unmatched cap is refused as `InteractionWithFeature`. The circular profile
+is effectively C1 at both contacts: complete homogeneous derivative identities
+are tested on both sides, including all interior-to-exterior and axial control
+rows.
 
 Variant B retains the old crease because its inner trace requires it.
 Variant A removes it only after exact whole-parent knot removal. Mere
@@ -129,7 +139,8 @@ selection uses the original design-face pair and piece index. These identities
 remain available after a treatment, allowing replacement of that treatment.
 An edit starts from that edge's prepared source parent, keeps other edited
 parents intact and reports the incremental volume change from the previous
-state. The degree-two contact basis is shared by chamfer and fillet.
+state. Chamfers and fillets share degree two and the contact multiplicity
+structure; exact knot values are recomputed from each request.
 
 The `embedded_nurbs_operand_v1` envelope holds the immutable source snapshot,
 the dimensionless preparation policy, operation records and current native
@@ -163,8 +174,8 @@ full campaign for future capability milestones and explicit requalification.
 The focused native-parent suite passes 8 volume tests (including 60 generated
 parents), 8 interface tests (including 50 generated interfaces and all eight
 orientations), and 9 temporary-view tests. Five folded-parent tests include
-200 exact local edits, common-basis replacement and complete contact-derivative
-identities. The complete preparation campaign passes all 50 generated plate
+200 exact local edits, degree/multiplicity-compatible replacement and complete
+contact-derivative identities. The complete preparation campaign passes all 50 generated plate
 sources and all 30 named sources. Coordinated templates across existing axial
 layers also pass 50 generated pocket columns; they preserve source layer
 levels and floor parents and do not invent selected edges below a pocket.

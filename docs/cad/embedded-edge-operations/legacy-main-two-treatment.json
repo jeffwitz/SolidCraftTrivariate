@@ -1,0 +1,13 @@
+{
+  "source_sha": "300e68466ef76283363688890370446d31a38464",
+  "worktree": "/workspace/scratch/f5ea9d88b3ee/nurbs_edges_oracles",
+  "command": "cargo test --offline --test edge_treatment_complex audited_native_operand_replays_two_independent_treatments -- --nocapture",
+  "exit_code": 101,
+  "tracked_status_before": "clean",
+  "tracked_status_after": "clean",
+  "untracked_test_files": "not edited or executed",
+  "result": "0 passed; 1 failed; 9 filtered out",
+  "failure": "selected crease requires a curved rail constructor",
+  "location": "tests/edge_treatment_complex.rs:354:81",
+  "cargo_profile": "test, debug=0, incremental=0"
+}

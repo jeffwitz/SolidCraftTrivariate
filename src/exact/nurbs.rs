@@ -226,40 +226,27 @@ fn insert_knot(
     controls: &[HPoint],
     value: i64,
 ) -> Result<(Vec<i64>, Vec<HPoint>), NurbsExtractionError> {
-    let last = controls
-        .len()
-        .checked_sub(1)
-        .ok_or(NurbsExtractionError::KnotInsertionFailure)?;
-    let multiplicity = knots.iter().filter(|&&k| k == value).count();
-    if multiplicity >= degree {
-        return Err(NurbsExtractionError::ExcessiveMultiplicity);
-    }
-    let span = (degree..=last)
-        .find(|&i| knots[i] <= value && value < knots[i + 1])
-        .ok_or(NurbsExtractionError::KnotInsertionFailure)?;
-    let mut next = vec![[Q::zero(), Q::zero(), Q::zero()]; controls.len() + 1];
-    let unchanged = span - degree + 1;
-    next[..unchanged].clone_from_slice(&controls[..unchanged]);
-    let blend_start = span - degree + 1;
-    let blend_end = span - multiplicity;
-    if blend_start <= blend_end {
-        for i in blend_start..=blend_end {
-            let denominator = i128::from(knots[i + degree]) - i128::from(knots[i]);
-            let numerator = i128::from(value) - i128::from(knots[i]);
-            if denominator <= 0 || numerator < 0 || numerator > denominator {
-                return Err(NurbsExtractionError::KnotInsertionFailure);
-            }
-            let alpha = Q::new(BigInt::from(numerator), BigInt::from(denominator));
-            let complement = Q::one() - &alpha;
-            for axis in 0..3 {
-                next[i][axis] = &controls[i][axis] * &alpha + &controls[i - 1][axis] * &complement;
-            }
+    let exact_knots: Vec<_> = knots.iter().map(|&u| Q::from_integer(u.into())).collect();
+    let (next_knots, next) = super::spline::insert_once(
+        degree,
+        &exact_knots,
+        controls,
+        &Q::from_integer(value.into()),
+    )
+    .map_err(|error| match error {
+        super::spline::SplineError::ExcessiveMultiplicity => {
+            NurbsExtractionError::ExcessiveMultiplicity
         }
-    }
-    let shifted = span - multiplicity + 1;
-    next[shifted..last + 2].clone_from_slice(&controls[shifted - 1..=last]);
-    let mut next_knots = knots.to_vec();
-    next_knots.insert(span + 1, value);
+        _ => NurbsExtractionError::KnotInsertionFailure,
+    })?;
+    let next_knots = next_knots
+        .into_iter()
+        .map(|u| {
+            u.to_integer()
+                .to_i64()
+                .ok_or(NurbsExtractionError::CoefficientOverflow)
+        })
+        .collect::<Result<_, _>>()?;
     Ok((next_knots, next))
 }
 

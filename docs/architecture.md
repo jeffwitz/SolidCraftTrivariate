@@ -4,6 +4,36 @@
 
 The `solidcraft-trivariate` crate exposes `RationalBezierMap::new` and `evaluate` from `src/lib.rs`. New production functionality goes through this crate. Models and Python tests from the early increments provide references for qualifying ports.
 
+## Persistent NURBS bodies
+
+For the native NURBS editing route, the canonical geometry is a set of
+persistent tensor-product NURBS parent volumes with exact knot vectors,
+homogeneous control lattices, oriented interfaces and design-boundary
+lineage. `native_nurbs_body_v1` stores those parents; its operation envelope
+stores the immutable preparation source and replays edits. Knot insertion,
+degree elevation and treatment edits operate on those parents without
+changing logical parent identities or counts in the qualified cases.
+
+Keep four levels distinct: **parent volumes** are persistent editable solids;
+**knot spans** are parameter subdomains of a parent; **Bezier cells** are
+temporary extracted maps used for construction, predicates, certificates,
+evaluation and bounded STEP interchange; **design faces and edges** are the
+semantic entities presented to CAD users. Temporary extraction may refine a
+view without refining the stored body. New native work must not persist a
+growing collection of Bezier children in place of a NURBS parent, nor expose
+the extraction partition as design topology.
+
+The legacy audited Bezier-complex path remains available for compatibility.
+This NURBS-parent capability is currently qualified for prepared straight
+extrusion-parallel edges and their repeated edit/replacement workflows. It
+does not complete the migration of all builders, curved and cap-edge
+operations, or the SolidCraft plugin's native persistence and selection.
+Persistent splits remain possible only when a construction has a documented
+geometric or topological need; IGA convenience is not such a reason. See the
+[parent policy](decisions/2026-12-01-native-nurbs-parents.md),
+[format decision](decisions/2026-12-01-native-nurbs-body-format.md), and
+[embedded-edge capability](capabilities/embedded-edge-treatments.md).
+
 ## Planner
 
 For a rectangular prism with a through bore, the orthogonal planner first tries four rational maps. Each connects one full side of the rectangle to one quarter of the circle. For an equal-thickness bracket with a longitudinal fillet and one independent bore in each arm, it tries connecting both arms directly to the two bend maps. A candidate must pass wall, incidence, and Jacobian certificates. For a slender pierced plate, the next candidate encloses the bore in a local square and fills the remaining stock with affine boxes. Groups of parallel bores can have separate hosts in the same arm. For multiple bores it first tries strips separated between bore centers, followed by disjoint square hosts if no strip layout is available. An unequal-width filleted L uses rectangular bend charts. Its pierced wings can also connect to the bend with local hosts. New plans record the reason for falling back, and audit checks it on replay. The serialized model records the strategy so that audit can replay historical partitions too. [FieldCraft case](results/fieldcraft-compact.md)

@@ -60,7 +60,7 @@ fn assert_semantic_chains(chains: &[ClassifiedChain]) {
 }
 
 #[test]
-fn rational_profile_lineage_reaches_semantic_c_preflight_and_atomic_gate() {
+fn rational_profile_lineage_reaches_semantic_c_preflight_and_atomic_storage_gate() {
     let model = rational_circle_tool();
     assert_eq!(
         interchange::audit(&model)
@@ -100,14 +100,15 @@ fn rational_profile_lineage_reaches_semantic_c_preflight_and_atomic_gate() {
             details,
             previous_model,
         } => {
-            assert_eq!(code, RefusalCode::UnsupportedEdgeClass);
-            assert!(details
-                .explanation
-                .contains("requires an open design-edge chain"));
+            // These floating sqrt(1/2) weights are quantized by the input
+            // builder. The result is not an exact rational-normal circle;
+            // the bounded curved construction reaches its storage gate.
+            assert_eq!(code, RefusalCode::ArithmeticOverflow);
+            assert!(details.explanation.contains("ArithmeticOverflow"));
             assert_eq!(previous_model, model);
         }
         EdgeTreatmentOutcome::Accepted { .. } => {
-            panic!("the closed rational profile rim has no admitted 3D constructor")
+            panic!("the recorded quantized-profile storage limit must remain explicit")
         }
     }
 }

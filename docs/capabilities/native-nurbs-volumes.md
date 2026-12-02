@@ -1,0 +1,179 @@
+# Native NURBS volume editing: migration contract
+
+Kind: Capability.
+Status: the embedded straight-edge route implements these parent operations,
+incidence, persistence and edit gates in `main` (integrated from
+`codex/nurbs-curved-edge-treatments` at `5d088b4`, 2026-12-02). General
+curved-edge, full builder and host migration remain incomplete; see the
+[integration report](../cad/embedded-edge-operations/validation.md).
+Integration base: `main`, `300e68466ef76283363688890370446d31a38464`.
+Policy: [preserve logical NURBS parents](../decisions/2026-12-01-native-nurbs-parents.md).
+
+## Intended behavior
+
+A native body owns persistent rational tensor-product volume parents. An
+operation inserts knots, elevates degree and updates controls in those parents.
+It may extract Bezier cells for proof or evaluation without replacing the
+body's canonical parent topology by those cells. Persistent splits are explicit,
+reasoned events under the policy above.
+
+The migration must retain existing physical knot-placement methods where
+applicable. It must not preserve global cut propagation merely because that
+was how the Bezier implementation maintained whole-face conformity.
+
+## Baseline code reused by the migration
+
+| Component | Existing implementation | Reuse and remaining work |
+|---|---|---|
+| Tensor parent data | `spline_support::TensorSupport` | Degrees, knots, lattice shape, controls and source restrictions exist; separate the reusable geometric parent from analysis/recovery metadata. |
+| Assembly | `nurbs_tensor_assembly::C0Tensor`, `assemble_cover` | Exact oriented tensor assembly and subface maps exist; preserve as import/compatibility operations, not the mandatory path after every edit. Current C0 grids and degree limits are bounded. |
+| Restricted native treatment | `edge_treatment_complex::ColumnNurbs`, `build_selected_nurbs` | Parent-preserving two-span assembly and serialized knots already exist. Generalize the representation and reusable operations, not its fixture/family dispatch. |
+| Knot simplification | `nurbs_knot_reduction` | Exact degree-one removal provides a verified baseline; general removal needs its own identities and refusals. |
+| Exact extraction | `exact::nurbs`, `parent_field::axis_rows` | Generalize shared exact insertion/extraction to homogeneous four-vectors and three tensor axes. Avoid adding another local arithmetic implementation. |
+| Geometry certificates | `spatial_certificate`, structured construction proofs | Evaluate exact extracted cells with parent/domain provenance. Positive Jacobians alone are not global coverage proofs. |
+| Design boundaries | `nurbs_tensor_assembly` subfaces and existing design-topology mapping | Represent several design regions on one logical parent side; keep stable operation/entity identity. |
+| Regression evidence | Existing source, treatment, replay, volume and STEP oracles | Reuse physical expectations and independent evaluators; change the structural assertions to count parents and derived spans separately. |
+
+`BracketBlock` remains a valid legacy cell and extraction-view type. It must no
+longer define the complete capabilities of the editable volume model.
+
+## Architectural interfaces to define before serialization
+
+Names below describe responsibilities rather than freeze a new public API:
+
+- `NurbsVolume`: stable parent ID, degrees, exact knot domains and vectors,
+  lattice shape, positive homogeneous controls, geometric provenance.
+- `BezierCellView`: parent ID, three parameter intervals, extraction data,
+  derived controls, and a reference to the parent revision.
+- `BoundaryRegion`: parent side, explicit parameter subdomain/map, design
+  face lineage and treatment ownership. A complete tensor face is a special
+  case, not the only permitted semantic region.
+- `VolumeInterface`: two oriented parent-side regions, their parameter
+  correspondence, and the result of exact common-refinement comparison.
+- `PartitionChange`: explicit parent replacement with a recorded geometric
+  or topological reason. This is absent for ordinary knot refinement.
+
+Knot domains must preserve exact rational insertion positions. An integer
+global knot grid is acceptable only if rescaling it is explicit and exact;
+rounding a newly computed rational contact parameter is not implicit policy.
+Do not silently conflate a normalized local span coordinate with the original
+source NURBS parameter domain.
+
+The geometric-parent coefficient type and the persisted JSON representation
+must be documented together. The owner policy does not automatically approve
+a particular new schema tag, arbitrary-precision wire format or floating-point
+tolerance model. Existing readers and replay roots remain readable through an
+explicit Bezier-to-clamped-parent adapter.
+
+## Ordered implementation gates
+
+### N1 — Authoritative parent and exact operations
+
+Implement one shared volume type and exact evaluation, knot insertion and
+tensor extraction. A Bezier input converts to the clamped single-span special
+case with the same parent ID. Validation checks degrees, knot order and
+multiplicity, active domains, lattice dimensions and positive weights.
+
+Tests must prove equality of the complete rational map before/after insertion,
+including derivatives with the appropriate parameter-domain scaling. Distinct
+extracted spans retain exact parent intervals. At least 50 seeded admitted
+parents cover nonuniform knots, unequal weights, degree combinations,
+translations, proper rotations and uniform scales. Malformed input and actual
+arithmetic exhaustion refuse atomically.
+
+### N2 — Incidence independent of stored knot partitions
+
+The first admitted interface class has exact separable affine parameter
+correspondences: axis permutation/reversal and affine interval restriction.
+General nonlinear reparameterizations and non-tensor face regions require a
+separate algorithm or a typed refusal; knot union alone does not solve them.
+
+For each oriented interface, normalize its parameter correspondence, elevate
+degrees as needed, and compute the union of knot values using the maximum
+required multiplicity. Refine only temporary face views for exact comparison.
+Reuse homogeneous-factor normalization where appropriate. Equal geometric
+loci with different, unproved parameter correspondences are not interchangeable.
+
+Decisive test: two parents share a face, only one receives an interior knot,
+the other parent's serialized data remains byte-identical, and incidence still
+passes. Test swapped/reversed axes, different nonuniform knot partitions,
+positive gauge changes, mismatched controls and incompatible parameter maps.
+No persistent neighbor split or knot insertion is permitted just to pass this
+test. Required physical boundary edits are a separate operation.
+
+### N3 — Audit, provenance, persistence and export use the same parent
+
+Certificates consume derived Bezier views and report their exact parent
+subdomains. The canonical model, history and replay persist parent knots and
+controls, not the extracted audit-cell list. Source entities and design regions
+remain independently traceable through refinement and control edits.
+
+The JSON migration must include backward reading, deterministic conversion and
+replay tests. Export may use complete multi-span B-spline carriers or bounded
+subfaces when design semantics require them. Either representation must retain
+the same physical boundary and semantic ownership; STEP export alone does not
+prove volumetric coverage.
+
+### N4 — Reuse placement, change its target
+
+Separate the existing plan into three kinds of requests:
+
+1. Geometry-driven knot/control requirements in a named parent: contacts,
+   support boundaries, degree and multiplicity.
+2. Temporary common refinement for interface comparison or certificates.
+3. Actual physical interface changes that require coherent neighboring edits.
+
+Transport exact parameters and orientation where needed. Remove any path that
+automatically converts category 1 or 2 into persistent child volumes. Preserve
+the existing typed refusals, contact/offset error bounds and source intervals.
+
+### N5 — First treatment with preserved parent identity
+
+The owner-approved embedded-edge specification retargets this first gate to
+straight extrusion-parallel edges carried by prepared folded parents. See
+[the embedded-edge contract](embedded-edge-treatments.md). Cap edges and
+vertex junctions follow the separately reviewed three-dimensional templates.
+Construct the actual new rational map using inserted knots and control edits.
+The before/after parent count and ID must agree. Check the physical fillet or
+chamfer profile, unchanged remote boundary, exact interfaces, material volume,
+declared singularities and full replay. Under the embedded-edge specification,
+treat a second distinct prepared edge, then replace the first treatment on
+its original parent; preserve the complete parent identity set each time.
+
+Do not assume that concatenating the current polar tiles automatically gives
+a single tensor map. Their adjacency and parameter axes must fit a tensor
+lattice. A contact-rail singularity, validity of one cap edit and the exact
+continuity at contact are properties to prove for the chosen map, not
+consequences of adding knot vectors to a struct.
+
+Only after that gate should the curved-rim constructor be retargeted to the
+canonical parents. Existing offsets, contact plans and independent oracles
+remain useful. Open ends, non-isoparametric physical contacts and arbitrary
+spatial blends retain separate geometric construction requirements.
+
+## Structural acceptance criteria
+
+- A pure insertion changes neither logical parent count nor parent IDs.
+- An unchanged neighbor is not rewritten for representation conformity.
+- A qualified local edit has no hidden persistent partition change.
+- Every justified split exposes its reason, scope and new parent lineage.
+- Reports distinguish parents, spans, controls and temporary audit cells.
+- Extracted cells are reproducible from the canonical parents; changing a
+  derived cell cannot become an untracked change to the authoritative body.
+- A source with no internal knots is handled by the same representation as a
+  source with several nonuniform knot spans.
+- Geometry, volume, exact trace, provenance, replay and STEP gates remain.
+
+Do not claim universal C1 continuity, one chart for every solid, arbitrary
+local refinement inside a tensor patch, or automatic resolution of integer
+coefficient growth. Smooth extraction can preserve inherited continuity;
+raising degree or merging already C0 cells does not itself create that
+continuity. Analysis qualification remains deferred under D4.
+
+## Current checkpoint
+
+The earlier implementation contains experimental closed-curved-collar construction and tests
+which still persist a Bezier partition. They are retained for reuse and audit,
+not marked as completion of N1–N5. Work on enlarging that legacy construction
+is paused by the owner's architecture correction. The next accepted operator
+must satisfy the parent-preservation gates above.

@@ -1,4 +1,4 @@
-//! Exact whole-face incidence for linear through cubic integer Bézier nets.
+//! Exact whole-face incidence for bounded-degree integer Bézier nets.
 
 use super::bracket::BracketBlock;
 use std::collections::{BTreeMap, BTreeSet};
@@ -221,6 +221,42 @@ impl Trace {
         let (degree, points) = crate::exact::elevate_tensor_face(self.degree, self.points, target)?;
         Ok(Self { degree, points })
     }
+
+    fn primitive_elevated(&self, target: usize) -> Result<Self, &'static str> {
+        Ok(Self {
+            degree: [target; 2],
+            points: crate::exact::projective::canonical_face(self.degree, &self.points, target)?,
+        })
+    }
+}
+
+fn matching_orientations(first: &Trace, second: &Trace) -> Vec<Orientation> {
+    let mut matches = Vec::new();
+    for swap in [false, true] {
+        for flip_first in [false, true] {
+            for flip_second in [false, true] {
+                let orientation = Orientation {
+                    swap,
+                    flip_first,
+                    flip_second,
+                };
+                if *first == second.oriented(orientation) {
+                    matches.push(orientation);
+                }
+            }
+        }
+    }
+    matches
+}
+
+/// A bounded longitudinal spline degree and low transverse degrees cover the
+/// exact products needed by rational offset bands. This is a structural budget,
+/// not a geometric or analysis certificate.
+fn admitted_degrees(degrees: [usize; 3]) -> bool {
+    degrees.iter().all(|d| (1..=3).contains(d))
+        || (degrees.iter().all(|d| (1..=12).contains(d))
+            && degrees.iter().filter(|d| **d > 3).count() <= 1
+            && degrees.contains(&1))
 }
 
 fn homogeneous_scale(point: &[i128; 4]) -> u128 {
@@ -272,8 +308,7 @@ pub fn enumerate_faces(blocks: &[BracketBlock]) -> Result<Incidence, &'static st
         if block.id.is_empty() || !ids.insert(&block.id) {
             return Err("invalid block identity");
         }
-        if (block.degrees.iter().any(|d| !(1..=3).contains(d))
-            && !matches!(block.degrees, [4 | 5 | 6, 1, 1]))
+        if !admitted_degrees(block.degrees)
             || block.controls.len() != block.degrees.iter().map(|d| d + 1).product::<usize>()
             || block.controls.iter().any(|p| p[3] <= 0)
         {
@@ -312,23 +347,18 @@ pub fn enumerate_faces(blocks: &[BracketBlock]) -> Result<Incidence, &'static st
             [(side, _)] => result.exterior.push(side.clone()),
             [(a, ta), (b, tb)] => {
                 let target = *ta.degree.iter().chain(&tb.degree).max().unwrap();
-                let first = ta.clone().elevated(target)?;
-                let second = tb.clone().elevated(target)?;
-                let mut matches = Vec::new();
-                for swap in [false, true] {
-                    for flip_first in [false, true] {
-                        for flip_second in [false, true] {
-                            let orientation = Orientation {
-                                swap,
-                                flip_first,
-                                flip_second,
-                            };
-                            if first == second.oriented(orientation) {
-                                matches.push(orientation);
-                            }
-                        }
-                    }
-                }
+                let fast = ta.clone().elevated(target).and_then(|first| {
+                    tb.clone()
+                        .elevated(target)
+                        .map(|second| matching_orientations(&first, &second))
+                });
+                let matches = match fast {
+                    Ok(matches) if !matches.is_empty() => matches,
+                    _ => matching_orientations(
+                        &ta.primitive_elevated(target)?,
+                        &tb.primitive_elevated(target)?,
+                    ),
+                };
                 if matches.len() != 1 {
                     return Err("nonunique or incompatible trace");
                 }

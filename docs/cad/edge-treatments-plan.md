@@ -1,17 +1,29 @@
 # Edge-treatment campaign plan
 
+**Current construction priority (2026-12-01):** the owner-authorized
+[embedded-edge capability](../capabilities/embedded-edge-treatments.md)
+and D6 persistent parents govern new geometry work. The original ordering
+below is retained for its host and regression gates; it does not authorize
+extending persisted Bezier-chain construction. The parent-preserving straight
+extrusion-edge implementation was integrated into `main` from
+`codex/nurbs-curved-edge-treatments` at `5d088b4` on 2026-12-02. This plan is
+historical wherever it conflicts with the persistent-parent decision; use the
+capability and architecture documents for current admitted behavior.
+
 **Integration target:** `main`
 **Baseline:** `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`
-**Normative contract:** [edge-treatments.md](../capabilities/edge-treatments.md)
+**Current normative contract:**
+[embedded-edge-treatments.md](../capabilities/embedded-edge-treatments.md).
+The original [edge-treatments.md](../capabilities/edge-treatments.md) remains
+as a legacy contract and offset reference.
 **Status:** [../STATUS.md](../STATUS.md)
 **P1 design-export extension:** [design-B-rep capability](../capabilities/design-brep.md)
 and [SolidCraft addendum](design-brep-solidcraft-addendum.md). Its A1-A3
 gates precede P2 ribbon wiring.
 
-This is an implementation and qualification plan for native chamfers and
-fillets plus the SolidCraft adapter. The owner decisions D1–D5 are fixed in
-`docs/STATUS.md`. Do not reopen them; record a reproducible blocker if they
-prevent a task.
+This is the historical implementation plan for native chamfers and fillets
+plus the SolidCraft adapter. It does not override the persistent-parent
+decision or the current capability's admitted scope.
 
 ## 1. Baseline and prior work
 

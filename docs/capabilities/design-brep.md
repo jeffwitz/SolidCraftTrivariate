@@ -1,17 +1,24 @@
 # Kernel design B-rep and SolidCraft record transport
 
-**Status:** active capability contract, 2026-11-29
+**Status:** legacy V-rep host-transport contract and probe record. It is not the
+canonical geometry contract for `native_nurbs_body_v1`, and the SolidCraft
+plugin has not completed migration to that format.
 **Plan:** [design-B-rep campaign addendum](../cad/design-brep-solidcraft-addendum.md)
 **Parent capability:** [native edge treatments](edge-treatments.md)
 **Project status:** [STATUS](../STATUS.md)
 
-## Goal
+## Scope and goal
 
-Keep the audited trivariate V-rep as the kernel's construction and analysis
-representation while presenting design-level faces, edges and vertices to
-SolidCraft. The host must not expose internal block seams as ordinary design
-entities. STEP remains the portable exchange and independent-audit route;
-SolidCraft live geometry may use its direct `ImportRecords` API.
+For legacy audited block-complex bodies, present design-level faces, edges and
+vertices to SolidCraft without exposing internal block seams as ordinary
+design entities. For the canonical NURBS-parent route, the persistent NURBS
+body and its semantic boundary regions are the source of truth; temporary
+Bezier extraction cells are never design entities. STEP and SolidCraft
+`ImportRecords` are interchange views, not canonical volume geometry.
+
+This document records the legacy design-B-rep and host-probe requirements.
+The kernel's persistent-parent implementation does not complete plugin
+selection, sidecar persistence, undo/redo or display migration.
 
 A passing host probe proves only the observed API behavior and tested input
 class. It does not qualify a production design exporter or a kernel-to-host
@@ -84,7 +91,7 @@ resolution leaves the previous timeline and sidecar byte-identical.
 ## Host references
 
 No sketch, edge treatment or saved selection may silently rebind after a
-native edit. The proposed D6 policy is pending owner confirmation: identify
+native edit. The host-reference policy is pending owner confirmation: identify
 affected references before applying an edit, allow cancellation, or apply with
 those references visibly invalid in the host timeline. Until a persistence
 mechanism passes all required topology-change cases, generated host names are

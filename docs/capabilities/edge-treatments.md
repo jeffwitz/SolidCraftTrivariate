@@ -1,8 +1,22 @@
 # Native trivariate chamfers and fillets
 
-**Status:** active implementation contract, updated 2026-12-01
+**Status:** historical capability and reusable offset primitives. New native
+body edits follow the persistent-parent contract in
+[embedded-edge-treatments.md](embedded-edge-treatments.md), integrated into
+`main` from `codex/nurbs-curved-edge-treatments` at `5d088b4` on 2026-12-02.
+The legacy Bezier-partition operators remain for compatibility; do not extend
+their persistent cut-propagation strategy for new native NURBS work.
 **Plan:** [edge-treatments-plan.md](../cad/edge-treatments-plan.md)
 **Project status:** [../STATUS.md](../STATUS.md)
+
+**Architecture priority (2026-12-01):** the owner requires persistent NURBS
+parents and forbids automatic logical-volume splitting for knot refinement.
+The [embedded-edge contract](embedded-edge-treatments.md) now defines the
+first parent-preserving treatment gate and construction-time templates.
+The [D6 decision](../decisions/2026-12-01-native-nurbs-parents.md) and
+[migration contract](native-nurbs-volumes.md) govern further construction work.
+The closed curved-collar implementation below is an experimental geometric
+checkpoint; it is not the completed canonical-parent architecture.
 
 ## Rational-normal offset foundation
 
@@ -15,11 +29,11 @@ input parameter interval and returns positive integer homogeneous controls,
 an exact zero deviation bound, or a typed layer-level refusal.
 
 This is an algebraic primitive, not solid admission. Offset approximation and
-local curvature diagnostics are available as separate primitives below. Global
-self-interference, junctions, NURBS lineage completion and volume/plugin
-construction remain pending. New volume construction is geometry-first under
-D4 and may use declared collapsed parameter boundaries when the physical
-solid remains valid.
+local curvature diagnostics are available as separate primitives below. The
+closed-collar construction described below supplies an additional, restricted
+solid-admission proof. Other junctions and general spatial blends remain open.
+Volume construction is geometry-first under D4 and may use declared collapsed
+parameter boundaries when the physical solid remains valid.
 A mathematically exact offset can still be singular or self-intersecting;
 the primitive must not be used to approve a CAD edit before those gates exist.
 
@@ -78,8 +92,8 @@ and publishes the accepted native operand through one timeline edit. This
 release-path coupling is being qualified separately; it does not broaden the
 kernel constructor's admitted class.
 
-Requests in `RegularityMode::Analysis`, multiple selected chains, closed or
-segmented physical edges, non-orthogonal frames, asymmetric chamfers and
+For this straight-edge path, requests in `RegularityMode::Analysis`, multiple
+selected chains, closed or segmented physical edges, non-orthogonal frames, asymmetric chamfers and
 classes F/T/X return typed refusals. Additional longitudinal subdivisions,
 incompatible sector cuts, non-prismatic terminal neighborhoods, and unproved
 geometric candidates also remain refusals. The requested size must fit the
@@ -114,13 +128,9 @@ The method used to build its curved source already has a canonical geometric
 audit and is now admitted to the existing STEP/affine consumers; changed
 source controls still fail canonical replay.
 
-The night campaign's circular-bore witness confirms that both closed cap rims
-are classified as class C and that the source complex's integrated volume
-matches the analytic through-bore volume. `treat_edges` still refuses a rim
-with `UnsupportedEdgeClass`: it needs an ordered closed-chain constructor that
-builds the per-span treatment band and preserves shared traces. The separate
-NURBS offset adapter has an exact rational-circular-span test, but it does not
-construct or audit a 3D treated complex. See
+The night campaign's circular-bore blocker is resolved by the separate closed
+curved-collar path below. The historical failure and original missing steps
+remain recorded in
 [`2026-12-01-circular-cap-rim.md`](../blockers/2026-12-01-circular-cap-rim.md).
 
 The night campaign also exercises the remaining refusal paths through the
@@ -129,6 +139,96 @@ expands to multiple cap edges, and cross-entity tangent-chain expansion all
 return typed refusals with the original operand unchanged. These checks make
 the current admission boundary explicit; they do not qualify those classes
 for treatment.
+
+## Closed NURBS cap-edge construction
+
+Work kind: **Capability**; experimental checkpoint, further extension paused.
+The implementation branch
+`codex/nurbs-curved-edge-treatments` starts at current `main`,
+`300e68466ef76283363688890370446d31a38464`. Qualification is recorded in the
+[implementation plan](../plans/2026-12-01-curved-nurbs-edges.md) and the final
+validation record. The source of admission is the audited block complex,
+not its recipe family or an entity name.
+
+### Admitted geometric predicates
+
+The public `treat_edges` transaction accepts one selected, closed class-C
+cap-to-wall chain with complete semantic lineage. Its supporting cells must
+form a complete cyclic extrusion collar: a planar rational source curve, an
+original back curve, and a constant orthogonal extrusion. The detector proves
+these properties from the stored controls and exact face incidence. It
+identifies the parameter axes and their orientation, so an axis permutation
+or a rational spatial rigid motion does not select a different algorithm.
+The axial unit vector must belong to the rational coefficient field.
+
+The radius or symmetric chamfer setback must be positive and fit inside the
+first axial layer and the certified collar. The constructor uses the existing
+exact rational-normal offset when available; a certified approximate offset
+must pass the same subsequent storage, join, incidence and geometric gates.
+No curve is classified as a circle from sampled points, and no source curve is
+replaced by a polygon. Each actual stored net must fit the existing `i64`
+homogeneous storage after exact common-gauge reduction. Supported tensor
+degrees permit one curve direction up to degree 12, with the other directions
+at most cubic and at least one linear direction.
+
+### Construction and physical validity
+
+A physical offset generally is not an isoparametric cut of the original
+collar. The construction therefore splits each complete supporting column
+into a source-to-offset normal strip and an offset-to-original-back residual.
+Axial depth cuts and required curve subdivisions are propagated through the
+original complex. At the chosen cap, the normal strip is replaced by an exact
+rational meridional triangle or quarter-disc template. The complete candidate
+remains a union of trivariate rational Bézier volumes.
+
+Every replacement is checked against the orientation of the original chart.
+Automatically reversing an invalid residual would otherwise conceal an offset
+outside the collar. The reconstructed collar must preserve its original outer
+and inner boundary maps, close every longitudinal seam, and have consistently
+positive planar Jacobians throughout the strip interiors. Its oriented degree
+then equals that of the valid original collar. Positive local degree and the
+unchanged boundary rule out missing or overlapping material; a closed shell
+and sampled positive Jacobians alone would not establish this conclusion.
+The retained meridional template lies inside that certified normal strip.
+
+The stored-map certificate is recomputed from the actual control net. It
+checks the ruled/normal-template identities and exact Bernstein positivity of
+the normal-chart determinant at both radial endpoints. Polar boundary
+collapses and an original back trace collapsing to a point are explicit
+singular sets. Exact radial descendants of an already certified polar tile
+are recognized by reconstructing and comparing the complete rational map.
+Strict closed-domain positivity remains a separate diagnostic, and analysis
+qualification remains deferred.
+
+Exact common traces are compared as rational maps at the same parameters.
+Removing a separable common homogeneous polynomial factor is permitted; equal
+physical loci with different parameterizations are not treated as interfaces.
+Every exterior face must have exactly one constructive source owner or a new
+treatment owner. Acceptance additionally requires exact native-history replay.
+
+The volume-change report encloses the integral of the actual rational normal
+chart, using exact Bernstein integral bounds, the meridional area and first
+moment, and rational bounds for pi. Independent tests integrate the serialized
+trivariate maps and compare them to analytic references; sampled quadrature
+is an oracle, not the production geometric certificate.
+
+### Explicit limits and required qualification
+
+Open curved-chain terminations, arbitrary spatial NURBS edges, asymmetric
+chamfers, unresolved offset joins, incomplete collars, unproved material
+coverage, exhausted degree/subdivision budgets and primitive integer overflow
+remain atomic typed refusals. An exact offset alone does not admit a solid.
+Multiple selected chains and cross-entity tangent-chain expansion retain their
+existing junction refusals. This capability does not qualify the singular
+parameter maps for IGA or claim a general rolling-ball blend operator.
+
+The qualification suite requires the named circular-bore witness on both
+caps with both operations, at least 50 seeded transformed/scaled admitted
+instances, a genuinely noncircular rational-normal source with an independent
+area/perimeter oracle, exact source lineage, independent stored-map volumes,
+STEP export, exact replay, tamper rejection and byte-identical refusals. Final
+results and any remaining limitations belong in the validation record; a
+primitive test alone does not satisfy this public-operation qualification.
 
 ## Phase-2 preflight and construction coverage
 

@@ -416,7 +416,7 @@ pub(crate) fn polynomial_square_root(p: &Polynomial) -> Option<Polynomial> {
     (mul(&root, &root) == p).then(|| trim(root))
 }
 
-fn rational_sqrt(value: &BigRational) -> Option<BigRational> {
+pub(crate) fn rational_sqrt(value: &BigRational) -> Option<BigRational> {
     if value <= &BigRational::zero() {
         return None;
     }

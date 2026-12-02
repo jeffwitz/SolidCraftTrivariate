@@ -1,5 +1,12 @@
 # Edge treatments night run (2026-12-01)
 
+Historical campaign record. Its Bezier-cell construction and single-block
+operators are not the current architecture for new native edits. The approved
+parent-preserving straight extrusion-edge capability was integrated into
+`main` from `codex/nurbs-curved-edge-treatments` at `5d088b4` on 2026-12-02.
+Use the current capability matrix in `docs/STATUS.md`; curved edges, cap-edge
+terminations, junctions and SolidCraft persistence remain separate gates.
+
 Capability: generic native trivariate chamfers and fillets through SolidCraft.
 
 ## Owner decisions for this run

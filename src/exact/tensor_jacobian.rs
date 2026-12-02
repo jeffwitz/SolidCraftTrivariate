@@ -6,13 +6,13 @@ use num_rational::BigRational;
 use num_traits::{One, Zero};
 
 #[derive(Clone)]
-struct TensorBernstein {
+pub(crate) struct TensorBernstein {
     degrees: [usize; 3],
-    values: Vec<BigRational>,
+    pub(crate) values: Vec<BigRational>,
 }
 
 impl TensorBernstein {
-    fn new(degrees: [usize; 3], values: Vec<BigRational>) -> Result<Self, &'static str> {
+    pub(crate) fn new(degrees: [usize; 3], values: Vec<BigRational>) -> Result<Self, &'static str> {
         let count = coefficient_count(degrees)?;
         if values.len() != count {
             return Err("invalid exact tensor Bernstein coefficient count");
@@ -45,7 +45,7 @@ impl TensorBernstein {
         Self::new(degrees, values)
     }
 
-    fn product(&self, other: &Self) -> Result<Self, &'static str> {
+    pub(crate) fn product(&self, other: &Self) -> Result<Self, &'static str> {
         let degrees: [Option<usize>; 3] =
             std::array::from_fn(|axis| self.degrees[axis].checked_add(other.degrees[axis]));
         let degrees = [

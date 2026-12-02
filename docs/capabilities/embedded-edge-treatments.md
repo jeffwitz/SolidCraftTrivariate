@@ -1,0 +1,177 @@
+# Embedded-edge preparation and parent-preserving treatments
+
+Kind: Capability.
+Status: native implementation integrated into `main` from
+`codex/nurbs-curved-edge-treatments` at `5d088b4` on 2026-12-02. Remaining
+class and plugin limits are recorded below.
+Implementation base: published `1139d70`.
+Policy: [embedded sharp edges](../decisions/2026-12-01-embedded-sharp-edges.md)
+and [native parents](native-nurbs-volumes.md).
+
+## Ordered gates
+
+1. N1: authoritative NURBS volume, exact rational knots, evaluation,
+   insertion, degree elevation and extraction, with at least 50 generated
+   cases, transformations and atomic storage/invalid-input refusals.
+2. N2: compare oriented partial parent sides by temporary common refinement.
+   Inserting a knot in one parent leaves its neighbor byte-identical.
+3. Census: count sharp design-edge sector valences using semantic lineage,
+   including internal sectors that do not appear in the boundary shell.
+4. Preparation: certify per-cell folded templates and their unchanged
+   interfaces before choosing edge-driven groups. All material and source
+   boundary lineage are preserved.
+5. Fusion: recover exact tensor parents from oriented source cells, with
+   each selected crease carried by an interior knot on one parent side.
+6. Editing: contact computation, degree-two elevation, exact knot insertion,
+   outer-row edit, positive span certificates, exact interfaces and coverage.
+   Parent identities/count are invariant; only selected folded parents change.
+7. Persistence/replay/STEP: canonical parents are authoritative. Replayed
+   histories reject modifications. STEP is an independently checked boundary
+   view, never the canonical volume representation.
+
+## Initial geometric contract
+
+The input is an audited native complex with explicit design-face lineage.
+First admit constant-weight planar translation prisms and complete straight
+extrusion-edge chains whose templates form a conforming tensor assembly.
+Admission uses control-net identities and incidence, not source schema names.
+The initial metric profiles reuse `construct_local_edge_profile` and its
+rational-direction refusals. Additional families need their own predicates
+and coverage proofs.
+
+Preparation proves that a source cell is an exact bilinear planar translation
+prism by a complete rational tensor identity, including degree-elevated or
+nonminimal homogeneous representations of that same map. It does not infer a
+prism from four sampled corners. Unrelated curved source parents are retained
+unchanged. A curved outline with no sharp extrusion edge is an identity
+preparation, not evidence that curved-edge treatment is supported.
+
+The T1 and T2 templates handle isolated corners and the four-corner section.
+An ordered material fan is rebuilt as two folded cells and residual quads when
+its exact determinant and ray predicates admit the collar. The final choice
+of free internal junctions uses ordered dyadic parameters on fixed internal
+segments. It changes no material boundary. Strict bilinear determinants,
+oriented boundary cancellation and a simple degree-one source boundary prove
+coverage and nonoverlap. The original source is required to be a valid material
+complex; neither local positive Jacobians nor structural incidence alone is a
+universal global-validity certificate.
+
+A folded parent has one curve direction, a linear interior-to-exterior
+direction and an axial direction. The design crease is an interior C0 knot
+of its exterior side. Contact values must be strictly inside its allocated
+fold. Unaffected interface maps must remain exactly identical, including
+their parameterization. The matching neighbor may have unrelated knot
+partitions.
+
+Fillets are exact rational conics tangent at both contacts. Chamfers are
+degree-two representations of the exact contact chord. The edited physical
+volume is checked against an independent section-area times axial-length
+oracle. Regularity is certified on every closed extracted span; the singular
+set is empty for this capability. No analysis-space claim is made.
+
+The metric edit requires rational orthonormal directions and positive axial
+translations. Exact contacts must lie inside the allocated outer rails, and
+the contact triangle must stay separated from the four unchanged section
+segments. Positive rational weights and monotone straight tails are checked
+before certification. A material-adding concave edit also needs strict
+separation of its swept contact triangle from every other current parent.
+This conservative hull test may refuse a geometrically possible edit; it
+cannot silently accept an unresolved intersection.
+
+The two contact parameters are one half and three halves in the canonical
+fold coordinate. They reparameterize only the outer straight tails; the
+inner side and the two radial ends of the section remain exactly unchanged.
+Axial cap maps change with the requested material change. An internal cap
+therefore requires a matching edited neighbor or a certified termination;
+an unmatched cap is refused as `InteractionWithFeature`. Both operations retain
+contact multiplicity two, so replacement in degree two changes only controls
+and weights. The circular profile is nevertheless effectively C1 at both
+contacts: complete homogeneous derivative identities are tested on both
+sides, including all interior-to-exterior and axial control rows.
+
+Variant B retains the old crease because its inner trace requires it.
+Variant A removes it only after exact whole-parent knot removal. Mere
+collinearity of three inner points is insufficient: their parameter speeds
+must also match. Arithmetic exhaustion during removal refuses the operation;
+it must not choose A or B according to storage accident.
+
+## Refusals and invariants
+
+Refuse malformed parents/lineage, nonembedded selections, unsupported fans,
+nonpositive size, contacts outside the fold, irrational exact metric frames,
+arithmetic exhaustion, unsupported overlapping edits, and unproved negative
+or indeterminate geometry. A refusal returns the unchanged canonical model.
+Source geometric validity is never inferred merely from a matching history.
+
+Within the admitted parameter domain, repeated edits and replacement of a
+chamfer by a fillet retain all parent IDs. Design boundary regions and edge
+lineage record the change. Every persisted geometry record contains its
+authoritative knots and controls, not an extracted-cell replacement.
+
+Storage remains bounded: persistent homogeneous controls use i64 and rational
+parameters use i128 pairs. Calculations and comparisons use arbitrary-precision
+rationals before encoding. The temporary STEP compatibility view restricts
+each source span independently and chooses its own positive homogeneous
+gauge; it does not first encode an unnecessarily refined complete parent.
+A genuine final-cell storage overflow is still an atomic refusal.
+
+## Public construction, persistence and export
+
+`embedded_edge_edit::prepare_operand` is the migration/construction boundary:
+it audits the source, prepares all admitted sharp extrusion edges, fuses their
+folds and stores one authoritative `native_nurbs_body_v1` body. The
+`embedded_edges` example also accepts a source recipe directly, so temporary
+Bezier construction cells need never become the user's editable result.
+
+Further requests go through the existing `edge_ops::treat_edges` API. Semantic
+selection uses the original design-face pair and piece index. These identities
+remain available after a treatment, allowing replacement of that treatment.
+An edit starts from that edge's prepared source parent, keeps other edited
+parents intact and reports the incremental volume change from the previous
+state. The degree-two contact basis is shared by chamfer and fillet.
+
+The `embedded_nurbs_operand_v1` envelope holds the immutable source snapshot,
+the dimensionless preparation policy, operation records and current native
+body. Audit reconstructs the source and every accepted operation and compares
+the complete body, including knots, controls, topology and lineage. Altered
+controls, altered knots and removed history are rejected. No intermediate
+edited-cell list is persisted in the history.
+
+`export_operand_step` replays the operand before export. The current STEP
+adapter makes a bounded conforming temporary view for the existing boundary
+exporter. This view may contain more cells than the persistent body has spans;
+it never replaces or refines the persistent parents. A direct multispan
+surface exporter is a separate optimization. The native-body structure,
+local regularity and construction-specific material proof are distinct from
+this compatibility adapter's budget.
+
+The previous persisted-Bezier request path remains available for legacy
+operands. It is not extended by this capability. Top/bottom edges, arbitrary
+curved chains, three-edge vertex blends and SolidCraft UI replacement retain
+their separate gates. The owner-approved L6 design decision is needed before
+implementing a vertex/termination template; this gate is not bypassed by
+extending a pocket-edge selection below its actual endpoint.
+
+## Qualification log
+
+The focused native-parent suite passes 8 volume tests (including 60 generated
+parents), 8 interface tests (including 50 generated interfaces and all eight
+orientations), and 9 temporary-view tests. Five folded-parent tests include
+200 exact local edits, common-basis replacement and complete contact-derivative
+identities. The complete preparation campaign passes all 50 generated plate
+sources and all 30 named sources. Coordinated templates across existing axial
+layers also pass 50 generated pocket columns; they preserve source layer
+levels and floor parents and do not invent selected edges below a pocket.
+The earlier 18/30 named inventory and its 12 refusals remain archived.
+
+Public-operation tests pass 50 generated plate workflows, with three distinct
+edge edits and replacement of the first chamfer: 200 accepted transactions,
+unchanged parent identities and unaffected parents, independent actual-map
+volumes, and exact final replay. The named plate's five STEP states pass three
+independent rereads each. The native and STEP numerical volume checks are
+distinct from the native construction certificates.
+
+See the [integration report](../cad/embedded-edge-operations/validation.md)
+for exact counts, sizes, commands, full-gate status and remaining limits.
+Census and capability diagnostics do not claim universal corpus coverage,
+optimal initial parent count or an IGA performance improvement.

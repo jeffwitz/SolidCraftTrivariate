@@ -263,7 +263,7 @@ const MODULI: [i64; 23] = [
 ];
 
 // Return the adjacent interior row in the shell edge's direction.
-fn adjacent(face: &ShellFace, side: usize, forward: bool) -> Vec<H> {
+pub(crate) fn adjacent(face: &ShellFace, side: usize, forward: bool) -> Vec<H> {
     let [p, q] = face.degrees;
     let at = |i, j| face.controls[i * (q + 1) + j];
     let side = if face.same_sense { side } else { 3 - side };

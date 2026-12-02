@@ -40,6 +40,62 @@ pub fn evaluate<const N: usize>(controls: &[[Q; N]], t: &Q) -> [Q; N] {
     left.last().cloned().expect("nonempty control polygon")
 }
 
+/// Homogeneous tensor value and its three first parameter derivatives.
+/// Storage is lexicographic with the third parameter varying fastest.
+pub fn evaluate_tensor<const N: usize>(
+    degrees: [usize; 3],
+    controls: &[[Q; N]],
+    parameter: &[Q; 3],
+) -> Result<([Q; N], [[Q; N]; 3]), &'static str> {
+    let count = (degrees[0] + 1)
+        .checked_mul(degrees[1] + 1)
+        .and_then(|v| v.checked_mul(degrees[2] + 1))
+        .ok_or("tensor Bezier degree overflow")?;
+    if controls.len() != count {
+        return Err("invalid tensor Bezier control count");
+    }
+    let value = tensor_value(degrees, controls, parameter);
+    let mut derivatives: [[Q; N]; 3] = std::array::from_fn(|_| std::array::from_fn(|_| Q::zero()));
+    for axis in 0..3 {
+        if degrees[axis] == 0 {
+            continue;
+        }
+        let mut d = degrees;
+        d[axis] -= 1;
+        let mut net = Vec::new();
+        let stride = [(degrees[1] + 1) * (degrees[2] + 1), degrees[2] + 1, 1];
+        let factor = Q::from_integer(degrees[axis].into());
+        for i in 0..=d[0] {
+            for j in 0..=d[1] {
+                for k in 0..=d[2] {
+                    let index = i * stride[0] + j * stride[1] + k;
+                    net.push(std::array::from_fn(|component| {
+                        (&controls[index + stride[axis]][component] - &controls[index][component])
+                            * &factor
+                    }));
+                }
+            }
+        }
+        derivatives[axis] = tensor_value(d, &net, parameter);
+    }
+    Ok((value, derivatives))
+}
+
+fn tensor_value<const N: usize>(
+    degrees: [usize; 3],
+    controls: &[[Q; N]],
+    parameter: &[Q; 3],
+) -> [Q; N] {
+    let mut values = controls.to_vec();
+    for axis in (0..3).rev() {
+        values = values
+            .chunks_exact(degrees[axis] + 1)
+            .map(|line| evaluate(line, &parameter[axis]))
+            .collect();
+    }
+    values[0].clone()
+}
+
 /// Exact restriction to `[a, b]` with `0 <= a < b <= 1`, reparameterized onto
 /// `[0, 1]`. End controls equal the parent's homogeneous values at `a`, `b`.
 pub fn restrict<const N: usize>(
@@ -148,6 +204,27 @@ mod tests {
             [q(1, 1), q(1, 1), q(1, 1)],
             [q(0, 1), q(2, 1), q(2, 1)],
         ]
+    }
+
+    #[test]
+    fn tensor_value_and_derivatives_follow_exact_mixed_polynomial() {
+        // f(u,v,w)=u²+2uv+3w, represented exactly at degree (2,1,1).
+        let mut controls = Vec::new();
+        for i in 0..=2 {
+            for j in 0..=1 {
+                for k in 0..=1 {
+                    controls.push([q(i64::from(i == 2), 1) + q(i * j, 1) + q(3 * k, 1)]);
+                }
+            }
+        }
+        let parameter = [q(1, 3), q(2, 5), q(3, 7)];
+        let (value, derivative) = evaluate_tensor([2, 1, 1], &controls, &parameter).unwrap();
+        let [u, v, w] = parameter;
+        assert_eq!(value[0], &u * &u + q(2, 1) * &u * &v + q(3, 1) * &w);
+        assert_eq!(derivative[0][0], q(2, 1) * (&u + &v));
+        assert_eq!(derivative[1][0], q(2, 1) * &u);
+        assert_eq!(derivative[2][0], q(3, 1));
+        assert!(evaluate_tensor([2, 1, 1], &controls[..11], &[u, v, w]).is_err());
     }
 
     #[test]

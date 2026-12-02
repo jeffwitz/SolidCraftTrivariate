@@ -1,0 +1,33 @@
+{
+  "prepared.json": {
+    "byte_identical_to_independent_workflow": true,
+    "bytes": 95636,
+    "sha256": "db1f23aaf74431dae485dfde295a73ffd1a02c0014331d56584960a22fdb7d1f"
+  },
+  "state-0.json": {
+    "byte_identical_to_independent_workflow": true,
+    "bytes": 96890,
+    "sha256": "d262426634d41919c76b93bec76b8f7a5a86a61cfea9ed20dc405f75b84d4943"
+  },
+  "state-1.json": {
+    "byte_identical_to_independent_workflow": true,
+    "bytes": 97939,
+    "sha256": "be309764f5d6af4faffbb34903b0dcb3a35c8613c5cd3dec3e638bcecaec06f5"
+  },
+  "state-2.json": {
+    "byte_identical_to_independent_workflow": true,
+    "bytes": 99088,
+    "sha256": "3247145ba71ab9318dcd792a49bf534a54b1c57491e712dc7e770da64ac89d8c"
+  },
+  "state-3.json": {
+    "byte_identical_to_independent_workflow": true,
+    "bytes": 99418,
+    "sha256": "e884e5b4ec8f964382336b3247ac8982a1c468a8ceac909b3dab621f15e56abc"
+  },
+  "state-3.step": {
+    "identical_except_header_timestamp": true,
+    "bytes": 499448,
+    "sha256": "30dd376a4f425b4ab9239fe01da54e4a879d6a6c0eff03154fe718c9a8fc002c",
+    "published_step_sha256": "54cc8ec6e6129022fae1976dc14dc3a36b5df1ccf20a9d1360a5fb5eb6e6bfac"
+  }
+}

@@ -51,10 +51,12 @@ engineering work, and do not publish a claim from capability tests.
 
 ## 3. Architecture rules
 
-1. Operators act on one representation: the audited block complex
-   (blocks, design faces, interfaces, boundary shell). Recipe families are
-   input builders only. An operator must not require a particular family
-   audit to succeed on its operand; it audits the complex itself.
+1. Operators act on an audited geometric representation. Legacy operators may
+   consume the audited block complex (blocks, design faces, interfaces,
+   boundary shell). New native NURBS operations consume the canonical
+   `native_nurbs_body_v1` through the shared library API; recipe families are
+   input builders only. Do not route a canonical NURBS edit through persistent
+   Bezier-cell cut propagation.
 2. Do not add a new versioned family, schema or job format without a
    decision record in `docs/decisions/` approved by the owner.
 3. Exact arithmetic and polynomial utilities (gcd, normalization,
@@ -74,6 +76,28 @@ engineering work, and do not publish a claim from capability tests.
    - `HOST_MATCH`: verification envelope for host entities, derived from the
      tessellation tolerance that the host reports.
    No other numeric tolerance appears in production code.
+
+### Persistent NURBS body contract
+
+- The editable geometry for the native NURBS route is the persistent parent
+  volume together with its exact knot vectors, control lattice, interfaces and
+  design-boundary lineage. The approved wire formats are documented in
+  `docs/decisions/2026-12-01-native-nurbs-body-format.md`.
+- Distinguish a logical parent volume, its nonzero knot spans, temporary
+  extracted Bezier cells, and user-facing design faces and edges. Extraction
+  is allowed for construction, certification, evaluation and interchange; it
+  does not create persistent volume identities.
+- Knot insertion, degree elevation and control edits update the parent. Do not
+  extend global propagation of Bezier cuts as the implementation of new
+  native NURBS capabilities. Add a persistent parent split only for an
+  explicit geometric or topological necessity and record its lineage.
+- Prefer preserving supports and minimizing logical volume count among
+  geometrically valid constructions. Do not repartition to anticipate IGA or
+  solver requirements; analysis qualification is deferred.
+- The plugin must expose design topology, not the internal extraction
+  partition. Plugin migration to canonical NURBS persistence and semantic
+  selection remains a separate capability gate unless STATUS says it is
+  complete.
 
 ## 4. Exactness and approximation
 

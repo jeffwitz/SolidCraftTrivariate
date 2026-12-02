@@ -112,6 +112,37 @@ fn orient_and_elevate(cell: &Placement, target: [usize; 3]) -> Result<Vec<Homoge
 }
 
 impl C0Tensor {
+    /// Promote an exact construction cover to the authoritative parent type.
+    /// This does not claim that its internal full-multiplicity knots are smooth.
+    pub fn into_parent(self, id: String) -> Result<crate::nurbs_volume::NurbsVolume> {
+        use num_rational::BigRational;
+        let mut knots: [Vec<Ratio>; 3] = std::array::from_fn(|_| Vec::new());
+        for (axis, values) in knots.iter_mut().enumerate() {
+            let p = self.degrees[axis];
+            let count = self.span_counts[axis];
+            values.extend(std::iter::repeat_n(Ratio::zero(), p + 1));
+            for j in 1..count {
+                values.extend(std::iter::repeat_n(Ratio::new(j as i128, 1)?, p));
+            }
+            values.extend(std::iter::repeat_n(Ratio::new(count as i128, 1)?, p + 1));
+        }
+        let controls = self
+            .controls
+            .iter()
+            .map(|point| {
+                point.map(|r| BigRational::new(r.numerator().into(), r.denominator().into()))
+            })
+            .collect::<Vec<_>>();
+        crate::nurbs_volume::NurbsVolume::from_exact(
+            id,
+            self.degrees,
+            knots,
+            shape_for(self.degrees, self.span_counts)?,
+            &controls,
+        )
+        .map_err(|_| "assembled NURBS parent exceeds its exact storage contract")
+    }
+
     /// Assemble oriented cells. Shared controls must agree up to one positive scale per span.
     pub fn assemble(
         degrees: [usize; 3],

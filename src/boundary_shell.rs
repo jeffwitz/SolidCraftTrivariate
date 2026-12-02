@@ -283,7 +283,19 @@ fn shell_from_faces_impl(
                 net.reverse();
             }
             if net != canonical_edge(&edges[e].controls, size)? {
-                return Err("incompatible_boundary_edge_trace");
+                let primitive = |points: &[[i64; 4]]| {
+                    crate::exact::projective::canonical_curve(
+                        &points.iter().map(|p| p.map(i128::from)).collect::<Vec<_>>(),
+                        size - 1,
+                    )
+                };
+                let mut first = primitive(&curve)?;
+                if !forward {
+                    first.reverse();
+                }
+                if first != primitive(&edges[e].controls)? {
+                    return Err("incompatible_boundary_edge_trace");
+                }
             }
             uses[e].push((faces.len(), forward));
             corners.push(a);

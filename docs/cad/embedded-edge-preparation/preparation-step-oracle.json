@@ -1,0 +1,229 @@
+{
+  "ocp_version": "7.8.1.1",
+  "scope": "independent source/prepared STEP readback",
+  "analytic_volume_mm3": 18257.52220392306,
+  "states": [
+    {
+      "signed_volume_mm3": 18257.522203923058,
+      "analytic_volume_mm3": 18257.52220392306,
+      "absolute_volume_error_mm3": 3.637978807091713e-12,
+      "occt_estimated_relative_error": 6.007541646507653e-15,
+      "occt_gauss_requested_relative_error": 1e-14,
+      "kronrod_signed_volume_mm3": 18257.522203923058,
+      "kronrod_estimated_relative_error": 4.832973508068908e-10,
+      "kronrod_requested_relative_error": 1e-12,
+      "gauss_kronrod_difference_mm3": 0.0,
+      "volume_tolerance_mm3": 1e-06,
+      "maximum_import_tolerance_mm": {
+        "face": 1e-07,
+        "edge": 1e-07,
+        "vertex": 1e-07
+      },
+      "raw_surface_control_comparison": {
+        "surface_count": 96,
+        "maximum_pole_roundoff_mm": 2.6666666666666665e-15,
+        "maximum_normalized_weight_roundoff": 3.666666666666667e-17
+      },
+      "raw_step_edges_with_opposite_uses": 192,
+      "imported_edges_with_opposite_uses": 192,
+      "material_probes": 37,
+      "valid_closed_solid": true,
+      "state": "source",
+      "repeat": 0,
+      "bounds_mm": [
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        12.000000100000001
+      ],
+      "step_sha256": "d6a7a373d80081361f011a54f3cb8cb04acc6a2c1b83de2f61de0d6c8b73d6ef"
+    },
+    {
+      "signed_volume_mm3": 18257.522203923072,
+      "analytic_volume_mm3": 18257.52220392306,
+      "absolute_volume_error_mm3": 1.0913936421275139e-11,
+      "occt_estimated_relative_error": 6.007541646507653e-15,
+      "occt_gauss_requested_relative_error": 1e-14,
+      "kronrod_signed_volume_mm3": 18257.52220392307,
+      "kronrod_estimated_relative_error": 4.832973161219123e-10,
+      "kronrod_requested_relative_error": 1e-12,
+      "gauss_kronrod_difference_mm3": 3.637978807091713e-12,
+      "volume_tolerance_mm3": 1e-06,
+      "maximum_import_tolerance_mm": {
+        "face": 1e-07,
+        "edge": 1e-07,
+        "vertex": 1e-07
+      },
+      "raw_surface_control_comparison": {
+        "surface_count": 132,
+        "maximum_pole_roundoff_mm": 2.6666666666666665e-15,
+        "maximum_normalized_weight_roundoff": 3.666666666666667e-17
+      },
+      "raw_step_edges_with_opposite_uses": 264,
+      "imported_edges_with_opposite_uses": 264,
+      "material_probes": 37,
+      "valid_closed_solid": true,
+      "state": "prepared",
+      "repeat": 0,
+      "bounds_mm": [
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        12.000000100000001
+      ],
+      "step_sha256": "539633e02d51ea16e7f1fa3df57173dafcaf55cb4f74b18c26e52d248e74b3e9"
+    },
+    {
+      "signed_volume_mm3": 18257.522203923058,
+      "analytic_volume_mm3": 18257.52220392306,
+      "absolute_volume_error_mm3": 3.637978807091713e-12,
+      "occt_estimated_relative_error": 6.007541646507653e-15,
+      "occt_gauss_requested_relative_error": 1e-14,
+      "kronrod_signed_volume_mm3": 18257.522203923058,
+      "kronrod_estimated_relative_error": 4.832973508068908e-10,
+      "kronrod_requested_relative_error": 1e-12,
+      "gauss_kronrod_difference_mm3": 0.0,
+      "volume_tolerance_mm3": 1e-06,
+      "maximum_import_tolerance_mm": {
+        "face": 1e-07,
+        "edge": 1e-07,
+        "vertex": 1e-07
+      },
+      "raw_surface_control_comparison": {
+        "surface_count": 96,
+        "maximum_pole_roundoff_mm": 2.6666666666666665e-15,
+        "maximum_normalized_weight_roundoff": 3.666666666666667e-17
+      },
+      "raw_step_edges_with_opposite_uses": 192,
+      "imported_edges_with_opposite_uses": 192,
+      "material_probes": 37,
+      "valid_closed_solid": true,
+      "state": "source",
+      "repeat": 1,
+      "bounds_mm": [
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        12.000000100000001
+      ],
+      "step_sha256": "d6a7a373d80081361f011a54f3cb8cb04acc6a2c1b83de2f61de0d6c8b73d6ef"
+    },
+    {
+      "signed_volume_mm3": 18257.522203923072,
+      "analytic_volume_mm3": 18257.52220392306,
+      "absolute_volume_error_mm3": 1.0913936421275139e-11,
+      "occt_estimated_relative_error": 6.007541646507653e-15,
+      "occt_gauss_requested_relative_error": 1e-14,
+      "kronrod_signed_volume_mm3": 18257.52220392307,
+      "kronrod_estimated_relative_error": 4.832973161219123e-10,
+      "kronrod_requested_relative_error": 1e-12,
+      "gauss_kronrod_difference_mm3": 3.637978807091713e-12,
+      "volume_tolerance_mm3": 1e-06,
+      "maximum_import_tolerance_mm": {
+        "face": 1e-07,
+        "edge": 1e-07,
+        "vertex": 1e-07
+      },
+      "raw_surface_control_comparison": {
+        "surface_count": 132,
+        "maximum_pole_roundoff_mm": 2.6666666666666665e-15,
+        "maximum_normalized_weight_roundoff": 3.666666666666667e-17
+      },
+      "raw_step_edges_with_opposite_uses": 264,
+      "imported_edges_with_opposite_uses": 264,
+      "material_probes": 37,
+      "valid_closed_solid": true,
+      "state": "prepared",
+      "repeat": 1,
+      "bounds_mm": [
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        12.000000100000001
+      ],
+      "step_sha256": "539633e02d51ea16e7f1fa3df57173dafcaf55cb4f74b18c26e52d248e74b3e9"
+    },
+    {
+      "signed_volume_mm3": 18257.522203923058,
+      "analytic_volume_mm3": 18257.52220392306,
+      "absolute_volume_error_mm3": 3.637978807091713e-12,
+      "occt_estimated_relative_error": 6.007541646507653e-15,
+      "occt_gauss_requested_relative_error": 1e-14,
+      "kronrod_signed_volume_mm3": 18257.522203923058,
+      "kronrod_estimated_relative_error": 4.832973508068908e-10,
+      "kronrod_requested_relative_error": 1e-12,
+      "gauss_kronrod_difference_mm3": 0.0,
+      "volume_tolerance_mm3": 1e-06,
+      "maximum_import_tolerance_mm": {
+        "face": 1e-07,
+        "edge": 1e-07,
+        "vertex": 1e-07
+      },
+      "raw_surface_control_comparison": {
+        "surface_count": 96,
+        "maximum_pole_roundoff_mm": 2.6666666666666665e-15,
+        "maximum_normalized_weight_roundoff": 3.666666666666667e-17
+      },
+      "raw_step_edges_with_opposite_uses": 192,
+      "imported_edges_with_opposite_uses": 192,
+      "material_probes": 37,
+      "valid_closed_solid": true,
+      "state": "source",
+      "repeat": 2,
+      "bounds_mm": [
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        12.000000100000001
+      ],
+      "step_sha256": "d6a7a373d80081361f011a54f3cb8cb04acc6a2c1b83de2f61de0d6c8b73d6ef"
+    },
+    {
+      "signed_volume_mm3": 18257.522203923072,
+      "analytic_volume_mm3": 18257.52220392306,
+      "absolute_volume_error_mm3": 1.0913936421275139e-11,
+      "occt_estimated_relative_error": 6.007541646507653e-15,
+      "occt_gauss_requested_relative_error": 1e-14,
+      "kronrod_signed_volume_mm3": 18257.52220392307,
+      "kronrod_estimated_relative_error": 4.832973161219123e-10,
+      "kronrod_requested_relative_error": 1e-12,
+      "gauss_kronrod_difference_mm3": 3.637978807091713e-12,
+      "volume_tolerance_mm3": 1e-06,
+      "maximum_import_tolerance_mm": {
+        "face": 1e-07,
+        "edge": 1e-07,
+        "vertex": 1e-07
+      },
+      "raw_surface_control_comparison": {
+        "surface_count": 132,
+        "maximum_pole_roundoff_mm": 2.6666666666666665e-15,
+        "maximum_normalized_weight_roundoff": 3.666666666666667e-17
+      },
+      "raw_step_edges_with_opposite_uses": 264,
+      "imported_edges_with_opposite_uses": 264,
+      "material_probes": 37,
+      "valid_closed_solid": true,
+      "state": "prepared",
+      "repeat": 2,
+      "bounds_mm": [
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        40.0000001,
+        -1e-07,
+        12.000000100000001
+      ],
+      "step_sha256": "539633e02d51ea16e7f1fa3df57173dafcaf55cb4f74b18c26e52d248e74b3e9"
+    }
+  ]
+}

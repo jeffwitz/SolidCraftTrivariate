@@ -67,14 +67,14 @@ def raw_edge_uses(path):
     return len(uses)
 
 
-def stored_surface_controls(path):
+def stored_surface_controls(path, model_path=None):
     """Compare every raw STEP surface pole/weight with the native boundary.
 
     Decimal STEP values are parsed as exact fractions for this comparison;
     no OCCT importer or geometric sampling is involved. Four binary64 ulps
     allow integer-to-float conversion, division and decimal serialization.
     """
-    model = json.loads(path.with_suffix(".json").read_text())
+    model = json.loads((model_path or path.with_suffix(".json")).read_text())
     blocks = {block["id"]: block for block in model["blocks"]}
     native = {f'{face["feature"]}:{face["block"]}:{face["side"]}': face
               for face in model["design_faces"]}

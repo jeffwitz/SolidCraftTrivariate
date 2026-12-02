@@ -12,20 +12,43 @@ charts, exact weights and analysis.
 Persistent-parent vertical edge workflow
 ----------------------------------------
 
-The kernel's prepared-edge route keeps the editable native body and its
-operation history in the ``embedded_nurbs_operand_v1`` envelope. A SolidCraft
-adapter routes a stable design-face pair and edge piece to the public
-transaction. The Rust kernel computes the contacts and verifies the
-complete edited body. The SolidCraft viewport displays the accepted result's boundary. Selection must resolve unambiguously to the native
-identity before a request can change the document.
+The candidate SolidCraft 0.52 adapter supports one visible extrusion-parallel
+edge on a body carried by a single native STEP import feature. Start from a
+**Build Recipe** result with canonical sketch lineage. In **Chamfer** or
+**Fillet**, choose one straight vertical corner in the viewport and enter
+the setback or radius in millimetres. To replace the treatment, select one
+of its current vertical contact edges. Each contact resolves to the same
+original native design-face pair and piece index. Select another eligible
+sharp corner to apply a separate edit.
 
-For a supported straight extrusion-parallel edge, the requested radius or
-setbacks are in millimetres. A replacement builds from the prepared source
-fold, while the history and previous accepted state determine the
-incremental report. The editable operand preserves the parent IDs. A native
-refusal leaves the previous operand byte-identical. Host timeline
-publication, save/reopen, selection persistence and undo/redo require their
-own host checks. See :doc:`embedded-edges` for the kernel contract and the
+The host passes the two current incident import-face handles, and the
+adapter verifies the candidate's endpoint and midpoint geometry against
+the audited native presentation. The local host handles and edge indices
+belong to that presentation. The kernel design-face pair and piece index
+carry the selection identity across replacement. The adapter sends the
+resolved request to the native transaction, which computes and certifies
+the edit. A successful request publishes one import timeline edit. The
+import's STEP comments keep its editable native operand and history.
+An ambiguous selection or refused request preserves the preceding import.
+
+With the candidate plugin ZIP and the SolidCraft desktop installed, run the
+isolated check from the plugin branch:
+
+.. code-block:: bash
+
+   python3 scripts/check_solidcraft_embedded_edges.py PACKAGE.zip EMPTY_OUT_DIR
+
+The script reads live edge rows from the graphical host and invokes the
+plugin command entry. It writes the resulting documents, host log and a
+JSON report in the supplied directory. The scope includes an exterior
+chamfer, a disjoint fillet, replacement by a contact-edge pick, save and
+reopen, oversized refusal and a valid edit after reopening. The smoke
+script exercises programmatic picks; the viewport and ribbon have their
+own observations.
+
+The adapter contract and trial procedure are in the
+`candidate branch reference <https://github.com/jeffwitz/SolidCraftTrivariate/blob/9744236c9542cdaa1e7fa3e5b26620c3f088e705/docs/capabilities/solidcraft-embedded-vertical-edges.md>`_.
+See :doc:`embedded-edges` for the kernel contract and the
 `capability matrix <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
 for the verified host scope.
 

@@ -111,6 +111,28 @@ native parent controls, knots and topology. The operation retains parent
 IDs and count, preserves the physical material below the floor, and adds
 the conic co-edge to the visible floor contour.
 
+Adaptive trace partition
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+A contact can move to a parameter that differs from a prepared support
+break. The adaptive trace candidate maps both sides' interior knot breaks
+into the same oriented interface rectangle. It forms their union, maps it
+back to the two tangent domains and refines each interior break to the
+corresponding tangent degree. The restriction on the source side is
+temporary. Refined support knots persist in the existing parent and
+propagate through a support-to-floor interface when they fall strictly
+inside that partial trace. The transfer then compares and copies exact
+compatible Bézier terminal rows.
+
+The mapped intervals use the interface's tangent permutation, reversals
+and affine scale. A difference in span count can therefore be resolved by
+exact refinement while preserving source geometry, parent IDs and
+interface regions. An incompatible tangent degree, homogeneous gauge or
+bounded encoding still yields a refusal.
+
+Geometry and scope
+~~~~~~~~~~~~~~~~~~
+
 The selected upper fold has strict span Jacobian certificates. The
 coupled lower result allows a declared order-one singular boundary stratum;
 the report names its parent-domain span and locus. Analysis admissibility,

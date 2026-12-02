@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+<title id="title">Three statuses, three different conclusions</title>
+<desc id="desc">The analytic map G(u,v)=(u,u v) sends a square to a triangle and collapses its left edge to one vertex. Geometry validity, map regularity and analysis admissibility are shown as separate judgments.</desc>
+<metadata>{&quot;generator_sha256&quot;:&quot;52e61bb3d081ae22613951fa61180131ef556ba92d17c4af61be76a32d25eb47&quot;,&quot;id&quot;:&quot;three-statuses&quot;,&quot;kind&quot;:&quot;analytic-example&quot;,&quot;parameters_sha256&quot;:&quot;bfe5fc4ea7c9a7ca9092b61f5d455ece1856e256bb7c2a2b10e8cb2ec672bf27&quot;,&quot;references&quot;:[&quot;docs/decisions/2026-11-30-cad-first-singular-geometry.md&quot;,&quot;docs/decisions/2026-11-29-singular-iga-admissibility.md&quot;],&quot;scope&quot;:&quot;Exact two-dimensional teaching example \u2014 it does not qualify an IGA discretization.&quot;,&quot;source&quot;:&quot;docs/rtd/_figure_sources/kernel-figures.json&quot;}</metadata>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif}path,line,rect,polygon,polyline,circle{vector-effect:non-scaling-stroke}</style>
+<rect x="0" y="0" width="1120" height="680" rx="0" fill="#f7f9fc" stroke="none" stroke-width="1.5"/>
+<text x="40" y="44" font-size="26" fill="#152b43" text-anchor="start" font-weight="700">Three statuses, three different conclusions</text>
+<text x="40" y="75" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">A boundary singularity can coexist with a valid material domain.</text>
+<line x1="40" y1="92" x2="1080" y2="92" stroke="#d5dfe9" stroke-width="1"/>
+<text x="40" y="657" font-size="14" fill="#52677d" text-anchor="start" font-weight="400">Exact two-dimensional teaching example — it does not qualify an IGA discretization.</text>
+<rect x="40" y="120" width="410" height="360" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="60" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Parameter square</text>
+<rect x="660" y="120" width="420" height="360" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="680" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Physical triangle</text>
+<rect x="100" y="200" width="210" height="210" rx="0" fill="#dceafa" stroke="#285f98" stroke-width="1.5"/>
+<line x1="142" y1="410" x2="142" y2="200" stroke="#7053b1" stroke-width="1"/>
+<line x1="100" y1="368" x2="310" y2="368" stroke="#7053b1" stroke-width="1"/>
+<line x1="184" y1="410" x2="184" y2="200" stroke="#7053b1" stroke-width="1"/>
+<line x1="100" y1="326" x2="310" y2="326" stroke="#7053b1" stroke-width="1"/>
+<line x1="226" y1="410" x2="226" y2="200" stroke="#7053b1" stroke-width="1"/>
+<line x1="100" y1="284" x2="310" y2="284" stroke="#7053b1" stroke-width="1"/>
+<line x1="268" y1="410" x2="268" y2="200" stroke="#7053b1" stroke-width="1"/>
+<line x1="100" y1="242" x2="310" y2="242" stroke="#7053b1" stroke-width="1"/>
+<line x1="100" y1="410" x2="100" y2="200" stroke="#d86430" stroke-width="4"/>
+<text x="85" y="305" font-size="18" fill="#d86430" text-anchor="end" font-weight="400">u = 0</text>
+<text x="205" y="448" font-size="19" fill="#152b43" text-anchor="middle" font-weight="400">(u, v) ∈ [0, 1]²</text>
+<polygon points="735,410 985,410 985,160" fill="#d7eeea" stroke="#147d77" stroke-width="2.2"/>
+<line x1="785" y1="410" x2="785" y2="360" stroke="#7053b1" stroke-width="1"/>
+<line x1="735" y1="410" x2="985" y2="360" stroke="#7053b1" stroke-width="1"/>
+<line x1="835" y1="410" x2="835" y2="310" stroke="#7053b1" stroke-width="1"/>
+<line x1="735" y1="410" x2="985" y2="310" stroke="#7053b1" stroke-width="1"/>
+<line x1="885" y1="410" x2="885" y2="260" stroke="#7053b1" stroke-width="1"/>
+<line x1="735" y1="410" x2="985" y2="260" stroke="#7053b1" stroke-width="1"/>
+<line x1="935" y1="410" x2="935" y2="210" stroke="#7053b1" stroke-width="1"/>
+<line x1="735" y1="410" x2="985" y2="210" stroke="#7053b1" stroke-width="1"/>
+<circle cx="735" cy="410" r="6" fill="#d86430" stroke="#f7f9fc" stroke-width="1.5"/>
+<text x="861" y="448" font-size="18" fill="#152b43" text-anchor="middle" font-weight="400">u = x,  v = y / x  when x &gt; 0</text>
+<line x1="473" y1="288" x2="633" y2="288" stroke="#7053b1" stroke-width="2"/>
+<polygon points="633,288 625.1018,292.3148 625.1018,283.6852" fill="#7053b1" stroke="#7053b1" stroke-width="1"/>
+<text x="553" y="247" font-size="20" fill="#7053b1" text-anchor="middle" font-weight="400">G(u,v) = (u, uv)</text>
+<text x="553" y="329" font-size="20" fill="#7053b1" text-anchor="middle" font-weight="400">det DG = u</text>
+<text x="553" y="364" font-size="18" fill="#52677d" text-anchor="middle" font-weight="400">Only the boundary</text>
+<text x="553" y="388" font-size="18" fill="#52677d" text-anchor="middle" font-weight="400">u = 0 collapses.</text>
+<rect x="40" y="505" width="330" height="116" rx="10" fill="#e1f1e4" stroke="none" stroke-width="1.5"/>
+<text x="58" y="535" font-size="19" fill="#34794a" text-anchor="start" font-weight="700">Geometry</text>
+<text x="58" y="571" font-size="21" fill="#34794a" text-anchor="start" font-weight="400">Valid triangle</text>
+<text x="58" y="602" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Interior is one-to-one</text>
+<rect x="395" y="505" width="330" height="116" rx="10" fill="#ffeadf" stroke="none" stroke-width="1.5"/>
+<text x="413" y="535" font-size="19" fill="#d86430" text-anchor="start" font-weight="700">Map regularity</text>
+<text x="413" y="571" font-size="21" fill="#d86430" text-anchor="start" font-weight="400">Boundary singularity</text>
+<text x="413" y="602" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Record the collapsed set</text>
+<rect x="750" y="505" width="330" height="116" rx="10" fill="#ece5fa" stroke="none" stroke-width="1.5"/>
+<text x="768" y="535" font-size="19" fill="#7053b1" text-anchor="start" font-weight="700">Analysis</text>
+<text x="768" y="571" font-size="21" fill="#7053b1" text-anchor="start" font-weight="400">Separate qualification</text>
+<text x="768" y="602" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">Space + integrals + solver</text>
+</svg>

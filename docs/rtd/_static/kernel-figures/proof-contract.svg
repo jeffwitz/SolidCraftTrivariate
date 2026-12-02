@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+<title id="title">A construction must answer several questions</title>
+<desc id="desc">Overlapping rectangles illustrate why positive local Jacobians do not establish coverage. A positive sample set misses a narrow negative dip. Four proof obligations lead either to atomic acceptance or a typed refusal.</desc>
+<metadata>{&quot;generator_sha256&quot;:&quot;52e61bb3d081ae22613951fa61180131ef556ba92d17c4af61be76a32d25eb47&quot;,&quot;id&quot;:&quot;proof-contract&quot;,&quot;kind&quot;:&quot;schematic&quot;,&quot;parameters_sha256&quot;:&quot;2e485659ef79fa229ee9a37de4af2ef012aad22f93c58c4e345ae3137fbbaa58&quot;,&quot;references&quot;:[&quot;src/spatial_certificate.rs&quot;,&quot;src/nurbs_body/validation.rs&quot;,&quot;docs/validation.md&quot;],&quot;scope&quot;:&quot;Counterexamples are illustrative \u2014 certificate methods and domains are recorded per capability.&quot;,&quot;source&quot;:&quot;docs/rtd/_figure_sources/kernel-figures.json&quot;}</metadata>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif}path,line,rect,polygon,polyline,circle{vector-effect:non-scaling-stroke}</style>
+<rect x="0" y="0" width="1120" height="680" rx="0" fill="#f7f9fc" stroke="none" stroke-width="1.5"/>
+<text x="40" y="44" font-size="26" fill="#152b43" text-anchor="start" font-weight="700">A construction must answer several questions</text>
+<text x="40" y="75" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">Local orientation, global material and exact target geometry are different obligations.</text>
+<line x1="40" y1="92" x2="1080" y2="92" stroke="#d5dfe9" stroke-width="1"/>
+<text x="40" y="657" font-size="14" fill="#52677d" text-anchor="start" font-weight="400">Counterexamples are illustrative — certificate methods and domains are recorded per capability.</text>
+<rect x="40" y="120" width="500" height="300" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="60" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Positive local maps can still overlap</text>
+<rect x="86" y="207" width="210" height="115" rx="0" fill="#dceafa" stroke="#285f98" stroke-width="2"/>
+<rect x="248" y="230" width="210" height="115" rx="0" fill="#d7eeea" stroke="#147d77" stroke-width="2"/>
+<rect x="248" y="230" width="48" height="92" rx="0" fill="#fde7e9" stroke="#bb3e48" stroke-width="2"/>
+<text x="131" y="247" font-size="26" fill="#285f98" text-anchor="start" font-weight="700">A</text>
+<text x="370" y="280" font-size="26" fill="#147d77" text-anchor="start" font-weight="700">B</text>
+<text x="70" y="375" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">det DF_A &gt; 0 and det DF_B &gt; 0</text>
+<text x="70" y="402" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">do not prove a material partition.</text>
+<rect x="580" y="120" width="500" height="300" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="600" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Positive samples can miss a defect</text>
+<line x1="625" y1="307" x2="1035" y2="307" stroke="#d5dfe9" stroke-width="1.5"/>
+<polyline points="625,233 627.2778,233 629.5556,233 631.8333,233 634.1111,233 636.3889,233 638.6667,233 640.9444,233 643.2222,233 645.5,233 647.7778,233 650.0556,233 652.3333,233 654.6111,233 656.8889,233 659.1667,233 661.4444,233 663.7222,233 666,233 668.2778,233 670.5556,233 672.8333,233 675.1111,233 677.3889,233 679.6667,233 681.9444,233 684.2222,233 686.5,233 688.7778,233 691.0556,233 693.3333,233 695.6111,233 697.8889,233 700.1667,233 702.4444,233 704.7222,233 707,233 709.2778,233 711.5556,233 713.8333,233 716.1111,233 718.3889,233 720.6667,233 722.9444,233 725.2222,233 727.5,233 729.7778,233 732.0556,233 734.3333,233 736.6111,233 738.8889,233 741.1667,233 743.4444,233 745.7222,233 748,233 750.2778,233 752.5556,233 754.8333,233 757.1111,233 759.3889,233 761.6667,233 763.9444,233 766.2222,233 768.5,233 770.7778,233 773.0556,233 775.3333,233 777.6111,233 779.8889,233 782.1667,233 784.4444,233 786.7222,233 789,233 791.2778,233 793.5556,233 795.8333,233 798.1111,233 800.3889,233 802.6667,233 804.9444,233 807.2222,233 809.5,233 811.7778,233 814.0556,233 816.3333,233 818.6111,233 820.8889,233.0001 823.1667,233.0002 825.4444,233.0007 827.7222,233.0022 830,233.0061 832.2778,233.0161 834.5556,233.0404 836.8333,233.0966 839.1111,233.2197 841.3889,233.4749 843.6667,233.9762 845.9444,234.908 848.2222,236.5462 850.5,239.267 852.7778,243.5309 855.0556,249.8264 857.3333,258.5641 859.6111,269.9306 861.8889,283.7291 864.1667,299.2589 866.4444,315.29 868.7222,330.1774 871,342.1187 873.2778,349.5061 875.5556,351.2807 877.8333,347.1813 880.1111,337.8073 882.3889,324.4753 884.6667,308.9158 886.9444,292.9067 889.2222,277.9505 891.5,265.0708 893.7778,254.7571 896.0556,247.0348 898.3333,241.6085 900.6111,238.0207 902.8889,235.7843 905.1667,234.4682 907.4444,233.7362 909.7222,233.351 912,233.1591 914.2778,233.0686 916.5556,233.0281 918.8333,233.011 921.1111,233.0041 923.3889,233.0014 925.6667,233.0005 927.9444,233.0002 930.2222,233 932.5,233 934.7778,233 937.0556,233 939.3333,233 941.6111,233 943.8889,233 946.1667,233 948.4444,233 950.7222,233 953,233 955.2778,233 957.5556,233 959.8333,233 962.1111,233 964.3889,233 966.6667,233 968.9444,233 971.2222,233 973.5,233 975.7778,233 978.0556,233 980.3333,233 982.6111,233 984.8889,233 987.1667,233 989.4444,233 991.7222,233 994,233 996.2778,233 998.5556,233 1000.8333,233 1003.1111,233 1005.3889,233 1007.6667,233 1009.9444,233 1012.2222,233 1014.5,233 1016.7778,233 1019.0556,233 1021.3333,233 1023.6111,233 1025.8889,233 1028.1667,233 1030.4444,233 1032.7222,233 1035,233" fill="none" stroke="#bb3e48" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="645.5" cy="233" r="4.5" fill="#147d77" stroke="#f7f9fc" stroke-width="1.5"/>
+<circle cx="727.5" cy="233" r="4.5" fill="#147d77" stroke="#f7f9fc" stroke-width="1.5"/>
+<circle cx="830" cy="233.0061" r="4.5" fill="#147d77" stroke="#f7f9fc" stroke-width="1.5"/>
+<circle cx="932.5" cy="233" r="4.5" fill="#147d77" stroke="#f7f9fc" stroke-width="1.5"/>
+<circle cx="1014.5" cy="233" r="4.5" fill="#147d77" stroke="#f7f9fc" stroke-width="1.5"/>
+<text x="617" y="312" font-size="18" fill="#52677d" text-anchor="end" font-weight="400">0</text>
+<text x="607" y="375" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">A certificate covers a stated domain.</text>
+<text x="607" y="402" font-size="18" fill="#152b43" text-anchor="start" font-weight="400">A sample only checks its own point.</text>
+<rect x="40" y="445" width="245" height="100" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="56" y="480" font-size="20" fill="#285f98" text-anchor="start" font-weight="700">Exact interfaces</text>
+<text x="56" y="506" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">Oriented trace</text>
+<text x="56" y="528" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">identities</text>
+<rect x="305" y="445" width="245" height="100" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="321" y="480" font-size="20" fill="#285f98" text-anchor="start" font-weight="700">Valid maps</text>
+<text x="321" y="506" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">Orientation</text>
+<text x="321" y="528" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">+ injectivity</text>
+<rect x="570" y="445" width="245" height="100" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="586" y="480" font-size="20" fill="#285f98" text-anchor="start" font-weight="700">Correct material</text>
+<text x="586" y="506" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">Coverage</text>
+<text x="586" y="528" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">+ no overlap</text>
+<rect x="835" y="445" width="245" height="100" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="851" y="480" font-size="20" fill="#285f98" text-anchor="start" font-weight="700">Requested target</text>
+<text x="851" y="506" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">Exact or bounded</text>
+<text x="851" y="528" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">fidelity</text>
+<rect x="40" y="565" width="505" height="62" rx="10" fill="#e1f1e4" stroke="none" stroke-width="1.5"/>
+<text x="60" y="602" font-size="20" fill="#34794a" text-anchor="start" font-weight="400">Proved → accept the complete candidate</text>
+<rect x="570" y="565" width="510" height="62" rx="10" fill="#fde7e9" stroke="none" stroke-width="1.5"/>
+<text x="590" y="602" font-size="19" fill="#bb3e48" text-anchor="start" font-weight="400">Unproved → refuse; keep the prior body</text>
+</svg>

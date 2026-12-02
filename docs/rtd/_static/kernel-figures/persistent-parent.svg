@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+<title id="title">More knot spans, the same parent</title>
+<desc id="desc">A single parent before refinement, the same parent after three knot insertions, and separated temporary Bezier spans. Persistent parent count remains one.</desc>
+<metadata>{&quot;generator_sha256&quot;:&quot;52e61bb3d081ae22613951fa61180131ef556ba92d17c4af61be76a32d25eb47&quot;,&quot;id&quot;:&quot;persistent-parent&quot;,&quot;kind&quot;:&quot;schematic&quot;,&quot;parameters_sha256&quot;:&quot;b20cd2d456c947720ce2342922c392620a134408cda530bf6f8917d6e429825a&quot;,&quot;references&quot;:[&quot;src/nurbs_volume.rs&quot;,&quot;docs/capabilities/native-nurbs-volumes.md&quot;],&quot;scope&quot;:&quot;Illustrative knot layout \u2014 extracting cells does not create persistent volume identities.&quot;,&quot;source&quot;:&quot;docs/rtd/_figure_sources/kernel-figures.json&quot;}</metadata>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif}path,line,rect,polygon,polyline,circle{vector-effect:non-scaling-stroke}</style>
+<rect x="0" y="0" width="1120" height="680" rx="0" fill="#f7f9fc" stroke="none" stroke-width="1.5"/>
+<text x="40" y="44" font-size="26" fill="#152b43" text-anchor="start" font-weight="700">More knot spans, the same parent</text>
+<text x="40" y="75" font-size="18" fill="#52677d" text-anchor="start" font-weight="400">Representation refinement preserves the physical map and the persistent volume identity.</text>
+<line x1="40" y1="92" x2="1080" y2="92" stroke="#d5dfe9" stroke-width="1"/>
+<text x="40" y="657" font-size="14" fill="#52677d" text-anchor="start" font-weight="400">Illustrative knot layout — extracting cells does not create persistent volume identities.</text>
+<rect x="40" y="120" width="310" height="430" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="60" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Stored parent</text>
+<rect x="405" y="120" width="310" height="430" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="425" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Knot insertion</text>
+<rect x="770" y="120" width="310" height="430" rx="12" fill="#ffffff" stroke="#d5dfe9" stroke-width="1.5"/>
+<text x="790" y="152" font-size="20" fill="#152b43" text-anchor="start" font-weight="700">Temporary extraction</text>
+<polygon points="90,225 136.72,191.42 282.72,191.42 236,225" fill="#ffffff" stroke="#285f98" stroke-width="1.5"/>
+<polygon points="236,225 282.72,191.42 282.72,337.42 236,371" fill="#dceafa" stroke="#285f98" stroke-width="1.5"/>
+<rect x="90" y="225" width="146" height="146" rx="0" fill="#dceafa" stroke="#285f98" stroke-width="2.2"/>
+<polygon points="455,225 501.72,191.42 647.72,191.42 601,225" fill="#ffffff" stroke="#285f98" stroke-width="1.5"/>
+<polygon points="601,225 647.72,191.42 647.72,337.42 601,371" fill="#dceafa" stroke="#285f98" stroke-width="1.5"/>
+<rect x="455" y="225" width="146" height="146" rx="0" fill="#dceafa" stroke="#285f98" stroke-width="2.2"/>
+<line x1="491.5" y1="225" x2="491.5" y2="371" stroke="#7053b1" stroke-width="1.5"/>
+<line x1="491.5" y1="225" x2="538.22" y2="191.42" stroke="#7053b1" stroke-width="1.5"/>
+<line x1="528" y1="225" x2="528" y2="371" stroke="#7053b1" stroke-width="1.5"/>
+<line x1="528" y1="225" x2="574.72" y2="191.42" stroke="#7053b1" stroke-width="1.5"/>
+<line x1="564.5" y1="225" x2="564.5" y2="371" stroke="#7053b1" stroke-width="1.5"/>
+<line x1="564.5" y1="225" x2="611.22" y2="191.42" stroke="#7053b1" stroke-width="1.5"/>
+<text x="195" y="427" font-size="22" fill="#285f98" text-anchor="middle" font-weight="700">Parent P</text>
+<text x="560" y="427" font-size="22" fill="#285f98" text-anchor="middle" font-weight="700">Parent P</text>
+<text x="195" y="465" font-size="19" fill="#152b43" text-anchor="middle" font-weight="400">1 parent · 1 span</text>
+<text x="560" y="465" font-size="19" fill="#152b43" text-anchor="middle" font-weight="400">1 parent · 4 spans</text>
+<polygon points="807,235 822,223 865,223 850,235" fill="#ece5fa" stroke="#7053b1" stroke-width="1.5"/>
+<rect x="807" y="235" width="43" height="138" rx="0" fill="#dceafa" stroke="#7053b1" stroke-width="1.5"/>
+<text x="828.5" y="402" font-size="18" fill="#7053b1" text-anchor="middle" font-weight="400">1</text>
+<polygon points="863,235 878,223 921,223 906,235" fill="#ece5fa" stroke="#7053b1" stroke-width="1.5"/>
+<rect x="863" y="235" width="43" height="138" rx="0" fill="#dceafa" stroke="#7053b1" stroke-width="1.5"/>
+<text x="884.5" y="402" font-size="18" fill="#7053b1" text-anchor="middle" font-weight="400">2</text>
+<polygon points="919,235 934,223 977,223 962,235" fill="#ece5fa" stroke="#7053b1" stroke-width="1.5"/>
+<rect x="919" y="235" width="43" height="138" rx="0" fill="#dceafa" stroke="#7053b1" stroke-width="1.5"/>
+<text x="940.5" y="402" font-size="18" fill="#7053b1" text-anchor="middle" font-weight="400">3</text>
+<polygon points="975,235 990,223 1033,223 1018,235" fill="#ece5fa" stroke="#7053b1" stroke-width="1.5"/>
+<rect x="975" y="235" width="43" height="138" rx="0" fill="#dceafa" stroke="#7053b1" stroke-width="1.5"/>
+<text x="996.5" y="402" font-size="18" fill="#7053b1" text-anchor="middle" font-weight="400">4</text>
+<text x="925" y="452" font-size="20" fill="#7053b1" text-anchor="middle" font-weight="700">Derived cell views</text>
+<text x="925" y="485" font-size="18" fill="#152b43" text-anchor="middle" font-weight="400">Exploded for readability</text>
+<text x="925" y="512" font-size="18" fill="#152b43" text-anchor="middle" font-weight="400">No new persistent parents</text>
+<line x1="360" y1="303" x2="395" y2="303" stroke="#52677d" stroke-width="2"/>
+<polygon points="395,303 387.1018,307.3148 387.1018,298.6852" fill="#52677d" stroke="#52677d" stroke-width="1"/>
+<line x1="725" y1="303" x2="760" y2="303" stroke="#52677d" stroke-width="2"/>
+<polygon points="760,303 752.1018,307.3148 752.1018,298.6852" fill="#52677d" stroke="#52677d" stroke-width="1"/>
+<text x="560" y="606" font-size="22" fill="#285f98" text-anchor="middle" font-weight="400">Same physical map · same material · more parameter intervals</text>
+</svg>

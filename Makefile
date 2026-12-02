@@ -145,13 +145,19 @@ check-local-thb:
 	python3 scripts/check_thb_function_values.py build/thb-mechanics/extraction.json --model build/thb-mechanics/model.json > build/thb-mechanics/function-values.json
 	python3 scripts/check_thb_traction.py
 
-.PHONY: docs docs-inputs
+.PHONY: docs docs-inputs docs-html docs-figures check-docs-figures
 SPHINXBUILD ?= sphinx-build
-docs-inputs:
+docs-figures:
+	python3 scripts/generate_kernel_figures.py
+check-docs-figures:
+	python3 scripts/generate_kernel_figures.py --check
+docs-inputs: docs-figures
 	cargo build --locked --offline --bin solidcraft-trivariate
 	RUSTDOCFLAGS="-D rustdoc::broken_intra_doc_links" cargo doc --locked --offline --no-deps --lib --target-dir build/docs-cargo
 	python3 scripts/prepare_manual.py
 docs: docs-inputs
+	$(MAKE) docs-html SPHINXBUILD="$(SPHINXBUILD)"
+docs-html: check-docs-figures
 	$(SPHINXBUILD) -E -a -W --keep-going -b html docs/rtd build/manual
 	python3 scripts/check_manual.py
 

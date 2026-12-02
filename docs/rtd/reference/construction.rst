@@ -13,6 +13,35 @@ preconditions, finite search budget, audit, and regression fixtures. The
 planner rejects a recipe when no candidate meets its contract; a valid CAD
 shape is not necessarily representable by the available family.
 
+.. figure:: ../_static/kernel-figures/construction-recipes.svg
+   :target: ../_static/kernel-figures/construction-recipes.svg
+   :alt: A section with a hole and an axial material interval supplies the geometry and supports for a volume construction.
+   :figclass: kernel-figure
+
+   A feature recipe carries both a material operation and useful construction
+   information. This schematic explains that relationship; each supported
+   input family still has its own admission and coverage obligations.
+
+From a recipe to persistent parents
+-----------------------------------
+
+The sketch supplies boundary curves and feature semantics. A constructor
+chooses compatible section maps and accounts for material intervals, pocket
+floors and supported crossing events. Preparation can then reserve a local
+support for a later edit, such as a folded corner containing an embedded edge.
+Its partition is a construction choice, not the user-facing design topology.
+
+Several builders described below still produce the legacy block complex.
+For sources and edge neighborhoods admitted by the preparation predicates,
+the native-parent route imports and prepares that geometry into authoritative
+NURBS parents. Unrelated curved parents may be retained unchanged; this does
+not admit their edges for treatment. Subsequent knot insertion, degree elevation and control edits
+act on those parents. Temporary span extraction is useful for construction
+and certification, but does not create persistent volume identities.
+Changing a persistent partition requires a geometric or topological reason,
+coverage evidence and lineage. See :doc:`persistent-volumes` and
+:doc:`embedded-edges` for that editing contract.
+
 Sketch arrangements and separators
 -----------------------------------
 
@@ -109,13 +138,16 @@ each JSON file is authoritative; filenames alone do not define a schema.
 Extrusion, layers, and cross-axis construction
 ----------------------------------------------
 
-For an extrusion of a planar map ``S(u,v)`` along direction ``d``, the
-Jacobian determinant is ``(S_u x S_v) . d``. The extrusion constructor can
+For an extrusion ``X(u,v,w) = S(u,v) + w d``, where ``d`` is the sweep vector
+over a unit axial parameter interval, the Jacobian determinant is
+``(S_u x S_v) . d``. The extrusion constructor can
 therefore certify regularity from the planar determinant when the profile is
 simple and the direction is transverse. Axial layer construction partitions
 the sweep at feature start/end levels, pocket floors, shoulders, and supported
-crossing events. A common subdivision on both sides of each level preserves
-whole-face interfaces. Void intervals do not become inactive material blocks.
+crossing events. Legacy constructors use a common subdivision on both sides
+of each level to preserve whole-face interfaces. Native parent incidence can
+instead compare exact traces on recorded parameter subregions. Void intervals
+do not become inactive material blocks.
 
 The ``nurbs_sketch_strip_v1`` family extrudes the region between two
 monotone rational NURBS boundaries. Degree is 1--3, weights are positive,
@@ -150,16 +182,17 @@ adapters are separate from the geometry kernel.
 Topology, interfaces, and conformity
 ------------------------------------
 
-Every accepted block is a map over the closed unit cube. Its six parametric
-sides are related to topological faces, edges, and vertices by explicit
-incidences and orientations. A topological face is either a complete shared
-interface or a boundary piece. The audit checks that active sides are covered
-without gaps or overlapping interiors, and that shared faces have compatible
-traces under their recorded orientation. Design-face identity and block IDs
-are semantic metadata; they are not inferred from a global numbering after
-an edit.
+The legacy Bézier block is defined over the closed unit cube. A native
+``NurbsVolume`` instead has the tensor-product domain defined by its exact knot
+vectors. Its six parameter sides are covered by explicit oriented interface
+regions and boundary regions. These regions need not occupy a whole parent
+side. The structural audit checks parameter-side coverage without gaps or
+overlapping interiors; exact trace comparison checks the recorded shared maps.
+Neither check alone proves physical injectivity or material coverage.
+Design-face identity and parent IDs are semantic metadata; they are not
+inferred from a global numbering after an edit. See :doc:`exact-interfaces`.
 
-Some constructions require subdivision propagation: a cut introduced on a
+Legacy constructions can require subdivision propagation: a cut introduced on a
 parent face must be carried across exactly matched faces until the whole
 complex conforms. `mapped seam discovery <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/mapped_seams.rs>`_
 discovers supported exact traces; `mapped cut propagation <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/mapped_cut_propagation.rs>`_
@@ -168,6 +201,12 @@ bounded propagation budget can yield refusal/indeterminate status. Edge-only
 or vertex-only contact does not establish a volume interface. Euler counts
 and sampled classifications are useful consistency checks, but neither proves
 local manifoldness, injectivity, or complete coverage by itself.
+
+That persisted-cell mechanism is retained for compatibility, not extended as
+the native NURBS editing strategy. A knot inserted into a native parent
+preserves its map. Its neighbor can retain its own stored grid because the
+interface comparison uses temporary common refinement. A changed physical
+trace still requires a coupled construction; knots alone cannot repair it.
 
 This distinction is also visible in a precise topological existence theorem.
 For a connected domain whose boundary is a connected surface with topological

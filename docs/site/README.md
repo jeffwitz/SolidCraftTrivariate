@@ -2,6 +2,20 @@
 
 The [home page](index.html) opens four collections: [Shapes](shapes.html), [Compare](compare.html), [Fillets and chamfers](edges.html), and [Boolean operations](booleans.html). Existing gallery URLs with a `model` query still open the chosen shape.
 
+## Construction guide and explanatory figures
+
+The gallery entry links to the Sphinx manual's [construction philosophy](../rtd/reference/kernel-philosophy.rst).
+This guide explains persistent NURBS parents, local edits, exact interfaces and
+proof obligations before the reader compares individual models. Its conceptual
+SVGs are independent of the measured gallery outputs and state their scope.
+
+Run `make docs-figures` to regenerate the nine construction-guide drawings from
+`docs/rtd/_figure_sources/kernel-figures.json`, then `make check-docs-figures`
+to verify their byte-for-byte freshness. After a first complete `make docs`,
+use `make docs-html` for prose and diagram edits. These commands do not replay
+the gallery. See the [figure workflow](../rtd/reference/illustration-workflow.rst)
+for renderer sources, captions, provenance and visual review.
+
 ## Gallery asset regeneration
 
 Run from the repository root after building the current release CLI:

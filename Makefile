@@ -41,6 +41,10 @@ check-edge-generality:
 check-design-brep:
 	python3 -m unittest discover -s tests/solidcraft_direct_records -p 'test_*.py' -v
 
+.PHONY: check-embedded-edges
+check-embedded-edges:
+	cargo test --locked --offline --release --lib --test nurbs_volume --test nurbs_parent_interfaces --test native_nurbs_body_views --test embedded_edge_templates --test nurbs_fold_edit --test embedded_edge_preparation --test embedded_edge_multilayer --test embedded_edge_operations
+
 check: check-edge-generality test demo check-design-brep check-published-geometry
 check-strict: refs check
 

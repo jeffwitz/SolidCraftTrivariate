@@ -5,6 +5,35 @@ use num_bigint::BigInt;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, Zero};
 
+/// A fixed-denominator representative and outward absolute error for an
+/// exact interval. The error includes rounding of the representative.
+pub(crate) fn report_interval(
+    lower: &Q,
+    upper: &Q,
+    denominator: i128,
+) -> Result<[crate::constraint_system::Ratio; 2], &'static str> {
+    use num_integer::Integer;
+    use num_traits::ToPrimitive;
+    if lower > upper || denominator <= 0 {
+        return Err("invalid report interval");
+    }
+    let d = BigInt::from(denominator);
+    let center = (lower + upper) / Q::from_integer(2.into());
+    let two = BigInt::from(2);
+    let numerator =
+        (center.numer() * &d * &two + center.denom()).div_floor(&(center.denom() * &two));
+    let stored = Q::new(numerator.clone(), d.clone());
+    let error = (&stored - lower).abs().max((upper - &stored).abs());
+    let bound = (error.numer() * &d).div_ceil(error.denom());
+    let ratio = |n: BigInt| {
+        crate::constraint_system::Ratio::new(
+            n.to_i128().ok_or("report numerator exceeds i128")?,
+            denominator,
+        )
+    };
+    Ok([ratio(numerator)?, ratio(bound)?])
+}
+
 /// Bound the integral of a rational function on [0,1]. Subdivision improves
 /// the enclosure, while every accepted leaf uses exact Bernstein bounds on
 /// the strictly positive denominator. Signed numerator coefficients are
@@ -86,6 +115,24 @@ fn arctan_partial(reciprocal: u32, last: u32) -> Q {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn outward_report_rounding_contains_signed_intervals() {
+        for (lower, upper) in [(1, 2), (-2, -1), (-1, 1), (-3, -3), (3, 3)] {
+            let lower = Q::new(lower.into(), 6.into());
+            let upper = Q::new(upper.into(), 6.into());
+            let [center, error] = report_interval(&lower, &upper, 10).unwrap();
+            let exact = |r: crate::constraint_system::Ratio| {
+                Q::new(r.numerator().into(), r.denominator().into())
+            };
+            let (center, error) = (exact(center), exact(error));
+            assert!(&center - &error <= lower);
+            assert!(&center + &error >= upper);
+            assert!(error >= Q::zero());
+        }
+        assert!(report_interval(&Q::one(), &Q::zero(), 10).is_err());
+        assert!(report_interval(&Q::zero(), &Q::one(), 0).is_err());
+    }
 
     #[test]
     fn rational_integral_contains_independent_exact_value() {

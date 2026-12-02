@@ -1,16 +1,46 @@
-//! Exact comparison of rational tensor maps with separable polynomial gauges.
+//! Exact identities and gauge normalization for rational tensor maps.
 //!
 //! Rational products may multiply an unchanged boundary trace by a positive
-//! polynomial. Comparing the resulting homogeneous control arrays literally
-//! would reject the same map at the same parameters. Remove common univariate
-//! factors in each tensor direction, then compare degree-elevated primitive
-//! nets. This never identifies different parameterizations of the same locus.
+//! polynomial. Comparing homogeneous control arrays literally would reject
+//! the same map at the same parameters. Coefficient cross-product identities
+//! handle arbitrary gauges; optional normalization removes common univariate
+//! factors in each tensor direction. Neither operation identifies different
+//! parameterizations of the same locus.
 
 use super::polynomial::{bernstein_to_power, common_factor, degree, exact_div, power_to_bernstein};
 use num_bigint::BigInt;
 use num_integer::Integer;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, ToPrimitive, Zero};
+
+/// Prove equality of complete rational maps at the same parameters by exact
+/// Bernstein coefficient identities. Positive weight coefficients establish
+/// nonzero denominators on the closed tensor domain. Polynomial gauges may
+/// depend on several parameters; no separability assumption is needed.
+pub(crate) fn rational_tensor_equal(
+    first_degrees: [usize; 3],
+    first: &[[Q; 4]],
+    second_degrees: [usize; 3],
+    second: &[[Q; 4]],
+) -> Result<bool, &'static str> {
+    use super::tensor_jacobian::TensorBernstein;
+    if first.iter().chain(second).any(|p| p[3] <= Q::zero()) {
+        return Err("rational tensor comparison requires positive weights");
+    }
+    let polynomial = |degrees: [usize; 3], net: &[[Q; 4]], component: usize| {
+        TensorBernstein::new(degrees, net.iter().map(|p| p[component].clone()).collect())
+    };
+    let first_weight = polynomial(first_degrees, first, 3)?;
+    let second_weight = polynomial(second_degrees, second, 3)?;
+    for component in 0..3 {
+        let left = polynomial(first_degrees, first, component)?.product(&second_weight)?;
+        let right = polynomial(second_degrees, second, component)?.product(&first_weight)?;
+        if left.values != right.values {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
 
 /// Cancel common polynomial factors depending on one parameter only. The
 /// actual rational tensor map, including its parameter correspondence, stays

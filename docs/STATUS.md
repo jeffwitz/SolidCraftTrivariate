@@ -1,10 +1,56 @@
 # Project status
 
+## Current branch task: embedded edges (2026-12-01)
+
+The owner authorized the supplied embedded-edge specification on
+`codex/nurbs-curved-edge-treatments`, continuing published `1139d70`.
+Read the [decision](decisions/2026-12-01-embedded-sharp-edges.md),
+[embedded-edge capability](capabilities/embedded-edge-treatments.md) and
+[native-parent contract](capabilities/native-nurbs-volumes.md). The first
+treatment gate concerns prepared extrusion-parallel edges. Authoritative
+NURBS parents, exact knot operations, partial-interface comparison, semantic
+census, regular folded templates, axial preparation and parent-preserving
+public treatments are implemented on this branch. Read the
+[integration report](cad/embedded-edge-operations/validation.md) for the exact
+admitted class, evidence, reproduction commands and repository gate results.
+
+The census covers 80 sources. Native preparation passes 50 generated plates,
+all 30 named sources and 50 generated pocket columns. Fifty public plate
+workflows pass 200 transactions (three distinct edges followed by replacement).
+The named plate keeps 44 prepared parents throughout; its canonical envelope
+grows from 95,636 to 99,418 bytes. The single-cell rectangle keeps five parents.
+Fifteen independent STEP rereads cover the five named workflow states.
+
+The 12 public pocket witnesses admit exterior through-layer edits, retain
+their actual floor endpoint and refuse uncoupled concave floor terminations
+as `InteractionWithFeature`. Coordinated preparation is not a termination
+operator. The [L6/Q12 design note](plans/2026-12-01-embedded-edge-terminations.md)
+compares regular corner parents with prepared singular-boundary layouts;
+owner review of that layout remains the required next design decision.
+The native operand and STEP view have an explicit
+[format record](decisions/2026-12-01-native-nurbs-body-format.md).
+
+Variant B is the default for folded inner sides; exact knot removal supplies
+variant A when the entire parent permits it. Chamfers use degree two. D4
+remains in force; this new regular-map construction has an empty singular set.
+Top/bottom edges, arbitrary curved chains, vertex templates and host replacement
+follow their own gates. Initial pocket preparation is not compactness-optimal
+(9 source cells to 65 parents; 62 to 190 on the two-hole pocket). The L8
+thin-triangle/radius objective is not claimed. Existing persisted-Bezier paths
+are frozen for extension and retained for compatibility. `main` remains
+unchanged and CI remains manual.
+
 Updated: 2026-12-01. This task starts from `main` at
 `300e68466ef76283363688890370446d31a38464`, including the published multiblock
 J1 repair. The owner requested the NURBS edge extension on an accessible
 remote branch, `codex/nurbs-curved-edge-treatments`; it is not a merge into
-`main`. The legacy two-treatment replay remains red pending investigation.
+`main`. `make check-published-geometry` passes: 68 gallery models, 38 parity
+checks and 240 recipe replays. `make check` remains red on the legacy
+two-treatment replay; the identical failure is reproduced in a clean tracked
+checkout of `main` at `300e684`. The new native capability is not used to
+hide that baseline failure. Full CI and desktop/plugin tests were not run.
+The final combined native integration run is in progress; its first completed
+stages pass 407 library tests and all four multilayer preparation tests.
 
 ## Architecture correction: preserve NURBS parents (2026-12-01)
 
@@ -13,11 +59,13 @@ persistent volume subdivision without a strong geometric or topological reason.
 This is now D6 below. Read the
 [decision](decisions/2026-12-01-native-nurbs-parents.md) and
 [native-parent migration contract](capabilities/native-nurbs-volumes.md) before
-continuing edge construction. The generic request path still edits
-`BracketBlock` cells; existing `ColumnNurbs`, `TensorSupport`, tensor assembly
-and knot-reduction code are not yet one authoritative editable parent model.
+continuing edge construction. Legacy operands retain their `BracketBlock`
+request path. The new `embedded_nurbs_operand_v1` route uses authoritative
+`NurbsVolume` parents and exact body replay. `ColumnNurbs`, `TensorSupport`
+and legacy knot reduction remain compatibility/research representations;
+they are not substituted for the new canonical editable parent body.
 
-The curved-edge branch is a preserved experimental checkpoint. A 50-case
+The earlier curved-edge work is a preserved experimental checkpoint. A 50-case
 circular-rim corpus and 397 library tests passed; the named circular operations
 also pass independent stored-map volumes and exact replay. Full noncircular
 PH construction encounters a primitive coefficient-storage overflow in the
@@ -27,11 +75,11 @@ These are geometric construction results, not completion of a native NURBS
 parent kernel. Further extension of the persistent Bezier-partition path is
 paused in favor of the migration gates N1–N5. Full CI has not been run.
 
-The next decisive gate is insertion in one of two adjacent NURBS parents:
-unchanged parent count and identities, the other parent byte-identical, and
-exact common-refinement face comparison. Extracted Bezier cells are derived
-audit views. A later straight-edge edit must preserve parent identity through
-two operations before the curved method is retargeted.
+The decisive unilateral-insertion gate now passes: unchanged parent count
+and identities, the other parent byte-identical, and exact common-refinement
+face comparison. Extracted Bezier cells remain derived audit views. Repeated
+straight-edge edits and replacement also pass their native-parent gate;
+retargeting the earlier curved construction remains a separate task.
 The parent edge-treatment specification was inspected at
 `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`; its original execution base was
 `24ab67bad1e953c1d6587b2f7bb139b7b9e6552a`. The design-B-rep/SolidCraft
@@ -39,7 +87,7 @@ addendum starts at `864f15264b9c5b29455b871a0974663866f1c1eb`. Luna branches
 start from the current `origin/main`; the coordinator reviews branch ancestry
 and the complete diff before authorizing each agent commit.
 
-## Active NURBS treatment campaign
+## Previous NURBS treatment campaign (legacy operands)
 
 Base cea5fd6. Plan: docs/cad/edge-treatments-nurbs-plan.md.
 Three Luna roles cover the offset operator, independent oracle, and lineage
@@ -341,7 +389,9 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | Design B-rep export | `export_step` serializes the audited V-rep partition shell and labels faces `feature:block:side` | Separate design-B-rep export grouped only by exact operation/role/sketch-entity lineage, with bidirectional maps to V-rep patches; typed refusal when lineage or exact carriers are missing |
 | SolidCraft selection and persistence | SolidCraft 0.51.2 drops semantic STEP face labels. STEP-free `ImportRecords` probes now pass for a cube, rectangular through-hole, blind pocket, cylinder and circular bore; none exposes semantic face/edge identity. See `docs/cad/solidcraft-records-vocabulary.md` | Connect a kernel-produced design B-rep and `DesignTopologyMap`; qualify semantic identity through topology-changing edits. STEP remains portable export |
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
-| Native NURBS volume editing | Parent/knots structures and bounded assembly paths exist; generic `treat_edges` still edits persisted Bezier cells | N1–N5 migration: authoritative parents, exact operations, independent knot partitions at interfaces, derived audit views and parent-preserving treatments. Persistent subdivision needs an explicit reason. |
+| Native NURBS volume editing | Implemented on this branch: authoritative parents, exact operations, partial N2 comparison and temporary audit/STEP views; legacy operands retain their previous route | Preserve parent identity under native edits; qualify curved parents and host replacement separately. Persistent subdivision needs an explicit reason. |
+| Embedded extrusion-edge preparation | 50 generated plates, 30 named sources and 50 generated axial pocket columns pass; source floor parents and actual selection endpoints preserved | Improve initial compactness and allocated depth without changing material or introducing fixture-specific admission. |
+| Embedded native edge treatments | 50 public workflows / 200 transactions; common degree-two basis for chamfer-to-fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks | Q12 corner/termination design, then its dedicated geometric gate; L7 host selection/display/persistence afterwards. IGA remains deferred. |
 | Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The repair branch qualifies straight class-C multiblock edits with convex prism terminal fans, including a second nonadjacent treatment on the same perforated body. Exact wedge certificates admit only proved boundary singularities. The two-edge mitre and circular-rim tasks remain separate. See `docs/cad/edge-multiblock-j1-validation.md` and `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches
@@ -390,7 +440,8 @@ prism is within the exact-carrier threshold. R1.9-R1.12 and reference-lifecycle
 scenarios R2 S2-S7 remain unmeasured. R2 S1 is exploratory and reports that a
 downstream immutable import-face certificate no longer exists after the
 record edit; it is not a qualified identity mechanism. `face_origin` remains
-an index, not a semantic identity. D6 has not been approved.
+an index, not a semantic identity. This historical host-reference proposal
+remains unapproved; it is distinct from the current D6 parent-storage decision.
 
 The SolidCraft 0.52.0 history reader accepts `solidcraft/75` metadata and
 validates optional per-curve profile-side records when present. Both observed

@@ -1,0 +1,110 @@
+{
+  "base_operation_id": "stock-op",
+  "family": "sketch_layers_v2",
+  "height_mm": 12,
+  "operations": [
+    {
+      "id": "bore",
+      "nurbs_entities": [
+        {
+          "controls": [
+            [
+              25,
+              20,
+              1
+            ],
+            [
+              25,
+              25,
+              1
+            ],
+            [
+              40,
+              50,
+              2
+            ],
+            [
+              30,
+              50,
+              2
+            ],
+            [
+              60,
+              80,
+              4
+            ],
+            [
+              60,
+              60,
+              4
+            ],
+            [
+              160,
+              120,
+              8
+            ],
+            [
+              200,
+              120,
+              8
+            ],
+            [
+              400,
+              320,
+              16
+            ]
+          ],
+          "degree": 2,
+          "id": "bore-curve",
+          "knots": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            3,
+            3,
+            7,
+            7,
+            10,
+            10,
+            10
+          ]
+        }
+      ],
+      "operation": "remove",
+      "operation_id": "bore-op",
+      "z_interval_mm": [
+        0,
+        12
+      ]
+    }
+  ],
+  "outer": {
+    "entity_ids": [
+      "outer-0",
+      "outer-1",
+      "outer-2",
+      "outer-3"
+    ],
+    "id": "outline",
+    "vertices": [
+      [
+        0,
+        0
+      ],
+      [
+        40,
+        0
+      ],
+      [
+        40,
+        40
+      ],
+      [
+        0,
+        40
+      ]
+    ]
+  }
+}

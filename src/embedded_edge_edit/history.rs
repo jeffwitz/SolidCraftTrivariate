@@ -1,0 +1,219 @@
+use super::*;
+use crate::{
+    embedded_edge_prepare::{
+        prepare_embedded_edges, PreparationError, PreparationPolicy, PreparationReport,
+    },
+    json::object,
+    nurbs_body::codec,
+};
+
+pub const SCHEMA: &str = "embedded_nurbs_operand_v1";
+const MAX_OPERATIONS: usize = 1024;
+
+fn policy_json(policy: &PreparationPolicy) -> Json {
+    object([
+        (
+            "single_corner_alpha",
+            codec::ratio(policy.single_corner_alpha),
+        ),
+        (
+            "single_corner_beta",
+            codec::ratio(policy.single_corner_beta),
+        ),
+        (
+            "diamond_half_diagonal",
+            codec::ratio(policy.diamond_half_diagonal),
+        ),
+        (
+            "collar_clearance_fraction",
+            codec::ratio(policy.collar_clearance_fraction),
+        ),
+    ])
+}
+fn policy(value: &Json) -> std::result::Result<PreparationPolicy, &'static str> {
+    value.keys(&[
+        "single_corner_alpha",
+        "single_corner_beta",
+        "diamond_half_diagonal",
+        "collar_clearance_fraction",
+    ])?;
+    Ok(PreparationPolicy {
+        single_corner_alpha: codec::parse_ratio(value.field("single_corner_alpha")?)?,
+        single_corner_beta: codec::parse_ratio(value.field("single_corner_beta")?)?,
+        diamond_half_diagonal: codec::parse_ratio(value.field("diamond_half_diagonal")?)?,
+        collar_clearance_fraction: codec::parse_ratio(value.field("collar_clearance_fraction")?)?,
+    })
+}
+
+fn preparation_error(e: PreparationError) -> RequestFailure {
+    let code = match &e {
+        PreparationError::InvalidOperand(_) => RefusalCode::OperandNotNative,
+        PreparationError::MissingLineage(_) => RefusalCode::LineageUnavailable,
+        PreparationError::UnsupportedPrism(_) => RefusalCode::UnsupportedEdgeClass,
+        PreparationError::Certificate(_) => RefusalCode::CertificateIndeterminate,
+        PreparationError::ArithmeticOverflow(_) => RefusalCode::ArithmeticOverflow,
+        _ => RefusalCode::SectionPlannerRefused,
+    };
+    error(code, format!("native edge preparation refused: {e:?}"))
+}
+
+fn envelope(
+    source: Json,
+    policy: &PreparationPolicy,
+    operations: Vec<Json>,
+    body: &NurbsBody,
+) -> Json {
+    object([
+        ("schema", Json::String(SCHEMA.into())),
+        ("source_model", source),
+        ("preparation", policy_json(policy)),
+        ("operations", Json::Array(operations)),
+        ("body", body.to_json()),
+    ])
+}
+
+/// Construct the native source state explicitly. Further edge operations use
+/// the same public request API and keep this state's parent identities.
+fn verified_source(source: &Json) -> Result<Json> {
+    if is_operand(source) {
+        return Err(error(
+            RefusalCode::OperandNotNative,
+            "operand is already prepared; edit its existing parents",
+        ));
+    }
+    let source = crate::edge_treatment_complex::audited_operand_geometry(source)
+        .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+    let report =
+        crate::interchange::audit(&source).map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+    if report.field("status").and_then(Json::text) != Ok("valid") {
+        return Err(error(
+            RefusalCode::OperandNotNative,
+            "source material audit is not valid",
+        ));
+    }
+    Ok(source)
+}
+
+pub fn prepare_operand(
+    source: &Json,
+    policy: &PreparationPolicy,
+) -> Result<(Json, PreparationReport)> {
+    let source = verified_source(source)?;
+    let prepared = prepare_embedded_edges(&source, policy).map_err(preparation_error)?;
+    Ok((
+        envelope(source, policy, Vec::new(), &prepared.body),
+        prepared.report,
+    ))
+}
+
+fn replay(model: &Json) -> Result<State> {
+    let read = || -> std::result::Result<_, &'static str> {
+        model.keys(&[
+            "schema",
+            "source_model",
+            "preparation",
+            "operations",
+            "body",
+        ])?;
+        if !is_operand(model) {
+            return Err("unknown prepared-parent operand format");
+        }
+        let policy = policy(model.field("preparation")?)?;
+        if policy_json(&policy) != *model.field("preparation")? {
+            return Err("noncanonical preparation parameters");
+        }
+        Ok((
+            model.field("source_model")?,
+            policy,
+            model.field("operations")?.items()?,
+        ))
+    };
+    let (source, policy, operations) =
+        read().map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+    if operations.len() > MAX_OPERATIONS {
+        return Err(error(
+            RefusalCode::ClosureBudgetExceeded,
+            "native operation replay budget exceeded",
+        ));
+    }
+    if verified_source(source)? != *source {
+        return Err(error(
+            RefusalCode::OperandNotNative,
+            "history source is not canonical legacy geometry",
+        ));
+    }
+    let baseline = prepare_embedded_edges(source, &policy)
+        .map_err(preparation_error)?
+        .body;
+    let mut state = State {
+        current: baseline.clone(),
+        baseline,
+        latest: BTreeMap::new(),
+    };
+    for (i, record) in operations.iter().enumerate() {
+        let request = crate::edge_ops::history::decode_treat_edges_v1(&Json::Null, record)
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        if crate::edge_ops::history::encode_treat_edges_v1(&request) != *record {
+            return Err(error(
+                RefusalCode::OperandNotNative,
+                "noncanonical native treatment record",
+            ));
+        }
+        construct(&mut state, &request, i)?;
+    }
+    let stored = model
+        .field("body")
+        .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+    if state.current.to_json() != *stored {
+        return Err(error(
+            RefusalCode::OperandNotNative,
+            "native parent geometry/topology/lineage differs from exact history replay",
+        ));
+    }
+    Ok(state)
+}
+
+pub fn audit_operand(model: &Json) -> Result<NurbsBody> {
+    Ok(replay(model)?.current)
+}
+
+pub fn export_operand_step(model: &Json) -> Result<String> {
+    audit_operand(model)?
+        .export_step()
+        .map_err(|e| error(RefusalCode::ClosureBudgetExceeded, e))
+}
+
+pub(super) fn transaction(request: &EdgeTreatmentRequest) -> Result<(Json, ConstructionReport)> {
+    selected(request)?;
+    let mut state = replay(&request.operand)?;
+    let mut operations = request
+        .operand
+        .field("operations")
+        .and_then(Json::items)
+        .map_err(|e| error(RefusalCode::OperandNotNative, e))?
+        .to_vec();
+    if operations.len() == MAX_OPERATIONS {
+        return Err(error(
+            RefusalCode::ClosureBudgetExceeded,
+            "native operation replay budget exceeded",
+        ));
+    }
+    let report = construct(&mut state, request, operations.len())?;
+    operations.push(crate::edge_ops::history::encode_treat_edges_v1(request));
+    let source = request
+        .operand
+        .field("source_model")
+        .map_err(|e| error(RefusalCode::OperandNotNative, e))?
+        .clone();
+    let parameters = policy(
+        request
+            .operand
+            .field("preparation")
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?,
+    )
+    .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+    Ok((
+        envelope(source, &parameters, operations, &state.current),
+        report,
+    ))
+}

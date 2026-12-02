@@ -1,7 +1,9 @@
 # Decision: preserve logical NURBS volumes through knot refinement
 
 Kind: Capability.
-Status: owner-directed architecture policy; migration implementation pending.
+Status: owner-directed architecture policy. The embedded straight-edge route
+now has a native-parent implementation; general curved/host migration remains
+open. See the [integration report](../cad/embedded-edge-operations/validation.md).
 Date: 2026-12-01.
 Inspected source baseline: `300e68466ef76283363688890370446d31a38464`.
 
@@ -16,7 +18,7 @@ This decision records that direction. It does not declare a new JSON format
 implemented, choose a floating-point replacement for exact storage, or qualify
 a general fillet constructor.
 
-## Problem identified in the current path
+## Problem identified in the baseline legacy path
 
 `BracketBlock` stores an identifier, three degrees and homogeneous controls.
 It is a rational tensor Bezier cell without internal knot vectors. The generic

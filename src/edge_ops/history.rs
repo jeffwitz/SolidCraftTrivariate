@@ -126,7 +126,7 @@ pub(crate) fn replay_treat_edges_v1(current: &Json, record: &Json) -> Result<Jso
         .map_err(|_| "treat_edges_v1 replay refused its recorded native request")
 }
 
-fn decode_treat_edges_v1(
+pub(crate) fn decode_treat_edges_v1(
     current: &Json,
     record: &Json,
 ) -> Result<EdgeTreatmentRequest, &'static str> {

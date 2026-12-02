@@ -642,6 +642,9 @@ fn annotate_construction(
 
 /// Apply one request atomically and persist it as a replayable native edit.
 pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
+    if crate::embedded_edge_edit::is_operand(&request.operand) {
+        return crate::embedded_edge_edit::treat_request(request);
+    }
     let previous_model = request.operand.clone();
     let fail = |error: RequestFailure| EdgeTreatmentOutcome::Refused {
         code: error.code,

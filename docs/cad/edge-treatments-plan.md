@@ -1,5 +1,12 @@
 # Edge-treatment campaign plan
 
+**Current construction priority (2026-12-01):** the owner-authorized
+[embedded-edge capability](../capabilities/embedded-edge-treatments.md)
+and D6 persistent parents govern new geometry work. The original ordering
+below is retained for its host and regression gates; it does not authorize
+extending persisted Bezier-chain construction or merging the current branch
+into main.
+
 **Integration target:** `main`
 **Baseline:** `87ab5416aba3d353201a53cda9f9df59e1cf5c5a`
 **Normative contract:** [edge-treatments.md](../capabilities/edge-treatments.md)

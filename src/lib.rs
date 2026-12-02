@@ -41,6 +41,8 @@ pub mod edge_treatment_plan;
 mod edge_treatment_return;
 pub mod elasticity;
 pub mod elasticity_sensitivity;
+pub mod embedded_edge_census;
+pub mod embedded_edge_templates;
 mod end_profile_offset;
 mod end_profile_sleeve;
 pub mod exact;
@@ -191,12 +193,18 @@ pub mod steinmetz_audit;
 
 mod steinmetz_partition;
 
+pub mod embedded_edge_edit;
+pub mod embedded_edge_prepare;
 pub mod gallery_patch_planner;
+pub mod nurbs_body;
 pub mod nurbs_curve;
 pub mod nurbs_extrusion;
+pub mod nurbs_fold_edit;
+pub mod nurbs_interface;
 mod nurbs_sketch_json;
 pub mod nurbs_space;
 pub mod nurbs_tensor_assembly;
+pub mod nurbs_volume;
 
 pub mod bracket_edge_edit;
 pub mod fieldcraft_rims;

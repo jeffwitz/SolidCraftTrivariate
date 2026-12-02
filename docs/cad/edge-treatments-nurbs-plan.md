@@ -1,5 +1,13 @@
 # Generic NURBS edge treatments: phase 0
 
+**2026-12-01 precedence:** the embedded-edge owner specification supersedes
+the volume-partition strategy below. Continue under
+[persistent parents](../decisions/2026-12-01-native-nurbs-parents.md) and
+[embedded sharp edges](../decisions/2026-12-01-embedded-sharp-edges.md).
+Offsets, metric contact calculations and their exactness contracts remain
+reusable. New treatments must not persist Bezier child partitions. The
+current implementation target is the existing accessible branch, not main.
+
 Base: cea5fd6. Integration target: main. Owner approval authorizes the
 mixed arithmetic architecture. Review of `154bddf` authorizes phases 1 and 2
 (offset approximation/validity, corpus, NURBS lineage, classification and frozen

@@ -6,6 +6,8 @@
 
 **Architecture priority (2026-12-01):** the owner requires persistent NURBS
 parents and forbids automatic logical-volume splitting for knot refinement.
+The [embedded-edge contract](embedded-edge-treatments.md) now defines the
+first parent-preserving treatment gate and construction-time templates.
 The [D6 decision](../decisions/2026-12-01-native-nurbs-parents.md) and
 [migration contract](native-nurbs-volumes.md) govern further construction work.
 The closed curved-collar implementation below is an experimental geometric

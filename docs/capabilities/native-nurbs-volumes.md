@@ -1,7 +1,10 @@
 # Native NURBS volume editing: migration contract
 
 Kind: Capability.
-Status: implementation contract; no migration is claimed complete.
+Status: the embedded straight-edge route implements these parent operations,
+incidence, persistence and edit gates on the owner-requested branch. General
+curved-edge and host migration remain incomplete; see the
+[integration report](../cad/embedded-edge-operations/validation.md).
 Baseline: `main`, `300e68466ef76283363688890370446d31a38464`.
 Policy: [preserve logical NURBS parents](../decisions/2026-12-01-native-nurbs-parents.md).
 
@@ -17,7 +20,7 @@ The migration must retain existing physical knot-placement methods where
 applicable. It must not preserve global cut propagation merely because that
 was how the Bezier implementation maintained whole-face conformity.
 
-## Existing code to reuse
+## Baseline code reused by the migration
 
 | Component | Existing implementation | Reuse and remaining work |
 |---|---|---|
@@ -125,12 +128,16 @@ the existing typed refusals, contact/offset error bounds and source intervals.
 
 ### N5 — First treatment with preserved parent identity
 
-Start with a straight orthogonal cap edge on an admissible prism parent.
+The owner-approved embedded-edge specification retargets this first gate to
+straight extrusion-parallel edges carried by prepared folded parents. See
+[the embedded-edge contract](embedded-edge-treatments.md). Cap edges and
+vertex junctions follow the separately reviewed three-dimensional templates.
 Construct the actual new rational map using inserted knots and control edits.
 The before/after parent count and ID must agree. Check the physical fillet or
 chamfer profile, unchanged remote boundary, exact interfaces, material volume,
-declared singularities and full replay. Repeat an independent treatment on the
-same parent and preserve its identity again.
+declared singularities and full replay. Under the embedded-edge specification,
+treat a second distinct prepared edge, then replace the first treatment on
+its original parent; preserve the complete parent identity set each time.
 
 Do not assume that concatenating the current polar tiles automatically gives
 a single tensor map. Their adjacency and parameter axes must fit a tensor

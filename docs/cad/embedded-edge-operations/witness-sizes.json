@@ -1,0 +1,89 @@
+{
+  "scope": "Conservative initial witness radius or first chamfer setback, fixed from prepared geometry before every operation; not a measured maximum admissible radius. The same first-edge size is reused for replacement.",
+  "initial_edge_selections": 150,
+  "unit": "mm",
+  "minimum": [
+    1,
+    512
+  ],
+  "maximum": [
+    2,
+    1
+  ],
+  "median": [
+    1,
+    4
+  ],
+  "histogram": [
+    {
+      "size": [
+        1,
+        512
+      ],
+      "count": 1
+    },
+    {
+      "size": [
+        1,
+        128
+      ],
+      "count": 3
+    },
+    {
+      "size": [
+        1,
+        64
+      ],
+      "count": 8
+    },
+    {
+      "size": [
+        1,
+        32
+      ],
+      "count": 15
+    },
+    {
+      "size": [
+        1,
+        16
+      ],
+      "count": 20
+    },
+    {
+      "size": [
+        1,
+        8
+      ],
+      "count": 16
+    },
+    {
+      "size": [
+        1,
+        4
+      ],
+      "count": 30
+    },
+    {
+      "size": [
+        1,
+        2
+      ],
+      "count": 43
+    },
+    {
+      "size": [
+        1,
+        1
+      ],
+      "count": 9
+    },
+    {
+      "size": [
+        2,
+        1
+      ],
+      "count": 5
+    }
+  ]
+}

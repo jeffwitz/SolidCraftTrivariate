@@ -84,7 +84,7 @@ resolution leaves the previous timeline and sidecar byte-identical.
 ## Host references
 
 No sketch, edge treatment or saved selection may silently rebind after a
-native edit. The proposed D6 policy is pending owner confirmation: identify
+native edit. The host-reference policy is pending owner confirmation: identify
 affected references before applying an edit, allow cancellation, or apply with
 those references visibly invalid in the host timeline. Until a persistence
 mechanism passes all required topology-change cases, generated host names are

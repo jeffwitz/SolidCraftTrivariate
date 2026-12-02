@@ -1,13 +1,12 @@
 Pocket-floor terminations: a coupled construction
 =================================================
 
-.. important::
-
-   Pocket-floor termination is an exploratory construction, not a qualified
-   operation in ``main``. The integrated native path correctly refuses an
-   unmatched edited cap. The synthetic W/F/R witness described below is
-   evidence for investigating a layout, not a completed real-pocket,
-   transaction or SolidCraft integration.
+The public native path has a tested rectangular blind-pocket fillet with
+one simple polygonal cap, one planar floor lineage, one unique pair of
+lower supports and one straight orthogonal concave edge. The twelve
+composed pocket workflows remain exploratory. Follow the
+`project status <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
+for the latest reviewed revision and the chamfer outcome.
 
 A vertical edge of a blind pocket ends at its floor. Rounding that edge
 changes material above the floor and changes the lower cap of its supporting
@@ -99,42 +98,53 @@ The interpolation is between Euclidean maps. For rational maps
 Linear interpolation of unrelated homogeneous control nets need not give
 that map. A construction must justify its chosen representation.
 
-What still needs to be established
-----------------------------------
+Public coupling and its evidence
+--------------------------------
 
-Even if both endpoint sections are regular, every intermediate section
-must be checked. For the displayed transition,
-:math:`\det DG=h\det D_{u,v}f_t`; this is a useful reduction, not an automatic
-positivity proof. Exact outer traces, consistent interface orientation,
-coverage and nonoverlap of the complementary lower parents are also needed.
-Positive local determinants alone do not establish the union's global
-material identity.
+The transaction prepares the matching lower support interfaces, transfers
+the exact changed traces, and verifies all affected interfaces and
+orientation. The original and edited lower cap have the same single
+simple oriented outer contour. A local oriented 3-ball check, including
+edge and vertex links, supports the lower material-coverage argument
+within the admitted construction. Replaying the operand reproduces the
+native parent controls, knots and topology. The operation retains parent
+IDs and count, preserves the physical material below the floor, and adds
+the conic co-edge to the visible floor contour.
 
-The regular layout and a layout with declared boundary collapse remain
-different possible constructions. The geometry-first policy permits the
-latter only with the corresponding physical validity argument. Neither
-option receives automatic IGA admissibility. A production operator must
-also preserve semantic endpoints, support repeated edits and replacement,
-reject nearby-feature interference atomically, and replay the complete
-canonical body.
+The selected upper fold has strict span Jacobian certificates. The
+coupled lower result allows a declared order-one singular boundary stratum;
+the report names its parent-domain span and locus. Analysis admissibility,
+integration near the singularity and solver accuracy require separate
+evidence for the intended basis.
+
+In the combined review at ``b78ea3c``, the symmetric chamfer cleared the
+upper fold certificate but refused during lower support matching with
+``InteractionWithFeature``. The regression verifies the returned operand is
+byte-identical. This describes the missing support span at that revision.
+The positive single-pocket fillet remains the required guard. The composed
+workflow records acceptance or typed refusal per case as exploration.
+General floor topologies with multiple cap loops, curved boundaries,
+intersecting edits, replacement on coupled pockets and host integration
+remain open.
 
 Evidence and implementation status
 -----------------------------------
 
-The main-branch
+The
 `termination design note <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/plans/2026-12-01-embedded-edge-terminations.md>`_
-records the interface obligation and Q12 layout decision. The integrated
-`multilayer tests <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/embedded_edge_multilayer.rs>`_
-exercise coordinated preparation and refusal of unresolved floor interaction.
+records the interface obligation and the Q12 layout decision. The
+`multilayer preparation tests <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/embedded_edge_multilayer.rs>`_
+exercise coordinated axial preparation. The
+`public transaction tests at the combined review <https://github.com/jeffwitz/SolidCraftTrivariate/blob/b78ea3c4cd4104c12a5204f780799a6018158972/tests/references/embedded_multilayer_operations.rs>`_
+exercise the isolated fillet and known chamfer refusal through the public
+request API. They include an independent stored-conic volume oracle and
+verify the complete set of affected parents.
 
-The pinned
+The
 `L6a research snapshot <https://github.com/jeffwitz/SolidCraftTrivariate/tree/6cc365934ca3774954b0ba62d25075fca6632881>`_
-contains a synthetic fillet/chamfer witness in
-``tests/support/embedded_edge_termination.rs`` and its supporting proof
-helpers. Its report is
-`termination-l6a.md <https://github.com/jeffwitz/SolidCraftTrivariate/blob/6cc365934ca3774954b0ba62d25075fca6632881/docs/cad/embedded-edge-operations/termination-l6a.md>`_.
-This remains a research result: helper corrections and a complete coverage
-argument must be resolved before treating it as production certification.
-A real closed pocket, semantic bookkeeping and public transaction/replay
-integration are further obligations. The distinction keeps a promising
-layout visible without weakening :doc:`proof-contract`.
+contains early synthetic witnesses in
+``tests/support/embedded_edge_termination.rs``. The full
+`L6a construction checkpoint <https://github.com/jeffwitz/SolidCraftTrivariate/blob/b78ea3c4cd4104c12a5204f780799a6018158972/docs/cad/embedded-edge-operations/termination-l6a.md>`_
+records the public implementation and the scope of the evidence.
+See :doc:`proof-contract` for the distinct geometric, regularity and
+analysis obligations.

@@ -65,6 +65,15 @@ generated from tracked sources. Use `make docs-figures` to regenerate them,
 manual and API reference. With prepared inputs, `make docs-html` provides the
 short Sphinx and navigation check loop.
 
+The guide describes the adaptive vertical edits and rectangular floor fillet
+from the combined review at `b78ea3c` and the propagation-only knot counter
+from `cd185bd`. See [embedded edges](rtd/reference/embedded-edges.rst) and
+[pocket-floor terminations](rtd/reference/pocket-terminations.rst) for the
+geometry contract and refusal scope, and the
+[SolidCraft reference](rtd/reference/solidcraft-plugin.rst) for the host
+adapter contract. Host publication and persistence require separate evidence.
+
+
 ## Integrated capability record: embedded edges (2026-12-01)
 
 The owner authorized the supplied embedded-edge specification on

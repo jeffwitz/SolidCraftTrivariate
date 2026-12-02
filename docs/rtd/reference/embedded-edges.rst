@@ -45,22 +45,23 @@ templates, strict section determinants, oriented boundary cancellation and
 a simple degree-one source boundary support the material-coverage argument.
 The source must already be a valid material complex.
 
-One contact basis for sharp, chamfer and fillet states
-------------------------------------------------------
+Adaptive contact parameters on the prepared folds
+------------------------------------------------
 
-An edit computes contacts strictly inside the allocated outer rails,
-elevates to degree two as needed, and inserts the contact knots exactly.
-The chamfer uses a quadratic representation of a straight chord; the fillet
-uses the corresponding rational conic. They share the degree-two contact
-basis, allowing replacement by changes of controls and weights within the
-same prepared parents.
+The edit computes exact contact parameters independently on the two outer
+rails, using the requested size and the geometry of the prepared reference
+fold. The two parameters can move between requests. The chamfer restricts
+the straight chord at the original crease with a common affine parameter
+speed. For a reentrant fold, exact half-plane clipping limits each contact
+width so the inner row stays in the admitted section. The fillet uses a
+rational conic with exact contact derivatives. Both operations use degree
+two and multiplicity two at the contacts.
 
-The implementation reparameterizes the outer straight tails to use canonical
-contact parameters. It preserves the inner side and radial section ends
-as maps, not just as point sets. The old crease is removed only if exact
-whole-parent knot removal succeeds. Collinear inner controls alone are
-insufficient: their parameter speeds must agree too. Otherwise the crease
-remains in the representation.
+Each straight outer tail is reparameterized to meet the new contact. The
+inner side and the two radial section ends preserve their exact maps.
+The original crease is removed only if exact whole-parent knot removal
+succeeds. The removal also depends on the parameter speeds of collinear
+inner controls. Otherwise the crease stays in the stored representation.
 
 For degree :math:`p` and internal multiplicity :math:`m`, the generic spline
 space guarantees continuity :math:`C^{p-m}`. The current degree-two contact
@@ -78,8 +79,19 @@ After preparation, admitted operations retain all parent IDs. Unrelated
 parents remain unchanged. Semantic selection uses the original design-face
 pair and piece index, which remain available after the sharp edge has been
 rounded. Replacement reconstructs the selected edge from its prepared
-baseline while preserving other edited parents. The volume change is
-reported relative to the preceding state.
+baseline while preserving other edited parents. A replacement must match
+the control net, knot vectors and shape of a direct edit from that baseline.
+Storage size can change with the request and remains independent of the
+number of prior replacements.
+
+The signed volume change is measured from the preceding accepted state.
+The construction report lists all affected parent IDs in
+``affected_blocks``. On this native path, ``knot_closure_size`` counts
+additional knot values, including multiplicity, on propagated parents
+relative to that preceding state. The directly selected fold parents
+remain in ``affected_blocks``; their own contact knots are intrinsic to the
+edit. An isolated fold edit has zero knot closure. A pocket-floor fillet can
+have positive closure when matching the neighbor traces adds knots.
 
 This locality has a physical limit. Axial cap maps change when the requested
 material changes. An exterior cap can change with the boundary; an internal
@@ -107,10 +119,11 @@ compatibility view after replay; it does not replace the canonical parents.
 
 Unrelated curved parents can pass through unchanged. That is not evidence
 of a general curved-NURBS-edge operator. Top/bottom edges, arbitrary curved
-chains, three-edge vertex blends and pocket-floor terminations retain
-separate qualification gates. This native regular capability has an empty
-singular set; the broader geometry policy also allows declared boundary
-singularities when their physical validity is proved.
+chains and three-edge vertex blends retain separate qualification gates.
+The vertically swept fold uses a strict span certificate. The pocket-floor
+support can have a declared boundary singularity with a separate physical
+validity argument. See :doc:`pocket-terminations` for the tested floor
+scope.
 
 Evidence and implementation
 ---------------------------

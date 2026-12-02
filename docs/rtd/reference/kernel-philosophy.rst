@@ -14,13 +14,13 @@ Select any diagram to open its vector version at full size.
 
 .. note::
 
-   **Scope of this guide.** The persistent-parent architecture and prepared
-   straight extrusion-edge treatments are integrated in the kernel.
-   Pocket-floor terminations, general curved-edge edits, complete host migration
-   and analysis qualification have separate gates. The examples below do not
-   turn those goals into supported capabilities. The
+   **Scope of this guide.** The kernel includes persistent parents and
+   prepared straight extrusion-edge treatments. The combined review covers
+   adaptive contact placement and a rectangular pocket-floor fillet.
+   General curved-edge edits, broader floor layouts, host migration and
+   analysis qualification have separate gates. The
    `current status <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
-   remains the entry point for implementation status.
+   tracks qualification and integration revisions.
 
 .. figure:: ../_static/kernel-figures/construction-philosophy.svg
    :target: ../_static/kernel-figures/construction-philosophy.svg

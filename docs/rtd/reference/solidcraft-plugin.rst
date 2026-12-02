@@ -9,10 +9,30 @@ application. Changing the viewport quality requires no change to the volume
 maps. The STEP file carries the boundary; retain the model JSON for interior
 charts, exact weights and analysis.
 
+Persistent-parent vertical edge workflow
+----------------------------------------
+
+The kernel's prepared-edge route keeps the editable native body and its
+operation history in the ``embedded_nurbs_operand_v1`` envelope. A SolidCraft
+adapter routes a stable design-face pair and edge piece to the public
+transaction. The Rust kernel computes the contacts and verifies the
+complete edited body. The SolidCraft viewport displays the accepted result's boundary. Selection must resolve unambiguously to the native
+identity before a request can change the document.
+
+For a supported straight extrusion-parallel edge, the requested radius or
+setbacks are in millimetres. A replacement builds from the prepared source
+fold, while the history and previous accepted state determine the
+incremental report. The editable operand preserves the parent IDs. A native
+refusal leaves the previous operand byte-identical. Host timeline
+publication, save/reopen, selection persistence and undo/redo require their
+own host checks. See :doc:`embedded-edges` for the kernel contract and the
+`capability matrix <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
+for the verified host scope.
+
 Compact sketch ribbon
 ---------------------
 
-Launch the separate compact profile to open the sharp FieldCraft bracket:
+This workflow uses the STEP-backed sketch bridge. Launch the separate compact profile to open the sharp FieldCraft bracket:
 
 .. code-block:: bash
 

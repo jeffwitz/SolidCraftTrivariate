@@ -29,8 +29,8 @@ Four objects with different responsibilities
      - Responsibility
      - Effect of knot insertion
    * - Design face or edge
-     - Carries selection, feature lineage and physical meaning.
-     - Its identity need not change.
+     - Carries selection and feature lineage across parent regions.
+     - Shape-preserving refinement retains its lineage.
    * - NURBS parent
      - Owns degrees, knot vectors and homogeneous controls.
      - Its representation changes; its map and ID remain identical.
@@ -101,14 +101,18 @@ When a new parent is justified
 The policy does not prohibit partitioning material. A topology change, a
 new geometric support, or preparation of an admitted corner neighborhood
 may justify new parents. The reason and source lineage must be explicit.
-An inability to store another span in a Bézier record is no longer such a
-reason.
+A new representational span stays in the knot vectors of its parent.
 
 For :doc:`embedded-edges`, preparation builds the folded supports first.
 Subsequent admitted fillet/chamfer edits preserve that prepared set of parent
 IDs. This is stronger than preserving only the total number of blocks, and
 more specific than promising one chart for an arbitrary solid. Unaffected
-parents and interface maps remain exact invariants.
+parents and their protected interface maps remain exact invariants. A design
+edge can sit at a knot line on a boundary region of one parent. A design face
+can combine regions from several parents under a common lineage. Extracted
+cell faces may also be internal to one parent. Use the design identity and
+region lineage to carry selection across edits and the native interface
+records to reason about continuity and coverage.
 
 Evidence and implementation
 ---------------------------

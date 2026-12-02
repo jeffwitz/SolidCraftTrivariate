@@ -70,3 +70,37 @@ operation key was identical. The volumes were 19,199.625 and
 chamfer has no embedded-edge identity. Pick either of the two outer
 contacts against the original walls. SolidCraft reports loop-orientation
 repairs while opening these STEP imports.
+
+## Through-bore stress and integrated packages
+
+The final integration component at `df5997c043cce772cf971ec521952c9af3270674`
+passed package inspection plus the rectangular native-feature sequence at
+the default 30 s budget. An independent run completed in 19.40 seconds.
+The separately packaged 120 s component completed the through-bore
+sequence with 44 parents. The sharp volume was 18,257.52220392306 mm³.
+After replacement and reopen, the volume was 18,255.42983601619 mm³.
+After the final accepted chamfer it was 18,256.034648413257 mm³. The
+100 mm refusal preserved the exact prior import. Relaunching the
+treated .sc in its dedicated profile verified the persisted operand and
+the host's 120,000 ms guest ceiling. The two delivered packages carry
+the same component bytes. Their requested time budgets differ.
+
+Use a staged folder that contains `plugin.json`, the built Wasm component
+and its icons to reproduce the stress package and invoke the live host:
+
+```sh
+python3 scripts/package_solidcraft_plugin.py STAGE STRESS_DIST --guest-ms 120000
+python3 scripts/check_solidcraft_embedded_edges.py     STRESS_DIST/solidcraft-trivariate-0.5.0.zip FRESH_OUT --bore --guest-ms 120000
+```
+
+The check configures the official host guest-time ceiling in a clean,
+disposable profile and uses a separate CLI ceiling file when installing
+the package. Both ceilings must accommodate the manifest request. The
+standard package and its profile keep the default limits. The documented
+default profile first refused the earlier through-bore attempt by guest
+time and preserved the original feature.
+
+See the [desktop receipt](../cad/embedded-edge-operations/solidcraft-desktop-rectangle.json)
+for both workflows, package digests and actual pointer selections. The
+L-profile document is verified up to Build Recipe and save. Its editable
+source measured 4,000 mm³.

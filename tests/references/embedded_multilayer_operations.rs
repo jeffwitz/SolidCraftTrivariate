@@ -1,8 +1,19 @@
 //! Public multilayer edits and exact refusals at an uncoupled pocket floor.
+#[path = "../support/pocket_cap_boundary.rs"]
+mod pocket_cap_boundary;
+#[path = "../support/pocket_complex_links.rs"]
+mod pocket_complex_links;
+#[path = "../support/pocket_trace_candidate.rs"]
+mod pocket_trace_candidate;
 use super::*;
 use solidcraft_trivariate::{
+    geometric_orientation_certificate::{
+        certify_geometric_orientation, BoundarySide, InteriorOrientation, SingularBoundaryStratum,
+    },
     nurbs_fold_edit::edit_canonical_fold,
-    nurbs_interface::{BoundaryRegion, InterfaceError},
+    nurbs_interface::{BoundaryRegion, InterfaceError, VolumeInterface},
+    nurbs_volume::NurbsVolume,
+    spatial_certificate::{certify_spatial, CertificateBudget},
 };
 
 fn edge_of_operation(edge: &EmbeddedDesignEdge, operation: &str) -> bool {
@@ -12,6 +23,207 @@ fn edge_of_operation(edge: &EmbeddedDesignEdge, operation: &str) -> bool {
             .unwrap()
             == operation
     })
+}
+
+fn planar_side_inventory(
+    body: &NurbsBody,
+    z: &Q,
+    parent_ids: &BTreeSet<String>,
+) -> Vec<(String, usize, bool)> {
+    let mut result = Vec::new();
+    for parent in &body.parents {
+        if !parent_ids.contains(&parent.id) {
+            continue;
+        }
+        for axis in 0..3 {
+            for upper in [false, true] {
+                let fixed = if upper { parent.shape[axis] - 1 } else { 0 };
+                let sizes = parent.shape;
+                let mut planar = true;
+                for i in 0..sizes[0] {
+                    for j in 0..sizes[1] {
+                        for k in 0..sizes[2] {
+                            let at = [i, j, k];
+                            if at[axis] != fixed {
+                                continue;
+                            }
+                            let control = parent.controls[(i * sizes[1] + j) * sizes[2] + k];
+                            let z_control = Q::new(control[2].into(), control[3].into());
+                            if z_control != *z {
+                                planar = false;
+                            }
+                        }
+                    }
+                }
+                if planar {
+                    result.push((parent.id.clone(), axis, upper));
+                }
+            }
+        }
+    }
+    result
+}
+
+fn is_floor_cap_region(region: &BoundaryRegion, parent: &NurbsVolume, z: &Q) -> bool {
+    if region.axis != 2 {
+        return false;
+    }
+    let fixed = if region.upper { parent.shape[2] - 1 } else { 0 };
+    for i in 0..parent.shape[0] {
+        for j in 0..parent.shape[1] {
+            let control = parent.controls[(i * parent.shape[1] + j) * parent.shape[2] + fixed];
+            if Q::new(control[2].into(), control[3].into()) != *z {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn is_floor_cap_cell(cell: &solidcraft_trivariate::nurbs_volume::BezierCellView, z: &Q) -> bool {
+    let degree = cell.block.degrees;
+    [false, true].into_iter().any(|upper| {
+        let fixed = if upper { degree[2] } else { 0 };
+        (0..=degree[0]).all(|u| {
+            (0..=degree[1]).all(|v| {
+                let control =
+                    cell.block.controls[(u * (degree[1] + 1) + v) * (degree[2] + 1) + fixed];
+                Q::new(control[2].into(), control[3].into()) == *z
+            })
+        })
+    })
+}
+
+fn assert_lower_boundary_fixed(
+    source: &NurbsBody,
+    target: &NurbsBody,
+    lower_ids: &BTreeSet<String>,
+    floor_z: &Q,
+) -> usize {
+    assert_eq!(source.boundary_regions, target.boundary_regions);
+    assert_eq!(source.interfaces, target.interfaces);
+    let identity = solidcraft_trivariate::incidence::Orientation {
+        swap: false,
+        flip_first: false,
+        flip_second: false,
+    };
+    let mut compared = 0;
+    for face in &source.boundary_regions {
+        if !lower_ids.contains(&face.region.parent_id)
+            || is_floor_cap_region(
+                &face.region,
+                source.parent(&face.region.parent_id).unwrap(),
+                floor_z,
+            )
+        {
+            continue;
+        }
+        let same_region = VolumeInterface {
+            first: face.region.clone(),
+            second: face.region.clone(),
+            orientation: identity,
+        };
+        same_region
+            .compare(
+                source.parent(&face.region.parent_id).unwrap(),
+                target.parent(&face.region.parent_id).unwrap(),
+            )
+            .unwrap_or_else(|error| {
+                panic!(
+                    "lower external boundary changed: {} axis {} upper {} domain {:?}: {error:?}",
+                    face.region.parent_id, face.region.axis, face.region.upper, face.region.domain
+                )
+            });
+        compared += 1;
+    }
+    for link in &source.interfaces {
+        let first_lower = lower_ids.contains(&link.first.parent_id);
+        let second_lower = lower_ids.contains(&link.second.parent_id);
+        if first_lower == second_lower {
+            continue;
+        }
+        let first_source = source.parent(&link.first.parent_id).unwrap();
+        let second_source = source.parent(&link.second.parent_id).unwrap();
+        if is_floor_cap_region(&link.first, first_source, floor_z)
+            && is_floor_cap_region(&link.second, second_source, floor_z)
+        {
+            // These are internal edges of the complete horizontal cap. Their
+            // union is compared by the oriented cap-chain oracle below.
+            continue;
+        }
+        let first = if first_lower {
+            target.parent(&link.first.parent_id).unwrap()
+        } else {
+            first_source
+        };
+        let second = if second_lower {
+            target.parent(&link.second.parent_id).unwrap()
+        } else {
+            second_source
+        };
+        link.compare(first, second).unwrap_or_else(|error| {
+            panic!(
+                "lower-to-neighbor interface changed: {} {:?} <> {} {:?}: {error:?}",
+                link.first.parent_id, link.first.domain, link.second.parent_id, link.second.domain
+            )
+        });
+        compared += 1;
+    }
+    compared
+}
+
+fn assert_lower_parent_connectivity(body: &NurbsBody, lower_ids: &BTreeSet<String>) {
+    let mut adjacency = lower_ids
+        .iter()
+        .map(|id| (id.clone(), BTreeSet::new()))
+        .collect::<BTreeMap<_, _>>();
+    for link in &body.interfaces {
+        if lower_ids.contains(&link.first.parent_id) && lower_ids.contains(&link.second.parent_id) {
+            adjacency
+                .get_mut(&link.first.parent_id)
+                .unwrap()
+                .insert(link.second.parent_id.clone());
+            adjacency
+                .get_mut(&link.second.parent_id)
+                .unwrap()
+                .insert(link.first.parent_id.clone());
+        }
+    }
+    let mut reached = BTreeSet::new();
+    let mut pending = lower_ids
+        .iter()
+        .next()
+        .cloned()
+        .into_iter()
+        .collect::<Vec<_>>();
+    while let Some(id) = pending.pop() {
+        if !reached.insert(id.clone()) {
+            continue;
+        }
+        pending.extend(adjacency[&id].iter().cloned());
+    }
+    assert_eq!(
+        reached, *lower_ids,
+        "lower parent incidence is disconnected"
+    );
+}
+
+fn assert_lower_orientation_positive(body: &NurbsBody, lower_ids: &BTreeSet<String>) {
+    for parent in &body.parents {
+        if lower_ids.contains(&parent.id) {
+            for cell in parent.extract_bezier().unwrap() {
+                let certificate =
+                    certify_geometric_orientation(cell.block.degrees, &cell.block.controls);
+                assert_eq!(
+                    certificate.orientation,
+                    InteriorOrientation::Positive,
+                    "source lower map {} {:?}: {certificate:?}",
+                    parent.id,
+                    cell.domain
+                );
+            }
+        }
+    }
 }
 
 /// These named recipes extrude along world z. Include every distinct stored
@@ -504,6 +716,280 @@ fn one_rectangle_pocket_floor_refusal_is_atomic() {
     assert_eq!(height(&baseline, edge), depth - floor.clone());
     let radius = allocated_radius(&baseline, edge);
     assert!(radius > Q::zero());
+
+    let fold = &edge.segments[0];
+    let fold_edit = edit_canonical_fold(
+        baseline.parent(&fold.parent_id).unwrap(),
+        EdgeOperation::Fillet {
+            radius_mm: measure(&radius),
+        },
+    )
+    .unwrap()
+    .parent;
+    let mut edited_fold = fold_edit.clone();
+    for axis in 0..3 {
+        if edited_fold.degrees[axis] < 2 {
+            edited_fold = edited_fold.elevate_degree(axis, 2).unwrap();
+        }
+    }
+    let mut candidate = baseline.clone();
+    let fold_parent_index = candidate
+        .parents
+        .iter()
+        .position(|parent| parent.id == fold.parent_id)
+        .unwrap();
+    // The face traces copied into the supports come from this exact parent;
+    // keep the same degree-elevated representation in the candidate.
+    candidate.parents[fold_parent_index] = edited_fold.clone();
+    let cap_links = baseline
+        .interfaces
+        .iter()
+        .filter_map(|link| {
+            let (source_is_first, source, target) = if link.first.parent_id == fold.parent_id {
+                (true, &link.first, &link.second)
+            } else if link.second.parent_id == fold.parent_id {
+                (false, &link.second, &link.first)
+            } else {
+                return None;
+            };
+            (source.axis == fold.axial_axis && floor_supports.contains(&target.parent_id))
+                .then_some((link, source_is_first, target.parent_id.clone()))
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(cap_links.len(), 2);
+    for (link, source_is_first, support_id) in cap_links {
+        let support = candidate.parent(&support_id).unwrap();
+        let transferred = pocket_trace_candidate::copy_face_trace(
+            &baseline,
+            link,
+            source_is_first,
+            &edited_fold,
+            support,
+        )
+        .unwrap();
+        let index = candidate
+            .parents
+            .iter()
+            .position(|parent| parent.id == support_id)
+            .unwrap();
+        candidate.parents[index] = transferred;
+    }
+    let ids_after_transfer = candidate
+        .parents
+        .iter()
+        .map(|parent| parent.id.clone())
+        .collect::<BTreeSet<_>>();
+    assert_eq!(ids_after_transfer, parent_ids);
+    candidate
+        .parents
+        .iter()
+        .find(|parent| parent.id == fold.parent_id)
+        .map(|_| ())
+        .expect("the fold parent remains in the persistent set");
+    let operation = json::parse(&edge.adjacent_design_faces[0])
+        .unwrap()
+        .items()
+        .unwrap()[0]
+        .text()
+        .unwrap()
+        .to_owned();
+    let floor_ids = candidate
+        .boundary_regions
+        .iter()
+        .filter(|region| {
+            region.lineage.field("operation_id").and_then(Json::text) == Ok(operation.as_str())
+                && region.lineage.field("role").and_then(Json::text) == Ok("pocket_floor")
+        })
+        .map(|region| region.region.parent_id.clone())
+        .collect::<BTreeSet<_>>();
+    assert!(!floor_ids.is_empty());
+    let floor_links = baseline
+        .interfaces
+        .iter()
+        .filter_map(|link| {
+            let support_is_first = floor_supports.contains(&link.first.parent_id);
+            let support = if support_is_first {
+                &link.first
+            } else {
+                &link.second
+            };
+            let floor = if support_is_first {
+                &link.second
+            } else {
+                &link.first
+            };
+            (floor_supports.contains(&support.parent_id) && floor_ids.contains(&floor.parent_id))
+                .then_some((
+                    link,
+                    support_is_first,
+                    support.parent_id.clone(),
+                    floor.parent_id.clone(),
+                ))
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(floor_links.len(), 2);
+    for (link, support_is_first, support_id, floor_id) in floor_links {
+        let support = candidate.parent(&support_id).unwrap();
+        let floor_parent = candidate.parent(&floor_id).unwrap();
+        let transferred = pocket_trace_candidate::copy_face_trace(
+            &baseline,
+            link,
+            support_is_first,
+            support,
+            floor_parent,
+        )
+        .unwrap();
+        let index = candidate
+            .parents
+            .iter()
+            .position(|parent| parent.id == floor_id)
+            .unwrap();
+        candidate.parents[index] = transferred;
+    }
+    let floor_parent_ids = floor_ids.clone();
+    let mut lower_parent_ids = floor_supports.clone();
+    lower_parent_ids.extend(floor_parent_ids.iter().cloned());
+    let mut modified_ids = floor_supports.clone();
+    modified_ids.insert(fold.parent_id.clone());
+    modified_ids.extend(floor_parent_ids);
+    candidate.validate_structure().unwrap();
+    assert_lower_parent_connectivity(&baseline, &lower_parent_ids);
+    assert_lower_orientation_positive(&baseline, &lower_parent_ids);
+    pocket_complex_links::assert_polygonal_three_ball(&baseline, &lower_parent_ids);
+    // This is an inventory only; geometric equality is checked by the
+    // oriented cap-boundary overlay below.
+    let source_cap_sides = planar_side_inventory(&baseline, &floor, &lower_parent_ids);
+    let candidate_cap_sides = planar_side_inventory(&candidate, &floor, &lower_parent_ids);
+    assert_eq!(candidate_cap_sides, source_cap_sides);
+    let source_cap_boundary = pocket_cap_boundary::boundary(&baseline, &floor)
+        .unwrap_or_else(|reason| panic!("source cap boundary: {reason}"));
+    let candidate_cap_boundary = pocket_cap_boundary::boundary(&candidate, &floor)
+        .unwrap_or_else(|reason| panic!("candidate cap boundary: {reason}"));
+    pocket_cap_boundary::same_boundary(&source_cap_boundary, &candidate_cap_boundary)
+        .unwrap_or_else(|reason| panic!("lower material cap changed: {reason}"));
+    baseline.validate_interface_orientation().unwrap();
+    candidate.validate_interface_orientation().unwrap();
+    pocket_complex_links::assert_polygonal_three_ball(&candidate, &lower_parent_ids);
+    let unchanged_lower_faces =
+        assert_lower_boundary_fixed(&baseline, &candidate, &lower_parent_ids, &floor);
+    assert!(unchanged_lower_faces > 0);
+    for parent_id in &modified_ids {
+        let parent = candidate.parent(parent_id).unwrap();
+        for cell in parent.extract_bezier().unwrap() {
+            let strict = certify_spatial(
+                cell.block.degrees,
+                &cell.block.controls,
+                CertificateBudget::default(),
+            );
+            let geometric = certify_geometric_orientation(cell.block.degrees, &cell.block.controls);
+            assert_eq!(
+                geometric.orientation,
+                InteriorOrientation::Positive,
+                "{} span {:?}: strict {:?} {:?}; geometric {:?}",
+                parent.id,
+                cell.domain,
+                strict.status,
+                strict.reason,
+                geometric
+            );
+            let cell_is_floor_cap = is_floor_cap_cell(&cell, &floor);
+            if cell_is_floor_cap {
+                assert!(
+                    geometric.singular_boundary.iter().all(|stratum| {
+                        !matches!(
+                            stratum.sides.as_slice(),
+                            [BoundarySide {
+                                axis: 2,
+                                upper: true
+                            }] | [BoundarySide {
+                                axis: 2,
+                                upper: false
+                            }]
+                        )
+                    }),
+                    "the complete floor-cap face cannot be singular: {} span {:?}: {:?}",
+                    parent.id,
+                    cell.domain,
+                    geometric.singular_boundary
+                );
+            }
+            if parent_id == "pocket_pocket_footprint_below"
+                && cell.domain[0] == [ratio(7, 8), ratio(1, 1)]
+                && cell.domain[1] == [ratio(0, 1), ratio(1, 8)]
+                && cell.domain[2] == [ratio(0, 1), ratio(1, 1)]
+            {
+                assert!(geometric
+                    .singular_boundary
+                    .contains(&SingularBoundaryStratum {
+                        sides: vec![
+                            BoundarySide {
+                                axis: 0,
+                                upper: true,
+                            },
+                            BoundarySide {
+                                axis: 1,
+                                upper: false,
+                            },
+                            BoundarySide {
+                                axis: 2,
+                                upper: true,
+                            },
+                        ],
+                        order: 1,
+                    }));
+            }
+        }
+    }
+    // Degree argument for this polygonal, hole-free rectangular-pocket
+    // witness: the extracted lower cell complex is connected and ball-like
+    // (edge links are intervals/cycles, vertex links disks/spheres, one
+    // connected orientable boundary shell with chi=2, and volume-complex
+    // Euler characteristic 1). Exact, oppositely cooriented interfaces cancel
+    // internally. Both source and candidate have positive interior Jacobian;
+    // non-cap external faces match exactly and the cap has the same simple
+    // positive oriented boundary cycle. The source has degree one, so the
+    // candidate has degree one; positivity makes its preimage multiplicity
+    // one, excluding gaps and overlaps. This argument is specific to this
+    // polygonal witness without holes; no public operation is wired here.
+    let mut cap_matches = 0;
+    let mut remaining_mismatches = Vec::new();
+    for link in &candidate.interfaces {
+        let result = link.compare(
+            candidate.parent(&link.first.parent_id).unwrap(),
+            candidate.parent(&link.second.parent_id).unwrap(),
+        );
+        let incident_to_candidate = modified_ids.contains(&link.first.parent_id)
+            || modified_ids.contains(&link.second.parent_id);
+        if incident_to_candidate {
+            if result.is_ok()
+                && [&link.first, &link.second].iter().any(|region| {
+                    region.parent_id == fold.parent_id
+                        && region.axis == fold.axial_axis
+                        && !region.upper
+                })
+            {
+                cap_matches += 1;
+            }
+            if let Err(InterfaceError::TraceMismatch { domain }) = result {
+                remaining_mismatches.push((
+                    link.first.parent_id.clone(),
+                    link.second.parent_id.clone(),
+                    domain,
+                ));
+            } else {
+                result.unwrap();
+            }
+        } else {
+            result.unwrap();
+        }
+    }
+    assert_eq!(cap_matches, 2, "both folded cap traces transfer exactly");
+    assert_eq!(
+        remaining_mismatches.len(),
+        0,
+        "incident links after transfer: {remaining_mismatches:?}"
+    );
+
     let changed = assert_uncoupled_floor_refusal(&prepared, &baseline, edge, &floor, &radius);
     assert!(changed > 0);
     assert_eq!(

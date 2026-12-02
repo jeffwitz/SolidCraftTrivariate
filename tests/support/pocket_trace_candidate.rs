@@ -1,0 +1,434 @@
+//! Test-only transfer of one edited terminal face onto a persistent support.
+//! This probes the exact face-control correspondence before any public edit.
+
+use num_rational::BigRational as Q;
+use num_traits::{ToPrimitive, Zero};
+use solidcraft_trivariate::{
+    constraint_system::Ratio,
+    incidence::Orientation,
+    nurbs_body::NurbsBody,
+    nurbs_interface::{BoundaryRegion, VolumeInterface},
+    nurbs_volume::{BezierCellView, NurbsVolume},
+};
+use std::collections::BTreeMap;
+
+fn q(value: Ratio) -> Q {
+    Q::new(value.numerator().into(), value.denominator().into())
+}
+
+fn ratio(value: &Q) -> Result<Ratio, String> {
+    Ratio::new(
+        value
+            .numer()
+            .to_i128()
+            .ok_or_else(|| "mapped parameter numerator overflow".to_owned())?,
+        value
+            .denom()
+            .to_i128()
+            .ok_or_else(|| "mapped parameter denominator overflow".to_owned())?,
+    )
+    .map_err(|error| error.to_owned())
+}
+
+fn tangents(axis: usize) -> [usize; 2] {
+    match axis {
+        0 => [1, 2],
+        1 => [0, 2],
+        _ => [0, 1],
+    }
+}
+
+fn index(shape: [usize; 3], [u, v, w]: [usize; 3]) -> usize {
+    (u * shape[1] + v) * shape[2] + w
+}
+
+fn boundary(parent: &NurbsVolume, region: &BoundaryRegion) -> Ratio {
+    let at = if region.upper {
+        parent.shape[region.axis]
+    } else {
+        parent.degrees[region.axis]
+    };
+    parent.knots[region.axis][at]
+}
+
+fn inside(value: Ratio, [lo, hi]: [Ratio; 2]) -> bool {
+    lo.cmp_value(&value).is_le() && value.cmp_value(&hi).is_le()
+}
+
+fn face_cells(
+    parent: &NurbsVolume,
+    region: &BoundaryRegion,
+) -> Result<Vec<BezierCellView>, String> {
+    let fixed = boundary(parent, region);
+    let axes = tangents(region.axis);
+    parent
+        .extract_bezier()
+        .map_err(|error| format!("face extraction {}: {error:?}", parent.id))
+        .map(|cells| {
+            cells
+                .into_iter()
+                .filter(|cell| {
+                    cell.domain[region.axis][usize::from(region.upper)] == fixed
+                        && axes.iter().enumerate().all(|(i, axis)| {
+                            inside(cell.domain[*axis][0], region.domain[i])
+                                && inside(cell.domain[*axis][1], region.domain[i])
+                        })
+                })
+                .collect()
+        })
+}
+
+fn mapped_interval(
+    source: [Ratio; 2],
+    source_domain: [Ratio; 2],
+    target_domain: [Ratio; 2],
+    reverse: bool,
+) -> Result<[Ratio; 2], String> {
+    let s0 = q(source[0]);
+    let s1 = q(source[1]);
+    let a = q(source_domain[0]);
+    let b = q(source_domain[1]);
+    let c = q(target_domain[0]);
+    let d = q(target_domain[1]);
+    if b <= a {
+        return Err("empty source interface interval".into());
+    }
+    let local = |value: &Q| (value - &a) / (&b - &a);
+    let map = |t: Q| {
+        let t = if reverse {
+            Q::from_integer(1.into()) - t
+        } else {
+            t
+        };
+        &c + (&d - &c) * t
+    };
+    let endpoints = [map(local(&s0)), map(local(&s1))];
+    let lo = endpoints[0].clone().min(endpoints[1].clone());
+    let hi = endpoints[0].clone().max(endpoints[1].clone());
+    Ok([ratio(&lo)?, ratio(&hi)?])
+}
+
+fn map_axes(
+    source_is_first: bool,
+    orientation: Orientation,
+    source_region: &BoundaryRegion,
+    target_region: &BoundaryRegion,
+) -> [([usize; 2], [usize; 2], bool); 2] {
+    std::array::from_fn(|output| {
+        let source_tangent = if source_is_first {
+            output
+        } else if orientation.swap {
+            1 - output
+        } else {
+            output
+        };
+        let target_tangent = if source_is_first && orientation.swap {
+            1 - output
+        } else {
+            output
+        };
+        let reverse = if output == 0 {
+            orientation.flip_first
+        } else {
+            orientation.flip_second
+        };
+        (
+            [tangents(source_region.axis)[source_tangent], source_tangent],
+            [tangents(target_region.axis)[target_tangent], target_tangent],
+            reverse,
+        )
+    })
+}
+
+fn cell_span(parent: &NurbsVolume, cell: &BezierCellView) -> Result<[usize; 3], String> {
+    let mut span = [0; 3];
+    for axis in 0..3 {
+        let mut intervals = Vec::new();
+        for pair in parent.knots[axis].windows(2) {
+            if pair[0].cmp_value(&pair[1]).is_lt() {
+                if parent.knots[axis]
+                    .iter()
+                    .filter(|knot| **knot == pair[0])
+                    .count()
+                    < parent.degrees[axis]
+                    && pair[0] != parent.knots[axis][parent.degrees[axis]]
+                {
+                    return Err(format!("{} axis {axis} is not Bezier-refined", parent.id));
+                }
+                intervals.push([pair[0], pair[1]]);
+            }
+        }
+        span[axis] = intervals
+            .iter()
+            .position(|domain| *domain == cell.domain[axis])
+            .ok_or_else(|| format!("{} cell domain is not a knot span", parent.id))?;
+    }
+    Ok(span)
+}
+
+fn parent_control(parent: &NurbsVolume, span: [usize; 3], local: [usize; 3]) -> [Q; 4] {
+    let at = std::array::from_fn(|axis| span[axis] * parent.degrees[axis] + local[axis]);
+    parent.controls[index(parent.shape, at)].map(|value| Q::from_integer(value.into()))
+}
+
+fn projective_factor(source: &[Q; 4], target: &[Q; 4]) -> Option<Q> {
+    if source[3].is_zero() || target[3].is_zero() {
+        return None;
+    }
+    let factor = &target[3] / &source[3];
+    (0..4)
+        .all(|axis| &source[axis] * &factor == target[axis])
+        .then_some(factor)
+}
+
+/// Copy the source face's exact terminal Bezier traces into the target's
+/// persistent boundary row. Unsupported knot layouts and inconsistent global
+/// gauges refuse before a new parent is returned.
+pub(super) fn copy_face_trace(
+    body: &NurbsBody,
+    interface: &VolumeInterface,
+    source_is_first: bool,
+    source: &NurbsVolume,
+    target: &NurbsVolume,
+) -> Result<NurbsVolume, String> {
+    let (source_region, target_region) = if source_is_first {
+        (&interface.first, &interface.second)
+    } else {
+        (&interface.second, &interface.first)
+    };
+    if body
+        .parent(&source_region.parent_id)
+        .map_err(str::to_owned)?
+        .id
+        != source.id
+        || body
+            .parent(&target_region.parent_id)
+            .map_err(str::to_owned)?
+            .id
+            != target.id
+    {
+        return Err("interface parent identity mismatch".into());
+    }
+    let mut source = source.clone();
+    for (tangent, axis) in tangents(source_region.axis).into_iter().enumerate() {
+        for knot in source_region.domain[tangent] {
+            let domain = source
+                .domain()
+                .map_err(|error| format!("source domain: {error:?}"))?[axis];
+            if domain[0].cmp_value(&knot).is_lt()
+                && knot.cmp_value(&domain[1]).is_lt()
+                && source.knots[axis]
+                    .iter()
+                    .filter(|value| **value == knot)
+                    .count()
+                    < source.degrees[axis]
+            {
+                source = source
+                    .insert_knot(axis, knot, source.degrees[axis])
+                    .map_err(|error| format!("temporary source trace split: {error:?}"))?;
+            }
+        }
+    }
+    let axes = map_axes(
+        source_is_first,
+        interface.orientation,
+        source_region,
+        target_region,
+    );
+    let mut target = target.clone();
+    for (source_axis_info, target_axis_info, reverse) in axes {
+        let [source_axis, source_tangent] = source_axis_info;
+        let [target_axis, target_tangent] = target_axis_info;
+        let source_domain = source_region.domain[source_tangent];
+        let target_domain = target_region.domain[target_tangent];
+        for boundary in target_domain {
+            let domain = target
+                .domain()
+                .map_err(|error| format!("target domain: {error:?}"))?[target_axis];
+            if domain[0].cmp_value(&boundary).is_lt()
+                && boundary.cmp_value(&domain[1]).is_lt()
+                && target.knots[target_axis]
+                    .iter()
+                    .filter(|value| **value == boundary)
+                    .count()
+                    < target.degrees[target_axis]
+            {
+                let degree = target.degrees[target_axis];
+                target = target
+                    .insert_knot(target_axis, boundary, degree)
+                    .map_err(|error| format!("temporary target interface split: {error:?}"))?;
+            }
+        }
+        let source_knots = source.knots[source_axis].clone();
+        for knot in source_knots {
+            if !inside(knot, source_domain) {
+                continue;
+            }
+            let mapped = mapped_interval([knot, knot], source_domain, target_domain, reverse)?[0];
+            if !inside(mapped, target_domain) {
+                continue;
+            }
+            let degree = target.degrees[target_axis];
+            if mapped != target_domain[0]
+                && mapped != target_domain[1]
+                && target.knots[target_axis]
+                    .iter()
+                    .filter(|value| **value == mapped)
+                    .count()
+                    < degree
+            {
+                target = target
+                    .insert_knot(target_axis, mapped, degree)
+                    .map_err(|error| format!("temporary target trace split: {error:?}"))?;
+            }
+        }
+    }
+    let source_cells = face_cells(&source, source_region)?;
+    let target_cells = face_cells(&target, target_region)?;
+    if source_cells.is_empty() || target_cells.is_empty() {
+        return Err("interface has no extracted terminal face spans".into());
+    }
+    let mut matches = Vec::new();
+    for source_cell in &source_cells {
+        let mut target_domain = [[Ratio::zero(); 2]; 2];
+        for (source_axis_info, target_axis_info, reverse) in axes.iter() {
+            let [source_axis, source_tangent] = *source_axis_info;
+            let [_, target_tangent] = *target_axis_info;
+            target_domain[target_tangent] = mapped_interval(
+                source_cell.domain[source_axis],
+                source_region.domain[source_tangent],
+                target_region.domain[target_tangent],
+                *reverse,
+            )?;
+        }
+        let mut matching = target_cells.iter().filter(|target_cell| {
+            axes.iter().all(|(_, [target_axis, target_tangent], _)| {
+                target_cell.domain[*target_axis] == target_domain[*target_tangent]
+            })
+        });
+        let target_cell = matching
+            .next()
+            .ok_or_else(|| {
+                format!(
+                    "no target span matches source {} {:?} region {:?} (axis {}, upper {}) -> target {} {:?} region {:?} (axis {}, upper {}), source_is_first={source_is_first} orientation={:?}; target knots {:?}; target cells {:?}",
+                    source.id,
+                    source_cell.domain,
+                    source_region.domain,
+                    source_region.axis,
+                    source_region.upper,
+                    target.id,
+                    target_domain,
+                    target_region.domain,
+                    target_region.axis,
+                    target_region.upper,
+                    interface.orientation,
+                    target.knots,
+                    target_cells.iter().map(|cell| cell.domain).collect::<Vec<_>>()
+                )
+            })?;
+        if matching.next().is_some() {
+            return Err("ambiguous support span for source terminal span".into());
+        }
+        matches.push((source_cell, target_cell));
+    }
+    if matches.len() != target_cells.len() {
+        return Err("source and support terminal partitions differ".into());
+    }
+
+    let mut factor = None;
+    let mut writes = BTreeMap::<usize, [Q; 4]>::new();
+    for (source_cell, target_cell) in matches {
+        let source_face_degree = source_cell.block.degrees;
+        let target_face_degree = target_cell.block.degrees;
+        let source_span = cell_span(&source, source_cell)?;
+        for (source_axis_info, target_axis_info, _) in axes {
+            let [source_axis, _] = source_axis_info;
+            let [target_axis, _] = target_axis_info;
+            if source_cell.block.degrees[source_axis] != target_cell.block.degrees[target_axis] {
+                return Err("source/support face degrees differ".into());
+            }
+        }
+        let target_span = cell_span(&target, target_cell)?;
+        for i in 0..=target_face_degree[0] {
+            for j in 0..=target_face_degree[1] {
+                let target_normal = if target_region.upper {
+                    target_face_degree[target_region.axis]
+                } else {
+                    0
+                };
+                let mut target_local = [0; 3];
+                target_local[target_region.axis] = target_normal;
+                let target_tangents = tangents(target_region.axis);
+                target_local[target_tangents[0]] = i;
+                target_local[target_tangents[1]] = j;
+                let mut source_local = [0; 3];
+                source_local[source_region.axis] = if source_region.upper {
+                    source_face_degree[source_region.axis]
+                } else {
+                    0
+                };
+                for target_tangent in 0..2 {
+                    let output = if source_is_first && interface.orientation.swap {
+                        1 - target_tangent
+                    } else {
+                        target_tangent
+                    };
+                    let source_tangent = if source_is_first {
+                        output
+                    } else if interface.orientation.swap {
+                        1 - output
+                    } else {
+                        output
+                    };
+                    let reverse = if output == 0 {
+                        interface.orientation.flip_first
+                    } else {
+                        interface.orientation.flip_second
+                    };
+                    let source_axis = tangents(source_region.axis)[source_tangent];
+                    let target_axis = target_tangents[target_tangent];
+                    let target_value = target_local[target_axis];
+                    let degree = source_cell.block.degrees[source_axis];
+                    source_local[source_axis] = if reverse {
+                        degree - target_value
+                    } else {
+                        target_value
+                    };
+                }
+                let source_control = parent_control(&source, source_span, source_local);
+                let target_control = parent_control(&target, target_span, target_local);
+                if let Some(candidate) = projective_factor(&source_control, &target_control) {
+                    if factor.as_ref().is_some_and(|prior| prior != &candidate) {
+                        return Err("unchanged boundary controls have inconsistent gauges".into());
+                    }
+                    factor = Some(candidate);
+                }
+                let target_global = std::array::from_fn(|axis| {
+                    target_span[axis] * target.degrees[axis] + target_local[axis]
+                });
+                let target_index = index(target.shape, target_global);
+                let scaled_source = source_control;
+                if let Some(existing) = writes.get(&target_index) {
+                    if existing != &scaled_source {
+                        return Err("adjacent source spans disagree on shared row".into());
+                    }
+                } else {
+                    writes.insert(target_index, scaled_source);
+                }
+            }
+        }
+    }
+    let factor =
+        factor.ok_or_else(|| "no unchanged boundary control fixes the face gauge".to_owned())?;
+    let mut controls = target
+        .controls
+        .iter()
+        .map(|h| h.map(|value| Q::from_integer(value.into())))
+        .collect::<Vec<_>>();
+    for (index, value) in writes {
+        controls[index] = value.map(|component| component * &factor);
+    }
+    target
+        .replace_controls_exact(&controls)
+        .map_err(|error| format!("support terminal row encoding: {error:?}"))
+}

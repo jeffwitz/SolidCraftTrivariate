@@ -164,10 +164,16 @@ neighborhood. The current public operator correctly refuses this case as
 
 The L6a work is staged. The owner approved Q12 on 2026-12-02 for the W/F/R
 disposition on a straight orthogonal concave edge terminating at a planar
-pocket floor. Jalon A remains a synthetic, reproducible witness: it is not
-enabled by `treat_edges` or the SolidCraft plugin and does not qualify a real
-closed-pocket preparation. Jalon B is the separate work of preparing one real
-closed pocket and wiring transaction, replacement, replay and semantics.
+pocket floor. The isolated branch now has a test-only transfer candidate on
+one prepared rectangular blind pocket without holes. Its lower-source and
+candidate checks cover positive interior orientation, exact cooriented
+interfaces, unchanged non-cap exterior faces, equal simple oriented cap
+boundary, edge and vertex links, and the local Euler characteristics. This is
+not enabled by `treat_edges` or the SolidCraft plugin. The public path still
+refuses atomically; successful-operation history, replacement and replay remain
+open. The witness does not qualify general closed-pocket preparation. Jalon B
+is the separate work of making the construction a public atomic operation and
+qualifying its history and semantics.
 
 The W+F+R exploration now has both a synthetic chamfer witness and a synthetic
 circular fillet witness, each retaining the same four persistent parent IDs.

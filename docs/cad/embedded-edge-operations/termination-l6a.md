@@ -51,7 +51,7 @@ commands; its results are not silently attributed to this base.
 | Circular fillet W+F+R candidate and lower coupling | Done (synthetic local witness) | Same four parent IDs; exact interfaces and coverage proof; stored conics prove quarter-circle boundary; analytic volume oracle `(1-pi/4) r^2 h` |
 | W/F/R layout decision Q12 | Approved, limited class | Owner approval on 2026-12-02; straight orthogonal concave edge ending at planar floor |
 | Exact section partition proof | Done (synthetic witness) | Exact shared rails and oriented incidences; opposite Bernstein cones; fixed simple rectangular boundary; connected vertex fans; pairwise separation |
-| Corrected witness checkpoint | In progress | Branch `luna/native-pocket-termination`; publish SHA after targeted tests |
+| Corrected witness checkpoint | Done on isolated branch | Test-only local topology proof and real-pocket transfer candidate; public route remains refused |
 
 ## Baseline refusal reproduction
 
@@ -227,7 +227,52 @@ unchanged, the extracted rational maps and interfaces validate exactly, and
 `audit_operand` replays to the same prepared body. The same test still confirms
 that the public treatment refuses the uncoupled floor edit atomically.
 
-This only enriches geometric degrees of freedom without changing the map. It
-does not yet use them to construct the coupled W/F/R termination. The real
-pocket treatment, replacement and replay sequence remains open; no public
-capability is claimed.
+The basis pass itself only enriches geometric degrees of freedom without
+changing the map. A separate test-only trace-transfer candidate now uses that
+prepared state; its scope and remaining public-operation work are recorded
+below.
+
+## Real-pocket W/F/R trace-transfer candidate (test-only)
+
+The focused test `multilayer_operations::one_rectangle_pocket_floor_refusal_is_atomic`
+now constructs a fillet candidate from the same prepared rectangular-pocket
+operand used for the refusal baseline. The candidate stores the exact
+degree-elevated edited fold parent used as the source of the copied support
+traces, then transfers those traces across the two support interfaces and the
+two partial support-to-floor interfaces. The parent ID set and count remain
+unchanged. Candidate structure and all oriented interfaces compare exactly.
+No production path calls this candidate builder; `treat_edges` still returns
+the original atomic `InteractionWithFeature` refusal.
+
+The cap oracle extracts the entire lower horizontal section at the actual floor,
+cancels internal coedges, and compares the remaining oriented segment chain by
+exact rational line overlay. It proves a single simple positive boundary cycle
+and identical source/candidate cap boundary. Lower external regions and
+cross-subcomplex interfaces are compared source-to-candidate, excluding only
+links whose two full regions are exactly planar at the floor; those belong to
+the cap-chain comparison. The NURBS interface coorientation check is run
+explicitly on both bodies.
+
+For this polygonal, hole-free witness only, a test-side local cell-complex audit
+uses the parents in `lower_parent_ids` and their extracted Bezier spans. Exact
+face incidence after the prepared knot insertions gives the local cell complex.
+Its internal edge links are connected cycles or boundary intervals; vertex
+links are connected spheres or disks; boundary faces form one orientable
+connected shell with Euler characteristic 2; and the 3-complex has Euler
+characteristic 1. Both source and candidate spans have positive interior
+orientation. With the exact opposing interface maps, unchanged non-cap outer
+faces, and equal simple positive cap boundary, the degree argument gives the
+same degree-one coverage for this local domain. The test does not qualify
+curved pockets, pockets with holes, other junctions, or a public operation.
+
+Reproduce the focused candidate and original refusal with:
+
+```sh
+cargo test --release --locked --offline --test embedded_edge_operations \
+  one_rectangle_pocket_floor_refusal_is_atomic -- --nocapture
+```
+
+Checkpoint validation on this branch: the command passes **1/1** (69.54 s on
+the final source-orientation rerun). The exact-orientation certificate unit
+tests pass **3/3**. The public floor operation remains refused and unchanged;
+replacement and successful-history replay have not yet been implemented.

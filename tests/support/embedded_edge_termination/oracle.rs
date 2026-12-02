@@ -129,12 +129,37 @@ fn stored_section(parent: &NurbsVolume, z_index: usize) -> Vec<[Pole; 2]> {
         .collect()
 }
 
-fn stored_outer_spans(section: &[[Pole; 2]]) -> Vec<CurveSpan> {
-    assert_eq!(section.len(), 9);
-    (0..4)
-        .map(|span| {
-            (span * 2..=span * 2 + 2)
-                .map(|index| section[index][1].clone())
+fn extracted_boundary_spans(parent: &NurbsVolume, fixed_v: usize) -> Vec<CurveSpan> {
+    assert_eq!(parent.degrees, [2, 1, 1]);
+    assert!(fixed_v <= 1);
+    let mut cells = parent.extract_bezier().unwrap();
+    cells.sort_by(|a, b| a.domain[0][0].cmp_value(&b.domain[0][0]));
+    assert_eq!(cells.len(), 4, "expected four extracted quadratic u spans");
+    let expected_u = [
+        [ratio(0, 1), ratio(1, 2)],
+        [ratio(1, 2), ratio(1, 1)],
+        [ratio(1, 1), ratio(3, 2)],
+        [ratio(3, 2), ratio(2, 1)],
+    ];
+    cells
+        .iter()
+        .zip(expected_u)
+        .map(|(cell, expected_domain)| {
+            assert_eq!(cell.domain[0], expected_domain);
+            assert_eq!(cell.domain[1], [ratio(0, 1), ratio(1, 1)]);
+            assert_eq!(cell.domain[2], [ratio(0, 1), ratio(1, 1)]);
+            (0..=2)
+                .map(|i| {
+                    let control = cell.block.controls[(i * 2 + fixed_v) * 2];
+                    assert!(control[3] > 0);
+                    Pole {
+                        point: [
+                            Q::new(control[0].into(), control[3].into()),
+                            Q::new(control[1].into(), control[3].into()),
+                        ],
+                        weight: Q::from_integer(control[3].into()),
+                    }
+                })
                 .collect()
         })
         .collect()
@@ -208,13 +233,20 @@ pub(super) fn assert_stored_fillet_volume_oracle(
 ) {
     assert_prismatic(source, height);
     assert_prismatic(target, height);
-    let source_section = stored_section(source, 0);
-    let target_section = stored_section(target, 0);
-    let source_inner: Vec<_> = source_section.iter().map(|row| row[0].clone()).collect();
-    let target_inner: Vec<_> = target_section.iter().map(|row| row[0].clone()).collect();
-    same_curve(&source_inner, &target_inner);
-    let source_outer = stored_outer_spans(&source_section);
-    let target_outer = stored_outer_spans(&target_section);
+    let source_inner = extracted_boundary_spans(source, 0);
+    let target_inner = extracted_boundary_spans(target, 0);
+    assert_eq!(source_inner.len(), target_inner.len());
+    for (source_span, target_span) in source_inner.iter().zip(&target_inner) {
+        same_curve(source_span, target_span);
+    }
+    assert!(source_inner
+        .windows(2)
+        .all(|pair| pair[0][2].point == pair[1][0].point));
+    assert!(target_inner
+        .windows(2)
+        .all(|pair| pair[0][2].point == pair[1][0].point));
+    let source_outer = extracted_boundary_spans(source, 1);
+    let target_outer = extracted_boundary_spans(target, 1);
     same_curve(&source_outer[0], &target_outer[0]);
     same_curve(&source_outer[3], &target_outer[3]);
 

@@ -107,9 +107,17 @@ inside that interface domain. On the focused rectangular pocket, contact knot
 `1/2` maps through partial floor trace `[3/4,1]` to `7/8`; the reciprocal map
 and all eight interface orientations are tested. The real-pocket test confirms
 unchanged parent IDs/count and lineage, unchanged exact stored maps, valid
-interfaces, and deterministic operand replay. This only prepares degrees of
-freedom; the public floor termination still refuses atomically, and no W/F/R
-treatment on this real pocket is implemented. Jalon B remains open. The active development gates are
+interfaces, and deterministic operand replay. A separate test-only candidate
+now transfers the edited fold trace through the support/floor interfaces and
+checks the lower subcomplex on both source and candidate: positive interior
+orientation, exact cooriented interfaces, unchanged non-cap exterior faces,
+equal simple oriented cap boundary, edge cycle/interval links, vertex disk/sphere
+links, one orientable boundary shell with Euler characteristic 2, and 3-complex
+Euler characteristic 1. This degree argument is qualified only for the named
+polygonal rectangular pocket without holes. It is not a public operation:
+`treat_edges` still refuses the floor termination atomically, and replacement
+and replay of a successful termination are not implemented. Jalon B remains
+open. The active development gates are
 `make check-dev`, `make check-fast`, `make check-integration` (`make check` is
 its compatibility alias), and `make check-full`; routine work runs only the
 relevant short checks. Per-operation certificates and exact interface checks
@@ -486,7 +494,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 | Native NURBS volume editing | Integrated in `main`: authoritative parent volumes, exact knot operations, partial-interface comparison and temporary audit/STEP views; legacy operands retain their previous route | Extend source-builder admission and SolidCraft persistence/selection; preserve parent identity. Persistent subdivision needs an explicit geometric or topological reason. |
 | Embedded extrusion-edge preparation | 50 generated plates, 30 named sources and 50 generated axial pocket columns pass; source floor parents and actual selection endpoints preserved | Improve initial compactness and allocated depth without changing material or introducing fixture-specific admission. |
-| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; common degree-two basis for chamfer-to-fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks | Qualify top/bottom and general curved edges, Q12 terminations and junctions; then migrate SolidCraft selection/display/persistence. IGA remains deferred. |
+| Embedded native edge treatments | Integrated in `main`: 50 public workflows / 200 transactions; common degree-two basis for chamfer-to-fillet replacement; 12 multilayer exterior edits and exact floor-termination refusals; independent STEP checks. Isolated branch has a test-only W/F/R transfer candidate on one hole-free polygonal pocket with local manifold-link/Euler proof; public request still refuses. | Implement a proof-backed public Q12 termination, then replacement/replay and broader pocket classes; qualify top/bottom and curved edges and junctions before SolidCraft migration. IGA remains deferred. |
 | Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The repair branch qualifies straight class-C multiblock edits with convex prism terminal fans, including a second nonadjacent treatment on the same perforated body. Exact wedge certificates admit only proved boundary singularities. The two-edge mitre and circular-rim tasks remain separate. See `docs/cad/edge-multiblock-j1-validation.md` and `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches

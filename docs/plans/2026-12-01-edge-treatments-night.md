@@ -106,3 +106,41 @@ The supplied night specification names M0–M9 but does not include a separate m
 ## Next action
 
 No additional construction task remains in this night queue. `main` now contains the pushed campaign at `3163bb4`; the morning reviewer can resume from the report and journal, with the two baseline test failures and the M7/M8 blockers documented.
+
+## L6a continuation on `luna/native-pocket-termination` (2026-12-02)
+
+This separate continuation starts from `origin/main` at
+`c95d74d14050c5906b950b5f3009fde872c738b8`; it does not modify `main`. Q12
+is approved only for a straight orthogonal concave edge ending at a planar
+floor. The public native treatment and SolidCraft plugin remain out of scope
+until the test-only construction is reviewed.
+
+The focused rectangular blind-pocket test now contains a trace-transfer
+candidate built from the same prepared operand as the atomic refusal baseline.
+It copies the exact candidate fold boundary through the support and partial
+support/floor interfaces, preserves the persistent parent ID set/count, and
+checks exact structure and interface coorientation. Its lower-complex audit is
+limited to this polygonal pocket without holes: Bezier cell incidence, edge
+cycle/interval links, vertex disk/sphere links, one orientable connected
+boundary shell with Euler characteristic 2, and volume-complex Euler
+characteristic 1. Source and candidate interior orientation are positive;
+non-cap lower boundary faces compare exactly and the complete cap has the same
+simple oriented boundary chain. This supplies a degree-one coverage argument
+for this witness only. It is not a public operation and does not qualify
+curved/holed pockets or treatment replacement/replay.
+
+Focused validation on the final candidate tree:
+
+```sh
+cargo test --release --locked --offline --lib geometric_orientation_certificate
+cargo test --release --locked --offline --test embedded_edge_operations one_rectangle_pocket_floor_refusal_is_atomic -- --nocapture
+cargo fmt --all -- --check
+git diff --check
+```
+
+Results: certificate unit tests **3/3**; focused real-pocket candidate/refusal
+**1/1** (69.54 s); rustfmt and diff checks pass. The 12-pocket corpus and full
+qualification were not run. The API still refuses the actual floor edit
+atomically; no successful public termination, replacement, or replay is
+claimed. The test-only checkpoint was committed and pushed on
+`luna/native-pocket-termination` as `<checkpoint-sha>`; `main` was not changed.

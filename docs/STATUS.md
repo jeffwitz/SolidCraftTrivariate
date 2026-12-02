@@ -1,38 +1,31 @@
 # Project status
 
-## Propagated knot-closure reporting candidate (2026-12-03)
+## Persistent vertical edges and pocket-floor termination (2026-12-03)
 
-Branch `codex/night-pocket-reports`, based on `b78ea3c`, reports knot
-insertions on propagated parents relative to the preceding accepted body.
-Directly edited fold parents remain in the affected-parent report. The
-existing public prism and rectangular pocket fillet assertions pass and
-guard zero and positive propagation respectively. On the baseline
-`b78ea3c`, the unchanged concave prism assertion fails with a closure
-count of 7. The release fold suite passes 5 tests and the synthetic
-termination suite passes 8 tests.
+On a prepared straight extrusion edge, the requested setbacks determine the
+chamfer contacts. Replacement reconstructs the affected parents from their
+reference while preserving their identities, protected maps and neighboring
+operations. The knot vectors may adapt. The reduced integration sweep ran
+in 49.25 seconds; the complete seven-size sweep also passed.
 
-The twelve-pocket workflow exposed a stale comparison of legacy and
-prepared floor controls. Preparation may elevate degree and insert knots.
-The preparation tests compare all six floor-parent boundary maps exactly
-and retain the independent exact material-volume check. The public
-workflow compares canonical floor-parent bytes against the prepared
-snapshot before the exterior edit. The complete generated public and
-pocket reruns are in progress. The pocket corpus remains exploratory.
+A straight orthogonal reentrant edge can now terminate at the planar floor
+of the qualified rectangular blind pocket. Chamfer and fillet transfer the
+face traces on a common exact knot partition, including breakpoints supplied
+by either side. The two-radius fillet test compares replacement against
+direct construction and replays the saved operand. The chamfer test also
+checks an oversized request leaves the previous operand intact. Both
+check signed material volume independently. The twelve composed pocket
+cases are exploratory.
 
+The knot-closure counter measures insertions propagated outside the selected
+fold parents. The affected-parent list includes the fold and its edited
+supports. The preparation tests compare the six rational boundary maps of
+each floor parent and its material volume. Subsequent independent exterior
+edits must preserve the prepared floor-parent bytes.
 
-## Combined adaptive-contact and floor-support review
+## SolidCraft vertical-edge trial (2026-12-03)
 
-The public rectangular pocket fillet passes on the combined branches. The
-symmetric pocket chamfer clears the fold certificate and refuses atomically
-with `InteractionWithFeature` during floor trace transfer. Its adaptive
-contact span has no matching support span. Earlier negative-Jacobian reports
-below describe the original pocket-only revision. The twelve-pocket workflow
-remains exploratory.
-
-## SolidCraft embedded vertical-edge candidate (2026-12-03)
-
-Branch `codex/night-vertical-plugin`, based on the adaptive-parent
-replacement qualification at `14d3862`. The plugin routes one exact
+The plugin routes one exact
 extrusion-parallel crease from a strict-lineage source to native preparation
 and `treat_edges`. It replays the authoritative native parent body before
 serving the grouped host view and reconciling its current STEP import. The
@@ -76,28 +69,9 @@ growing cell partition.
 
 The integrated treatment class is prepared straight extrusion-parallel design
 edges on the qualified prism families, including repeated edits and
-replacement while preserving the persistent parent set. On the isolated
-`luna/native-pocket-termination` branch, the first public native pocket-floor
-termination has also passed for a rectangular blind pocket with one simple
-polygonal cap, a straight orthogonal concave edge and a planar floor. The
-coupled support/floor parents are edited atomically without changing the
-persistent parent IDs or count. This narrow branch result does not complete
-general pocket preparation, the SolidCraft plugin, or support for holes,
-multiple cap loops, curved terminations or intersecting treatments. IGA
-qualification is deferred; no solver benefit is claimed.
-
-## Pocket termination hardening candidate (not integrated)
-
-Branch `codex/harden-pocket-termination` starts at the current
-`luna/native-pocket-termination` tip `bea4142`. This narrow hardening fixes
-anisotropic face-trace indexing, refuses closed nonconstant cap curves in the
-polygonal contour overlay, and records the 12 composed pocket-floor outcomes
-as exploration only with typed-refusal counters. The isolated rectangular
-pocket fillet remains the required positive guard; the composed 12-case T3
-workflow has not been run as part of this change. The earlier symmetric
-floor-chamfer refusal is specific to this branch base and must be revisited
-when the reentrant chamfer correction is integrated. These changes do not
-expand the admitted pocket topology or qualify the plugin.
+replacement while preserving the persistent parent set. The current rectangular floor termination uses coupled support edits as
+described above. Curved terminations, multiply connected floor caps and
+intersecting treatments remain outside this class.
 
 Verified during integration: `cargo fmt --all -- --check` passes, and
 `make check-embedded-edges` passes with 407 library tests and 54 targeted
@@ -631,7 +605,8 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 | General 3D junctions | No campaign-wide coverage | Support the declared junction set; typed refusal for the rest |
 | Native NURBS volume editing | Integrated in `main`: authoritative parent volumes, exact knot operations, partial-interface comparison and temporary audit/STEP views; legacy operands retain their previous route | Extend source-builder admission and SolidCraft persistence/selection; preserve parent identity. Persistent subdivision needs an explicit geometric or topological reason. |
 | Embedded extrusion-edge preparation | 50 generated plates, 30 named sources and 50 generated axial pocket columns pass; source floor parents and actual selection endpoints preserved | Improve initial compactness and allocated depth without changing material or introducing fixture-specific admission. |
-| Embedded native edge treatments | The combined review branch passes direct-reference replacements on prepared vertical edges, the reduced sweep and the rectangular pocket fillet. The latter preserves the floor cap and exact coupled traces. | Align adaptive chamfer contact spans with floor supports. The twelve composed pocket workflows remain exploratory. Curved edges and SolidCraft migration remain separate. |
+| Embedded native edge treatments | Prepared vertical fillet and symmetric/asymmetric chamfer, reference-based replacement, exact replay and stable parent IDs. The qualified rectangular pocket supports a straight orthogonal edge terminating at its planar floor. | Extend to additional terminations and interactions. |
+| SolidCraft native vertical-edge ribbon | Host 0.52.0 preserves five rectangular or 44 perforated-plate parents through treatment, replacement, save/reopen and refusal. The perforated example uses a dedicated 120 s guest limit. | Extend host selection as further design-edge classes qualify. |
 | Collapsed-corner constructions | Exact collapsed-face incidence and serialization, prepared orthogonal corner cells, cut propagation, and swept polar tiles are available. `main` supports one class-C cap edge or class-V extrusion edge on a single affine unit-weight prism block, including orthogonal non-Pythagorean frames via certified dyadic contacts. | The repair branch qualifies straight class-C multiblock edits with convex prism terminal fans, including a second nonadjacent treatment on the same perforated body. Exact wedge certificates admit only proved boundary singularities. The two-edge mitre and circular-rim tasks remain separate. See `docs/cad/edge-multiblock-j1-validation.md` and `docs/blockers/2026-12-01-two-edge-mitre.md`. |
 
 ## Team and branches

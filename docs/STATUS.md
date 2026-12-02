@@ -16,8 +16,13 @@ prepared floor controls. Preparation may elevate degree and insert knots.
 The preparation tests compare all six floor-parent boundary maps exactly
 and retain the independent exact material-volume check. The public
 workflow compares canonical floor-parent bytes against the prepared
-snapshot before the exterior edit. The complete generated public and
-pocket reruns are in progress. The pocket corpus remains exploratory.
+snapshot before the exterior edit. All four `embedded_edge_multilayer`
+tests pass in 339.66 seconds, including the 12 named and 50 generated
+preparation cases. The corrected composed workflow passes all 12 cases in
+867.52 seconds: six rectangular floor edits accepted and six two-hole
+variants refused atomically with `LineageUnavailable`. There were no
+unexpected errors. This corpus remains exploratory. The 50-plate public
+treatment corpus is still running in release mode.
 
 
 ## Combined adaptive-contact and floor-support review

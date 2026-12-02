@@ -31,20 +31,34 @@ the edit. A successful request publishes one import timeline edit. The
 import's STEP comments keep its editable native operand and history.
 An ambiguous selection or refused request preserves the preceding import.
 
-With the candidate plugin ZIP and the SolidCraft desktop installed, run the
-isolated check from the plugin branch:
+Desktop verification
+~~~~~~~~~~~~~~~~~~~~
+
+Run the current smoke script with the candidate plugin ZIP, an empty output
+directory and the active desktop display. The recorded SolidCraft 0.52.0
+run used:
 
 .. code-block:: bash
 
-   python3 scripts/check_solidcraft_embedded_edges.py PACKAGE.zip EMPTY_OUT_DIR
+   DISPLAY=:0 python3 scripts/check_solidcraft_embedded_edges.py PACKAGE.zip EMPTY_OUT_DIR
 
-The script reads live edge rows from the graphical host and invokes the
-plugin command entry. It writes the resulting documents, host log and a
-JSON report in the supplied directory. The scope includes an exterior
-chamfer, a disjoint fillet, replacement by a contact-edge pick, save and
-reopen, oversized refusal and a valid edit after reopening. The smoke
-script exercises programmatic picks; the viewport and ribbon have their
-own observations.
+The script reads live edge rows from the graphical host, invokes the
+plugin command entry and writes the resulting documents, host log and
+``report.json``. The integrated WASM built from ``df5997c`` passed the package
+check and the complete rectangular sequence in 19.40 seconds locally.
+On the 40 × 40 × 12 mm plate it applied a 0.5 mm chamfer and a disjoint
+0.5 mm fillet, replaced the first treatment with a 0.75 mm fillet selected
+through a contact edge, saved and reopened the document, refused a 100 mm
+replacement, and accepted a 0.375 mm chamfer after reopening. The five
+native parent IDs remained stable. The reopened STEP bytes and canonical
+operand matched the pre-save state. The refused request preserved the same
+state.
+
+In a separate SolidCraft 0.52.0 run using ordinary viewport clicks and the
+native ribbon, a 0.25 mm chamfer and its replacement by a 0.25 mm fillet
+both kept five parents and the same original native edge key. Their
+measured volumes were 19,199.625 mm³ and 19,199.839048622547 mm³. That run
+exercised the actual selection and dialog path.
 
 The adapter contract and trial procedure are in the
 `candidate branch reference <https://github.com/jeffwitz/SolidCraftTrivariate/blob/9744236c9542cdaa1e7fa3e5b26620c3f088e705/docs/capabilities/solidcraft-embedded-vertical-edges.md>`_.

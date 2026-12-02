@@ -76,9 +76,13 @@ from the trace candidate at `96a7c35`, where the named rectangular
 chamfer passes the public coverage, exact interfaces, material-volume,
 replay and atomic oversize refusal checks. The plugin section includes the
 single-edge route and desktop smoke procedure from `9744236`. SolidCraft
-0.52.0 viewport observations on the sharp through-bored plate identified
-the vertical edge and both incident import faces. Host publication and
-persistence checks are in progress.
+0.52.0 viewport picks on the sharp through-bored plate identified the
+vertical edge and both incident import faces. The integrated WASM from
+`df5997c` passes the complete rectangular desktop flow, including
+replacement, save/reopen, byte-identical oversize refusal and an edit after
+reopen. The isolated desktop command run took 19.40 seconds. Separate
+native ribbon clicks applied a chamfer and replaced it by a fillet with
+the same edge key and five parent IDs.
 
 On the guide worktree, `make check-docs-figures` verified all nine generated
 figures. `make docs` with Sphinx 9.1.0 built the CLI catalogue and strict

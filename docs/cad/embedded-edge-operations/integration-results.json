@@ -1,0 +1,214 @@
+{
+  "kind": "Capability verification; not a scientific performance claim",
+  "runtime_revision": "45673c7ab65818cab212d4ea55bff20062024a06",
+  "runtime_changes_after_combined_run": false,
+  "followup_change": "Replace obsolete singleton residual-source assertion by independent exact polygon-intersection coverage, plus a negative missing-owner check; correct the source_owners documentation comment. No construction algorithm or tolerance changed.",
+  "combined_native_command": {
+    "command": "make check-embedded-edges",
+    "exit_code": 2,
+    "elapsed_seconds": 822.5710095880022,
+    "profile": "release opt-level=1, debug=0, incremental=0, jobs=2"
+  },
+  "combined_native_suites": [
+    {
+      "suite": "lib",
+      "status": "ok",
+      "passed": 407,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "embedded_edge_multilayer",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "embedded_edge_operations",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "embedded_edge_preparation",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "embedded_edge_templates",
+      "status": "FAILED",
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0
+    }
+  ],
+  "followup_native_command": {
+    "command": "cargo test --release --locked --offline --test embedded_edge_templates --test nurbs_volume --test nurbs_parent_interfaces --test native_nurbs_body_views --test nurbs_fold_edit",
+    "exit_code": 0,
+    "elapsed_seconds": 172.85503804600012
+  },
+  "followup_native_suites": [
+    {
+      "suite": "embedded_edge_templates",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "native_nurbs_body_views",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "nurbs_fold_edit",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "nurbs_parent_interfaces",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "nurbs_volume",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "latest_suite_results": [
+    {
+      "suite": "lib",
+      "status": "ok",
+      "passed": 407,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "embedded_edge_multilayer",
+      "status": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "embedded_edge_operations",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "embedded_edge_preparation",
+      "status": "ok",
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "embedded_edge_templates",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "native_nurbs_body_views",
+      "status": "ok",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "nurbs_fold_edit",
+      "status": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "nurbs_parent_interfaces",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "suite": "nurbs_volume",
+      "status": "ok",
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "total_latest_passed": 461,
+  "unit_tests_passed": 407,
+  "integration_tests_passed": 54,
+  "verification_scope": "All nine target suites pass across the combined run and the targeted follow-up. The complete make target was not rerun after the test-only correction; the failed original invocation remains recorded.",
+  "published_geometry": {
+    "command": "make check-published-geometry",
+    "exit_code": 0,
+    "gallery_models": 68,
+    "downloads_checked": 301,
+    "reference_parity_checks": 38,
+    "recipe_replays_passed": 240,
+    "recipe_replays_required": 240
+  },
+  "repository_check": {
+    "command": "make check",
+    "exit_code": 2,
+    "failure": "audited_native_operand_replays_two_independent_treatments",
+    "reason": "selected crease requires a curved rail constructor",
+    "reproduced_on_main": "300e68466ef76283363688890370446d31a38464"
+  },
+  "format_and_generality": [
+    {
+      "command": "env CARGO_HOME=/workspace/scratch/f5ea9d88b3ee/review_latest/toolchain/cargo RUSTUP_HOME=/workspace/scratch/f5ea9d88b3ee/review_latest/toolchain/rustup PATH=/workspace/scratch/f5ea9d88b3ee/review_latest/toolchain/cargo/bin:$PATH cargo fmt --all -- --check",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "command": "python3 scripts/check_edge_generality.py --base-ref origin/main",
+      "exit_code": 0,
+      "output": "edge-generality ratchet passed: no fixture-specific admission, fixed homogeneous coordinate, or local arithmetic helper was added\nExisting legacy occurrences are tracked for removal; this check only prevents new production additions.\n"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "output": ""
+    }
+  ],
+  "test_contract_sha256": "fc7d965a4efc3976e889fd67e6cb28bcd93d6495e97ebcf26a782fcb075f29da",
+  "logs": {
+    "native_combined": {
+      "file": "native-combined-run.txt",
+      "sha256": "2409e135cfd7ab0730900daf36392d6443e8ad2defd2d5e09957bb3aac99e93f"
+    },
+    "native_followup": {
+      "file": "native-followup-run.txt",
+      "sha256": "f79d4dd7484793e0e3178ea7368f196b108f6719d755af223b0e7115c465672f"
+    },
+    "published_geometry": {
+      "file": "published-geometry-run.txt",
+      "sha256": "6efa379a150a7bc736848d31fa696c09ada460ec8ccff00327695d789871bb6b"
+    },
+    "repository_check": {
+      "file": "repository-check-run.txt",
+      "sha256": "b64184abca5da232d106eda46439b1d8f4889ed0b88f9906995be2d52cfffcc8"
+    }
+  },
+  "full_ci_run": false,
+  "desktop_plugin_tests_run": false
+}

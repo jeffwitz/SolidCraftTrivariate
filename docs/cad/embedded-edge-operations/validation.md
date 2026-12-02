@@ -201,5 +201,29 @@ curved rail constructor`. The identical isolated failure is reproduced on
 clean tracked `main` at `300e68466ef76283363688890370446d31a38464`;
 see [the baseline reproduction](legacy-main-two-treatment.json).
 It remains a failed repository gate; the native-parent tests do not hide or
-reinterpret it. Final execution counts and log digests are recorded alongside
-this report after the integration run.
+reinterpret it.
+
+The final native verification covers **407 unit tests and 54 integration
+tests**, all passing in their latest executions. The combined
+`make check-embedded-edges` run passed the library, multilayer, 200 public
+transactions and complete preparation suites, then stopped on an old
+template assertion requiring every residual to have exactly one source.
+That requirement predates the documented movement of free internal collar
+junctions across old source-cell boundaries.
+
+The correction replaces that structural assumption with independent exact
+convex-polygon clipping: source interiors are disjoint, declared owner sets
+are valid, and their intersections cover each candidate's complete area.
+It checks all folded and residual cells in all 50 generated fans and their
+poses, and requires an incomplete owner set to fail for actual crossing
+residuals. Exterior design lineage remains independently checked by the
+native body assembler. The obsolete source-field comment was corrected;
+no construction algorithm or tolerance changed.
+
+The corrected template suite and all remaining NURBS suites pass in a
+35-test follow-up. The complete make target was not rerun after this test-only
+correction. The original failed invocation, successful follow-up, latest
+per-suite counts, format/generality checks and log hashes are preserved in
+[integration-results.json](integration-results.json), with all four complete
+run logs alongside it. This distinguishes a corrected test-contract failure
+from the unresolved legacy `main` failure.

@@ -49,8 +49,14 @@ checks and 240 recipe replays. `make check` remains red on the legacy
 two-treatment replay; the identical failure is reproduced in a clean tracked
 checkout of `main` at `300e684`. The new native capability is not used to
 hide that baseline failure. Full CI and desktop/plugin tests were not run.
-The final combined native integration run is in progress; its first completed
-stages pass 407 library tests and all four multilayer preparation tests.
+Final native verification covers **407 library tests and 54 integration tests**.
+The combined run stopped on an obsolete singleton-provenance assertion in a
+template test, after all public and preparation workflows passed. A stronger
+independent exact coverage test replaces it; that test and all remaining
+native suites pass in the focused follow-up. No construction algorithm or
+tolerance changed in that correction. The complete target was not repeated
+after the test-only correction; both run results remain in
+[the verification record](cad/embedded-edge-operations/integration-results.json).
 
 ## Architecture correction: preserve NURBS parents (2026-12-01)
 

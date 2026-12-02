@@ -32,11 +32,65 @@ fn pose(point: &Point, seed: usize) -> Point {
 fn pose_quad(q: &Quad, seed: usize) -> Quad {
     q.each_ref().map(|x| pose(x, seed))
 }
-fn area(q: &Quad) -> Q {
-    (0..4)
-        .map(|i| &q[i][0] * &q[(i + 1) % 4][1] - &q[i][1] * &q[(i + 1) % 4][0])
+fn polygon_area(q: &[Point]) -> Q {
+    (0..q.len())
+        .map(|i| &q[i][0] * &q[(i + 1) % q.len()][1] - &q[i][1] * &q[(i + 1) % q.len()][0])
         .sum::<Q>()
         / r(2, 1)
+}
+fn area(q: &Quad) -> Q {
+    polygon_area(q)
+}
+
+/// Independent exact convex clipping. This does not call the production
+/// certificate or use its ray/placement predicates to infer coverage.
+fn intersection_area(subject: &Quad, clip: &Quad) -> Q {
+    let mut polygon = subject.to_vec();
+    for i in 0..4 {
+        if polygon.is_empty() {
+            return Q::zero();
+        }
+        let (a, b) = (&clip[i], &clip[(i + 1) % 4]);
+        let side =
+            |p: &Point| (&b[0] - &a[0]) * (&p[1] - &a[1]) - (&b[1] - &a[1]) * (&p[0] - &a[0]);
+        let mut result = Vec::new();
+        for j in 0..polygon.len() {
+            let (p, q) = (&polygon[j], &polygon[(j + 1) % polygon.len()]);
+            let (dp, dq) = (side(p), side(q));
+            let (inside_p, inside_q) = (dp >= Q::zero(), dq >= Q::zero());
+            if inside_p != inside_q {
+                let t = &dp / (&dp - &dq);
+                result.push(std::array::from_fn(|axis| {
+                    &p[axis] + &t * (&q[axis] - &p[axis])
+                }));
+            }
+            if inside_q {
+                result.push(q.clone());
+            }
+        }
+        polygon = result;
+    }
+    polygon_area(&polygon)
+}
+
+fn owners_cover_cell(
+    cell: &solidcraft_trivariate::embedded_edge_templates::TemplateCell,
+    source: &[Quad],
+) -> bool {
+    let owners: BTreeSet<_> = cell.source_owners.iter().copied().collect();
+    if owners.is_empty()
+        || owners.len() != cell.source_owners.len()
+        || owners.iter().any(|&i| i >= source.len())
+    {
+        return false;
+    }
+    // Source interiors are disjoint. Exact area equality proves containment
+    // in the declared union, including the portions across an old cell edge.
+    owners
+        .iter()
+        .map(|&i| intersection_area(&cell.quad, &source[i]))
+        .sum::<Q>()
+        == area(&cell.quad)
 }
 fn incidence(plan: &PreparedSection, point: &Point) -> usize {
     plan.cells.iter().filter(|c| c.quad.contains(point)).count()
@@ -179,8 +233,15 @@ fn fan(seed: usize) -> Vec<Quad> {
 
 #[test]
 fn fifty_convex_and_reentrant_fans_and_their_poses_admit_the_collar() {
+    let mut crossed_source_boundaries = 0;
     for seed in 0..50 {
         let source = fan(seed);
+        for (i, quad) in source.iter().enumerate() {
+            assert!(area(quad) > Q::zero());
+            for other in &source[..i] {
+                assert_eq!(intersection_area(quad, other), Q::zero());
+            }
+        }
         let fraction = r(1, 3) + r((seed % 5) as i64, 30);
         let plan = prepare_collar(&source, &fraction, &[]).unwrap();
         assert_eq!(plan.cells.len(), 2 * source.len() + 2);
@@ -192,7 +253,14 @@ fn fifty_convex_and_reentrant_fans_and_their_poses_admit_the_collar() {
         );
         for (i, pair) in plan.cells[2..].chunks(2).enumerate() {
             for c in pair {
-                assert_eq!(c.source_owners, [i]);
+                assert!(owners_cover_cell(c, &source));
+                assert!(c.source_owners.contains(&i));
+                if intersection_area(&c.quad, &source[i]) < area(&c.quad) {
+                    crossed_source_boundaries += 1;
+                    let mut incomplete = c.clone();
+                    incomplete.source_owners = vec![i];
+                    assert!(!owners_cover_cell(&incomplete, &source));
+                }
                 assert_eq!(c.role, CellRole::Residual);
             }
         }
@@ -202,11 +270,17 @@ fn fifty_convex_and_reentrant_fans_and_their_poses_admit_the_collar() {
             .copied()
             .collect();
         assert_eq!(owners, (0..source.len()).collect());
+        assert!(plan.cells.iter().all(|c| owners_cover_cell(c, &source)));
         assert_isolated(&plan, &source);
         let moved: Vec<_> = source.iter().map(|q| pose_quad(q, seed)).collect();
         let placed = prepare_collar(&moved, &fraction, &[]).unwrap();
         assert_covariance(&plan, &placed, seed);
+        assert!(placed.cells.iter().all(|c| owners_cover_cell(c, &moved)));
     }
+    assert!(
+        crossed_source_boundaries > 0,
+        "the witness must exercise a residual that needs multiple source owners"
+    );
 }
 
 #[test]

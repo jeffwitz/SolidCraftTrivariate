@@ -44,7 +44,10 @@ pub enum CellRole {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TemplateCell {
     pub quad: Quad,
-    /// Indices in the input source quad/fan. Each residual has one owner.
+    /// Conservative construction provenance in the input source quad/fan.
+    /// A residual may cross an old internal boundary after junction placement;
+    /// the reported owners cover it and do not assert exclusive ownership.
+    /// Exterior design lineage is independently resolved from exact traces.
     pub source_owners: Vec<usize>,
     pub role: CellRole,
 }

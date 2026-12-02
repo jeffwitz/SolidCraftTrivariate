@@ -1,0 +1,150 @@
+   Compiling solidcraft-trivariate v0.1.0 (/workspace/scratch/f5ea9d88b3ee/SolidCraftTrivariate_nurbs_edges)
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 13 warnings
+    Finished `release` profile [optimized] target(s) in 2m 37s
+     Running tests/embedded_edge_templates.rs (target/release/deps/embedded_edge_templates-0ef493f6a3d77fe8)
+
+running 5 tests
+test an_unrepresented_dividing_ray_is_not_silently_admitted ... ok
+test protected_corners_and_near_misses_refuse_without_mutating_sources ... ok
+test independent_reference_area_formulas_match_fifty_parameter_choices ... ok
+test fifty_non_affine_quads_and_their_poses_admit_t1_and_t2 ... ok
+test fifty_convex_and_reentrant_fans_and_their_poses_admit_the_collar ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+
+     Running tests/native_nurbs_body_views.rs (target/release/deps/native_nurbs_body_views-9b493a7ed40dbe36)
+
+running 9 tests
+test a_genuine_final_cell_coefficient_overflow_still_refuses_atomically ... ok
+test temporary_restrictions_do_not_require_one_global_i64_control_gauge ... ok
+test invalid_topology_budget_and_disconnected_shells_refuse_atomically ... ok
+test ambiguous_source_axis_refuses_until_explicitly_supplied ... ok
+test partial_interface_restrictions_cut_only_the_temporary_view ... ok
+test independent_knot_partitions_export_without_rewriting_neighbors ... ok
+test source_intervals_follow_exact_derived_domains_and_keep_reversal ... ok
+test swapped_flipped_faces_and_different_degrees_close_exactly ... ok
+test fifty_seeded_bodies_keep_native_parents_and_export_closed_shells ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+
+     Running tests/nurbs_fold_edit.rs (target/release/deps/nurbs_fold_edit-fc8d1dfa4b7b0d1a)
+
+running 5 tests
+test contact_triangle_and_tail_guards_detect_geometric_near_misses ... ok
+test malformed_metric_and_exhausted_edits_refuse_atomically ... ok
+test nonaffine_parameter_speed_on_a_straight_inner_rail_keeps_variant_b ... ok
+test concave_fold_reports_added_material_and_an_explicit_clearance_triangle ... ok
+test fifty_folded_parents_keep_exact_interfaces_and_profile_under_rigid_poses ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.62s
+
+     Running tests/nurbs_parent_interfaces.rs (target/release/deps/nurbs_parent_interfaces-bbf1b9d9d153e331)
+
+running 8 tests
+test equal_locus_with_unproved_nonlinear_parameter_correspondence_is_refused ... ok
+test malformed_regions_correspondences_and_budgets_are_typed_refusals ... ok
+test one_parent_receives_knots_and_neighbor_remains_byte_identical ... ok
+test nonseparable_positive_polynomial_gauge_preserves_the_complete_trace ... ok
+test partial_parent_side_matches_a_complete_neighbor_and_ignores_the_other_half ... ok
+test union_uses_numeric_rational_order_and_maximum_elevated_multiplicity ... ok
+test all_swaps_and_reversals_compare_arbitrary_partial_subdomains ... ok
+test fifty_seeded_interfaces_preserve_parents_under_rigid_motion_and_scale ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+     Running tests/nurbs_volume.rs (target/release/deps/nurbs_volume-8b4a1d14eec7132e)
+
+running 8 tests
+test curve_adapter_preserves_preexisting_discontinuities_when_refining_elsewhere ... ok
+test nonremovable_knots_and_real_storage_overflow_are_atomic_refusals ... ok
+test bezier_adapter_and_parent_derivatives_retain_parameter_domains ... ok
+test endpoint_and_knot_derivatives_follow_the_documented_one_sided_convention ... ok
+test malformed_inputs_and_explicit_budgets_are_refused ... ok
+test elevation_preserves_continuity_instead_of_storing_c0_cells ... ok
+test retained_rational_knot_storage_counterexample_is_an_atomic_refusal ... ok
+test sixty_seeded_parents_preserve_complete_maps_and_derivatives ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.34s
+
+
+CHECK_EXIT_CODE=0

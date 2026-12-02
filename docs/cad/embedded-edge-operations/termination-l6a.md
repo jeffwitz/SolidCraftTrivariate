@@ -257,10 +257,10 @@ The visible `pocket_floor` lineage still names the complete upper face of the
 same floor parent (axis 2, upper side, full parameter domain). The candidate
 face is exactly planar at the floor, and its extracted terminal boundary
 contains a curved co-edge projectively identical, up to orientation, to a
-curved co-edge on the edited fold's lower terminal face. This is a test oracle
-for the real pocket witness; runtime validation must establish the same
-relationship from generic lineage and interface data, without recognizing this
-fixture or requiring a circular edge.
+curved co-edge on the edited fold's lower terminal face. This was first a test
+oracle; the runtime path now establishes the corresponding planarity and exact
+trace transfer from generic lineage and interface data, without recognizing
+this fixture or requiring a circular edge.
 
 For this polygonal, hole-free witness only, a test-side local cell-complex audit
 uses the parents in `lower_parent_ids` and their extracted Bezier spans. Exact
@@ -274,14 +274,30 @@ faces, and equal simple positive cap boundary, the degree argument gives the
 same degree-one coverage for this local domain. The test does not qualify
 curved pockets, pockets with holes, other junctions, or a public operation.
 
-Reproduce the focused candidate and original refusal with:
+The original test-only candidate is retained as historical proof code; the
+current public test calls the native transaction and does not use that helper.
+The runtime resolves semantic floor lineage and exact two-support incidence,
+temporarily elevates the source trace to the target tangent degree, performs
+exact partial-domain transfer, checks all interfaces incident to the modified
+parents and the whole-body cap boundary, and certifies local lower coverage.
+Successful operation reports identify boundary singular strata with the exact
+extracted Bezier span domain and vanishing order. Clearance checks exclude the
+coupled support/floor hulls only after this lower-coverage proof passes; each
+disjoint transaction uses its own affected-parent set.
+
+Reproduce the first public fillet with:
 
 ```sh
 cargo test --release --locked --offline --test embedded_edge_operations \
-  one_rectangle_pocket_floor_refusal_is_atomic -- --nocapture
+  one_rectangle_pocket_floor_termination_runs_through_public_transaction -- --nocapture
 ```
 
-Checkpoint validation on this branch: the command passes **1/1** (69.54 s on
-the final source-orientation rerun). The exact-orientation certificate unit
-tests pass **3/3**. The public floor operation remains refused and unchanged;
-replacement and successful-history replay have not yet been implemented.
+Checkpoint validation on this branch: the public transaction passes **1/1**
+(82.67 s). The fillet retains the prepared parent ID set and count, preserves
+exact interface conformity and orientation, reproduces the visible exact
+floor co-edge, passes the independent volume oracle, and replays exactly from
+the operand history. The report counts 11 persistent knot insertions and
+records the order-one stratum on the floor parent with its span interval.
+This checkpoint admits only the one simple polygonal cap case without holes;
+replacement, radius changes, a disjoint exterior operation, and other cap
+topologies remain to be tested before widening the class.

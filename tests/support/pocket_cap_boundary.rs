@@ -2,10 +2,14 @@
 //! This is a focused test oracle for the rectangular blind-pocket witness.
 
 use num_rational::BigRational as Q;
-use num_traits::{Signed, Zero};
+use num_traits::{One, Signed, Zero};
 use solidcraft_trivariate::{
     constraint_system::Ratio, nurbs_body::NurbsBody, nurbs_volume::BezierCellView,
 };
+
+#[path = "pocket_cap_boundary/exact_oracle.rs"]
+mod exact_oracle;
+pub(crate) use exact_oracle::stored_fillet_volume_oracle;
 
 #[derive(Clone)]
 struct HomogeneousPoint {
@@ -79,11 +83,20 @@ pub(super) fn horizontal_face_curves(
     parent_id: &str,
     upper: bool,
 ) -> Result<Vec<OrientedCurve>, String> {
+    face_curves_on_axis(body, parent_id, 2, upper)
+}
+
+pub(super) fn face_curves_on_axis(
+    body: &NurbsBody,
+    parent_id: &str,
+    axis: usize,
+    upper: bool,
+) -> Result<Vec<OrientedCurve>, String> {
     let parent = body.parent(parent_id).map_err(str::to_owned)?;
     let fixed = if upper {
-        parent.knots[2][parent.shape[2]]
+        parent.knots[axis][parent.shape[axis]]
     } else {
-        parent.knots[2][parent.degrees[2]]
+        parent.knots[axis][parent.degrees[axis]]
     };
     let cells = parent
         .extract_bezier()
@@ -91,9 +104,9 @@ pub(super) fn horizontal_face_curves(
     let mut curves = Vec::new();
     for cell in cells
         .iter()
-        .filter(|cell| cell.domain[2][usize::from(upper)] == fixed)
+        .filter(|cell| cell.domain[axis][usize::from(upper)] == fixed)
     {
-        curves.extend(face_edges(cell, upper));
+        curves.extend(face_edges(cell, axis, upper));
     }
     Ok(curves)
 }
@@ -139,15 +152,48 @@ fn cancel_internal_edges(mut edges: Vec<OrientedCurve>) -> Result<Vec<OrientedCu
     Ok(boundary)
 }
 
-fn face_edges(cell: &BezierCellView, upper: bool) -> Vec<OrientedCurve> {
+fn is_line_in_axes(curve: &OrientedCurve, axes: [usize; 2]) -> bool {
+    let Some(first) = curve.poles.first() else {
+        return false;
+    };
+    let Some(last) = curve.poles.last() else {
+        return false;
+    };
+    let dx = &last.numerator[axes[0]] * &first.weight - &first.numerator[axes[0]] * &last.weight;
+    let dy = &last.numerator[axes[1]] * &first.weight - &first.numerator[axes[1]] * &last.weight;
+    curve.poles.iter().all(|pole| {
+        let px =
+            &pole.numerator[axes[0]] * &first.weight - &first.numerator[axes[0]] * &pole.weight;
+        let py =
+            &pole.numerator[axes[1]] * &first.weight - &first.numerator[axes[1]] * &pole.weight;
+        &dx * py == &dy * px
+    })
+}
+
+fn tangents(axis: usize) -> [usize; 2] {
+    match axis {
+        0 => [1, 2],
+        1 => [0, 2],
+        _ => [0, 1],
+    }
+}
+
+fn face_edges(cell: &BezierCellView, axis: usize, upper: bool) -> Vec<OrientedCurve> {
     let degree = cell.block.degrees;
-    let fixed = if upper { degree[2] } else { 0 };
-    let index = |u: usize, v: usize| (u * (degree[1] + 1) + v) * (degree[2] + 1) + fixed;
+    let fixed = if upper { degree[axis] } else { 0 };
+    let [a, b] = tangents(axis);
+    let index = |i: usize, j: usize| {
+        let mut at = [0; 3];
+        at[axis] = fixed;
+        at[a] = i;
+        at[b] = j;
+        (at[0] * (degree[1] + 1) + at[1]) * (degree[2] + 1) + at[2]
+    };
     let raw = [
-        (0..=degree[0]).map(|u| (u, 0)).collect::<Vec<_>>(),
-        (0..=degree[1]).map(|v| (degree[0], v)).collect(),
-        (0..=degree[0]).rev().map(|u| (u, degree[1])).collect(),
-        (0..=degree[1]).rev().map(|v| (0, v)).collect(),
+        (0..=degree[a]).map(|i| (i, 0)).collect::<Vec<_>>(),
+        (0..=degree[b]).map(|j| (degree[a], j)).collect(),
+        (0..=degree[a]).rev().map(|i| (i, degree[b])).collect(),
+        (0..=degree[b]).rev().map(|j| (0, j)).collect(),
     ];
     raw.into_iter()
         .enumerate()
@@ -155,7 +201,7 @@ fn face_edges(cell: &BezierCellView, upper: bool) -> Vec<OrientedCurve> {
             let curve = OrientedCurve {
                 poles: indices
                     .into_iter()
-                    .map(|(u, v)| pole(cell.block.controls[index(u, v)]))
+                    .map(|(i, j)| pole(cell.block.controls[index(i, j)]))
                     .collect(),
                 parent_id: cell.parent_id.clone(),
                 domain: cell.domain,
@@ -247,7 +293,7 @@ pub(super) fn boundary(body: &NurbsBody, z: &Q) -> Result<Vec<OrientedCurve>, St
                             parent.id, cell.domain
                         ));
                     }
-                    edges.extend(face_edges(cell, at_upper));
+                    edges.extend(face_edges(cell, 2, at_upper));
                 }
             }
         }

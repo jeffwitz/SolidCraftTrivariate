@@ -1,8 +1,10 @@
 //! Public transactions on prepared native parents, with exact source replay.
 
 mod clearance;
+mod floor_termination;
 mod history;
 mod semantics;
+mod trace_transfer;
 mod volume;
 
 use crate::{
@@ -39,10 +41,51 @@ fn key(pair: &[String; 2], piece: usize) -> EdgeKey {
     (pair, piece)
 }
 
+fn knot_closure_size(before: &NurbsBody, after: &NurbsBody, ids: &BTreeSet<String>) -> usize {
+    let mut inserted = 0;
+    for id in ids {
+        let (Ok(old), Ok(new)) = (before.parent(id), after.parent(id)) else {
+            continue;
+        };
+        for axis in 0..3 {
+            let mut used = vec![false; old.knots[axis].len()];
+            for knot in &new.knots[axis] {
+                if let Some(index) = old.knots[axis]
+                    .iter()
+                    .enumerate()
+                    .find(|(i, value)| !used[*i] && **value == *knot)
+                    .map(|(i, _)| i)
+                {
+                    used[index] = true;
+                } else {
+                    inserted += 1;
+                }
+            }
+        }
+    }
+    inserted
+}
+
+fn clearance_parent_exclusions(
+    fold_parent_ids: &[String],
+    transaction_parent_ids: &BTreeSet<String>,
+) -> Vec<BTreeSet<String>> {
+    let fold_ids = fold_parent_ids.iter().cloned().collect::<BTreeSet<_>>();
+    if transaction_parent_ids.len() > fold_ids.len() {
+        vec![transaction_parent_ids.clone(); fold_parent_ids.len()]
+    } else {
+        fold_parent_ids
+            .iter()
+            .map(|parent_id| BTreeSet::from([parent_id.clone()]))
+            .collect()
+    }
+}
+
 pub(super) struct State {
     baseline: NurbsBody,
     current: NurbsBody,
     latest: BTreeMap<EdgeKey, Vec<EditedFold>>,
+    latest_parent_ids: BTreeMap<EdgeKey, BTreeSet<String>>,
 }
 
 fn core_error(failure: FoldEditError) -> RequestFailure {
@@ -129,16 +172,10 @@ fn selected(request: &EdgeTreatmentRequest) -> Result<EdgeKey> {
     }
 }
 
-fn certify_edited_interfaces(candidate: &NurbsBody, edits: &[EditedFold]) -> Result<()> {
+fn certify_edited_interfaces(candidate: &NurbsBody, affected: &BTreeSet<String>) -> Result<()> {
     use crate::nurbs_interface::InterfaceError;
-    let affected = edits
-        .iter()
-        .map(|e| e.parent.id.as_str())
-        .collect::<BTreeSet<_>>();
     for link in &candidate.interfaces {
-        if !affected.contains(link.first.parent_id.as_str())
-            && !affected.contains(link.second.parent_id.as_str())
-        {
+        if !affected.contains(&link.first.parent_id) && !affected.contains(&link.second.parent_id) {
             continue;
         }
         let parent = |id: &str| {
@@ -194,7 +231,25 @@ fn construct(
     }
     let previous = state.latest.get(&selected);
     let (change, bound) = volume::delta(&edits, previous)?;
+    let previous_body = state.current.clone();
     let mut candidate = state.current.clone();
+    if let Some(previous_ids) = state.latest_parent_ids.get(&selected) {
+        for id in previous_ids {
+            let original = state
+                .baseline
+                .parent(id)
+                .map_err(|e| error(RefusalCode::OperandNotNative, e))?
+                .clone();
+            let index = candidate
+                .parents
+                .iter()
+                .position(|parent| parent.id == *id)
+                .ok_or_else(|| {
+                    error(RefusalCode::OperandNotNative, "replaced parent disappeared")
+                })?;
+            candidate.parents[index] = original;
+        }
+    }
     for edit in &edits {
         let index = candidate
             .parents
@@ -210,24 +265,78 @@ fn construct(
         &edits,
         operation_index,
     )?;
-    certify_edited_interfaces(&candidate, &edits)?;
+    let mut affected = edits
+        .iter()
+        .map(|edit| edit.parent.id.clone())
+        .collect::<BTreeSet<_>>();
+    let singular_sets = if floor_termination::has_floor_lineage(&state.baseline, &edge) {
+        affected.extend(floor_termination::couple_floor_traces(
+            &state.baseline,
+            &mut candidate,
+            &edge,
+            &edits,
+        )?);
+        floor_termination::certify_coupled_parents(&candidate, &affected)?
+    } else {
+        BTreeMap::new()
+    };
+    if state
+        .latest_parent_ids
+        .iter()
+        .any(|(key, ids)| key != &selected && ids.iter().any(|id| affected.contains(id)))
+    {
+        return Err(error(
+            RefusalCode::InteractionWithFeature,
+            "treatment neighborhoods overlap; coupled replacement is not qualified",
+        ));
+    }
+    certify_edited_interfaces(&candidate, &affected)?;
     candidate
         .validate_structure()
         .map_err(|e| error(RefusalCode::CertificateIndeterminate, e))?;
+    candidate
+        .validate_interface_orientation()
+        .map_err(|e| error(RefusalCode::CertificateIndeterminate, e))?;
     let mut latest = state.latest.clone();
     latest.insert(selected.clone(), edits.clone());
-    for edit in latest.values().flatten() {
-        clearance::check(&candidate, edit)?;
+    let mut latest_parent_ids = state.latest_parent_ids.clone();
+    latest_parent_ids.insert(selected.clone(), affected.clone());
+    for (key, transaction_edits) in &latest {
+        let fold_parent_ids = transaction_edits
+            .iter()
+            .map(|edit| edit.parent.id.clone())
+            .collect::<Vec<_>>();
+        let recorded_parent_ids = latest_parent_ids.get(key).cloned().unwrap_or_default();
+        let exclusions = clearance_parent_exclusions(&fold_parent_ids, &recorded_parent_ids);
+        for (edit, excluded) in transaction_edits.iter().zip(&exclusions) {
+            clearance::check_excluding(&candidate, edit, excluded)?;
+        }
     }
-    let report = report(&selected, &edits, change, bound);
+    let closure_size = knot_closure_size(&previous_body, &candidate, &affected);
+    let coupled_floor = affected.len() > edits.len();
+    let report = report(
+        &selected,
+        &edits,
+        &affected,
+        &singular_sets,
+        closure_size,
+        coupled_floor,
+        change,
+        bound,
+    );
     state.current = candidate;
     state.latest = latest;
+    state.latest_parent_ids = latest_parent_ids;
     Ok(report)
 }
 
 fn report(
     selected: &EdgeKey,
     edits: &[EditedFold],
+    affected: &BTreeSet<String>,
+    singular_sets: &BTreeMap<String, Vec<SingularSetRecord>>,
+    closure_size: usize,
+    coupled_floor: bool,
     change: RationalMeasure,
     bound: RationalMeasure,
 ) -> ConstructionReport {
@@ -238,11 +347,23 @@ fn report(
         status: CertificateStatus::Valid,
         bound: None,
     };
+    let material_method = if coupled_floor {
+        "fold profile volume oracle; exact lower cap contour, local 3-ball links, unchanged non-cap lower boundary, and positive interior orientation"
+    } else {
+        "simple separated contact region, strict span Jacobian certificate, and positive extrusion; valid-source precondition"
+    };
     let mut certificates=vec![
-        certificate("native_parent_identity","persistent parent ID/count retained; only selected folded parents edited"),
-        certificate("exact_interfaces","common temporary refinement and rational coefficient identities; neighbors unchanged"),
-        certificate("local_material_change","simple separated contact triangle, strict closed-span Jacobians, positive extrusion; valid-source precondition"),
-        certificate("added_material_clearance","every current added-material triangle prism separated from all other parent control hulls"),
+        certificate("native_parent_identity","persistent parent IDs/count retained; the selected fold and its interface-coupled support/floor parents are edited atomically"),
+        certificate("exact_interfaces","exact interface comparison on every face incident to an affected parent, with unchanged disjoint parents"),
+            certificate("local_material_change",material_method),
+        certificate(
+            "added_material_clearance",
+            if coupled_floor {
+                "added-material prism separated from all non-coupled parent hulls; coupled support/floor parents are excluded only after lower-material coverage is certified"
+            } else {
+                "every current added-material triangle prism separated from all other parent control hulls"
+            },
+        ),
     ];
     for edit in edits {
         for (domain, proof) in &edit.certificate.spans {
@@ -258,6 +379,34 @@ fn report(
             });
         }
     }
+    for (parent, strata) in singular_sets {
+        certificates.push(CertificateRecord {
+            name: "positive_interior_orientation".into(),
+            domain: parent.clone(),
+            method:
+                "exact homogeneous Bernstein sign; boundary singular strata are listed separately"
+                    .into(),
+            status: CertificateStatus::Valid,
+            bound: None,
+        });
+        certificates.push(CertificateRecord {
+            name: "boundary_singular_locus".into(),
+            domain: parent.clone(),
+            method: strata
+                .iter()
+                .map(|record| record.parameter_equation.clone())
+                .collect::<Vec<_>>()
+                .join(", "),
+            status: CertificateStatus::Valid,
+            bound: None,
+        });
+    }
+    if coupled_floor {
+        certificates.push(certificate(
+            "lower_material_coverage",
+            "whole-body horizontal cap boundary is the same single simple oriented polygon; the selected lower parent subset is a connected oriented 3-ball with exact interfaces, edge/vertex links, and Euler characteristic 1",
+        ));
+    }
     certificates.push(CertificateRecord{name:"signed_volume_change".into(),domain:"selected chain".into(),
         method:"exact triangular section, rational pi enclosure or exact rational Green-integral enclosure; outward report rounding".into(),
         status:CertificateStatus::Valid,bound:Some(bound)});
@@ -270,10 +419,10 @@ fn report(
             approximation_bound_mm: None,
             approximation_method: None,
             regularity: RegularityMode::Geometric,
-            singular_sets: Vec::new(),
+            singular_sets: singular_sets.values().flatten().cloned().collect(),
             certificates,
-            affected_blocks: edits.iter().map(|e| e.parent.id.clone()).collect(),
-            knot_closure_size: 0,
+            affected_blocks: affected.iter().cloned().collect(),
+            knot_closure_size: closure_size,
             signed_volume_change_mm3: change,
             signed_volume_error_bound_mm3: Some(bound),
         }],
@@ -291,5 +440,39 @@ pub fn treat_request(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
             details: failure.details,
             previous_model,
         },
+    }
+}
+
+#[cfg(test)]
+mod clearance_exclusion_tests {
+    use super::clearance_parent_exclusions;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn excludes_only_current_fold_without_coupled_parents() {
+        let folds = vec!["fold-a".to_owned(), "fold-b".to_owned()];
+        let recorded = folds.iter().cloned().collect::<BTreeSet<_>>();
+        assert_eq!(
+            clearance_parent_exclusions(&folds, &recorded),
+            vec![
+                BTreeSet::from(["fold-a".to_owned()]),
+                BTreeSet::from(["fold-b".to_owned()])
+            ]
+        );
+    }
+
+    #[test]
+    fn excludes_the_full_neighborhood_after_coupled_coverage() {
+        let folds = vec!["fold-a".to_owned(), "fold-b".to_owned()];
+        let recorded = BTreeSet::from([
+            "fold-a".to_owned(),
+            "fold-b".to_owned(),
+            "support".to_owned(),
+            "floor".to_owned(),
+        ]);
+        assert_eq!(
+            clearance_parent_exclusions(&folds, &recorded),
+            vec![recorded.clone(), recorded]
+        );
     }
 }

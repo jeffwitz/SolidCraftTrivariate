@@ -153,7 +153,7 @@ their separate gates. The owner-approved L6 design decision is needed before
 implementing a vertex/termination template; this gate is not bypassed by
 extending a pocket-edge selection below its actual endpoint.
 
-## Pocket-floor termination work (exploratory, not public)
+## Pocket-floor termination work (narrow public class)
 
 The next work starts from `origin/main` at
 `c95d74d14050c5906b950b5f3009fde872c738b8`. A blind-pocket edge still stops
@@ -162,18 +162,25 @@ the matching lower support must be constructed as part of the same local
 neighborhood. The current public operator correctly refuses this case as
 `InteractionWithFeature`.
 
-The L6a work is staged. The owner approved Q12 on 2026-12-02 for the W/F/R
-disposition on a straight orthogonal concave edge terminating at a planar
-pocket floor. The isolated branch now has a test-only transfer candidate on
-one prepared rectangular blind pocket without holes. Its lower-source and
-candidate checks cover positive interior orientation, exact cooriented
-interfaces, unchanged non-cap exterior faces, equal simple oriented cap
-boundary, edge and vertex links, and the local Euler characteristics. This is
-not enabled by `treat_edges` or the SolidCraft plugin. The public path still
-refuses atomically; successful-operation history, replacement and replay remain
-open. The witness does not qualify general closed-pocket preparation. Jalon B
-is the separate work of making the construction a public atomic operation and
-qualifying its history and semantics.
+The owner approved Q12 on 2026-12-02 for the W/F/R disposition on a straight
+orthogonal concave edge terminating at a planar pocket floor. The isolated
+branch now enables one narrow public native class: a rectangular blind pocket
+with one simple polygonal horizontal cap, one planar floor lineage, one unique
+pair of support parents and a straight orthogonal concave selected edge. The
+operator transfers exact traces through the fold/support/floor interfaces,
+checks all affected interfaces and orientation, and proves lower material
+coverage by the admitted cap-boundary and local 3-ball checks. The first public
+fillet test passes with unchanged parent IDs/count, exact visible floor
+co-edge, an independent volume oracle, deterministic operand replay, 11
+persistent knot insertions reported, and a declared order-one singular
+boundary stratum including its extracted Bezier span domain.
+
+This does not qualify general closed-pocket preparation. Holes, multiple or
+curved cap boundaries, other termination/junction classes, replacement,
+radius changes, disjoint concurrent edits and plugin integration remain open.
+The synthetic W/F/R witnesses remain separate construction oracles; the
+public test invokes the native transaction rather than the test-only transfer
+candidate.
 
 The W+F+R exploration now has both a synthetic chamfer witness and a synthetic
 circular fillet witness, each retaining the same four persistent parent IDs.

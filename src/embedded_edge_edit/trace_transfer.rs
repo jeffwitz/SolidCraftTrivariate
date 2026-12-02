@@ -1,15 +1,14 @@
-//! Test-only transfer of one edited terminal face onto a persistent support.
-//! This probes the exact face-control correspondence before any public edit.
+//! Exact transfer of an edited terminal trace to a persistent adjacent parent.
 
-use num_rational::BigRational as Q;
-use num_traits::{ToPrimitive, Zero};
-use solidcraft_trivariate::{
+use crate::{
     constraint_system::Ratio,
     incidence::Orientation,
     nurbs_body::NurbsBody,
     nurbs_interface::{BoundaryRegion, VolumeInterface},
     nurbs_volume::{BezierCellView, NurbsVolume},
 };
+use num_rational::BigRational as Q;
+use num_traits::{ToPrimitive, Zero};
 use std::collections::BTreeMap;
 
 fn q(value: Ratio) -> Q {
@@ -209,7 +208,29 @@ pub(super) fn copy_face_trace(
     {
         return Err("interface parent identity mismatch".into());
     }
+    let axes = map_axes(
+        source_is_first,
+        interface.orientation,
+        source_region,
+        target_region,
+    );
     let mut source = source.clone();
+    for (source_axis_info, target_axis_info, _) in axes {
+        let [source_axis, _] = source_axis_info;
+        let [target_axis, _] = target_axis_info;
+        let target_degree = target.degrees[target_axis];
+        if source.degrees[source_axis] > target_degree {
+            return Err(format!(
+                "target interface degree {target_degree} is below source degree {} on mapped tangent axis {source_axis}",
+                source.degrees[source_axis]
+            ));
+        }
+        if source.degrees[source_axis] < target_degree {
+            source = source
+                .elevate_degree(source_axis, target_degree)
+                .map_err(|error| format!("temporary source trace degree elevation: {error:?}"))?;
+        }
+    }
     for (tangent, axis) in tangents(source_region.axis).into_iter().enumerate() {
         for knot in source_region.domain[tangent] {
             let domain = source
@@ -229,12 +250,6 @@ pub(super) fn copy_face_trace(
             }
         }
     }
-    let axes = map_axes(
-        source_is_first,
-        interface.orientation,
-        source_region,
-        target_region,
-    );
     let mut target = target.clone();
     for (source_axis_info, target_axis_info, reverse) in axes {
         let [source_axis, source_tangent] = source_axis_info;
@@ -345,7 +360,22 @@ pub(super) fn copy_face_trace(
             let [source_axis, _] = source_axis_info;
             let [target_axis, _] = target_axis_info;
             if source_cell.block.degrees[source_axis] != target_cell.block.degrees[target_axis] {
-                return Err("source/support face degrees differ".into());
+                return Err(format!(
+                    "source/support face degrees differ: source {} {:?} axis {} degree {}, target {} {:?} axis {} degree {}, source side axis {}/upper {}, target side axis {}/upper {}, orientation {:?}",
+                    source.id,
+                    source_cell.domain,
+                    source_axis,
+                    source_cell.block.degrees[source_axis],
+                    target.id,
+                    target_cell.domain,
+                    target_axis,
+                    target_cell.block.degrees[target_axis],
+                    source_region.axis,
+                    source_region.upper,
+                    target_region.axis,
+                    target_region.upper,
+                    interface.orientation,
+                ));
             }
         }
         let target_span = cell_span(&target, target_cell)?;

@@ -1,7 +1,8 @@
 //! Public multilayer edits and exact refusals at an uncoupled pocket floor.
 use super::*;
 use solidcraft_trivariate::{
-    nurbs_fold_edit::edit_canonical_fold, nurbs_interface::InterfaceError,
+    nurbs_fold_edit::edit_canonical_fold,
+    nurbs_interface::{BoundaryRegion, InterfaceError},
 };
 
 fn edge_of_operation(edge: &EmbeddedDesignEdge, operation: &str) -> bool {
@@ -289,6 +290,95 @@ fn assert_prepared_pocket_floor_support_map(
     supports
 }
 
+fn tangent_axes(normal: usize) -> [usize; 2] {
+    match normal {
+        0 => [1, 2],
+        1 => [0, 2],
+        _ => [0, 1],
+    }
+}
+
+fn assert_tangent_basis(body: &NurbsBody, region: &BoundaryRegion) {
+    let parent = body.parent(&region.parent_id).unwrap();
+    for axis in tangent_axes(region.axis) {
+        assert!(
+            parent.degrees[axis] >= 2,
+            "incident face basis was not enriched"
+        );
+    }
+}
+
+fn assert_floor_support_basis(
+    body: &NurbsBody,
+    edge: &EmbeddedDesignEdge,
+    supports: &BTreeSet<String>,
+) {
+    assert_eq!(edge.segments.len(), 1);
+    let fold = &edge.segments[0];
+    assert_eq!(body.parent(&fold.parent_id).unwrap().degrees, [1, 1, 1]);
+    let operation = json::parse(&edge.adjacent_design_faces[0])
+        .unwrap()
+        .items()
+        .unwrap()[0]
+        .text()
+        .unwrap()
+        .to_owned();
+    let floor_ids = body
+        .boundary_regions
+        .iter()
+        .filter(|region| {
+            region.lineage.field("operation_id").and_then(Json::text) == Ok(operation.as_str())
+                && region.lineage.field("role").and_then(Json::text) == Ok("pocket_floor")
+        })
+        .map(|region| region.region.parent_id.clone())
+        .collect::<BTreeSet<_>>();
+    assert!(!floor_ids.is_empty());
+    for support in supports {
+        let cap_links = body
+            .interfaces
+            .iter()
+            .filter(|link| {
+                [&link.first, &link.second].iter().any(|region| {
+                    region.parent_id == fold.parent_id && region.axis == fold.axial_axis
+                }) && [&link.first, &link.second]
+                    .iter()
+                    .any(|region| region.parent_id == *support)
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(cap_links.len(), 1, "support has one cap incidence");
+        let floor_links = body
+            .interfaces
+            .iter()
+            .filter(|link| {
+                [&link.first, &link.second]
+                    .iter()
+                    .any(|region| region.parent_id == *support)
+                    && [&link.first, &link.second]
+                        .iter()
+                        .any(|region| floor_ids.contains(&region.parent_id))
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            floor_links.len(),
+            1,
+            "support has one floor-lineage interface"
+        );
+        for link in cap_links.iter().chain(&floor_links) {
+            let support_region = [&link.first, &link.second]
+                .into_iter()
+                .find(|region| region.parent_id == *support)
+                .unwrap();
+            assert_tangent_basis(body, support_region);
+        }
+        let floor_link = floor_links[0];
+        let floor_region = [&floor_link.first, &floor_link.second]
+            .into_iter()
+            .find(|region| floor_ids.contains(&region.parent_id))
+            .unwrap();
+        assert_tangent_basis(body, floor_region);
+    }
+}
+
 fn multilayer_workflow(name: &str, recipe: &Json) -> Json {
     let source = interchange::build(recipe).unwrap();
     let saved_source = source.to_string();
@@ -343,7 +433,7 @@ fn one_rectangle_pocket_floor_refusal_is_atomic() {
         .1;
     let source = interchange::build(&recipe).unwrap();
     let (_, pocket_operation, depth, floor) = pocket_parameters(&recipe);
-    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let (prepared, preparation) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
     let baseline = body(&prepared);
     let edge = baseline
         .embedded_edges
@@ -356,6 +446,13 @@ fn one_rectangle_pocket_floor_refusal_is_atomic() {
         .map(|parent| parent.id.clone())
         .collect::<BTreeSet<_>>();
     let floor_supports = assert_prepared_pocket_floor_support_map(&baseline, edge);
+    assert_eq!(baseline.parents.len(), preparation.prepared_parents);
+    assert_floor_support_basis(&baseline, edge, &floor_supports);
+    assert_eq!(
+        audit_operand(&prepared).unwrap(),
+        baseline,
+        "operand replay must reconstruct the same geometry-neutral prepared basis"
+    );
     assert_eq!(height(&baseline, edge), depth - floor.clone());
     let radius = allocated_radius(&baseline, edge);
     assert!(radius > Q::zero());

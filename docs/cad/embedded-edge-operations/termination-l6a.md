@@ -201,3 +201,28 @@ bound for pi; the interval width is asserted below `10^-18 mm^3`. This
 certifies the synthetic local construction only. Closed-pocket preparation,
 public operator and plugin wiring remain open. Q12 is approved only for the
 limited W/F/R layout and edge class described above.
+
+## Real-pocket support-basis probe (experimental)
+
+On the isolated `luna/native-pocket-termination` branch, preparation of the
+single named rectangular blind pocket now performs exact degree elevation on
+the two support parents and their pocket-floor parent when one unique cap side
+of a pocket-wall fold is joined to those supports and to the matching
+`pocket_floor` operation lineage. The fold parent remains degree one so the
+existing canonical fold editor still accepts it. Selection is based on edge
+lineage and exact interface incidence; the floor-side cap is the unique cap
+linked through both supports to the corresponding floor lineage.
+
+The pass checks the extracted rational maps before and after elevation by
+exact homogeneous tensor identities on every unchanged span domain. It also
+checks that parent IDs/count, boundary regions and embedded-edge lineage are
+unchanged, then revalidates the full interface structure. The focused real
+pocket test confirms the two support faces and the floor-parent face have the
+degree-two tangential basis, the folded parent remains `[1,1,1]`, and
+`audit_operand` replays to the same prepared body. The same test still confirms
+that the public treatment refuses the uncoupled floor edit atomically.
+
+This only enriches geometric degrees of freedom without changing the map. It
+does not yet use them to construct the coupled W/F/R termination. The real
+pocket treatment, replacement and replay sequence remains open; no public
+capability is claimed.

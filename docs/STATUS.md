@@ -97,7 +97,16 @@ cones, vertex fans, a fixed simple rectangular boundary and the complete
 W/F/R partition. Closed-pocket transfer remains open. The synthetic witness
 is still outside the public operator and plugin. Q12 approval is limited to
 this W/F/R layout and edge class. Jalon B (real-pocket preparation and
-transaction/history wiring) remains open. The active development gates are
+transaction/history wiring) remains open. The current branch also adds an
+experimental, geometry-neutral degree-elevation pass to the two support parents
+and their pocket-floor parent when one unique cap side is linked by exact
+interfaces to the matching `pocket_floor` lineage. The focused real-pocket
+test confirms those face bases are enriched, the folded parent remains in its
+degree-one edit format, parent IDs/count and lineage are unchanged, the exact
+stored maps and interfaces validate, and operand replay reconstructs the same
+prepared body. This pass only prepares degrees of freedom; the public floor
+termination still refuses atomically, and no W/F/R treatment on this real
+pocket is implemented. Jalon B remains open. The active development gates are
 `make check-dev`, `make check-fast`, `make check-integration` (`make check` is
 its compatibility alias), and `make check-full`; routine work runs only the
 relevant short checks. Per-operation certificates and exact interface checks

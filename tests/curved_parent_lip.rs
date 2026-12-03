@@ -39,6 +39,24 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
         regularity: RegularityMode::Geometric,
         approximation_override_mm: None,
     };
+    let mut excessive = request.clone();
+    excessive.operation = EdgeOperation::Fillet {
+        radius_mm: RationalMeasure {
+            numerator: 3,
+            denominator: 1,
+        },
+    };
+    match treat_edges(excessive) {
+        EdgeTreatmentOutcome::Refused {
+            code,
+            previous_model,
+            ..
+        } => {
+            assert_eq!(code, RefusalCode::SizeExceedsLocalLimit);
+            assert_eq!(previous_model, source);
+        }
+        _ => panic!("a radius exceeding the collar depth must be refused"),
+    }
     let EdgeTreatmentOutcome::Accepted { model, report } = (match treat_edges(request) {
         EdgeTreatmentOutcome::Refused { code, details, .. } => {
             panic!("{code:?}: {}", details.explanation)
@@ -57,7 +75,15 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
         ids
     );
     assert_eq!(report.chains.len(), 1);
-    assert!(report.chains[0].signed_volume_change_mm3.numerator < 0);
+    // Independent Green integral of the two stored polynomial contour loops
+    // and analytic quarter-circle meridian moments (mm³).
+    let volume = report.chains[0].signed_volume_change_mm3;
+    let error = report.chains[0].signed_volume_error_bound_mm3.unwrap();
+    let loss = -(volume.numerator as f64 / volume.denominator as f64);
+    assert!(
+        (loss - 0.617088446649519).abs()
+            <= error.numerator as f64 / error.denominator as f64 + 1e-12
+    );
     assert_eq!(report.chains[0].affected_blocks.len(), 6);
     assert!(body
         .boundary_regions

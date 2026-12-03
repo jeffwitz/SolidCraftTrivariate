@@ -1,4 +1,4 @@
-//! A fillet wall in an existing radially ruled collar parent. The exterior's
+//! A profiled wall in an existing radially ruled collar parent. The exterior's
 //! rational axial map stays fixed while the inner wall acquires a contact knot.
 
 use super::curved_band::{unit_direction, Curve};
@@ -61,7 +61,7 @@ fn euclidean(h: &[Q; 4]) -> [Q; 3] {
 }
 
 /// Preserve source parameter order when passing these curves to the offset operator.
-pub(crate) fn fillet_contact_frame(
+pub(crate) fn contact_frame(
     block: &BracketBlock,
     cap: &BlockSide,
     wall: &BlockSide,
@@ -107,17 +107,18 @@ pub(crate) fn fillet_contact_frame(
 
 /// Construct one candidate parent. The caller must certify orientation,
 /// full shell coverage, ring seams and the certified physical offset.
-pub(crate) fn fillet_parent(
+pub(crate) fn treatment_parent(
     block: &BracketBlock,
     cap: &BlockSide,
     wall: &BlockSide,
     offset: &Curve,
-    radius: &Q,
+    setback: &Q,
+    fillet: bool,
 ) -> Result<NurbsVolume, &'static str> {
-    let (rim, _, inward) = fillet_contact_frame(block, cap, wall)?;
+    let (rim, _, inward) = contact_frame(block, cap, wall)?;
     let (unit, length) = unit_direction(&inward).map_err(|_| "invalid axial direction")?;
-    if radius <= &Q::zero() || radius > &length || offset.len() < 2 {
-        return Err("fillet outside the axial support layer");
+    if setback <= &Q::zero() || setback > &length || offset.len() < 2 {
+        return Err("contact outside the axial support layer");
     }
     let frame = CollarFrame::new(block, cap, wall)?;
     let degree = (offset.len() - 1).max(rim.len() - 1);
@@ -129,7 +130,7 @@ pub(crate) fn fillet_parent(
         .map_err(|_| "unable to store refined collar parent")?;
     // When the wall contact reaches the base, the entire wall is the
     // meridian. A zero-height linear span would introduce a collapsed face.
-    let full_height = radius == &length;
+    let full_height = setback == &length;
     let base = if full_height {
         base
     } else {
@@ -153,12 +154,21 @@ pub(crate) fn fillet_parent(
         if !dot3_q(&unit, &std::array::from_fn(|a| &pc[a] - &origin[a])).is_zero() {
             return Err("offset outside the cap plane");
         }
-        let pw: [Q; 3] = std::array::from_fn(|a| &edge[a] + radius * &unit[a]);
+        let pw: [Q; 3] = std::array::from_fn(|a| &edge[a] + setback * &unit[a]);
         let bottom = euclidean(&controls[base_i]);
         let half_point = std::array::from_fn(|a| (&bottom[a] + &pw[a]) / Q::from_integer(2.into()));
-        // The linear wall terminates at the physical contact. Its successor has
-        // controls (wall contact, old sharp edge, cap contact) and weights (1,1,2).
-        let rows = [(&half_point, 1), (&pw, 1), (&edge, 1), (&pc, 2)];
+        // Both profiles share the contact knot. The fillet uses the sharp edge
+        // as its middle control and weights (1,1,2). The chamfer is the exact
+        // degree elevation of the segment joining its two contacts.
+        let (middle, end_weight) = if fillet {
+            (edge, 2)
+        } else {
+            (
+                std::array::from_fn(|a| (&pw[a] + &pc[a]) / Q::from_integer(2.into())),
+                1,
+            )
+        };
+        let rows = [(&half_point, 1), (&pw, 1), (&middle, 1), (&pc, end_weight)];
         let rows = if full_height { &rows[2..] } else { &rows[..] };
         for (i, &(p, w)) in rows.iter().enumerate() {
             let t = i + 1;

@@ -3,7 +3,7 @@ use super::{
     curved_band::{compact_offset_span, unit_direction},
     curved_cap,
     curved_collar_assembly::VolumeChart,
-    curved_collar_parent::{fillet_contact_frame, fillet_parent},
+    curved_collar_parent::{contact_frame, treatment_parent},
     curved_volume::{measure, removed_volume_interval, report_interval},
     local_edge_span::{
         apply::{existing_treatment_ids, next_operation_id, refusal, treatment_face_row},
@@ -48,15 +48,13 @@ pub(crate) fn try_construct_on(
     else {
         return None;
     };
-    if !matches!(request.operation, EdgeOperation::Fillet { .. })
-        || !adjacent_design_faces.iter().any(|name| {
-            crate::json::parse(name)
-                .ok()
-                .and_then(|j| j.items().ok()?.get(1)?.text().ok().map(str::to_owned))
-                .as_deref()
-                == Some("through_wall")
-        })
-    {
+    if !adjacent_design_faces.iter().any(|name| {
+        crate::json::parse(name)
+            .ok()
+            .and_then(|j| j.items().ok()?.get(1)?.text().ok().map(str::to_owned))
+            .as_deref()
+            == Some("through_wall")
+    }) {
         return None;
     }
     let chains = classify_request(request).ok()?;
@@ -116,7 +114,7 @@ fn construct(
     sectors: &[Sector],
     current: Option<&NurbsBody>,
 ) -> Result<(NurbsBody, ConstructionReport)> {
-    let (size, _, tolerance) = curved_cap::operation_parameters(request)?;
+    let (size, fillet, tolerance) = curved_cap::operation_parameters(request)?;
     let baseline = NurbsBody::from_legacy(&request.operand).map_err(inconclusive)?;
     let mut body = if let Some(current) = current {
         for &(local, _, _) in sectors {
@@ -173,13 +171,13 @@ fn construct(
             degrees: parent.degrees,
             controls: parent.controls.clone(),
         };
-        let (rim, back, inward) = fillet_contact_frame(&source, cap, wall).map_err(inconclusive)?;
+        let (rim, back, inward) = contact_frame(&source, cap, wall).map_err(inconclusive)?;
         let (unit, length) =
             unit_direction(&inward).map_err(|_| inconclusive("invalid collar depth"))?;
         if size > length {
             return Err(refusal(
                 RefusalCode::SizeExceedsLocalLimit,
-                "radius exceeds the depth of the editable collar layer",
+                "setback exceeds the depth of the editable collar layer",
             ));
         }
         let full_height = size == length;
@@ -193,22 +191,22 @@ fn construct(
             compact_offset_span(&rim, &back, &inward, &size, &tolerance).map_err(|e| {
                 refusal(
                     RefusalCode::OffsetNotCertifiable,
-                    format!("curved fillet contact: {e:?}"),
+                    format!("curved lip contact: {e:?}"),
                 )
             })?;
         let [offset] = offsets.as_slice() else {
             return Err(inconclusive("contact requires internal curve refinement"));
         };
-        let candidate =
-            fillet_parent(&source, cap, wall, &offset.offset, &size).map_err(inconclusive)?;
+        let candidate = treatment_parent(&source, cap, wall, &offset.offset, &size, fillet)
+            .map_err(inconclusive)?;
         for view in candidate
             .extract_bezier()
-            .map_err(|_| inconclusive("fillet extraction failed"))?
+            .map_err(|_| inconclusive("lip extraction failed"))?
         {
             let proof = certify_geometric_orientation(view.block.degrees, &view.block.controls);
             if proof.orientation != InteriorOrientation::Positive {
                 return Err(inconclusive(format!(
-                    "curved fillet Jacobian: {:?}",
+                    "curved lip Jacobian: {:?}",
                     proof.orientation
                 )));
             }
@@ -269,10 +267,10 @@ fn construct(
         .map_err(inconclusive)?;
     body.validate_structure().map_err(inconclusive)?;
     super::curved_rim_certificate::certify_closed_rim(&curves, &unit).map_err(inconclusive)?;
-    let (change, volume_error) = report_interval(removed_volume_interval(&charts, &size, true)?)?;
+    let (change, volume_error) = report_interval(removed_volume_interval(&charts, &size, fillet)?)?;
     let approximate = !bound.is_zero();
     let certificate = CertificateRecord {
-        name: "closed_curved_fillet".into(),
+        name: if fillet { "closed_curved_fillet" } else { "closed_curved_chamfer" }.into(),
         domain: format!("{} selected sectors", ring.segments.len()),
         method: "certified offset, exact parent interfaces, positive interior orientation and simple closed annular boundary".into(),
         status: CertificateStatus::Valid,
@@ -291,8 +289,14 @@ fn construct(
                     ConstructionAccuracy::Exact
                 },
                 approximation_bound_mm: Some(measure(&bound)?),
-                approximation_method: approximate
-                    .then(|| "certified normal contact and exact meridional quarter circle".into()),
+                approximation_method: approximate.then(|| {
+                    if fillet {
+                        "certified normal contact and exact meridional quarter circle"
+                    } else {
+                        "certified normal contact and straight meridional section"
+                    }
+                    .into()
+                }),
                 regularity: RegularityMode::Geometric,
                 singular_sets,
                 certificates: vec![certificate],

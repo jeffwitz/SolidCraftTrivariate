@@ -33,7 +33,15 @@ fn existing_rational_outer_wall_and_base_survive_the_inner_fillet() {
     let offset = [0, 1]
         .map(|x| [scalar(x, 1), scalar(1, 4), scalar(2, 1), scalar(1, 1)])
         .to_vec();
-    let p = fillet_parent(&b, &side(2, true), &side(1, false), &offset, &scalar(1, 4)).unwrap();
+    let p = treatment_parent(
+        &b,
+        &side(2, true),
+        &side(1, false),
+        &offset,
+        &scalar(1, 4),
+        true,
+    )
+    .unwrap();
     assert_eq!(p.id, original.id);
     for cell in p.extract_bezier().unwrap() {
         let cert = certify_geometric_orientation(cell.block.degrees, &cell.block.controls);
@@ -61,12 +69,13 @@ fn existing_rational_outer_wall_and_base_survive_the_inner_fillet() {
     let full_contact = [0, 1]
         .map(|x| [scalar(x, 1), scalar(2, 1), scalar(2, 1), scalar(1, 1)])
         .to_vec();
-    let full = fillet_parent(
+    let full = treatment_parent(
         &b,
         &side(2, true),
         &side(1, false),
         &full_contact,
         &scalar(2, 1),
+        true,
     )
     .unwrap();
     assert_eq!(full.knots[2], original.knots[2]);
@@ -85,5 +94,73 @@ fn existing_rational_outer_wall_and_base_survive_the_inner_fillet() {
         let y = &p[1] - scalar(2, 1);
         assert_eq!(&y * &y + &p[2] * &p[2], scalar(4, 1));
     }
-    assert!(fillet_parent(&b, &side(2, true), &side(1, false), &offset, &scalar(3, 1)).is_err());
+    assert!(treatment_parent(
+        &b,
+        &side(2, true),
+        &side(1, false),
+        &offset,
+        &scalar(3, 1),
+        true
+    )
+    .is_err());
+}
+
+#[test]
+fn chamfer_meridian_is_the_exact_segment_between_the_contacts() {
+    let controls = [0, 1]
+        .into_iter()
+        .flat_map(|x| {
+            [0, 4]
+                .into_iter()
+                .flat_map(move |y| [0, 4].map(|z| [x, y, z, 1]))
+        })
+        .collect();
+    let source = BracketBlock {
+        id: "sector".into(),
+        degrees: [1, 1, 1],
+        controls,
+    };
+    let side = |axis, upper| BlockSide {
+        block: source.id.clone(),
+        axis,
+        upper,
+    };
+    for upper in [false, true] {
+        let cap_z = if upper { 4 } else { 0 };
+        let offset = [0, 1]
+            .map(|s| [scalar(s, 1), scalar(1, 1), scalar(cap_z, 1), scalar(1, 1)])
+            .to_vec();
+        let body = treatment_parent(
+            &source,
+            &side(2, upper),
+            &side(1, false),
+            &offset,
+            &scalar(1, 1),
+            false,
+        )
+        .unwrap();
+        for s in 0..=body.degrees[0] {
+            let at = |i: usize| {
+                body.controls[tensor::index(body.shape, [s, 0, if upper { 2 + i } else { 2 - i }])]
+            };
+            let (wall, middle, cap) = (at(0), at(1), at(2));
+            assert_eq!(wall[3], cap[3]);
+            assert_eq!(wall[1], 0);
+            assert_eq!(cap[1], cap[3]);
+            assert_eq!(cap[2], cap_z * cap[3]);
+            assert_eq!(
+                wall[2],
+                (if upper { cap_z - 1 } else { cap_z + 1 }) * wall[3]
+            );
+            for i in 0..4 {
+                assert_eq!(2 * middle[i], wall[i] + cap[i]);
+            }
+        }
+        for cell in body.extract_bezier().unwrap() {
+            assert_eq!(
+                certify_geometric_orientation(cell.block.degrees, &cell.block.controls).orientation,
+                InteriorOrientation::Positive
+            );
+        }
+    }
 }

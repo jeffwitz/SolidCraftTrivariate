@@ -2,7 +2,7 @@
 use super::*;
 #[path = "selected_edges.rs"]
 mod selected_edges;
-pub(super) use selected_edges::embed_model_in_step;
+pub(super) use selected_edges::{authenticated_treated_stock, embed_model_in_step};
 type Model = solidcraft_trivariate::json::Json;
 
 fn build(source: &Value) -> Result<Model, PluginError> {

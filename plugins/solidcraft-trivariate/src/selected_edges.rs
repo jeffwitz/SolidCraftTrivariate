@@ -169,6 +169,15 @@ fn trivariate_operand(body: &str, allow_host_blend: bool) -> Result<BodyOperand,
     }))
 }
 
+pub(crate) fn authenticated_treated_stock(body: &str) -> Result<Option<KernelJson>, PluginError> {
+    match trivariate_operand(body, true)? {
+        BodyOperand::Native(import) if import.model.field("solidcraft_operand").is_ok() => {
+            Ok(Some(import.model))
+        }
+        _ => Ok(None),
+    }
+}
+
 const MODEL_MARKER: &str = "/* SOLIDCRAFT_TRIVARIATE_MODEL_V1_PART:";
 const LEGACY_MODEL_MARKER: &str = "/* SOLIDCRAFT_TRIVARIATE_MODEL_V1:";
 const MODEL_CHUNK_HEX: usize = 512;

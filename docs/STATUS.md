@@ -1,5 +1,21 @@
 # Project status
 
+## Native upper spline-opening fillet on previously rounded stock (2026-12-03)
+
+On the captured stock, one verified host edge selects the entire upper spline
+opening. At 0.25 mm the native operation keeps all twelve NURBS parent IDs
+and edits six parents. Independent stored-contour integration predicts a
+loss of 0.61708844665 mm³. SolidCraft 0.52 measured 17168.592134631956 mm³
+before and 17167.975046185307 mm³ after the edit. The exported STEP passed
+an independent OCCT check (one valid solid, 17167.975046183987 mm³).
+Twenty-four material probes distinguished the two rims. Desktop undo, redo
+and save/reopen reproduced the measured states and the remaining native
+import. Application and first measurement took 27.48 s in the standard
+30-second guest profile on this machine. Geometric evidence is limited
+to this through-opening workflow. Intersecting blends, arbitrary subsequent
+edits to this layout and analysis admission remain open. See the
+[embedded-edge contract](capabilities/embedded-edge-treatments.md).
+
 ## Native-only SolidCraft plugin (2026-12-03)
 
 The desktop chamfer-foot repair and the host fillets and chamfers on the

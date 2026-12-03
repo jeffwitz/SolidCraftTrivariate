@@ -1,5 +1,7 @@
 //! Preflight, native construction dispatch and atomic history transactions.
 //! Classification alone never admits a CAD operation.
+#[path = "native_perimeter_request.rs"]
+pub(crate) mod native_perimeter;
 #[path = "perforated_perimeter.rs"]
 pub(crate) mod perforated_perimeter;
 #[path = "rectangular_perimeter.rs"]
@@ -739,6 +741,15 @@ pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
         &request.selection.target,
         SelectionTarget::OuterCapEdges { .. }
     );
+    if after_cut && request.operand.field("solidcraft_operand").is_err() {
+        return match native_perimeter::construct(&request) {
+            Ok((body, report)) => EdgeTreatmentOutcome::Accepted {
+                model: crate::embedded_edge_edit::record_parent_lip(&request, &body),
+                report,
+            },
+            Err(reason) => fail(reason),
+        };
+    }
     if !after_cut {
         if let Err(error) = classify_request(&request) {
             return fail(error);

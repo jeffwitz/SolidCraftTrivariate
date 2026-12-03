@@ -5,6 +5,33 @@ use crate::{
     json::{object, Json},
 };
 
+/// Identify the provenance of a cap-only parent edit. This only selects the
+/// cut adapter: its entry point still authenticates the complete geometry.
+pub fn is_persistent_cap_stock(operand: &Json) -> bool {
+    if !crate::embedded_edge_edit::is_operand(operand) {
+        return false;
+    }
+    let Ok([record]) = operand.field("operations").and_then(Json::items) else {
+        return false;
+    };
+    record.field("engine").and_then(Json::text) == Ok("treat_edges_v1")
+        && record
+            .field("selection")
+            .and_then(|s| s.field("kind"))
+            .and_then(Json::text)
+            == Ok("outer_cap_edges")
+}
+
+/// Materialize span views for the through-cut, keeping the persistent parent
+/// and its exact edge operation as the authority for replay.
+pub(crate) fn persistent_cap_cut_view(operand: &Json) -> Result<Json, &'static str> {
+    let parent = crate::embedded_edge_edit::audit_operand(operand)
+        .map_err(|_| "profile_cut_invalid_persistent_cap_history")?;
+    parent
+        .conforming_view()
+        .map_err(|_| "profile_cut_invalid_persistent_cap_boundary")
+}
+
 /// Preserve the stock's native operation history and append the sketch parameters
 /// needed to reproduce this subtraction on exactly the current geometry.
 pub fn apply_treated_stock_cut(
@@ -13,9 +40,18 @@ pub fn apply_treated_stock_cut(
     operation_id: &str,
     span_entity_ids: &[String],
 ) -> Result<Json, &'static str> {
-    let current = audited_operand_geometry(operand)?;
-    let (root, mut operations) =
-        operand_history(operand)?.ok_or("through_cut_requires_treated_native_stock")?;
+    let (current, root, mut operations) = if is_persistent_cap_stock(operand) {
+        (
+            persistent_cap_cut_view(operand)?,
+            operand.field("source_model")?.clone(),
+            operand.field("operations")?.items()?.to_vec(),
+        )
+    } else {
+        let current = audited_operand_geometry(operand)?;
+        let (root, records) =
+            operand_history(operand)?.ok_or("through_cut_requires_treated_native_stock")?;
+        (current, root, records)
+    };
     let operation = object([
         ("engine", Json::String(FAMILY.into())),
         ("selection_space", Json::String("current".into())),

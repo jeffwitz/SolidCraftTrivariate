@@ -375,3 +375,33 @@ See the [integration report](../cad/embedded-edge-operations/validation.md)
 for exact counts, sizes, commands, full-gate status and remaining limits.
 Census and capability diagnostics do not claim universal corpus coverage,
 optimal initial parent count or an IGA performance improvement.
+
+
+## Complete rectangular cap perimeter
+
+A public `OuterCapEdges` request identifies the cap and its four distinct
+lateral design faces. On sharp stock the constructor requires one orthogonal
+affine cap parent, rational unit directions, and a complete exterior region
+on each of the four walls. Neighbours may meet the support at the protected
+back face. Its wall widths must exceed twice the requested size and its
+depth must exceed the setback. A fillet uses one constant radius. A chamfer
+uses equal setbacks.
+
+The parent retains its identity and gains an axial knot at the contact
+height. Its transverse sections are rectangles inset by the wall profile.
+Adjacent treated walls share the same parametric edge at each corner.
+Extraction produces temporary cells for the orientation certificate and
+exchange. For a fillet, the height map has a simple boundary zero on the
+selected cap. Section widths, the axial ordering and orientation certify
+coverage. Analysis admissibility is deferred.
+
+The history stores the sharp source, the request, and the native body.
+Replay reconstructs the parent and compares it exactly. A later through-cut
+uses a temporary conforming view of this parent. Existing saved block-based
+perimeters retain their replay path.
+
+Run `cargo test --release --locked --offline --test native_cap_perimeter`.
+The oracle integrates the stored parent maps and checks each mitre against
+its requested profile. The seeded suite varies stock dimensions, placement,
+scale, cap and operation. It exercises oversized requests as atomic typed
+refusals on the named cases. This contract covers one rectangular loop.

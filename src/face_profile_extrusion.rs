@@ -23,8 +23,8 @@ pub use treated_cut::cut_treated_rectangular_stock;
 #[path = "face_profile_cut_history.rs"]
 mod cut_history;
 pub use crate::face_profile_stock::verify_stock_enclosure;
-pub use cut_history::apply_treated_stock_cut;
-pub(crate) use cut_history::replay_cut;
+pub use cut_history::{apply_treated_stock_cut, is_persistent_cap_stock};
+pub(crate) use cut_history::{persistent_cap_cut_view, replay_cut};
 
 const FAMILY: &str = "face_profile_extrusion_v1";
 const SCALE: f64 = 1_000_000_000.0;

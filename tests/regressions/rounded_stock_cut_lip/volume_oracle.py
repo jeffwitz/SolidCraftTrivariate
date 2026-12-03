@@ -1,4 +1,4 @@
-"""Independent volume oracle for the 0.25 mm aperture fillet of the recorded stock.
+"""Independent volume oracle for an aperture fillet of the recorded stock.
 
 Run directly for the ideal loss. Supply the accepted native operand JSON to
 also integrate the actual stored polynomial contact loop, using Green's
@@ -61,6 +61,7 @@ def length(curve):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("treated", nargs="?", type=Path)
+    parser.add_argument("--radius", type=F, help="requested fillet radius in mm")
     args = parser.parse_args()
     base = json.loads(Path(__file__).with_name("rounded-spline-stock.json").read_text())
     sectors = [b for b in base["blocks"] if b["degrees"] == [3, 1, 2]]
@@ -68,7 +69,18 @@ def main():
     assert len(rim) == 6 and all(c[-1] == rim[(i + 1) % len(rim)][0] for i, c in enumerate(rim))
     assert area(rim, rim, 0) > 0
     mp.mp.dps = 50
-    r = mp.mpf(1) / 4
+    model = json.loads(args.treated.read_text()) if args.treated else None
+    if model is not None:
+        assert model["source_model"] == base
+        operation = model["operations"][-1]["operation"]
+        assert operation["kind"] == "fillet"
+        [size] = operation["sizes_mm"]
+        radius = F(*size)
+        assert args.radius is None or args.radius == radius
+    else:
+        radius = args.radius if args.radius is not None else F(1, 4)
+    assert radius > 0
+    r = real(radius)
     perimeter = sum(length(c) for c in rim)
     # The parallel of a hole grows towards material. Its first area moment
     # consequently ADDS the contribution of the full turn. Connect the tiny
@@ -77,16 +89,19 @@ def main():
     assert mp.mpf("45.6560170741") < perimeter < mp.mpf("45.6560344744")
     print("Sharp perimeter (mm)", mp.nstr(perimeter, 20))
     print("Ideal volume loss (mm^3)", mp.nstr(ideal, 20))
-    if args.treated is None:
+    if model is None:
         return
-    model = json.loads(args.treated.read_text())
-    assert model["source_model"] == base
     parents = {p["id"]: p for p in model["body"]["parents"]}
     contact = []
     for source_curve, sector in zip(rim, sectors):
         p = parents[sector["id"]]
         ns, nr, nt = p["shape"]
-        assert nr == 2 and nt == 5 and p["degrees"] == [ns - 1, 1, 2]
+        bottom = sector["controls"][3]
+        top = sector["controls"][5]
+        base_z, cap_z = F(bottom[2], bottom[3]), F(top[2], top[3])
+        assert radius <= cap_z - base_z
+        expected_nt = 3 if radius == cap_z - base_z else 5
+        assert nr == 2 and nt == expected_nt and p["degrees"] == [ns - 1, 1, 2]
         # The meridian controls are (wall contact, old sharp edge, top
         # contact), in weights (1,1,2). Verify this on every stored column.
         columns = [p["controls"][nr * nt * i + nt:nr * nt * (i + 1)] for i in range(ns)]
@@ -94,8 +109,8 @@ def main():
             foot, sharp, cap = column[-3:]
             assert 2 * foot[3] == 2 * sharp[3] == cap[3]
             assert foot[:2] == sharp[:2]
-            assert F(foot[2], foot[3]) == F(47, 4)
-            assert F(sharp[2], sharp[3]) == F(cap[2], cap[3]) == 12
+            assert F(foot[2], foot[3]) == cap_z - radius
+            assert F(sharp[2], sharp[3]) == F(cap[2], cap[3]) == cap_z
         stored_rim = polygon([c[-2] for c in columns])
         for a, b in zip(coefficients(source_curve), coefficients(stored_rim)):
             n = max(len(a), len(b))

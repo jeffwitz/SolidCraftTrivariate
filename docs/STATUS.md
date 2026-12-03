@@ -7,6 +7,12 @@ persistent-parent bodies. The host blend's default tangent-follow option
 previously reached the native cap-edge path and refused a single straight
 top edge. Multiple host segments may identify one complete design edge;
 a selection spanning separate design edges asks for individual picks.
+The complete plugin unit suite passed (25 tests). With the default tangent
+box checked, SolidCraft 0.52.0 chamfered and filleted the selected 40 mm
+top edge on separate copies of the original 40 × 40 × 12 mm plate. After
+reopening, the host volumes were 19,198.75 and 19,199.463495408476 mm³ at
+0.25 mm. Both matched the analytic volumes. The rectangular vertical
+edit, replacement, save/reopen and refusal sequence also passed.
 
 ## Persistent vertical edges and pocket-floor termination (2026-12-03)
 

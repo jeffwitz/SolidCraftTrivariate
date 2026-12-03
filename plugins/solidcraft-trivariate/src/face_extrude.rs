@@ -5,6 +5,8 @@ use solidcraft_trivariate::face_profile_extrusion::{self, FaceProfileExtrusion};
 
 type V = [f64; 3];
 type Frame = [V; 4];
+const PROFILE_QUANTUM_MM: f64 = solidcraft_trivariate::tolerance::QUANTUM.numerator as f64
+    / solidcraft_trivariate::tolerance::QUANTUM.denominator as f64;
 
 fn cmd(name: &str, args: Value) -> Result<Value, PluginError> {
     let reply = commands::run(name, &args.to_string())?;
@@ -222,6 +224,90 @@ fn volume(body: &str) -> Result<f64, PluginError> {
         .ok_or_else(|| invalid("body", "expected a single closed material body"))
 }
 
+/// Express the authenticated root prism's control hull in the sketch frame.
+/// The kernel verifies that the proposed rectangle describes the root exactly.
+fn treated_stock_section(
+    stock: &solidcraft_trivariate::json::Json,
+    frame: &Frame,
+) -> Result<Option<([[f64; 2]; 2], f64)>, PluginError> {
+    let bad_model = |e| invalid("model", e);
+    let root = stock
+        .field("solidcraft_operand")
+        .and_then(|h| h.field("root_model"))
+        .map_err(bad_model)?;
+    let blocks = root
+        .field("blocks")
+        .and_then(|v| v.items())
+        .map_err(bad_model)?;
+    let [base] = blocks else {
+        return Ok(None);
+    };
+    let origin_z = solidcraft_trivariate::edge_treatment_complex::frame_origin_z_mm(root)
+        .map_err(bad_model)?;
+    let mut bounds = [[f64::INFINITY, f64::NEG_INFINITY]; 3];
+    for point in base
+        .field("controls")
+        .and_then(|v| v.items())
+        .map_err(bad_model)?
+    {
+        let [x, y, z, w] = point.items().map_err(bad_model)? else {
+            return Err(bad_model("invalid stock control point"));
+        };
+        let w = w.number::<i64>().map_err(bad_model)? as f64;
+        let xyz = [
+            x.number::<i64>().map_err(bad_model)? as f64 / w,
+            y.number::<i64>().map_err(bad_model)? as f64 / w,
+            z.number::<i64>().map_err(bad_model)? as f64 / w + origin_z as f64,
+        ];
+        for (axis, range) in bounds.iter_mut().enumerate() {
+            let v = dot(minus(xyz, frame[0]), frame[axis + 1]);
+            range[0] = range[0].min(v);
+            range[1] = range[1].max(v);
+        }
+    }
+    let [[xmin, xmax], [ymin, ymax], [bottom, top]] = bounds;
+    if top != 0. || bottom >= top || xmin >= xmax || ymin >= ymax {
+        return Ok(None);
+    }
+    Ok(Some(([[xmin, xmax], [ymin, ymax]], top - bottom)))
+}
+
+fn publish_treated_stock_cut(
+    target: &str,
+    initial_volume: f64,
+    sketch_id: u64,
+    result: &solidcraft_trivariate::json::Json,
+) -> Result<String, PluginError> {
+    let step = solidcraft_trivariate::edge_treatment_complex::export_host_operand_step(result)
+        .map_err(|e| invalid("native cut", e))?;
+    // Append after the driving sketch; its attachment continues to refer to
+    // the original feature. The new imported solid carries the replayable cut.
+    let inserted: Value =
+        serde_json::from_str(&insert_step_content_with_model(&step, Some(result))?)
+            .map_err(|e| invalid("import", e))?;
+    let id = inserted["feature_id"]
+        .as_u64()
+        .ok_or_else(|| invalid("import", "missing imported result"))?;
+    let body = model_body_for(id)?;
+    let final_volume = volume(&body)?;
+    if body == target || final_volume >= initial_volume {
+        return Err(invalid(
+            "native cut",
+            "the new solid must be a distinct, smaller closed body",
+        ));
+    }
+    cmd(
+        "solid.remove",
+        json!({"bodies":[target],"name":"Replace extrusion stock"}),
+    )?;
+    let body = model_body_for(id)?;
+    Ok(
+        json!({"sketch":sketch_id,"operation":"cut","trivariate_scope":"result",
+              "body_status":"native","feature_id":id,"body":body,"volume_mm3":final_volume})
+        .to_string(),
+    )
+}
+
 pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     let timeline = export_timeline()?;
     let requested = params
@@ -295,7 +381,8 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             "sketch attachment could not be resolved from its plane reference",
         ));
     }
-    let mut spans = face_spline::spans(&sketch["sketch"]).map_err(|e| invalid("contour", e))?;
+    let (mut spans, entity_ids) =
+        face_spline::spans_with_entities(&sketch["sketch"]).map_err(|e| invalid("contour", e))?;
     let mut section = None;
     let mut target = "";
     let mut initial_volume = 0.;
@@ -366,6 +453,37 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             initial_volume = volume(target)?;
         }
     }
+    if operation == "cut" && attached && section.is_none() {
+        if let Some(stock) = ribbon::authenticated_treated_stock(target)? {
+            if let Some((bounds, thickness)) = treated_stock_section(&stock, &frame)? {
+                if depth >= thickness {
+                    let recipe = FaceProfileExtrusion {
+                        spans,
+                        bounds,
+                        thickness,
+                        depth: thickness,
+                        operation: "cut".into(),
+                        frame,
+                        tolerance: PROFILE_QUANTUM_MM,
+                    };
+                    let ids = entity_ids.ok_or_else(|| {
+                        invalid(
+                            "contour",
+                            "native cut requires a stable sketch entity ID for every span",
+                        )
+                    })?;
+                    let result = face_profile_extrusion::apply_treated_stock_cut(
+                        &stock,
+                        &recipe,
+                        &format!("F{id}/cut"),
+                        &ids,
+                    )
+                    .map_err(|e| invalid("native cut", e))?;
+                    return publish_treated_stock_cut(target, initial_volume, id, &result);
+                }
+            }
+        }
+    }
     let mut stock_diagnostic = None;
     let mut stock_model = None;
     if operation == "new" {
@@ -379,7 +497,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                 depth,
                 operation: "cut".into(),
                 frame: top,
-                tolerance: 1e-6,
+                tolerance: PROFILE_QUANTUM_MM,
             };
             stock_model = Some(
                 face_profile_extrusion::build(&recipe)
@@ -395,7 +513,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             depth,
             operation: operation.into(),
             frame,
-            tolerance: 1e-6,
+            tolerance: PROFILE_QUANTUM_MM,
         };
         match face_profile_extrusion::build(&recipe) {
             Ok(model) => stock_model = Some(model),
@@ -424,7 +542,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             depth,
             operation: "tool".into(),
             frame,
-            tolerance: 1e-6,
+            tolerance: PROFILE_QUANTUM_MM,
         };
         face_profile_extrusion::build(&recipe).map_err(|e| invalid("extrusion", e))?
     };
@@ -485,4 +603,27 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
               "stock_partition_diagnostic":stock_diagnostic,"model":file,"body":final_body,"volume_mm3":final_volume})
         .to_string(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn treated_stock_bounds_come_from_the_root_in_the_sketch_frame() {
+        let controls: Vec<_> = [-3, 7]
+            .into_iter()
+            .flat_map(|x| {
+                [2, 8]
+                    .into_iter()
+                    .flat_map(move |y| [0, 5].into_iter().map(move |z| [2 * x, 2 * y, 2 * z, 2]))
+            })
+            .collect();
+        let data = json!({"solidcraft_operand":{"root_model":{"blocks":[{"controls":controls}]}}});
+        let stock = solidcraft_trivariate::json::parse(&data.to_string()).unwrap();
+        let frame = checked_frame([7., 2., 5.], [0., 1., 0.], [-1., 0., 0.]).unwrap();
+        assert_eq!(
+            treated_stock_section(&stock, &frame).unwrap(),
+            Some(([[0., 6.], [0., 10.]], 5.))
+        );
+    }
 }

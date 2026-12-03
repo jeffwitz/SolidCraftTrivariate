@@ -319,7 +319,16 @@ fn extract_knot_spans(
 }
 
 /// Extract all non-construction curves in the sketch, preserving each curve's native span order.
-pub(super) fn spans(sketch: &Value) -> Result<Vec<Vec<[f64; 3]>>, String> {
+#[cfg(test)]
+fn spans(sketch: &Value) -> Result<Vec<Vec<[f64; 3]>>, String> {
+    Ok(spans_with_entities(sketch)?.0)
+}
+
+type Profile = (Vec<Vec<[f64; 3]>>, Option<Vec<String>>);
+
+/// Keep the author's stable curve ID on each extracted span. Anonymous input
+/// remains usable for older geometry-only operations.
+pub(super) fn spans_with_entities(sketch: &Value) -> Result<Profile, String> {
     let root = sketch.get("sketch").unwrap_or(sketch);
     let pts = root
         .get("points")
@@ -355,6 +364,7 @@ pub(super) fn spans(sketch: &Value) -> Result<Vec<Vec<[f64; 3]>>, String> {
         .and_then(Value::as_array)
         .ok_or("sketch curves are missing")?;
     let mut out = Vec::new();
+    let mut entities = Some(Vec::new());
     for curve in curves {
         if curve.get("construction").and_then(Value::as_bool) == Some(true) {
             continue;
@@ -363,6 +373,7 @@ pub(super) fn spans(sketch: &Value) -> Result<Vec<Vec<[f64; 3]>>, String> {
         if curve.get("link").and_then(Value::as_str).is_some() {
             continue;
         }
+        let start = out.len();
         match curve
             .get("type")
             .and_then(Value::as_str)
@@ -399,29 +410,29 @@ pub(super) fn spans(sketch: &Value) -> Result<Vec<Vec<[f64; 3]>>, String> {
                             degree as f64,
                             (n + degree) as f64,
                         )?);
-                        continue;
+                    } else {
+                        let knots = nurbs
+                            .and_then(|n| n.get("knots"))
+                            .and_then(Value::as_array)
+                            .map(|a| {
+                                a.iter()
+                                    .map(|v| number(v, "knot"))
+                                    .collect::<Result<Vec<_>, _>>()
+                            })
+                            .transpose()?
+                            .unwrap_or_else(|| uniform_knots(p.len(), degree));
+                        let weights = nurbs
+                            .and_then(|n| n.get("weights"))
+                            .and_then(Value::as_array)
+                            .map(|a| {
+                                a.iter()
+                                    .map(|v| number(v, "weight"))
+                                    .collect::<Result<Vec<_>, _>>()
+                            })
+                            .transpose()?
+                            .unwrap_or_default();
+                        out.extend(control_spans(degree, knots, &p, &weights)?);
                     }
-                    let knots = nurbs
-                        .and_then(|n| n.get("knots"))
-                        .and_then(Value::as_array)
-                        .map(|a| {
-                            a.iter()
-                                .map(|v| number(v, "knot"))
-                                .collect::<Result<Vec<_>, _>>()
-                        })
-                        .transpose()?
-                        .unwrap_or_else(|| uniform_knots(p.len(), degree));
-                    let weights = nurbs
-                        .and_then(|n| n.get("weights"))
-                        .and_then(Value::as_array)
-                        .map(|a| {
-                            a.iter()
-                                .map(|v| number(v, "weight"))
-                                .collect::<Result<Vec<_>, _>>()
-                        })
-                        .transpose()?
-                        .unwrap_or_default();
-                    out.extend(control_spans(degree, knots, &p, &weights)?);
                 } else {
                     let periodic = curve.get("periodic").and_then(Value::as_bool) == Some(true);
                     let mut pieces = if periodic {
@@ -487,11 +498,18 @@ pub(super) fn spans(sketch: &Value) -> Result<Vec<Vec<[f64; 3]>>, String> {
             }
             other => return Err(format!("unsupported sketch contour curve `{other}`")),
         }
+        if let Some(ids) = &mut entities {
+            if let Some(id) = curve["id"].as_str().filter(|s| !s.is_empty()) {
+                ids.resize(out.len(), id.to_owned());
+            } else if out.len() != start {
+                entities = None;
+            }
+        }
     }
     if out.is_empty() {
         return Err("sketch has no supported contour curves".into());
     }
-    Ok(out)
+    Ok((out, entities))
 }
 
 fn uniform_knots(n: usize, degree: usize) -> Vec<f64> {
@@ -506,6 +524,16 @@ fn uniform_knots(n: usize, degree: usize) -> Vec<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_periodic_sketch_curve_keeps_its_identity_on_every_extracted_span() {
+        let sketch = serde_json::json!({
+            "points":[[0,0],[4,0],[3,3]],
+            "curves":[{"type":"line","a":0,"b":1,"id":"linked","link":"projection"},
+                      {"type":"spline","id":"s1","pts":[0,1,2,0],"periodic":true}]});
+        let (spans, ids) = spans_with_entities(&sketch).unwrap();
+        assert_eq!(spans.len(), 3);
+        assert_eq!(ids.unwrap(), vec!["s1"; 3]);
+    }
     #[test]
     fn extracts_line_and_host_fit_spans() {
         let s = serde_json::json!({"points":[{"id":"a","pos":[0,0]},{"id":"b","pos":[1,0]},{"id":"c","pos":[2,1]},{"id":"d","pos":[3,0]}],"curves":[{"type":"line","a":"a","b":"b"},{"type":"spline","pts":["b","c","d"],"control":false}]});

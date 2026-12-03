@@ -30,6 +30,16 @@ fn request(model: Json, cap: &str) -> EdgeTreatmentRequest {
     }
 }
 
+fn same_step_geometry(actual: String, expected: String) {
+    // STEP HEADER contains the wall-clock export timestamp. The complete
+    // DATA section is the boundary authenticated by the host.
+    let section = |s: &str| s.find("\nDATA;\n").expect("STEP DATA section");
+    assert!(
+        actual[section(&actual)..] == expected[section(&expected)..],
+        "projected STEP DATA mismatch"
+    );
+}
+
 #[test]
 fn authenticated_selection_and_projection_match_stateless_replay_and_refuse_changed_input() {
     let source = parse(include_str!(
@@ -54,12 +64,12 @@ fn authenticated_selection_and_projection_match_stateless_replay_and_refuse_chan
     );
     let session = AuthenticatedEdgeSession::authenticate(initial.clone()).unwrap();
     assert_eq!(session.model(), &initial);
-    assert_eq!(
+    same_step_geometry(
         session.projection().unwrap().export_step().unwrap(),
         HostProjection::from_operand(&initial)
             .unwrap()
             .export_step()
-            .unwrap()
+            .unwrap(),
     );
     let req = request(initial, "cap_start");
     let (model, report, projection) = session.apply(req.clone()).unwrap().into_parts();
@@ -72,11 +82,11 @@ fn authenticated_selection_and_projection_match_stateless_replay_and_refuse_chan
     };
     assert_eq!(model, direct);
     assert_eq!(report, expected);
-    assert_eq!(
+    same_step_geometry(
         projection.export_step().unwrap(),
         HostProjection::from_operand(&direct)
             .unwrap()
             .export_step()
-            .unwrap()
+            .unwrap(),
     );
 }

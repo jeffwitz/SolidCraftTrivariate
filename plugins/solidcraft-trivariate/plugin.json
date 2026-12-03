@@ -309,7 +309,7 @@
             "selection": {
               "type": "array",
               "title": "Native design edge / host edges or face",
-              "description": "On a sharp native body, select one vertical edge or a supported straight top or bottom edge. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
+              "description": "On a sharp native body, select one supported design edge, or all four edges around a single-cell rectangular cap for a constant-radius fillet. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,

@@ -92,20 +92,24 @@ def check_top_edge_defaults(client, run, sharp_file):
         assert math.isclose(measure(client), expected_volume, abs_tol=0.001), entry
 
 
-def check_rectangular_cap_chamfers(client, run, sharp_file):
-    """Distinguish a four-edge mitre from two independent parallel cuts."""
+def check_rectangular_cap_treatments(client, run, sharp_file):
+    """Check the material left by mitred cap treatments after reopening."""
     setback = 2
     width, length, height = 40, 40, 12
     top = {(0, 20, 12), (40, 20, 12), (20, 0, 12), (20, 40, 12)}
     # At height x inside the bevel the rectangular cross section loses
     # 2*x from both dimensions. Integrating gives the four-edge loss.
     cases = (
-        ("rim", [(top, setback)],
+        ("rim", "chamfer", [(top, setback)],
          (width + length) * setback**2 - 4 * setback**3 / 3),
-        ("opposite", [({(0, 20, 12)}, 0.25), ({(40, 20, 12)}, setback)],
+        # For a round, inset(z) = r - sqrt(r² - z²) on [0,r].
+        ("round", "fillet", [(top, setback)],
+         2 * (width + length) * setback**2 * (1 - math.pi / 4)
+         - 4 * setback**3 * (5 / 3 - math.pi / 2)),
+        ("opposite", "chamfer", [({(0, 20, 12)}, 0.25), ({(40, 20, 12)}, setback)],
          length * (0.25**2 + setback**2) / 2),
     )
-    for name, edits, loss in cases:
+    for name, operation, edits, loss in cases:
         trial = sharp_file.with_name(f"cap-{name}.sc")
         shutil.copyfile(sharp_file, trial)
         client.execute("doc.open", {"path": str(trial)})
@@ -115,23 +119,25 @@ def check_rectangular_cap_chamfers(client, run, sharp_file):
             picks = [{"type": "edge", "body": body, "index": e["index"], "point": e["mid"]}
                      for e in edges if tuple(e["mid"]) in requested]
             assert len(picks) == len(requested), (name, picks)
-            if name == "rim":
+            field = "radius_mm" if operation == "fillet" else "distance_mm"
+            if name in {"round", "rim"}:
                 before = current(client)
                 try:
-                    run("chamfer", {"selection": picks[:2], "distance_mm": size})
+                    run(operation, {"selection": picks[:2], field: size})
                 except RuntimeError as err:
                     assert "select" in str(err).lower(), str(err)
                 else:
                     raise AssertionError("an incomplete perimeter was silently applied")
                 assert current(client) == before
-            run("chamfer", {"selection": picks, "distance_mm": size, "tangent_chain": True})
+            run(operation, {"selection": picks, field: size, "tangent_chain": True})
         expected_volume = width * length * height - loss
         step = current(client)["step"]
         assert operand_payload(step)
         client.execute("file.save_as", {"path": str(trial)})
         client.execute("doc.open", {"path": str(trial)})
         assert current(client)["step"] == step
-        assert math.isclose(measure(client), expected_volume, abs_tol=0.001), name
+        volume = measure(client)
+        assert math.isclose(volume, expected_volume, abs_tol=0.001), (name, volume, expected_volume)
 
 
 def run_workflow(client, run, out, bore):
@@ -174,7 +180,7 @@ def run_workflow(client, run, out, bore):
     client.execute("file.save_as", {"path": str(out / "sharp.sc")})
     if not bore:
         check_top_edge_defaults(client, run, out / "sharp.sc")
-        check_rectangular_cap_chamfers(client, run, out / "sharp.sc")
+        check_rectangular_cap_treatments(client, run, out / "sharp.sc")
         client.execute("doc.open", {"path": str(out / "sharp.sc")})
     first_reply = edit("chamfer", (0, 0), 0.5)
     first, first_model, _ = snapshot("first vertical chamfer", 1.5)

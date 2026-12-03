@@ -54,7 +54,7 @@ checks semantic projection after three edge edits and a replacement. Real
 viewport and ribbon observations are recorded separately from calls to the
 desktop's plugin command.
 
-## Complete rectangular cap chamfer on a block-complex import
+## Complete rectangular cap treatments on a block-complex import
 
 On a sharp affine Cartesian box in the legacy block-complex format, selecting
 the four verified import edges of one extrusion cap identifies its complete
@@ -62,16 +62,22 @@ perimeter. The plugin sends the semantic cap to `treat_edges` in one request.
 A symmetric chamfer of setback `s` is admissible when `s` is below the depth
 and twice `s` is below both transverse extents. At each height the band is a
 rectangle with a linear inset on both axes, including its four mitres.
-Every stored span passes the strict Jacobian certificate. Each new face
-records its original design-edge chain and treatment operation. Retained
+Both chamfer spans pass the strict Jacobian certificate. A fillet of radius
+`s` has the same size limits and four cylindrical faces meeting at mitres.
+Its rectangular sections have inset `s - sqrt(s² - z²)` at height `z`
+from the wall contact toward the cap. The band Jacobian vanishes to first
+order on the cap. Exact division by the axial boundary factor and positive
+Bernstein coefficients certify regularity throughout the remaining span.
+Each new face records its original design-edge chain and treatment operation. Retained
 faces inherit their source lineage. Replay reconstructs the complete edit.
 The legacy serializer stores the support and band as two Bézier spans.
 This route does not change the prepared persistent-parent format.
 
 The kernel regression `complete_rectangular_perimeter_is_one_replayable_chamfer`
 checks material volume, exact replay, retained semantic edges and atomic
-size refusal on upper and lower caps. Whole-perimeter fillets, arbitrary
-edge groups and multiblock cap perimeters remain outside this constructor.
+size refusal on upper and lower caps. The desktop regression also checks the round perimeter
+against its analytic volume after save and reopen. Partial groups and multiblock perimeters
+remain outside this constructor.
 
 ## Desktop qualification at 9744236
 

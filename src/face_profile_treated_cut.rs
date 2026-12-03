@@ -342,6 +342,17 @@ pub fn cut_treated_rectangular_stock(
     }) {
         return Err("profile_cut_operation_identity_already_exists");
     }
+    if !through.tolerance.is_finite()
+        || through.tolerance <= 0.0
+        || through.tolerance > crate::tolerance::approx_mm()
+        || !through.frame.iter().flatten().all(|v| v.is_finite())
+        || through
+            .bounds
+            .iter()
+            .any(|b| !b[0].is_finite() || !b[1].is_finite() || b[0] >= b[1])
+    {
+        return Err("invalid_profile_cut_frame_or_tolerance");
+    }
     let (a, positive) = axis_of_cut(through)?;
     let mut local = through.clone();
     let origin = crate::edge_treatment_complex::frame_origin_z_mm(current)?;

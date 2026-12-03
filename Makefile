@@ -54,7 +54,7 @@ check-embedded-edges:
 
 # Routine development checks are intentionally small. Budgets assume a warm
 # shared Cargo target; a cold build is compilation setup, not test runtime.
-check-dev:
+check-dev: check-native-plugin-policy
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-dev-format -- cargo fmt --all -- --check
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-dev-library -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --lib "$(CHECK_DEV_FILTER)"
 
@@ -83,7 +83,7 @@ check-full-run:
 	cargo test --locked --offline --release --test embedded_edge_operations vertical_edge_operation_sweep_full -- --exact --ignored
 	$(MAKE) --no-print-directory -j1 check-edge-generality test demo check-design-brep check-embedded-edges check-published-geometry check-cylinder-iga check-crossed-bending check-inherited-corpus check-local-thb check-continuity-followup check-curved-pocket-fields
 
-check-integration-plugin:
+check-integration-plugin: check-native-plugin-policy
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-plugin -- cargo test --locked --offline --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path plugins/solidcraft-trivariate/Cargo.toml
 
 check-strict: refs check-full
@@ -191,3 +191,7 @@ check-curved-pocket-fields:
 	python3 scripts/check_curved_pocket_results.py
 	python3 scripts/check_curved_pocket_fields.py --compare docs/results/curved-pocket-fields/historical.json
 	python3 scripts/compare_curved_seam_selection.py --compare docs/results/curved-pocket-fields/seam-selection.json
+
+.PHONY: check-native-plugin-policy
+check-native-plugin-policy:
+	python3 scripts/check_native_plugin_policy.py

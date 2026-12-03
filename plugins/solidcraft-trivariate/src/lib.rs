@@ -1,7 +1,8 @@
 wit_bindgen::generate!({ path: "wit", world: "command-plugin" });
 
+use craft::plugin::files;
 use craft::plugin::types::{FieldFailure, PluginError};
-use craft::plugin::{commands, files};
+mod commands;
 use exports::craft::plugin::entry::Guest;
 use serde_json::{Value, json};
 
@@ -256,16 +257,23 @@ fn set_sketch_stage(params: &Value, visible: bool) -> Result<String, PluginError
 fn insert_result() -> Result<String, PluginError> {
     let bytes = files::read_file(GRANT, "result.step")?;
     let step = std::str::from_utf8(&bytes).map_err(|e| invalid("result.step", e))?;
-    insert_step_content(step)
-}
-
-fn insert_step_content(step: &str) -> Result<String, PluginError> {
-    insert_step_content_with_model(step, None)
+    if let Some(model) = ribbon::step_embedded_model(step)? {
+        return insert_step_content_with_model(step, &model);
+    }
+    // Older companion folders stored the source recipe beside the unmarked STEP.
+    let bytes = files::read_file(GRANT, "recipe.json")?;
+    let recipe = solidcraft_trivariate::json::parse(
+        std::str::from_utf8(&bytes).map_err(|e| invalid("recipe", e))?,
+    )
+    .map_err(|e| invalid("recipe", e))?;
+    let model =
+        solidcraft_trivariate::interchange::build(&recipe).map_err(|e| invalid("recipe", e))?;
+    insert_step_content_with_model(step, &model)
 }
 
 fn insert_step_content_with_model(
     step: &str,
-    model: Option<&solidcraft_trivariate::json::Json>,
+    model: &solidcraft_trivariate::json::Json,
 ) -> Result<String, PluginError> {
     let export = export_timeline()?;
     let command_list = export
@@ -283,28 +291,12 @@ fn insert_step_content_with_model(
         .unwrap_or(0)
         .checked_add(1)
         .ok_or_else(|| invalid("timeline", "feature id space is exhausted"))?;
-    let marked_step = model
-        .filter(|model| {
-            model
-                .field("design_faces")
-                .and_then(solidcraft_trivariate::json::Json::items)
-                .is_ok_and(|faces| {
-                    !faces.is_empty()
-                        && faces.iter().all(|face| {
-                            face.field("lineage")
-                                .and_then(|lineage| lineage.field("operation_id"))
-                                .is_ok()
-                        })
-                })
-        })
-        .map(|model| ribbon::embed_model_in_step(step, model))
-        .transpose()?;
-    let name = if marked_step.is_some() {
-        "Native trivariate"
+    let step = if ribbon::step_embedded_model(step)?.is_some() {
+        step.to_owned()
     } else {
-        "Trivariate result"
+        ribbon::embed_model_in_step(step, model)?
     };
-    let step = marked_step.as_deref().unwrap_or(step);
+    let name = "Native trivariate";
     let feature = json!({
         "type": "import",
         "name": name,
@@ -313,9 +305,7 @@ fn insert_step_content_with_model(
         "id": next_id,
         "suppressed": false
     });
-    if let Some(model) = model {
-        store_trivariate_model(next_id, model)?;
-    }
+
     let reply = commands::run("timeline.add", &json!({"feature": feature}).to_string())?;
     let result: Value = serde_json::from_str(&reply).map_err(|e| invalid("timeline.add", e))?;
     if result.get("feature").and_then(Value::as_u64) != Some(next_id) {
@@ -324,12 +314,11 @@ fn insert_step_content_with_model(
             "host did not confirm the imported result feature id",
         ));
     }
-    let style = if marked_step.is_some() {
-        "shaded_with_edges"
-    } else {
-        "shaded"
-    };
-    commands::run("view.visual_style", &json!({"style": style}).to_string())?;
+    store_trivariate_model(next_id, model)?;
+    commands::run(
+        "view.visual_style",
+        &json!({"style": "shaded_with_edges"}).to_string(),
+    )?;
     Ok(json!({"feature_id": next_id, "name": name}).to_string())
 }
 
@@ -468,25 +457,25 @@ fn build_recipe(params: &Value) -> Result<String, PluginError> {
     let model =
         solidcraft_trivariate::interchange::build(&recipe).map_err(|e| invalid("recipe", e))?;
     let rim = params.get("rim").and_then(Value::as_str).unwrap_or("sharp");
-    let step = match rim {
+    let (model, step) = match rim {
         "sharp" => {
             audit_model(&model)?;
-            solidcraft_trivariate::step_boundary::export_step(&model)
+            let step = solidcraft_trivariate::step_boundary::export_step(&model)
+                .map_err(|e| invalid("model", e))?;
+            (model, step)
         }
         "chamfer" | "fillet" => {
-            solidcraft_trivariate::fieldcraft_rims::construct(&model, rim)
+            let treated = solidcraft_trivariate::fieldcraft_rims::construct(&model, rim)
                 .map_err(|e| invalid("rim", e))?;
-            solidcraft_trivariate::fieldcraft_rims::export_step(&model, rim)
+            let step = solidcraft_trivariate::fieldcraft_rims::export_step(&model, rim)
+                .map_err(|e| invalid("rim", e))?;
+            (treated, step)
         }
         _ => return Err(invalid("rim", "choose sharp, chamfer or fillet")),
-    }
-    .map_err(|e| invalid("model", e))?;
-    files::write_file(GRANT, "result.step", step.as_bytes())?;
-    let inserted = if rim == "sharp" {
-        insert_step_content_with_model(&step, Some(&model))?
-    } else {
-        insert_step_content(&step)?
     };
+    let marked = ribbon::embed_model_in_step(&step, &model)?;
+    files::write_file(GRANT, "result.step", marked.as_bytes())?;
+    let inserted = insert_step_content_with_model(&marked, &model)?;
     let mut result: Value =
         serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;
     result["rim"] = json!(rim);
@@ -497,8 +486,9 @@ fn insert_audited_model(model: &solidcraft_trivariate::json::Json) -> Result<Str
     audit_model(model)?;
     let step = solidcraft_trivariate::step_boundary::export_step(model)
         .map_err(|e| invalid("model", e))?;
+    let step = ribbon::embed_model_in_step(&step, model)?;
     files::write_file(GRANT, "result.step", step.as_bytes())?;
-    let inserted = insert_step_content_with_model(&step, Some(model))?;
+    let inserted = insert_step_content_with_model(&step, model)?;
     Ok(inserted)
 }
 

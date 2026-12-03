@@ -267,9 +267,7 @@ the design B-rep as the host-visible/selectable topology and the hidden V-rep
 mapping as the kernel target. Prefer direct internal geometry transfer when
 it preserves exact provenance; STEP remains the portable export. Apply
 accepted results with one atomic timeline edit; undo/redo and sidecar
-save/reopen restore exact states. Refusal shows code and failed measurement,
-then offers a host operation only as an explicit choice that changes status
-to `host only`.
+save/reopen restore exact states. Refusal shows the failed native construction and preserves the operand.
 
 ### P5 — Full campaign and report
 
@@ -339,13 +337,12 @@ other tasks.
    kernel resolves those names through its design-to-V-rep map. Geometry is
    only a verification predicate within `HOST_MATCH`, never the identity
    source.
-3. Native bodies show status `native`, `native tool + host Boolean`, or
-   `host only`. A host-only operation visibly changes status.
+3. Plugin operations require a complete native body and publish a complete native result.
 4. New native operands are in the document companion-directory sidecar keyed
    by host feature identity and content hash. STEP includes key and hash only.
    Existing STEP-comment operands remain readable.
 5. GUI tests cover line/arc/spline, convex/concave, tangent chain, supported
-   junction, visible host fallback, undo/redo, save/reopen and refusal.
+   junction, refusal on host-derived inputs, undo/redo, save/reopen and refusal.
 
 ## 9. CI and repository rules
 

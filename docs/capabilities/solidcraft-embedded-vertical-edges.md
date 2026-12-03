@@ -24,7 +24,7 @@ are the original kernel face-pair key and piece index.
 On persistent-parent operands the adapter admits one semantic edge per native transaction. On the source
 shell, selected segments must cover its complete classified chain. On an
 embedded operand, selected contacts must resolve to the same face pair and
-piece. The Follow tangent edges option applies only to host blends. Native
+piece. Native
 top-edge and vertical-edge requests use the selected chain directly. Unresolved or ambiguous live
 handles, mismatched witnesses, internal seams, unsupported face or group
 picks on the embedded route, inadmissible requested sizes, and rejected
@@ -56,15 +56,10 @@ desktop's plugin command.
 
 ## Edges of a SolidCraft Boolean result
 
-When the body history includes a marked trivariate import and later body
-features, the import represents an input to the final body. A picked edge
-of the final body can be treated by explicitly setting `allow_host_blend`
-in the chamfer or fillet entry. This appends one SolidCraft treatment and
-reports the resulting body as `host only`. A later request on that body can continue in SolidCraft when its
-active tip is already a host chamfer or fillet. For the first host blend
-following a Boolean, with the option off the command
-refuses before editing. The checkbox defaults to off and a sole native
-import always uses its existing native treatment path.
+The selected body must have a current complete trivariate operand.
+A downstream host feature invalidates that ownership. The plugin refuses
+before dispatch and restricts SolidCraft to exchanging verified native
+boundaries, sketch input, display and document operations.
 
 ## Complete rectangular cap treatments on a block-complex import
 
@@ -162,11 +157,7 @@ block-complex compatibility path.
 Select the exterior edges along the complete opposite rim. The plugin
 identifies the cap and four stock wall identities from the incident faces
 and verifies the edge witnesses. The curved lip of the hole is a separate
-design edge. The native blend on that lip remains open. On the captured
-desktop spline SolidCraft also refused a host blend with undefined face
-normals; the explicit host option is subject to SolidCraft's geometry checks.
-
-The dedicated desktop regression accepts a copy of the already cut reference
+design edge. The native blend on that lip remains open. The dedicated desktop regression accepts a copy of the already cut reference
 plate and checks the chronological history and independent volume after reopen:
 
 ```sh

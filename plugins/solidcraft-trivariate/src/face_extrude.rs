@@ -282,9 +282,8 @@ fn publish_treated_stock_cut(
         .map_err(|e| invalid("native cut", e))?;
     // Append after the driving sketch; its attachment continues to refer to
     // the original feature. The new imported solid carries the replayable cut.
-    let inserted: Value =
-        serde_json::from_str(&insert_step_content_with_model(&step, Some(result))?)
-            .map_err(|e| invalid("import", e))?;
+    let inserted: Value = serde_json::from_str(&insert_step_content_with_model(&step, result)?)
+        .map_err(|e| invalid("import", e))?;
     let id = inserted["feature_id"]
         .as_u64()
         .ok_or_else(|| invalid("import", "missing imported result"))?;
@@ -306,6 +305,56 @@ fn publish_treated_stock_cut(
               "body_status":"native","feature_id":id,"body":body,"volume_mm3":final_volume})
         .to_string(),
     )
+}
+
+/// The standalone profile builder is valid for a new body only. Existing
+/// targets require a construction that includes the entire remaining stock.
+fn build_native_profile(
+    operation: &str,
+    spans: Vec<Vec<V>>,
+    frame: Frame,
+    depth: f64,
+    section: Option<([[f64; 2]; 2], f64)>,
+) -> Result<solidcraft_trivariate::json::Json, PluginError> {
+    let (operation, bounds, thickness, frame, spans) = if operation == "new" {
+        if let Some((bounds, inner)) = rectangular_perforation(&spans) {
+            let mut top = frame;
+            top[0] = std::array::from_fn(|k| frame[0][k] + depth * frame[3][k]);
+            ("cut", bounds, depth, top, inner)
+        } else {
+            let mut bounds = [[f64::INFINITY, f64::NEG_INFINITY]; 2];
+            for point in spans.iter().flatten() {
+                for axis in 0..2 {
+                    let x = point[axis] / point[2];
+                    bounds[axis][0] = bounds[axis][0].min(x - 1.);
+                    bounds[axis][1] = bounds[axis][1].max(x + 1.);
+                }
+            }
+            ("tool", bounds, depth, frame, spans)
+        }
+    } else {
+        let (bounds, thickness) = section.ok_or_else(|| {
+            invalid("native extrusion", format!(
+                "The trivariate kernel cannot construct the complete {operation} result on this stock. The supported stock reconstruction requires a sketch attached to a rectangular prism face."
+            ))
+        })?;
+        (operation, bounds, thickness, frame, spans)
+    };
+    face_profile_extrusion::build(&FaceProfileExtrusion {
+        spans,
+        bounds,
+        thickness,
+        depth,
+        operation: operation.into(),
+        frame,
+        tolerance: PROFILE_QUANTUM_MM,
+    })
+    .map_err(|reason| {
+        invalid(
+            "native extrusion",
+            format!("Complete trivariate result unavailable: {reason}"),
+        )
+    })
 }
 
 pub(super) fn run(params: &Value) -> Result<String, PluginError> {
@@ -453,8 +502,17 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             initial_volume = volume(target)?;
         }
     }
-    if operation == "cut" && attached && section.is_none() {
-        if let Some(stock) = ribbon::authenticated_treated_stock(target)? {
+    if operation != "new" {
+        let stock = ribbon::authenticated_native_model(target)?;
+        if let Some((bounds, thickness)) = section {
+            face_profile_extrusion::verify_stock_enclosure(&stock, frame, bounds, thickness)
+                .map_err(|e| invalid("native extrusion", e))?;
+        }
+        if operation == "cut"
+            && attached
+            && section.is_none()
+            && stock.field("solidcraft_operand").is_ok()
+        {
             if let Some((bounds, thickness)) = treated_stock_section(&stock, &frame)? {
                 if depth >= thickness {
                     let recipe = FaceProfileExtrusion {
@@ -484,97 +542,17 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             }
         }
     }
-    let mut stock_diagnostic = None;
-    let mut stock_model = None;
-    if operation == "new" {
-        if let Some((bounds, inner)) = rectangular_perforation(&spans) {
-            let mut top = frame;
-            top[0] = std::array::from_fn(|k| frame[0][k] + depth * frame[3][k]);
-            let recipe = FaceProfileExtrusion {
-                spans: inner,
-                bounds,
-                thickness: depth,
-                depth,
-                operation: "cut".into(),
-                frame: top,
-                tolerance: PROFILE_QUANTUM_MM,
-            };
-            stock_model = Some(
-                face_profile_extrusion::build(&recipe)
-                    .map_err(|e| invalid("rectangular profile with spline opening", e))?,
-            );
-        }
-    }
-    if let Some((bounds, thickness)) = section.filter(|_| operation != "new") {
-        let recipe = FaceProfileExtrusion {
-            spans: spans.clone(),
-            bounds,
-            thickness,
-            depth,
-            operation: operation.into(),
-            frame,
-            tolerance: PROFILE_QUANTUM_MM,
-        };
-        match face_profile_extrusion::build(&recipe) {
-            Ok(model) => stock_model = Some(model),
-            Err(message) => stock_diagnostic = Some(message),
-        }
-    }
-    let full = stock_model.is_some();
-    let model = if let Some(model) = stock_model {
-        model
-    } else {
-        if operation == "cut" {
-            flip(&mut frame, &mut spans);
-        }
-        let mut bounds = [[f64::INFINITY, f64::NEG_INFINITY]; 2];
-        for p in spans.iter().flatten() {
-            for j in 0..2 {
-                let x = p[j] / p[2];
-                bounds[j][0] = bounds[j][0].min(x - 1.);
-                bounds[j][1] = bounds[j][1].max(x + 1.);
-            }
-        }
-        let recipe = FaceProfileExtrusion {
-            spans,
-            bounds,
-            thickness: depth,
-            depth,
-            operation: "tool".into(),
-            frame,
-            tolerance: PROFILE_QUANTUM_MM,
-        };
-        face_profile_extrusion::build(&recipe).map_err(|e| invalid("extrusion", e))?
-    };
+    let model = build_native_profile(operation, spans, frame, depth, section)?;
     // The STEP exporter replays the source recipe and verifies boundary incidence.
     let step = solidcraft_trivariate::step_boundary::export_step(&model)
         .map_err(|e| invalid("boundary", e))?;
-    if full && operation != "new" {
-        cmd(
-            "solid.remove",
-            json!({"bodies":[target],"name":"Replace extrusion stock"}),
-        )?;
-    }
-    let inserted: Value =
-        serde_json::from_str(&insert_step_content_with_model(&step, Some(&model))?)
-            .map_err(|e| invalid("import", e))?;
+    let inserted: Value = serde_json::from_str(&insert_step_content_with_model(&step, &model)?)
+        .map_err(|e| invalid("import", e))?;
     let imported = inserted["feature_id"]
         .as_u64()
         .ok_or_else(|| invalid("import", "missing result feature"))?;
     let body = model_body_for(imported)?;
-    let mut final_body = body.clone();
-    if !full && operation != "new" {
-        let reply = cmd(
-            "solid.combine",
-            json!({"target":target,"tools":[body],"operation":if operation=="cut"{"cut"}else{"join"},
-            "keep_tools":false,"name":format!("Trivariate face {operation}")}),
-        )?;
-        let fid = reply["feature"]
-            .as_u64()
-            .ok_or_else(|| invalid("boolean", "missing combined feature"))?;
-        final_body = model_body_for(fid)?;
-    }
-    let final_volume = volume(&final_body)?;
+    let final_volume = volume(&body)?;
     if operation != "new"
         && ((operation == "cut" && final_volume >= initial_volume)
             || (operation == "add" && final_volume <= initial_volume))
@@ -584,23 +562,24 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             "the extrusion did not change material in the requested direction",
         ));
     }
-    let scope = if full || operation == "new" {
-        "result"
-    } else {
-        "tool"
-    };
-    let body_status = if full || operation == "new" {
-        "native"
-    } else {
-        "native tool + host Boolean"
-    };
-    let file = format!("face-{id}-{operation}-{imported}.{scope}.model.json");
+    if operation != "new" {
+        if body == target {
+            return Err(invalid(
+                "native extrusion",
+                "new result must have its own import feature",
+            ));
+        }
+        cmd(
+            "solid.remove",
+            json!({"bodies":[target],"name":"Replace extrusion stock"}),
+        )?;
+    }
+    let body = model_body_for(imported)?;
+    let file = format!("face-{id}-{operation}-{imported}.result.model.json");
     files::write_file(GRANT, &file, model.to_string().as_bytes())?;
-    let target_body_status = (operation != "new" && !full).then_some("host only");
     Ok(
-        json!({"sketch":id,"operation":operation,"trivariate_scope":scope,"body_status":body_status,
-              "target_body_status":target_body_status,
-              "stock_partition_diagnostic":stock_diagnostic,"model":file,"body":final_body,"volume_mm3":final_volume})
+        json!({"sketch":id,"operation":operation,"trivariate_scope":"result","body_status":"native",
+              "feature_id":imported,"model":file,"body":body,"volume_mm3":final_volume})
         .to_string(),
     )
 }
@@ -608,6 +587,83 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn partial_add_and_cut_require_a_complete_native_stock_result() {
+        let frame = checked_frame([0.; 3], [1., 0., 0.], [0., 1., 0.]).unwrap();
+        for operation in ["add", "cut"] {
+            let err = build_native_profile(operation, vec![], frame, 1., None).unwrap_err();
+            assert!(matches!(err, PluginError::InvalidInput(e)
+                if e.reason.contains(&format!("complete {operation} result"))));
+        }
+    }
+
+    #[test]
+    fn supported_partial_cut_and_boss_replay_as_complete_native_results() {
+        let corners = [[3., 2., 1.], [7., 2., 1.], [7., 6., 1.], [3., 6., 1.]];
+        let spans: Vec<_> = (0..4)
+            .map(|i| vec![corners[i], corners[(i + 1) % 4]])
+            .collect();
+        let frame = checked_frame([0., 0., 6.], [1., 0., 0.], [0., 1., 0.]).unwrap();
+        for operation in ["cut", "add"] {
+            let model = build_native_profile(
+                operation,
+                spans.clone(),
+                frame,
+                2.,
+                Some(([[0., 10.], [0., 8.]], 6.)),
+            )
+            .unwrap();
+            let recipe = model.field("source_recipe").unwrap();
+            assert_eq!(
+                recipe.field("operation").unwrap().text().unwrap(),
+                operation
+            );
+            assert_eq!(
+                solidcraft_trivariate::interchange::build(recipe).unwrap(),
+                model
+            );
+            assert_eq!(
+                solidcraft_trivariate::step_boundary::export_step(&model)
+                    .unwrap()
+                    .matches("MANIFOLD_SOLID_BREP(")
+                    .count(),
+                1
+            );
+        }
+    }
+
+    #[test]
+    fn native_stock_enclosure_rejects_a_pocket_with_the_same_outer_bounds() {
+        let spans = |x0, x1, y0, y1| {
+            let corners = [[x0, y0, 1.], [x1, y0, 1.], [x1, y1, 1.], [x0, y1, 1.]];
+            (0..4)
+                .map(|i| vec![corners[i], corners[(i + 1) % 4]])
+                .collect()
+        };
+        let bottom = checked_frame([0.; 3], [1., 0., 0.], [0., 1., 0.]).unwrap();
+        let top = checked_frame([0., 0., 6.], [1., 0., 0.], [0., 1., 0.]).unwrap();
+        let bounds = [[0., 10.], [0., 8.]];
+        let box_model =
+            build_native_profile("new", spans(0., 10., 0., 8.), bottom, 6., None).unwrap();
+        face_profile_extrusion::verify_stock_enclosure(&box_model, top, bounds, 6.).unwrap();
+        let pocket =
+            build_native_profile("cut", spans(3., 7., 2., 6.), top, 2., Some((bounds, 6.)))
+                .unwrap();
+        assert_eq!(
+            face_profile_extrusion::verify_stock_enclosure(&pocket, top, bounds, 6.),
+            Err("native stock has a boundary patch outside the six prism faces")
+        );
+    }
+
+    #[test]
+    fn rejected_profile_keeps_the_native_construction_reason() {
+        let frame = checked_frame([0.; 3], [1., 0., 0.], [0., 1., 0.]).unwrap();
+        let err = build_native_profile("cut", vec![], frame, 1., Some(([[0., 0.], [0., 4.]], 4.)))
+            .unwrap_err();
+        assert!(matches!(err, PluginError::InvalidInput(e)
+            if e.reason.contains("invalid_face_profile_extrusion_parameters")));
+    }
+
     #[test]
     fn treated_stock_bounds_come_from_the_root_in_the_sketch_frame() {
         let controls: Vec<_> = [-3, 7]

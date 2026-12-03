@@ -193,3 +193,85 @@ pub(crate) fn layers(
     }
     Ok((blocks, sources))
 }
+
+/// Check a proposed enclosing prism against the current audited native
+/// boundary before replacing any material. A single closed, embedded shell
+/// on the boundary of the prism covers that boundary: its image is both open
+/// (invariance of domain) and closed in the connected prism boundary.
+pub fn verify_stock_enclosure(
+    stock: &crate::json::Json,
+    frame: [[f64; 3]; 4],
+    bounds: [[f64; 2]; 2],
+    thickness: f64,
+) -> Result<(), &'static str> {
+    use crate::exact::{
+        bezier::Q,
+        vector::{cross3_q, dot3_q},
+    };
+    use num_traits::Zero;
+
+    let shell = crate::edge_treatment_complex::audited_operand_shell(stock)?;
+    if shell.exterior_count != 1 || shell.components.len() != 1 {
+        return Err("native stock has multiple shells or cavities");
+    }
+    let origin_z = crate::edge_treatment_complex::frame_origin_z_mm(stock)?;
+    // The same quantization and lift as the stock layers produced by this builder.
+    let controls = [bounds[0][0], bounds[0][1]]
+        .into_iter()
+        .flat_map(|x| bounds[1].map(|y| [x, y, 1.]))
+        .collect::<Vec<_>>();
+    let section = SectionPatch {
+        degree: 1,
+        controls: crate::face_profile_extrusion::normalize_row(&controls)?,
+        source_entity_id: None,
+        source_side_upper: false,
+        source_orientation_reversed: false,
+        source_half_upper: false,
+    };
+    let mut bottom = frame;
+    bottom[0] = std::array::from_fn(|i| frame[0][i] - thickness * frame[3][i]);
+    let corners = crate::face_profile_frame::lift(&section, thickness, bottom)?;
+    let euclidean =
+        |p: &[i64; 4]| -> [Q; 3] { std::array::from_fn(|i| Q::new(p[i].into(), p[3].into())) };
+    let origin = euclidean(&corners[0]);
+    let local = |p: &[i64; 4]| {
+        let q = euclidean(p);
+        std::array::from_fn(|i| &q[i] - &origin[i])
+    };
+    let axes = [local(&corners[4]), local(&corners[2]), local(&corners[1])];
+    let normals: [_; 3] = std::array::from_fn(|i| cross3_q(&axes[(i + 1) % 3], &axes[(i + 2) % 3]));
+    let det = dot3_q(&normals[0], &axes[0]);
+    if det <= Q::zero() {
+        return Err("native stock enclosure frame is degenerate or reversed");
+    }
+    let mut seen = 0u8;
+    for face in &shell.faces {
+        let mut common = 0b111111u8;
+        for control in &face.controls {
+            let mut p = local(control);
+            p[2] += Q::from_integer(origin_z.into());
+            let mut sides = 0;
+            for (i, n) in normals.iter().enumerate() {
+                let v = dot3_q(n, &p);
+                if v < Q::zero() || v > det {
+                    return Err("native stock extends outside the proposed prism");
+                }
+                if v.is_zero() {
+                    sides |= 1 << (2 * i);
+                }
+                if v == det {
+                    sides |= 2 << (2 * i);
+                }
+            }
+            common &= sides;
+        }
+        if common.count_ones() != 1 {
+            return Err("native stock has a boundary patch outside the six prism faces");
+        }
+        seen |= common;
+    }
+    if seen != 0b111111 {
+        return Err("native stock does not cover the six prism faces");
+    }
+    Ok(())
+}

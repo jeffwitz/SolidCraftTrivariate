@@ -41,7 +41,7 @@ mechanical result. The CAD-only ZIP can also be installed through Preferences.
 | `build-recipe` | Reads a JSON family recipe from the approved companion folder, builds and audits it with the shared Rust constructor, exports STEP, and inserts it as a native import feature. The `operation` dropdown defaults to `from_recipe`; it can override the tall box-cylinder suite with `union`, `intersection`, `a_minus_b`, or `b_minus_a`. For the qualified `fieldcraft_x64_y64` recipe, `rim` can be `sharp` (default), `chamfer`, or `fillet`. |
 | `show-sketch-stage` | Reads `partition.json`, verifies the complete source script against the open document, adds the companion's ordinary sketch feature with `timeline.add`, and shows it with `browser.visibility`. |
 | `hide-sketch-stage` | Rechecks the current timeline and preview feature, then hides that sketch with `browser.visibility`. |
-| `insert-result` | Reads `result.step` from the approved `companion` folder and adds it through SolidCraft's native timeline import feature, then sets the active viewport to native `shaded` style. |
+| `insert-result` | Verifies the boundary of `result.step` against its embedded operand or matching companion recipe and adds it through SolidCraft's native timeline import feature, then sets the active viewport to native `shaded` style. |
 
 There is no automatic preview creation or visibility change when installing, enabling, or
 opening a design. Before the first explicit Show Sketch Stage action, the plugin has added
@@ -137,7 +137,8 @@ Five modeling buttons occupy the plugin group. Extrusion reads an existing
 sketch. Choose Add or Remove on a planar face and enter the depth. Admitted profiles on rectangular stock with a certified outer partition produce a full trivariate result; on FieldCraft the trivariate tool is combined by the host. See [the face extrusion contract](../../docs/face-sketch-extrusion.md). Drill replaces a matching box with a centered through-bore. For a box
 created by sketch extrusion, enter its source sketch ID and extrusion height.
 Boolean edits the box and suppresses the selected cylinder. The qualified
-Boolean operand pair is the tall box/cylinder example. Fillet and Chamfer accept edges or the boundary of a selected face on one body, including a body edited by multiple features. Finish the sketch, open the operation, click the selection field and pick in the viewport. Set the radius or distance in millimetres. **Follow tangent edges** is enabled by default so a rim can continue across a face boundary. Clear it for a strict selection. SolidCraft resolves the viewport selection on the displayed boundary. The plugin routes a body with a native operand to the Rust treatment constructor. The reference bore-rim treatments are also available through Build Recipe.
+Boolean operand pair is the tall box/cylinder example. Fillet and Chamfer require a complete native operand and replace its displayed
+boundary after the kernel accepts the edit. Derived host bodies are refused.
 For a Boolean operation, activate the tool field and pick the cylinder. Each operation uses SolidCraft's original viewport and undo history.
 
 ### Editing the matched bracket and returning to an earlier shape
@@ -152,7 +153,7 @@ python3 scripts/open_matched_bracket.py solidcraft-trivariate-0.5.0.zip ./bracke
 ```
 
 Each launch prints the path of the new document and gives it a private
-companion directory. With **Follow tangent edges** enabled, select one segment
+companion directory. Select one segment
 of a straight outside rail to treat its full length. The chain stops at the
 perpendicular corner. Pick one segment of each rail to include that corner,
 or select the curved inner return. Enter the fillet radius or chamfer
@@ -165,8 +166,7 @@ history branch.
 The import carries its edited native operand with the boundary. Reopening the
 saved document recovers that operand. For an original import built with an
 older plugin, its matching source model must be available in the companion
-directory. A host body created without a trivariate operand uses the host
-B-rep tools. The regression protocol lists the specific bracket selections
+directory. Bodies without a current trivariate operand are refused. The regression protocol lists the specific bracket selections
 and dimensions used for qualification.
 [Bracket history and size regression](../../tests/regressions/bracket_top_rails/history-protocol.md)
 
@@ -179,25 +179,8 @@ is the circle radius. In **Chamfer** the value is the distance measured back
 along each of the two supporting faces. On a right-angle corner, a distance of
 7 mm gives a 45° face joining the two 7 mm setbacks.
 
-The Rust library's `stock_corner` module checks the full-span convex edge and
-orthogonal exterior support planes against the stock bounds, assesses nearby
-trims, constructs the cutter section and sweep, and checks the resulting
-body measurements. The plugin supplies SolidCraft topology and executes the
-plan in a host transaction. The result of cutting an imported body with
-existing pockets is a SolidCraft B-rep. For a different value, reopen the
-sharp parent and run the plugin command. Editing a native fillet or chamfer
-feature directly uses the host's history editor.
-
-The regression fixture `tests/edge-fillet-side-opening.sc` has a 22 × 12 × 12 mm
-stock and a through-bore of radius 2 mm centred at (20.5, 4) in the XY plane.
-A 7 mm fillet on the vertical edge at (22, 0) meets the bore. In this section,
-the surviving bore area inside the rounded stock is the intersection area of
-two disks with radii 7 and 2 mm and centre distance √157/2 mm.
-Subtracting that lens and the removed corner from the stock gives
-2,935.94898449337 mm³. The 7 mm chamfer cuts along the plane
-`x - y = 15` mm. Integrating the retained section, including the part of the
-bore left on the material side of that plane, gives 2,847.014531738 mm³.
-Both plugin regression cases use the same sharp parent.
+A pocket interaction outside the native construction is refused before editing.
+The host-only side-opening fixtures are refusal regressions.
 
 Open `tests/ribbon-bracket.sc` for the bore treatments, `tests/ribbon-box.sc` for
 drilling, or `tests/ribbon-pair.sc` for Boolean combinations (features 1 and 2).

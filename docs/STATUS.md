@@ -1,13 +1,15 @@
 # Project status
 
-## Local desktop chamfer-foot repair (2026-12-03)
+## Native-only SolidCraft plugin (2026-12-03)
 
-On the reported host Boolean body, a 0.125 mm secondary blend with two cubic
-runouts repairs the sharp foot of the descending chamfer. The desktop reported
-G1 at all 20 inspected seams (65 samples each) and one closed solid. Live undo
-and redo restored the preceding and repaired feature histories and volumes.
-The cutter reconstruction is in `tests/regressions/host_chamfer_foot/rebuild.py`.
-Automatic construction of this mixed junction in the ribbon remains open.
+The desktop chamfer-foot repair and the host fillets and chamfers on the
+user's test parallelepiped were B-rep operations. They supply no evidence
+for a trivariate treatment. The plugin refuses host-derived bodies and
+operations for which the kernel cannot construct the complete solid.
+Every solid publication checks the embedded volume against the STEP DATA
+sent to the host. The manifest, package check and guarded command adapter
+enforce the kernel boundary. External historical documents may still contain
+host features. The mixed curved junction remains open in the native kernel.
 
 ## Picking an intersection between two blend faces (2026-12-03)
 
@@ -62,17 +64,6 @@ volume against the independent bevel integral.
 On a smooth cubic through-cut in previously rounded stock, six per-span
 offset certificates passed. The coupled rim volume remains open on both caps.
 See the [kernel reproduction](blockers/2026-12-03-rounded-stock-spline-cut-lip.md).
-
-## SolidCraft blends after a Boolean cut (2026-12-03)
-
-On a body containing native imports and a SolidCraft Boolean cut, the ribbon
-can explicitly apply a SolidCraft fillet or chamfer to the finished body.
-The result reports `host only`. The default refuses atomically. An external
-sketch spline prompts selection of the solid edge. In SolidCraft 0.52.0 a
-replay of the observed four-feature document accepted a 0.25 mm fillet and
-chamfer on the spline cut rim and on an outer edge, in four separate trials.
-Each appended one feature, preserved all four source feature definitions and
-reopened at the same measured volume. All 27 plugin unit tests passed.
 
 ## SolidCraft rectangular cap treatments (2026-12-03)
 
@@ -726,7 +717,7 @@ the [design-B-rep capability contract](capabilities/design-brep.md), the
 
 | ID | Decision |
 |---|---|
-| D1 — ownership | The kernel owns native bodies. A host-only operation on one changes its visible status to `host only`. Mechanical solves require a native body. |
+| D1 — ownership | The kernel owns native bodies. The plugin refuses host construction, including host Booleans with native tools. Mechanical solves require a native body. |
 | D2 — approximation | Certified approximation defaults to `APPROX = 1 µm`. It is configurable per request. A value above 10 µm requires an explicit request field. |
 | D3 — persistence | Store the native operand in a sidecar in the document companion directory, keyed by host feature identity and content hash. STEP carries only the key and hash. Continue reading legacy STEP-comment operands. |
 | D4 — geometry before analysis | Boundary-parametric singularities, including collapsed rows, rails, edges, vertices and complete faces, are admissible when physical geometry is certified: target error, exact interfaces, closed shell, full material coverage, and no fold, reversal, self-intersection or overlap. No strict positive Jacobian is required on the entire closed parameter domain and singularities are not limited to contact rails. Record their locus. IGA qualification is deferred and is not a CAD-construction gate. Prefer existing supports and fewer logical volumes; do not repartition solely for deferred simulation. See [decision](decisions/2026-11-30-cad-first-singular-geometry.md). |

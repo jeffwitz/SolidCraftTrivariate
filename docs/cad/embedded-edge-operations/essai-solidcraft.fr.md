@@ -18,9 +18,7 @@ On peut ouvrir un autre fichier du dossier en passant son chemin au lanceur.
 
 Sur la plaque rectangulaire source, ouvrir **chamfer** ou **fillet**, cliquer
 sur **Select**, choisir une seule arête droite du dessus, puis appliquer
-**0,25 mm**. **Follow tangent edges** peut rester coché. Sur un corps natif,
-le plugin transmet au noyau la chaîne de conception sélectionnée. L’option
-de prolongement tangent concerne les corps gérés par SolidCraft.
+**0,25 mm**. Le noyau traite la chaîne de conception sélectionnée.
 
 Pour arrondir ou chanfreiner tout le dessus de la plaque rectangulaire source,
 ouvrir **fillet** ou **chamfer**, sélectionner
@@ -47,15 +45,14 @@ Le fichier `Plaque - conge decoupe spline et chanfrein.sc` contient
 la suite des trois opérations, après sauvegarde et réouverture.
 La lèvre courbe de cette découpe reste hors du domaine du congé natif.
 
-## Traiter le bord d’une découpe réalisée par SolidCraft
+## Reconnaître la pièce utilisée
 
-Une soustraction avec un outil trivarié peut créer une fonction Combine dans
-la timeline. Pour traiter le bord obtenu, masquer l’esquisse si sa spline
-intercepte le clic, puis sélectionner l’arête du solide. Dans **fillet** ou
-**chamfer**, cocher **Use SolidCraft for this treatment (host only)** et appliquer la taille souhaitée. SolidCraft ajoute une fonction
-après la soustraction. Sa géométrie finale est gérée par SolidCraft. Si la
-dernière fonction active est déjà un congé ou un chanfrein SolidCraft,
-le traitement suivant peut être appliqué directement.
+Le plugin construit le solide entier dans le noyau trivarié. SolidCraft
+affiche son enveloppe et gère la sélection et l’historique. Une pièce créée
+avec la boîte standard de SolidCraft, ou modifiée ensuite par un congé, un
+chanfrein ou un booléen de l’hôte, est refusée par le plugin. Pour tester
+une opération native, partir de la plaque source ci-dessus. Lorsqu’une poche
+ou un bossage sort du domaine du noyau, le plugin explique le refus.
 
 ## Sélectionner une arête verticale et la remplacer
 

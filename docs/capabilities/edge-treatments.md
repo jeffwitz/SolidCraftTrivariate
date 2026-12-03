@@ -283,9 +283,7 @@ select a production construction.
 
 The native kernel owns native geometry. The plugin resolves a user selection,
 calls the kernel and publishes the complete result in one timeline edit. A
-host-only operation visibly changes the body to `host only`. Mechanical
-solves accept native bodies only. A native refusal is never replaced by a
-host operation without an explicit user choice and status change.
+native refusal preserves the operand. Host geometry construction is prohibited.
 
 ## Frozen API
 

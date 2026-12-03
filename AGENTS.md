@@ -162,9 +162,17 @@ cause repartitioning in this geometry-first work.
 
 ## 6. CAD host contract
 
-1. Body status is explicit and visible in the host: `native`,
-   `native tool + host Boolean`, or `host only`. A host-only operation on a
-   native body changes its status to `host only`; it is never silent.
+1. All plugin solid geometry must be constructed in the trivariate kernel.
+   Publish only a boundary reproducible from the complete stored native volume.
+   This also applies to demos, bug fixes, helper scripts, delivered models and
+   qualification evidence. SolidCraft supplies selections, sketch input, display
+   and history. A host Boolean, a B-rep cutter, a STEP alone, a plausible volume
+   or a native status label cannot establish native construction. If an operation
+   cannot produce the complete result, refuse before changing the document.
+   Bodies with downstream host geometry require a native reconstruction.
+   Route all host commands through the guarded plugin adapter. Changes to its
+   allowlist or to the package grants require explicit owner review. Run
+   `make check-native-plugin-policy` and the plugin tests for adapter changes.
 2. Identify host entities using persistent host identity or explicit
    topological lineage when the host provides it. Verify the resolved
    identity geometrically within `HOST_MATCH`; geometry alone must not invent

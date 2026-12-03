@@ -19,6 +19,7 @@ pub use treated_cut::cut_treated_rectangular_stock;
 
 #[path = "face_profile_cut_history.rs"]
 mod cut_history;
+pub use crate::face_profile_stock::verify_stock_enclosure;
 pub use cut_history::apply_treated_stock_cut;
 pub(crate) use cut_history::replay_cut;
 
@@ -74,7 +75,7 @@ fn q(v: f64) -> Result<i64, &'static str> {
     }
     Ok((v * SCALE).round() as i64)
 }
-fn normalize_row(row: &[[f64; 3]]) -> Result<Vec<[i64; 3]>, &'static str> {
+pub(crate) fn normalize_row(row: &[[f64; 3]]) -> Result<Vec<[i64; 3]>, &'static str> {
     let raw = row
         .iter()
         .map(|p| Ok([q(p[0])?, q(p[1])?, q(p[2])?]))

@@ -1,4 +1,6 @@
 """Build the installable ZIP from the same manifest and component checked by the host."""
+from check_native_plugin_policy import check_manifest
+
 import argparse
 import json
 from pathlib import Path
@@ -8,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 def package(staged, destination, guest_ms=None):
     manifest_bytes = (staged / "plugin.json").read_bytes()
     manifest = json.loads(manifest_bytes)
+    check_manifest(manifest)
     if guest_ms is not None:
         if guest_ms <= 0:
             raise ValueError("the guest time ceiling must be positive")

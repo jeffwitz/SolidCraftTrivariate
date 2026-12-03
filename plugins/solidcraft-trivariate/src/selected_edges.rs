@@ -1,6 +1,4 @@
-//! Adapt SolidCraft edge and face selections to the stock-corner kernel or host blend.
-//! The host owns the B-rep topology and executes the edit as a timeline transaction.
-//! Tangent propagation is configurable for host blends across split rims.
+//! Resolve selected design topology to an authenticated trivariate operand.
 
 use super::*;
 use solidcraft_trivariate::{
@@ -26,106 +24,53 @@ fn preparation_failure(failure: embedded_edge_edit::RequestFailure) -> PluginErr
     )
 }
 
-enum BodyOperand {
-    Native(NativeImport),
-    HostTreatment,
-    Host,
-}
-
-fn treatment_operand(
-    params: &Value,
-    resolve: impl FnOnce(bool) -> Result<BodyOperand, PluginError>,
-) -> Result<BodyOperand, PluginError> {
-    if params["use_solidcraft"].as_bool() == Some(true) {
-        return Ok(BodyOperand::HostTreatment);
-    }
-    // Previous callers opted in only for bodies derived from a native import.
-    resolve(params["allow_host_blend"].as_bool() == Some(true))
-}
-
-fn mixed_body_route(
-    has_native_import: bool,
-    allow_host_blend: bool,
-) -> Result<BodyOperand, PluginError> {
-    match (has_native_import, allow_host_blend) {
-        (false, _) => Ok(BodyOperand::Host),
-        (true, true) => Ok(BodyOperand::HostTreatment),
-        (true, false) => Err(bad(
+fn sole_import<'a>(
+    features: &[Value],
+    timeline: &'a Value,
+) -> Result<(u64, &'a Value), PluginError> {
+    let [feature] = features else {
+        return Err(bad(
             "selection",
-            "This body combines a trivariate import with subsequent SolidCraft features. Select an edge or face of the finished body and enable ‘Use SolidCraft for this treatment (host only)’ to add a host treatment.",
-        )),
-    }
-}
-
-/// A live, unsuppressed host blend at this body's tip already has host-only
-/// geometry. Its stored feature identifies that state across save and reopen.
-fn host_blend_tip(features: &[Value], timeline: &Value) -> bool {
-    let Some(tip_id) = features.last().and_then(|row| row["id"].as_u64()) else {
-        return false;
+            "NativeOperandUnavailable: this body has no single trivariate import representing its current geometry. Subsequent SolidCraft features must be rebuilt in the trivariate kernel.",
+        ));
     };
-    timeline
+    let id = feature["id"].as_u64().ok_or_else(|| {
+        bad(
+            "selection",
+            "NativeOperandUnavailable: missing feature identifier",
+        )
+    })?;
+    let import = timeline
         .pointer("/script/commands")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(|step| step.pointer("/params/feature"))
-        .any(|f| {
-            f["id"].as_u64() == Some(tip_id)
-                && f["suppressed"].as_bool() == Some(false)
-                && matches!(f["type"].as_str(), Some("fillet" | "chamfer"))
-        })
+        .find(|f| f["id"].as_u64() == Some(id) && f["type"] == "import" && f["suppressed"] != true)
+        .ok_or_else(|| {
+            bad(
+                "selection",
+                "NativeOperandUnavailable: select a body constructed by the trivariate kernel",
+            )
+        })?;
+    Ok((id, import))
 }
 
-fn trivariate_operand(body: &str, allow_host_blend: bool) -> Result<BodyOperand, PluginError> {
+fn trivariate_operand(body: &str) -> Result<NativeImport, PluginError> {
     let raw = commands::run("model.body_features", "{}")?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
-    let row = data
-        .get("bodies")
-        .and_then(Value::as_array)
-        .and_then(|rows| rows.iter().find(|r| r["body"] == body));
-    let Some(features) = row
-        .and_then(|r| r.get("features"))
-        .and_then(Value::as_array)
-    else {
-        return Ok(BodyOperand::Host);
-    };
+    let features = data["bodies"]
+        .as_array()
+        .and_then(|rows| rows.iter().find(|row| row["body"] == body))
+        .and_then(|row| row["features"].as_array())
+        .ok_or_else(|| {
+            bad(
+                "selection",
+                "NativeOperandUnavailable: selected body has no feature history",
+            )
+        })?;
     let timeline = export_timeline()?;
-    let imports = timeline
-        .pointer("/script/commands")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|step| step.pointer("/params/feature"))
-        .filter(|feature| feature["type"] == "import");
-    let [feature] = features.as_slice() else {
-        let ids = features
-            .iter()
-            .filter_map(|row| row["id"].as_u64())
-            .collect::<BTreeSet<_>>();
-        let has_native_import = imports
-            .filter(|feature| feature["id"].as_u64().is_some_and(|id| ids.contains(&id)))
-            .any(|feature| {
-                feature.get("solidcraft_trivariate_model").is_some()
-                    || feature["step"].as_str().is_some_and(|step| {
-                        step.contains(MODEL_MARKER) || step.contains(LEGACY_MODEL_MARKER)
-                    })
-            });
-        return mixed_body_route(
-            has_native_import,
-            allow_host_blend || host_blend_tip(features, &timeline),
-        );
-    };
-    let Some(id) = feature.get("id").and_then(Value::as_u64) else {
-        return Ok(BodyOperand::Host);
-    };
-    let Some(feature) = imports
-        .into_iter()
-        .find(|feature| feature["id"].as_u64() == Some(id))
-    else {
-        // Feature IDs without a corresponding STEP import cannot designate
-        // a native operand, even if a companion file uses the same ID.
-        return Ok(BodyOperand::Host);
-    };
+    let (id, feature) = sole_import(features, &timeline)?;
     let step = feature["step"]
         .as_str()
         .ok_or_else(|| bad("model", "selected import feature has no STEP data"))?;
@@ -138,7 +83,10 @@ fn trivariate_operand(body: &str, allow_host_blend: bool) -> Result<BodyOperand,
         // for an edited import unless it still reproduces the active STEP.
         let path = format!("trivariate-model-{id}.json");
         let Ok(bytes) = files::read_file(GRANT, &path) else {
-            return Ok(BodyOperand::Host);
+            return Err(bad(
+                "model",
+                "NativeOperandUnavailable: selected import has no stored trivariate volume",
+            ));
         };
         solidcraft_trivariate::json::parse(
             std::str::from_utf8(&bytes).map_err(|e| bad("model", e))?,
@@ -173,20 +121,15 @@ fn trivariate_operand(body: &str, allow_host_blend: bool) -> Result<BodyOperand,
         }
         None
     };
-    Ok(BodyOperand::Native(NativeImport {
+    Ok(NativeImport {
         feature_id: id,
         model,
         projection,
-    }))
+    })
 }
 
-pub(crate) fn authenticated_treated_stock(body: &str) -> Result<Option<KernelJson>, PluginError> {
-    match trivariate_operand(body, true)? {
-        BodyOperand::Native(import) if import.model.field("solidcraft_operand").is_ok() => {
-            Ok(Some(import.model))
-        }
-        _ => Ok(None),
-    }
+pub(crate) fn authenticated_native_model(body: &str) -> Result<KernelJson, PluginError> {
+    Ok(trivariate_operand(body)?.model)
 }
 
 const MODEL_MARKER: &str = "/* SOLIDCRAFT_TRIVARIATE_MODEL_V1_PART:";
@@ -199,7 +142,7 @@ fn step_data(step: &str) -> Option<&str> {
     Some(&step[start..])
 }
 
-fn step_embedded_model(
+pub(crate) fn step_embedded_model(
     step: &str,
 ) -> Result<Option<solidcraft_trivariate::json::Json>, PluginError> {
     let mut chunks = Vec::new();
@@ -1495,25 +1438,6 @@ fn one_body(selection: &[Value]) -> Result<String, PluginError> {
     Ok(owner.expect("nonempty selection").to_string())
 }
 
-fn body_exists(body: &str) -> Result<(), PluginError> {
-    let raw = commands::run("model.body_features", "{}")?;
-    let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
-    let found = data
-        .get("bodies")
-        .and_then(Value::as_array)
-        .is_some_and(|rows| {
-            rows.iter()
-                .any(|row| row.get("body").and_then(Value::as_str) == Some(body))
-        });
-    if !found {
-        return Err(bad(
-            "selection",
-            format!("body `{body}` is not present in this design"),
-        ));
-    }
-    Ok(())
-}
-
 fn edges(body: &str) -> Result<Vec<EdgeRow>, PluginError> {
     let raw = commands::run("model.edges", &json!({"body":body}).to_string())?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
@@ -1647,6 +1571,7 @@ fn resolve_edge(
         edge.start,
         edge.end,
     ) {
+        verify_incident_planes(edge, point, faces)?;
         let chord = distance(a, b);
         let tolerance = (edge.length.max(chord).max(1.0) * 1e-8).max(1e-8);
         // A host edge row may contain chord metrics even for the curved
@@ -1706,18 +1631,6 @@ fn verify_incident_planes(
     Ok(())
 }
 
-fn coplanar(a: &FaceRow, b: &FaceRow, tolerance: f64) -> bool {
-    let (Some(na), Some(nb), Some(pa), Some(pb)) = (a.normal, b.normal, a.point, b.point) else {
-        return false;
-    };
-    let dot = na.iter().zip(nb).map(|(x, y)| x * y).sum::<f64>();
-    if dot < 1.0 - 1e-10 {
-        return false;
-    }
-    let delta = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];
-    delta.iter().zip(na).map(|(x, n)| x * n).sum::<f64>().abs() <= tolerance
-}
-
 fn edge_has_face(name: &str, face: &str) -> bool {
     edge_face_sides(name).contains(&face)
 }
@@ -1742,338 +1655,6 @@ fn edge_face_sides(name: &str) -> Vec<&str> {
             .map_or(part, |(base, _)| base)
     })
     .collect()
-}
-
-type BodyMetrics = solidcraft_trivariate::stock_corner::BodyMetrics;
-
-fn find_named<'a>(value: &'a Value, name: &str) -> Option<&'a Value> {
-    if value.get("name").and_then(Value::as_str) == Some(name) {
-        return Some(value);
-    }
-    match value {
-        Value::Array(rows) => rows.iter().find_map(|row| find_named(row, name)),
-        Value::Object(rows) => rows.values().find_map(|row| find_named(row, name)),
-        _ => None,
-    }
-}
-
-fn body_metrics(body: &str) -> Result<BodyMetrics, PluginError> {
-    let raw = commands::run("inspect.measure", &json!({"bodies":[body]}).to_string())?;
-    let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
-    let row = find_named(&data, body)
-        .ok_or_else(|| bad("selection", "SolidCraft did not measure the selected body"))?;
-    // Current host releases wrap measurements in `outcome`; accepting both shapes keeps the
-    // plugin compatible with the established solidcraft-cli and the embedded host adapter.
-    let measured = row.get("outcome").unwrap_or(row);
-    let bounds = measured.get("bbox").ok_or_else(|| {
-        bad(
-            "selection",
-            "SolidCraft did not return selected-body bounds",
-        )
-    })?;
-    let min = vec3(
-        bounds
-            .get("min")
-            .ok_or_else(|| bad("selection", "missing bbox minimum"))?,
-        "selection",
-    )?;
-    let max = vec3(
-        bounds
-            .get("max")
-            .ok_or_else(|| bad("selection", "missing bbox maximum"))?,
-        "selection",
-    )?;
-    let volume = measured
-        .get("volume_mm3")
-        .and_then(Value::as_f64)
-        .filter(|v| v.is_finite() && *v > 0.0)
-        .ok_or_else(|| bad("selection", "selected body is not a measured closed solid"))?;
-    let closed = measured
-        .get("closed")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    let shells = measured
-        .pointer("/kernel/shells")
-        .and_then(Value::as_u64)
-        .unwrap_or(0) as usize;
-    if !closed || shells != 1 || (0..3).any(|i| max[i] <= min[i]) {
-        return Err(bad(
-            "selection",
-            "analytic fillet requires a closed body with finite bounds",
-        ));
-    }
-    Ok(BodyMetrics {
-        volume,
-        closed,
-        shell_count: shells,
-        bounds: (min, max),
-    })
-}
-
-fn local_corner_cut(
-    body: &str,
-    plan: &solidcraft_trivariate::stock_corner::StockCornerPlan,
-    before: BodyMetrics,
-    field: &str,
-) -> Result<String, PluginError> {
-    use solidcraft_trivariate::stock_corner::SketchSegment;
-    let sketch_raw = commands::run(
-        "sketch.create",
-        &json!({
-            "name":"SCT Local Corner Treatment",
-            "plane":{"origin":plan.origin,"x_dir":plan.x_dir,"y_dir":plan.y_dir}
-        })
-        .to_string(),
-    )?;
-    let sketch: Value = serde_json::from_str(&sketch_raw).map_err(|e| bad(field, e))?;
-    let sketch_id = sketch
-        .get("sketch")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| bad(field, "host did not return the temporary sketch feature id"))?;
-    let built = (|| -> Result<String, PluginError> {
-        let mut i = 0;
-        while i < plan.profile_segments.len() {
-            match &plan.profile_segments[i] {
-                SketchSegment::Line { start, end } => {
-                    let mut points = vec![*start, *end];
-                    i += 1;
-                    while let Some(SketchSegment::Line { start, end }) =
-                        plan.profile_segments.get(i)
-                    {
-                        let previous = points.last().copied().expect("at least one point");
-                        if previous != *start {
-                            return Err(bad(
-                                "selection",
-                                "core profile has disconnected line segments",
-                            ));
-                        }
-                        points.push(*end);
-                        i += 1;
-                    }
-                    commands::run(
-                        "sketch.line",
-                        &json!({"points":points,"closed":false}).to_string(),
-                    )?;
-                }
-                SketchSegment::Arc {
-                    center,
-                    start,
-                    end,
-                    clockwise,
-                } => {
-                    commands::run(
-                        "sketch.arc.center_point",
-                        &json!({"center":center,"start":start,"end":end,"clockwise":clockwise})
-                            .to_string(),
-                    )?;
-                    i += 1;
-                }
-            }
-        }
-        commands::run("sketch.finish", "{}")?;
-        commands::run("solid.extrude", &json!({"sketch":sketch_id,"distance":plan.tool_length,"direction":"positive","operation":"cut","targets":[body]}).to_string())
-    })();
-    let reply = match built {
-        Ok(reply) => reply,
-        Err(error) => {
-            let _ = commands::run("timeline.delete", &json!({"feature":sketch_id}).to_string());
-            return Err(error);
-        }
-    };
-    let after = match body_metrics(body) {
-        Ok(m) => m,
-        Err(error) => {
-            let _ = commands::run("timeline.delete", &json!({"feature":sketch_id}).to_string());
-            return Err(error);
-        }
-    };
-    if let Err(reason) = solidcraft_trivariate::stock_corner::validate_result(before, after, plan) {
-        let _ = commands::run("timeline.delete", &json!({"feature":sketch_id}).to_string());
-        return Err(bad("selection", reason));
-    }
-    Ok(reply)
-}
-
-fn face_boundary_edges(
-    selected: &[Value],
-    faces: &[FaceRow],
-    edges: &[EdgeRow],
-    body: &str,
-) -> Result<Vec<u64>, PluginError> {
-    let face_by_index: HashMap<u64, &FaceRow> = faces.iter().map(|f| (f.index, f)).collect();
-    let name_to_face: HashMap<&str, &FaceRow> = faces
-        .iter()
-        .filter_map(|f| f.name.as_deref().map(|n| (n, f)))
-        .collect();
-    let mut group = BTreeSet::<String>::new();
-    let mut todo = Vec::new();
-    for item in selected {
-        let index = item.get("index").and_then(Value::as_u64).ok_or_else(|| {
-            bad(
-                "selection",
-                "each selected face needs its model.faces index",
-            )
-        })?;
-        let face = face_by_index.get(&index).ok_or_else(|| {
-            bad(
-                "selection",
-                format!("face index {index} is not present on `{body}`"),
-            )
-        })?;
-        let name = face.name.as_deref().ok_or_else(|| {
-            bad(
-                "selection",
-                format!("face {index} on `{body}` has no persistent name"),
-            )
-        })?;
-        let p = point_witness(item)?;
-        verify_face_witness(body, name, p)?;
-        if group.insert(name.to_string()) {
-            todo.push(name.to_string());
-        }
-    }
-    let local_scale = edges.iter().map(|e| e.length).fold(0.0, f64::max);
-    let tol = (local_scale * 1e-8).max(1e-9);
-    while let Some(name) = todo.pop() {
-        let Some(face) = name_to_face.get(name.as_str()) else {
-            continue;
-        };
-        for edge in edges {
-            let Some(edge_name) = edge.name.as_deref() else {
-                continue;
-            };
-            if !edge_has_face(edge_name, &name) {
-                continue;
-            }
-            // Coplanar faces sharing a named edge represent one selected planar region; omit
-            // their internal partition seam from the native fillet/chamfer edge set.
-            for other in faces {
-                let Some(other_name) = other.name.as_deref() else {
-                    continue;
-                };
-                if other_name != name
-                    && edge_has_face(edge_name, other_name)
-                    && coplanar(face, other, tol)
-                    && group.insert(other_name.to_string())
-                {
-                    todo.push(other_name.to_string());
-                }
-            }
-        }
-    }
-    let selected_faces = faces
-        .iter()
-        .filter(|f| f.name.as_ref().is_some_and(|n| group.contains(n)))
-        .count();
-    if selected_faces == faces.len() {
-        return Err(bad(
-            "selection",
-            "select a face boundary, not the whole body",
-        ));
-    }
-    let mut result = BTreeSet::new();
-    for e in edges {
-        let Some(name) = e.name.as_deref() else {
-            continue;
-        };
-        let sides = edge_face_sides(name);
-        let in_group = sides.iter().filter(|n| group.contains(**n)).count();
-        if sides.len() == 2 && in_group == 1 {
-            result.insert(e.index);
-        }
-    }
-    if result.is_empty() {
-        return Err(bad(
-            "selection",
-            "selected face has no resolvable boundary edges",
-        ));
-    }
-    if result.len() == edges.len() {
-        return Err(bad(
-            "selection",
-            "selected faces resolve to the whole body boundary",
-        ));
-    }
-    Ok(result.into_iter().collect())
-}
-
-/// Convert host-owned selection and topology records into the geometry core's input.
-/// Missing B-Rep witnesses make the local sweep ineligible, so the caller can preserve the
-/// host's ordinary feature path.
-fn stock_corner_plan(
-    body: &str,
-    selected_index: u64,
-    edges: &[EdgeRow],
-    metrics: BodyMetrics,
-    amount: f64,
-    chamfer: bool,
-) -> Result<solidcraft_trivariate::stock_corner::StockCornerPlan, &'static str> {
-    use solidcraft_trivariate::stock_corner::{Edge, Face, Input, Treatment, analyze};
-
-    let selected = edges
-        .iter()
-        .find(|edge| edge.index == selected_index)
-        .ok_or("selected edge is absent")?;
-    let (Some(start), Some(end), Some(name)) =
-        (selected.start, selected.end, selected.name.as_deref())
-    else {
-        return Err("selected edge lacks its B-Rep endpoints or adjacent face names");
-    };
-    let sides = edge_face_sides(name);
-    if sides.len() != 2 || sides[0] == sides[1] {
-        return Err("selected edge does not identify two distinct adjacent faces");
-    }
-    let face_rows = faces(body).map_err(|_| "could not read adjacent faces")?;
-    let host_face = |side: &str| {
-        face_rows
-            .iter()
-            .find(|face| face.name.as_deref() == Some(side))
-    };
-    let to_face = |face: &FaceRow| -> Result<Face, &'static str> {
-        Ok(Face {
-            normal: face.normal.ok_or("adjacent face has no plane normal")?,
-            point: face.point.ok_or("adjacent face has no plane point")?,
-        })
-    };
-    let adjacent_faces = [
-        to_face(host_face(sides[0]).ok_or("first adjacent face is absent")?)?,
-        to_face(host_face(sides[1]).ok_or("second adjacent face is absent")?)?,
-    ];
-    let mut support_trims = Vec::new();
-    for edge in edges.iter().filter(|edge| edge.index != selected_index) {
-        let Some(edge_name) = edge.name.as_deref() else {
-            continue;
-        };
-        if !sides.iter().any(|side| edge_has_face(edge_name, side)) {
-            continue;
-        }
-        let (Some(start), Some(end)) = (edge.start, edge.end) else {
-            return Err("a support trim is missing endpoints");
-        };
-        support_trims.push(Edge {
-            length: edge.length,
-            start,
-            end,
-            mid: edge.mid,
-        });
-    }
-    let input = Input {
-        body: metrics,
-        selected: Edge {
-            length: selected.length,
-            start,
-            end,
-            mid: selected.mid,
-        },
-        adjacent_faces,
-        support_trims,
-    };
-    let treatment = if chamfer {
-        Treatment::EqualDistanceChamfer(amount)
-    } else {
-        Treatment::Radius(amount)
-    };
-    analyze(&input, treatment)
 }
 
 pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> {
@@ -2101,245 +1682,165 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .and_then(Value::as_array)
         .ok_or_else(|| bad("selection", "expected a nonempty selection array"))?;
     let body = one_body(selection)?;
-    body_exists(&body)?;
+    let NativeImport {
+        feature_id,
+        model,
+        projection,
+    } = trivariate_operand(&body)?;
     let edges = edges(&body)?;
     let (face_items, edge_items): (Vec<_>, Vec<_>) = selection
         .iter()
         .cloned()
         .partition(|item| item["type"] == "face");
     let host_faces = faces(&body)?;
-    let mut selected_edges: BTreeSet<_> = edge_items
+    let selected_edges: BTreeSet<_> = edge_items
         .iter()
         .map(|item| resolve_edge(item, &edges, &host_faces, &body))
         .collect::<Result<_, _>>()?;
-    let operand = treatment_operand(params, |consent| trivariate_operand(&body, consent))?;
-    if let BodyOperand::Native(NativeImport {
-        feature_id,
-        model,
-        projection,
-    }) = operand
-    {
-        if !face_items.is_empty() && !edge_items.is_empty() {
+    if !face_items.is_empty() && !edge_items.is_empty() {
+        return Err(bad(
+            "selection",
+            "A face and an edge are selected together. Clear the selection and pick one edge on the native body.",
+        ));
+    }
+    if let Some(projection) = projection {
+        if !face_items.is_empty() {
             return Err(bad(
                 "selection",
-                "A face and an edge are selected together. Clear the selection and pick one edge on the native body.",
+                "A face is selected. Pick a vertical edge or the contact between an existing treatment and its original wall.",
             ));
         }
-        if let Some(projection) = projection {
-            if !face_items.is_empty() {
-                return Err(bad(
-                    "selection",
-                    "A face is selected. Pick a vertical edge or the contact between an existing treatment and its original wall.",
-                ));
-            }
-            let targets = selected_edges
-                .iter()
-                .map(|&index| projected_edge(&projection, find_edge(&edges, index)?, feature_id))
-                .collect::<Result<BTreeSet<_>, _>>()?;
-            if targets.len() != 1 {
-                return Err(bad(
-                    "selection",
-                    "Select one vertical design edge at a time. A replacement can use either contact of the current treatment.",
-                ));
-            }
-            let target = targets
-                .into_iter()
-                .next()
-                .expect("one validated design edge");
-            return apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount);
+        let targets = selected_edges
+            .iter()
+            .map(|&index| projected_edge(&projection, find_edge(&edges, index)?, feature_id))
+            .collect::<Result<BTreeSet<_>, _>>()?;
+        if targets.len() != 1 {
+            return Err(bad(
+                "selection",
+                "Select one vertical design edge at a time. A replacement can use either contact of the current treatment.",
+            ));
         }
-        let geometry =
-            solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&model)
-                .map_err(|e| bad("model", e))?;
-        use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
-        let shell = solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model)
-            .map_err(|e| bad("model", e))?;
-        let face_owners =
-            solidcraft_trivariate::host_face_owners::approved_face_owners(&model, &shell)
-                .map_err(|e| bad("model", e))?;
-        let approved_groups =
-            solidcraft_trivariate::host_planar_faces::design_face_groups(&shell, &face_owners)
-                .map_err(|e| bad("model", e))?;
-        let origin_z = solidcraft_trivariate::edge_treatment_complex::frame_origin_z_mm(&geometry)
-            .map_err(|e| bad("model", e))?;
-        let mut local_edges = edges.clone();
-        if origin_z != 0 {
-            for edge in &mut local_edges {
-                for p in [&mut edge.start, &mut edge.end, &mut edge.mid]
-                    .into_iter()
-                    .flatten()
-                {
-                    p[2] -= origin_z as f64;
-                }
-            }
-        }
-        if face_items.is_empty() && face_owners.iter().all(Option::is_none) {
-            // With ungrouped STEP output, host face ordinals index this shell.
-            if let Some(perimeter) =
-                complete_cap_selection(&model, &shell, &local_edges, &selected_edges, feature_id)?
-            {
-                return apply_kernel_treatment(feature_id, &model, perimeter, entry, amount);
-            }
-        }
-        let mut targets = Vec::new();
-        for index in &selected_edges {
-            let edge = local_edges
-                .iter()
-                .find(|edge| edge.index == *index)
-                .ok_or_else(|| {
-                    bad(
-                        "selection",
-                        "selected edge is absent from SolidCraft topology",
-                    )
-                })?;
-            let kernel_edges = kernel_edge_indices(&shell, edge)?;
-            for kernel_edge in kernel_edges {
-                if approved_groups.iter().any(|group| {
-                    let members: BTreeSet<_> = group.member_faces.iter().copied().collect();
-                    !group.perimeter_edges.contains(&kernel_edge)
-                        && shell
-                            .faces
-                            .iter()
-                            .enumerate()
-                            .filter(|(face_index, face)| {
-                                members.contains(face_index)
-                                    && face
-                                        .loop_edges
-                                        .iter()
-                                        .any(|&(candidate, _)| candidate == kernel_edge)
-                            })
-                            .count()
-                            > 1
-                }) {
-                    return Err(bad(
-                        "selection",
-                        "selected edge is an internal partition seam of one design face",
-                    ));
-                }
-            }
-            targets.push(kernel_edge_selection(&shell, edge)?);
-        }
-        for face in &face_items {
-            let boundary =
-                face_boundary_edges_direct(std::slice::from_ref(face), &host_faces, &edges, &body)?;
-            let target = kernel_face_selection(&shell, &face_owners, &boundary, &local_edges)?;
-            if !targets.contains(&target) {
-                targets.push(target);
-            }
-        }
-        let target = if targets.len() == 1 {
-            targets.pop().expect("one resolved target")
-        } else {
-            EdgeSelection::Group(targets)
-        };
-        let chain = resolve_classified_chain(&model, &shell, &target)?;
-        let target = (chain.adjacent_design_faces, chain.piece_index);
-        if chain.class == EdgeClass::V && model.field("solidcraft_operand").is_err() {
-            if selected_edges.is_empty() {
-                return Err(bad(
-                    "selection",
-                    "A face is selected. Pick the vertical edge between the two walls to apply the treatment.",
-                ));
-            }
-            let (prepared, _) = embedded_edge_edit::prepare_operand(&model, &Default::default())
-                .map_err(preparation_failure)?;
-            for &index in &selected_edges {
-                let edge = find_edge(&edges, index)?;
-                let [first, second] = imported_face_pair(edge, feature_id)?;
-                let uses = |face: usize, edge| {
-                    shell.faces.get(face).is_some_and(|patch| {
-                        patch.loop_edges.iter().any(|&(index, _)| index == edge)
-                    })
-                };
-                exact_import_edge(
-                    &shell,
-                    find_edge(&local_edges, index)?,
-                    chain
-                        .partition_edges
-                        .iter()
-                        .copied()
-                        .filter(|&edge| uses(first, edge) && uses(second, edge)),
-                )?;
-            }
-            return apply_kernel_treatment(
-                feature_id,
-                &prepared,
-                edge_target(target),
-                entry,
-                amount,
-            );
-        }
+        let target = targets
+            .into_iter()
+            .next()
+            .expect("one validated design edge");
         return apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount);
     }
-    if !face_items.is_empty() {
-        selected_edges.extend(face_boundary_edges(
-            &face_items,
-            &host_faces,
-            &edges,
-            &body,
-        )?);
-    }
-    if !edge_items.is_empty() {
-        for item in &edge_items {
-            let index = resolve_edge(item, &edges, &host_faces, &body)?;
-            let edge = find_edge(&edges, index)?;
-            let point = point_witness(item)?;
-            verify_incident_planes(edge, point, &host_faces)?;
-        }
-    }
-    let commands_edges: Vec<Value> = selected_edges
-        .iter()
-        .map(|index| json!({"body":body,"index":index}))
-        .collect();
-    let command = if entry == "fillet" {
-        "solid.fillet"
-    } else {
-        "solid.chamfer"
-    };
-    let tangent_chain = params
-        .get("tangent_chain")
-        .and_then(Value::as_bool)
-        .unwrap_or(solidcraft_trivariate::stock_corner::DEFAULT_TANGENT_CHAIN);
-    let mut args = json!({"body":body,"edges":commands_edges,"tangent_chain":tangent_chain});
-    if entry == "fillet" {
-        args["radius"] = json!(amount);
-        args["fit"] = json!("exact");
-    } else {
-        args["distance"] = json!(amount);
-    }
-    if matches!(operand, BodyOperand::HostTreatment) {
-        let reply = commands::run(command, &args.to_string())?;
-        let mut result: Value = serde_json::from_str(&reply).unwrap_or(Value::String(reply));
-        if !result.is_object() {
-            result = json!({"result": result});
-        }
-        result["body_status"] = json!("host only");
-        result["kernel"] = json!("solidcraft");
-        return Ok(result.to_string());
-    }
-    if selected_edges.len() == 1
-        && selection.len() == 1
-        && selection[0].get("type").and_then(Value::as_str) == Some("edge")
-    {
-        // The core analyzes the actual adjacent planes and emits the local section. Use the
-        // swept profile only when those planes contain a nearby trim; regular cases continue
-        // through the host's native edge operation.
-        if let Ok(before) = body_metrics(&body) {
-            if let Ok(plan) = stock_corner_plan(
-                &body,
-                *selected_edges.first().expect("one selected edge"),
-                &edges,
-                before,
-                amount,
-                entry == "chamfer",
-            ) {
-                if plan.nearby_support_trim {
-                    return local_corner_cut(&body, &plan, before, field);
-                }
+    let geometry = solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&model)
+        .map_err(|e| bad("model", e))?;
+    use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
+    let shell = solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model)
+        .map_err(|e| bad("model", e))?;
+    let face_owners = solidcraft_trivariate::host_face_owners::approved_face_owners(&model, &shell)
+        .map_err(|e| bad("model", e))?;
+    let approved_groups =
+        solidcraft_trivariate::host_planar_faces::design_face_groups(&shell, &face_owners)
+            .map_err(|e| bad("model", e))?;
+    let origin_z = solidcraft_trivariate::edge_treatment_complex::frame_origin_z_mm(&geometry)
+        .map_err(|e| bad("model", e))?;
+    let mut local_edges = edges.clone();
+    if origin_z != 0 {
+        for edge in &mut local_edges {
+            for p in [&mut edge.start, &mut edge.end, &mut edge.mid]
+                .into_iter()
+                .flatten()
+            {
+                p[2] -= origin_z as f64;
             }
         }
     }
-    commands::run(command, &args.to_string())
+    if face_items.is_empty() && face_owners.iter().all(Option::is_none) {
+        // With ungrouped STEP output, host face ordinals index this shell.
+        if let Some(perimeter) =
+            complete_cap_selection(&model, &shell, &local_edges, &selected_edges, feature_id)?
+        {
+            return apply_kernel_treatment(feature_id, &model, perimeter, entry, amount);
+        }
+    }
+    let mut targets = Vec::new();
+    for index in &selected_edges {
+        let edge = local_edges
+            .iter()
+            .find(|edge| edge.index == *index)
+            .ok_or_else(|| {
+                bad(
+                    "selection",
+                    "selected edge is absent from SolidCraft topology",
+                )
+            })?;
+        let kernel_edges = kernel_edge_indices(&shell, edge)?;
+        for kernel_edge in kernel_edges {
+            if approved_groups.iter().any(|group| {
+                let members: BTreeSet<_> = group.member_faces.iter().copied().collect();
+                !group.perimeter_edges.contains(&kernel_edge)
+                    && shell
+                        .faces
+                        .iter()
+                        .enumerate()
+                        .filter(|(face_index, face)| {
+                            members.contains(face_index)
+                                && face
+                                    .loop_edges
+                                    .iter()
+                                    .any(|&(candidate, _)| candidate == kernel_edge)
+                        })
+                        .count()
+                        > 1
+            }) {
+                return Err(bad(
+                    "selection",
+                    "selected edge is an internal partition seam of one design face",
+                ));
+            }
+        }
+        targets.push(kernel_edge_selection(&shell, edge)?);
+    }
+    for face in &face_items {
+        let boundary =
+            face_boundary_edges_direct(std::slice::from_ref(face), &host_faces, &edges, &body)?;
+        let target = kernel_face_selection(&shell, &face_owners, &boundary, &local_edges)?;
+        if !targets.contains(&target) {
+            targets.push(target);
+        }
+    }
+    let target = if targets.len() == 1 {
+        targets.pop().expect("one resolved target")
+    } else {
+        EdgeSelection::Group(targets)
+    };
+    let chain = resolve_classified_chain(&model, &shell, &target)?;
+    let target = (chain.adjacent_design_faces, chain.piece_index);
+    if chain.class == EdgeClass::V && model.field("solidcraft_operand").is_err() {
+        if selected_edges.is_empty() {
+            return Err(bad(
+                "selection",
+                "A face is selected. Pick the vertical edge between the two walls to apply the treatment.",
+            ));
+        }
+        let (prepared, _) = embedded_edge_edit::prepare_operand(&model, &Default::default())
+            .map_err(preparation_failure)?;
+        for &index in &selected_edges {
+            let edge = find_edge(&edges, index)?;
+            let [first, second] = imported_face_pair(edge, feature_id)?;
+            let uses = |face: usize, edge| {
+                shell
+                    .faces
+                    .get(face)
+                    .is_some_and(|patch| patch.loop_edges.iter().any(|&(index, _)| index == edge))
+            };
+            exact_import_edge(
+                &shell,
+                find_edge(&local_edges, index)?,
+                chain
+                    .partition_edges
+                    .iter()
+                    .copied()
+                    .filter(|&edge| uses(first, edge) && uses(second, edge)),
+            )?;
+        }
+        return apply_kernel_treatment(feature_id, &prepared, edge_target(target), entry, amount);
+    }
+    apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount)
 }
 
 #[cfg(test)]
@@ -2347,67 +1848,31 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_explicit_host_choice_overrides_a_single_native_import() {
-        let native = |_: bool| {
-            Ok(BodyOperand::Native(NativeImport {
-                feature_id: 1,
-                model: KernelJson::Null,
-                projection: None,
-            }))
-        };
-        for params in [
-            json!({}),
-            json!({"use_solidcraft":false}),
-            json!({"allow_host_blend":true}),
-        ] {
-            assert!(matches!(
-                treatment_operand(&params, native),
-                Ok(BodyOperand::Native(_))
-            ));
-        }
-        assert!(matches!(
-            treatment_operand(&json!({"use_solidcraft":true}), native),
-            Ok(BodyOperand::HostTreatment)
-        ));
-    }
-
-    #[test]
-    fn host_blends_on_derived_imports_require_explicit_consent() {
-        assert!(matches!(
-            mixed_body_route(true, false),
-            Err(PluginError::InvalidInput(e)) if e.reason.contains("enable") && e.reason.contains("host only")
-        ));
-        assert!(matches!(
-            mixed_body_route(true, true),
-            Ok(BodyOperand::HostTreatment)
-        ));
-        for consent in [false, true] {
-            assert!(matches!(
-                mixed_body_route(false, consent),
-                Ok(BodyOperand::Host)
-            ));
-        }
-        let sketch_pick = json!({"type": "external_sketch_curve", "sketch": 2, "id": "s1"});
-        assert!(matches!(
-            one_body(&[sketch_pick]),
-            Err(PluginError::InvalidInput(e)) if e.reason.contains("edge of the resulting solid")
-        ));
-    }
-
-    #[test]
-    fn only_a_current_host_blend_tip_keeps_the_body_on_the_host_path() {
+    fn only_the_sole_active_import_can_supply_a_native_operand() {
         let timeline = json!({"script":{"commands":[
-            {"params":{"feature":{"id":4,"type":"fillet","suppressed":false}}},
-            {"params":{"feature":{"id":5,"type":"chamfer","suppressed":true}}},
-            {"params":{"feature":{"id":6,"type":"combine","suppressed":false}}}
+            {"params":{"feature":{"id":1,"type":"import","suppressed":false}}},
+            {"params":{"feature":{"id":2,"type":"fillet"}}},
+            {"params":{"feature":{"id":3,"type":"import","suppressed":true}}}
         ]}});
-        assert!(host_blend_tip(&[json!({"id":4})], &timeline));
-        for id in [5, 6, 12] {
-            assert!(!host_blend_tip(
-                &[json!({"id":4}), json!({"id":id})],
-                &timeline
-            ));
+        assert_eq!(sole_import(&[json!({"id":1})], &timeline).unwrap().0, 1);
+        for features in [
+            vec![json!({"id":1}), json!({"id":2})],
+            vec![json!({"id":2})],
+            vec![json!({"id":3})],
+            vec![],
+            vec![json!({"id":99})],
+        ] {
+            assert!(matches!(sole_import(&features,&timeline),
+                Err(PluginError::InvalidInput(e)) if e.reason.contains("NativeOperandUnavailable")));
         }
+    }
+
+    #[test]
+    fn external_sketch_geometry_is_not_a_solid_edge() {
+        let pick = json!({"type": "external_sketch_curve", "sketch": 2, "id": "s1"});
+        assert!(
+            matches!(one_body(&[pick]), Err(PluginError::InvalidInput(e)) if e.reason.contains("edge of the resulting solid"))
+        );
     }
 
     fn lineaged_prism() -> solidcraft_trivariate::json::Json {
@@ -3068,36 +2533,6 @@ mod tests {
         );
         assert_eq!(edge_face_sides("F1|F2~12"), vec!["F1", "F2"]);
         assert_eq!(edge_face_sides("F1|F1"), vec!["F1", "F1"]);
-        assert!(coplanar(
-            &FaceRow {
-                index: 0,
-                name: None,
-                point: Some([0.0, 0.0, 0.0]),
-                normal: Some([0.0, 0.0, 1.0])
-            },
-            &FaceRow {
-                index: 1,
-                name: None,
-                point: Some([10000.0, 0.0, 0.0]),
-                normal: Some([0.0, 0.0, 1.0])
-            },
-            1e-8
-        ));
-        assert!(!coplanar(
-            &FaceRow {
-                index: 0,
-                name: None,
-                point: Some([0.0, 0.0, 0.0]),
-                normal: Some([0.0, 0.0, 1.0])
-            },
-            &FaceRow {
-                index: 1,
-                name: None,
-                point: Some([0.0, 0.0, 1e-5]),
-                normal: Some([0.0, 0.0, -1.0])
-            },
-            1e-8
-        ));
     }
 
     #[test]

@@ -2,7 +2,7 @@
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
   "version": "0.5.0",
-  "description": "Builds and displays audited SolidCraft Trivariate sketch, recipe and preview geometry using SolidCraft native features.",
+  "description": "Constructs solids in the trivariate kernel and displays their boundary in SolidCraft.",
   "capabilities": [
     "commands@0.2"
   ],
@@ -19,18 +19,9 @@
       "model.body_features",
       "model.faces",
       "solid.remove",
-      "solid.combine",
       "inspect.measure",
       "model.edges",
-      "inspect.classify_points",
-      "solid.fillet",
-      "solid.chamfer",
-      "sketch.create",
-      "sketch.line",
-      "sketch.arc.center_point",
-      "sketch.finish",
-      "solid.extrude",
-      "timeline.delete"
+      "inspect.classify_points"
     ],
     "entries": [
       {
@@ -264,8 +255,8 @@
           "properties": {
             "selection": {
               "type": "array",
-              "title": "Native design edge or rectangular cap rim / host edges or face",
-              "description": "On a native body, select one supported design edge, or all four edges of a rectangular cap on a sharp box or opposite a previously treated cap for an equal-distance chamfer. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
+              "title": "Native design edges or face",
+              "description": "Select a supported edge or cap on the current trivariate import.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -280,18 +271,6 @@
               "title": "Distance (mm)",
               "default": 0.25,
               "exclusiveMinimum": 0
-            },
-            "use_solidcraft": {
-              "type": "boolean",
-              "title": "Use SolidCraft for this treatment (host only)",
-              "description": "Add a SolidCraft feature to the selected body, including a native import. The resulting body is host only. Later edge treatments on a SolidCraft blend use SolidCraft.",
-              "default": false
-            },
-            "tangent_chain": {
-              "type": "boolean",
-              "title": "Follow tangent edges on host bodies",
-              "description": "For host B-rep bodies, continue along tangent edge pieces. Trivariate bodies follow the kernel design-edge chain; this option applies only to the host B-rep path.",
-              "default": true
             }
           },
           "x-solidcraft-icon": "icons/chamfer.svg",
@@ -314,8 +293,8 @@
           "properties": {
             "selection": {
               "type": "array",
-              "title": "Native design edge / host edges or face",
-              "description": "On a native body, select one supported design edge, or all four edges of a rectangular cap on a sharp box or opposite a previously treated cap for a constant-radius fillet. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
+              "title": "Native design edges or face",
+              "description": "Select a supported edge or cap on the current trivariate import.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -330,18 +309,6 @@
               "title": "Radius (mm)",
               "default": 0.25,
               "exclusiveMinimum": 0
-            },
-            "use_solidcraft": {
-              "type": "boolean",
-              "title": "Use SolidCraft for this treatment (host only)",
-              "description": "Add a SolidCraft feature to the selected body, including a native import. The resulting body is host only. Later edge treatments on a SolidCraft blend use SolidCraft.",
-              "default": false
-            },
-            "tangent_chain": {
-              "type": "boolean",
-              "title": "Follow tangent edges on host bodies",
-              "description": "For host B-rep bodies, continue along tangent edge pieces. Trivariate bodies follow the kernel design-edge chain; this option applies only to the host B-rep path.",
-              "default": true
             }
           },
           "x-solidcraft-icon": "icons/fillet.svg",
@@ -368,7 +335,9 @@
               "maxItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
-                "accept": ["body"]
+                "accept": [
+                  "body"
+                ]
               }
             },
             "height_mm": {

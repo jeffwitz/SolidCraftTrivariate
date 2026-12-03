@@ -2,7 +2,9 @@
 use super::*;
 #[path = "selected_edges.rs"]
 mod selected_edges;
-pub(super) use selected_edges::{authenticated_treated_stock, embed_model_in_step};
+pub(super) use selected_edges::{
+    authenticated_native_model, embed_model_in_step, step_embedded_model,
+};
 type Model = solidcraft_trivariate::json::Json;
 
 fn build(source: &Value) -> Result<Model, PluginError> {
@@ -19,39 +21,78 @@ fn boundary(model: &Model) -> Result<String, PluginError> {
 }
 
 fn picked_feature(params: &Value, field: &str, fallback: u64) -> Result<u64, PluginError> {
-    let Some(picks) = params.get(field) else {
-        return Ok(fallback);
+    let selection = match params.get(field) {
+        None => &[][..],
+        Some(picks) => picks
+            .as_array()
+            .ok_or_else(|| invalid(field, "expected a body selection"))?
+            .as_slice(),
     };
-    let list = picks
-        .as_array()
-        .ok_or_else(|| invalid(field, "expected a body selection"))?;
-    if list.is_empty() {
-        return Ok(fallback);
-    }
-    let [pick] = list.as_slice() else {
-        return Err(invalid(field, "pick exactly one body"));
-    };
-    let name = pick
-        .get("name")
-        .and_then(Value::as_str)
-        .filter(|_| pick["type"] == "body")
-        .ok_or_else(|| invalid(field, "expected a SolidCraft body"))?;
     let reply = commands::run("model.body_features", "{}")?;
     let bodies: Value = serde_json::from_str(&reply).map_err(|e| invalid(field, e))?;
-    let features = bodies["bodies"]
+    sole_body_feature(&bodies, selection, field, fallback)
+}
+
+fn sole_body_feature(
+    bodies: &Value,
+    selection: &[Value],
+    field: &str,
+    fallback: u64,
+) -> Result<u64, PluginError> {
+    let rows = bodies["bodies"]
         .as_array()
-        .and_then(|rows| rows.iter().find(|row| row["body"] == name))
-        .and_then(|row| row["features"].as_array())
-        .ok_or_else(|| invalid(field, "body is absent from this design"))?;
+        .ok_or_else(|| invalid(field, "missing body inventory"))?;
+    let row = match selection {
+        [] => {
+            let mut owners = rows.iter().filter(|row| {
+                row["features"]
+                    .as_array()
+                    .is_some_and(|fs| fs.iter().any(|f| f["id"].as_u64() == Some(fallback)))
+            });
+            let row = owners
+                .next()
+                .ok_or_else(|| invalid(field, "default import is not a current body"))?;
+            if owners.next().is_some() {
+                return Err(invalid(
+                    field,
+                    "default import contributes to multiple bodies",
+                ));
+            }
+            row
+        }
+        [pick] => {
+            let name = pick["name"]
+                .as_str()
+                .filter(|_| pick["type"] == "body")
+                .ok_or_else(|| invalid(field, "expected a SolidCraft body"))?;
+            rows.iter()
+                .find(|row| row["body"] == name)
+                .ok_or_else(|| invalid(field, "body is absent from this design"))?
+        }
+        _ => return Err(invalid(field, "pick exactly one body")),
+    };
+    let features = row["features"]
+        .as_array()
+        .ok_or_else(|| invalid(field, "missing body contributors"))?;
     let [feature] = features.as_slice() else {
         return Err(invalid(
             field,
-            "body must have one trivariate import feature",
+            "NativeOperandUnavailable: current body must have one trivariate import feature",
         ));
     };
     feature["id"]
         .as_u64()
         .ok_or_else(|| invalid(field, "body feature has no numeric id"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn default_drill_and_boolean_inputs_refuse_downstream_host_features() {
+        let inventory = json!({"bodies":[{"body":"part","features":[{"id":1},{"id":2}]}]});
+        assert!(sole_body_feature(&inventory, &[], "target_body", 1).is_err());
+    }
 }
 
 // STEP exchange timestamps may differ between a desktop build and Wasm.
@@ -150,7 +191,8 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         "a_minus_b"
     };
     recipe["operation"] = json!(operation);
-    let step = boundary(&build(&recipe)?)?;
+    let model = build(&recipe)?;
+    let step = embed_model_in_step(&boundary(&model)?, &model)?;
     let reply = replace(id, step)?;
     if let Some(tool_id) = tool {
         commands::run(

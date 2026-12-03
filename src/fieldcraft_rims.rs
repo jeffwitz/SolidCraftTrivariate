@@ -178,3 +178,19 @@ pub fn export_step(source: &Json, state: &str) -> Result<String, &'static str> {
     let cells = candidate.elements.iter().map(cell).collect();
     crate::step_boundary::export_span_boundary(cells, source, true)
 }
+
+/// Project the stored treated spans, including their design-face ownership.
+pub fn export_stored_step(model: &Json) -> Result<String, &'static str> {
+    if model.field("schema")?.text()? != "fieldcraft_bore_rim_spans_v1" {
+        return Err("expected stored FieldCraft rim spans");
+    }
+    let mut cells = Vec::new();
+    for volume in model.field("volumes")?.items()? {
+        cells.extend(decode_blocks(&object([(
+            "blocks",
+            volume.field("spans")?.clone(),
+        )]))?);
+    }
+    let parent = object([("design_faces", model.field("parent_design_faces")?.clone())]);
+    crate::step_boundary::export_span_boundary(cells, &parent, true)
+}

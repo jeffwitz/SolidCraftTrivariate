@@ -1,0 +1,188 @@
+//! Only this boundary may call the SolidCraft command interface.
+use super::{PluginError, Value, invalid, ribbon};
+use solidcraft_trivariate::{edge_treatment_complex, embedded_edge_edit, fieldcraft_rims};
+
+const COMMANDS: &[&str] = &[
+    "plugin.preview",
+    "timeline.export_script",
+    "timeline.add",
+    "browser.visibility",
+    "view.visual_style",
+    "timeline.edit",
+    "timeline.suppress",
+    "model.body_features",
+    "model.faces",
+    "solid.remove",
+    "inspect.measure",
+    "model.edges",
+    "inspect.classify_points",
+];
+
+fn data(step: &str) -> Option<&str> {
+    step.split_once("\nDATA;\n").map(|(_, entities)| entities)
+}
+
+fn verify_solid(step: &str) -> Result<(), PluginError> {
+    let model = ribbon::step_embedded_model(step)?.ok_or_else(|| {
+        invalid(
+            "native operand",
+            "solid publication requires an embedded trivariate volume",
+        )
+    })?;
+    let actual =
+        data(step).ok_or_else(|| invalid("native operand", "missing STEP DATA section"))?;
+    let matches = |s: &str| data(s) == Some(actual);
+    let valid = if embedded_edge_edit::is_operand(&model) {
+        let expected = embedded_edge_edit::HostProjection::from_operand(&model)
+            .and_then(|projection| projection.export_step())
+            .map_err(|e| invalid("native operand", e.details.explanation))?;
+        matches(&expected)
+    } else if model.field("schema").and_then(|s| s.text()) == Ok("fieldcraft_bore_rim_spans_v1") {
+        matches(
+            &fieldcraft_rims::export_stored_step(&model)
+                .map_err(|e| invalid("native operand", e))?,
+        )
+    } else {
+        let exchange = edge_treatment_complex::export_audited_operand_step(&model)
+            .map_err(|e| invalid("native operand", e))?;
+        matches(&exchange)
+            || matches(
+                &edge_treatment_complex::export_host_operand_step(&model)
+                    .map_err(|e| invalid("native operand", e))?,
+            )
+    };
+    if !valid {
+        return Err(invalid(
+            "native operand",
+            "stored trivariate geometry does not reproduce the displayed STEP boundary",
+        ));
+    }
+    Ok(())
+}
+
+fn authorize(name: &str, args: &str) -> Result<(), PluginError> {
+    if !COMMANDS.contains(&name) {
+        return Err(invalid(
+            "command",
+            format!("unapproved host command: {name}"),
+        ));
+    }
+    if !matches!(name, "timeline.add" | "timeline.edit") {
+        return Ok(());
+    }
+    let params: Value = serde_json::from_str(args).map_err(|e| invalid("command", e))?;
+    let deny = || {
+        invalid(
+            "command",
+            "only construction sketches and verified trivariate imports may be published",
+        )
+    };
+    let keys = |value: &Value, allowed: &[&str]| {
+        value
+            .as_object()
+            .is_some_and(|o| o.keys().all(|k| allowed.contains(&k.as_str())))
+    };
+    let step = if name == "timeline.edit" {
+        if !keys(&params, &["feature", "set"]) || !keys(&params["set"], &["step"]) {
+            return Err(deny());
+        }
+        &params["set"]["step"]
+    } else {
+        if !keys(&params, &["feature"]) {
+            return Err(deny());
+        }
+        let feature = &params["feature"];
+        if feature["type"] == "sketch" {
+            return super::validate_construction_wire(feature.as_object().ok_or_else(deny)?);
+        }
+        if feature["type"] != "import"
+            || !keys(
+                feature,
+                &["type", "step", "file", "name", "id", "suppressed"],
+            )
+        {
+            return Err(deny());
+        }
+        &feature["step"]
+    };
+    verify_solid(step.as_str().ok_or_else(deny)?)
+}
+
+pub(super) fn run(name: &str, args: &str) -> Result<String, PluginError> {
+    authorize(name, args)?;
+    crate::craft::plugin::commands::run(name, args)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn manifest_grants_exactly_the_reviewed_commands() {
+        let manifest: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
+        let grants = manifest["runtime"]["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s.as_str().unwrap())
+            .collect::<BTreeSet<_>>();
+        assert_eq!(grants, COMMANDS.iter().copied().collect());
+        assert_eq!(
+            manifest["runtime"]["permissions"]["command_groups"],
+            json!(["file"])
+        );
+    }
+
+    #[test]
+    fn native_only_policy_blocks_host_operations_and_disguised_imports() {
+        for kind in [
+            "fillet",
+            "chamfer",
+            "combine",
+            "extrude",
+            "box",
+            "future_constructor",
+        ] {
+            assert!(authorize(&format!("solid.{kind}"), "{}").is_err());
+            assert!(
+                authorize(
+                    "timeline.add",
+                    &json!({"feature":{"type":kind}}).to_string()
+                )
+                .is_err()
+            );
+            assert!(
+                authorize(
+                    "timeline.edit",
+                    &json!({"feature":1,"set":{"type":kind}}).to_string()
+                )
+                .is_err()
+            );
+        }
+        for f in [
+            json!({"type":"import","step":"plain STEP"}),
+            json!({"type":"import","step":"","records":{}}),
+        ] {
+            assert!(authorize("timeline.add", &json!({"feature":f}).to_string()).is_err());
+        }
+    }
+
+    #[test]
+    fn native_operand_must_reproduce_the_actual_display_boundary() {
+        let recipe =
+            solidcraft_trivariate::json::parse(include_str!("../tests/companion/recipe.json"))
+                .unwrap();
+        let model = solidcraft_trivariate::interchange::build(&recipe).unwrap();
+        let step = edge_treatment_complex::export_audited_operand_step(&model).unwrap();
+        let marked = ribbon::embed_model_in_step(&step, &model).unwrap();
+        assert!(verify_solid(&marked).is_ok());
+        let changed = marked.replacen(
+            "\nDATA;\n",
+            "\nDATA;\n#999999 = CARTESIAN_POINT('',(0.,0.,0.));\n",
+            1,
+        );
+        assert!(verify_solid(&changed).is_err());
+    }
+}

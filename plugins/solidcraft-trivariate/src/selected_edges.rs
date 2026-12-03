@@ -3,7 +3,7 @@
 use super::*;
 use solidcraft_trivariate::{
     edge_ops::{EdgeClass, request::ClassifiedChain},
-    embedded_edge_edit::{self, HostProjection},
+    embedded_edge_edit::{self, AuthenticatedEdgeSession, HostProjection},
     json::Json as KernelJson,
 };
 use std::collections::{BTreeSet, HashMap};
@@ -11,7 +11,7 @@ use std::collections::{BTreeSet, HashMap};
 struct NativeImport {
     feature_id: u64,
     model: KernelJson,
-    projection: Option<HostProjection>,
+    projection: Option<(AuthenticatedEdgeSession, HostProjection)>,
 }
 
 fn preparation_failure(failure: embedded_edge_edit::RequestFailure) -> PluginError {
@@ -94,7 +94,9 @@ fn trivariate_operand(body: &str) -> Result<NativeImport, PluginError> {
         .map_err(|e| bad("model", e))?
     };
     let projection = if embedded_edge_edit::is_operand(&model) {
-        let projection = HostProjection::from_operand(&model).map_err(preparation_failure)?;
+        let session =
+            AuthenticatedEdgeSession::authenticate(model.clone()).map_err(preparation_failure)?;
+        let projection = session.projection().map_err(preparation_failure)?;
         let expected = projection.export_step().map_err(preparation_failure)?;
         if step_data(step).is_none() || step_data(step) != step_data(&expected) {
             return Err(bad(
@@ -102,23 +104,14 @@ fn trivariate_operand(body: &str) -> Result<NativeImport, PluginError> {
                 "stored native parents do not reproduce the selected feature",
             ));
         }
-        Some(projection)
+        Some((session, projection))
     } else {
         let expected_exchange =
             solidcraft_trivariate::edge_treatment_complex::export_audited_operand_step(&model)
                 .map_err(|e| bad("model", e))?;
-        let expected_host =
+        verify_legacy_presentation(step, &expected_exchange, || {
             solidcraft_trivariate::edge_treatment_complex::export_host_operand_step(&model)
-                .map_err(|e| bad("model", e))?;
-        if step_data(step).is_none()
-            || (step_data(step) != step_data(&expected_exchange)
-                && step_data(step) != step_data(&expected_host))
-        {
-            return Err(bad(
-                "model",
-                "stored trivariate operand does not match the selected feature geometry",
-            ));
-        }
+        })?;
         None
     };
     Ok(NativeImport {
@@ -140,6 +133,29 @@ const MAX_OPERAND_BYTES: usize = 2 * 1024 * 1024;
 fn step_data(step: &str) -> Option<&str> {
     let start = step.find("\nDATA;\n")? + 1;
     Some(&step[start..])
+}
+
+// A legacy import can carry either presentation. The ungrouped exchange can
+// already authenticate the complete STEP data; generate the grouped view on demand.
+fn verify_legacy_presentation(
+    step: &str,
+    exchange: &str,
+    grouped: impl FnOnce() -> Result<String, &'static str>,
+) -> Result<(), PluginError> {
+    let mismatch = || {
+        bad(
+            "model",
+            "stored trivariate operand does not match the selected feature geometry",
+        )
+    };
+    let actual = step_data(step).ok_or_else(mismatch)?;
+    if step_data(exchange) == Some(actual)
+        || step_data(&grouped().map_err(|e| bad("model", e))?) == Some(actual)
+    {
+        Ok(())
+    } else {
+        Err(mismatch())
+    }
 }
 
 pub(crate) fn step_embedded_model(
@@ -1242,6 +1258,7 @@ fn apply_kernel_treatment(
     target: solidcraft_trivariate::edge_ops::SelectionTarget,
     entry: &str,
     amount: f64,
+    session: Option<AuthenticatedEdgeSession>,
 ) -> Result<String, PluginError> {
     let scale = solidcraft_trivariate::tolerance::QUANTUM.denominator as i64;
     let numerator = (amount * scale as f64).round() as i64;
@@ -1281,14 +1298,27 @@ fn apply_kernel_treatment(
         regularity: RegularityMode::Geometric,
         approximation_override_mm: None,
     };
-    let next_model = treatment_outcome_model(
-        solidcraft_trivariate::edge_ops::treat_edges(request),
-        model,
-        feature_id,
-        entry,
-        amount,
-    )?;
-    let step = export_treated_operand(&next_model)?;
+    let (next_model, step) = if let Some(session) = session {
+        let result = session.apply(request).map_err(|failure| {
+            bad(
+                "selection",
+                format_treatment_refusal(failure.code, &failure.details, feature_id, entry, amount),
+            )
+        })?;
+        let (next, projected) = commands::verified_transaction_step(result)?;
+        let step = embed_model_in_step(&projected, &next)?;
+        (next, step)
+    } else {
+        let next = treatment_outcome_model(
+            solidcraft_trivariate::edge_ops::treat_edges(request),
+            model,
+            feature_id,
+            entry,
+            amount,
+        )?;
+        let step = export_treated_operand(&next)?;
+        (next, step)
+    };
     commands::run(
         "timeline.edit",
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
@@ -1842,7 +1872,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
             "A face and an edge are selected together. Clear the selection and pick one edge on the native body.",
         ));
     }
-    if let Some(projection) = projection {
+    if let Some((session, projection)) = projection {
         if !face_items.is_empty() {
             return Err(bad(
                 "selection",
@@ -1863,7 +1893,14 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
             .into_iter()
             .next()
             .expect("one validated design edge");
-        return apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount);
+        return apply_kernel_treatment(
+            feature_id,
+            &model,
+            edge_target(target),
+            entry,
+            amount,
+            Some(session),
+        );
     }
     let host_faces = faces(&body)?;
     let selected_edges: BTreeSet<_> = edge_items
@@ -1898,12 +1935,12 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         if let Some(rim) =
             through_rim_selection(&model, &shell, &local_edges, &selected_edges, feature_id)?
         {
-            return apply_kernel_treatment(feature_id, &model, rim, entry, amount);
+            return apply_kernel_treatment(feature_id, &model, rim, entry, amount, None);
         }
         if let Some(perimeter) =
             complete_cap_selection(&model, &shell, &local_edges, &selected_edges, feature_id)?
         {
-            return apply_kernel_treatment(feature_id, &model, perimeter, entry, amount);
+            return apply_kernel_treatment(feature_id, &model, perimeter, entry, amount, None);
         }
     }
     let mut targets = Vec::new();
@@ -1987,13 +2024,35 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                     .filter(|&edge| uses(first, edge) && uses(second, edge)),
             )?;
         }
-        return apply_kernel_treatment(feature_id, &prepared, edge_target(target), entry, amount);
+        return apply_kernel_treatment(
+            feature_id,
+            &prepared,
+            edge_target(target),
+            entry,
+            amount,
+            None,
+        );
     }
-    apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount)
+    apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount, None)
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn legacy_operand_authenticates_the_complete_data_before_trying_a_second_export() {
+        let exchange = "header\nDATA;\n#1=A;\nENDSEC;";
+        let grouped = "header\nDATA;\n#1=B;\nENDSEC;";
+        let unused = || -> Result<String, &'static str> { panic!("redundant host export") };
+        assert!(super::verify_legacy_presentation(exchange, exchange, unused).is_ok());
+        assert!(super::verify_legacy_presentation("no data", exchange, unused).is_err());
+        assert!(
+            super::verify_legacy_presentation(grouped, exchange, || Ok(grouped.into())).is_ok()
+        );
+        assert!(
+            super::verify_legacy_presentation(grouped, exchange, || Ok(exchange.into())).is_err()
+        );
+    }
+
     use super::*;
 
     #[test]

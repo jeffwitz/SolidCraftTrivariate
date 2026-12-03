@@ -24,8 +24,8 @@ fn data(step: &str) -> Option<&str> {
 }
 
 // A single edit exports its replayed native model both for display and for
-// the publication guard. Key reuse on the complete untrusted payload. Only
-// this routine can fill the cache, after independent replay and projection.
+// the publication guard. Key reuse on the complete untrusted payload. The producer must
+// replay the operand or supply the kernel’s sealed result for this transaction.
 type VerifiedProjection = (solidcraft_trivariate::json::Json, String);
 thread_local! {
     static LAST_PROJECTION: std::cell::RefCell<Option<VerifiedProjection>> =
@@ -48,6 +48,19 @@ pub(super) fn verified_embedded_step(
         .map_err(|e| invalid("native operand", e.details.explanation))?;
     LAST_PROJECTION.with_borrow_mut(|entry| *entry = Some((model.clone(), step.clone())));
     Ok(step)
+}
+
+/// Keep the publication guard bound to the exact model and projection returned
+/// together by the kernel. Callers cannot populate this cache from arbitrary STEP.
+pub(super) fn verified_transaction_step(
+    result: embedded_edge_edit::AuthenticatedEdgeResult,
+) -> Result<VerifiedProjection, PluginError> {
+    let (model, _, projection) = result.into_parts();
+    let step = projection
+        .export_step()
+        .map_err(|e| invalid("native operand", e.details.explanation))?;
+    LAST_PROJECTION.with_borrow_mut(|entry| *entry = Some((model.clone(), step.clone())));
+    Ok((model, step))
 }
 
 fn verify_solid(step: &str) -> Result<(), PluginError> {

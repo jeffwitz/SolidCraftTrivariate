@@ -8,6 +8,27 @@ Implementation base: published `1139d70`.
 Policy: [embedded sharp edges](../decisions/2026-12-01-embedded-sharp-edges.md)
 and [native parents](native-nurbs-volumes.md).
 
+## From the ribbon to the stored geometry
+
+A caller submits one `EdgeTreatmentRequest` to `edge_ops::treat_edges`.
+Its face lineage pair and piece index identify the selected design chain.
+A caller can inspect `EdgeTreatmentOutcome::Refused` and its previous model,
+or persist the audited model returned by `Accepted`.
+
+| Current geometry | Constructor reached through the public entry | Replacement and verification |
+|---|---|---|
+| Prepared extrusion-parallel crease | `embedded_edge_edit` resolves the crease and calls `nurbs_fold_edit` on its reference parent. A qualified pocket-floor termination edits the coupled supports. | Rebuild the fold from its reference, compare protected interfaces and replay chronological edits. |
+| Closed cap/through-wall rim of a rounded or layered native stock | `edge_ops::curved_parent_edit` resolves the collar sectors, constructs their certified offsets and modifies the aperture side of their control nets. | Keep parent identities and the opposite collar boundary. Verify offset error, interface maps, orientation, winding and separation. |
+| Open cap/lateral chain on that operand | `edge_ops::exterior_parent_edit` edits the outer sector rows and their terminal contacts. Its adjacent-bevel branch intersects both half-spaces. | Keep the aperture-side rows. Check the boundary of the removed strip, opposed interfaces and overlap on replay. |
+
+The initial migration of a curved lip from an audited block-complex operand
+and subsequent edits to its NURBS parents use the same lip constructor.
+The compatibility block-complex path remains available to its admitted
+operands. The host adapter has no geometry-construction role in any of
+these routes. Orientation is one component of the proof. Global material
+coverage also requires the boundary and separation checks specific to each
+construction.
+
 ## Straight stock edge after an opening treatment
 
 The host resolves an open cap/lateral chain by its two face lineages. Piece

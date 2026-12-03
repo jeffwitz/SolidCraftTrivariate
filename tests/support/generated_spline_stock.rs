@@ -126,6 +126,27 @@ fn generate(seed: u64, rational: bool, scalloped: bool) -> Result<Json, String> 
             ),
         }
     };
+    // Change the relative curvature of individual pieces independently of
+    // the placement and global shear. One tangent is shared at each vertex.
+    let mut local = Draw(seed ^ 0x4af01);
+    let tangent_scales: Vec<_> = (0..points.len())
+        .map(|_| {
+            if rational {
+                (15 + local.sample(3)) as f64 / 16.
+            } else {
+                1.
+            }
+        })
+        .collect();
+    let weights: Vec<_> = (0..points.len())
+        .map(|_| {
+            if rational {
+                (13 + local.sample(3)) as f64 / 16.
+            } else {
+                1.
+            }
+        })
+        .collect();
     let dx = (draw.sample(5) - 2) as f64;
     let dy = (draw.sample(5) - 2) as f64;
     let shear = (draw.sample(5) - 2) as f64 / 8.;
@@ -136,8 +157,8 @@ fn generate(seed: u64, rational: bool, scalloped: bool) -> Result<Json, String> 
         let j = (i + 1) % points.len();
         let handles = [
             points[i],
-            std::array::from_fn(|k| points[i][k] + tangents[i][k]),
-            std::array::from_fn(|k| points[j][k] - tangents[j][k]),
+            std::array::from_fn(|k| points[i][k] + tangents[i][k] * tangent_scales[i]),
+            std::array::from_fn(|k| points[j][k] - tangents[j][k] * tangent_scales[j]),
             points[j],
         ];
         spans.push(
@@ -149,7 +170,7 @@ fn generate(seed: u64, rational: bool, scalloped: bool) -> Result<Json, String> 
                     for _ in 0..turn {
                         p = [-p[1], p[0]];
                     }
-                    let weight = if rational && k == 1 { 0.875 } else { 1. };
+                    let weight = if k == 1 { weights[i] } else { 1. };
                     [
                         (x as f64 + w as f64 / 2. + dx + p[0] * f) * weight,
                         (y as f64 + h as f64 / 2. + dy + p[1] * f) * weight,

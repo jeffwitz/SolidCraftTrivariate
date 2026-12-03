@@ -17,8 +17,11 @@ use crate::{
 use std::collections::{BTreeMap, BTreeSet};
 
 pub use crate::edge_ops::request::RequestFailure;
-pub(crate) use history::record_parent_lip;
-pub use history::{audit_operand, export_operand_step, prepare_operand, SCHEMA};
+pub use history::{
+    audit_operand, export_operand_step, prepare_operand, AuthenticatedEdgeResult,
+    AuthenticatedEdgeSession, SCHEMA,
+};
+pub(crate) use history::{record_parent_lip, ParentEdgeReference};
 pub use host_projection::HostProjection;
 type Result<T> = std::result::Result<T, RequestFailure>;
 type EdgeKey = ([String; 2], usize);

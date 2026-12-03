@@ -483,13 +483,22 @@ fn monic(p: Polynomial) -> Polynomial {
 }
 
 pub(crate) fn common_factor(polynomials: &[Polynomial]) -> Result<Polynomial, &'static str> {
-    let mut gcd = polynomials
+    // Start with the lowest degree: a nonzero constant already proves
+    // coprimality. This is common for uniformly weighted geometric charts.
+    let (first, seed) = polynomials
         .iter()
-        .find(|p| !is_zero(p))
-        .cloned()
+        .enumerate()
+        .filter(|(_, p)| !is_zero(p))
+        .min_by_key(|(_, p)| p.iter().rposition(|v| !v.is_zero()))
         .ok_or("zero polynomial family")?;
-    gcd = monic(gcd);
-    for polynomial in polynomials.iter().filter(|p| !is_zero(p)) {
+    let mut gcd = monic(seed.clone());
+    if gcd.len() == 1 {
+        return Ok(gcd);
+    }
+    for (i, polynomial) in polynomials.iter().enumerate() {
+        if i == first || is_zero(polynomial) {
+            continue;
+        }
         let mut a = gcd;
         let mut b = monic(polynomial.clone());
         while !is_zero(&b) {

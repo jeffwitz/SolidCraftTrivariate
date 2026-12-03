@@ -46,6 +46,19 @@ pub(crate) fn rational_integral_bounds(
     if depth > 12 {
         return Err("rational integration subdivision budget exceeded");
     }
+    if denominator.first().is_some_and(Signed::is_positive)
+        && denominator[1..].iter().all(Zero::is_zero)
+    {
+        // With a constant denominator every Bernstein leaf gives exactly
+        // this antiderivative. Subdivision cannot tighten a point interval.
+        let value: Q = numerator
+            .iter()
+            .enumerate()
+            .map(|(k, p)| p / Q::from_integer((k + 1).into()))
+            .sum::<Q>()
+            / &denominator[0];
+        return Ok((value.clone(), value));
+    }
     let n = power_to_bernstein(numerator, degree(numerator))?;
     let d = power_to_bernstein(denominator, degree(denominator))?;
     integral_node(&n, &d, depth)
@@ -132,6 +145,21 @@ mod tests {
         }
         assert!(report_interval(&Q::one(), &Q::zero(), 10).is_err());
         assert!(report_interval(&Q::zero(), &Q::one(), 0).is_err());
+    }
+
+    #[test]
+    fn polynomial_integral_is_exact_for_signed_coefficients_at_every_depth() {
+        let q = |n: i64| Q::from_integer(n.into());
+        let p = vec![q(-1), q(3), q(-2)];
+        let denominator = vec![q(2), q(0)];
+        let expected = Q::new((-1).into(), 12.into());
+        for depth in [0, 4, 12] {
+            assert_eq!(
+                rational_integral_bounds(&p, &denominator, depth).unwrap(),
+                (expected.clone(), expected.clone())
+            );
+        }
+        assert!(rational_integral_bounds(&p, &vec![q(-2)], 0).is_err());
     }
 
     #[test]

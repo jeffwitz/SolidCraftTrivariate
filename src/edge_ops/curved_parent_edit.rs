@@ -30,7 +30,7 @@ fn inconclusive(s: impl Into<String>) -> RequestFailure {
 pub(crate) fn try_construct(
     request: &EdgeTreatmentRequest,
 ) -> Option<Result<(NurbsBody, ConstructionReport)>> {
-    try_construct_on(request, None)
+    try_construct_on(request, None, None)
 }
 
 /// Resolve the rim on its sharp reference. A previously replayed edit may
@@ -39,6 +39,7 @@ pub(crate) fn try_construct(
 pub(crate) fn try_construct_on(
     request: &EdgeTreatmentRequest,
     current: Option<&NurbsBody>,
+    reference: Option<&crate::embedded_edge_edit::ParentEdgeReference>,
 ) -> Option<Result<(NurbsBody, ConstructionReport)>> {
     let SelectionTarget::Edge {
         adjacent_design_faces,
@@ -56,7 +57,13 @@ pub(crate) fn try_construct_on(
     }) {
         return None;
     }
-    let chains = classify_request(request).ok()?;
+    let chains = match reference {
+        Some(reference) => {
+            super::request::select_inventory(request, || Ok(reference.chains.clone()))
+        }
+        None => classify_request(request),
+    }
+    .ok()?;
     let [chain] = chains.as_slice() else {
         return None;
     };
@@ -101,7 +108,14 @@ pub(crate) fn try_construct_on(
         }
         sectors.push((block, cap, wall));
     }
-    Some(construct(request, chain, ring, &sectors, current))
+    Some(construct(
+        request,
+        chain,
+        ring,
+        &sectors,
+        current,
+        reference.map(|r| &r.parents),
+    ))
 }
 
 type Sector<'a> = (&'a BracketBlock, &'a BlockSide, &'a BlockSide);
@@ -112,14 +126,22 @@ fn construct(
     ring: &ResolvedDesignChain,
     sectors: &[Sector],
     current: Option<&NurbsBody>,
+    baseline: Option<&NurbsBody>,
 ) -> Result<(NurbsBody, ConstructionReport)> {
     let (size, fillet, tolerance) = curved_cap::operation_parameters(request)?;
-    let baseline = NurbsBody::from_legacy(&request.operand).map_err(inconclusive)?;
+    let fresh;
+    let baseline = match baseline {
+        Some(b) => b,
+        None => {
+            fresh = NurbsBody::from_legacy(&request.operand).map_err(inconclusive)?;
+            &fresh
+        }
+    };
     let mut body = if let Some(current) = current {
         for &(local, _, _) in sectors {
             let parent = |body: &NurbsBody| body.parents.iter().position(|p| p.id == local.id);
             let unchanged = parent(current)
-                .zip(parent(&baseline))
+                .zip(parent(baseline))
                 .is_some_and(|(a, b)| current.parents[a] == baseline.parents[b]);
             if !unchanged {
                 return Err(refusal(
@@ -130,7 +152,7 @@ fn construct(
         }
         current.clone()
     } else {
-        baseline
+        baseline.clone()
     };
     let mut affected = BTreeSet::new();
     let mut charts = Vec::new();

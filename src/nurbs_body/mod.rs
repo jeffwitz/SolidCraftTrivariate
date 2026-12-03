@@ -78,6 +78,13 @@ impl NurbsBody {
     /// unrepresented collapsed-region metadata rather than discarding it.
     pub fn from_legacy(model: &Json) -> Result<Self, &'static str> {
         let audit = crate::complex_audit::audit_native_model(model)?;
+        Self::from_audited_legacy(model, &audit)
+    }
+
+    pub(crate) fn from_audited_legacy(
+        model: &Json,
+        audit: &crate::complex_audit::ComplexAudit,
+    ) -> Result<Self, &'static str> {
         if !audit.incidence.collapsed.is_empty() {
             return Err("collapsed legacy regions require the singular-parent adapter");
         }

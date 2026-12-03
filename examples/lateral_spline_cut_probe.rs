@@ -6,6 +6,10 @@ use solidcraft_trivariate::{
 };
 
 pub(crate) fn prepared_fixture() -> Json {
+    stock_with_edits(4)
+}
+
+pub(crate) fn stock_with_edits(count: usize) -> Json {
     let source =
         include_str!("../tests/regressions/rounded_stock_cut_lip/rounded-spline-stock.json");
     let opening = design_face_name("F2/cut", "through_wall", Some("s1"));
@@ -17,7 +21,10 @@ pub(crate) fn prepared_fixture() -> Json {
         ("cap_start", &opening, false, 1000000),
         ("cap_start", &first_wall, false, 250000),
         ("cap_start", &next_wall, false, 1000000),
-    ] {
+    ]
+    .into_iter()
+    .take(count)
+    {
         let size = RationalMeasure {
             numerator: millionths_mm,
             denominator: 1000000,

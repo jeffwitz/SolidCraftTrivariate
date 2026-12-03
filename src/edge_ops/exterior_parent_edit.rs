@@ -367,6 +367,7 @@ fn edit(
 pub(crate) fn try_construct_on(
     request: &EdgeTreatmentRequest,
     current: Option<&NurbsBody>,
+    baseline: &NurbsBody,
 ) -> Option<R<(NurbsBody, ConstructionReport)>> {
     let body = current?;
     let SelectionTarget::Edge {
@@ -392,7 +393,7 @@ pub(crate) fn try_construct_on(
     let wall = adjacent_design_faces
         .iter()
         .find(|k| role(k).as_deref() == Some("lateral"))?;
-    Some(construct(request, body, cap, wall))
+    Some(construct(request, body, cap, wall, baseline))
 }
 
 fn construct(
@@ -400,6 +401,7 @@ fn construct(
     source: &NurbsBody,
     cap: &str,
     wall: &str,
+    baseline: &NurbsBody,
 ) -> R<(NurbsBody, ConstructionReport)> {
     let (size, fillet, _) = curved_cap::operation_parameters(request)?;
     let all = sectors(source, cap)?;
@@ -420,12 +422,11 @@ fn construct(
         if fillet {
             return Err(no("rounding a neighboring bevel junction is not qualified"));
         }
-        let baseline = NurbsBody::from_legacy(&request.operand).map_err(no)?;
-        let layout = sectors(&baseline, cap)?;
+        let layout = sectors(baseline, cap)?;
         if !ids.iter().all(|id| layout.contains_key(id)) {
             return Err(no("missing source exterior sector"));
         }
-        let f = frame(&baseline, &layout, &ids)?;
+        let f = frame(baseline, &layout, &ids)?;
         let joint = adjacent::Joint::detect(source, &layout, &ids, &f, &size)?;
         (layout, f, Some(joint))
     } else {

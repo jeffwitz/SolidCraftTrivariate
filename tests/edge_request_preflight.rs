@@ -905,3 +905,85 @@ fn complete_rectangular_perimeter_fillet_has_four_round_mitres() {
         );
     }
 }
+
+#[test]
+fn opposite_rectangular_rims_keep_prior_band_and_replay_both_edits() {
+    let size = |n, d| RationalMeasure {
+        numerator: n,
+        denominator: d,
+    };
+    let chamfer = |s| EdgeOperation::Chamfer {
+        setback_first_mm: s,
+        setback_second_mm: s,
+    };
+    let fillet = |s| EdgeOperation::Fillet { radius_mm: s };
+    for (first_role, first, second) in [
+        ("cap_end", fillet(size(3, 2)), chamfer(size(2, 1))),
+        ("cap_start", chamfer(size(2, 1)), fillet(size(3, 2))),
+    ] {
+        let baseline = model(11, -7, 26, 34, 8);
+        let mut req = request(baseline);
+        let target = |role| SelectionTarget::Face {
+            design_face: design_face_name("stock-op", role, None),
+        };
+        req.selection.target = target(first_role);
+        req.operation = first.clone();
+        let EdgeTreatmentOutcome::Accepted { model: mid, .. } = treat_edges(req.clone()) else {
+            panic!("first rim refused")
+        };
+        let preserved = decoded_blocks(&mid)[1].clone();
+        let lineage = |model: &Json| {
+            model
+                .field("design_faces")
+                .unwrap()
+                .items()
+                .unwrap()
+                .iter()
+                .filter(|row| row.field("block").unwrap().text() == Ok(preserved.id.as_str()))
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        let mut prev = lineage(&mid);
+        req.operand = mid.clone();
+        req.selection.target = target(if first_role == "cap_end" {
+            "cap_start"
+        } else {
+            "cap_end"
+        });
+        req.operation = second;
+        let (next, report) = match treat_edges(req.clone()) {
+            EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+            other => panic!("opposite rim refused: {other:?}"),
+        };
+        let blocks = decoded_blocks(&next);
+        assert_eq!(blocks.len(), 3);
+        assert!(blocks.contains(&preserved));
+        let mut retained = lineage(&next);
+        prev.sort_by_key(|r| r.to_string());
+        retained.sort_by_key(|r| r.to_string());
+        assert_eq!(prev, retained);
+        assert!(report
+            .chains
+            .iter()
+            .all(|c| !c.affected_blocks.contains(&preserved.id)));
+        let pi = std::f64::consts::PI;
+        let radius = 1.5_f64;
+        let round_loss = 2. * (26. + 34.) * radius.powi(2) * (1. - pi / 4.)
+            - 4. * radius.powi(3) * (5. / 3. - pi / 2.);
+        let bevel_loss = (26. + 34.) * 4. - 32. / 3.;
+        assert!(
+            (integrated_volume(&blocks) - (26. * 34. * 8. - round_loss - bevel_loss)).abs() < 1e-7
+        );
+        let replayed =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&next).unwrap();
+        assert_eq!(next.field("blocks"), replayed.field("blocks"));
+        req.operation = if matches!(first, EdgeOperation::Fillet { .. }) {
+            chamfer(size(13, 2))
+        } else {
+            fillet(size(6, 1))
+        };
+        assert!(
+            matches!(treat_edges(req),EdgeTreatmentOutcome::Refused{code:RefusalCode::SizeExceedsLocalLimit,previous_model,..} if previous_model==mid)
+        );
+    }
+}

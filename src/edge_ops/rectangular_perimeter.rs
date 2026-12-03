@@ -36,23 +36,60 @@ pub(super) fn construct(
         _ => return Err(unsupported("complete cap chamfer requires equal setbacks")),
     };
     let blocks = bracket_json::decode_blocks(&request.operand).map_err(unsupported)?;
-    let [base] = blocks.as_slice() else {
-        return Err(unsupported(
-            "complete rectangular perimeter requires one affine source cell",
-        ));
-    };
-    let bounds = affine_bounds(base).map_err(unsupported)?;
     let rows = super::super::curved_cap::source_rows(&request.operand)?;
     let op_id = super::super::curved_cap::operation_id(&request.operand, &rows)?;
-    let cap = rows
-        .iter()
-        .find_map(|(side, row)| {
-            let origin = source(row).ok()?;
-            (origin.name == cap_name && matches!(origin.role.as_str(), "cap_end" | "cap_start"))
-                .then_some(side)
-        })
+    let mut caps = rows.iter().filter_map(|(side, row)| {
+        let origin = source(row).ok()?;
+        (origin.name == cap_name && matches!(origin.role.as_str(), "cap_end" | "cap_start"))
+            .then_some(side)
+    });
+    let cap = caps
+        .next()
         .ok_or_else(|| unsupported("selected design face must be an extrusion cap"))?;
-    let widths = bounds.map(|[lo, hi]| Q::from_integer((i128::from(hi) - i128::from(lo)).into()));
+    if caps.next().is_some() {
+        return Err(unsupported(
+            "complete rectangular perimeter requires one cap patch",
+        ));
+    }
+    let base = blocks
+        .iter()
+        .find(|b| b.id == cap.block)
+        .ok_or_else(|| unsupported("missing cap support"))?;
+    // The local edit fixes the back trace. This is the only side where the
+    // support may meet another volume; all four moving sides must be exterior.
+    for axis in (0..3).filter(|a| *a != cap.axis) {
+        for upper in [false, true] {
+            if !rows.contains_key(&BlockSide {
+                block: base.id.clone(),
+                axis,
+                upper,
+            }) {
+                return Err(unsupported("cap support has a lateral interface"));
+            }
+        }
+    }
+    let (local, bounds, scale) = integral_support(base)?;
+    // Positive weights put each unchanged volume in the convex hull of its
+    // controls. Separate that hull from the new treatment by the fixed back
+    // plane. Exact incidence checks the common trace on that plane.
+    let back = i128::from(bounds[cap.axis][usize::from(!cap.upper)]);
+    for block in blocks.iter().filter(|b| b.id != cap.block) {
+        if block.controls.iter().any(|h| {
+            let from_plane = i128::from(h[cap.axis]) * i128::from(scale) - back * i128::from(h[3]);
+            if cap.upper {
+                from_plane > 0
+            } else {
+                from_plane < 0
+            }
+        }) {
+            return Err(failure(
+                RefusalCode::InteractionWithFeature,
+                "another volume reaches inside the cap support",
+            ));
+        }
+    }
+    let widths =
+        bounds.map(|[lo, hi]| Q::new((i128::from(hi) - i128::from(lo)).into(), scale.into()));
     if widths.iter().enumerate().any(|(i, length)| {
         if i == cap.axis {
             length <= &r
@@ -65,12 +102,13 @@ pub(super) fn construct(
             "cap treatment exhausts the extrusion depth or the inset rectangular section",
         ));
     }
+    let local_size = &r * Q::from_integer(scale.into());
     let size = RationalLength {
-        numerator: i64::try_from(r.numer()).map_err(arithmetic)?,
-        denominator: i64::try_from(r.denom()).map_err(arithmetic)?,
+        numerator: i64::try_from(local_size.numer()).map_err(arithmetic)?,
+        denominator: i64::try_from(local_size.denom()).map_err(arithmetic)?,
     };
     let edit = treat_rectangular_cap(
-        &blocks,
+        std::slice::from_ref(&local),
         BTreeSet::from([base.id.as_str()]),
         cap.axis,
         cap.upper,
@@ -84,22 +122,52 @@ pub(super) fn construct(
         },
     )
     .map_err(|e| failure(RefusalCode::SectionPlannerRefused, e))?;
-    let (_, spans) = edit
+    let (_, mut spans) = edit
         .volumes
         .into_iter()
         .next()
         .ok_or_else(|| unsupported("missing cap spans"))?;
+    for span in &mut spans {
+        for point in &mut span.controls {
+            point[3] = point[3].checked_mul(scale).ok_or_else(|| {
+                failure(
+                    RefusalCode::ArithmeticOverflow,
+                    "cap weight exceeds native integer storage",
+                )
+            })?;
+        }
+    }
     let [support, band] = spans.as_slice() else {
         return Err(unsupported("unexpected cap span inventory"));
     };
+    let mut output = Vec::with_capacity(blocks.len() + 1);
+    for block in &blocks {
+        if block.id == base.id {
+            output.extend_from_slice(&spans);
+        } else {
+            output.push(block.clone());
+        }
+    }
     let incidence =
-        enumerate_faces(&spans).map_err(|e| failure(RefusalCode::CertificateNegative, e))?;
+        enumerate_faces(&output).map_err(|e| failure(RefusalCode::CertificateNegative, e))?;
+    let previous =
+        enumerate_faces(&blocks).map_err(|e| failure(RefusalCode::CertificateNegative, e))?;
+    if incidence.interfaces.len() != previous.interfaces.len() + 1 {
+        return Err(failure(
+            RefusalCode::CertificateNegative,
+            "cap support lost an interface",
+        ));
+    }
     let mut faces = Vec::new();
     let mut inventory = Vec::new();
     let mut reports = Vec::new();
     for side in &incidence.exterior {
         let original = BlockSide {
-            block: base.id.clone(),
+            block: if side.block == support.id || side.block == band.id {
+                base.id.clone()
+            } else {
+                side.block.clone()
+            },
             ..side.clone()
         };
         let row = rows
@@ -136,18 +204,31 @@ pub(super) fn construct(
         ));
         faces.push(row);
     }
-    let audit = audit_complex(&spans, &inventory)
+    let audit = audit_complex(&output, &inventory)
         .map_err(|e| failure(RefusalCode::CertificateNegative, e))?;
-    if round {
-        certify_round_band(band, cap)?;
-        let regular = audit
-            .blocks
-            .iter()
-            .find(|block| block.block_id == support.id)
-            .ok_or_else(|| unsupported("missing cap support certificate"))?;
-        validate_geometric_certificates(std::slice::from_ref(regular))?;
-    } else {
-        validate_geometric_certificates(&audit.blocks)?;
+    for (record, block) in audit.blocks.iter().zip(&output) {
+        if record.block_id != block.id {
+            return Err(unsupported(
+                "cap audit block inventory differs from the candidate",
+            ));
+        }
+        if block.id == band.id && round {
+            certify_round_band(band, cap)?;
+        } else if let Err(error) = validate_geometric_certificates(std::slice::from_ref(record)) {
+            // Recheck the stored singular face of a retained opposite cap
+            // band. The half-space test establishes separation from this edit.
+            let prior_cap = rows
+                .iter()
+                .find_map(|(side, row)| {
+                    (side.block == block.id
+                        && side.axis == cap.axis
+                        && side.upper != cap.upper
+                        && matches!(source(row).ok()?.role.as_str(), "cap_start" | "cap_end"))
+                    .then_some(side)
+                })
+                .ok_or(error)?;
+            certify_round_band(block, prior_cap)?;
+        }
     }
     if audit.boundary_components != 1 || reports.len() != chains.len() {
         return Err(failure(
@@ -160,7 +241,7 @@ pub(super) fn construct(
             "schema",
             Json::String("audited_treated_block_complex_v1".into()),
         ),
-        ("blocks", bracket_json::encode_blocks(spans)),
+        ("blocks", bracket_json::encode_blocks(output)),
         ("topology", bracket_json::topology(&incidence)),
         ("design_faces", Json::Array(faces)),
     ]);
@@ -170,6 +251,30 @@ pub(super) fn construct(
         fields.insert("frame_origin_z_mm".into(), frame.clone());
     }
     Ok((model, ConstructionReport { chains: reports }))
+}
+
+/// The integer-box constructor can also operate in homogeneous length units.
+/// A fractional prior setback makes an otherwise affine support nonintegral.
+fn integral_support(
+    base: &BracketBlock,
+) -> Result<(BracketBlock, [[i64; 2]; 3], i64), RequestFailure> {
+    if let Ok(bounds) = affine_bounds(base) {
+        return Ok((base.clone(), bounds, 1));
+    }
+    let scale = base.controls.first().map_or(0, |p| p[3]);
+    if scale <= 0 || base.controls.iter().any(|p| p[3] != scale) {
+        return Err(failure(
+            RefusalCode::UnsupportedEdgeClass,
+            "cap support must be Cartesian affine",
+        ));
+    }
+    let mut local = base.clone();
+    for p in &mut local.controls {
+        p[3] = 1;
+    }
+    let bounds =
+        affine_bounds(&local).map_err(|e| failure(RefusalCode::UnsupportedEdgeClass, e))?;
+    Ok((local, bounds, scale))
 }
 
 /// The band consists of nested nonempty rectangular sections, with positive

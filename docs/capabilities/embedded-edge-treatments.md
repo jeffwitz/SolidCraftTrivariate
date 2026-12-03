@@ -17,8 +17,9 @@ that rim. The cap lineage distinguishes the upper and lower openings.
 For an orthogonal wall surrounded by a single radially ruled collar with a
 quadratic axial span, the kernel edits the aperture-side rows of its original
 parents. Each contact follows the certified planar offset in the original
-curve parameter. A shared axial knot separates the retained wall from the
-rational quarter-round. Each affected parent keeps its identity. The opposite
+curve parameter. Below the axial layer height, a shared axial knot separates the retained
+wall from the rational quarter-round. At equality the quarter-round occupies
+the entire axial span and its lower contact lies on the preserved base. Each affected parent keeps its identity. The opposite
 radial face and the base retain their exact maps. All remaining parents must
 lie outside the collar slab.
 
@@ -33,8 +34,10 @@ and its preceding native history are retained for deterministic replay.
 The regression uses a picked upper rim of a closed cubic spline on stock
 with an existing exterior fillet. Multiple openings in the edited layer and
 contact offsets requiring additional circumferential spans are outside this
-implementation. Replacement and subsequent edits on this new parent layout
-require their own selection and construction support.
+implementation. Selecting either contact of the last native opening fillet can replace its
+radius. Replacement reconstructs the collar from the same reference and
+records one active opening treatment. Radii exceeding the axial layer height
+require a cross-layer construction.
 
 ## Ordered gates
 

@@ -115,7 +115,7 @@ pub fn prepare_operand(
     ))
 }
 
-fn replay(model: &Json) -> Result<State> {
+fn replay(model: &Json) -> Result<(State, Option<ConstructionReport>)> {
     let read = || -> std::result::Result<_, &'static str> {
         model.keys(&[
             "schema",
@@ -158,8 +158,8 @@ fn replay(model: &Json) -> Result<State> {
             .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
         let request = crate::edge_ops::history::decode_treat_edges_v1(&canonical, record)
             .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
-        let (body, _) =
-            crate::edge_ops::curved_parent_edit::try_construct(&request).ok_or_else(|| {
+        let (body, report) = crate::edge_ops::curved_parent_edit::try_construct(&request)
+            .ok_or_else(|| {
                 error(
                     RefusalCode::UnsupportedEdgeClass,
                     "no curved parent chain in history",
@@ -174,12 +174,15 @@ fn replay(model: &Json) -> Result<State> {
                 "curved parent history differs from stored result",
             ));
         }
-        return Ok(State {
-            baseline: body.clone(),
-            current: body,
-            latest: BTreeMap::new(),
-            latest_parent_ids: BTreeMap::new(),
-        });
+        return Ok((
+            State {
+                baseline: body.clone(),
+                current: body,
+                latest: BTreeMap::new(),
+                latest_parent_ids: BTreeMap::new(),
+            },
+            Some(report),
+        ));
     }
     if verified_source(source)? != *source {
         return Err(error(
@@ -216,11 +219,25 @@ fn replay(model: &Json) -> Result<State> {
             "native parent geometry/topology/lineage differs from exact history replay",
         ));
     }
-    Ok(state)
+    Ok((state, None))
+}
+
+/// Recover the one replaceable edge of a replayed curved-lip operand.
+pub(super) fn lip_key(model: &Json) -> Option<EdgeKey> {
+    model
+        .field("source_model")
+        .ok()?
+        .field("solidcraft_operand")
+        .ok()?;
+    let [record] = model.field("operations").ok()?.items().ok()? else {
+        return None;
+    };
+    let prior = crate::edge_ops::history::decode_treat_edges_v1(&Json::Null, record).ok()?;
+    selected(&prior).ok()
 }
 
 pub fn audit_operand(model: &Json) -> Result<NurbsBody> {
-    Ok(replay(model)?.current)
+    Ok(replay(model)?.0.current)
 }
 
 pub fn export_operand_step(model: &Json) -> Result<String> {
@@ -230,8 +247,63 @@ pub fn export_operand_step(model: &Json) -> Result<String> {
 }
 
 pub(super) fn transaction(request: &EdgeTreatmentRequest) -> Result<(Json, ConstructionReport)> {
-    selected(request)?;
-    let mut state = replay(&request.operand)?;
+    let selection = selected(request)?;
+    if let Some(key) = lip_key(&request.operand) {
+        if selection != key || !matches!(request.operation, EdgeOperation::Fillet { .. }) {
+            return Err(error(
+                RefusalCode::UnsupportedEdgeClass,
+                "select a contact of the same curved lip to replace its fillet",
+            ));
+        }
+        let (_, prior) = replay(&request.operand)?;
+        let prior = prior.ok_or_else(|| {
+            error(
+                RefusalCode::OperandNotNative,
+                "missing replayed fillet report",
+            )
+        })?;
+        let mut replacement = request.clone();
+        replacement.operand = request
+            .operand
+            .field("source_model")
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?
+            .clone();
+        return match treat_edges(replacement) {
+            EdgeTreatmentOutcome::Accepted { model, mut report } => {
+                let [old] = prior.chains.as_slice() else {
+                    return Err(error(
+                        RefusalCode::OperandNotNative,
+                        "ambiguous previous fillet",
+                    ));
+                };
+                let [new] = report.chains.as_mut_slice() else {
+                    return Err(error(
+                        RefusalCode::OperandNotNative,
+                        "ambiguous replacement fillet",
+                    ));
+                };
+                let scalar = |r: RationalMeasure| {
+                    num_rational::BigRational::new(r.numerator.into(), r.denominator.into())
+                };
+                let measure = crate::edge_ops::curved_volume::measure;
+                new.signed_volume_change_mm3 = measure(
+                    &(scalar(new.signed_volume_change_mm3) - scalar(old.signed_volume_change_mm3)),
+                )?;
+                new.signed_volume_error_bound_mm3 = match (
+                    new.signed_volume_error_bound_mm3,
+                    old.signed_volume_error_bound_mm3,
+                ) {
+                    (Some(a), Some(b)) => Some(measure(&(scalar(a) + scalar(b)))?),
+                    _ => None,
+                };
+                Ok((model, report))
+            }
+            EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                Err(RequestFailure { code, details })
+            }
+        };
+    }
+    let (mut state, _) = replay(&request.operand)?;
     let mut operations = request
         .operand
         .field("operations")

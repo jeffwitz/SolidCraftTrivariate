@@ -16,6 +16,13 @@ to this through-opening workflow. Intersecting blends, arbitrary subsequent
 edits to this layout and analysis admission remain open. See the
 [embedded-edge contract](capabilities/embedded-edge-treatments.md).
 
+The same upper rim accepts 1 and 2 mm. At 2 mm the contact reaches the
+lower interface exactly; the twelve parent identities are preserved.
+SolidCraft measured 17158.49295530 and 17126.99066039 mm³ respectively.
+At both sizes the desktop material probes, undo/redo and save/reopen passed.
+OCCT read the 2 mm STEP as one valid solid (17126.99066018 mm³).
+A 3 mm request still needs cross-layer support on this part.
+
 ## Native-only SolidCraft plugin (2026-12-03)
 
 The desktop chamfer-foot repair and the host fillets and chamfers on the

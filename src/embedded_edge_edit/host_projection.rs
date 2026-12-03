@@ -40,10 +40,30 @@ impl HostProjection {
                 uses[edge].push(source);
             }
         }
+        let lip = super::history::lip_key(model);
         let edge_targets = uses
             .into_iter()
             .map(|pair| match pair.as_slice() {
-                [first, second] => target(&body, first, second),
+                [first, second] => {
+                    if let Some((pair, piece)) = lip.as_ref() {
+                        let chain = format!("{}|{}|piece:{}", pair[0], pair[1], piece);
+                        for (treatment, original) in [(first, second), (second, first)] {
+                            if treatment.lineage.field("role").and_then(Json::text)
+                                == Ok("treatment")
+                                && treatment
+                                    .lineage
+                                    .field("sketch_entity_id")
+                                    .and_then(Json::text)
+                                    == Ok(chain.as_str())
+                                && face_name(original.lineage)
+                                    .is_ok_and(|name| pair.contains(&name))
+                            {
+                                return Ok(lip.clone());
+                            }
+                        }
+                    }
+                    target(&body, first, second)
+                }
                 _ => Err(projection_failure("export coedge has invalid incidence")),
             })
             .collect::<Result<_>>()?;

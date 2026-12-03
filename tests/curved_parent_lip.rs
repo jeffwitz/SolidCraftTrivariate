@@ -57,7 +57,7 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
         }
         _ => panic!("a radius exceeding the collar depth must be refused"),
     }
-    let EdgeTreatmentOutcome::Accepted { model, report } = (match treat_edges(request) {
+    let EdgeTreatmentOutcome::Accepted { model, report } = (match treat_edges(request.clone()) {
         EdgeTreatmentOutcome::Refused { code, details, .. } => {
             panic!("{code:?}: {}", details.explanation)
         }
@@ -92,8 +92,43 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
             |r| r.lineage.field("role").and_then(Json::text) == Ok("treatment")
                 && r.lineage.field("operation_id").and_then(Json::text) == Ok("edge-treatment-2")
         ));
-    assert!(HostProjection::from_operand(&model)
-        .unwrap()
+    let projection = HostProjection::from_operand(&model).unwrap();
+    let keys: std::collections::BTreeSet<_> = projection.edge_targets.iter().flatten().collect();
+    assert_eq!(keys.len(), 1);
+    let (pair, piece) = *keys.first().unwrap();
+    let mut resize = request;
+    resize.operand = model;
+    resize.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: pair.clone(),
+        piece_index: *piece,
+    };
+    for radius in [1, 2] {
+        resize.operation = EdgeOperation::Fillet {
+            radius_mm: RationalMeasure {
+                numerator: radius,
+                denominator: 1,
+            },
+        };
+        match treat_edges(resize.clone()) {
+            EdgeTreatmentOutcome::Accepted { model, .. } => {
+                let restored = audit_operand(&model).unwrap();
+                assert_eq!(model.field("source_model").unwrap(), &source);
+                assert_eq!(
+                    restored
+                        .parents
+                        .iter()
+                        .map(|p| p.id.clone())
+                        .collect::<std::collections::BTreeSet<_>>(),
+                    ids
+                );
+                resize.operand = model;
+            }
+            EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                panic!("resize to {radius} mm: {code:?} {details:?}")
+            }
+        }
+    }
+    assert!(projection
         .export_step()
         .unwrap()
         .contains("MANIFOLD_SOLID_BREP"));

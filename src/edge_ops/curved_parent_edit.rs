@@ -16,7 +16,6 @@ use crate::{
     bracket::BracketBlock,
     constraint_system::Ratio,
     exact::{bezier::Q, vector::dot3_q},
-    geometric_orientation_certificate::{certify_geometric_orientation, InteriorOrientation},
     incidence::BlockSide,
     nurbs_body::NurbsBody,
 };
@@ -199,27 +198,7 @@ fn construct(
         };
         let candidate = treatment_parent(&source, cap, wall, &offset.offset, &size, fillet)
             .map_err(inconclusive)?;
-        for view in candidate
-            .extract_bezier()
-            .map_err(|_| inconclusive("lip extraction failed"))?
-        {
-            let proof = certify_geometric_orientation(view.block.degrees, &view.block.controls);
-            if proof.orientation != InteriorOrientation::Positive {
-                return Err(inconclusive(format!(
-                    "curved lip Jacobian: {:?}",
-                    proof.orientation
-                )));
-            }
-            for zero in proof.singular_boundary {
-                singular_sets.push(SingularSetRecord {
-                    block_id: view.block.id.clone(),
-                    parameter_equation: format!(
-                        "span boundary {:?}, order {}",
-                        zero.sides, zero.order
-                    ),
-                });
-            }
-        }
+        super::parent_orientation::certify(&candidate, None, &mut singular_sets)?;
         let opposite = unit.clone().map(|q| -q);
         if ![&unit, &opposite].into_iter().any(|n| {
             super::curved_band::chart_orientation(&offset.offset, &back, n).is_some()

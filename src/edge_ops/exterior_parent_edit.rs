@@ -30,7 +30,6 @@ use crate::{
         spline_tensor,
         vector::{cross3_q, dot3_q},
     },
-    geometric_orientation_certificate::{certify_geometric_orientation, InteriorOrientation},
     incidence::BlockSide,
     nurbs_body::{DesignBoundaryRegion, NurbsBody},
     nurbs_volume::NurbsVolume,
@@ -396,52 +395,6 @@ pub(crate) fn try_construct_on(
     Some(construct(request, body, cap, wall))
 }
 
-fn certify_parent(
-    parent: &NurbsVolume,
-    sector: &Sector,
-    singular: &mut Vec<SingularSetRecord>,
-) -> R<()> {
-    for cell in parent
-        .extract_bezier()
-        .map_err(|_| no("invalid exterior Bezier view"))?
-    {
-        let cert = certify_geometric_orientation(cell.block.degrees, &cell.block.controls);
-        let code = match cert.orientation {
-            InteriorOrientation::Negative => Some(RefusalCode::CertificateNegative),
-            InteriorOrientation::Indeterminate => Some(RefusalCode::CertificateIndeterminate),
-            InteriorOrientation::Positive => None,
-        };
-        if let Some(code) = code {
-            return Err(refusal(
-                code,
-                format!(
-                    "exterior sector {} orientation {:?}: {:?}",
-                    parent.id, cert.orientation, cert.reason
-                ),
-            ));
-        }
-        for zero in cert.singular_boundary {
-            // The open parent and all of its interior interfaces must remain
-            // regular. A boundary contact on this exterior side is permitted.
-            if !zero
-                .sides
-                .iter()
-                .any(|side| side.axis == sector.wall.axis && side.upper == sector.wall.upper)
-            {
-                return Err(refusal(
-                    RefusalCode::CertificateIndeterminate,
-                    "perimeter edit has a singularity away from its exterior wall",
-                ));
-            }
-            singular.push(SingularSetRecord {
-                block_id: cell.block.id.clone(),
-                parameter_equation: format!("span boundary {:?}, order {}", zero.sides, zero.order),
-            })
-        }
-    }
-    Ok(())
-}
-
 fn construct(
     request: &EdgeTreatmentRequest,
     source: &NurbsBody,
@@ -520,7 +473,7 @@ fn construct(
         if !selected {
             terminals += 1
         }
-        certify_parent(&edited, s, &mut singular_sets)?;
+        super::parent_orientation::certify(&edited, Some(&s.wall), &mut singular_sets)?;
         let p = body.parents.iter_mut().find(|p| p.id == *id).unwrap();
         *p = edited;
         changed.push(id.clone());

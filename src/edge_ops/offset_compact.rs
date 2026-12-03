@@ -81,18 +81,40 @@ pub(crate) fn compact_parent_contact(
     let data = source_data(request)?;
     let eps = rational(request.max_deviation_mm)?;
     let quantum = rational(QUANTUM)?;
-    for n in request.source.degree..=max_degree.min(12) {
+    let max = max_degree.min(12);
+    let trials = (request.source.degree..=max)
+        .map(|n| (n, false))
+        .chain((request.source.degree <= max).then_some((max, true)));
+    for (n, clustered) in trials {
         let w =
             power_to_bernstein(&data.w, n).map_err(|_| ApproximationRefusal::ArithmeticFailure)?;
+        let nodes: Vec<_> = (0..=n)
+            .map(|i| {
+                let t = Q::new(i.into(), n.into());
+                if !clustered {
+                    t
+                } else if i * 2 <= n {
+                    &t * &t + &t * &t
+                } else {
+                    let q = Q::one() - t;
+                    Q::one() - &q * &q - &q * &q
+                }
+            })
+            .collect();
         let mut samples: [Vec<Q>; 2] = Default::default();
-        for i in 0..=n {
-            let at = Q::new(i.into(), n.into());
-            let e = endpoint(&data, &at)?;
-            let weight = evaluate(&data.w, &at);
+        for at in &nodes {
+            let e = endpoint(&data, at)?;
+            let weight = evaluate(&data.w, at);
             samples[0].push(&weight * e.grid_x);
             samples[1].push(&weight * e.grid_y);
         }
-        let [x, y] = samples.map(interpolate);
+        let [x, y] = samples.map(|s| {
+            if clustered {
+                interpolate_at(&nodes, s)
+            } else {
+                interpolate(s)
+            }
+        });
         let (x, y) = (x?, y?);
         let candidate: Vec<_> = (0..=n)
             .map(|i| {
@@ -124,6 +146,27 @@ pub(crate) fn compact_parent_contact(
         }
     }
     Err(ApproximationRefusal::ErrorBudgetExceeded)
+}
+
+/// Exact Newton interpolation at distinct nodes. Concentrating nodes towards
+/// the ends of the interval controls endpoint oscillation in a compact fit.
+/// The subsequent Bernstein certificate decides acceptance independently.
+fn interpolate_at(nodes: &[Q], mut divided: Vec<Q>) -> Result<Vec<Q>, ApproximationRefusal> {
+    let n = nodes.len() - 1;
+    let mut basis = vec![Q::one()];
+    let mut result = vec![Q::zero()];
+    for j in 0..=n {
+        result = add(&result, &scale(&basis, &divided[0]));
+        if j < n {
+            divided = divided
+                .windows(2)
+                .enumerate()
+                .map(|(i, d)| (&d[1] - &d[0]) / (&nodes[i + j + 1] - &nodes[i]))
+                .collect();
+            basis = mul(&basis, &vec![-nodes[j].clone(), Q::one()]);
+        }
+    }
+    power_to_bernstein(&result, n).map_err(|_| ApproximationRefusal::ArithmeticFailure)
 }
 
 /// Newton's forward interpolation on the nodes i/n. All nodes already lie

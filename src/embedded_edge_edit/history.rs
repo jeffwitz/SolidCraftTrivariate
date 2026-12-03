@@ -349,9 +349,15 @@ fn curved_transaction(
             records[index] = record;
             // Rebuild every active edit from the immutable source so replacement
             // does not accumulate knots or erase a subsequent independent edit.
-            let (body, mut reports) = replay_lips(&history.canonical_source, &records)?;
-            let mut report = reports.remove(index);
-            replacement_volume(&mut report, &history.reports[index])?;
+            let (body, reports) = replay_lips(&history.canonical_source, &records)?;
+            let mut report = reports[index].clone();
+            replacement_volume(&mut report, &reports[index..], &history.reports[index..])?;
+            report.chains[0].affected_blocks = body
+                .parents
+                .iter()
+                .filter(|p| current.parent(&p.id).ok() != Some(*p))
+                .map(|p| p.id.clone())
+                .collect();
             (body, report)
         } else {
             if records.len() >= MAX_OPERATIONS {
@@ -377,25 +383,41 @@ fn curved_transaction(
     ))
 }
 
-fn replacement_volume(new: &mut ConstructionReport, old: &ConstructionReport) -> Result<()> {
-    let ([new], [old]) = (new.chains.as_mut_slice(), old.chains.as_slice()) else {
-        return Err(error(
-            RefusalCode::OperandNotNative,
-            "ambiguous native parent edge replacement volume",
-        ));
+/// A later treatment may have a different overlap when an earlier setback changes.
+/// Its replayed incremental material change and uncertainty contribute to the replacement.
+fn replacement_volume(
+    report: &mut ConstructionReport,
+    new_suffix: &[ConstructionReport],
+    old_suffix: &[ConstructionReport],
+) -> Result<()> {
+    use num_rational::BigRational;
+    use num_traits::Zero;
+    let scalar = |r: RationalMeasure| BigRational::new(r.numerator.into(), r.denominator.into());
+    let total = |suffix: &[ConstructionReport]| -> Result<(BigRational, Option<BigRational>)> {
+        let mut delta = BigRational::zero();
+        let mut bound = Some(BigRational::zero());
+        for entry in suffix {
+            let [chain] = entry.chains.as_slice() else {
+                return Err(error(
+                    RefusalCode::OperandNotNative,
+                    "ambiguous native parent edge replacement volume",
+                ));
+            };
+            delta += scalar(chain.signed_volume_change_mm3);
+            bound = bound
+                .zip(chain.signed_volume_error_bound_mm3)
+                .map(|(sum, e)| sum + scalar(e));
+        }
+        Ok((delta, bound))
     };
-    let scalar = |r: RationalMeasure| {
-        num_rational::BigRational::new(r.numerator.into(), r.denominator.into())
-    };
+    let (new, new_error) = total(new_suffix)?;
+    let (old, old_error) = total(old_suffix)?;
     let measure = crate::edge_ops::curved_volume::measure;
-    new.signed_volume_change_mm3 =
-        measure(&(scalar(new.signed_volume_change_mm3) - scalar(old.signed_volume_change_mm3)))?;
-    new.signed_volume_error_bound_mm3 = match (
-        new.signed_volume_error_bound_mm3,
-        old.signed_volume_error_bound_mm3,
-    ) {
-        (Some(a), Some(b)) => Some(measure(&(scalar(a) + scalar(b)))?),
-        _ => None,
-    };
+    let chain = &mut report.chains[0];
+    chain.signed_volume_change_mm3 = measure(&(new - old))?;
+    chain.signed_volume_error_bound_mm3 = new_error
+        .zip(old_error)
+        .map(|(a, b)| measure(&(a + b)))
+        .transpose()?;
     Ok(())
 }

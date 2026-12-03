@@ -360,37 +360,9 @@ fn exterior_bottom_edge_after_two_spline_treatments_preserves_both_rims() {
     };
     let hole = design_face_name("F2/cut", "through_wall", Some("s1"));
     let wall = design_face_name("stock-op", "lateral", Some("outer-0"));
-    let edit = |operand: Json, cap, wall: &str, operation| {
-        let request = EdgeTreatmentRequest {
-            operand,
-            operation,
-            selection: EdgeTreatmentSelection {
-                target: SelectionTarget::Edge {
-                    adjacent_design_faces: [
-                        design_face_name("stock-op", cap, None),
-                        wall.to_owned(),
-                    ],
-                    piece_index: 0,
-                },
-                include_tangent_chain: None,
-            },
-            regularity: RegularityMode::Geometric,
-            approximation_override_mm: None,
-        };
-        match treat_edges(request) {
-            EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
-            EdgeTreatmentOutcome::Refused { code, details, .. } => panic!("{code:?} {details:?}"),
-        }
-    };
-    let (upper, _) = edit(source, "cap_end", &hole, fillet);
-    let (mut current, _) = edit(upper, "cap_start", &hole, chamfer);
+    let (upper, _) = edit_cap(source, "cap_end", &hole, fillet);
+    let (mut current, _) = edit_cap(upper, "cap_start", &hole, chamfer);
     let start = audit_operand(&current).unwrap();
-    let stored_volume = |body: &solidcraft_trivariate::nurbs_body::NurbsBody| {
-        let view = body.conforming_view().unwrap();
-        let (volume, minimum_jacobian) = volume_oracle::integrate(&view, 24);
-        assert!(minimum_jacobian > 0.0);
-        volume
-    };
     let original_volume = stored_volume(&start);
     let protected: Vec<_> = start
         .boundary_regions
@@ -418,7 +390,7 @@ fn exterior_bottom_edge_after_two_spline_treatments_preserves_both_rims() {
         (fillet, unit_fillet_loss),
         (fillet2, 4.0 * unit_fillet_loss),
     ] {
-        let (result, report) = edit(current, "cap_start", &wall, operation);
+        let (result, report) = edit_cap(current, "cap_start", &wall, operation);
         let final_body = audit_operand(&result).unwrap();
         assert_eq!(
             result.field("operations").unwrap().items().unwrap().len(),
@@ -473,3 +445,38 @@ fn exterior_bottom_edge_after_two_spline_treatments_preserves_both_rims() {
         previous_loss = loss;
     }
 }
+
+fn edit_cap(
+    operand: Json,
+    cap: &str,
+    wall: &str,
+    operation: EdgeOperation,
+) -> (Json, ConstructionReport) {
+    let request = EdgeTreatmentRequest {
+        operand,
+        operation,
+        selection: EdgeTreatmentSelection {
+            target: SelectionTarget::Edge {
+                adjacent_design_faces: [design_face_name("stock-op", cap, None), wall.to_owned()],
+                piece_index: 0,
+            },
+            include_tangent_chain: None,
+        },
+        regularity: RegularityMode::Geometric,
+        approximation_override_mm: None,
+    };
+    match treat_edges(request) {
+        EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+        EdgeTreatmentOutcome::Refused { code, details, .. } => panic!("{code:?} {details:?}"),
+    }
+}
+
+fn stored_volume(body: &solidcraft_trivariate::nurbs_body::NurbsBody) -> f64 {
+    let view = body.conforming_view().unwrap();
+    let (volume, minimum_jacobian) = volume_oracle::integrate(&view, 24);
+    assert!(minimum_jacobian > 0.0);
+    volume
+}
+
+#[path = "references/adjacent_exterior_chamfer.rs"]
+mod adjacent_exterior_chamfer;

@@ -8,6 +8,27 @@ Implementation base: published `1139d70`.
 Policy: [embedded sharp edges](../decisions/2026-12-01-embedded-sharp-edges.md)
 and [native parents](native-nurbs-volumes.md).
 
+## Straight stock edge after an opening treatment
+
+The host resolves an open cap/lateral chain by its two face lineages. Piece
+zero requires a single connected chain with two ends and all control points
+on one supporting line. Exporting the chain as several coedges preserves
+that selection. Closed opening rims keep their separate cap/through-wall
+identities.
+
+For a straight orthogonal stock edge spanning two perpendicular planar end
+walls, the kernel can edit the outer side of a radially ruled layer that
+already carries a native opening treatment. The outer rows of the selected
+sectors carry the circular fillet or the equal-setback chamfer. The adjacent
+end sectors receive their shared contact columns. The opening-side rows
+keep their geometry. The edit retains the parent identities, updates design
+lineage, and participates in replacement and native history replay.
+
+Admission requires a compatible axial span, a rational orthonormal frame,
+clearance from the rest of the boundary, positive interior orientation and
+matching interfaces. A setback reaching the adjoining layer is refused.
+A junction between existing blend surfaces is a separate class.
+
 ## Native fillets and symmetric chamfers on a spline opening in rounded stock
 
 A complete, uniquely identified cap/through-wall crease may bound a closed

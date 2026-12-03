@@ -91,7 +91,7 @@ pub fn classify_curve(
     span: &RationalBezierSpan,
 ) -> Result<CurveClassification, CurvePredicateError> {
     validate_span(span)?;
-    if let Some(line) = line_data(span)? {
+    if let Some(line) = line_data(&span.controls)? {
         return Ok(CurveClassification {
             curve_type: CurveType::Line,
             geometry: CurveGeometry::Line {
@@ -235,11 +235,16 @@ fn is_zero_vector(v: [Ratio; 3]) -> bool {
     v.iter().all(|component| component.numerator() == 0)
 }
 
-fn line_data(span: &RationalBezierSpan) -> Result<Option<LineData>, CurvePredicateError> {
-    let origin = point(span.controls[0])?;
+/// Check a set of homogeneous controls from one or more spans against one line.
+pub(crate) fn share_supporting_line(controls: &[[i128; 4]]) -> bool {
+    controls.len() >= 2 && matches!(line_data(controls), Ok(Some(_)))
+}
+
+fn line_data(controls: &[[i128; 4]]) -> Result<Option<LineData>, CurvePredicateError> {
+    let origin = point(controls[0])?;
     let mut direction = None;
-    let mut points = Vec::with_capacity(span.controls.len());
-    for control in &span.controls {
+    let mut points = Vec::with_capacity(controls.len());
+    for control in controls {
         let p = point(*control)?;
         let delta = vector_sub(p, origin)?;
         if !is_zero_vector(delta) && direction.is_none() {

@@ -42,7 +42,7 @@ impl HostProjection {
             }
         }
         let lips = super::history::lip_keys(model);
-        let mut sharp = BTreeMap::<[String; 2], Vec<usize>>::new();
+        let mut sharp = BTreeMap::<([String; 2], bool), Vec<usize>>::new();
         let mut treatment_junctions = BTreeSet::new();
         let mut edge_targets = Vec::with_capacity(uses.len());
         for (index, incident) in uses.iter().enumerate() {
@@ -59,7 +59,7 @@ impl HostProjection {
             let mut selected = None;
             if !lips.is_empty() {
                 selected = lip_contact(&lips, first, second)?;
-                if let Some(pair) = sharp_opening(first, second)? {
+                if let Some(pair) = sharp_cap_edge(first, second)? {
                     sharp.entry(pair).or_default().push(index);
                 }
             }
@@ -68,15 +68,26 @@ impl HostProjection {
                 None => target(&body, first, second)?,
             });
         }
-        // A face pair receives a piece identity only if it owns one closed ring.
-        for (pair, indices) in sharp {
+        // Piece zero requires a single connected design chain.
+        for ((pair, closed), indices) in sharp {
             let mut valence = BTreeMap::new();
             for &index in &indices {
                 for vertex in shell.edges[index].vertices {
                     *valence.entry(vertex).or_insert(0usize) += 1;
                 }
             }
-            if valence.values().any(|&count| count != 2) {
+            let ends = valence.values().filter(|&&n| n == 1).count();
+            if valence.values().any(|&n| n > 2) || ends != if closed { 0 } else { 2 } {
+                continue;
+            }
+            if !closed
+                && !crate::edge_ops::curves::share_supporting_line(
+                    &indices
+                        .iter()
+                        .flat_map(|&i| shell.edges[i].controls.iter().map(|p| p.map(i128::from)))
+                        .collect::<Vec<_>>(),
+                )
+            {
                 continue;
             }
             let edges = indices
@@ -158,16 +169,20 @@ fn view_faces(view: &Json) -> Result<BTreeMap<(&str, &str), Face<'_>>> {
     read().map_err(projection_failure)
 }
 
-fn sharp_opening(first: &Face<'_>, second: &Face<'_>) -> Result<Option<[String; 2]>> {
+fn sharp_cap_edge(first: &Face<'_>, second: &Face<'_>) -> Result<Option<([String; 2], bool)>> {
     for (cap, wall) in [(first, second), (second, first)] {
         if matches!(
             cap.lineage.field("role").and_then(Json::text),
             Ok("cap_start" | "cap_end")
-        ) && wall.lineage.field("role").and_then(Json::text) == Ok("through_wall")
-        {
+        ) {
+            let closed = match wall.lineage.field("role").and_then(Json::text) {
+                Ok("through_wall") => true,
+                Ok("lateral") => false,
+                _ => continue,
+            };
             let mut pair = [face_name(cap.lineage)?, face_name(wall.lineage)?];
             pair.sort();
-            return Ok(Some(pair));
+            return Ok(Some((pair, closed)));
         }
     }
     Ok(None)

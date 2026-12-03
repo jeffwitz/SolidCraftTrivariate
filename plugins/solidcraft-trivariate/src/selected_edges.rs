@@ -2364,41 +2364,43 @@ mod tests {
         };
         let projection = HostProjection::from_operand(&model).unwrap();
         let shell = projection.shell();
-        let cap = shell
-            .faces
-            .iter()
-            .find(|f| f.controls.iter().all(|c| c[2] == 0))
-            .unwrap();
-        let mut verified = BTreeSet::new();
-        for &(index, _) in &cap.loop_edges {
-            let pair = shell
-                .faces
+        for (z_times_two, role) in [(0, "cap_start"), (12, "cap_end"), (11, "cap_end")] {
+            let mut verified = BTreeSet::new();
+            for (index, edge) in shell
+                .edges
                 .iter()
                 .enumerate()
-                .filter(|(_, f)| f.loop_edges.iter().any(|&(i, _)| i == index))
-                .map(|(i, _)| format!("F1:face:{i}"))
-                .collect::<Vec<_>>()
-                .join("|");
-            let curve = &shell.edges[index].controls;
-            let row = EdgeRow {
-                index: index as u64,
-                name: Some(pair),
-                length: 0.,
-                start: Some(homogeneous_point(curve[0]).unwrap()),
-                end: Some(homogeneous_point(*curve.last().unwrap()).unwrap()),
-                mid: Some(curve_point(curve, 0.5).unwrap()),
-            };
-            let pick = json!({"index":index,"point":row.mid.unwrap()});
-            let found = projected_edge_index(&projection, &[row], &pick, 1).unwrap();
-            assert_eq!(found, index);
-            verified.insert(found);
+                .filter(|(_, e)| e.controls.iter().all(|p| p[2] * 2 == z_times_two * p[3]))
+            {
+                let pair = shell
+                    .faces
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, f)| f.loop_edges.iter().any(|&(i, _)| i == index))
+                    .map(|(i, _)| format!("F1:face:{i}"))
+                    .collect::<Vec<_>>()
+                    .join("|");
+                let curve = &edge.controls;
+                let row = EdgeRow {
+                    index: index as u64,
+                    name: Some(pair),
+                    length: 0.,
+                    start: Some(homogeneous_point(curve[0]).unwrap()),
+                    end: Some(homogeneous_point(*curve.last().unwrap()).unwrap()),
+                    mid: Some(curve_point(curve, 0.5).unwrap()),
+                };
+                let pick = json!({"index":index,"point":row.mid.unwrap()});
+                let found = projected_edge_index(&projection, &[row], &pick, 1).unwrap();
+                assert_eq!(found, index);
+                verified.insert(found);
+            }
+            assert_eq!(
+                projection.outer_cap_perimeter(&verified),
+                Some(perimeter(role))
+            );
+            verified.pop_first();
+            assert_eq!(projection.outer_cap_perimeter(&verified), None);
         }
-        assert_eq!(
-            projection.outer_cap_perimeter(&verified),
-            Some(perimeter("cap_start"))
-        );
-        verified.pop_first();
-        assert_eq!(projection.outer_cap_perimeter(&verified), None);
     }
 
     fn references_for_edges(

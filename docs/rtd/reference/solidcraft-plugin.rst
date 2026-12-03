@@ -9,6 +9,26 @@ application. Changing the viewport quality requires no change to the volume
 maps. The STEP file carries the boundary; retain the model JSON for interior
 charts, exact weights and analysis.
 
+Native opening and perimeter edits
+----------------------------------
+
+For a spline through-opening on an eligible native stock, select the rim
+where the through-wall meets the top or bottom planar face. Multiple display
+segments can resolve to the same design rim. The cap lineage distinguishes
+the two rims. Fillet takes a radius; Chamfer on this class takes equal
+setbacks. Select a current contact edge to replace an earlier treatment.
+
+A straight exterior cap edge has a separate geometric admission test: its
+end faces must be perpendicular planes and the material around the strip
+must have sufficient clearance. When two symmetric exterior chamfers meet,
+their setbacks may differ. The intersection edge between two existing blends
+has its own geometry and can still be refused.
+
+The ribbon submits a semantic request to the trivariate kernel. A refusal
+preserves the prior operand and the host timeline. An accepted operation
+should be tested by Undo, Redo and save/reopen on the resulting document.
+Opening a previously saved result starts a fresh host undo history.
+
 Persistent-parent vertical edge workflow
 ----------------------------------------
 

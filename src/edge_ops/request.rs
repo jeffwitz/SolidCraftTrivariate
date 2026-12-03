@@ -300,6 +300,10 @@ fn edge_class(
 pub fn classify_model(model: &Json) -> Result<Vec<ClassifiedChain>, RequestFailure> {
     crate::complex_audit::audit_native_model(model)
         .map_err(|e| failure(RefusalCode::OperandNotNative, e))?;
+    classify_audited_model(model)
+}
+
+pub(crate) fn classify_audited_model(model: &Json) -> Result<Vec<ClassifiedChain>, RequestFailure> {
     let provenance = sources(model)?;
     let report = object([
         ("status", Json::String("valid".into())),
@@ -404,6 +408,13 @@ pub(crate) fn chain(
 pub fn classify_request(
     request: &EdgeTreatmentRequest,
 ) -> Result<Vec<ClassifiedChain>, RequestFailure> {
+    select_inventory(request, || classify_model(&request.operand))
+}
+
+pub(crate) fn select_inventory(
+    request: &EdgeTreatmentRequest,
+    inventory: impl FnOnce() -> Result<Vec<ClassifiedChain>, RequestFailure>,
+) -> Result<Vec<ClassifiedChain>, RequestFailure> {
     let sizes = match request.operation {
         EdgeOperation::Fillet { radius_mm } => [radius_mm, radius_mm],
         EdgeOperation::Chamfer {
@@ -437,7 +448,7 @@ pub fn classify_request(
             "cross-entity tangent-chain expansion is not qualified",
         ));
     }
-    let all = classify_model(&request.operand)?;
+    let all = inventory()?;
     let selected: Vec<_> = all
         .into_iter()
         .filter(|c| match &request.selection.target {
@@ -745,7 +756,10 @@ pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
         .operand
         .field("solidcraft_operand")
         .ok()
-        .and_then(|_| super::curved_parent_edit::try_construct(&geometric_request))
+        .and_then(|_| {
+            super::curved_parent_edit::try_construct(&geometric_request)
+                .or_else(|| super::exterior_parent_edit::try_initial(&geometric_request))
+        })
     {
         return match result {
             Ok((body, report)) => {

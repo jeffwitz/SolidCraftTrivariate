@@ -149,6 +149,7 @@ pub fn approximate_planar_bezier(
 
 #[path = "offset_compact.rs"]
 mod compact;
+pub(crate) use compact::compact_parent_contact;
 pub use compact::compact_planar_bezier;
 
 fn source_data(request: &ApproximationRequest) -> Result<SourceData, ApproximationRefusal> {

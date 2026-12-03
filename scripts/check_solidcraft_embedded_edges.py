@@ -415,6 +415,53 @@ def check_perforated_plate(client, run, source, out):
 
 
 
+def check_generated_spline_rims(client, run, kernel, source, out):
+    """Test both rims of a generated Z-extruded native spline aperture."""
+    model = json.loads(source.read_text())
+    step_file = out / "source.step"
+    subprocess.run([kernel, "export-host-step", source, step_file], check=True)
+    # Bootstrap the initial import using the plugin's authenticated companion-file path.
+    (out / "profile/companion/trivariate-model-1.json").write_text(source.read_text())
+    client.execute("timeline.add", {"feature": {
+        "type": "import", "name": "Generated native plate", "file": "result.step",
+        "step": step_file.read_text(), "body_names": ["Spline plate"],
+    }})
+    bounds = [h[2] / h[3] for block in model["blocks"] for h in block["controls"]]
+    parent_ids = None
+    for operation, cap, height in (("fillet", "cap_end", max(bounds)),
+                                   ("chamfer", "cap_start", min(bounds))):
+        body = body_name(client)
+        edges = client.execute("model.edges", {"body": body})["edges"]
+        rim = [e for e in edges
+               if all(math.isclose(e[k][2], height, abs_tol=1e-8) for k in ("start", "mid", "end"))
+               and e["length"] > math.dist(e["start"], e["end"]) + 1e-5]
+        assert rim, f"no curved edges at {height} mm"
+        picks = [{"type": "edge", "body": body, "index": e["index"], "name": e["name"],
+                  "point": e["mid"]} for e in rim]
+        client.execute("select.set", {"items": picks})
+        before = measure(client)
+        run(operation, {"radius_mm" if operation == "fillet" else "distance_mm": 0.5,
+                        "selection": client.execute("selection.get", {})["items"]})
+        assert client.execute("selection.get", {})["count"] == 0
+        after = edit_state(client)
+        assert before > after[1]
+        stored = json.loads(operand_payload(current(client)["step"]))
+        record = stored["operations"][-1]
+        assert {tuple(json.loads(face)) for face in record["selection"]["adjacent_design_faces"]} == {
+            ("aperture", "through_wall", "spline"), ("stock", cap, None)}
+        assert record["operation"]["kind"] == operation
+        current_ids = set(parents(stored))
+        if parent_ids is not None:
+            assert current_ids == parent_ids
+        parent_ids = current_ids
+        path = str(out / f"generated-spline-{operation}.sc")
+        client.execute("file.save_as", {"path": path})
+        client.execute("doc.open", {"path": path})
+        assert edit_state(client) == after
+        print(f"{operation}: {len(rim)} picks, {len(parent_ids)} parents, "
+              f"{before - after[1]:.9f} mm3 removed", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
@@ -428,7 +475,12 @@ def main():
                         help="release solidcraft-trivariate CLI built from the plugin revision")
     parser.add_argument("--native-guard-smoke", action="store_true",
                         help="run the native chamfer, replacement and derived-body refusal checks")
+    parser.add_argument("--spline-rim-operand", type=Path,
+                        help="generated stock/aperture native operand for both spline rim checks")
+    parser.add_argument("--guest-fuel", type=int, help="instruction budget of the test package")
     args = parser.parse_args()
+    if args.spline_rim_operand and (args.native_guard_smoke or args.continue_perforated_plate or args.bore):
+        parser.error("--spline-rim-operand uses its own generated specimen")
     if args.native_guard_smoke and (args.continue_perforated_plate or args.bore):
         parser.error("--native-guard-smoke uses its own single rectangular specimen")
     if args.kernel:
@@ -448,11 +500,16 @@ def main():
         sys.executable, str(ROOT / "scripts/solidcraft_compact_desktop.py"),
         str(args.package.resolve(strict=True)), "--profile", str(profile), "--prepare-only",
     ]
-    if args.guest_ms != 30000:
+    if args.guest_ms != 30000 or args.guest_fuel is not None:
         if args.guest_ms <= 0:
             parser.error("--guest-ms must be positive")
         limits = out / "plugin-limits.json"
-        limits.write_text(json.dumps({"max_deadline_ms": args.guest_ms}))
+        ceilings = {"max_deadline_ms": args.guest_ms}
+        if args.guest_fuel is not None:
+            if args.guest_fuel <= 0:
+                parser.error("--guest-fuel must be positive")
+            ceilings["max_fuel"] = args.guest_fuel
+        limits.write_text(json.dumps(ceilings))
         prepare.extend(["--plugin-limits", str(limits)])
     subprocess.run(prepare, check=True, cwd=ROOT)
     (profile / "companion" / "vertical-plate.recipe.json").write_text(json.dumps(plate(args.bore)))
@@ -494,10 +551,13 @@ def main():
 
             def run(entry, params):
                 before = edit_state(client) if entry in ("fillet", "chamfer", "extrude") else None
+                started = time.monotonic()
                 reply = client.execute("plugin.run", {
                     "path": str(installed), "approval": grant["package_hash"],
                     "entry": entry, "params": params,
                 })
+                if args.spline_rim_operand:
+                    print(f"{entry} plugin.run: {time.monotonic() - started:.3f} s", flush=True)
                 if reply.get("status") in {"error", "failed"}:
                     raise RuntimeError(reply)
                 if entry in ("build-recipe", "fillet", "chamfer", "extrude"):
@@ -506,7 +566,9 @@ def main():
                     check_undo_redo(client, before, edit_state(client))
                 return reply
 
-            if args.native_guard_smoke:
+            if args.spline_rim_operand:
+                check_generated_spline_rims(client, run, kernel, args.spline_rim_operand, out)
+            elif args.native_guard_smoke:
                 native_guard_smoke(client, run, kernel, out)
             elif args.continue_perforated_plate:
                 check_perforated_plate(client, run, args.continue_perforated_plate, out)

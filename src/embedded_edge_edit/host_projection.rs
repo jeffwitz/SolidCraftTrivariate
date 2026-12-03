@@ -28,6 +28,10 @@ impl HostProjection {
     /// Ordinals belong to this particular shell and cannot be saved as IDs.
     pub fn from_operand(model: &Json) -> Result<Self> {
         let body = audit_operand(model)?;
+        Self::from_verified_body(model, &body)
+    }
+
+    pub(super) fn from_verified_body(model: &Json, body: &NurbsBody) -> Result<Self> {
         let (mut shell, view) = body.boundary_view().map_err(projection_failure)?;
         let faces = view_faces(&view)?;
         let mut uses = vec![Vec::new(); shell.edges.len()];
@@ -65,7 +69,7 @@ impl HostProjection {
             }
             edge_targets.push(match selected {
                 Some(key) => Some(key),
-                None => target(&body, first, second)?,
+                None => target(body, first, second)?,
             });
         }
         // Piece zero requires a single connected design chain.

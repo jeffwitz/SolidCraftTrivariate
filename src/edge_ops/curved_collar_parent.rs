@@ -11,7 +11,7 @@ use crate::exact::{
 };
 use crate::incidence::BlockSide;
 use crate::nurbs_volume::NurbsVolume;
-use num_traits::Zero;
+use num_traits::{One, ToPrimitive, Zero};
 
 struct CollarFrame {
     curve_axis: usize,
@@ -107,6 +107,7 @@ pub(crate) fn contact_frame(
 
 /// Construct one candidate parent. The caller must certify orientation,
 /// full shell coverage, ring seams and the certified physical offset.
+#[cfg(test)]
 pub(crate) fn treatment_parent(
     block: &BracketBlock,
     cap: &BlockSide,
@@ -115,19 +116,31 @@ pub(crate) fn treatment_parent(
     setback: &Q,
     fillet: bool,
 ) -> Result<NurbsVolume, &'static str> {
+    treatment_parent_spans(
+        block,
+        cap,
+        wall,
+        &[([Q::zero(), Q::one()], offset)],
+        setback,
+        fillet,
+    )
+}
+
+pub(crate) fn treatment_parent_spans(
+    block: &BracketBlock,
+    cap: &BlockSide,
+    wall: &BlockSide,
+    spans: &[([Q; 2], &Curve)],
+    setback: &Q,
+    fillet: bool,
+) -> Result<NurbsVolume, &'static str> {
     let (rim, _, inward) = contact_frame(block, cap, wall)?;
     let (unit, length) = unit_direction(&inward).map_err(|_| "invalid axial direction")?;
-    if setback <= &Q::zero() || setback > &length || offset.len() < 2 {
+    if setback <= &Q::zero() || setback > &length || spans.is_empty() {
         return Err("contact outside the axial support layer");
     }
     let frame = CollarFrame::new(block, cap, wall)?;
-    let degree = (offset.len() - 1).max(rim.len() - 1);
-    let offset = elevate(offset, degree)?;
-    let rim = elevate(&rim, degree)?;
-    let base = NurbsVolume::from_bezier(block)
-        .and_then(|p| p.elevate_degree(frame.curve_axis, degree))
-        .and_then(|p| p.elevate_degree(frame.axial_axis, 2))
-        .map_err(|_| "unable to store refined collar parent")?;
+    let (base, offset) = contact_basis(block, &frame, &rim, spans)?;
     // When the wall contact reaches the base, the entire wall is the
     // meridian. A zero-height linear span would introduce a collapsed face.
     let full_height = setback == &length;
@@ -143,13 +156,11 @@ pub(crate) fn treatment_parent(
         .map(|h| h.map(|n| Q::from_integer(n.into())))
         .collect();
     let origin = euclidean(&rim[0]);
-    for s in 0..=degree {
+    for s in 0..offset.len() {
         let base_i = frame.at(base.shape, s, 0, 0);
         let base_weight = controls[base_i][3].clone();
-        if offset[s][3] <= Q::zero() || &offset[s][3] * &rim[0][3] != &rim[s][3] * &offset[0][3] {
-            return Err("source and contact curves need a common denominator");
-        }
-        let edge = euclidean(&rim[s]);
+        let edge =
+            euclidean(&controls[frame.at(base.shape, s, 0, base.shape[frame.axial_axis] - 1)]);
         let pc = euclidean(&offset[s]);
         if !dot3_q(&unit, &std::array::from_fn(|a| &pc[a] - &origin[a])).is_zero() {
             return Err("offset outside the cap plane");
@@ -184,6 +195,80 @@ pub(crate) fn treatment_parent(
     }
     base.replace_controls_exact(&controls)
         .map_err(|_| "edited collar controls exceed storage")
+}
+
+/// Enrich the single parent in its circumferential direction. Match every
+/// restricted contact to the gauge of the source and verify exact seams
+/// before sharing its endpoint in the C0 control net.
+fn contact_basis(
+    block: &BracketBlock,
+    frame: &CollarFrame,
+    rim: &Curve,
+    spans: &[([Q; 2], &Curve)],
+) -> Result<(NurbsVolume, Curve), &'static str> {
+    let degree = spans
+        .iter()
+        .map(|(_, curve)| curve.len().saturating_sub(1))
+        .max()
+        .unwrap()
+        .max(rim.len() - 1);
+    let mut base = NurbsVolume::from_bezier(block)
+        .and_then(|p| p.elevate_degree(frame.curve_axis, degree))
+        .and_then(|p| p.elevate_degree(frame.axial_axis, 2))
+        .map_err(|_| "unable to store refined collar parent")?;
+    let mut offset = Vec::new();
+    let mut previous = Q::zero();
+    for (interval, curve) in spans {
+        if interval[0] != previous
+            || interval[1] <= previous
+            || interval[1] > Q::one()
+            || curve.len() < 2
+        {
+            return Err("invalid contact partition");
+        }
+        let reference = elevate(
+            &crate::exact::bezier::restrict(rim, &interval[0], &interval[1])?,
+            degree,
+        )?;
+        let piece = elevate(curve, degree)?;
+        if piece[0][3] <= Q::zero() {
+            return Err("invalid contact weight");
+        }
+        let factor = &reference[0][3] / &piece[0][3];
+        for (i, (a, b)) in piece.iter().zip(reference).enumerate() {
+            if a[3] <= Q::zero() || &a[3] * &factor != b[3] {
+                return Err("source and contact curves need a common denominator");
+            }
+            let point = a.clone().map(|q| q * &factor);
+            if i == 0 && !offset.is_empty() {
+                if offset.last() != Some(&point) {
+                    return Err("separated contact seam");
+                }
+            } else {
+                offset.push(point);
+            }
+        }
+        previous = interval[1].clone();
+        if previous != Q::one() {
+            let ratio = Ratio::new(
+                previous
+                    .numer()
+                    .to_i128()
+                    .ok_or("contact knot exceeds storage")?,
+                previous
+                    .denom()
+                    .to_i128()
+                    .ok_or("contact knot exceeds storage")?,
+            )?;
+            base = base
+                .insert_knot(frame.curve_axis, ratio, degree)
+                .map_err(|_| "unable to insert circumferential contact knot")?;
+        }
+    }
+    if previous != Q::one() || offset.len() != base.shape[frame.curve_axis] {
+        return Err("incomplete contact partition");
+    }
+    Ok((base, offset))
 }
 
 #[cfg(test)]

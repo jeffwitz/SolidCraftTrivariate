@@ -115,17 +115,47 @@ pub fn prepare_operand(
     ))
 }
 
-struct LipHistory {
+/// Immutable data shared only across operations replayed from this audited
+/// sharp operand. Every edited candidate retains its own certificates.
+pub(crate) struct ParentEdgeReference {
     canonical_source: Json,
+    pub(crate) parents: NurbsBody,
+    pub(crate) chains: Vec<crate::edge_ops::request::ClassifiedChain>,
+}
+
+impl ParentEdgeReference {
+    fn new(source: Json) -> Result<Self> {
+        let audit = crate::complex_audit::audit_native_model(&source)
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        let parents = NurbsBody::from_audited_legacy(&source, &audit)
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        let chains = crate::edge_ops::request::classify_audited_model(&source)?;
+        Ok(Self {
+            canonical_source: source,
+            parents,
+            chains,
+        })
+    }
+}
+
+struct LipHistory {
+    reference: ParentEdgeReference,
     reports: Vec<ConstructionReport>,
 }
 
 fn construct_parent_edge(
+    reference: &ParentEdgeReference,
     request: &EdgeTreatmentRequest,
     current: Option<&NurbsBody>,
 ) -> Result<(NurbsBody, ConstructionReport)> {
-    crate::edge_ops::curved_parent_edit::try_construct_on(request, current)
-        .or_else(|| crate::edge_ops::exterior_parent_edit::try_construct_on(request, current))
+    crate::edge_ops::curved_parent_edit::try_construct_on(request, current, Some(reference))
+        .or_else(|| {
+            crate::edge_ops::exterior_parent_edit::try_construct_on(
+                request,
+                current,
+                &reference.parents,
+            )
+        })
         .ok_or_else(|| {
             error(
                 RefusalCode::UnsupportedEdgeClass,
@@ -134,13 +164,17 @@ fn construct_parent_edge(
         })?
 }
 
-fn replay_lips(source: &Json, records: &[Json]) -> Result<(NurbsBody, Vec<ConstructionReport>)> {
+fn replay_lips(
+    reference: &ParentEdgeReference,
+    records: &[Json],
+) -> Result<(NurbsBody, Vec<ConstructionReport>)> {
     let mut body = None;
     let mut reports = Vec::with_capacity(records.len());
     let mut seen = BTreeSet::new();
     for record in records {
-        let request = crate::edge_ops::history::decode_treat_edges_v1(source, record)
-            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        let request =
+            crate::edge_ops::history::decode_treat_edges_v1(&reference.canonical_source, record)
+                .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
         if crate::edge_ops::history::encode_treat_edges_v1(&request) != *record
             || !seen.insert(selected(&request)?)
         {
@@ -149,7 +183,7 @@ fn replay_lips(source: &Json, records: &[Json]) -> Result<(NurbsBody, Vec<Constr
                 "invalid or repeated native parent edge history record",
             ));
         }
-        let (candidate, report) = construct_parent_edge(&request, body.as_ref())?;
+        let (candidate, report) = construct_parent_edge(reference, &request, body.as_ref())?;
         body = Some(candidate);
         reports.push(report);
     }
@@ -199,7 +233,8 @@ fn replay(model: &Json) -> Result<(State, Option<LipHistory>)> {
     if source.field("solidcraft_operand").is_ok() {
         let canonical = crate::edge_treatment_complex::audited_operand_geometry(source)
             .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
-        let (body, reports) = replay_lips(&canonical, operations)?;
+        let reference = ParentEdgeReference::new(canonical)?;
+        let (body, reports) = replay_lips(&reference, operations)?;
         if policy_json(&policy) != policy_json(&PreparationPolicy::default())
             || model.field("body").ok() != Some(&body.to_json())
         {
@@ -215,10 +250,7 @@ fn replay(model: &Json) -> Result<(State, Option<LipHistory>)> {
                 latest: BTreeMap::new(),
                 latest_parent_ids: BTreeMap::new(),
             },
-            Some(LipHistory {
-                canonical_source: canonical,
-                reports,
-            }),
+            Some(LipHistory { reference, reports }),
         ));
     }
     if verified_source(source)? != *source {
@@ -292,7 +324,66 @@ pub fn export_operand_step(model: &Json) -> Result<String> {
 
 pub(super) fn transaction(request: &EdgeTreatmentRequest) -> Result<(Json, ConstructionReport)> {
     let selection = selected(request)?;
-    let (mut state, lips) = replay(&request.operand)?;
+    let (state, lips) = replay(&request.operand)?;
+    let (model, report, _) = apply_verified(request, selection, state, lips)?;
+    Ok((model, report))
+}
+
+/// Authenticated, request-local native state. Its constructor replays and
+/// compares the complete envelope before exposing selection or editing.
+pub struct AuthenticatedEdgeSession {
+    model: Json,
+    state: State,
+    lips: Option<LipHistory>,
+}
+
+/// Opaque proof that the model, report and projection came from one
+/// successful certified edit of an authenticated operand.
+pub struct AuthenticatedEdgeResult(Json, ConstructionReport, HostProjection);
+
+impl AuthenticatedEdgeResult {
+    pub fn into_parts(self) -> (Json, ConstructionReport, HostProjection) {
+        (self.0, self.1, self.2)
+    }
+}
+
+impl AuthenticatedEdgeSession {
+    pub fn authenticate(model: Json) -> Result<Self> {
+        let (state, lips) = replay(&model)?;
+        Ok(Self { model, state, lips })
+    }
+
+    pub fn model(&self) -> &Json {
+        &self.model
+    }
+
+    /// The caller compares this boundary to the displayed STEP before editing.
+    pub fn projection(&self) -> Result<HostProjection> {
+        HostProjection::from_verified_body(&self.model, &self.state.current)
+    }
+
+    /// Consume the verified state. The candidate is projected only after
+    /// its native constructor and geometric certificates succeed.
+    pub fn apply(self, request: EdgeTreatmentRequest) -> Result<AuthenticatedEdgeResult> {
+        if request.operand != self.model {
+            return Err(error(
+                RefusalCode::OperandNotNative,
+                "edge request differs from the authenticated native operand",
+            ));
+        }
+        let selection = selected(&request)?;
+        let (model, report, body) = apply_verified(&request, selection, self.state, self.lips)?;
+        let projection = HostProjection::from_verified_body(&model, &body)?;
+        Ok(AuthenticatedEdgeResult(model, report, projection))
+    }
+}
+
+fn apply_verified(
+    request: &EdgeTreatmentRequest,
+    selection: EdgeKey,
+    mut state: State,
+    lips: Option<LipHistory>,
+) -> Result<(Json, ConstructionReport, NurbsBody)> {
     if let Some(history) = lips {
         return curved_transaction(request, selection, &state.current, history);
     }
@@ -325,6 +416,7 @@ pub(super) fn transaction(request: &EdgeTreatmentRequest) -> Result<(Json, Const
     Ok((
         envelope(source, &parameters, operations, &state.current),
         report,
+        state.current,
     ))
 }
 
@@ -333,7 +425,7 @@ fn curved_transaction(
     selection: EdgeKey,
     current: &NurbsBody,
     history: LipHistory,
-) -> Result<(Json, ConstructionReport)> {
+) -> Result<(Json, ConstructionReport, NurbsBody)> {
     let original = &request.operand;
     let source = original
         .field("source_model")
@@ -349,7 +441,7 @@ fn curved_transaction(
             records[index] = record;
             // Rebuild every active edit from the immutable source so replacement
             // does not accumulate knots or erase a subsequent independent edit.
-            let (body, reports) = replay_lips(&history.canonical_source, &records)?;
+            let (body, reports) = replay_lips(&history.reference, &records)?;
             let mut report = reports[index].clone();
             replacement_volume(&mut report, &reports[index..], &history.reports[index..])?;
             report.chains[0].affected_blocks = body
@@ -367,8 +459,8 @@ fn curved_transaction(
                 ));
             }
             let mut source_request = request.clone();
-            source_request.operand = history.canonical_source;
-            let result = construct_parent_edge(&source_request, Some(current))?;
+            source_request.operand = history.reference.canonical_source.clone();
+            let result = construct_parent_edge(&history.reference, &source_request, Some(current))?;
             records.push(record);
             result
         };
@@ -380,6 +472,7 @@ fn curved_transaction(
             &body,
         ),
         report,
+        body,
     ))
 }
 

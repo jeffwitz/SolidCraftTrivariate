@@ -5,7 +5,7 @@ use crate::{
     edge_ops::{
         curves::RationalBezierSpan,
         offset::{offset_planar_bezier, OffsetRefusal, OffsetRequest, OffsetSide},
-        offset_approx::{approximate_planar_bezier, compact_planar_bezier, ApproximationRequest},
+        offset_approx::{approximate_planar_bezier, compact_parent_contact, ApproximationRequest},
         RationalMeasure,
     },
     exact::{
@@ -76,7 +76,33 @@ pub(crate) fn compact_offset_span(
     size: &Q,
     deviation: &Q,
 ) -> Result<Vec<NormalOffsetSpan>, CurvedBandRefusal> {
-    offset_with_budget(curve, back, inward, size, deviation, Some(12))
+    fn fit(
+        curve: &Curve,
+        back: &Curve,
+        inward: &[Q; 3],
+        size: &Q,
+        deviation: &Q,
+        depth: usize,
+    ) -> Result<Vec<NormalOffsetSpan>, CurvedBandRefusal> {
+        let spans = offset_with_budget(curve, back, inward, size, deviation, Some(12))?;
+        if spans.len() == 1 || depth == 0 {
+            return Ok(spans);
+        }
+        let half = Q::new(1.into(), 2.into());
+        let (c0, c1) = crate::exact::bezier::split(curve, &half);
+        let (b0, b1) = crate::exact::bezier::split(back, &half);
+        let mut pieces = Vec::new();
+        for (c, b, lo) in [(c0, b0, Q::zero()), (c1, b1, half.clone())] {
+            for mut part in fit(&c, &b, inward, size, deviation, depth - 1)? {
+                part.interval = part.interval.map(|t| &lo + &half * t);
+                pieces.push(part);
+            }
+        }
+        Ok(pieces)
+    }
+    // Prefer a small number of certified curved pieces over the fine polygonal
+    // fallback, while retaining the existing bounded approximation at the leaves.
+    fit(curve, back, inward, size, deviation, 3)
 }
 
 fn offset_with_budget(
@@ -127,7 +153,7 @@ fn offset_with_budget(
                 max_depth: MAX_OFFSET_DEPTH,
             };
             let compact =
-                compact_degree.and_then(|degree| compact_planar_bezier(&request, degree).ok());
+                compact_degree.and_then(|degree| compact_parent_contact(&request, degree).ok());
             let spans = if let Some(span) = compact {
                 vec![span]
             } else {

@@ -36,6 +36,29 @@ corresponding focused tests to T1/T2 or run them explicitly and record the
 command. Set `CHECK_PLUGIN=1` for `make check-integration` when changing the
 SolidCraft adapter, or run `make check-integration-plugin` directly.
 
+## Native aperture and perimeter checks
+
+For a quick public workflow on generated apertured stock, run
+`cargo test --release --test spline_stock_edge_sweep spline_stock_edge_sweep_t2 -- --exact`.
+The reduced sweep also runs in T2. It exercises native transactions, fixed
+parent identities, analytical bevel loss, exact replay and atomic refusals.
+
+To reproduce the two generated families independently of other T3 campaigns:
+
+```sh
+cargo test --release --test spline_stock_edge_sweep spline_stock_edge_sweep_full -- --exact --ignored
+cargo test --release --test rational_through_stock variable_weight_apertures_cover_fifty_generated_profiles -- --exact --ignored
+```
+
+The first requires a complete four-edit history at each of three sizes on
+each stock. The second varies positive spline weights and tangent lengths,
+alternates upper fillets and lower chamfers, and checks removed volume using
+an independent enclosure of the source perimeter. The separate scalloped
+regression exercises a change in curvature sign and circumferential knot
+insertion within an existing parent. For interactive latency, run
+`cargo run --release --example native_edge_timing` and report desktop time
+separately.
+
 ## Reusing validation receipts
 
 `scripts/validation_receipt.py` wraps each check used by the routine targets.

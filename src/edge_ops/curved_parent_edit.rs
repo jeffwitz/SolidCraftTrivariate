@@ -3,7 +3,7 @@ use super::{
     curved_band::{compact_offset_span, unit_direction},
     curved_cap,
     curved_collar_assembly::VolumeChart,
-    curved_collar_parent::{contact_frame, treatment_parent},
+    curved_collar_parent::{contact_frame, treatment_parent_spans},
     curved_volume::{measure, removed_volume_interval, report_interval},
     local_edge_span::{
         apply::{existing_treatment_ids, next_operation_id, refusal, treatment_face_row},
@@ -16,7 +16,6 @@ use crate::{
     bracket::BracketBlock,
     constraint_system::Ratio,
     exact::{bezier::Q, vector::dot3_q},
-    geometric_orientation_certificate::{certify_geometric_orientation, InteriorOrientation},
     incidence::BlockSide,
     nurbs_body::NurbsBody,
 };
@@ -31,7 +30,18 @@ fn inconclusive(s: impl Into<String>) -> RequestFailure {
 pub(crate) fn try_construct(
     request: &EdgeTreatmentRequest,
 ) -> Option<Result<(NurbsBody, ConstructionReport)>> {
-    try_construct_on(request, None)
+    // The audited legacy topology declares its collapsed faces. Those bodies
+    // retain their native singular-volume constructor for subsequent rim edits.
+    if request
+        .operand
+        .field("topology")
+        .and_then(|t| t.field("collapsed_faces"))
+        .and_then(Json::items)
+        .is_ok_and(|faces| !faces.is_empty())
+    {
+        return None;
+    }
+    try_construct_on(request, None, None)
 }
 
 /// Resolve the rim on its sharp reference. A previously replayed edit may
@@ -40,6 +50,7 @@ pub(crate) fn try_construct(
 pub(crate) fn try_construct_on(
     request: &EdgeTreatmentRequest,
     current: Option<&NurbsBody>,
+    reference: Option<&crate::embedded_edge_edit::ParentEdgeReference>,
 ) -> Option<Result<(NurbsBody, ConstructionReport)>> {
     let SelectionTarget::Edge {
         adjacent_design_faces,
@@ -57,7 +68,13 @@ pub(crate) fn try_construct_on(
     }) {
         return None;
     }
-    let chains = classify_request(request).ok()?;
+    let chains = match reference {
+        Some(reference) => {
+            super::request::select_inventory(request, || Ok(reference.chains.clone()))
+        }
+        None => classify_request(request),
+    }
+    .ok()?;
     let [chain] = chains.as_slice() else {
         return None;
     };
@@ -102,7 +119,14 @@ pub(crate) fn try_construct_on(
         }
         sectors.push((block, cap, wall));
     }
-    Some(construct(request, chain, ring, &sectors, current))
+    Some(construct(
+        request,
+        chain,
+        ring,
+        &sectors,
+        current,
+        reference.map(|r| &r.parents),
+    ))
 }
 
 type Sector<'a> = (&'a BracketBlock, &'a BlockSide, &'a BlockSide);
@@ -113,14 +137,22 @@ fn construct(
     ring: &ResolvedDesignChain,
     sectors: &[Sector],
     current: Option<&NurbsBody>,
+    baseline: Option<&NurbsBody>,
 ) -> Result<(NurbsBody, ConstructionReport)> {
     let (size, fillet, tolerance) = curved_cap::operation_parameters(request)?;
-    let baseline = NurbsBody::from_legacy(&request.operand).map_err(inconclusive)?;
+    let fresh;
+    let baseline = match baseline {
+        Some(b) => b,
+        None => {
+            fresh = NurbsBody::from_legacy(&request.operand).map_err(inconclusive)?;
+            &fresh
+        }
+    };
     let mut body = if let Some(current) = current {
         for &(local, _, _) in sectors {
             let parent = |body: &NurbsBody| body.parents.iter().position(|p| p.id == local.id);
             let unchanged = parent(current)
-                .zip(parent(&baseline))
+                .zip(parent(baseline))
                 .is_some_and(|(a, b)| current.parents[a] == baseline.parents[b]);
             if !unchanged {
                 return Err(refusal(
@@ -131,7 +163,7 @@ fn construct(
         }
         current.clone()
     } else {
-        baseline
+        baseline.clone()
     };
     let mut affected = BTreeSet::new();
     let mut charts = Vec::new();
@@ -194,46 +226,18 @@ fn construct(
                     format!("curved lip contact: {e:?}"),
                 )
             })?;
-        let [offset] = offsets.as_slice() else {
-            return Err(inconclusive("contact requires internal curve refinement"));
-        };
-        let candidate = treatment_parent(&source, cap, wall, &offset.offset, &size, fillet)
+        let contacts: Vec<_> = offsets
+            .iter()
+            .map(|s| (s.interval.clone(), &s.offset))
+            .collect();
+        let candidate = treatment_parent_spans(&source, cap, wall, &contacts, &size, fillet)
             .map_err(inconclusive)?;
-        for view in candidate
-            .extract_bezier()
-            .map_err(|_| inconclusive("lip extraction failed"))?
-        {
-            let proof = certify_geometric_orientation(view.block.degrees, &view.block.controls);
-            if proof.orientation != InteriorOrientation::Positive {
-                return Err(inconclusive(format!(
-                    "curved lip Jacobian: {:?}",
-                    proof.orientation
-                )));
-            }
-            for zero in proof.singular_boundary {
-                singular_sets.push(SingularSetRecord {
-                    block_id: view.block.id.clone(),
-                    parameter_equation: format!(
-                        "span boundary {:?}, order {}",
-                        zero.sides, zero.order
-                    ),
-                });
-            }
-        }
-        let opposite = unit.clone().map(|q| -q);
-        if ![&unit, &opposite].into_iter().any(|n| {
-            super::curved_band::chart_orientation(&offset.offset, &back, n).is_some()
-                && super::curved_band::chart_orientation(&rim, &offset.offset, n).is_some()
-        }) {
-            return Err(inconclusive(
-                "the cap or its removed strip does not preserve planar orientation",
-            ));
-        }
+        super::parent_orientation::certify(&candidate, None, &mut singular_sets)?;
         let stride = source.degrees[wall.axis + 1..]
             .iter()
             .map(|d| d + 1)
             .product::<usize>();
-        let outer_controls = source
+        let outer_controls: Vec<_> = source
             .controls
             .iter()
             .enumerate()
@@ -244,13 +248,24 @@ fn construct(
             .collect();
         *parent = candidate;
         assign_wall_lineage(&mut body, wall, cap, full_height, &operation, &chain_id)?;
-        charts.push(VolumeChart {
-            source: rim.clone(),
-            offset: offset.offset.clone(),
-            unit_inward: unit,
-        });
-        curves.push((rim, offset.offset.clone(), outer_controls));
-        bound = bound.max(offset.error_bound.clone());
+        for offset in offsets {
+            if ![&unit, &unit.clone().map(|q| -q)].into_iter().any(|n| {
+                super::curved_band::chart_orientation(&offset.offset, &offset.back, n).is_some()
+                    && super::curved_band::chart_orientation(&offset.source, &offset.offset, n)
+                        .is_some()
+            }) {
+                return Err(inconclusive(
+                    "the cap or its removed strip does not preserve planar orientation",
+                ));
+            }
+            charts.push(VolumeChart {
+                source: offset.source.clone(),
+                offset: offset.offset.clone(),
+                unit_inward: unit.clone(),
+            });
+            curves.push((offset.source, offset.offset, outer_controls.clone()));
+            bound = bound.max(offset.error_bound);
+        }
     }
     let (unit, height, depth) = plane.ok_or_else(|| inconclusive("empty curved collar"))?;
     for p in body.parents.iter().filter(|p| !affected.contains(&p.id)) {

@@ -2035,6 +2035,9 @@ fn replay_operation_on_current(
     if request.field("engine").and_then(|value| value.text()).ok() == Some("treat_edges_v1") {
         return crate::edge_ops::history::replay_treat_edges_v1(current, request);
     }
+    if request.field("engine").and_then(|value| value.text()).ok() == Some("face_profile_extrusion_v1") {
+        return crate::face_profile_extrusion::replay_cut(current, request);
+    }
     let selection = parse_treatment_selection(request.field("selection")?)?;
     let [numerator, denominator] = request.field("size_mm")?.items()? else {
         return Err("expected rational size");

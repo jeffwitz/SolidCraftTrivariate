@@ -1058,3 +1058,66 @@ fn single_opposite_edge_refines_an_existing_round_band_and_replays() {
         assert_eq!(replayed.field("blocks"), body.field("blocks"));
     }
 }
+
+#[test]
+fn spline_cut_replays_on_the_previously_rounded_stock() {
+    use solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry;
+    use solidcraft_trivariate::face_profile_extrusion::{
+        apply_treated_stock_cut, FaceProfileExtrusion,
+    };
+    let EdgeTreatmentOutcome::Accepted { model: rounded, .. } =
+        treat_edges(request(model(0, 0, 40, 40, 12)))
+    else {
+        panic!("source cap fillet was refused");
+    };
+    let sketch = FaceProfileExtrusion {
+        spans: [
+            [[12., 21.], [14., 26.], [26., 28.], [28., 23.]],
+            [[28., 23.], [30., 20.], [27., 14.], [22., 13.]],
+            [[22., 13.], [17., 12.], [11., 18.], [12., 21.]],
+        ]
+        .into_iter()
+        .map(|span| span.map(|[x, y]| [x, y, 1.]).to_vec())
+        .collect(),
+        bounds: [[0., 40.], [0., 40.]],
+        thickness: 12.,
+        depth: 20.,
+        operation: "cut".into(),
+        frame: [[0., 0., 12.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+        tolerance: 1e-6,
+    };
+    let ids = vec!["loop-spline".to_owned(); 3];
+    let cut = apply_treated_stock_cut(&rounded, &sketch, "new-cut", &ids).unwrap();
+    let ops = |m: &Json| {
+        m.field("solidcraft_operand")
+            .unwrap()
+            .field("operations")
+            .unwrap()
+            .items()
+            .unwrap()
+            .to_vec()
+    };
+    let history = ops(&cut);
+    assert_eq!(&history[..1], ops(&rounded));
+    assert_eq!(history.len(), 2);
+    assert_eq!(
+        history[1]
+            .field("profile")
+            .unwrap()
+            .field("depth_mm")
+            .unwrap()
+            .number::<f64>(),
+        Ok(20.0)
+    );
+    let decoded = json::parse(&cut.to_string()).unwrap();
+    assert_eq!(
+        audited_operand_geometry(&decoded).unwrap().field("blocks"),
+        cut.field("blocks")
+    );
+    let mut tampered = cut.clone();
+    if let Json::Object(fields) = &mut tampered {
+        fields.insert("blocks".into(), rounded.field("blocks").unwrap().clone());
+    }
+    assert!(audited_operand_geometry(&tampered).is_err());
+    assert!(apply_treated_stock_cut(&rounded, &sketch, "stock-op", &ids).is_err());
+}

@@ -17,6 +17,11 @@ use crate::{
 mod treated_cut;
 pub use treated_cut::cut_treated_rectangular_stock;
 
+#[path = "face_profile_cut_history.rs"]
+mod cut_history;
+pub use cut_history::apply_treated_stock_cut;
+pub(crate) use cut_history::replay_cut;
+
 const FAMILY: &str = "face_profile_extrusion_v1";
 const SCALE: f64 = 1_000_000_000.0;
 // A common gauge for halves through degree five and line elevation through degree five.

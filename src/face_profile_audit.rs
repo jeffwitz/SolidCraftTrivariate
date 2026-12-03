@@ -13,7 +13,7 @@ fn coords<const N: usize>(j: &Json) -> Result<[f64; N], &'static str> {
         .map_err(|_| "wrong coordinate dimension")
 }
 
-pub(crate) fn build_recipe(j: &Json) -> Result<Json, &'static str> {
+pub(crate) fn parse_recipe(j: &Json) -> Result<FaceProfileExtrusion, &'static str> {
     let lineage = j.field("operation_id").is_ok() || j.field("entity_ids").is_ok();
     let mut keys = vec![
         "family",
@@ -54,7 +54,7 @@ pub(crate) fn build_recipe(j: &Json) -> Result<Json, &'static str> {
         .iter()
         .map(|s| s.items()?.iter().map(coords).collect())
         .collect::<Result<Vec<_>, _>>()?;
-    let request = FaceProfileExtrusion {
+    Ok(FaceProfileExtrusion {
         bounds,
         frame,
         spans,
@@ -62,8 +62,12 @@ pub(crate) fn build_recipe(j: &Json) -> Result<Json, &'static str> {
         depth: j.field("depth_mm")?.number()?,
         operation: j.field("operation")?.text()?.to_owned(),
         tolerance: j.field("tolerance_mm")?.number()?,
-    };
-    if lineage {
+    })
+}
+
+pub(crate) fn build_recipe(j: &Json) -> Result<Json, &'static str> {
+    let request = parse_recipe(j)?;
+    if j.field("operation_id").is_ok() {
         let ids = j
             .field("entity_ids")?
             .items()?

@@ -257,6 +257,48 @@ def run_workflow(client, run, out, bore):
     print(json.dumps(report, indent=2))
 
 
+
+def check_perforated_plate(client, run, source, out):
+    """Continue the saved 40 mm desktop plate after the top round and through-cut."""
+    trial = out / "continued.sc"
+    shutil.copyfile(source, trial)
+    client.execute("doc.open", {"path": str(trial)})
+    body = body_name(client)
+    edges = client.execute("model.edges", {"body": body})["edges"]
+
+    def bottom_outline(edge):
+        points = [edge[key] for key in ("start", "mid", "end")]
+        return all(abs(p[2]) < 1e-8 for p in points) and any(
+            all(abs(p[axis] - side) < 1e-8 for p in points)
+            for axis in (0, 1) for side in (0, 40)
+        )
+
+    def snapshot():
+        commands = client.execute("timeline.export_script", {})["script"]["commands"]
+        features = [row.get("params", {}).get("feature", {}) for row in commands]
+        imports = [f for f in features if f.get("type") == "import"]
+        history = json.loads(operand_payload(imports[-1]["step"]))["solidcraft_operand"]
+        return commands, history["operations"]
+
+    before, original = snapshot()
+    volume = measure(client)
+    assert len(original) == 2 and original[-1]["engine"] == "face_profile_extrusion_v1"
+    picks = [{"type": "edge", "body": body, "index": e["index"], "point": e["mid"]}
+             for e in edges if bottom_outline(e)]
+    setback = 0.25
+    run("chamfer", {"selection": picks, "distance_mm": setback})
+    client.execute("file.save_as", {"path": str(trial)})
+    client.execute("doc.open", {"path": str(trial)})
+    after, operations = snapshot()
+    assert len(after) == len(before) and after[:2] == before[:2]
+    assert len(operations) == 3 and operations[:2] == original
+    expected = volume - 80 * setback**2 + 4 * setback**3 / 3
+    measured = measure(client)
+    assert abs(measured - expected) < 1e-5, (measured, expected)
+    print(f"Reopened {len(operations)} native operations, {measured:.9f} mm³")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
@@ -264,6 +306,8 @@ def main():
     parser.add_argument("--bore", action="store_true", help="use the through-bore stress case")
     parser.add_argument("--guest-ms", type=int, default=30000,
                         help="set the isolated GUI and CLI guest ceilings to this value")
+    parser.add_argument("--continue-perforated-plate", type=Path,
+                        help="saved native desktop plate with a top round and through-cut")
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -327,7 +371,10 @@ def main():
                     raise RuntimeError(reply)
                 return reply
 
-            run_workflow(client, run, out, args.bore)
+            if args.continue_perforated_plate:
+                check_perforated_plate(client, run, args.continue_perforated_plate, out)
+            else:
+                run_workflow(client, run, out, args.bore)
         finally:
             if client:
                 client.close()

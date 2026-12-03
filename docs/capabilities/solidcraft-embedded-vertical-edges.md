@@ -148,3 +148,27 @@ See the [desktop receipt](../cad/embedded-edge-operations/solidcraft-desktop-rec
 for both workflows, package digests and actual pointer selections. The
 L-profile document is verified up to Build Recipe and save. Its editable
 source measured 4,000 mm³.
+
+## Successive outer rim and through-cut operations
+
+On audited rectangular stock, the ribbon can retain a previous cap round,
+subtract an attached, admitted through-profile, and edit the disjoint opposite
+outer perimeter. The native history records the authored order. Rebuilding
+the stock treatment and the cut in the equivalent geometric order requires
+certified clearance of the complete profile in every layer. The persistent
+sketch remains attached to its original import. The result uses the audited
+block-complex compatibility path.
+
+Select the exterior edges along the complete opposite rim. The plugin
+identifies the cap and four stock wall identities from the incident faces
+and verifies the edge witnesses. The curved lip of the hole is a separate
+design edge. The native blend on that lip remains open. On the captured
+desktop spline SolidCraft also refused a host blend with undefined face
+normals; the explicit host option is subject to SolidCraft's geometry checks.
+
+The dedicated desktop regression accepts a copy of the already cut reference
+plate and checks the chronological history and independent volume after reopen:
+
+```sh
+python3 scripts/check_solidcraft_embedded_edges.py PACKAGE.zip EMPTY_OUT --continue-perforated-plate PLATE.sc
+```

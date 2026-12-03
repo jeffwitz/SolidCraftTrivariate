@@ -9,6 +9,10 @@ and reports the requested depth and attachment. The native side pocket
 remains open. Independent CAD subtraction on a copy gives 143.94334299 mm³
 removed at 1 mm and 1660.98082699 mm³ at 12 mm. At the latter depth the
 new pocket meets the existing opening. These are reference results only.
+A native 1 mm pocket using the captured profile on rectangular comparison
+stock exports as one closed, valid solid with a measured loss of
+143.943342985 mm³. On the actual stock the sector seam shifts by 0.495 mm
+between the entrance and pocket floor, requiring a new shared floor chart.
 Desktop calls at both depths retained the selection, Undo state, timeline and
 operand. The [reproduction and missing construction](blockers/2026-12-03-spline-pocket-on-treated-side.md) describe the two intersected parent faces.
 

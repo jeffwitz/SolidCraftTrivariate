@@ -43,7 +43,11 @@ Pour continuer en natif, sélectionner tous les morceaux du contour extérieur
 du dessous dans **chamfer**, saisir **0,25 mm** et cliquer sur **Run**.
 Le fichier `Plaque - conge decoupe spline et chanfrein.sc` contient
 la suite des trois opérations, après sauvegarde et réouverture.
-La lèvre courbe de cette découpe reste hors du domaine du congé natif.
+La lèvre d’une ouverture spline compatible accepte un congé natif. Une
+poche latérale dessinée ensuite sur le corps NURBS déjà traité reste hors
+du domaine de la découpe actuelle. Le refus indique l’esquisse, sa face
+d’appui et la profondeur demandée. Recréer la même esquisse sur la même
+face ne débloque pas cette opération.
 
 ## Reconnaître la pièce utilisée
 

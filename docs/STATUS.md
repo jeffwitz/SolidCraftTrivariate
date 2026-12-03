@@ -1,5 +1,17 @@
 # Project status
 
+## Side sketch on edited NURBS stock (2026-12-03)
+
+On the twelve-parent stock, sketch F5 is attached to F3:face:18. Its cubic
+fit spline and closing line form a valid contour across two parent faces.
+The plugin identifies this operand before rectangular-stock reconstruction
+and reports the requested depth and attachment. The native side pocket
+remains open. Independent CAD subtraction on a copy gives 143.94334299 mm³
+removed at 1 mm and 1660.98082699 mm³ at 12 mm. At the latter depth the
+new pocket meets the existing opening. These are reference results only.
+Desktop calls at both depths retained the selection, Undo state, timeline and
+operand. The [reproduction and missing construction](blockers/2026-12-03-spline-pocket-on-treated-side.md) describe the two intersected parent faces.
+
 ## Adjacent exterior chamfers (2026-12-03)
 
 The picked lower side edge ends at a preceding 0.25 mm front chamfer.

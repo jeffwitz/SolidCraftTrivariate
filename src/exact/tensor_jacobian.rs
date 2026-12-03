@@ -21,6 +21,7 @@ impl TensorBernstein {
         Ok(Self { degrees, values })
     }
 
+    #[cfg(test)]
     fn zeros(degrees: [usize; 3]) -> Result<Self, &'static str> {
         Self::new(
             degrees,
@@ -58,12 +59,7 @@ impl TensorBernstein {
         let (left, left_denominator) = self.integer_product_terms();
         let (right, right_denominator) = other.integer_product_terms();
         let mut convolution = vec![BigInt::zero(); count];
-        for (i, a) in &left {
-            for (j, b) in &right {
-                let target = std::array::from_fn(|axis| i[axis] + j[axis]);
-                convolution[flat(target, degrees)] += a * b;
-            }
-        }
+        accumulate_product(&mut convolution, degrees, &left, &right, true);
         let denominator = left_denominator * right_denominator;
         let mut values = Vec::with_capacity(count);
         for_each_index(degrees, |i| {
@@ -193,6 +189,117 @@ fn exact_homogeneous_jacobian_numerator(
     degrees: [usize; 3],
     controls: &[[i64; 4]],
 ) -> Result<TensorBernstein, &'static str> {
+    let matrix = jacobian_matrix(degrees, controls)?;
+    let scaled = matrix.map(|row| {
+        row.map(|entry| {
+            // Controls and derivatives are integral, so no denominator is cleared here.
+            let (terms, denominator) = entry.integer_product_terms();
+            debug_assert!(denominator.is_one());
+            terms
+        })
+    });
+    // All terms share these degrees, regardless of which rows supply the derivatives.
+    let minor_degrees = |first: usize, second: usize| -> Result<[usize; 3], &'static str> {
+        let mut result = [0; 3];
+        for (axis, d) in result.iter_mut().enumerate() {
+            *d = matrix_degree(degrees, first, axis)
+                .checked_add(matrix_degree(degrees, second, axis))
+                .ok_or("exact Jacobian degree overflow")?;
+        }
+        Ok(result)
+    };
+    let left_degrees = minor_degrees(0, 1)?;
+    let right_degrees = minor_degrees(2, 3)?;
+    let mut total_degrees = [0; 3];
+    for (axis, d) in total_degrees.iter_mut().enumerate() {
+        *d = left_degrees[axis]
+            .checked_add(right_degrees[axis])
+            .ok_or("exact Jacobian degree overflow")?;
+    }
+    let mut sum = vec![BigInt::zero(); coefficient_count(total_degrees)?];
+    // Laplace expansion in the first two columns of (H_u, H_v, H_w, H).
+    for (i, j, k, l, positive) in [
+        (0, 1, 2, 3, true),
+        (0, 2, 1, 3, false),
+        (0, 3, 1, 2, true),
+        (1, 2, 0, 3, true),
+        (1, 3, 0, 2, false),
+        (2, 3, 0, 1, true),
+    ] {
+        let left = integer_minor(&scaled, i, j, 0, left_degrees)?;
+        let right = integer_minor(&scaled, k, l, 2, right_degrees)?;
+        accumulate_product(&mut sum, total_degrees, &left, &right, positive);
+    }
+    let mut values = Vec::with_capacity(sum.len());
+    for_each_index(total_degrees, |i| {
+        let value = std::mem::take(&mut sum[flat(i, total_degrees)]);
+        values.push(BigRational::new(value, tensor_binomial(total_degrees, i)));
+    });
+    TensorBernstein::new(total_degrees, values)
+}
+
+fn matrix_degree(degrees: [usize; 3], column: usize, axis: usize) -> usize {
+    degrees[axis] - usize::from(column == axis)
+}
+
+type IntegerTerms = Vec<([usize; 3], BigInt)>;
+
+fn accumulate_product(
+    output: &mut [BigInt],
+    degrees: [usize; 3],
+    left: &IntegerTerms,
+    right: &IntegerTerms,
+    positive: bool,
+) {
+    for (i, a) in left {
+        for (j, b) in right {
+            let target = std::array::from_fn(|axis| i[axis] + j[axis]);
+            let entry = &mut output[flat(target, degrees)];
+            if positive {
+                *entry += a * b;
+            } else {
+                *entry -= a * b;
+            }
+        }
+    }
+}
+
+fn integer_minor(
+    matrix: &[[IntegerTerms; 4]; 4],
+    i: usize,
+    j: usize,
+    column: usize,
+    degrees: [usize; 3],
+) -> Result<IntegerTerms, &'static str> {
+    let mut dense = vec![BigInt::zero(); coefficient_count(degrees)?];
+    accumulate_product(
+        &mut dense,
+        degrees,
+        &matrix[i][column],
+        &matrix[j][column + 1],
+        true,
+    );
+    accumulate_product(
+        &mut dense,
+        degrees,
+        &matrix[j][column],
+        &matrix[i][column + 1],
+        false,
+    );
+    let mut terms = Vec::new();
+    for_each_index(degrees, |index| {
+        let coefficient = std::mem::take(&mut dense[flat(index, degrees)]);
+        if !coefficient.is_zero() {
+            terms.push((index, coefficient));
+        }
+    });
+    Ok(terms)
+}
+
+fn jacobian_matrix(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+) -> Result<[[TensorBernstein; 4]; 4], &'static str> {
     let component = |component: usize| {
         TensorBernstein::new(
             degrees,
@@ -234,6 +341,13 @@ fn exact_homogeneous_jacobian_numerator(
         ]
     });
 
+    Ok(matrix)
+}
+
+#[cfg(test)]
+fn permutation_determinant(
+    matrix: &[[TensorBernstein; 4]; 4],
+) -> Result<TensorBernstein, &'static str> {
     let mut determinant: Option<TensorBernstein> = None;
     for permutation in permutations_4() {
         let mut term = matrix[0][permutation[0]].clone();
@@ -284,6 +398,7 @@ fn for_each_index(degrees: [usize; 3], mut visit: impl FnMut([usize; 3])) {
     }
 }
 
+#[cfg(test)]
 fn permutations_4() -> [[usize; 4]; 24] {
     let mut output = [[0; 4]; 24];
     let mut count = 0;
@@ -312,6 +427,7 @@ fn permutations_4() -> [[usize; 4]; 24] {
     output
 }
 
+#[cfg(test)]
 fn permutation_sign(permutation: &[usize; 4]) -> i8 {
     let inversions = (0..4)
         .flat_map(|i| (i + 1..4).map(move |j| (i, j)))
@@ -343,6 +459,23 @@ fn boundary_plane_is_zero(
 #[cfg(test)]
 mod tests {
     use super::point_collapsed_quotient_has_zero_boundary_plane;
+
+    #[test]
+    fn integer_minors_match_every_rational_determinant_coefficient() {
+        use super::*;
+        for degrees in [[1, 2, 1], [2, 1, 2], [1, 1, 3]] {
+            let mut controls = Vec::new();
+            for_each_index(degrees, |indices| {
+                let [i, j, k] = indices.map(|n| n as i64);
+                controls.push([2 * i - j * k, j * j + i * k, k + i * j, 1 + i + j * j + k]);
+            });
+            let expected =
+                permutation_determinant(&jacobian_matrix(degrees, &controls).unwrap()).unwrap();
+            let actual = exact_homogeneous_jacobian_numerator(degrees, &controls).unwrap();
+            assert_eq!(expected.degrees, actual.degrees);
+            assert_eq!(expected.values, actual.values);
+        }
+    }
 
     #[test]
     fn rational_product_preserves_all_bernstein_coefficients() {

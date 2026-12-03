@@ -22,6 +22,33 @@ fn data(step: &str) -> Option<&str> {
     step.split_once("\nDATA;\n").map(|(_, entities)| entities)
 }
 
+// A single edit exports its replayed native model both for display and for
+// the publication guard. Key reuse on the complete untrusted payload. Only
+// this routine can fill the cache, after independent replay and projection.
+type VerifiedProjection = (solidcraft_trivariate::json::Json, String);
+thread_local! {
+    static LAST_PROJECTION: std::cell::RefCell<Option<VerifiedProjection>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(super) fn verified_embedded_step(
+    model: &solidcraft_trivariate::json::Json,
+) -> Result<String, PluginError> {
+    if let Some(step) = LAST_PROJECTION.with_borrow(|entry| {
+        entry
+            .as_ref()
+            .filter(|(source, _)| source == model)
+            .map(|(_, step)| step.clone())
+    }) {
+        return Ok(step);
+    }
+    let step = embedded_edge_edit::HostProjection::from_operand(model)
+        .and_then(|projection| projection.export_step())
+        .map_err(|e| invalid("native operand", e.details.explanation))?;
+    LAST_PROJECTION.with_borrow_mut(|entry| *entry = Some((model.clone(), step.clone())));
+    Ok(step)
+}
+
 fn verify_solid(step: &str) -> Result<(), PluginError> {
     let model = ribbon::step_embedded_model(step)?.ok_or_else(|| {
         invalid(
@@ -33,9 +60,7 @@ fn verify_solid(step: &str) -> Result<(), PluginError> {
         data(step).ok_or_else(|| invalid("native operand", "missing STEP DATA section"))?;
     let matches = |s: &str| data(s) == Some(actual);
     let valid = if embedded_edge_edit::is_operand(&model) {
-        let expected = embedded_edge_edit::HostProjection::from_operand(&model)
-            .and_then(|projection| projection.export_step())
-            .map_err(|e| invalid("native operand", e.details.explanation))?;
+        let expected = verified_embedded_step(&model)?;
         matches(&expected)
     } else if model.field("schema").and_then(|s| s.text()) == Ok("fieldcraft_bore_rim_spans_v1") {
         matches(

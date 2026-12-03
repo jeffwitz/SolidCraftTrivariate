@@ -1286,9 +1286,7 @@ fn export_treated_operand(
     model: &solidcraft_trivariate::json::Json,
 ) -> Result<String, PluginError> {
     let step = if embedded_edge_edit::is_operand(model) {
-        HostProjection::from_operand(model)
-            .and_then(|projection| projection.export_step())
-            .map_err(preparation_failure)?
+        commands::verified_embedded_step(model)?
     } else {
         solidcraft_trivariate::step_boundary::export_step(model).map_err(|e| bad("model", e))?
     };

@@ -367,6 +367,9 @@ fn face_rows(
         let Json::Object(mut field) = row else {
             return Err("profile_cut_invalid_face_row");
         };
+        // This address belongs to the source projection. The new material
+        // sector has its own parent region; only design provenance carries over.
+        field.remove("parent_region");
         field.insert("block".into(), Json::String(side.block.clone()));
         field.insert("side".into(), Json::String(label(side.axis, side.upper)));
         rows.push(Json::Object(field));

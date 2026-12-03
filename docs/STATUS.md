@@ -1,5 +1,16 @@
 # Project status
 
+## Native straight stock edge after two aperture treatments (2026-12-03)
+
+On the captured stock, two contiguous lower exterior coedges project to the
+same cap/lateral design edge. Its full length is 40 mm. Native symmetric
+chamfer and fillet operations at 1 mm preserve the upper spline fillet and
+lower spline chamfer, all twelve parent identities, and oriented interfaces.
+Independent STEP readback finds one valid solid in each case, with volumes of
+17114.61743168 and 17126.03335812 mm³ respectively. The 2 mm native fillet
+removes 34.33629386 mm³. Scope and admission criteria are in the
+[embedded-edge contract](capabilities/embedded-edge-treatments.md).
+
 ## Desktop selection after a native treatment (2026-12-03)
 
 SolidCraft 0.52 retained an old aperture click at index 14 after replacing

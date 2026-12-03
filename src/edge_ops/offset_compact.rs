@@ -64,21 +64,96 @@ pub fn compact_planar_bezier(
     Err(ApproximationRefusal::ErrorBudgetExceeded)
 }
 
+/// A parent contact needs the same denominator as its source after degree
+/// elevation. Fit the numerator on that basis and certify after rounding.
+pub(crate) fn compact_parent_contact(
+    request: &ApproximationRequest,
+    max_degree: usize,
+) -> Result<ApproximationSpan, ApproximationRefusal> {
+    if request
+        .source
+        .controls
+        .windows(2)
+        .all(|p| p[0][3] == p[1][3])
+    {
+        return compact_planar_bezier(request, max_degree);
+    }
+    let data = source_data(request)?;
+    let eps = rational(request.max_deviation_mm)?;
+    let quantum = rational(QUANTUM)?;
+    for n in request.source.degree..=max_degree.min(12) {
+        let w =
+            power_to_bernstein(&data.w, n).map_err(|_| ApproximationRefusal::ArithmeticFailure)?;
+        let mut samples: [Vec<Q>; 2] = Default::default();
+        for i in 0..=n {
+            let at = Q::new(i.into(), n.into());
+            let e = endpoint(&data, &at)?;
+            let weight = evaluate(&data.w, &at);
+            samples[0].push(&weight * e.grid_x);
+            samples[1].push(&weight * e.grid_y);
+        }
+        let [x, y] = samples.map(interpolate);
+        let (x, y) = (x?, y?);
+        let candidate: Vec<_> = (0..=n)
+            .map(|i| {
+                let quantize = |a: &Q| (a / &w[i]).round() * &quantum * &w[i];
+                [quantize(&x[i]), quantize(&y[i]), Q::zero(), w[i].clone()]
+            })
+            .collect();
+        let displacement = |a: usize, source: &Polynomial| {
+            sub(
+                &bernstein_to_power(&candidate.iter().map(|p| p[a].clone()).collect::<Vec<_>>()),
+                source,
+            )
+        };
+        if certify_displacement(
+            &data,
+            displacement(0, &data.x),
+            displacement(1, &data.y),
+            &eps,
+            request.max_depth,
+        )? {
+            let controls = crate::exact::vector::encode_homogeneous_q(&candidate)
+                .map_err(|_| ApproximationRefusal::CoefficientOverflow)?;
+            return Ok(ApproximationSpan {
+                controls,
+                degree: n,
+                interval: request.interval,
+                error_bound_mm: request.max_deviation_mm,
+            });
+        }
+    }
+    Err(ApproximationRefusal::ErrorBudgetExceeded)
+}
+
 /// Newton's forward interpolation on the nodes i/n. All nodes already lie
 /// on the storage grid, so conversion and rounding preserve both endpoints.
 fn interpolated_grid(
     samples: &[[BigInt; 2]],
     axis: usize,
 ) -> Result<Vec<i64>, ApproximationRefusal> {
-    let n = samples.len() - 1;
-    let mut differences = samples.iter().map(|p| p[axis].clone()).collect::<Vec<_>>();
+    interpolate(
+        samples
+            .iter()
+            .map(|p| Q::from_integer(p[axis].clone()))
+            .collect(),
+    )?
+    .iter()
+    .map(|v| {
+        v.round()
+            .to_integer()
+            .to_i64()
+            .ok_or(ApproximationRefusal::CoefficientOverflow)
+    })
+    .collect()
+}
+
+fn interpolate(mut differences: Vec<Q>) -> Result<Vec<Q>, ApproximationRefusal> {
+    let n = differences.len() - 1;
     let mut basis = vec![Q::one()];
     let mut polynomial = vec![Q::zero()];
     for j in 0..=n {
-        polynomial = add(
-            &polynomial,
-            &scale(&basis, &Q::from_integer(differences[0].clone())),
-        );
+        polynomial = add(&polynomial, &scale(&basis, &differences[0]));
         if j != n {
             differences = differences.windows(2).map(|p| &p[1] - &p[0]).collect();
             // binom(n*t,j+1) = binom(n*t,j)*(n*t-j)/(j+1).
@@ -91,16 +166,7 @@ fn interpolated_grid(
             );
         }
     }
-    power_to_bernstein(&polynomial, n)
-        .map_err(|_| ApproximationRefusal::ArithmeticFailure)?
-        .iter()
-        .map(|v| {
-            v.round()
-                .to_integer()
-                .to_i64()
-                .ok_or(ApproximationRefusal::CoefficientOverflow)
-        })
-        .collect()
+    power_to_bernstein(&polynomial, n).map_err(|_| ApproximationRefusal::ArithmeticFailure)
 }
 
 fn certify(
@@ -113,6 +179,17 @@ fn certify(
     // E/w is the vector from the rational source X/w to the stored contact.
     let ex = sub(&mul(ox, &data.w), &data.x);
     let ey = sub(&mul(oy, &data.w), &data.y);
+    certify_displacement(data, ex, ey, eps, depth)
+}
+
+// The displacement from source to contact is (ex, ey) / data.w.
+fn certify_displacement(
+    data: &SourceData,
+    ex: Polynomial,
+    ey: Polynomial,
+    eps: &Q,
+    depth: usize,
+) -> Result<bool, ApproximationRefusal> {
     let tangent = add(&mul(&data.dx, &ex), &mul(&data.dy, &ey));
     let normal = scale(
         &sub(&mul(&data.dx, &ey), &mul(&data.dy, &ex)),
@@ -193,26 +270,37 @@ mod tests {
             max_depth: 16,
             interval: [measure(0), measure(1)],
         };
-        let result = compact_planar_bezier(&request, 12).unwrap();
-        let net: Vec<_> = result
-            .controls
-            .iter()
-            .map(|h| h.map(|v| Q::from_integer(v.into())))
-            .collect();
-        for j in 0..=32 {
-            let at = Q::new(j.into(), 32.into());
-            let h = crate::exact::bezier::evaluate(&net, &at);
-            let xy: [f64; 2] = std::array::from_fn(|i| (&h[i] / &h[3]).to_f64().unwrap());
-            let t = at.to_f64().unwrap();
-            let w = 1.0 + 2.0 * t - 2.0 * t * t;
-            let (x, y) = (4.0 * t + t * t, 8.0 * t - 7.0 * t * t);
-            let (tx, ty) = (
-                (4.0 + 2.0 * t) * w - x * (2.0 - 4.0 * t),
-                (8.0 - 14.0 * t) * w - y * (2.0 - 4.0 * t),
-            );
-            let len = tx.hypot(ty);
-            let error = (xy[0] - x / w - 0.25 * ty / len).hypot(xy[1] - y / w + 0.25 * tx / len);
-            assert!(error < crate::tolerance::approx_mm());
+        for (result, shared_weights) in [
+            (compact_planar_bezier(&request, 12).unwrap(), false),
+            (compact_parent_contact(&request, 12).unwrap(), true),
+        ] {
+            let net: Vec<_> = result
+                .controls
+                .iter()
+                .map(|h| h.map(|v| Q::from_integer(v.into())))
+                .collect();
+            for j in 0..=32 {
+                let at = Q::new(j.into(), 32.into());
+                let h = crate::exact::bezier::evaluate(&net, &at);
+                let xy: [f64; 2] = std::array::from_fn(|i| (&h[i] / &h[3]).to_f64().unwrap());
+                let t = at.to_f64().unwrap();
+                let w = 1.0 + 2.0 * t - 2.0 * t * t;
+                if shared_weights {
+                    assert_eq!(
+                        &h[3] / &net[0][3],
+                        Q::one() + &at + &at - &at * &at - &at * &at
+                    );
+                }
+                let (x, y) = (4.0 * t + t * t, 8.0 * t - 7.0 * t * t);
+                let (tx, ty) = (
+                    (4.0 + 2.0 * t) * w - x * (2.0 - 4.0 * t),
+                    (8.0 - 14.0 * t) * w - y * (2.0 - 4.0 * t),
+                );
+                let len = tx.hypot(ty);
+                let error =
+                    (xy[0] - x / w - 0.25 * ty / len).hypot(xy[1] - y / w + 0.25 * tx / len);
+                assert!(error < crate::tolerance::approx_mm());
+            }
         }
     }
 }

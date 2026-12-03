@@ -176,13 +176,12 @@ fn compose(
         for j in 0..2 {
             let h = ijk(profile, [i, j, 0]);
             let end = ijk(profile, [i, j, 1]);
-            if h[3] != profile.controls[0][3]
-                || h[3] != end[3]
+            if h[3] != end[3]
                 || coordinate(h, a) != stock[a][usize::from(!positive)]
                 || coordinate(end, a) != stock[a][usize::from(positive)]
                 || transverse.iter().any(|&d| h[d] != end[d])
             {
-                return Err("profile_cut_requires_polynomial_axial_extrusion");
+                return Err("profile_cut_requires_axial_extrusion");
             }
             for k in 0..=n {
                 let plane = &planes[if positive { k } else { n - k }];
@@ -212,6 +211,29 @@ fn compose(
         degrees: [p, 1, n],
         controls: encode_homogeneous_q(&net)?,
     };
+    if profile
+        .controls
+        .iter()
+        .any(|h| h[3] != profile.controls[0][3])
+    {
+        // At fixed height the rectangle limits are common to every sector:
+        // the composed denominator factors into the planar and axial weights.
+        // The hole is unchanged and each outer side stays on its rectangle.
+        // Variable planar weights require the rational Jacobian on the stored
+        // volume; ordinary polynomial differences of Euclidean controls do
+        // not bound the derivative of these rational rows.
+        use crate::geometric_orientation_certificate::{
+            certify_geometric_orientation, InteriorOrientation,
+        };
+        let proof = certify_geometric_orientation(block.degrees, &block.controls);
+        return match proof.orientation {
+            InteriorOrientation::Positive => Ok(block),
+            InteriorOrientation::Negative => Err("profile_cut_negative_rational_jacobian"),
+            InteriorOrientation::Indeterminate => {
+                Err("profile_cut_rational_jacobian_indeterminate")
+            }
+        };
+    }
     let rows = (0..=n)
         .map(|k| {
             std::array::from_fn(|j| {

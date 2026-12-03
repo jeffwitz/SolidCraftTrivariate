@@ -5,7 +5,7 @@ use crate::{
     edge_ops::{
         curves::RationalBezierSpan,
         offset::{offset_planar_bezier, OffsetRefusal, OffsetRequest, OffsetSide},
-        offset_approx::{approximate_planar_bezier, compact_planar_bezier, ApproximationRequest},
+        offset_approx::{approximate_planar_bezier, compact_parent_contact, ApproximationRequest},
         RationalMeasure,
     },
     exact::{
@@ -127,7 +127,7 @@ fn offset_with_budget(
                 max_depth: MAX_OFFSET_DEPTH,
             };
             let compact =
-                compact_degree.and_then(|degree| compact_planar_bezier(&request, degree).ok());
+                compact_degree.and_then(|degree| compact_parent_contact(&request, degree).ok());
             let spans = if let Some(span) = compact {
                 vec![span]
             } else {

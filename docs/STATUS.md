@@ -1,5 +1,13 @@
 # Project status
 
+## Picking an intersection between two blend faces (2026-12-03)
+
+On the captured host body the edge table returned chord metrics for a
+curved intersection. The host derivative query reported nonzero curvature.
+The plugin now checks straight-line distance when the two incident faces
+establish a transverse plane intersection. Blend face names containing
+nested edge pairs are resolved as complete names.
+
 ## Desktop undo and redo (2026-12-03)
 
 On the reported host Boolean cut, the corrected upper opening fillet had

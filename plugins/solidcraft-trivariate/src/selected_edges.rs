@@ -1622,7 +1622,12 @@ fn verify_face_witness(body: &str, face_name: &str, point: [f64; 3]) -> Result<(
     Ok(())
 }
 
-fn resolve_edge(item: &Value, edges: &[EdgeRow], body: &str) -> Result<u64, PluginError> {
+fn resolve_edge(
+    item: &Value,
+    edges: &[EdgeRow],
+    faces: &[FaceRow],
+    body: &str,
+) -> Result<u64, PluginError> {
     let index = item.get("index").and_then(Value::as_u64).ok_or_else(|| {
         bad(
             "selection",
@@ -1644,9 +1649,22 @@ fn resolve_edge(item: &Value, edges: &[EdgeRow], body: &str) -> Result<u64, Plug
     ) {
         let chord = distance(a, b);
         let tolerance = (edge.length.max(chord).max(1.0) * 1e-8).max(1e-8);
-        // The midpoint is not a projection oracle for a curved edge. Check a witness only
-        // when the host's measured length certifies that this edge is straight.
-        if (edge.length - chord).abs() <= tolerance && segment_distance(point, a, b) > tolerance {
+        // A host edge row may contain chord metrics even for the curved
+        // intersection of two blend surfaces. Only distinct transverse
+        // supporting planes establish that their intersection is a line.
+        let normals: Vec<_> = faces
+            .iter()
+            .filter(|face| {
+                edge.name
+                    .as_deref()
+                    .zip(face.name.as_deref())
+                    .is_some_and(|(edge, face)| edge_has_face(edge, face))
+            })
+            .filter_map(|f| f.normal)
+            .collect();
+        let straight = matches!(normals.as_slice(), [n, m] if
+            (0..3).any(|i| (n[(i+1)%3]*m[(i+2)%3] - n[(i+2)%3]*m[(i+1)%3]).abs() > f64::EPSILON));
+        if straight && segment_distance(point, a, b) > tolerance {
             return Err(bad(
                 "selection",
                 format!("point witness does not lie on straight edge {index} of `{body}`"),
@@ -1701,26 +1719,29 @@ fn coplanar(a: &FaceRow, b: &FaceRow, tolerance: f64) -> bool {
 }
 
 fn edge_has_face(name: &str, face: &str) -> bool {
-    // Edge names append `~N` only when a face pair has multiple pieces.
-    name.split('|').any(|part| {
-        let canonical = part
-            .rsplit_once('~')
-            .filter(|(_, suffix)| !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_digit()))
-            .map_or(part, |(base, _)| base);
-        canonical == face
-    })
+    edge_face_sides(name).contains(&face)
 }
 
 fn edge_face_sides(name: &str) -> Vec<&str> {
-    name.split('|')
-        .map(|part| {
-            part.rsplit_once('~')
-                .filter(|(_, suffix)| {
-                    !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_digit())
-                })
-                .map_or(part, |(base, _)| base)
-        })
-        .collect()
+    let mut depth = 0usize;
+    name.split(|ch| match ch {
+        '(' => {
+            depth += 1;
+            false
+        }
+        ')' => {
+            depth = depth.saturating_sub(1);
+            false
+        }
+        '|' => depth == 0,
+        _ => false,
+    })
+    .map(|part| {
+        part.rsplit_once('~')
+            .filter(|(_, suffix)| !suffix.is_empty() && suffix.bytes().all(|c| c.is_ascii_digit()))
+            .map_or(part, |(base, _)| base)
+    })
+    .collect()
 }
 
 type BodyMetrics = solidcraft_trivariate::stock_corner::BodyMetrics;
@@ -2086,14 +2107,10 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .iter()
         .cloned()
         .partition(|item| item["type"] == "face");
-    let host_faces = if face_items.is_empty() {
-        Vec::new()
-    } else {
-        faces(&body)?
-    };
+    let host_faces = faces(&body)?;
     let mut selected_edges: BTreeSet<_> = edge_items
         .iter()
-        .map(|item| resolve_edge(item, &edges, &body))
+        .map(|item| resolve_edge(item, &edges, &host_faces, &body))
         .collect::<Result<_, _>>()?;
     let operand = treatment_operand(params, |consent| trivariate_operand(&body, consent))?;
     if let BodyOperand::Native(NativeImport {
@@ -2263,16 +2280,11 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         )?);
     }
     if !edge_items.is_empty() {
-        let incident_faces = if host_faces.is_empty() {
-            faces(&body)?
-        } else {
-            host_faces
-        };
         for item in &edge_items {
-            let index = resolve_edge(item, &edges, &body)?;
+            let index = resolve_edge(item, &edges, &host_faces, &body)?;
             let edge = find_edge(&edges, index)?;
             let point = point_witness(item)?;
-            verify_incident_planes(edge, point, &incident_faces)?;
+            verify_incident_planes(edge, point, &host_faces)?;
         }
     }
     let commands_edges: Vec<Value> = selected_edges
@@ -3017,13 +3029,43 @@ mod tests {
             mid: Some([1.0, 0.0, 0.0]),
         }];
         let item = json!({"type":"edge","body":"B","index":115,"point":[0.5,0.0,0.0]});
-        assert_eq!(resolve_edge(&item, &edges, "B").unwrap(), 115);
+        let faces = [("A", [1., 0., 0.]), ("B", [0., 1., 0.])].map(|(name, normal)| FaceRow {
+            index: 0,
+            name: Some(name.into()),
+            point: None,
+            normal: Some(normal),
+        });
+        assert_eq!(resolve_edge(&item, &edges, &faces, "B").unwrap(), 115);
         let bad = json!({"type":"edge","body":"B","index":115,"point":[0.5,2.0,0.0]});
-        assert!(resolve_edge(&bad, &edges, "B").is_err());
+        assert!(resolve_edge(&bad, &edges, &faces, "B").is_err());
+    }
+
+    #[test]
+    fn curved_blend_intersection_accepts_pick_off_its_reported_chord() {
+        let edges = [EdgeRow {
+            index: 1,
+            name: Some("blend(A|B)|blend(B|C)".into()),
+            length: 2.,
+            start: Some([0., 0., 0.]),
+            mid: Some([1., 0., 0.]),
+            end: Some([2., 0., 0.]),
+        }];
+        let faces = ["blend(A|B)", "blend(B|C)"].map(|name| FaceRow {
+            index: 0,
+            name: Some(name.into()),
+            normal: None,
+            point: None,
+        });
+        let pick = json!({"index":1, "point":[1.,0.1,0.]});
+        assert_eq!(resolve_edge(&pick, &edges, &faces, "B").unwrap(), 1);
     }
 
     #[test]
     fn face_pair_names_keep_duplicate_sides_and_numbered_pieces() {
+        assert_eq!(
+            edge_face_sides("F3:blend(A|B)|F4:blend(C|D)~2"),
+            vec!["F3:blend(A|B)", "F4:blend(C|D)"]
+        );
         assert_eq!(edge_face_sides("F1|F2~12"), vec!["F1", "F2"]);
         assert_eq!(edge_face_sides("F1|F1"), vec!["F1", "F1"]);
         assert!(coplanar(

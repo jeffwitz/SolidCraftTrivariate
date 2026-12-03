@@ -1,0 +1,119 @@
+"""Independent volume oracle for the 0.25 mm aperture fillet of the recorded stock.
+
+Run directly for the ideal loss. Supply the accepted native operand JSON to
+also integrate the actual stored polynomial contact loop, using Green's
+theorem in each horizontal slice. Only the test fixture uses axis order u,v,w.
+"""
+
+import argparse
+import json
+from fractions import Fraction as F
+from math import comb
+from pathlib import Path
+
+import mpmath as mp
+
+
+def polygon(net):
+    assert len({h[3] for h in net}) == 1 and net[0][3] > 0
+    return [(F(h[0], h[3]), F(h[1], h[3])) for h in net]
+
+
+def powers(values):
+    degree = len(values) - 1
+    return [
+        sum((-1) ** (k - j) * comb(degree, k) * comb(k, j) * values[j] for j in range(k + 1))
+        for k in range(degree + 1)
+    ]
+
+
+def coefficients(curve):
+    return [powers(axis) for axis in zip(*curve)]
+
+
+def area(rim, contact, f):
+    """Signed area from the two stored polynomial loops, exactly rational."""
+    area = F(0)
+    for start, target in zip(rim, contact):
+        blended = []
+        for a, b in zip(coefficients(start), coefficients(target)):
+            count = max(len(a), len(b))
+            a.extend([0] * (count - len(a)))
+            b.extend([0] * (count - len(b)))
+            blended.append([(1 - f) * u + f * v for u, v in zip(a, b)])
+        x, y = blended
+        area += sum(
+            (x[i] * y[j] - y[i] * x[j]) * F(j, 2 * (i + j))
+            for i in range(len(x)) for j in range(1, len(x))
+        )
+    return area
+
+
+def real(value):
+    return mp.mpf(value.numerator) / value.denominator
+
+
+def length(curve):
+    derivatives = [[real(j * v) for j, v in enumerate(axis) if j] for axis in coefficients(curve)]
+    return mp.quad(lambda t: mp.hypot(*(mp.polyval(d[::-1], t) for d in derivatives)), [0, 1])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("treated", nargs="?", type=Path)
+    args = parser.parse_args()
+    base = json.loads(Path(__file__).with_name("rounded-spline-stock.json").read_text())
+    sectors = [b for b in base["blocks"] if b["degrees"] == [3, 1, 2]]
+    rim = [polygon(b["controls"][5::6]) for b in sectors]
+    assert len(rim) == 6 and all(c[-1] == rim[(i + 1) % len(rim)][0] for i, c in enumerate(rim))
+    assert area(rim, rim, 0) > 0
+    mp.mp.dps = 50
+    r = mp.mpf(1) / 4
+    perimeter = sum(length(c) for c in rim)
+    # The parallel of a hole grows towards material. Its first area moment
+    # consequently ADDS the contribution of the full turn. Connect the tiny
+    # quantized endpoint tangent mismatches by signed arcs about each seam.
+    ideal = perimeter * r**2 * (1 - mp.pi / 4) + 2 * mp.pi * r**3 * (10 - 3 * mp.pi) / 12
+    assert mp.mpf("45.6560170741") < perimeter < mp.mpf("45.6560344744")
+    print("Sharp perimeter (mm)", mp.nstr(perimeter, 20))
+    print("Ideal volume loss (mm^3)", mp.nstr(ideal, 20))
+    if args.treated is None:
+        return
+    model = json.loads(args.treated.read_text())
+    assert model["source_model"] == base
+    parents = {p["id"]: p for p in model["body"]["parents"]}
+    contact = []
+    for source_curve, sector in zip(rim, sectors):
+        p = parents[sector["id"]]
+        ns, nr, nt = p["shape"]
+        assert nr == 2 and nt == 5 and p["degrees"] == [ns - 1, 1, 2]
+        # The meridian controls are (wall contact, old sharp edge, top
+        # contact), in weights (1,1,2). Verify this on every stored column.
+        columns = [p["controls"][nr * nt * i + nt:nr * nt * (i + 1)] for i in range(ns)]
+        for column in columns:
+            foot, sharp, cap = column[-3:]
+            assert 2 * foot[3] == 2 * sharp[3] == cap[3]
+            assert foot[:2] == sharp[:2]
+            assert F(foot[2], foot[3]) == F(47, 4)
+            assert F(sharp[2], sharp[3]) == F(cap[2], cap[3]) == 12
+        stored_rim = polygon([c[-2] for c in columns])
+        for a, b in zip(coefficients(source_curve), coefficients(stored_rim)):
+            n = max(len(a), len(b))
+            assert a + [0] * (n - len(a)) == b + [0] * (n - len(b))
+        contact.append(polygon([c[-1] for c in columns]))
+    assert all(c[-1] == contact[(i + 1) % len(contact)][0] for i, c in enumerate(contact))
+    # Area of the hole at a fraction f is quadratic in f by Green's theorem.
+    # Integrate each power over the exact quarter-circle height law.
+    base_area = area(rim, contact, 0)
+    half = area(rim, contact, F(1, 2)) - base_area
+    full = area(rim, contact, 1) - base_area
+    linear = 4 * half - full
+    quadratic = full - linear
+    actual = r * (real(linear) * (1 - mp.pi / 4)
+                  + real(quadratic) * (mp.mpf(5) / 3 - mp.pi / 2))
+    print("Stored-profile volume loss (mm^3)", mp.nstr(actual, 20))
+    print("Absolute deviation (mm^3)", mp.nstr(abs(actual - ideal), 20))
+
+
+if __name__ == "__main__":
+    main()

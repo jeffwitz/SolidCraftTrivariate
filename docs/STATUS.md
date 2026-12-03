@@ -1,5 +1,14 @@
 # Project status
 
+## Local desktop chamfer-foot repair (2026-12-03)
+
+On the reported host Boolean body, a 0.125 mm secondary blend with two cubic
+runouts repairs the sharp foot of the descending chamfer. The desktop reported
+G1 at all 20 inspected seams (65 samples each) and one closed solid. Live undo
+and redo restored the preceding and repaired feature histories and volumes.
+The cutter reconstruction is in `tests/regressions/host_chamfer_foot/rebuild.py`.
+Automatic construction of this mixed junction in the ribbon remains open.
+
 ## Picking an intersection between two blend faces (2026-12-03)
 
 On the captured host body the edge table returned chord metrics for a

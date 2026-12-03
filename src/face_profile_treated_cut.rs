@@ -32,6 +32,43 @@ struct Section {
     weight: i64,
 }
 
+/// Reindex the source tensor in increasing world-axis order. This view does
+/// not change any physical point or stored parent. The source-side map also
+/// transfers lineage when the cut normal is a permuted or reversed axis.
+fn world_sections(
+    source: &BracketBlock,
+    a: usize,
+) -> Result<(Vec<Section>, crate::edge_ops::cartesian_axes::CartesianAxes)> {
+    use crate::edge_ops::cartesian_axes::CartesianAxes;
+    let axes = (0..3)
+        .find_map(|p| CartesianAxes::layer(source, p, a))
+        .ok_or("profile_cut_source_is_not_a_rectangular_sweep")?;
+    let degrees = std::array::from_fn(|w| source.degrees[axes.source_side(w, false).0]);
+    let mut controls = Vec::with_capacity(source.controls.len());
+    for i in 0..=degrees[0] {
+        for j in 0..=degrees[1] {
+            for k in 0..=degrees[2] {
+                let w = [i, j, k];
+                let ijk_source = std::array::from_fn(|p| {
+                    let at = w[axes.world[p]];
+                    if axes.sign[p] > 0 {
+                        at
+                    } else {
+                        source.degrees[p] - at
+                    }
+                });
+                controls.push(*ijk(source, ijk_source));
+            }
+        }
+    }
+    let view = BracketBlock {
+        id: source.id.clone(),
+        degrees,
+        controls,
+    };
+    Ok((sections(&view, a)?, axes))
+}
+
 fn sections(source: &BracketBlock, a: usize) -> Result<Vec<Section>> {
     if !(1..=2).contains(&source.degrees[a])
         || (0..3).any(|i| i != a && source.degrees[i] != 1)
@@ -252,6 +289,8 @@ fn compose(
 
 struct Owner {
     layer: String,
+    axial_param: usize,
+    axial_positive: bool,
     wall_axis: usize,
     wall_upper: bool,
     curve: String,
@@ -275,7 +314,6 @@ fn face_rows(
     current: &Json,
     exterior: &[BlockSide],
     owners: &BTreeMap<String, Owner>,
-    a: usize,
     positive: bool,
     operation: &str,
 ) -> Result<Vec<Json>> {
@@ -289,7 +327,10 @@ fn face_rows(
             |axis: usize, upper: bool| format!("{}{}", ["u", "v", "w"][axis], u8::from(upper));
         let inherited = match (side.axis, side.upper) {
             (1, false) => Some(label(o.wall_axis, o.wall_upper)),
-            (2, upper) => Some(label(a, if positive { upper } else { !upper })),
+            (2, upper) => Some(label(
+                o.axial_param,
+                upper == (positive == o.axial_positive),
+            )),
             (1, true) => None,
             _ => return Err("profile_cut_uncancelled_interface"),
         };
@@ -396,7 +437,8 @@ pub fn cut_treated_rectangular_stock(
     let mut owners = BTreeMap::new();
     let mut intervals = Vec::new();
     for layer in &source {
-        let planes = sections(layer, a)?;
+        let (planes, axes) = world_sections(layer, a)?;
+        let (axial_param, axial_positive) = axes.source_side(a, true);
         intervals.push([
             planes[0].limits[a][0].clone(),
             planes.last().unwrap().limits[a][0].clone(),
@@ -405,13 +447,16 @@ pub fn cut_treated_rectangular_stock(
             if !inner_upper {
                 return Err("profile_cut_source_wall_not_on_inner_row");
             }
-            let (wall_axis, wall_upper) = outside_of_profile(section, &stock, a)?;
+            let (wa, wh) = outside_of_profile(section, &stock, a)?;
+            let (wall_axis, wall_upper) = axes.source_side(wa, wh);
             let id = format!("{}:cut-sector-{index}", layer.id);
             let block = compose(section, &planes, a, positive, &stock, id.clone())?;
             owners.insert(
                 id,
                 Owner {
                     layer: layer.id.clone(),
+                    axial_param,
+                    axial_positive,
                     wall_axis,
                     wall_upper,
                     curve: entity.clone().ok_or("profile_cut_missing_sketch_entity")?,
@@ -432,7 +477,6 @@ pub fn cut_treated_rectangular_stock(
         current,
         &incidence.exterior,
         &owners,
-        a,
         positive,
         operation_id,
     )?;

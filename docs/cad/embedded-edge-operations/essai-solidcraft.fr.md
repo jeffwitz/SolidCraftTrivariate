@@ -30,6 +30,11 @@ deux chanfreins opposés de tailles différentes, sélectionner successivement
 chaque arête et sa taille. Le parcours de régression applique 0,25 mm puis
 2 mm sur l’arête opposée. La sélection groupée doit couvrir le contour rectangulaire complet.
 
+Sur la plaque déjà arrondie sur le dessus, on peut ensuite sélectionner
+les quatre arêtes du dessous et appliquer un chanfrein, ou sélectionner
+une seule arête du dessous et lui appliquer un congé. Les deux opérations
+restent dans l’historique natif après sauvegarde.
+
 ## Traiter le bord d’une découpe réalisée par SolidCraft
 
 Une soustraction avec un outil trivarié peut créer une fonction Combine dans
@@ -37,7 +42,9 @@ la timeline. Pour traiter le bord obtenu, masquer l’esquisse si sa spline
 intercepte le clic, puis sélectionner l’arête du solide. Dans **fillet** ou
 **chamfer**, cocher **Use SolidCraft on a body with derived features (host
 only)** et appliquer la taille souhaitée. SolidCraft ajoute une fonction
-après la soustraction. Sa géométrie finale est gérée par SolidCraft.
+après la soustraction. Sa géométrie finale est gérée par SolidCraft. Si la
+dernière fonction active est déjà un congé ou un chanfrein SolidCraft,
+le traitement suivant peut être appliqué directement.
 
 ## Sélectionner une arête verticale et la remplacer
 

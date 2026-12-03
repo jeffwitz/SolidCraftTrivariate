@@ -140,6 +140,35 @@ def check_rectangular_cap_treatments(client, run, sharp_file):
         assert math.isclose(volume, expected_volume, abs_tol=0.001), (name, volume, expected_volume)
 
 
+    # Reuse the saved, treated operand; the far-side edit must survive a reopen
+    # and keep the original upper round in both the geometry and its history.
+    bottom = {(x, y, 0) for x, y, _ in top}
+    first = sharp_file.with_name("cap-round.sc")
+    client.execute("doc.open", {"path": str(first)})
+    base = measure(client)
+    original = json.loads(operand_payload(current(client)["step"]))["solidcraft_operand"]
+    for entry, points, loss in [
+        ("chamfer", bottom, (width + length) * 0.25**2 - 4 * 0.25**3 / 3),
+        ("fillet", {(20, 0, 0)}, width * 0.25**2 * (1 - math.pi / 4)),
+    ]:
+        client.execute("doc.open", {"path": str(first)})
+        body = body_name(client)
+        picks = [{"type": "edge", "body": body, "index": e["index"], "point": e["mid"]}
+                 for e in client.execute("model.edges", {"body": body})["edges"]
+                 if tuple(e["mid"]) in points]
+        assert len(picks) == len(points)
+        field = "radius_mm" if entry == "fillet" else "distance_mm"
+        run(entry, {"selection": picks, field: 0.25})
+        step = current(client)["step"]
+        history = json.loads(operand_payload(step))["solidcraft_operand"]
+        assert history["operations"][:-1] == original["operations"]
+        result = sharp_file.with_name(f"cap-round-then-{entry}.sc")
+        client.execute("file.save_as", {"path": str(result)})
+        client.execute("doc.open", {"path": str(result)})
+        assert current(client)["step"] == step
+        assert math.isclose(measure(client), base - loss, abs_tol=0.001), entry
+
+
 def run_workflow(client, run, out, bore):
     report = {
         "host": subprocess.check_output(["solidcraft-cli", "--version"], text=True).strip(),

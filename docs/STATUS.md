@@ -1,5 +1,21 @@
 # Project status
 
+## Successive native and host edge treatments (2026-12-03)
+
+On a rectangular plate with a previous full-cap round or bevel, the opposite
+Cartesian cap can be treated while the prior band and its lineage are retained.
+The far cap must have a single affine support isolated from the other cells
+by its back plane. The support depth and in-plane clearance bound the size.
+The stored-net rectangular-band certificate recognizes regular interior
+sections and their single boundary Jacobian zero after transverse cuts.
+
+SolidCraft reopened a plate with a 2 mm top round followed by a 0.25 mm
+bottom perimeter chamfer, and another with a 0.25 mm bottom single-edge
+fillet. Both preserved the first history entry and matched the independent
+volume calculation. The native route stores successive edits on the same
+timeline import. On a derived body, an active SolidCraft chamfer or fillet
+at its tip identifies its existing host-only status on reopen.
+
 ## SolidCraft blends after a Boolean cut (2026-12-03)
 
 On a body containing native imports and a SolidCraft Boolean cut, the ribbon

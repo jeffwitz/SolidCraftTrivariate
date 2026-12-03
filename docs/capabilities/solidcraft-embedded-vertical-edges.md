@@ -60,7 +60,9 @@ When the body history includes a marked trivariate import and later body
 features, the import represents an input to the final body. A picked edge
 of the final body can be treated by explicitly setting `allow_host_blend`
 in the chamfer or fillet entry. This appends one SolidCraft treatment and
-reports the resulting body as `host only`. With the option off, the command
+reports the resulting body as `host only`. A later request on that body can continue in SolidCraft when its
+active tip is already a host chamfer or fillet. For the first host blend
+following a Boolean, with the option off the command
 refuses before editing. The checkbox defaults to off and a sole native
 import always uses its existing native treatment path.
 
@@ -86,8 +88,11 @@ This route does not change the prepared persistent-parent format.
 The kernel regression `complete_rectangular_perimeter_is_one_replayable_chamfer`
 checks material volume, exact replay, retained semantic edges and atomic
 size refusal on upper and lower caps. The desktop regression also checks the round perimeter
-against its analytic volume after save and reopen. Partial groups and multiblock perimeters
-remain outside this constructor.
+against its analytic volume after save and reopen. An opposite cap is also
+admitted when it belongs to a single affine rectangular support with four
+exterior sides and all other cells behind its fixed back plane. Existing
+bands remain in the complex with their original lineage. Incomplete groups
+of distinct edges and caps spanning multiple patches remain outside this route.
 
 ## Desktop qualification at 9744236
 

@@ -6,7 +6,7 @@ use super::{
     curved_collar_parent::{fillet_contact_frame, fillet_parent},
     curved_volume::{measure, removed_volume_interval, report_interval},
     local_edge_span::{
-        apply::{refusal, treatment_face_row},
+        apply::{existing_treatment_ids, next_operation_id, refusal, treatment_face_row},
         selection::ResolvedDesignChain,
     },
     request::{resolve_selected_spans, ClassifiedChain, RequestFailure},
@@ -30,6 +30,16 @@ fn inconclusive(s: impl Into<String>) -> RequestFailure {
 
 pub(crate) fn try_construct(
     request: &EdgeTreatmentRequest,
+) -> Option<Result<(NurbsBody, ConstructionReport)>> {
+    try_construct_on(request, None)
+}
+
+/// Resolve the rim on its sharp reference. A previously replayed edit may
+/// coexist on a disjoint layer. Shared edited parents require a separate
+/// construction and are refused before changing their controls or lineage.
+pub(crate) fn try_construct_on(
+    request: &EdgeTreatmentRequest,
+    current: Option<&NurbsBody>,
 ) -> Option<Result<(NurbsBody, ConstructionReport)>> {
     let SelectionTarget::Edge {
         adjacent_design_faces,
@@ -82,12 +92,19 @@ pub(crate) fn try_construct(
             _ => return None,
         };
         let block = blocks.iter().find(|b| b.id == span.block)?;
-        if block.degrees[cap.axis] != 2 {
+        let opposite = BlockSide {
+            upper: !cap.upper,
+            ..cap.clone()
+        };
+        let layered_curve = block.degrees[cap.axis] == 1
+            && block.degrees[span.parameter_axis] > 1
+            && !rows.contains_key(&opposite);
+        if block.degrees[cap.axis] != 2 && !layered_curve {
             return None;
         }
         sectors.push((block, cap, wall));
     }
-    Some(construct(request, chain, ring, &sectors))
+    Some(construct(request, chain, ring, &sectors, current))
 }
 
 type Sector<'a> = (&'a BracketBlock, &'a BlockSide, &'a BlockSide);
@@ -97,9 +114,27 @@ fn construct(
     chain: &ClassifiedChain,
     ring: &ResolvedDesignChain,
     sectors: &[Sector],
+    current: Option<&NurbsBody>,
 ) -> Result<(NurbsBody, ConstructionReport)> {
     let (size, _, tolerance) = curved_cap::operation_parameters(request)?;
-    let mut body = NurbsBody::from_legacy(&request.operand).map_err(inconclusive)?;
+    let baseline = NurbsBody::from_legacy(&request.operand).map_err(inconclusive)?;
+    let mut body = if let Some(current) = current {
+        for &(local, _, _) in sectors {
+            let parent = |body: &NurbsBody| body.parents.iter().position(|p| p.id == local.id);
+            let unchanged = parent(current)
+                .zip(parent(&baseline))
+                .is_some_and(|(a, b)| current.parents[a] == baseline.parents[b]);
+            if !unchanged {
+                return Err(refusal(
+                    RefusalCode::InteractionWithFeature,
+                    "the selected spline rim shares a parent with an existing edit",
+                ));
+            }
+        }
+        current.clone()
+    } else {
+        baseline
+    };
     let mut affected = BTreeSet::new();
     let mut charts = Vec::new();
     let mut curves = Vec::new();
@@ -109,10 +144,20 @@ fn construct(
         "{}|{}|piece:{}",
         chain.adjacent_design_faces[0], chain.adjacent_design_faces[1], chain.piece_index
     );
-    let operation = curved_cap::operation_id(
-        &request.operand,
-        &curved_cap::source_rows(&request.operand)?,
-    )?;
+    let mut used: BTreeSet<_> = existing_treatment_ids(&request.operand)
+        .into_iter()
+        .collect();
+    for region in &body.boundary_regions {
+        used.insert(
+            region
+                .lineage
+                .field("operation_id")
+                .and_then(Json::text)
+                .map_err(inconclusive)?
+                .to_owned(),
+        );
+    }
+    let operation = next_operation_id(&used)?;
     let mut plane = None;
     for &(local, cap, wall) in sectors {
         if !affected.insert(local.id.clone()) {

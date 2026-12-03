@@ -64,21 +64,32 @@ def main():
     parser.add_argument("--radius", type=F, help="requested fillet radius in mm")
     args = parser.parse_args()
     base = json.loads(Path(__file__).with_name("rounded-spline-stock.json").read_text())
-    sectors = [b for b in base["blocks"] if b["degrees"] == [3, 1, 2]]
-    rim = [polygon(b["controls"][5::6]) for b in sectors]
-    assert len(rim) == 6 and all(c[-1] == rim[(i + 1) % len(rim)][0] for i, c in enumerate(rim))
-    assert area(rim, rim, 0) > 0
-    mp.mp.dps = 50
     model = json.loads(args.treated.read_text()) if args.treated else None
+    upper = True
     if model is not None:
         assert model["source_model"] == base
-        operation = model["operations"][-1]["operation"]
+        record = model["operations"][-1]
+        roles = {json.loads(face)[1] for face in record["selection"]["adjacent_design_faces"]}
+        assert roles in ({"through_wall", "cap_start"}, {"through_wall", "cap_end"})
+        upper = "cap_end" in roles
+        operation = record["operation"]
         assert operation["kind"] == "fillet"
         [size] = operation["sizes_mm"]
         radius = F(*size)
         assert args.radius is None or args.radius == radius
     else:
         radius = args.radius if args.radius is not None else F(1, 4)
+    cap_role = "cap_end" if upper else "cap_start"
+    selected = {row["block"] for row in base["design_faces"] if row["lineage"]["role"] == cap_role}
+    sectors = [b for b in base["blocks"] if b["id"] in selected]
+    rim = []
+    for sector in sectors:
+        count = sector["degrees"][2] + 1
+        cap = 2 * count - 1 if upper else count
+        rim.append(polygon(sector["controls"][cap::2 * count]))
+    assert len(rim) == 6 and all(c[-1] == rim[(i + 1) % len(rim)][0] for i, c in enumerate(rim))
+    assert area(rim, rim, 0) > 0
+    mp.mp.dps = 50
     assert radius > 0
     r = real(radius)
     perimeter = sum(length(c) for c in rim)
@@ -96,20 +107,24 @@ def main():
     for source_curve, sector in zip(rim, sectors):
         p = parents[sector["id"]]
         ns, nr, nt = p["shape"]
-        bottom = sector["controls"][3]
-        top = sector["controls"][5]
-        base_z, cap_z = F(bottom[2], bottom[3]), F(top[2], top[3])
-        assert radius <= cap_z - base_z
-        expected_nt = 3 if radius == cap_z - base_z else 5
+        count = sector["degrees"][2] + 1
+        bottom, top = sector["controls"][count], sector["controls"][2 * count - 1]
+        lo, hi = F(bottom[2], bottom[3]), F(top[2], top[3])
+        cap_z = hi if upper else lo
+        wall_contact_z = cap_z - radius if upper else cap_z + radius
+        assert radius <= hi - lo
+        expected_nt = 3 if radius == hi - lo else 5
         assert nr == 2 and nt == expected_nt and p["degrees"] == [ns - 1, 1, 2]
         # The meridian controls are (wall contact, old sharp edge, top
         # contact), in weights (1,1,2). Verify this on every stored column.
         columns = [p["controls"][nr * nt * i + nt:nr * nt * (i + 1)] for i in range(ns)]
+        if not upper:
+            columns = [column[::-1] for column in columns]
         for column in columns:
             foot, sharp, cap = column[-3:]
             assert 2 * foot[3] == 2 * sharp[3] == cap[3]
             assert foot[:2] == sharp[:2]
-            assert F(foot[2], foot[3]) == cap_z - radius
+            assert F(foot[2], foot[3]) == wall_contact_z
             assert F(sharp[2], sharp[3]) == F(cap[2], cap[3]) == cap_z
         stored_rim = polygon([c[-2] for c in columns])
         for a, b in zip(coefficients(source_curve), coefficients(stored_rim)):

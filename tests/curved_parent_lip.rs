@@ -235,3 +235,92 @@ fn check_lower_edits(
     }
     lower.operand
 }
+
+#[test]
+fn lower_chamfer_on_an_upper_filleted_spline_replays_and_replaces_a_fillet() {
+    fn apply(request: &EdgeTreatmentRequest) -> (Json, ConstructionReport) {
+        match treat_edges(request.clone()) {
+            EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+            EdgeTreatmentOutcome::Refused { code, details, .. } => panic!("{code:?} {details:?}"),
+        }
+    }
+
+    let source = parse(include_str!(
+        "regressions/rounded_stock_cut_lip/rounded-spline-stock.json"
+    ))
+    .unwrap();
+    let mm = RationalMeasure {
+        numerator: 1,
+        denominator: 1,
+    };
+    let fillet = EdgeOperation::Fillet { radius_mm: mm };
+    let chamfer = EdgeOperation::Chamfer {
+        setback_first_mm: mm,
+        setback_second_mm: mm,
+    };
+    let rim = |role| EdgeTreatmentSelection {
+        target: SelectionTarget::Edge {
+            adjacent_design_faces: [
+                design_face_name("stock-op", role, None),
+                design_face_name("F2/cut", "through_wall", Some("s1")),
+            ],
+            piece_index: 0,
+        },
+        include_tangent_chain: Some(false),
+    };
+    let mut request = EdgeTreatmentRequest {
+        operand: source,
+        selection: rim("cap_end"),
+        operation: fillet,
+        regularity: RegularityMode::Geometric,
+        approximation_override_mm: None,
+    };
+    let (upper, upper_report) = apply(&request);
+    let upper_body = audit_operand(&upper).unwrap();
+    request.operand = upper;
+    request.selection = rim("cap_start");
+    request.operation = chamfer;
+    let (direct, direct_report) = apply(&request);
+    let chamfer_body = audit_operand(&direct).unwrap();
+    assert_eq!(upper_body.parents.len(), chamfer_body.parents.len());
+    for parent in &upper_body.parents {
+        let after = chamfer_body.parent(&parent.id).unwrap();
+        if upper_report.chains[0].affected_blocks.contains(&parent.id) {
+            assert_eq!(parent, after);
+        }
+    }
+    let chain = &direct_report.chains[0];
+    let real = |r: RationalMeasure| r.numerator as f64 / r.denominator as f64;
+    // Green area integral on the two stored polynomial contour loops,
+    // integrated over the linear meridian of the 1 mm chamfer.
+    let oracle_loss = 23.875_523_661_684_332;
+    assert!(
+        (real(chain.signed_volume_change_mm3) + oracle_loss).abs()
+            <= real(chain.signed_volume_error_bound_mm3.unwrap()) + 1e-12
+    );
+
+    request.operation = fillet;
+    let (lower_fillet, fillet_report) = apply(&request);
+    request.operand = lower_fillet;
+    request.operation = chamfer;
+    let (replacement, replacement_report) = apply(&request);
+    assert_eq!(
+        replacement
+            .field("operations")
+            .unwrap()
+            .items()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(replacement, direct);
+    assert_eq!(audit_operand(&replacement).unwrap(), chamfer_body);
+    let scalar = |r: RationalMeasure| {
+        num_rational::BigRational::new(r.numerator.into(), r.denominator.into())
+    };
+    assert_eq!(
+        scalar(replacement_report.chains[0].signed_volume_change_mm3)
+            + scalar(fillet_report.chains[0].signed_volume_change_mm3),
+        scalar(chain.signed_volume_change_mm3)
+    );
+}

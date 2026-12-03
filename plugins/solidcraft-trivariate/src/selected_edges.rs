@@ -1656,6 +1656,38 @@ fn resolve_edge(item: &Value, edges: &[EdgeRow], body: &str) -> Result<u64, Plug
     Ok(index)
 }
 
+/// A curved edge can have the same XY trace on both ends of a through-cut.
+fn verify_incident_planes(
+    edge: &EdgeRow,
+    point: [f64; 3],
+    faces: &[FaceRow],
+) -> Result<(), PluginError> {
+    let Some(name) = &edge.name else {
+        return Ok(());
+    };
+    let quantum = solidcraft_trivariate::tolerance::QUANTUM;
+    let tolerance = quantum.numerator as f64 / quantum.denominator as f64;
+    for face in faces {
+        let (Some(face_name), Some(origin), Some(normal)) = (&face.name, face.point, face.normal)
+        else {
+            continue;
+        };
+        if !edge_has_face(name, face_name) {
+            continue;
+        }
+        let offset: f64 = (0..3).map(|i| (point[i] - origin[i]) * normal[i]).sum();
+        if offset.abs() > tolerance {
+            return Err(bad(
+                "selection",
+                format!(
+                    "The picked point does not lie on the incident face {face_name} of edge {name}. Select the intended rim again."
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn coplanar(a: &FaceRow, b: &FaceRow, tolerance: f64) -> bool {
     let (Some(na), Some(nb), Some(pa), Some(pb)) = (a.normal, b.normal, a.point, b.point) else {
         return false;
@@ -2229,6 +2261,19 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
             &edges,
             &body,
         )?);
+    }
+    if !edge_items.is_empty() {
+        let incident_faces = if host_faces.is_empty() {
+            faces(&body)?
+        } else {
+            host_faces
+        };
+        for item in &edge_items {
+            let index = resolve_edge(item, &edges, &body)?;
+            let edge = find_edge(&edges, index)?;
+            let point = point_witness(item)?;
+            verify_incident_planes(edge, point, &incident_faces)?;
+        }
     }
     let commands_edges: Vec<Value> = selected_edges
         .iter()

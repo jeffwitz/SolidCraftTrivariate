@@ -1,5 +1,13 @@
 # Project status
 
+## SolidCraft through-cut rim selection (2026-12-03)
+
+Host fillet and chamfer picks now check the click against each named incident
+planar face before submitting the edge index. This catches disagreement between
+the two rims of an extruded spline even when they coincide in plan view.
+The host timeline on the reported body recorded the lower rim. The original
+click was unavailable from that timeline.
+
 ## Successive native and host edge treatments (2026-12-03)
 
 On a rectangular plate with a previous full-cap round or bevel, the opposite

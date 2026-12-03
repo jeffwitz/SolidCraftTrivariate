@@ -2364,6 +2364,7 @@ mod tests {
         };
         let projection = HostProjection::from_operand(&model).unwrap();
         let shell = projection.shell();
+        let mut previous_contact = None;
         for (z_times_two, role) in [(0, "cap_start"), (12, "cap_end"), (11, "cap_end")] {
             let mut verified = BTreeSet::new();
             for (index, edge) in shell
@@ -2398,8 +2399,13 @@ mod tests {
                 projection.outer_cap_perimeter(&verified),
                 Some(perimeter(role))
             );
-            verified.pop_first();
+            let removed = verified.pop_first().unwrap();
             assert_eq!(projection.outer_cap_perimeter(&verified), None);
+            if let Some(other_loop_edge) = previous_contact {
+                verified.insert(other_loop_edge);
+                assert_eq!(projection.outer_cap_perimeter(&verified), None);
+            }
+            previous_contact = Some(removed);
         }
     }
 

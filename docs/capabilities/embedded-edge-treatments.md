@@ -395,6 +395,18 @@ exchange. For a fillet, the height map has a simple boundary zero on the
 selected cap. Section widths, the axial ordering and orientation certify
 coverage. Analysis admissibility is deferred.
 
+SolidCraft resolves the four selected coedges, or the boundary of the selected
+cap face, to that explicit perimeter request. The historical general
+`Face` request retains its existing block-format replay semantics. The two
+records are distinguished by their persisted semantic selection.
+
+An edit on the opposite cap can reuse the same parent if there is positive
+wall height between the two bands. Exact common-basis refinement and
+homogeneous gauge matching preserve the first band. A replacement rebuilds
+from the sharp source and reapplies the other active band. For opposite
+bands that overlap or exhaust the central wall, the previous state is
+returned with a size refusal.
+
 The history stores the sharp source, the request, and the native body.
 Replay reconstructs the parent and compares it exactly. A later through-cut
 uses a temporary conforming view of this parent. Existing saved block-based

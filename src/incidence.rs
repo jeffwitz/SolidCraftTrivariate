@@ -298,6 +298,36 @@ fn extract(block: &BracketBlock, axis: usize, upper: bool) -> Trace {
     Trace { degree, points }
 }
 
+/// Classify a complete clamped parent side from its control lattice. The
+/// rank-one weight check is independent of the tangential spline bases.
+pub(crate) fn collapsed_parent_side(
+    parent: &crate::nurbs_volume::NurbsVolume,
+    axis: usize,
+    upper: bool,
+) -> Result<Option<CollapsedFaceImage>, &'static str> {
+    let tangents = match axis {
+        0 => [1, 2],
+        1 => [0, 2],
+        2 => [0, 1],
+        _ => return Err("invalid parent side axis"),
+    };
+    let degree = tangents.map(|a| parent.shape[a] - 1);
+    let mut at = [0; 3];
+    at[axis] = if upper { parent.shape[axis] - 1 } else { 0 };
+    let mut points = Vec::new();
+    for i in 0..=degree[0] {
+        at[tangents[0]] = i;
+        for j in 0..=degree[1] {
+            at[tangents[1]] = j;
+            points.push(
+                parent.controls[crate::exact::spline_tensor::index(parent.shape, at)]
+                    .map(i128::from),
+            );
+        }
+    }
+    Trace { degree, points }.collapsed_curve(tangents)
+}
+
 /// Reconstruct incidences within a whole-face template. Proving disjoint
 /// interiors and ruling out partial contacts require a geometric family audit.
 pub fn enumerate_faces(blocks: &[BracketBlock]) -> Result<Incidence, &'static str> {

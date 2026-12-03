@@ -636,3 +636,40 @@ fn fifty_seeded_bodies_keep_native_parents_and_export_closed_shells() {
         println!("native parent view seed {seed}: closed, immutable, STEP exported");
     }
 }
+
+#[test]
+fn apex_of_a_refined_native_pyramid_is_recorded_only_as_a_singular_side() {
+    let block = BracketBlock {
+        id: "pyramid".into(),
+        degrees: [1; 3],
+        controls: (0..2)
+            .flat_map(|u| (0..2).flat_map(move |v| (0..2).map(move |w| [u, u * v, u * w, 1])))
+            .collect(),
+    };
+    let parent = NurbsVolume::from_bezier(&block)
+        .unwrap()
+        .insert_knot(1, r(1, 2), 1)
+        .unwrap();
+    let mut native = body(vec![parent], vec![]);
+    native
+        .boundary_regions
+        .retain(|f| f.region.axis != 0 || f.region.upper);
+    let model = native.conforming_view().unwrap();
+    assert_eq!(
+        model
+            .field("topology")
+            .unwrap()
+            .field("collapsed_faces")
+            .unwrap()
+            .items()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert!(native
+        .export_step()
+        .unwrap()
+        .contains("MANIFOLD_SOLID_BREP"));
+    native.parents[0].controls[0][1] += 1;
+    assert!(native.validate_structure().is_err());
+}

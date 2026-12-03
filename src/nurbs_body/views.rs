@@ -251,6 +251,7 @@ fn restrict_view(
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Owner {
     Interior,
+    Singular,
     Design(usize),
     Interface(usize, bool),
 }
@@ -303,13 +304,24 @@ fn owners(body: &NurbsBody, cells: &[BezierCellView]) -> Result<BTreeMap<BlockSi
                             })
                     });
                     let candidates: Vec<_> = design.chain(links).collect();
-                    let [owner] = candidates.as_slice() else {
-                        return Err(
-                            "temporary side has missing or ambiguous parent-region ownership"
-                                .into(),
-                        );
-                    };
-                    *owner
+                    match candidates.as_slice() {
+                        [owner] => *owner,
+                        [] if crate::incidence::collapsed_parent_side(
+                            body.parent(&cell.parent_id)?,
+                            axis,
+                            upper,
+                        )?
+                        .is_some() =>
+                        {
+                            Owner::Singular
+                        }
+                        _ => {
+                            return Err(
+                                "temporary side has missing or ambiguous parent-region ownership"
+                                    .into(),
+                            )
+                        }
+                    }
                 };
                 if owners.insert(side, owner).is_some() {
                     return Err("duplicate temporary cell identity".into());
@@ -355,8 +367,12 @@ fn verify_incidence(
     owners: &BTreeMap<BlockSide, Owner>,
     incidence: &crate::incidence::Incidence,
 ) -> Result<()> {
-    if !incidence.collapsed.is_empty() {
-        return Err("temporary view requires declared collapsed-region support".into());
+    let singular: BTreeSet<_> = owners
+        .iter()
+        .filter_map(|(side, owner)| (*owner == Owner::Singular).then_some(side))
+        .collect();
+    if singular != incidence.collapsed.iter().map(|f| &f.side).collect() {
+        return Err("temporary singular sides differ from the parent singular sides".into());
     }
     let expected: BTreeSet<_> = owners
         .iter()

@@ -139,6 +139,11 @@ impl NurbsBody {
                     let regions = sides
                         .remove(&(parent.id.as_str(), axis, upper))
                         .unwrap_or_default();
+                    if regions.is_empty()
+                        && crate::incidence::collapsed_parent_side(parent, axis, upper)?.is_some()
+                    {
+                        continue;
+                    }
                     cover_side(parent, axis, upper, &regions)?;
                 }
             }

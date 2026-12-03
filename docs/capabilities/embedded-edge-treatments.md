@@ -417,3 +417,17 @@ The oracle integrates the stored parent maps and checks each mitre against
 its requested profile. The seeded suite varies stock dimensions, placement,
 scale, cap and operation. It exercises oversized requests as atomic typed
 refusals on the named cases. This contract covers one rectangular loop.
+
+
+A complete native cap treatment also admits a single `Edge` on the opposite
+cap when its two semantic faces identify one exterior lateral wall and that
+cap. Each transverse section moves only the selected side. The three other
+wall supports remain planes. The width normal to the selected wall must
+exceed the setback and the two axial contact bands must be disjoint.
+The entire inherited band retains its map. Its parent also carries the
+new circular or linear profile, including the two intersections with
+the end planes. The removed volume is edge length times the profile area,
+with no mitre correction. The single-edge treatment can be replaced
+through either contact. A different edge on the same cap is an atomic
+`InteractionWithFeature` refusal. Replaying a subsequent through-cut
+reconstructs both active cap records before projecting the stock.

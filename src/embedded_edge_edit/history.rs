@@ -326,9 +326,10 @@ fn replay(model: &Json) -> Result<(State, Option<LipHistory>)> {
 
 /// Semantic identities of the active parent-edge treatments in history order.
 pub(super) fn lip_keys(model: &Json) -> Vec<EdgeKey> {
-    if !model
-        .field("source_model")
-        .is_ok_and(|s| s.field("solidcraft_operand").is_ok())
+    if !perimeter::is_history(model)
+        && !model
+            .field("source_model")
+            .is_ok_and(|s| s.field("solidcraft_operand").is_ok())
     {
         return Vec::new();
     }

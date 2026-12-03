@@ -64,6 +64,7 @@ check-fast: check-dev
 
 check-integration: check-fast
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-native-cap -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test native_cap_perimeter both_cap_perimeters_preserve_parents_and_all_four_mitres -- --exact
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-single-opposite-cap -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test native_cap_replacement single_opposite_wall_preserves_three_planes_profile_and_first_band -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-spline-stock-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test spline_stock_edge_sweep spline_stock_edge_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-replacement -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations asymmetric_chamfer_uses_the_requested_face_order -- --exact
@@ -80,6 +81,7 @@ check: check-integration
 # an explicit manual qualification bundle. Run serially because some targets
 # share generated files under build/ and target/.
 check-full:
+	cargo test --locked --offline --release --test native_cap_replacement generated_single_opposite_edges_keep_the_inherited_cap -- --exact --ignored
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-full -- make --no-print-directory -j1 check-full-run
 
 check-full-run:

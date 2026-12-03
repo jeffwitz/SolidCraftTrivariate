@@ -131,11 +131,15 @@ fn edit_net(
     cap: &BlockSide,
     r: &Q,
     round: bool,
+    walls: &BTreeMap<(usize, bool), String>,
 ) -> R<(NurbsVolume, Ratio)> {
     let a = cap.axis;
     if r <= &Q::zero()
         || &frame.widths[a] <= r
-        || (0..3).any(|b| b != a && frame.widths[b] <= r + r)
+        || (0..3).any(|b| {
+            let count = walls.keys().filter(|(axis, _)| *axis == b).count();
+            &frame.widths[b] <= &(r * Q::from_integer(count.into()))
+        })
     {
         return Err(refusal(
             RefusalCode::SizeExceedsLocalLimit,
@@ -177,7 +181,7 @@ fn edit_net(
                 if depth == 0 {
                     for c in 0..3 {
                         let shift = (0..3)
-                            .filter(|b| *b != a)
+                            .filter(|b| walls.contains_key(&(*b, at[*b] != 0)))
                             .map(|b| {
                                 if at[b] == 0 {
                                     &frame.unit[b][c] * r
@@ -434,16 +438,10 @@ pub(crate) fn construct_on(
                     "perimeter requires a whole exterior cap and all four exterior wall faces",
                 ));
             }
-            if a != cap.axis && !wall_chains.contains_key(&(a, upper)) {
-                return Err(refusal(
-                    RefusalCode::LineageUnavailable,
-                    "missing wall in the selected perimeter",
-                ));
-            }
         }
     }
     frame.check_clearance(current.unwrap_or(body), cap)?;
-    let (parent, split) = edit_net(source, &frame, cap, r, round)?;
+    let (parent, split) = edit_net(source, &frame, cap, r, round, wall_chains)?;
     let parent = if let Some(previous) = current {
         for &(axis, upper) in wall_chains.keys() {
             check_wall_region(body, previous, cap, axis, upper, split)?;

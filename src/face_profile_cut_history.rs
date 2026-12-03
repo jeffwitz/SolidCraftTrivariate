@@ -14,7 +14,25 @@ pub fn is_persistent_cap_stock(operand: &Json) -> bool {
     operand
         .field("operations")
         .and_then(Json::items)
-        .is_ok_and(|records| matches!(records.len(), 1 | 2) && records.iter().all(is_cap_record))
+        .is_ok_and(|records| !records.is_empty() && cap_prefix(records) == records.len())
+}
+
+/// A persistent rectangular edit begins with a complete cap and optionally
+/// treats the opposite cap or one of its edges. The replay validates the
+/// actual cap, walls and permissible range before using the view.
+pub(crate) fn cap_prefix(records: &[Json]) -> usize {
+    if !records.first().is_some_and(is_cap_record) {
+        return 0;
+    }
+    1 + usize::from(records.get(1).is_some_and(|r| {
+        is_cap_record(r)
+            || (r.field("engine").and_then(Json::text) == Ok("treat_edges_v1")
+                && r.field("selection_space").and_then(Json::text) == Ok("current")
+                && r.field("selection")
+                    .and_then(|s| s.field("kind"))
+                    .and_then(Json::text)
+                    == Ok("edge"))
+    }))
 }
 
 pub(crate) fn is_cap_record(record: &Json) -> bool {

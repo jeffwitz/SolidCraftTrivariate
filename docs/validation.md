@@ -167,3 +167,9 @@ release to exercise the generated geometry sweep and the two-cap history.
 The through-cut continuation is tested by
 `through_cut_preserves_the_two_persistent_cap_records` in
 `spline_stock_edge_sweep`.
+
+For the single opposite edge, run `cargo test --release --test native_cap_replacement`.
+The named regression checks the four selectable walls, both treatment shapes,
+the inherited band, plane supports, contact selection, replacement and atomic
+refusal. At qualification run the 50 transformed cases with
+`cargo test --release --test native_cap_replacement generated_single_opposite_edges_keep_the_inherited_cap -- --exact --ignored`.

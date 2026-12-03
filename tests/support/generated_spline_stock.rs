@@ -58,18 +58,40 @@ impl Draw {
 }
 
 pub fn stock(seed: u64, rational: bool) -> Result<Json, String> {
-    generate(seed, rational, false, false)
+    generate(seed, rational, false, None)
 }
 
 pub fn scalloped_stock(seed: u64) -> Result<Json, String> {
-    generate(seed, false, true, false)
+    generate(seed, false, true, None)
 }
 
 pub fn opposing_cap_stock(seed: u64) -> Result<Json, String> {
-    generate(seed, false, false, true)
+    generate(
+        seed,
+        false,
+        false,
+        Some(SelectionTarget::OuterCapEdges {
+            design_face: cap("cap_start"),
+            lateral_faces: ["south", "east", "north", "west"].map(wall),
+        }),
+    )
 }
 
-fn generate(seed: u64, rational: bool, scalloped: bool, opposite: bool) -> Result<Json, String> {
+pub fn single_opposite_cap_stock(seed: u64) -> Result<Json, String> {
+    generate(
+        seed,
+        false,
+        false,
+        Some(edge(cap("cap_start"), wall("south"))),
+    )
+}
+
+fn generate(
+    seed: u64,
+    rational: bool,
+    scalloped: bool,
+    opposite: Option<SelectionTarget>,
+) -> Result<Json, String> {
     let mut draw = Draw(seed);
     let scale = 1 + draw.sample(2);
     let w = (40 + 2 * draw.sample(5)) * scale;
@@ -95,14 +117,11 @@ fn generate(seed: u64, rational: bool, scalloped: bool, opposite: bool) -> Resul
             return Err(format!("outer preparation {code:?} {details:?}"))
         }
     };
-    let rounded = if opposite {
+    let rounded = if let Some(target) = opposite {
         let size = mm(scale as i128, 1);
         match treat_edges(request(
             &rounded,
-            SelectionTarget::OuterCapEdges {
-                design_face: cap("cap_start"),
-                lateral_faces: ["south", "east", "north", "west"].map(wall),
-            },
+            target,
             EdgeOperation::Chamfer {
                 setback_first_mm: size,
                 setback_second_mm: size,

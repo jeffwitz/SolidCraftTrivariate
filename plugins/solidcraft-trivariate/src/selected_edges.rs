@@ -931,7 +931,6 @@ fn apply_kernel_treatment(
     target: ([String; 2], usize),
     entry: &str,
     amount: f64,
-    tangent_chain: Option<bool>,
 ) -> Result<String, PluginError> {
     let scale = solidcraft_trivariate::tolerance::QUANTUM.denominator as i64;
     let numerator = (amount * scale as f64).round() as i64;
@@ -969,7 +968,7 @@ fn apply_kernel_treatment(
                 adjacent_design_faces,
                 piece_index,
             },
-            include_tangent_chain: tangent_chain,
+            include_tangent_chain: None,
         },
         operation,
         regularity: RegularityMode::Geometric,
@@ -1042,33 +1041,38 @@ fn resolve_classified_chain(
     shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
     selection: &solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
 ) -> Result<ClassifiedChain, PluginError> {
+    use solidcraft_trivariate::edge_treatment_plan::EdgeReference;
     use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
-    let references = match selection {
-        EdgeSelection::Edge {
-            block,
-            side,
-            loop_edge,
-        } => vec![solidcraft_trivariate::edge_treatment_plan::EdgeReference {
-            block: block.clone(),
-            side: side.clone(),
-            loop_edge: *loop_edge,
-        }],
-        EdgeSelection::EdgeChain { edges } => edges.clone(),
-        EdgeSelection::Group(_) => {
-            return Err(bad(
-                "selection",
-                "native chamfer/fillet currently requires one ungrouped design edge chain",
-            ));
+    let mut references = Vec::new();
+    let mut pending = vec![selection];
+    while let Some(item) = pending.pop() {
+        match item {
+            EdgeSelection::Edge {
+                block,
+                side,
+                loop_edge,
+            } => references.push(EdgeReference {
+                block: block.clone(),
+                side: side.clone(),
+                loop_edge: *loop_edge,
+            }),
+            EdgeSelection::EdgeChain { edges } if !edges.is_empty() => {
+                references.extend_from_slice(edges);
+            }
+            EdgeSelection::Group(items) if !items.is_empty() => pending.extend(items),
+            EdgeSelection::Face { .. } | EdgeSelection::Point { .. } => {
+                return Err(bad(
+                    "selection",
+                    "Select an edge on the native body. Face and vertex picks cannot identify a single treatment edge.",
+                ));
+            }
+            _ => {
+                return Err(bad(
+                    "selection",
+                    "The selected design edge chain is empty. Select an edge on the native body.",
+                ));
+            }
         }
-        EdgeSelection::Face { .. } | EdgeSelection::Point { .. } => {
-            return Err(bad(
-                "selection",
-                "native chamfer/fillet requires a single design edge chain",
-            ));
-        }
-    };
-    if references.is_empty() {
-        return Err(bad("selection", "selected design edge chain is empty"));
     }
     let mut selected_edges = BTreeSet::new();
     for reference in &references {
@@ -1130,6 +1134,12 @@ fn classified_chain_match<'a>(
                 && classified_edges == *selected_edges
         })
         .collect::<Vec<_>>();
+    if matches.is_empty() {
+        return Err(bad(
+            "selection",
+            "The selection does not cover one complete design edge. Select one edge, or all pieces of that same edge; apply separate design edges individually.",
+        ));
+    }
     let [chain] = matches.as_slice() else {
         return Err(bad(
             "selection",
@@ -1831,16 +1841,34 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         projection,
     }) = trivariate_operand(&body)?
     {
+        if !face_items.is_empty() && !edge_items.is_empty() {
+            return Err(bad(
+                "selection",
+                "A face and an edge are selected together. Clear the selection and pick one edge on the native body.",
+            ));
+        }
         if let Some(projection) = projection {
-            if !face_items.is_empty() || edge_items.len() != 1 {
+            if !face_items.is_empty() {
                 return Err(bad(
                     "selection",
-                    "select one vertical crease or treatment contact edge",
+                    "A face is selected. Pick a vertical edge or the contact between an existing treatment and its original wall.",
                 ));
             }
-            let edge = find_edge(&edges, *selected_edges.first().expect("one validated edge"))?;
-            let target = projected_edge(&projection, edge, feature_id)?;
-            return apply_kernel_treatment(feature_id, &model, target, entry, amount, None);
+            let targets = selected_edges
+                .iter()
+                .map(|&index| projected_edge(&projection, find_edge(&edges, index)?, feature_id))
+                .collect::<Result<BTreeSet<_>, _>>()?;
+            if targets.len() != 1 {
+                return Err(bad(
+                    "selection",
+                    "Select one vertical design edge at a time. A replacement can use either contact of the current treatment.",
+                ));
+            }
+            let target = targets
+                .into_iter()
+                .next()
+                .expect("one validated design edge");
+            return apply_kernel_treatment(feature_id, &model, target, entry, amount);
         }
         let geometry =
             solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&model)
@@ -1921,45 +1949,35 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         let chain = resolve_classified_chain(&model, &shell, &target)?;
         let target = (chain.adjacent_design_faces, chain.piece_index);
         if chain.class == EdgeClass::V && model.field("solidcraft_operand").is_err() {
-            let (prepared, _) = embedded_edge_edit::prepare_operand(&model, &Default::default())
-                .map_err(preparation_failure)?;
-            let [item] = edge_items.as_slice() else {
+            if selected_edges.is_empty() {
                 return Err(bad(
                     "selection",
-                    "select one vertical crease on the native source",
+                    "A face is selected. Pick the vertical edge between the two walls to apply the treatment.",
                 ));
-            };
-            let edge = find_edge(&edges, resolve_edge(item, &edges, &body)?)?;
-            let [first, second] = imported_face_pair(edge, feature_id)?;
-            let uses = |face: usize, edge| {
-                shell
-                    .faces
-                    .get(face)
-                    .is_some_and(|patch| patch.loop_edges.iter().any(|&(index, _)| index == edge))
-            };
-            let index = exact_import_edge(
-                &shell,
-                find_edge(&local_edges, edge.index)?,
-                chain
-                    .partition_edges
-                    .into_iter()
-                    .filter(|&edge| uses(first, edge) && uses(second, edge)),
-            )?;
-            debug_assert!(uses(first, index) && uses(second, index));
-            return apply_kernel_treatment(feature_id, &prepared, target, entry, amount, None);
+            }
+            let (prepared, _) = embedded_edge_edit::prepare_operand(&model, &Default::default())
+                .map_err(preparation_failure)?;
+            for &index in &selected_edges {
+                let edge = find_edge(&edges, index)?;
+                let [first, second] = imported_face_pair(edge, feature_id)?;
+                let uses = |face: usize, edge| {
+                    shell.faces.get(face).is_some_and(|patch| {
+                        patch.loop_edges.iter().any(|&(index, _)| index == edge)
+                    })
+                };
+                exact_import_edge(
+                    &shell,
+                    find_edge(&local_edges, index)?,
+                    chain
+                        .partition_edges
+                        .iter()
+                        .copied()
+                        .filter(|&edge| uses(first, edge) && uses(second, edge)),
+                )?;
+            }
+            return apply_kernel_treatment(feature_id, &prepared, target, entry, amount);
         }
-        let tangent_chain = params
-            .get("tangent_chain")
-            .and_then(Value::as_bool)
-            .unwrap_or(solidcraft_trivariate::stock_corner::DEFAULT_TANGENT_CHAIN);
-        return apply_kernel_treatment(
-            feature_id,
-            &model,
-            target,
-            entry,
-            amount,
-            Some(tangent_chain),
-        );
+        return apply_kernel_treatment(feature_id, &model, target, entry, amount);
     }
     if !face_items.is_empty() {
         selected_edges.extend(face_boundary_edges(
@@ -2073,6 +2091,39 @@ mod tests {
     }
 
     #[test]
+    fn grouped_picks_must_cover_the_same_complete_design_edge() {
+        use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
+        let recipe = solidcraft_trivariate::json::parse(include_str!(
+            "../../../tests/solidcraft_direct_records/vrep_evidence/v2_rectangle_through_hole/recipe.json"
+        )).unwrap();
+        let model = solidcraft_trivariate::interchange::build(&recipe).unwrap();
+        let shell =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();
+        let chains = solidcraft_trivariate::edge_ops::request::classify_model(&model).unwrap();
+        let chain = chains
+            .iter()
+            .find(|chain| chain.partition_edges.len() > 1)
+            .unwrap();
+        let mut picks = references_for_edges(&shell, &chain.partition_edges)
+            .into_iter()
+            .map(|reference| EdgeSelection::EdgeChain {
+                edges: vec![reference],
+            })
+            .collect::<Vec<_>>();
+        let group = |picks: &[EdgeSelection]| EdgeSelection::Group(picks.to_vec());
+        assert_eq!(
+            resolve_classified_chain(&model, &shell, &group(&picks)).unwrap(),
+            *chain
+        );
+        let other = chains.iter().find(|candidate| *candidate != chain).unwrap();
+        picks.push(EdgeSelection::EdgeChain {
+            edges: references_for_edges(&shell, &other.partition_edges),
+        });
+        let error = resolve_classified_chain(&model, &shell, &group(&picks)).unwrap_err();
+        assert!(error.to_string().contains("one complete design edge"));
+    }
+
+    #[test]
     fn one_partition_edge_can_be_selected_as_a_single_edge_reference() {
         use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
         let model = lineaged_prism();
@@ -2182,7 +2233,7 @@ mod tests {
     }
 
     #[test]
-    fn grouped_and_duplicate_partition_selections_are_refused() {
+    fn empty_groups_and_duplicate_partition_selections_are_refused() {
         use solidcraft_trivariate::edge_treatment_plan::{EdgeReference, EdgeSelection};
         let model = lineaged_prism();
         let shell =
@@ -2192,7 +2243,7 @@ mod tests {
             resolve_classified_chain(&model, &shell, &group)
                 .unwrap_err()
                 .to_string()
-                .contains("ungrouped design edge chain")
+                .contains("design edge chain is empty")
         );
 
         let reference = EdgeReference {

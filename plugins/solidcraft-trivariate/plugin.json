@@ -264,8 +264,8 @@
           "properties": {
             "selection": {
               "type": "array",
-              "title": "Edges or boundary of a face",
-              "description": "For a native trivariate body, pick one extrusion-parallel crease or one of its vertical treatment contacts to replace it. On a SolidCraft body, pick edges or faces on the same finished solid.",
+              "title": "Native design edge / host edges or face",
+              "description": "On a sharp native body, select one vertical edge or a supported straight top or bottom edge. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -283,7 +283,7 @@
             },
             "tangent_chain": {
               "type": "boolean",
-              "title": "Follow tangent edges",
+              "title": "Follow tangent edges on host bodies",
               "description": "For host B-rep bodies, continue along tangent edge pieces. Trivariate bodies follow the kernel design-edge chain; this option applies only to the host B-rep path.",
               "default": true
             }
@@ -308,8 +308,8 @@
           "properties": {
             "selection": {
               "type": "array",
-              "title": "Edges or boundary of a face",
-              "description": "For a native trivariate body, pick one extrusion-parallel crease or one of its vertical treatment contacts to replace it. On a SolidCraft body, pick edges or faces on the same finished solid.",
+              "title": "Native design edge / host edges or face",
+              "description": "On a sharp native body, select one vertical edge or a supported straight top or bottom edge. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -327,7 +327,7 @@
             },
             "tangent_chain": {
               "type": "boolean",
-              "title": "Follow tangent edges",
+              "title": "Follow tangent edges on host bodies",
               "description": "For host B-rep bodies, continue along tangent edge pieces. Trivariate bodies follow the kernel design-edge chain; this option applies only to the host B-rep path.",
               "default": true
             }

@@ -1,5 +1,13 @@
 # Project status
 
+## SolidCraft ribbon selection correction (2026-12-03)
+
+Native single-edge requests use the selected semantic chain for legacy and
+persistent-parent bodies. The host blend's default tangent-follow option
+previously reached the native cap-edge path and refused a single straight
+top edge. Multiple host segments may identify one complete design edge;
+a selection spanning separate design edges asks for individual picks.
+
 ## Persistent vertical edges and pocket-floor termination (2026-12-03)
 
 On a prepared straight extrusion edge, the requested setbacks determine the

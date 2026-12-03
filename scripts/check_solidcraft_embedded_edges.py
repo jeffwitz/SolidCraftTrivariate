@@ -92,6 +92,39 @@ def check_top_edge_defaults(client, run, sharp_file):
         assert math.isclose(measure(client), expected_volume, abs_tol=0.001), entry
 
 
+def check_rectangular_cap_chamfers(client, run, sharp_file):
+    """Distinguish a four-edge mitre from two independent parallel cuts."""
+    setback = 2
+    width, length, height = 40, 40, 12
+    top = {(0, 20, 12), (40, 20, 12), (20, 0, 12), (20, 40, 12)}
+    # At height x inside the bevel the rectangular cross section loses
+    # 2*x from both dimensions. Integrating gives the four-edge loss.
+    cases = (
+        ("rim", [(top, setback)],
+         (width + length) * setback**2 - 4 * setback**3 / 3),
+        ("opposite", [({(0, 20, 12)}, 0.25), ({(40, 20, 12)}, setback)],
+         length * (0.25**2 + setback**2) / 2),
+    )
+    for name, edits, loss in cases:
+        trial = sharp_file.with_name(f"cap-{name}.sc")
+        shutil.copyfile(sharp_file, trial)
+        client.execute("doc.open", {"path": str(trial)})
+        for requested, size in edits:
+            body = body_name(client)
+            edges = client.execute("model.edges", {"body": body})["edges"]
+            picks = [{"type": "edge", "body": body, "index": e["index"], "point": e["mid"]}
+                     for e in edges if tuple(e["mid"]) in requested]
+            assert len(picks) == len(requested), (name, picks)
+            run("chamfer", {"selection": picks, "distance_mm": size, "tangent_chain": True})
+        expected_volume = width * length * height - loss
+        step = current(client)["step"]
+        assert operand_payload(step)
+        client.execute("file.save_as", {"path": str(trial)})
+        client.execute("doc.open", {"path": str(trial)})
+        assert current(client)["step"] == step
+        assert math.isclose(measure(client), expected_volume, abs_tol=0.001), name
+
+
 def run_workflow(client, run, out, bore):
     report = {
         "host": subprocess.check_output(["solidcraft-cli", "--version"], text=True).strip(),
@@ -132,6 +165,7 @@ def run_workflow(client, run, out, bore):
     client.execute("file.save_as", {"path": str(out / "sharp.sc")})
     if not bore:
         check_top_edge_defaults(client, run, out / "sharp.sc")
+        check_rectangular_cap_chamfers(client, run, out / "sharp.sc")
         client.execute("doc.open", {"path": str(out / "sharp.sc")})
     first_reply = edit("chamfer", (0, 0), 0.5)
     first, first_model, _ = snapshot("first vertical chamfer", 1.5)

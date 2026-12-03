@@ -306,6 +306,9 @@ fn outer_nurbs_circle_rim_uses_the_opposite_curvature_correction() {
     let entity = cases::circle_entity("outer-circle", [7, -3], [5, 5]);
     let recipe = json::parse(&format!(r#"{{"family":"sketch_layers_v2","base_operation_id":"outer-op","outer":{{"id":"outline","nurbs_entities":[{entity}]}},"operations":[],"height_mm":8}}"#)).unwrap();
     let source = interchange::build(&recipe).unwrap();
+    let source_volume = volume_oracle::integrate(&source, 24).0;
+    let cylinder_volume = std::f64::consts::PI * 25.0 * 8.0;
+    assert!((source_volume - cylinder_volume).abs() < 2e-8);
     for fillet in [false, true] {
         let (treated, report) = accepted(cases::rim_request(
             source.clone(),
@@ -315,12 +318,12 @@ fn outer_nurbs_circle_rim_uses_the_opposite_curvature_correction() {
             cases::operation(fillet, SIZE),
         ));
         check_geometry(&treated, &report);
-        let expected = std::f64::consts::PI * 25.0 * 8.0
-            - cases::removed_circle_volume(fillet, 5.0, number(SIZE), false);
+        let expected =
+            cylinder_volume - cases::removed_circle_volume(fillet, 5.0, number(SIZE), false);
         assert!((volume_oracle::integrate(&treated, 24).0 - expected).abs() < 2e-8);
         check_report_interval(
             &report,
-            volume_oracle::integrate(&treated, 24).0 - volume_oracle::integrate(&source, 24).0,
+            volume_oracle::integrate(&treated, 24).0 - source_volume,
             2e-8,
         );
         boundary_oracle::check_circle(

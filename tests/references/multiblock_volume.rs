@@ -71,6 +71,40 @@ fn axis_rule(degree: usize, order: usize) -> Vec<AxisPoint> {
         .collect()
 }
 
+/// A degree-one homogeneous coordinate can concentrate the whole Jacobian
+/// between a boundary and the nearest Gauss point. Multiplying its high plane
+/// by a positive constant `k` composes the map with the bijection
+/// `t -> k*t/(1-t+k*t)`. The integral over the image is unchanged.
+fn balance_linear_axes(controls: &mut [[f64; 4]], degree: &[usize]) {
+    for axis in 0..3 {
+        if degree[axis] != 1 {
+            continue;
+        }
+        let stride: usize = degree[axis + 1..].iter().map(|d| d + 1).product();
+        let mut least = f64::INFINITY;
+        let mut greatest: f64 = 0.0;
+        for row in controls.chunks_exact(2 * stride) {
+            for i in 0..stride {
+                let ratio = row[i][3] / row[stride + i][3];
+                assert!(ratio.is_finite() && ratio > 0.0);
+                least = least.min(ratio);
+                greatest = greatest.max(ratio);
+            }
+        }
+        // Minimize the largest absolute log weight ratio over these pairs.
+        let k = (least * greatest).sqrt();
+        if k != 1.0 {
+            for row in controls.chunks_exact_mut(2 * stride) {
+                for point in &mut row[stride..] {
+                    for h in point {
+                        *h *= k;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Return total signed volume and the minimum interior sampled determinant.
 pub fn integrate(model: &Json, rational_order: usize) -> (f64, f64) {
     let mut total = 0.0;
@@ -125,6 +159,7 @@ pub fn integrate(model: &Json, rational_order: usize) -> (f64, f64) {
             }
             control[3] /= gauge;
         }
+        balance_linear_axes(&mut controls, &degree);
         let rules: Vec<_> = (0..3)
             .map(|axis| {
                 // With a denominator independent of this axis the determinant

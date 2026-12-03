@@ -179,7 +179,7 @@ def main():
     settings = profile / "settings"
     limits_path = args.plugin_limits.resolve(strict=True) if args.plugin_limits else None
     limits = json.loads(limits_path.read_text()) if limits_path else {}
-    seed(settings, guest_ceiling_ms=limits.get("max_deadline_ms"))
+    seed(settings, guest_ceiling_ms=limits.get("max_deadline_ms"), max_fuel=limits.get("max_fuel"))
     companion = profile / "companion"
     companion.mkdir(exist_ok=True)
     demo_inputs_ready = seed_analysis_inputs(companion)

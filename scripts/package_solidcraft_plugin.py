@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
-def package(staged, destination, guest_ms=None):
+def package(staged, destination, guest_ms=None, fuel=None):
     manifest_bytes = (staged / "plugin.json").read_bytes()
     manifest = json.loads(manifest_bytes)
     check_manifest(manifest)
@@ -15,6 +15,11 @@ def package(staged, destination, guest_ms=None):
         if guest_ms <= 0:
             raise ValueError("the guest time ceiling must be positive")
         manifest["runtime"]["limits"]["deadline_ms"] = guest_ms
+    if fuel is not None:
+        if fuel <= 0:
+            raise ValueError("the fuel ceiling must be positive")
+        manifest["runtime"]["limits"]["fuel"] = fuel
+    if guest_ms is not None or fuel is not None:
         manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode()
     module = manifest["runtime"]["module"]
     if Path(module).name != module:
@@ -37,5 +42,6 @@ if __name__ == "__main__":
     parser.add_argument("staged", type=Path)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--guest-ms", type=int, help="override this package's requested guest budget")
+    parser.add_argument("--fuel", type=int, help="override this package’s requested instruction budget")
     args = parser.parse_args()
-    print(package(args.staged, args.destination, args.guest_ms))
+    print(package(args.staged, args.destination, args.guest_ms, args.fuel))

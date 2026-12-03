@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-def seed(folder, guest_ceiling_ms=None):
+def seed(folder, guest_ceiling_ms=None, max_fuel=None):
     hidden = ["MODEL", "SURFACE", "ASSEMBLE", "INSERT", "INSPECT", "MANAGE",
               "VIEW", "SHEET METAL", "WELDMENTS"]
     buttons = {"CREATE": ["sketch.create", "sketch.line", "sketch.rectangle.two_point",
@@ -16,6 +16,8 @@ def seed(folder, guest_ceiling_ms=None):
                "toolbar": {"version": 4, "panels": {"DESIGN/SKETCH/" + k: v for k, v in buttons.items()}}}
     if guest_ceiling_ms is not None:
         profile["preferences"]["plugin_max_deadline_ms"] = guest_ceiling_ms
+    if max_fuel is not None:
+        profile["preferences"]["plugin_max_fuel"] = max_fuel
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / "app.ron"
     # eframe stores a map of string keys to string values in RON.

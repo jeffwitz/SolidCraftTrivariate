@@ -1,5 +1,17 @@
 # Project status
 
+## Adjacent exterior chamfers (2026-12-03)
+
+The picked lower side edge ends at a preceding 0.25 mm front chamfer.
+A 1 mm native chamfer now trims both bevel planes at their intersection.
+The additional removal is exactly 7669/384 mm³. All twelve NURBS parents
+and the earlier spline treatments survive. Independent STEP readback gives
+one valid solid and agrees with a separate half-space cut of the original
+STEP. The SolidCraft 0.52 desktop transaction took 88 s and passed 636
+material probes, undo/redo and save/reopen. The replacement regression
+resizes the first chamfer to 0.5 mm and verifies the incremental volume
+including the changed overlap with the following treatment.
+
 ## Native straight stock edge after two aperture treatments (2026-12-03)
 
 On the captured stock, two contiguous lower exterior coedges project to the

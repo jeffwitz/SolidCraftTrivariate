@@ -27,7 +27,14 @@ lineage, and participates in replacement and native history replay.
 Admission requires a compatible axial span, a rational orthonormal frame,
 clearance from the rest of the boundary, positive interior orientation and
 matching interfaces. A setback reaching the adjoining layer is refused.
-A junction between existing blend surfaces is a separate class.
+At one end, an existing symmetric chamfer on a perpendicular stock edge
+may meet a second symmetric chamfer with a different setback. The axial
+frame comes from the source layer and is checked against the current
+parent controls. Exact knot insertion at the second contact height lets
+the shared end column follow both half-spaces. The volume report deducts
+their overlap and replacement recomputes later edits affected by the change.
+Mixed fillet/chamfer junctions and treatment of the intersection line itself
+remain separate classes.
 
 ## Native fillets and symmetric chamfers on a spline opening in rounded stock
 

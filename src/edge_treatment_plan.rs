@@ -264,19 +264,49 @@ const MODULI: [i64; 23] = [
 
 // Return the adjacent interior row in the shell edge's direction.
 pub(crate) fn adjacent(face: &ShellFace, side: usize, forward: bool) -> Vec<H> {
+    face_row(face, side, forward, 1)
+}
+
+pub(crate) fn face_row(face: &ShellFace, side: usize, forward: bool, depth: usize) -> Vec<H> {
     let [p, q] = face.degrees;
     let at = |i, j| face.controls[i * (q + 1) + j];
     let side = if face.same_sense { side } else { 3 - side };
     let mut row: Vec<_> = match side {
-        0 => (0..=p).map(|i| at(i, 1)).collect(),
-        1 => (0..=q).map(|j| at(p - 1, j)).collect(),
-        2 => (0..=p).rev().map(|i| at(i, q - 1)).collect(),
-        _ => (0..=q).rev().map(|j| at(1, j)).collect(),
+        0 => (0..=p).map(|i| at(i, depth)).collect(),
+        1 => (0..=q).map(|j| at(p - depth, j)).collect(),
+        2 => (0..=p).rev().map(|i| at(i, q - depth)).collect(),
+        _ => (0..=q).rev().map(|j| at(depth, j)).collect(),
     };
     if face.same_sense != forward {
         row.reverse();
     }
     row
+}
+
+// A rail may have zero transverse speed at the boundary. If the preceding
+// rows are common projective multiples of the boundary, the first distinct
+// row spans the first nonzero projective transverse derivative with it.
+pub(crate) fn limiting_row(
+    face: &ShellFace,
+    side: usize,
+    forward: bool,
+) -> Result<Vec<H>, &'static str> {
+    let intrinsic_side = if face.same_sense { side } else { 3 - side };
+    let depth = face.degrees[1 - intrinsic_side % 2];
+    let row = adjacent(face, side, forward);
+    if depth == 1 {
+        return Ok(row);
+    }
+    let widen = |row: &[H]| row.iter().map(|h| h.map(i128::from)).collect::<Vec<_>>();
+    let boundary = widen(&face_row(face, side, forward, 0));
+    let mut interior = row;
+    for k in 2..=depth {
+        if !crate::exact::homogeneous_nets_equal(&boundary, &widen(&interior))? {
+            break;
+        }
+        interior = face_row(face, side, forward, k);
+    }
+    Ok(interior)
 }
 
 // Homogeneous evaluation at k/12, with the scalar denominator cleared.
@@ -350,7 +380,7 @@ pub fn crease_plan(shell: &BoundaryShell) -> Result<CreasePlan, &'static str> {
             }
             rows.get_mut(edge)
                 .ok_or("unknown shell edge")?
-                .push(adjacent(face, side, forward));
+                .push(limiting_row(face, side, forward)?);
         }
     }
     let mut segments = Vec::new();
@@ -411,6 +441,32 @@ mod tests {
             &[[0, -1, 0, 1], [2, -1, 0, 1]]
         ));
         assert!(!tangent_planes_coincide(&e, &a, &b));
+    }
+
+    #[test]
+    fn zero_first_derivative_retains_the_wall_limiting_plane() {
+        let mut wall = pole_face(vec![], vec![], true);
+        wall.degrees = [1, 2];
+        wall.controls = vec![
+            [0, 0, 0, 1],
+            [0, 0, 1, 1],
+            [0, 0, 2, 2],
+            [1, 0, 0, 1],
+            [1, 0, 1, 1],
+            [2, 0, 2, 2],
+        ];
+        for forward in [true, false] {
+            let boundary = face_row(&wall, 2, forward, 0);
+            let cap: Vec<_> = boundary.iter().map(|&[x, _, z, w]| [x, w, z, w]).collect();
+            let limit = limiting_row(&wall, 2, forward).unwrap();
+            assert!(tangent_planes_coincide(
+                &boundary,
+                &cap,
+                &adjacent(&wall, 2, forward)
+            ));
+            assert!(!tangent_planes_coincide(&boundary, &cap, &limit));
+            assert!(tangent_planes_coincide(&boundary, &limit, &limit));
+        }
     }
 
     #[test]

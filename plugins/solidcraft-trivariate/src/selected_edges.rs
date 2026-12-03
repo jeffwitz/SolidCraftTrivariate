@@ -933,6 +933,121 @@ fn edge_target(
     }
 }
 
+fn face_identity<'a>(
+    face_rows: &'a [KernelJson],
+    shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
+    index: usize,
+) -> Option<(&'a str, String)> {
+    let face = shell.faces.get(index)?;
+    let lineage = face_rows
+        .iter()
+        .find(|r| {
+            r.field("block").and_then(KernelJson::text) == Ok(&face.block)
+                && r.field("side").and_then(KernelJson::text) == Ok(&face.side)
+        })?
+        .field("lineage")
+        .ok()?;
+    let role = lineage.field("role").and_then(KernelJson::text).ok()?;
+    let name = solidcraft_trivariate::edge_ops::request::design_face_name(
+        lineage
+            .field("operation_id")
+            .and_then(KernelJson::text)
+            .ok()?,
+        role,
+        lineage
+            .field("sketch_entity_id")
+            .and_then(KernelJson::text)
+            .ok(),
+    );
+    Some((role, name))
+}
+
+/// An ungrouped import identifies both incident patches. Selecting a patch
+/// edge on a through-cut rim selects the connected design edge owned by the
+/// cap and that particular sketch entity, including its other Bezier spans.
+fn through_rim_selection(
+    model: &KernelJson,
+    shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
+    edges: &[EdgeRow],
+    picks: &BTreeSet<u64>,
+    feature_id: u64,
+) -> Result<Option<solidcraft_trivariate::edge_ops::SelectionTarget>, PluginError> {
+    let Ok(face_rows) = model.field("design_faces").and_then(KernelJson::items) else {
+        return Ok(None);
+    };
+    if !face_rows.iter().any(|r| {
+        r.field("lineage")
+            .and_then(|l| l.field("role"))
+            .and_then(KernelJson::text)
+            == Ok("through_wall")
+    }) {
+        return Ok(None);
+    }
+    let mut owners = BTreeSet::new();
+    let mut verified = BTreeSet::new();
+    for &index in picks {
+        let row = find_edge(edges, index)?;
+        let pair = imported_face_pair(row, feature_id)?;
+        let [Some(a), Some(b)] = pair.map(|f| face_identity(face_rows, shell, f)) else {
+            return Ok(None);
+        };
+        if !matches!(
+            (a.0, b.0),
+            ("cap_start" | "cap_end", "through_wall") | ("through_wall", "cap_start" | "cap_end")
+        ) {
+            return Ok(None);
+        }
+        let mut names = [a.1, b.1];
+        names.sort();
+        owners.insert(names);
+        let shared = shell.faces[pair[0]]
+            .loop_edges
+            .iter()
+            .map(|(e, _)| *e)
+            .filter(|e| shell.faces[pair[1]].loop_edges.iter().any(|(i, _)| i == e))
+            .collect::<BTreeSet<_>>();
+        let witnesses = kernel_edge_indices(shell, row)?;
+        if witnesses.is_empty() || witnesses.iter().any(|e| !shared.contains(e)) {
+            return Err(bad(
+                "selection",
+                "The selected rim witnesses disagree with the two incident native faces.",
+            ));
+        }
+        verified.extend(witnesses);
+    }
+    if owners.is_empty() {
+        return Ok(None);
+    }
+    if owners.len() != 1 {
+        return Err(bad(
+            "selection",
+            "Select one through-cut rim on one cap and one sketch entity at a time.",
+        ));
+    }
+    let chains = solidcraft_trivariate::edge_ops::request::classify_model(model)
+        .map_err(preparation_failure)?;
+    let mut matching = chains.iter().filter(|c| {
+        owners.contains(&c.adjacent_design_faces)
+            && verified.iter().all(|e| c.partition_edges.contains(e))
+    });
+    let chain = matching.next().ok_or_else(|| {
+        bad(
+            "selection",
+            "The selected rim is absent from the classified native design edges.",
+        )
+    })?;
+    if matching.next().is_some() {
+        return Err(bad(
+            "selection",
+            "The selected rim has ambiguous native design-edge lineage.",
+        ));
+    }
+    Ok(Some(edge_target((
+        chain.adjacent_design_faces.clone(),
+        chain.piece_index,
+    ))))
+}
+
 /// A perforated cap has separate inner and outer loops. One verified host
 /// segment per exterior wall selects that wall's entire semantic chain.
 fn perforated_outer_selection(
@@ -940,34 +1055,13 @@ fn perforated_outer_selection(
     shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
     pairs: &[[usize; 2]],
 ) -> Option<solidcraft_trivariate::edge_ops::SelectionTarget> {
-    let source = |f: usize| {
-        let face = shell.faces.get(f)?;
-        let lineage = face_rows
-            .iter()
-            .find(|r| {
-                r.field("block").and_then(KernelJson::text) == Ok(&face.block)
-                    && r.field("side").and_then(KernelJson::text) == Ok(&face.side)
-            })?
-            .field("lineage")
-            .ok()?;
-        let role = lineage.field("role").and_then(KernelJson::text).ok()?;
-        let name = solidcraft_trivariate::edge_ops::request::design_face_name(
-            lineage
-                .field("operation_id")
-                .and_then(KernelJson::text)
-                .ok()?,
-            role,
-            lineage
-                .field("sketch_entity_id")
-                .and_then(KernelJson::text)
-                .ok(),
-        );
-        Some((role, name))
-    };
     let mut caps = BTreeSet::new();
     let mut walls = BTreeSet::new();
     for &[a, b] in pairs {
-        let (cap, wall) = match (source(a)?, source(b)?) {
+        let (cap, wall) = match (
+            face_identity(face_rows, shell, a)?,
+            face_identity(face_rows, shell, b)?,
+        ) {
             (("cap_start" | "cap_end", cap), ("lateral", wall))
             | (("lateral", wall), ("cap_start" | "cap_end", cap)) => (cap, wall),
             _ => return None,
@@ -1751,6 +1845,11 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
     }
     if face_items.is_empty() && face_owners.iter().all(Option::is_none) {
         // With ungrouped STEP output, host face ordinals index this shell.
+        if let Some(rim) =
+            through_rim_selection(&model, &shell, &local_edges, &selected_edges, feature_id)?
+        {
+            return apply_kernel_treatment(feature_id, &model, rim, entry, amount);
+        }
         if let Some(perimeter) =
             complete_cap_selection(&model, &shell, &local_edges, &selected_edges, feature_id)?
         {
@@ -1935,6 +2034,7 @@ mod tests {
         let mut rows = vec![];
         let mut exterior = BTreeSet::new();
         let mut inner = BTreeSet::new();
+        let mut upper = BTreeSet::new();
         for (i, native) in shell.edges.iter().enumerate() {
             let adjacent = shell
                 .faces
@@ -1959,10 +2059,11 @@ mod tests {
                     .unwrap()
             };
             let roles = [role(0), role(1)];
-            if !roles.contains(&"cap_start") {
+            if roles.contains(&"cap_end") && roles.contains(&"through_wall") {
+                upper.insert(i as u64);
+            } else if !roles.contains(&"cap_start") {
                 continue;
-            }
-            if roles.contains(&"lateral") {
+            } else if roles.contains(&"lateral") {
                 exterior.insert(i as u64);
             } else if roles.contains(&"through_wall") {
                 inner.insert(i as u64);
@@ -1994,6 +2095,29 @@ mod tests {
                 )),
             })
         );
+        let through_wall = design_face_name("hole", "through_wall", Some("spline"));
+        for (pieces, role) in [(&inner, "cap_start"), (&upper, "cap_end")] {
+            let mut owners = [
+                through_wall.clone(),
+                design_face_name("stock-op", role, None),
+            ];
+            owners.sort();
+            let expected = edge_target((owners.clone(), 0));
+            for pick in [pieces.clone(), BTreeSet::from([*pieces.last().unwrap()])] {
+                assert_eq!(
+                    through_rim_selection(&model, &shell, &rows, &pick, 1).unwrap(),
+                    Some(expected.clone())
+                );
+            }
+            assert!(
+                request::classify_model(&model)
+                    .unwrap()
+                    .iter()
+                    .any(|c| { c.adjacent_design_faces == owners && c.class == EdgeClass::C })
+            );
+        }
+        let opposite = BTreeSet::from([*inner.first().unwrap(), *upper.first().unwrap()]);
+        assert!(through_rim_selection(&model, &shell, &rows, &opposite, 1).is_err());
         let mixed = exterior.union(&inner).copied().collect();
         assert_eq!(
             complete_cap_selection(&model, &shell, &rows, &mixed, 1).unwrap(),

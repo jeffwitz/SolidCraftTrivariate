@@ -191,6 +191,44 @@ fn lateral(role: &str) -> bool {
     )
 }
 
+// A rounded stock layer can have nonlinear speed through its thickness.
+// An exact normal translation of the wall's limiting row proves the right
+// angle at the lip without requiring an affine parameterization of the block.
+fn orthogonal_through_rim(
+    cap: &crate::boundary_shell::ShellFace,
+    wall: &crate::boundary_shell::ShellFace,
+    edge: usize,
+) -> bool {
+    use crate::edge_treatment_plan::{face_row, limiting_row};
+    let Some((side, &(_, forward))) = wall
+        .loop_sides
+        .iter()
+        .zip(&wall.loop_edges)
+        .find(|(_, (e, _))| *e == edge)
+    else {
+        return false;
+    };
+    let rim = face_row(wall, *side, forward, 0);
+    let Ok(inner) = limiting_row(wall, *side, forward) else {
+        return false;
+    };
+    let delta = |a, b| {
+        let (a, b) = (point(a), point(b));
+        std::array::from_fn(|i| &b[i] - &a[i])
+    };
+    let normal: [Q; 3] = delta(rim[0], inner[0]);
+    if normal.iter().all(Zero::is_zero) {
+        return false;
+    }
+    rim.iter().zip(&inner).all(|(&a, &b)| {
+        i128::from(a[3]) * i128::from(inner[0][3]) == i128::from(b[3]) * i128::from(rim[0][3])
+            && delta(a, b) == normal
+    }) && cap
+        .controls
+        .iter()
+        .all(|&h| crate::exact::vector::dot3_q(&normal, &delta(rim[0], h)).is_zero())
+}
+
 fn edge_class(
     shell: &BoundaryShell,
     edge: usize,
@@ -201,6 +239,17 @@ fn edge_class(
     let [a, b] = uses else {
         return EdgeClass::X;
     };
+    let roles = [&lineage[*a].role[..], &lineage[*b].role[..]];
+    for (cap, wall, cap_role, wall_role) in
+        [(*a, *b, roles[0], roles[1]), (*b, *a, roles[1], roles[0])]
+    {
+        if wall_role == "through_wall"
+            && matches!(cap_role, "cap_start" | "cap_end")
+            && orthogonal_through_rim(&shell.faces[cap], &shell.faces[wall], edge)
+        {
+            return EdgeClass::C;
+        }
+    }
     let Some(Some(da)) = directions.get(&shell.faces[*a].block) else {
         return EdgeClass::X;
     };
@@ -210,7 +259,6 @@ fn edge_class(
     if !crate::exact::rational_vectors_parallel(da, db) {
         return EdgeClass::X;
     }
-    let roles = [&lineage[*a].role[..], &lineage[*b].role[..]];
     let points: Vec<_> = shell.edges[edge]
         .controls
         .iter()
@@ -482,7 +530,7 @@ fn selection_failure(reason: SelectionRefusal) -> RequestFailure {
 /// Resolve classified semantic selections against exact shell coedges and
 /// their block-edge spans. This is the hand-off point to local constructors;
 /// it deliberately does not treat selection resolution as a solid edit.
-fn resolve_selected_spans(
+pub(super) fn resolve_selected_spans(
     model: &Json,
     chains: &[ClassifiedChain],
 ) -> Result<Vec<ResolvedDesignChain>, RequestFailure> {
@@ -693,6 +741,20 @@ pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
     };
     let mut geometric_request = request.clone();
     geometric_request.operand = geometry.clone();
+    if let Some(result) = request
+        .operand
+        .field("solidcraft_operand")
+        .ok()
+        .and_then(|_| super::curved_parent_edit::try_construct(&geometric_request))
+    {
+        return match result {
+            Ok((body, report)) => {
+                let model = crate::embedded_edge_edit::record_parent_lip(&request, &body);
+                EdgeTreatmentOutcome::Accepted { model, report }
+            }
+            Err(reason) => fail(reason),
+        };
+    }
     let (root, mut operations) =
         match crate::edge_treatment_complex::operand_history(&request.operand) {
             Ok(Some((root, operations))) => (root, operations),

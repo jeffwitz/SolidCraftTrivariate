@@ -461,7 +461,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                         spans,
                         bounds,
                         thickness,
-                        depth: thickness,
+                        depth,
                         operation: "cut".into(),
                         frame,
                         tolerance: PROFILE_QUANTUM_MM,

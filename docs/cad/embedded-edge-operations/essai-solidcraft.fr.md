@@ -14,7 +14,18 @@ Le lanceur ouvre `Plaque rectangulaire - essai.sc`. Au premier lancement,
 il crée la copie de travail à partir de `Plaque rectangulaire - source.sc`.
 On peut ouvrir un autre fichier du dossier en passant son chemin au lanceur.
 
-## Sélectionner une arête et la remplacer
+## Chanfreiner ou arrondir un bord du dessus
+
+Sur la plaque rectangulaire source, ouvrir **chamfer** ou **fillet**, cliquer
+sur **Select**, choisir une seule arête droite du dessus, puis appliquer
+**0,25 mm**. **Follow tangent edges** peut rester coché. Sur un corps natif,
+le plugin transmet au noyau la chaîne de conception sélectionnée. L’option
+de prolongement tangent concerne les corps gérés par SolidCraft.
+
+Une face entière désigne plusieurs arêtes. Pour traiter un bord précis,
+effacer la sélection du formulaire et cliquer directement sur ce bord.
+
+## Sélectionner une arête verticale et la remplacer
 
 1. Dans l’onglet **Sketch**, ouvrir **SolidCraft Trivariate · chamfer** dans
    le groupe **SolidCraft Trivariate**. Les deux commandes sont disponibles
@@ -48,9 +59,10 @@ restent rattachés aux cinq volumes parents de la plaque préparée.
 Le dossier `Validation` contient les captures du ruban, les deux opérations
 enregistrées et le rapport chiffré du scénario. SolidCraft signale des
 réorientations de boucles à l’import STEP. Les volumes mesurés ont été
-comparés à des expressions analytiques. La qualification concerne les
-arêtes d’extrusion sélectionnées. Les bords de dessus, les jonctions et le
-calcul mécanique relèvent de validations distinctes.
+comparés à des expressions analytiques. Le parcours de remplacement concerne les
+arêtes verticales. L’essai du bord droit du dessus utilise la plaque source
+et le constructeur historique de bord de face du noyau. Les jonctions et
+le calcul mécanique ont leurs propres conditions de validation.
 
 ## Ouvrir la plaque percée dans son profil dédié
 

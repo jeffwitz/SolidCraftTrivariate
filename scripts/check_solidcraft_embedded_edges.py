@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -70,6 +71,27 @@ def select_edge(client, xy):
     return {"type": "edge", "body": body, "index": edge["index"], "point": edge["mid"]}
 
 
+def check_top_edge_defaults(client, run, sharp_file):
+    """Apply the ribbon's checked host tangent option to one native cap edge."""
+    for entry, field, section_factor in (
+        ("chamfer", "distance_mm", 0.5),
+        ("fillet", "radius_mm", 1 - math.pi / 4),
+    ):
+        trial = sharp_file.with_name(f"cap-{entry}.sc")
+        shutil.copyfile(sharp_file, trial)
+        client.execute("doc.open", {"path": str(trial)})
+        body = body_name(client)
+        [edge] = [e for e in client.execute("model.edges", {"body": body})["edges"]
+                  if e["mid"] == [40, 20, 12] and e["length"] == 40]
+        pick = {"type": "edge", "body": body, "index": edge["index"], "point": edge["mid"]}
+        amount = 0.25
+        run(entry, {"selection": [pick], field: amount, "tangent_chain": True})
+        expected_volume = 19200 - edge["length"] * section_factor * amount**2
+        client.execute("file.save_as", {"path": str(trial)})
+        client.execute("doc.open", {"path": str(trial)})
+        assert math.isclose(measure(client), expected_volume, abs_tol=0.001), entry
+
+
 def run_workflow(client, run, out, bore):
     report = {
         "host": subprocess.check_output(["solidcraft-cli", "--version"], text=True).strip(),
@@ -108,6 +130,9 @@ def run_workflow(client, run, out, bore):
         companion.rename(out / "original-companion.held-out.json")
     sharp, _, _ = snapshot("sharp through-bored plate" if bore else "sharp rectangular plate", 0)
     client.execute("file.save_as", {"path": str(out / "sharp.sc")})
+    if not bore:
+        check_top_edge_defaults(client, run, out / "sharp.sc")
+        client.execute("doc.open", {"path": str(out / "sharp.sc")})
     first_reply = edit("chamfer", (0, 0), 0.5)
     first, first_model, _ = snapshot("first vertical chamfer", 1.5)
     assert first["id"] == sharp["id"] and len(first_model["operations"]) == 1, first_reply

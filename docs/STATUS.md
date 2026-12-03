@@ -46,6 +46,14 @@ against the complete transformed parent nets. Sizes outside the certified
 collar and junctions involving intersecting fillets remain outside this
 qualification. See [the reproduction commands](validation.md#native-aperture-and-perimeter-checks).
 
+The compatibility constructor for a noncircular Pythagorean-hodograph bore
+still refuses an exact residual net with `ArithmeticOverflow` at 1/8 mm,
+reproduced on the unchanged integration base. Its dedicated positive test
+remains red. The independent volume check for the outer circular stock now
+balances severely unequal weights on linear rational axes by an exact
+reparameterization; both outer-rim operations pass at the original tolerance.
+See [the original residual diagnosis](cad/curved-edge-checkpoint/README.md#noncircular-ph-residual-representation).
+
 ## Fixed owner decisions
 
 | ID | Decision |

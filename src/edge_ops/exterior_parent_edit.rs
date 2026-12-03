@@ -364,16 +364,11 @@ fn edit(
     })
 }
 
-pub(crate) fn try_construct_on(
-    request: &EdgeTreatmentRequest,
-    current: Option<&NurbsBody>,
-    baseline: &NurbsBody,
-) -> Option<R<(NurbsBody, ConstructionReport)>> {
-    let body = current?;
+fn perimeter_keys(target: &SelectionTarget) -> Option<(&str, &str)> {
     let SelectionTarget::Edge {
         adjacent_design_faces,
         piece_index: 0,
-    } = &request.selection.target
+    } = target
     else {
         return None;
     };
@@ -393,6 +388,70 @@ pub(crate) fn try_construct_on(
     let wall = adjacent_design_faces
         .iter()
         .find(|k| role(k).as_deref() == Some("lateral"))?;
+    Some((cap, wall))
+}
+
+// Before the first parent edit, also verify that the selected wall is the
+// outer row of a through-opening sector. Other legacy cap operators keep
+// their original admission and history.
+pub(crate) fn try_initial(
+    request: &EdgeTreatmentRequest,
+) -> Option<R<(NurbsBody, ConstructionReport)>> {
+    perimeter_keys(&request.selection.target)?;
+    if !request
+        .operand
+        .field("design_faces")
+        .ok()?
+        .items()
+        .ok()?
+        .iter()
+        .any(|r| {
+            r.field("lineage")
+                .and_then(|l| l.field("role"))
+                .and_then(Json::text)
+                == Ok("through_wall")
+        })
+    {
+        return None;
+    }
+    let baseline = match NurbsBody::from_legacy(&request.operand) {
+        Ok(body) => body,
+        Err(_) => return None,
+    };
+    try_construct_on(request, None, &baseline)
+}
+
+pub(crate) fn try_construct_on(
+    request: &EdgeTreatmentRequest,
+    current: Option<&NurbsBody>,
+    baseline: &NurbsBody,
+) -> Option<R<(NurbsBody, ConstructionReport)>> {
+    let (cap, wall) = perimeter_keys(&request.selection.target)?;
+    if current.is_none() {
+        let layout = match sectors(baseline, cap) {
+            Ok(layout) => layout,
+            Err(e) => return Some(Err(e)),
+        };
+        let radial = baseline.boundary_regions.iter().any(|r| {
+            name(r).as_deref() == Some(wall)
+                && whole(r)
+                && layout.get(&r.region.parent_id).is_some_and(|s| {
+                    s.wall == side(r)
+                        && baseline.boundary_regions.iter().any(|inner| {
+                            inner.region.parent_id == r.region.parent_id
+                                && inner.region.axis == r.region.axis
+                                && inner.region.upper != r.region.upper
+                                && whole(inner)
+                                && inner.lineage.field("role").and_then(Json::text)
+                                    == Ok("through_wall")
+                        })
+                })
+        });
+        if !radial {
+            return None;
+        }
+    }
+    let body = current.unwrap_or(baseline);
     Some(construct(request, body, cap, wall, baseline))
 }
 
@@ -474,7 +533,11 @@ fn construct(
         if !selected {
             terminals += 1
         }
-        super::parent_orientation::certify(&edited, Some(&s.wall), &mut singular_sets)?;
+        super::parent_orientation::certify(
+            &edited,
+            Some((p, &s.wall, &s.cap, &f.z)),
+            &mut singular_sets,
+        )?;
         let p = body.parents.iter_mut().find(|p| p.id == *id).unwrap();
         *p = edited;
         changed.push(id.clone());

@@ -756,7 +756,10 @@ pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
         .operand
         .field("solidcraft_operand")
         .ok()
-        .and_then(|_| super::curved_parent_edit::try_construct(&geometric_request))
+        .and_then(|_| {
+            super::curved_parent_edit::try_construct(&geometric_request)
+                .or_else(|| super::exterior_parent_edit::try_initial(&geometric_request))
+        })
     {
         return match result {
             Ok((body, report)) => {

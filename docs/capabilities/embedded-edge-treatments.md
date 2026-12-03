@@ -21,6 +21,8 @@ or persist the audited model returned by `Accepted`.
 | Closed cap/through-wall rim of a rounded or layered native stock | `edge_ops::curved_parent_edit` resolves the collar sectors, constructs their certified offsets and modifies the aperture side of their control nets. | Keep parent identities and the opposite collar boundary. Verify offset error, interface maps, orientation, winding and separation. |
 | Open cap/lateral chain on that operand | `edge_ops::exterior_parent_edit` edits the outer sector rows and their terminal contacts. Its adjacent-bevel branch intersects both half-spaces. | Keep the aperture-side rows. Check the boundary of the removed strip, opposed interfaces and overlap on replay. |
 
+SolidCraft can authenticate a stored operand once with `AuthenticatedEdgeSession`, compare its projected STEP boundary with the displayed body, then apply the same request to that immutable state. Selection, construction and output projection share the verified native transaction. A different operand requires fresh authentication.
+
 The initial migration of a curved lip from an audited block-complex operand
 and subsequent edits to its NURBS parents use the same lip constructor.
 The compatibility block-complex path remains available to its admitted
@@ -29,7 +31,7 @@ these routes. Orientation is one component of the proof. Global material
 coverage also requires the boundary and separation checks specific to each
 construction.
 
-## Straight stock edge after an opening treatment
+## Straight stock edge on apertured stock
 
 The host resolves an open cap/lateral chain by its two face lineages. Piece
 zero requires a single connected chain with two ends and all control points
@@ -39,7 +41,7 @@ identities.
 
 For a straight orthogonal stock edge spanning two perpendicular planar end
 walls, the kernel can edit the outer side of a radially ruled layer that
-already carries a native opening treatment. The outer rows of the selected
+bounds the opening, including a sharp opening before the first rim edit. The outer rows of the selected
 sectors carry the circular fillet or the equal-setback chamfer. The adjacent
 end sectors receive their shared contact columns. The opening-side rows
 keep their geometry. The edit retains the parent identities, updates design
@@ -67,7 +69,7 @@ For an orthogonal wall surrounded by a single radially ruled collar with a
 quadratic axial span, or an affine axial span adjoining an internal layer
 interface along a curved rim, the kernel edits the aperture-side rows of its original
 parents. Each contact follows the certified planar offset in the original
-curve parameter. Below the axial layer height, a shared axial knot separates the retained
+curve parameter. A span with variable positive weights uses its source denominator for the certified contact. When one contact span cannot meet the tolerance, the constructor inserts the internal contact knots into the same parent and joins the restricted curves after matching their homogeneous gauges. Below the axial layer height, a shared axial knot separates the retained
 wall from the treatment. Fillets use a rational quarter-round. Symmetric
 chamfers use a straight meridian joining the wall and cap contacts, with
 equal physical setbacks. At equality the treatment occupies the entire

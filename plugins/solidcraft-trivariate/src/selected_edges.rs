@@ -990,6 +990,57 @@ fn edge_target(
     }
 }
 
+/// A perforated cap has separate inner and outer loops. One verified host
+/// segment per exterior wall selects that wall's entire semantic chain.
+fn perforated_outer_selection(
+    face_rows: &[KernelJson],
+    shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
+    pairs: &[[usize; 2]],
+) -> Option<solidcraft_trivariate::edge_ops::SelectionTarget> {
+    let source = |f: usize| {
+        let face = shell.faces.get(f)?;
+        let lineage = face_rows
+            .iter()
+            .find(|r| {
+                r.field("block").and_then(KernelJson::text) == Ok(&face.block)
+                    && r.field("side").and_then(KernelJson::text) == Ok(&face.side)
+            })?
+            .field("lineage")
+            .ok()?;
+        let role = lineage.field("role").and_then(KernelJson::text).ok()?;
+        let name = solidcraft_trivariate::edge_ops::request::design_face_name(
+            lineage
+                .field("operation_id")
+                .and_then(KernelJson::text)
+                .ok()?,
+            role,
+            lineage
+                .field("sketch_entity_id")
+                .and_then(KernelJson::text)
+                .ok(),
+        );
+        Some((role, name))
+    };
+    let mut caps = BTreeSet::new();
+    let mut walls = BTreeSet::new();
+    for &[a, b] in pairs {
+        let (cap, wall) = match (source(a)?, source(b)?) {
+            (("cap_start" | "cap_end", cap), ("lateral", wall))
+            | (("lateral", wall), ("cap_start" | "cap_end", cap)) => (cap, wall),
+            _ => return None,
+        };
+        caps.insert(cap);
+        walls.insert(wall);
+    }
+    let [design_face] = caps.into_iter().collect::<Vec<_>>().try_into().ok()?;
+    Some(
+        solidcraft_trivariate::edge_ops::SelectionTarget::OuterCapEdges {
+            design_face,
+            lateral_faces: walls.into_iter().collect::<Vec<_>>().try_into().ok()?,
+        },
+    )
+}
+
 /// The adjacent import face handles supply the identity; verify the mapped
 /// edge geometrically before counting it toward the cap's complete perimeter.
 fn complete_cap_selection(
@@ -999,16 +1050,39 @@ fn complete_cap_selection(
     picks: &BTreeSet<u64>,
     feature_id: u64,
 ) -> Result<Option<solidcraft_trivariate::edge_ops::SelectionTarget>, PluginError> {
-    if picks.len() != 4 {
+    if picks.len() < 4 {
         return Ok(None);
     }
     let Ok(face_rows) = model.field("design_faces").and_then(KernelJson::items) else {
         return Ok(None);
     };
+    let perforated = face_rows.iter().any(|r| {
+        r.field("lineage")
+            .and_then(|l| l.field("role"))
+            .and_then(KernelJson::text)
+            == Ok("through_wall")
+    });
+    if !perforated && picks.len() != 4 {
+        return Ok(None);
+    }
+    let imports = picks
+        .iter()
+        .map(|&index| {
+            let edge = find_edge(edges, index)?;
+            Ok((edge, imported_face_pair(edge, feature_id)?))
+        })
+        .collect::<Result<Vec<_>, PluginError>>()?;
+    let outer = if perforated {
+        let pairs = imports.iter().map(|(_, pair)| *pair).collect::<Vec<_>>();
+        let Some(target) = perforated_outer_selection(face_rows, shell, &pairs) else {
+            return Ok(None);
+        };
+        Some(target)
+    } else {
+        None
+    };
     let mut selected = BTreeSet::new();
-    for &index in picks {
-        let edge = find_edge(edges, index)?;
-        let [a, b] = imported_face_pair(edge, feature_id)?;
+    for (edge, [a, b]) in imports {
         let patch = |i: usize| {
             shell
                 .faces
@@ -1023,6 +1097,9 @@ fn complete_cap_selection(
             .map(|(i, _)| *i)
             .filter(|i| second.loop_edges.iter().any(|(j, _)| i == j));
         selected.insert(exact_import_edge(shell, edge, candidates)?);
+    }
+    if outer.is_some() {
+        return Ok(outer);
     }
     let Some(face) = shell.faces.iter().find(|f| {
         f.loop_edges
@@ -2282,6 +2359,127 @@ mod tests {
         )
         .unwrap();
         solidcraft_trivariate::interchange::build(&recipe).unwrap()
+    }
+
+    #[test]
+    fn split_outer_loop_selection_excludes_the_through_hole() {
+        use solidcraft_trivariate::edge_ops::{SelectionTarget, request::design_face_name};
+        use solidcraft_trivariate::face_profile_extrusion::{
+            FaceProfileExtrusion, apply_treated_stock_cut,
+        };
+        let profile = FaceProfileExtrusion {
+            spans: [
+                [[6., 6.], [6., 8.], [9., 9.], [11., 9.]],
+                [[11., 9.], [14., 9.], [15., 5.], [12., 4.]],
+                [[12., 4.], [10., 3.], [6., 4.], [6., 6.]],
+            ]
+            .into_iter()
+            .map(|s| s.map(|[x, y]| [x, y, 1.]).to_vec())
+            .collect(),
+            bounds: [[0., 20.], [0., 12.]],
+            thickness: 6.,
+            depth: 8.,
+            operation: "cut".into(),
+            frame: [[0., 0., 6.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+            tolerance: 1e-6,
+        };
+        use solidcraft_trivariate::edge_ops::*;
+        let EdgeTreatmentOutcome::Accepted { model: rounded, .. } =
+            treat_edges(EdgeTreatmentRequest {
+                operand: lineaged_prism(),
+                selection: EdgeTreatmentSelection {
+                    target: SelectionTarget::Face {
+                        design_face: design_face_name("stock-op", "cap_end", None),
+                    },
+                    include_tangent_chain: None,
+                },
+                operation: EdgeOperation::Fillet {
+                    radius_mm: RationalMeasure {
+                        numerator: 1,
+                        denominator: 2,
+                    },
+                },
+                regularity: RegularityMode::Geometric,
+                approximation_override_mm: None,
+            })
+        else {
+            panic!("source cap fillet was refused")
+        };
+        let model =
+            apply_treated_stock_cut(&rounded, &profile, "hole", &vec!["spline".into(); 3]).unwrap();
+        let faces = model.field("design_faces").unwrap().items().unwrap();
+        let shell =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();
+        let mut rows = vec![];
+        let mut exterior = BTreeSet::new();
+        let mut inner = BTreeSet::new();
+        for (i, native) in shell.edges.iter().enumerate() {
+            let adjacent = shell
+                .faces
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| f.loop_edges.iter().any(|(e, _)| *e == i))
+                .collect::<Vec<_>>();
+            let role = |idx: usize| {
+                let f = adjacent[idx].1;
+                faces
+                    .iter()
+                    .find(|r| {
+                        r.field("block").and_then(KernelJson::text) == Ok(&f.block)
+                            && r.field("side").and_then(KernelJson::text) == Ok(&f.side)
+                    })
+                    .unwrap()
+                    .field("lineage")
+                    .unwrap()
+                    .field("role")
+                    .unwrap()
+                    .text()
+                    .unwrap()
+            };
+            let roles = [role(0), role(1)];
+            if !roles.contains(&"cap_start") {
+                continue;
+            }
+            if roles.contains(&"lateral") {
+                exterior.insert(i as u64);
+            } else if roles.contains(&"through_wall") {
+                inner.insert(i as u64);
+            } else {
+                continue;
+            }
+            rows.push(EdgeRow {
+                index: i as u64,
+                name: Some(format!(
+                    "F1:face:{}|F1:face:{}",
+                    adjacent[0].0, adjacent[1].0
+                )),
+                start: Some(homogeneous_point(native.controls[0]).unwrap()),
+                end: Some(homogeneous_point(*native.controls.last().unwrap()).unwrap()),
+                mid: Some(curve_point(&native.controls, 0.5).unwrap()),
+                length: 0.,
+            });
+        }
+        assert!(exterior.len() > 4);
+        assert!(inner.len() >= 4);
+        assert_eq!(
+            complete_cap_selection(&model, &shell, &rows, &exterior, 1).unwrap(),
+            Some(SelectionTarget::OuterCapEdges {
+                design_face: design_face_name("stock-op", "cap_start", None),
+                lateral_faces: ["a", "b", "c", "d"].map(|s| design_face_name(
+                    "stock-op",
+                    "lateral",
+                    Some(s)
+                )),
+            })
+        );
+        let mixed = exterior.union(&inner).copied().collect();
+        assert_eq!(
+            complete_cap_selection(&model, &shell, &rows, &mixed, 1).unwrap(),
+            None
+        );
+        let first = *exterior.first().unwrap();
+        rows.iter_mut().find(|r| r.index == first).unwrap().mid = Some([0.; 3]);
+        assert!(complete_cap_selection(&model, &shell, &rows, &exterior, 1).is_err());
     }
 
     #[test]

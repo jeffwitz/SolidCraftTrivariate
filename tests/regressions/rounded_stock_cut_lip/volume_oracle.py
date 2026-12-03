@@ -1,4 +1,4 @@
-"""Independent volume oracle for an aperture fillet of the recorded stock.
+"""Independent volume oracle for an aperture fillet or symmetric chamfer of the recorded stock.
 
 Run directly for the ideal loss. Supply the accepted native operand JSON to
 also integrate the actual stored polynomial contact loop, using Green's
@@ -66,6 +66,7 @@ def main():
     base = json.loads(Path(__file__).with_name("rounded-spline-stock.json").read_text())
     model = json.loads(args.treated.read_text()) if args.treated else None
     upper = True
+    fillet = True
     if model is not None:
         assert model["source_model"] == base
         record = model["operations"][-1]
@@ -73,9 +74,11 @@ def main():
         assert roles in ({"through_wall", "cap_start"}, {"through_wall", "cap_end"})
         upper = "cap_end" in roles
         operation = record["operation"]
-        assert operation["kind"] == "fillet"
-        [size] = operation["sizes_mm"]
-        radius = F(*size)
+        assert operation["kind"] in ("fillet", "chamfer")
+        fillet = operation["kind"] == "fillet"
+        sizes = [F(*size) for size in operation["sizes_mm"]]
+        assert len(sizes) == (1 if fillet else 2) and len(set(sizes)) == 1
+        radius = sizes[0]
         assert args.radius is None or args.radius == radius
     else:
         radius = args.radius if args.radius is not None else F(1, 4)
@@ -96,7 +99,10 @@ def main():
     # The parallel of a hole grows towards material. Its first area moment
     # consequently ADDS the contribution of the full turn. Connect the tiny
     # quantized endpoint tangent mismatches by signed arcs about each seam.
-    ideal = perimeter * r**2 * (1 - mp.pi / 4) + 2 * mp.pi * r**3 * (10 - 3 * mp.pi) / 12
+    if fillet:
+        ideal = perimeter * r**2 * (1 - mp.pi / 4) + 2 * mp.pi * r**3 * (10 - 3 * mp.pi) / 12
+    else:
+        ideal = perimeter * r**2 / 2 + mp.pi * r**3 / 3
     assert mp.mpf("45.6560170741") < perimeter < mp.mpf("45.6560344744")
     print("Sharp perimeter (mm)", mp.nstr(perimeter, 20))
     print("Ideal volume loss (mm^3)", mp.nstr(ideal, 20))
@@ -115,32 +121,38 @@ def main():
         assert radius <= hi - lo
         expected_nt = 3 if radius == hi - lo else 5
         assert nr == 2 and nt == expected_nt and p["degrees"] == [ns - 1, 1, 2]
-        # The meridian controls are (wall contact, old sharp edge, top
-        # contact), in weights (1,1,2). Verify this on every stored column.
+        # Check the profile shape and both physical contacts in each stored column.
         columns = [p["controls"][nr * nt * i + nt:nr * nt * (i + 1)] for i in range(ns)]
         if not upper:
             columns = [column[::-1] for column in columns]
         for column in columns:
-            foot, sharp, cap = column[-3:]
-            assert 2 * foot[3] == 2 * sharp[3] == cap[3]
-            assert foot[:2] == sharp[:2]
+            foot, middle, cap = column[-3:]
             assert F(foot[2], foot[3]) == wall_contact_z
-            assert F(sharp[2], sharp[3]) == F(cap[2], cap[3]) == cap_z
-        stored_rim = polygon([c[-2] for c in columns])
+            assert F(cap[2], cap[3]) == cap_z
+            if fillet:
+                assert 2 * foot[3] == 2 * middle[3] == cap[3]
+                assert foot[:2] == middle[:2] and F(middle[2], middle[3]) == cap_z
+            else:
+                assert foot[3] == middle[3] == cap[3]
+                assert all(2 * m == a + b for a, m, b in zip(foot, middle, cap))
+        stored_rim = polygon([c[-3] for c in columns])
         for a, b in zip(coefficients(source_curve), coefficients(stored_rim)):
             n = max(len(a), len(b))
             assert a + [0] * (n - len(a)) == b + [0] * (n - len(b))
         contact.append(polygon([c[-1] for c in columns]))
     assert all(c[-1] == contact[(i + 1) % len(contact)][0] for i, c in enumerate(contact))
     # Area of the hole at a fraction f is quadratic in f by Green's theorem.
-    # Integrate each power over the exact quarter-circle height law.
+    # Integrate each power over the circle or straight meridian height law.
     base_area = area(rim, contact, 0)
     half = area(rim, contact, F(1, 2)) - base_area
     full = area(rim, contact, 1) - base_area
     linear = 4 * half - full
     quadratic = full - linear
-    actual = r * (real(linear) * (1 - mp.pi / 4)
-                  + real(quadratic) * (mp.mpf(5) / 3 - mp.pi / 2))
+    if fillet:
+        actual = r * (real(linear) * (1 - mp.pi / 4)
+                      + real(quadratic) * (mp.mpf(5) / 3 - mp.pi / 2))
+    else:
+        actual = r * (real(linear) / 2 + real(quadratic) / 3)
     print("Stored-profile volume loss (mm^3)", mp.nstr(actual, 20))
     print("Absolute deviation (mm^3)", mp.nstr(abs(actual - ideal), 20))
 

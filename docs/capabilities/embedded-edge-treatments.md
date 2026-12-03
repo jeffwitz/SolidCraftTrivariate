@@ -15,7 +15,8 @@ spline opening. A pick on a verified piece of the same connected rim selects
 that rim. The cap lineage distinguishes the upper and lower openings.
 
 For an orthogonal wall surrounded by a single radially ruled collar with a
-quadratic axial span, the kernel edits the aperture-side rows of its original
+quadratic axial span, or an affine axial span adjoining an internal layer
+interface along a curved rim, the kernel edits the aperture-side rows of its original
 parents. Each contact follows the certified planar offset in the original
 curve parameter. Below the axial layer height, a shared axial knot separates the retained
 wall from the rational quarter-round. At equality the quarter-round occupies
@@ -34,9 +35,12 @@ and its preceding native history are retained for deterministic replay.
 The regression uses a picked upper rim of a closed cubic spline on stock
 with an existing exterior fillet. Multiple openings in the edited layer and
 contact offsets requiring additional circumferential spans are outside this
-implementation. Selecting either contact of the last native opening fillet can replace its
-radius. Replacement reconstructs the collar from the same reference and
-records one active opening treatment. Radii exceeding the axial layer height
+implementation. Either contact of a native opening fillet selects its original rim for
+replacement. A sharp rim on the opposite cap remains selectable when its
+cap/wall lineage identifies a single closed ring. The native transaction
+can add the second fillet on disjoint collar parents. It preserves the
+first edited layer, including its controls and weights. Replacement replays
+the active records from the original source, with one record per rim. Radii exceeding the axial layer height
 require a cross-layer construction.
 
 ## Ordered gates

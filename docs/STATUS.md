@@ -1,5 +1,19 @@
 # Project status
 
+## Opposing spline opening rims (2026-12-03)
+
+On the captured stock, the six selected bottom edges resolve to one closed
+cap/through-wall crease on the already edited native body. With the upper
+fillet at 1 mm, adding a lower fillet at 1 or 2 mm keeps the twelve parent
+identities and all six upper parents byte-identical. Independent OCCT
+readback gives one valid solid at each radius, with volumes of
+17148.39377605 and 17116.89148136 mm³ respectively. In SolidCraft 0.52,
+selecting the six bottom segments and applying 2 mm took 83 seconds.
+The 48 material probes, bounding box, undo/redo and save/reopen passed.
+The two treatments
+operate on disjoint parent layers; interacting edits within a single parent
+are outside this construction.
+
 ## Native upper spline-opening fillet on previously rounded stock (2026-12-03)
 
 On the captured stock, one verified host edge selects the entire upper spline

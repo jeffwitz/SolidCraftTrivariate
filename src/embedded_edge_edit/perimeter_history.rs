@@ -22,16 +22,6 @@ pub(super) fn is_history(model: &Json) -> bool {
         .is_ok_and(has_records)
 }
 
-fn cap_name(request: &EdgeTreatmentRequest) -> Result<&str> {
-    match &request.selection.target {
-        SelectionTarget::OuterCapEdges { design_face, .. } => Ok(design_face),
-        _ => Err(error(
-            RefusalCode::UnsupportedEdgeClass,
-            "select the four exterior creases of one planar cap",
-        )),
-    }
-}
-
 pub(super) fn rebuild(
     source: &Json,
     records: &[Json],
@@ -51,12 +41,17 @@ pub(super) fn rebuild(
     for record in records {
         let request = decode_treat_edges_v1(source, record)
             .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
-        if encode_treat_edges_v1(&request) != *record
-            || !seen.insert(cap_name(&request)?.to_owned())
-        {
+        if encode_treat_edges_v1(&request) != *record {
             return Err(error(
                 RefusalCode::OperandNotNative,
                 "noncanonical or duplicate cap perimeter record",
+            ));
+        }
+        let (cap, _) = native_perimeter::scope(source, &request.selection.target)?;
+        if !seen.insert(cap.to_owned()) {
+            return Err(error(
+                RefusalCode::InteractionWithFeature,
+                "a different treatment already occupies this cap",
             ));
         }
         let (next, report) = native_perimeter::construct_on(&request, body.as_ref())?;
@@ -76,19 +71,28 @@ pub(super) fn apply(
         .operand
         .field("source_model")
         .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
-    let name = cap_name(request)?;
+    let (name, walls) = native_perimeter::scope(source, &request.selection.target)?;
     let mut records = request
         .operand
         .field("operations")
         .and_then(Json::items)
         .map_err(|e| error(RefusalCode::OperandNotNative, e))?
         .to_vec();
-    let index = records.iter().position(|r| {
-        r.field("selection")
-            .and_then(|s| s.field("design_face"))
-            .and_then(Json::text)
-            == Ok(name)
-    });
+    let mut index = None;
+    for (i, record) in records.iter().enumerate() {
+        let old = decode_treat_edges_v1(source, record)
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        let (cap, existing) = native_perimeter::scope(source, &old.selection.target)?;
+        if name == cap {
+            if walls.len() != existing.len() || !walls.iter().all(|w| existing.contains(w)) {
+                return Err(error(
+                    RefusalCode::InteractionWithFeature,
+                    "another treatment occupies the selected cap",
+                ));
+            }
+            index = Some(i);
+        }
+    }
     let record = encode_treat_edges_v1(request);
     let previous = if let Some(i) = index {
         let (_, mut reports) = rebuild(source, &records)?;

@@ -2014,10 +2014,7 @@ pub(crate) fn replay_independent_operations(
     };
     // A cut on a persistent rectangular parent starts with its active cap
     // records. Replay them together so both caps share the same parent chart.
-    let cap_count = operations
-        .iter()
-        .take_while(|r| crate::face_profile_extrusion::is_cap_record(r))
-        .count();
+    let cap_count = crate::face_profile_extrusion::cap_prefix(operations);
     let mut current = if cap_count != 0 {
         crate::embedded_edge_edit::replay_caps_for_cut(root, &operations[..cap_count])?
     } else if split == 0 {

@@ -387,4 +387,31 @@ fn through_cut_preserves_the_two_persistent_cap_records() {
         "bottom bevel loss {}, expected {expected}",
         a - b
     );
+    let partial = single_opposite_cap_stock(0).expect("native single-wall bevel then through-cut");
+    let single = solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&partial)
+        .expect("exact replay of the full perimeter, single edge and opening");
+    let chain = partial
+        .field("solidcraft_operand")
+        .unwrap()
+        .field("operations")
+        .unwrap()
+        .items()
+        .unwrap();
+    assert_eq!(chain.len(), 3);
+    assert_eq!(
+        chain[1]
+            .field("selection")
+            .unwrap()
+            .field("kind")
+            .unwrap()
+            .text()
+            .unwrap(),
+        "edge"
+    );
+    let (partial_volume, jac) = multiblock_volume::integrate(&single, 16);
+    assert!(jac > 0.);
+    assert!(
+        ((a - partial_volume) - w * d * d / 2.).abs() < 2e-8,
+        "one-wall bevel changes the wrong amount of material"
+    );
 }

@@ -200,6 +200,7 @@ pub(super) fn construct(
                 spans.iter().map(|b| b.id.clone()).collect(),
                 length,
                 &r,
+                true,
                 round.then_some((band.id.as_str(), cap)),
             )?);
             treatment_face_row(side, &op_id, &chain_id)?
@@ -286,18 +287,21 @@ pub(super) fn chain_report(
     affected_blocks: Vec<String>,
     length: &Q,
     r: &Q,
+    mitred: bool,
     round: Option<(&str, &BlockSide)>,
 ) -> Result<ChainConstructionReport, RequestFailure> {
-    // At each height the removed area owned by one edge is L*x - x²,
-    // where x is the cap inset. Integrate over the linear or circular profile.
+    // A single strip has area L*x. When all four edges are treated,
+    // each owns L*x - x² after accounting for the shared mitres.
+    let overlap = if mitred { r * r * r } else { Q::zero() };
     let (change, error, singular_sets, method) = if let Some((band, cap)) = round {
         let volume = |pi: Q| {
             let area = r * r * (Q::from_integer(1.into()) - &pi / Q::from_integer(4.into()));
-            let square = r * r * r * (Q::new(5.into(), 3.into()) - pi / Q::from_integer(2.into()));
+            let square = &overlap * (Q::new(5.into(), 3.into()) - pi / Q::from_integer(2.into()));
             length * area - square
         };
         let (lo, hi) = crate::exact::integration::pi_interval();
-        // L > 2r, so removed volume decreases with pi.
+        // For mitres L > 2r; without mitres the overlap term vanishes.
+        // In both cases the removed volume decreases with pi.
         let (change, error) = report_interval((volume(hi), volume(lo)))?;
         let singular = SingularSetRecord {
             block_id: band.to_owned(),
@@ -306,12 +310,22 @@ pub(super) fn chain_report(
         (change, Some(error), vec![singular], "nested rectangular sections at circular inset, exact shell incidence, positive stored Jacobian quotient off the cap")
     } else {
         let delta =
-            -length * r * r / Q::from_integer(2.into()) + r * r * r / Q::from_integer(3.into());
+            -length * r * r / Q::from_integer(2.into()) + overlap / Q::from_integer(3.into());
         (measure(&delta)?, None, vec![], "positive nested rectangular sections at linear inset, exact shell incidence, strict stored Jacobian")
     };
     let proof = CertificateRecord {
-        name: "rectangular_cap_mitres".into(),
-        domain: "complete rectangular sections of the support and mitred treatment band".into(),
+        name: if mitred {
+            "rectangular_cap_mitres"
+        } else {
+            "rectangular_cap_single_edge"
+        }
+        .into(),
+        domain: if mitred {
+            "complete rectangular sections of the support and mitred treatment band"
+        } else {
+            "complete rectangular sections of the support and single-wall treatment band"
+        }
+        .into(),
         method: method.into(),
         status: CertificateStatus::Valid,
         bound: None,

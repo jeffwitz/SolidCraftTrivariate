@@ -74,7 +74,7 @@ impl HostProjection {
                         .or_default()
                         .insert(index, pair[1].clone());
                 }
-                if !lips.is_empty() {
+                if !recorded_walls.is_empty() || !lips.is_empty() {
                     pair.sort();
                     sharp.entry((pair, closed)).or_default().push(index);
                 }

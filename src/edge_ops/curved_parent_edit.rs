@@ -131,12 +131,13 @@ fn construct(
         let (rim, back, inward) = fillet_contact_frame(&source, cap, wall).map_err(inconclusive)?;
         let (unit, length) =
             unit_direction(&inward).map_err(|_| inconclusive("invalid collar depth"))?;
-        if size >= length {
+        if size > length {
             return Err(refusal(
                 RefusalCode::SizeExceedsLocalLimit,
-                "radius reaches the protected lower layer",
+                "radius exceeds the depth of the editable collar layer",
             ));
         }
+        let full_height = size == length;
         let start = std::array::from_fn(|a| &rim[0][a] / &rim[0][3]);
         let frame = (unit.clone(), dot3_q(&unit, &start), length);
         if plane.as_ref().is_some_and(|p| p != &frame) {
@@ -199,7 +200,7 @@ fn construct(
             .map(|(_, h)| h.map(|n| Q::from_integer(n.into())))
             .collect();
         *parent = candidate;
-        split_wall(&mut body, wall, cap, &operation, &chain_id)?;
+        assign_wall_lineage(&mut body, wall, cap, full_height, &operation, &chain_id)?;
         charts.push(VolumeChart {
             source: rim.clone(),
             offset: offset.offset.clone(),
@@ -259,10 +260,11 @@ fn construct(
     ))
 }
 
-fn split_wall(
+fn assign_wall_lineage(
     body: &mut NurbsBody,
     wall: &BlockSide,
     cap: &BlockSide,
+    full_height: bool,
     op: &str,
     id: &str,
 ) -> Result<()> {
@@ -276,13 +278,6 @@ fn split_wall(
         })
         .ok_or_else(|| inconclusive("missing through-wall lineage"))?;
     let mut treatment = original.clone();
-    let axis = (0..3)
-        .filter(|a| *a != wall.axis)
-        .position(|a| a == cap.axis)
-        .ok_or_else(|| inconclusive("invalid wall axes"))?;
-    let half = Ratio::new(1, 2).map_err(inconclusive)?;
-    original.region.domain[axis][usize::from(cap.upper)] = half;
-    treatment.region.domain[axis][usize::from(!cap.upper)] = half;
     let row = treatment_face_row(wall, op, id)?;
     treatment.feature = row
         .field("feature")
@@ -291,6 +286,17 @@ fn split_wall(
         .into();
     treatment.lineage = row.field("lineage").map_err(inconclusive)?.clone();
     treatment.metadata = crate::json::object([]);
+    if full_height {
+        *original = treatment;
+        return Ok(());
+    }
+    let axis = (0..3)
+        .filter(|a| *a != wall.axis)
+        .position(|a| a == cap.axis)
+        .ok_or_else(|| inconclusive("invalid wall axes"))?;
+    let half = Ratio::new(1, 2).map_err(inconclusive)?;
+    original.region.domain[axis][usize::from(cap.upper)] = half;
+    treatment.region.domain[axis][usize::from(!cap.upper)] = half;
     body.boundary_regions.push(treatment);
     Ok(())
 }

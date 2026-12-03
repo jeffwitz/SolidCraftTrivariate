@@ -13,7 +13,7 @@ fn existing_rational_outer_wall_and_base_survive_the_inner_fillet() {
     // wall has an axial rational law distinct from the new inner wall.
     let mut controls = Vec::new();
     for x in 0..=1 {
-        for y in 0..=1 {
+        for y in [0, 4] {
             for (zw, w) in [(0, 1), (2, 1), (4, 2)] {
                 controls.push([x * w, y * w, zw, w]);
             }
@@ -58,5 +58,32 @@ fn existing_rational_outer_wall_and_base_survive_the_inner_fillet() {
             assert_eq!(&dy * &dy + &dz * &dz, scalar(1, 16));
         }
     }
-    assert!(fillet_parent(&b, &side(2, true), &side(1, false), &offset, &scalar(2, 1)).is_err());
+    let full_contact = [0, 1]
+        .map(|x| [scalar(x, 1), scalar(2, 1), scalar(2, 1), scalar(1, 1)])
+        .to_vec();
+    let full = fillet_parent(
+        &b,
+        &side(2, true),
+        &side(1, false),
+        &full_contact,
+        &scalar(2, 1),
+    )
+    .unwrap();
+    assert_eq!(full.knots[2], original.knots[2]);
+    let cells = full.extract_bezier().unwrap();
+    assert_eq!(cells.len(), 1);
+    let cell = &cells[0].block;
+    assert_eq!(
+        certify_geometric_orientation(cell.degrees, &cell.controls).orientation,
+        InteriorOrientation::Positive
+    );
+    for t in 0..=4 {
+        let p = full
+            .evaluate([Ratio::zero(), Ratio::zero(), Ratio::new(t, 4).unwrap()])
+            .unwrap()
+            .point;
+        let y = &p[1] - scalar(2, 1);
+        assert_eq!(&y * &y + &p[2] * &p[2], scalar(4, 1));
+    }
+    assert!(fillet_parent(&b, &side(2, true), &side(1, false), &offset, &scalar(3, 1)).is_err());
 }

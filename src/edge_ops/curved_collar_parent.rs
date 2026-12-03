@@ -116,19 +116,26 @@ pub(crate) fn fillet_parent(
 ) -> Result<NurbsVolume, &'static str> {
     let (rim, _, inward) = fillet_contact_frame(block, cap, wall)?;
     let (unit, length) = unit_direction(&inward).map_err(|_| "invalid axial direction")?;
-    if radius <= &Q::zero() || radius >= &length || offset.len() < 2 {
+    if radius <= &Q::zero() || radius > &length || offset.len() < 2 {
         return Err("fillet outside the axial support layer");
     }
     let frame = CollarFrame::new(block, cap, wall)?;
     let degree = (offset.len() - 1).max(rim.len() - 1);
     let offset = elevate(offset, degree)?;
     let rim = elevate(&rim, degree)?;
-    let half = Ratio::new(1, 2)?;
     let base = NurbsVolume::from_bezier(block)
         .and_then(|p| p.elevate_degree(frame.curve_axis, degree))
         .and_then(|p| p.elevate_degree(frame.axial_axis, 2))
-        .and_then(|p| p.insert_knot(frame.axial_axis, half, 2))
         .map_err(|_| "unable to store refined collar parent")?;
+    // When the wall contact reaches the base, the entire wall is the
+    // meridian. A zero-height linear span would introduce a collapsed face.
+    let full_height = radius == &length;
+    let base = if full_height {
+        base
+    } else {
+        base.insert_knot(frame.axial_axis, Ratio::new(1, 2)?, 2)
+            .map_err(|_| "unable to insert the wall contact knot")?
+    };
     let mut controls: Vec<_> = base
         .controls
         .iter()
@@ -151,7 +158,10 @@ pub(crate) fn fillet_parent(
         let half_point = std::array::from_fn(|a| (&bottom[a] + &pw[a]) / Q::from_integer(2.into()));
         // The linear wall terminates at the physical contact. Its successor has
         // controls (wall contact, old sharp edge, cap contact) and weights (1,1,2).
-        for (t, p, w) in [(1, &half_point, 1), (2, &pw, 1), (3, &edge, 1), (4, &pc, 2)] {
+        let rows = [(&half_point, 1), (&pw, 1), (&edge, 1), (&pc, 2)];
+        let rows = if full_height { &rows[2..] } else { &rows[..] };
+        for (i, &(p, w)) in rows.iter().enumerate() {
+            let t = i + 1;
             let weight = &base_weight * Q::from_integer(w.into());
             controls[frame.at(base.shape, s, 0, t)] = std::array::from_fn(|a| {
                 if a == 3 {

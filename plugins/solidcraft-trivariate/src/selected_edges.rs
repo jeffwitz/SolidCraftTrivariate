@@ -348,6 +348,37 @@ fn shell_vertex_point(vertex: [i128; 4]) -> Option<[f64; 3]> {
     ])
 }
 
+fn host_tessellation_envelope(shell: &solidcraft_trivariate::boundary_shell::BoundaryShell) -> f64 {
+    let (lo, hi) = shell
+        .vertices
+        .iter()
+        .filter_map(|&v| shell_vertex_point(v))
+        .fold(
+            ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]),
+            |(mut lo, mut hi), p| {
+                for axis in 0..3 {
+                    lo[axis] = lo[axis].min(p[axis]);
+                    hi[axis] = hi[axis].max(p[axis]);
+                }
+                (lo, hi)
+            },
+        );
+    let body_size = (0..3)
+        .map(|axis| hi[axis] - lo[axis])
+        .fold(0.0_f64, f64::max);
+    (body_size * 2e-3).max(1e-3)
+}
+
+fn tessellated_curve_matches(
+    controls: &[[i64; 4]],
+    witness: [f64; 3],
+    length: f64,
+    envelope: f64,
+) -> bool {
+    curve_distance(witness, controls).is_ok_and(|error| error <= envelope)
+        && curve_length(controls).is_ok_and(|actual| (actual - length).abs() <= envelope)
+}
+
 fn kernel_edge_indices(
     shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
     selected: &EdgeRow,
@@ -393,24 +424,7 @@ fn kernel_edge_indices(
     // body's size. Curved host witnesses can therefore differ from the saved
     // rational design edge. Apply that envelope only to a direct endpoint-pair
     // candidate, never to the graph search for merged chains below.
-    let (lo, hi) = shell
-        .vertices
-        .iter()
-        .filter_map(|&v| shell_vertex_point(v))
-        .fold(
-            ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]),
-            |(mut lo, mut hi), p| {
-                for axis in 0..3 {
-                    lo[axis] = lo[axis].min(p[axis]);
-                    hi[axis] = hi[axis].max(p[axis]);
-                }
-                (lo, hi)
-            },
-        );
-    let body_size = (0..3)
-        .map(|axis| hi[axis] - lo[axis])
-        .fold(0.0_f64, f64::max);
-    let tessellation_envelope = (body_size * 2e-3).max(1e-3);
+    let tessellation_envelope = host_tessellation_envelope(shell);
     let direct: Vec<_> = shell
         .edges
         .iter()
@@ -423,10 +437,13 @@ fn kernel_edge_indices(
             if !same_endpoints {
                 return None;
             }
-            let midpoint_error = curve_distance(witness, &edge.controls).ok()?;
-            let length_error = (curve_length(&edge.controls).ok()? - selected.length).abs();
-            (midpoint_error <= tessellation_envelope && length_error <= tessellation_envelope)
-                .then_some(index)
+            tessellated_curve_matches(
+                &edge.controls,
+                witness,
+                selected.length,
+                tessellation_envelope,
+            )
+            .then_some(index)
         })
         .collect();
     match direct.as_slice() {
@@ -869,6 +886,7 @@ fn exact_import_edge(
     };
     let quantum = solidcraft_trivariate::tolerance::QUANTUM;
     let tolerance = quantum.numerator as f64 / quantum.denominator as f64;
+    let envelope = host_tessellation_envelope(shell);
     let mut matches = candidates.into_iter().filter(|&index| {
         let native = &shell.edges[index];
         let (Ok(first), Ok(last), Ok(center)) = (
@@ -878,9 +896,14 @@ fn exact_import_edge(
         ) else {
             return false;
         };
-        distance(mid, center) <= tolerance
-            && ((distance(a, first) <= tolerance && distance(b, last) <= tolerance)
-                || (distance(b, first) <= tolerance && distance(a, last) <= tolerance))
+        let endpoints = (distance(a, first) <= tolerance && distance(b, last) <= tolerance)
+            || (distance(b, first) <= tolerance && distance(a, last) <= tolerance);
+        // A live curved-edge midpoint belongs to the host tessellation. Its
+        // parameter need not equal one half of the stored rational span.
+        endpoints
+            && (distance(mid, center) <= tolerance
+                || (native.controls.len() > 2
+                    && tessellated_curve_matches(&native.controls, mid, edge.length, envelope)))
     });
     let candidate = matches.next().ok_or_else(|| {
         bad(
@@ -2580,6 +2603,38 @@ mod tests {
             }
         }
         assert!(resolved, "expected a unique two-span rational edge chain");
+    }
+
+    #[test]
+    fn imported_curved_edge_verifies_tessellated_witness_within_its_face_pair() {
+        let model = solidcraft_trivariate::json::parse(include_str!(
+            "../../../tests/references/filleted-bracket.model.json"
+        ))
+        .unwrap();
+        let shell = solidcraft_trivariate::boundary_shell::boundary_shell(&model).unwrap();
+        let (index, edge) = shell
+            .edges
+            .iter()
+            .enumerate()
+            .find(|(_, edge)| {
+                edge.controls.len() > 2 && curve_length(&edge.controls).unwrap() > 1.0
+            })
+            .unwrap();
+        let mut witness = EdgeRow {
+            index: 0,
+            name: None,
+            length: curve_length(&edge.controls).unwrap(),
+            start: Some(homogeneous_point(edge.controls[0]).unwrap()),
+            end: Some(homogeneous_point(*edge.controls.last().unwrap()).unwrap()),
+            mid: Some(curve_point(&edge.controls, 0.4).unwrap()),
+        };
+        assert_eq!(exact_import_edge(&shell, &witness, [index]).unwrap(), index);
+        assert!(exact_import_edge(&shell, &witness, []).is_err());
+        witness.length *= 2.0;
+        assert!(exact_import_edge(&shell, &witness, [index]).is_err());
+        witness.length /= 2.0;
+        witness.mid = Some([1000.0; 3]);
+        assert!(exact_import_edge(&shell, &witness, [index]).is_err());
     }
 
     #[test]

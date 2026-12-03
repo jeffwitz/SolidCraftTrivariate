@@ -41,6 +41,10 @@ Sur la plaque au dessus arrondi, une esquisse fermée compatible sur la face
 plane peut servir à une découpe traversante native. Le fichier du Bureau
 `Plaque - conge et decoupe spline native.sc` contient ce résultat. Le congé
 précédent et le contour de découpe sont enregistrés dans le modèle.
+Pour continuer en natif, sélectionner tous les morceaux du contour extérieur
+du dessous dans **chamfer**, saisir **0,25 mm** et cliquer sur **Run**.
+Le fichier `Plaque - conge decoupe spline et chanfrein.sc` contient
+la suite des trois opérations, après sauvegarde et réouverture.
 La lèvre courbe de cette découpe reste hors du domaine du congé natif.
 
 ## Traiter le bord d’une découpe réalisée par SolidCraft

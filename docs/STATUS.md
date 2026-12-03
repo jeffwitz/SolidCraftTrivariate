@@ -19,7 +19,11 @@ at its tip identifies its existing host-only status on reopen.
 A through-cut from an attached sketch now preserves an audited rectangular
 stock with a previous full-cap round. SolidCraft 0.52.0 reopened the native
 result with the original import and sketch preserved. On the desktop spline
-example the resulting volume was 17121.833319 mm³.
+example the resulting volume was 17121.833319 mm³. Selecting the complete
+opposite outer rim of the perforated plate then applies a native fillet or
+chamfer. The desktop regression reopened the 0.25 mm chamfer and verified
+all three chronological history entries, the original sketch, and the final
+volume against the independent bevel integral.
 
 On a smooth cubic through-cut in previously rounded stock, six per-span
 offset certificates passed. The coupled rim volume remains open on both caps.

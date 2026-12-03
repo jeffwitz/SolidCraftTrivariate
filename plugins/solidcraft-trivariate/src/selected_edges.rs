@@ -2143,6 +2143,47 @@ mod tests {
         solidcraft_trivariate::interchange::build(&recipe).unwrap()
     }
 
+    #[test]
+    fn four_verified_perimeter_handles_resolve_the_same_cap() {
+        let model = lineaged_prism();
+        let shell =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();
+        let cap = shell.faces.iter().find(|f| f.side == "w1").unwrap();
+        let mut rows = Vec::new();
+        for &(edge, _) in &cap.loop_edges {
+            let adjacent = shell
+                .faces
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| f.loop_edges.iter().any(|(i, _)| *i == edge))
+                .map(|(i, _)| format!("F1:face:{i}"))
+                .collect::<Vec<_>>()
+                .join("|");
+            let controls = &shell.edges[edge].controls;
+            let row = EdgeRow {
+                index: rows.len() as u64,
+                name: Some(adjacent),
+                start: Some(homogeneous_point(controls[0]).unwrap()),
+                end: Some(homogeneous_point(*controls.last().unwrap()).unwrap()),
+                mid: Some(curve_point(controls, 0.5).unwrap()),
+                length: 0.0,
+            };
+            rows.push(row);
+        }
+        let picks = rows.iter().map(|r| r.index).collect();
+        let expected = solidcraft_trivariate::edge_ops::SelectionTarget::Face {
+            design_face: solidcraft_trivariate::edge_ops::request::design_face_name(
+                "stock-op", "cap_end", None,
+            ),
+        };
+        assert_eq!(
+            complete_cap_selection(&model, &shell, &rows, &picks, 1).unwrap(),
+            Some(expected)
+        );
+        rows[0].mid = rows[1].mid;
+        assert!(complete_cap_selection(&model, &shell, &rows, &picks, 1).is_err());
+    }
+
     fn references_for_edges(
         shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
         indices: &[usize],

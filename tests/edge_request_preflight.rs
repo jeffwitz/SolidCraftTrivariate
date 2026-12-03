@@ -195,33 +195,20 @@ fn request(model: Json) -> EdgeTreatmentRequest {
     }
 }
 #[test]
-fn generated_prisms_classify_semantic_creases_without_accepting_an_edit() {
+fn generated_rectangular_prisms_accept_all_four_cap_fillets() {
     for i in 0..50 {
         let source = model(i - 25, 17 - i, 10 + i, 12 + i % 7, 3 + i % 4);
         let chains = classify_model(&source).unwrap();
         assert_eq!(chains.len(), 12);
         assert_eq!(chains.iter().filter(|c| c.class == EdgeClass::V).count(), 4);
         assert_eq!(chains.iter().filter(|c| c.class == EdgeClass::C).count(), 8);
-        let selection = request(source.clone());
+        let selection = request(source);
         assert_eq!(classify_request(&selection).unwrap().len(), 4);
         match edge_ops::treat_edges(selection) {
-            EdgeTreatmentOutcome::Refused {
-                code,
-                details,
-                previous_model,
-            } => {
-                assert_eq!(
-                    code,
-                    RefusalCode::JunctionUnsupported {
-                        kind: JunctionKind::UnsupportedCreaseCount,
-                    }
-                );
-                assert!(details
-                    .explanation
-                    .contains("one selected design-edge chain"));
-                assert_eq!(source.to_string(), previous_model.to_string());
+            EdgeTreatmentOutcome::Accepted { report, .. } => assert_eq!(report.chains.len(), 4),
+            EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                panic!("prism {i}: {code:?}: {}", details.explanation)
             }
-            _ => panic!("a face request spanning several creases must refuse"),
         }
     }
 }

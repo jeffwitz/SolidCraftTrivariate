@@ -71,11 +71,11 @@ fn concave_pocket_floor_edge_is_a_typed_atomic_refusal() {
 }
 
 #[test]
-fn face_selection_expanding_to_multiple_cap_edges_is_a_typed_atomic_refusal() {
+fn wall_selection_mixing_cap_and_vertical_edges_is_a_typed_atomic_refusal() {
     let source = square_prism();
     let mut selected = request(source.clone());
     selected.selection.target = SelectionTarget::Face {
-        design_face: design_face_name("stock-op", "cap_end", None),
+        design_face: design_face_name("stock-op", "lateral", Some("a")),
     };
 
     match edge_ops::treat_edges(selected) {
@@ -92,7 +92,7 @@ fn face_selection_expanding_to_multiple_cap_edges_is_a_typed_atomic_refusal() {
             details.explanation
         ),
         EdgeTreatmentOutcome::Accepted { .. } => {
-            panic!("a face expanding to several cap edges must not be partially treated")
+            panic!("a wall expanding to cap and vertical edges must not be partially treated")
         }
     }
 }

@@ -56,6 +56,28 @@ profiles, source and edited examples, launch scripts and French notice
 are delivered. The standard SolidCraft profile remains open on the
 editable sharp rectangle at 30 s. CI remains manual.
 
+### Integration checks
+
+All four affected release test files passed on the combined kernel. The
+complete public suite accepted all 200 transactions on 50 perforated plates.
+The separate exploratory pocket run within that suite recorded six accepted
+and six atomic `LineageUnavailable` refusals. The prepared, untargeted floor
+parents compare byte-for-byte before and after independent exterior edits.
+
+| Local command | Measured result |
+|---|---|
+| `cargo test --release --locked --offline --test embedded_edge_multilayer` (target in a multi-target invocation) | 4 passed in 192.96 s of test execution |
+| `cargo test --release --locked --offline --no-fail-fast --test embedded_edge_operations --test embedded_edge_terminations --test nurbs_fold_edit` | 13 + 8 + 5 passed, 1 manual sweep skipped; 1,453.46 s wall |
+| `cargo test --locked --offline --manifest-path plugins/solidcraft-trivariate/Cargo.toml` | 24 passed in 0.08 s; 88.10 s including compilation |
+| `make check-integration CARGO_DEV_TARGET_DIR=/tmp/sct-reentrant-chamfer/target` at `14d3862` | Passed in 509.56 s including the cold build; reduced sweep 49.25 s |
+| `cargo test --release --locked --offline --test embedded_edge_operations vertical_edge_operation_sweep_full -- --ignored --exact` at `14d3862` | Passed in 908.28 s of test execution |
+
+The root format check passes. The separate plugin format check reports a
+pre-existing line wrap in the unchanged FieldCraft bridge. The packaged
+component was built from `df5997c`; its kernel, plugin and Cargo inputs
+match this delivery. See the [desktop trial](cad/embedded-edge-operations/essai-solidcraft.fr.md)
+and [desktop evidence](cad/embedded-edge-operations/solidcraft-desktop-rectangle.json).
+
 ## Current integrated state: persistent NURBS parents (2026-12-02)
 
 The owner-approved persistent-parent and embedded-edge implementation from

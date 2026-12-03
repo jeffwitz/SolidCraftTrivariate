@@ -20,13 +20,12 @@
     ]
   },
   "expect": {
-    "files": [
-      "companion/face-2-add-3.tool.model.json"
-    ],
+    "error": "invalid_input",
+    "message": "NativeOperandUnavailable",
     "model": {
       "body_count": 1,
       "total": {
-        "volume_mm3": 32166.467814277577
+        "volume_mm3": 32144.778925388684
       }
     }
   }

@@ -11,6 +11,16 @@ sent to the host. The manifest, package check and guarded command adapter
 enforce the kernel boundary. External historical documents may still contain
 host features. The mixed curved junction remains open in the native kernel.
 
+The SolidCraft 0.52 desktop guard exercised a native vertical chamfer,
+replacement by a fillet, undo/redo and reopen. Independent replay reproduced
+the saved displayed boundary. Substituting sharp geometry under a genuine
+fillet payload failed the guard. On a derived body both ribbon commands
+refused without changing history or volume. The saved-file check also refused
+the previous chamfer-foot repair (nine contributing features on Bloc test).
+The archived package and the guarded build share four outstanding case failures:
+two older bracket treatments lack lineage; two older sketch/extrusion scenarios
+reject the current host sketch fields. These cases are outside this validation.
+
 ## Picking an intersection between two blend faces (2026-12-03)
 
 On the captured host body the edge table returned chord metrics for a

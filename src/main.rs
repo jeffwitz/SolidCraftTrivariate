@@ -764,9 +764,25 @@ fn run(args: &[String]) -> Result<Json, String> {
         }
         [cmd, path, target] if cmd == "export-step" || cmd == "export-host-step" => {
             let model = read(path)?;
-            let step = if cmd == "export-host-step" {
+            let step = if solidcraft_trivariate::embedded_edge_edit::is_operand(&model)
+                && cmd == "export-host-step"
+            {
+                use solidcraft_trivariate::embedded_edge_edit::HostProjection;
+                HostProjection::from_operand(&model)
+                    .and_then(|projection| projection.export_step())
+                    .map_err(|error| error.details.explanation)?
+            } else if model.field("schema").and_then(Json::text)
+                == Ok("fieldcraft_bore_rim_spans_v1")
+            {
+                solidcraft_trivariate::fieldcraft_rims::export_stored_step(&model)?
+            } else if cmd == "export-host-step" {
                 solidcraft_trivariate::edge_treatment_complex::export_host_operand_step(&model)?
             } else {
+                if model.field("solidcraft_operand").is_ok() {
+                    solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(
+                        &model,
+                    )?;
+                }
                 solidcraft_trivariate::step_boundary::export_step(&model)?
             };
             publish(Path::new(target), &step).map_err(|e| e.to_string())?;

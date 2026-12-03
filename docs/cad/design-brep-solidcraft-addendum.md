@@ -195,7 +195,7 @@ version/revision, canonicalization rule, host-readback record hash, native
 operand key/hash, and semantic face/edge/vertex maps to V-rep entities. Exact
 rationals use decimal integer strings. On read, verify document, version and
 hash. Regenerate from the native operand on mismatch in one atomic timeline
-edit; if the operand is missing, change status visibly to `host only`. Restore
+edit; if the operand is missing, identify the body as host-owned and refuse plugin geometry edits. Restore
 records and sidecar together through undo/redo and save/reopen.
 
 Acceptance: write → import → readback → map resolution round-trips every

@@ -59,6 +59,7 @@ check-dev: check-native-plugin-policy
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-dev-library -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --lib "$(CHECK_DEV_FILTER)"
 
 check-fast: check-dev
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-native-plugin-boundary -- cargo test --locked --offline --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path plugins/solidcraft-trivariate/Cargo.toml commands::tests
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest tests/validation/fast-rust.json
 
 check-integration: check-fast

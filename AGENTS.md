@@ -171,7 +171,11 @@ cause repartitioning in this geometry-first work.
    cannot produce the complete result, refuse before changing the document.
    Bodies with downstream host geometry require a native reconstruction.
    Route all host commands through the guarded plugin adapter. Changes to its
-   allowlist or to the package grants require explicit owner review. Run
+   allowlist or to the package grants require explicit owner review. Before
+   delivering any .sc file as native, verify the actual saved artifact with
+   `python3 scripts/check_native_solidcraft_document.py PART.sc --kernel KERNEL_CLI`
+   and record the file digest. A successful host operation, screenshot or
+   measurement alone does not qualify as a native delivery. Run
    `make check-native-plugin-policy` and the plugin tests for adapter changes.
 2. Identify host entities using persistent host identity or explicit
    topological lineage when the host provides it. Verify the resolved

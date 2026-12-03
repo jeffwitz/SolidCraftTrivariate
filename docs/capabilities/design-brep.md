@@ -82,7 +82,7 @@ A host handle such as `F1:face:5` is a temporary selection handle, not semantic
 identity. A record index is valid only against the exact record hash it was
 mapped from. Geometry may verify a resolved identity within `HOST_MATCH`; it
 must not create identity. On mismatch or missing operand, regenerate only
-from the native model or visibly change the body to `host only`; never guess.
+from the native model. A missing native operand prevents plugin geometry edits.
 
 Records and sidecar state are applied atomically and restored together by
 undo/redo and save/reopen. A hash mismatch, unsupported host version or failed

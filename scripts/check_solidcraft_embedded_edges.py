@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import time
+import tempfile
 
 from check_solidcraft_edge_history import ROOT, active_feature, measure, operand_payload
 from solidcraft_desktop_smoke import McpClient
@@ -69,6 +70,100 @@ def select_edge(client, xy):
     assert len(hits) == 1, (xy, [(e["index"], e["mid"]) for e in hits])
     edge = hits[0]
     return {"type": "edge", "body": body, "index": edge["index"], "point": edge["mid"]}
+
+
+def replay_displayed_operand(client, kernel):
+    """Prove the displayed body's only contributor projects from its saved operand."""
+    [body] = client.execute("model.body_features", {})["bodies"]
+    commands = client.execute("timeline.export_script", {})["script"]["commands"]
+    verify_displayed_operand(body, commands, kernel)
+
+
+def verify_displayed_operand(body, commands, kernel):
+    contributors = body["features"]
+    if len(contributors) != 1:
+        raise AssertionError(f"{body['body']} has {len(contributors)} contributing features")
+    source_id = contributors[0]["id"]
+    features = [row["params"]["feature"] for row in commands if row["command"] == "timeline.add"]
+    [source] = [f for f in features if f["id"] == source_id]
+    if source["type"] != "import" or source.get("suppressed", False):
+        raise AssertionError(f"current body comes from {source['type']}, expected a native import")
+    stored_step = source["step"]
+    payload = operand_payload(stored_step)
+    if not payload:
+        raise AssertionError("current body has no embedded trivariate operand")
+    model = json.loads(payload)
+    if model["schema"] == "embedded_nurbs_operand_v1":
+        exporters = ["export-host-step"]
+    elif model["schema"] == "fieldcraft_bore_rim_spans_v1":
+        exporters = ["export-step"]
+    else:
+        exporters = ["export-step", "export-host-step"]
+    with tempfile.TemporaryDirectory() as work:
+        model_file = Path(work) / "operand.json"
+        replay_file = Path(work) / "replay.step"
+        model_file.write_text(payload)
+        _, marker, actual = stored_step.partition("\nDATA;\n")
+        if not marker:
+            raise AssertionError("current import lacks STEP DATA")
+        for operation in exporters:
+            subprocess.run([kernel, operation, model_file, replay_file], check=True,
+                           stdout=subprocess.DEVNULL)
+            _, replay_marker, reproduced = replay_file.read_text().partition("\nDATA;\n")
+            if replay_marker and actual == reproduced:
+                return
+        raise AssertionError("kernel replay differs from the displayed import's STEP DATA")
+
+
+def native_guard_smoke(client, run, kernel, out):
+    """Check a native success and challenge the harness with a derived body."""
+    run("build-recipe", {"recipe": "vertical-plate.recipe.json"})
+    sharp_data = current(client)["step"].split("\nDATA;\n", 1)[1]
+    run("chamfer", {"selection": [select_edge(client, (0, 0))], "distance_mm": 0.25})
+    assert math.isclose(measure(client), 19200 - 12 * 0.25**2 / 2, abs_tol=0.001)
+    run("fillet", {"selection": [select_edge(client, (0.25, 0))], "radius_mm": 0.25})
+    assert math.isclose(measure(client), 19200 - 12 * (1 - math.pi / 4) * 0.25**2, abs_tol=0.001)
+    trial = out / "native-vertical.sc"
+    client.execute("file.save_as", {"path": str(trial)})
+    client.execute("doc.open", {"path": str(trial)})
+    replay_displayed_operand(client, kernel)
+
+    # Keep a genuine fillet operand but substitute the sharp stock for display.
+    treated = current(client)
+    header = treated["step"].split("\nDATA;\n", 1)[0]
+    client.execute("timeline.edit", {"feature": treated["id"],
+                                     "set": {"step": header + "\nDATA;\n" + sharp_data}})
+    try:
+        replay_displayed_operand(client, kernel)
+    except AssertionError as error:
+        assert "differs from" in str(error), error
+    else:
+        raise AssertionError("an unrelated STEP with a genuine operand passed the harness")
+    client.execute("edit.undo", {})
+    assert current(client) == treated
+
+    # Simulate an edit authored by the user outside the plugin.
+    edge = select_edge(client, (40, 0))
+    client.execute("solid.chamfer", {"body": edge["body"], "edges": [
+        {"body": edge["body"], "index": edge["index"]}
+    ], "distance": 0.125})
+    try:
+        replay_displayed_operand(client, kernel)
+    except AssertionError as error:
+        assert "contributing features" in str(error), error
+    else:
+        raise AssertionError("a SolidCore result passed the native geometry harness")
+    before = edit_state(client)
+    pick = select_edge(client, (40, 40))
+    for entry, field in (("chamfer", "distance_mm"), ("fillet", "radius_mm")):
+        try:
+            run(entry, {"selection": [pick], field: 0.25, "use_solidcraft": True})
+        except RuntimeError as error:
+            assert "NativeOperandUnavailable" in str(error), error
+        else:
+            raise AssertionError(f"{entry} accepted a body derived by SolidCore")
+        assert edit_state(client) == before, f"{entry} changed the derived body on refusal"
+    print("Native chamfer and fillet replayed; host-derived body rejected by harness and ribbon.")
 
 
 def check_top_edge_defaults(client, run, sharp_file):
@@ -324,7 +419,21 @@ def main():
                         help="set the isolated GUI and CLI guest ceilings to this value")
     parser.add_argument("--continue-perforated-plate", type=Path,
                         help="saved native desktop plate with a top round and through-cut")
+    parser.add_argument("--kernel", type=Path,
+                        help="release solidcraft-trivariate CLI built from the plugin revision")
+    parser.add_argument("--native-guard-smoke", action="store_true",
+                        help="run the native chamfer, replacement and derived-body refusal checks")
     args = parser.parse_args()
+    if args.native_guard_smoke and (args.continue_perforated_plate or args.bore):
+        parser.error("--native-guard-smoke uses its own single rectangular specimen")
+    if args.kernel:
+        kernel = args.kernel.resolve(strict=True)
+    else:
+        metadata = json.loads(subprocess.check_output(
+            ["cargo", "metadata", "--offline", "--no-deps", "--format-version=1"], cwd=ROOT))
+        subprocess.run(["cargo", "build", "--locked", "--offline", "--release",
+                        "--bin", "solidcraft-trivariate"], cwd=ROOT, check=True)
+        kernel = Path(metadata["target_directory"]) / "release" / "solidcraft-trivariate"
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
@@ -386,11 +495,15 @@ def main():
                 })
                 if reply.get("status") in {"error", "failed"}:
                     raise RuntimeError(reply)
+                if entry in ("build-recipe", "fillet", "chamfer", "extrude"):
+                    replay_displayed_operand(client, kernel)
                 if before is not None:
                     check_undo_redo(client, before, edit_state(client))
                 return reply
 
-            if args.continue_perforated_plate:
+            if args.native_guard_smoke:
+                native_guard_smoke(client, run, kernel, out)
+            elif args.continue_perforated_plate:
                 check_perforated_plate(client, run, args.continue_perforated_plate, out)
             else:
                 run_workflow(client, run, out, args.bore)

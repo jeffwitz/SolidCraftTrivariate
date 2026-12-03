@@ -21,7 +21,7 @@
   },
   "expect": {
     "error": "invalid_input",
-    "message": "profile_spans_must_join_at_shared_exact_points",
+    "message": "NativeOperandUnavailable",
     "model": {
       "body_count": 1,
       "total": {

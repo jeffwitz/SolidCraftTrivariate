@@ -74,6 +74,12 @@ contient le modèle natif et ses opérations. Le plugin réutilise le couple de
 parois d’origine après un chanfrein ou un congé. Les contrôles et les nœuds
 restent rattachés aux cinq volumes parents de la plaque préparée.
 
+La copie `Plaque - conge vertical trivarié vérifié.sc` du Bureau contient
+le congé vertical après remplacement du chanfrein. Le harnais rouvre le
+fichier, retrouve la fonction qui porte le solide et régénère son enveloppe
+à partir du volume NURBS embarqué. Cette vérification peut aussi être lancée
+sur une pièce livrée avec `scripts/check_native_solidcraft_document.py`.
+
 ## Fichiers et vérifications
 
 | Fichier | Vérification |

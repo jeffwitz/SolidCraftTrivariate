@@ -120,16 +120,18 @@ struct LipHistory {
     reports: Vec<ConstructionReport>,
 }
 
-fn construct_lip(
+fn construct_parent_edge(
     request: &EdgeTreatmentRequest,
     current: Option<&NurbsBody>,
 ) -> Result<(NurbsBody, ConstructionReport)> {
-    crate::edge_ops::curved_parent_edit::try_construct_on(request, current).ok_or_else(|| {
-        error(
-            RefusalCode::UnsupportedEdgeClass,
-            "requested edge is not a qualified curved through-wall lip",
-        )
-    })?
+    crate::edge_ops::curved_parent_edit::try_construct_on(request, current)
+        .or_else(|| crate::edge_ops::exterior_parent_edit::try_construct_on(request, current))
+        .ok_or_else(|| {
+            error(
+                RefusalCode::UnsupportedEdgeClass,
+                "no native parent constructor for the selected edge and its current incident faces",
+            )
+        })?
 }
 
 fn replay_lips(source: &Json, records: &[Json]) -> Result<(NurbsBody, Vec<ConstructionReport>)> {
@@ -144,15 +146,20 @@ fn replay_lips(source: &Json, records: &[Json]) -> Result<(NurbsBody, Vec<Constr
         {
             return Err(error(
                 RefusalCode::OperandNotNative,
-                "invalid or repeated curved lip history record",
+                "invalid or repeated native parent edge history record",
             ));
         }
-        let (candidate, report) = construct_lip(&request, body.as_ref())?;
+        let (candidate, report) = construct_parent_edge(&request, body.as_ref())?;
         body = Some(candidate);
         reports.push(report);
     }
     Ok((
-        body.ok_or_else(|| error(RefusalCode::OperandNotNative, "empty curved lip history"))?,
+        body.ok_or_else(|| {
+            error(
+                RefusalCode::OperandNotNative,
+                "empty native parent edge history",
+            )
+        })?,
         reports,
     ))
 }
@@ -198,7 +205,7 @@ fn replay(model: &Json) -> Result<(State, Option<LipHistory>)> {
         {
             return Err(error(
                 RefusalCode::OperandNotNative,
-                "curved parent history differs from stored result",
+                "native parent edge history differs from stored result",
             ));
         }
         return Ok((
@@ -252,7 +259,7 @@ fn replay(model: &Json) -> Result<(State, Option<LipHistory>)> {
     Ok((state, None))
 }
 
-/// Semantic identities of the currently treated curved lips, in history order.
+/// Semantic identities of the active parent-edge treatments in history order.
 pub(super) fn lip_keys(model: &Json) -> Vec<EdgeKey> {
     if !model
         .field("source_model")
@@ -355,7 +362,7 @@ fn curved_transaction(
             }
             let mut source_request = request.clone();
             source_request.operand = history.canonical_source;
-            let result = construct_lip(&source_request, Some(current))?;
+            let result = construct_parent_edge(&source_request, Some(current))?;
             records.push(record);
             result
         };
@@ -374,7 +381,7 @@ fn replacement_volume(new: &mut ConstructionReport, old: &ConstructionReport) ->
     let ([new], [old]) = (new.chains.as_mut_slice(), old.chains.as_slice()) else {
         return Err(error(
             RefusalCode::OperandNotNative,
-            "ambiguous curved lip replacement volume",
+            "ambiguous native parent edge replacement volume",
         ));
     };
     let scalar = |r: RationalMeasure| {

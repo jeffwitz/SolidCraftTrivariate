@@ -1,3 +1,6 @@
+#[path = "references/multiblock_volume.rs"]
+mod volume_oracle;
+
 use solidcraft_trivariate::{
     edge_ops::{request::design_face_name, *},
     embedded_edge_edit::{audit_operand, HostProjection},
@@ -104,7 +107,21 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
     };
     let top = rim_key("cap_end");
     let bottom = rim_key("cap_start");
-    assert_eq!(keys, [&top, &bottom].into_iter().collect());
+    let mut expected = std::collections::BTreeSet::from([top.clone(), bottom.clone()]);
+    for side in 0..4 {
+        let mut pair = [
+            design_face_name("stock-op", "cap_start", None),
+            design_face_name("stock-op", "lateral", Some(&format!("outer-{side}"))),
+        ];
+        pair.sort();
+        expected.insert((pair, 0));
+    }
+    assert_eq!(
+        keys.into_iter()
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>(),
+        expected
+    );
     let (pair, piece) = &top;
     let mut resize = request;
     resize.operand = model;
@@ -323,4 +340,136 @@ fn lower_chamfer_on_an_upper_filleted_spline_replays_and_replaces_a_fillet() {
             + scalar(fillet_report.chains[0].signed_volume_change_mm3),
         scalar(chain.signed_volume_change_mm3)
     );
+}
+
+#[test]
+fn exterior_bottom_edge_after_two_spline_treatments_preserves_both_rims() {
+    use solidcraft_trivariate::{incidence::Orientation, nurbs_interface::VolumeInterface};
+    let source = parse(include_str!(
+        "regressions/rounded_stock_cut_lip/rounded-spline-stock.json"
+    ))
+    .unwrap();
+    let mm = RationalMeasure {
+        numerator: 1,
+        denominator: 1,
+    };
+    let fillet = EdgeOperation::Fillet { radius_mm: mm };
+    let chamfer = EdgeOperation::Chamfer {
+        setback_first_mm: mm,
+        setback_second_mm: mm,
+    };
+    let hole = design_face_name("F2/cut", "through_wall", Some("s1"));
+    let wall = design_face_name("stock-op", "lateral", Some("outer-0"));
+    let edit = |operand: Json, cap, wall: &str, operation| {
+        let request = EdgeTreatmentRequest {
+            operand,
+            operation,
+            selection: EdgeTreatmentSelection {
+                target: SelectionTarget::Edge {
+                    adjacent_design_faces: [
+                        design_face_name("stock-op", cap, None),
+                        wall.to_owned(),
+                    ],
+                    piece_index: 0,
+                },
+                include_tangent_chain: None,
+            },
+            regularity: RegularityMode::Geometric,
+            approximation_override_mm: None,
+        };
+        match treat_edges(request) {
+            EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+            EdgeTreatmentOutcome::Refused { code, details, .. } => panic!("{code:?} {details:?}"),
+        }
+    };
+    let (upper, _) = edit(source, "cap_end", &hole, fillet);
+    let (mut current, _) = edit(upper, "cap_start", &hole, chamfer);
+    let start = audit_operand(&current).unwrap();
+    let stored_volume = |body: &solidcraft_trivariate::nurbs_body::NurbsBody| {
+        let view = body.conforming_view().unwrap();
+        let (volume, minimum_jacobian) = volume_oracle::integrate(&view, 24);
+        assert!(minimum_jacobian > 0.0);
+        volume
+    };
+    let original_volume = stored_volume(&start);
+    let protected: Vec<_> = start
+        .boundary_regions
+        .iter()
+        .filter(|r| r.lineage.field("role").and_then(Json::text) == Ok("treatment"))
+        .collect();
+    assert!(protected
+        .iter()
+        .any(|r| r.lineage.field("operation_id").and_then(Json::text) == Ok("edge-treatment-2")));
+    assert!(protected
+        .iter()
+        .any(|r| r.lineage.field("operation_id").and_then(Json::text) == Ok("edge-treatment-3")));
+
+    // The chosen 40 mm exterior edge has perpendicular, untreated end faces.
+    let mut previous_loss = 0.0;
+    let fillet2 = EdgeOperation::Fillet {
+        radius_mm: RationalMeasure {
+            numerator: 2,
+            denominator: 1,
+        },
+    };
+    let unit_fillet_loss = 40.0 * (1.0 - std::f64::consts::FRAC_PI_4);
+    for (operation, loss) in [
+        (chamfer, 20.0),
+        (fillet, unit_fillet_loss),
+        (fillet2, 4.0 * unit_fillet_loss),
+    ] {
+        let (result, report) = edit(current, "cap_start", &wall, operation);
+        let final_body = audit_operand(&result).unwrap();
+        assert_eq!(
+            result.field("operations").unwrap().items().unwrap().len(),
+            3
+        );
+        assert_eq!(final_body.parents.len(), start.parents.len());
+        for parent in &start.parents {
+            final_body.parent(&parent.id).unwrap();
+        }
+        for r in &protected {
+            let after = final_body
+                .boundary_regions
+                .iter()
+                .find(|other| {
+                    other.lineage == r.lineage
+                        && other.region.parent_id == r.region.parent_id
+                        && other.region.axis == r.region.axis
+                        && other.region.upper == r.region.upper
+                        && other.region.domain == r.region.domain
+                })
+                .expect("missing protected treatment trace");
+            VolumeInterface {
+                first: r.region.clone(),
+                second: after.region.clone(),
+                orientation: Orientation {
+                    swap: false,
+                    flip_first: false,
+                    flip_second: false,
+                },
+            }
+            .compare(
+                start.parent(&r.region.parent_id).unwrap(),
+                final_body.parent(&r.region.parent_id).unwrap(),
+            )
+            .expect("an earlier treatment changed");
+        }
+        let actual_loss = original_volume - stored_volume(&final_body);
+        assert!(
+            (actual_loss - loss).abs() <= 2e-8,
+            "stored loss {actual_loss}; expected {loss}"
+        );
+        let chain = &report.chains[0];
+        let number = |r: RationalMeasure| r.numerator as f64 / r.denominator as f64;
+        let error = chain
+            .signed_volume_error_bound_mm3
+            .map(number)
+            .unwrap_or(0.0);
+        assert!(
+            (number(chain.signed_volume_change_mm3) + loss - previous_loss).abs() <= error + 1e-12
+        );
+        current = result;
+        previous_loss = loss;
+    }
 }

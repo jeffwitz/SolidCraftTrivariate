@@ -1,5 +1,22 @@
 # Project status
 
+## SolidCraft rectangular cap chamfers (2026-12-03)
+
+On a sharp native single-cell Cartesian extrusion, selecting the complete
+four-edge perimeter of a rectangular cap applies a symmetric chamfer with
+four mitres in one transaction. Each resulting face has explicit lineage.
+This uses the block-complex compatibility representation; the operation
+history retains the source and reconstructs the two cap spans on replay.
+General edge groups and a fillet of the full perimeter remain outside this
+route. Vertical embedded-parent edits retain their existing construction.
+
+SolidCraft 0.52.0 reopened both observed workflows on separate copies of
+the 40 × 40 × 12 mm plate. The four-edge 2 mm chamfer gave 18,890.6667 mm³.
+A 0.25 mm chamfer followed by an opposite 2 mm chamfer gave 19,118.75 mm³.
+The second case crosses one existing axial support interface. The desktop
+regression checks each volume and persisted operand, and verifies that a
+partial perimeter refusal leaves the timeline import unchanged.
+
 ## SolidCraft ribbon selection correction (2026-12-03)
 
 Native single-edge requests use the selected semantic chain for legacy and

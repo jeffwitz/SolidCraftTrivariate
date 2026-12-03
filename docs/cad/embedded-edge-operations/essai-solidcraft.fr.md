@@ -22,8 +22,13 @@ sur **Select**, choisir une seule arête droite du dessus, puis appliquer
 le plugin transmet au noyau la chaîne de conception sélectionnée. L’option
 de prolongement tangent concerne les corps gérés par SolidCraft.
 
-Une face entière désigne plusieurs arêtes. Pour traiter un bord précis,
-effacer la sélection du formulaire et cliquer directement sur ce bord.
+Pour chanfreiner tout le dessus de la plaque rectangulaire source, sélectionner
+ses **quatre arêtes extérieures dans la même commande**, saisir **2 mm**, puis
+cliquer sur **Run**. Les quatre chanfreins se rencontrent en onglet. Pour
+deux chanfreins opposés de tailles différentes, sélectionner successivement
+chaque arête et sa taille. Le parcours de régression applique 0,25 mm puis
+2 mm sur l’arête opposée. Le congé de périmètre et les groupes partiels
+d’arêtes distinctes restent hors du périmètre de cette commande native.
 
 ## Sélectionner une arête verticale et la remplacer
 

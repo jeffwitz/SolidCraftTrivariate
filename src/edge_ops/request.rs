@@ -361,7 +361,7 @@ pub fn classify_model(model: &Json) -> Result<Vec<ClassifiedChain>, RequestFailu
         .collect()
 }
 
-fn chain(
+pub(crate) fn chain(
     shell: &BoundaryShell,
     pair: [String; 2],
     edges: Vec<(usize, EdgeClass)>,

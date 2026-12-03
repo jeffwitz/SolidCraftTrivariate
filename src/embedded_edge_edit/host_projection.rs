@@ -40,33 +40,47 @@ impl HostProjection {
                 uses[edge].push(source);
             }
         }
-        let lip = super::history::lip_key(model);
-        let edge_targets = uses
-            .into_iter()
-            .map(|pair| match pair.as_slice() {
-                [first, second] => {
-                    if let Some((pair, piece)) = lip.as_ref() {
-                        let chain = format!("{}|{}|piece:{}", pair[0], pair[1], piece);
-                        for (treatment, original) in [(first, second), (second, first)] {
-                            if treatment.lineage.field("role").and_then(Json::text)
-                                == Ok("treatment")
-                                && treatment
-                                    .lineage
-                                    .field("sketch_entity_id")
-                                    .and_then(Json::text)
-                                    == Ok(chain.as_str())
-                                && face_name(original.lineage)
-                                    .is_ok_and(|name| pair.contains(&name))
-                            {
-                                return Ok(lip.clone());
-                            }
-                        }
-                    }
-                    target(&body, first, second)
+        let lips = super::history::lip_keys(model);
+        let mut sharp = BTreeMap::<[String; 2], Vec<usize>>::new();
+        let mut edge_targets = Vec::with_capacity(uses.len());
+        for (index, incident) in uses.iter().enumerate() {
+            let [first, second] = incident.as_slice() else {
+                return Err(projection_failure("export coedge has invalid incidence"));
+            };
+            let mut selected = None;
+            if !lips.is_empty() {
+                selected = lip_contact(&lips, first, second)?;
+                if let Some(pair) = sharp_opening(first, second)? {
+                    sharp.entry(pair).or_default().push(index);
                 }
-                _ => Err(projection_failure("export coedge has invalid incidence")),
-            })
-            .collect::<Result<_>>()?;
+            }
+            edge_targets.push(match selected {
+                Some(key) => Some(key),
+                None => target(&body, first, second)?,
+            });
+        }
+        // A face pair receives a piece identity only if it owns one closed ring.
+        for (pair, indices) in sharp {
+            let mut valence = BTreeMap::new();
+            for &index in &indices {
+                for vertex in shell.edges[index].vertices {
+                    *valence.entry(vertex).or_insert(0usize) += 1;
+                }
+            }
+            if valence.values().any(|&count| count != 2) {
+                continue;
+            }
+            let edges = indices
+                .iter()
+                .map(|&i| (i, crate::edge_ops::EdgeClass::C))
+                .collect();
+            if let Ok(chain) = crate::edge_ops::request::chain(&shell, pair, edges) {
+                for index in indices {
+                    edge_targets[index] =
+                        Some((chain.adjacent_design_faces.clone(), chain.piece_index));
+                }
+            }
+        }
         let planes = host_planar_faces::group(&mut shell, &owners).map_err(projection_failure)?;
         Ok(Self {
             shell,
@@ -128,6 +142,40 @@ fn view_faces(view: &Json) -> Result<BTreeMap<(&str, &str), Face<'_>>> {
             .collect::<std::result::Result<_, &'static str>>()
     };
     read().map_err(projection_failure)
+}
+
+fn sharp_opening(first: &Face<'_>, second: &Face<'_>) -> Result<Option<[String; 2]>> {
+    for (cap, wall) in [(first, second), (second, first)] {
+        if matches!(
+            cap.lineage.field("role").and_then(Json::text),
+            Ok("cap_start" | "cap_end")
+        ) && wall.lineage.field("role").and_then(Json::text) == Ok("through_wall")
+        {
+            let mut pair = [face_name(cap.lineage)?, face_name(wall.lineage)?];
+            pair.sort();
+            return Ok(Some(pair));
+        }
+    }
+    Ok(None)
+}
+
+fn lip_contact(lips: &[EdgeKey], first: &Face<'_>, second: &Face<'_>) -> Result<Option<EdgeKey>> {
+    for (treatment, original) in [(first, second), (second, first)] {
+        if treatment.lineage.field("role").and_then(Json::text) != Ok("treatment") {
+            continue;
+        }
+        let entity = treatment
+            .lineage
+            .field("sketch_entity_id")
+            .and_then(Json::text);
+        for (pair, piece) in lips {
+            let chain = format!("{}|{}|piece:{}", pair[0], pair[1], piece);
+            if entity == Ok(chain.as_str()) && pair.contains(&face_name(original.lineage)?) {
+                return Ok(Some((pair.clone(), *piece)));
+            }
+        }
+    }
+    Ok(None)
 }
 
 fn on_fold(region: &BoundaryRegion, fold: &FoldSegment) -> bool {

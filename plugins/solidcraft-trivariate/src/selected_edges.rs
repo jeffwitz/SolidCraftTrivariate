@@ -942,7 +942,7 @@ fn projected_edge(
     projection.edge_targets[index].clone().ok_or_else(|| {
         bad(
             "selection",
-            "selected edge has no prepared vertical crease lineage",
+            format!("The selected edge between import faces {} and {} has no supported native treatment on this body.", pair[0], pair[1]),
         )
     })
 }

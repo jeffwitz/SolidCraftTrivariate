@@ -1,5 +1,14 @@
 # Project status
 
+## Desktop selection after a native treatment (2026-12-03)
+
+SolidCraft 0.52 retained an old aperture click at index 14 after replacing
+the import. That index then referred to an exterior edge. A successful
+edge treatment now clears the transient selection after the timeline edit.
+On the captured stock, the two newly selected exterior spans belong to
+the intersection of two distinct perimeter fillets. A further native
+treatment of this junction remains unsupported.
+
 ## Native symmetric chamfer on a spline opening (2026-12-03)
 
 On the captured stock with an existing 1 mm upper fillet, the six lower

@@ -940,6 +940,9 @@ fn projected_edge(
     let pair = imported_face_pair(edge, feature_id)?;
     let index = exact_import_edge(projection.shell(), edge, projection.incident_edges(pair))?;
     projection.edge_targets[index].clone().ok_or_else(|| {
+        if projection.joins_distinct_treatments(index) {
+            return bad("selection", "JunctionUnsupported: this edge joins two existing treatment surfaces. The trivariate kernel cannot yet fillet or chamfer that junction.");
+        }
         bad(
             "selection",
             format!("The selected edge between import faces {} and {} has no supported native treatment on this body.", pair[0], pair[1]),
@@ -1268,8 +1271,12 @@ fn apply_kernel_treatment(
         "timeline.edit",
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
     )?;
+    // Import edge ordinals are scoped to one presentation. A successful edit
+    // invalidates old picks even when the host reuses their numeric indices.
+    let selection_cleared = commands::run("select.clear", "{}").is_ok();
     Ok(json!({
         "feature_id":feature_id,"updated":true,"kernel":"trivariate","operation":entry,
+        "selection_cleared":selection_cleared,
         "selection":"edge","operand_history":true,"body_status":"native",
         "operand_schema":next_model.field("schema").and_then(KernelJson::text).ok()
     })
@@ -1738,7 +1745,7 @@ fn verify_incident_planes(
             return Err(bad(
                 "selection",
                 format!(
-                    "The picked point does not lie on the incident face {face_name} of edge {name}. Select the intended rim again."
+                    "The stored click and current edge {name} disagree on face {face_name}. Clear the selection and pick the edge again on the current solid."
                 ),
             ));
         }

@@ -9,11 +9,12 @@ use crate::{
     nurbs_body::{codec, FoldSegment, NurbsBody},
     nurbs_interface::BoundaryRegion,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct HostProjection {
     shell: BoundaryShell,
     planes: BTreeMap<usize, PlanePresentation>,
+    treatment_junctions: BTreeSet<usize>,
     pub edge_targets: Vec<Option<EdgeKey>>,
 }
 
@@ -42,11 +43,19 @@ impl HostProjection {
         }
         let lips = super::history::lip_keys(model);
         let mut sharp = BTreeMap::<[String; 2], Vec<usize>>::new();
+        let mut treatment_junctions = BTreeSet::new();
         let mut edge_targets = Vec::with_capacity(uses.len());
         for (index, incident) in uses.iter().enumerate() {
             let [first, second] = incident.as_slice() else {
                 return Err(projection_failure("export coedge has invalid incidence"));
             };
+            if first.lineage != second.lineage
+                && [first, second]
+                    .iter()
+                    .all(|face| face.lineage.field("role").and_then(Json::text) == Ok("treatment"))
+            {
+                treatment_junctions.insert(index);
+            }
             let mut selected = None;
             if !lips.is_empty() {
                 selected = lip_contact(&lips, first, second)?;
@@ -85,8 +94,13 @@ impl HostProjection {
         Ok(Self {
             shell,
             planes,
+            treatment_junctions,
             edge_targets,
         })
+    }
+
+    pub fn joins_distinct_treatments(&self, edge: usize) -> bool {
+        self.treatment_junctions.contains(&edge)
     }
 
     pub fn shell(&self) -> &BoundaryShell {

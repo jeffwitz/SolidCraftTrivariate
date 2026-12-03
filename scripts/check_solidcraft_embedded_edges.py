@@ -309,7 +309,12 @@ def run_workflow(client, run, out, bore):
     def edit(entry, xy, amount):
         field = "distance_mm" if entry == "chamfer" else "radius_mm"
         pick = select_edge(client, xy)
-        return run(entry, {"selection": [pick], field: amount})
+        client.execute("select.set", {"items": [pick]})
+        live = client.execute("selection.get", {})["items"]
+        assert len(live) == 1 and live[0]["index"] == pick["index"]
+        result = run(entry, {"selection": live, field: amount})
+        assert client.execute("selection.get", {})["count"] == 0
+        return result
 
     run("build-recipe", {"recipe": "vertical-plate.recipe.json"})
     # The unprepared native source must be self-contained before the first pick.

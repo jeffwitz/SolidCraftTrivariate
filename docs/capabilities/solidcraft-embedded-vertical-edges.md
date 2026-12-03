@@ -32,7 +32,11 @@ handles, mismatched witnesses, internal seams, unsupported face or group
 picks on the embedded route, inadmissible requested sizes, and rejected
 host edits preserve the preceding import. The native route performs a single
 `timeline.edit` only after acceptance, STEP generation and bounded operand
-encoding. Native source and edited documents use the installed plugin and
+encoding. A successful treatment clears the host selection because replacing
+the import may reassign every edge ordinal. Refusing an edit preserves the
+selection. An edge shared by two distinct treatment surfaces without a
+qualified construction is reported as an unsupported junction.
+Native source and edited documents use the installed plugin and
 the existing STEP comment carrier. An external source companion can still
 serve older imports when the source reproduces the stored geometry. Embedded
 documents remain editable after reopening without that file. The legacy

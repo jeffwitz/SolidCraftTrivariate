@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "timeline.add",
     "browser.visibility",
     "view.visual_style",
+    "select.clear",
     "timeline.edit",
     "timeline.suppress",
     "model.body_features",

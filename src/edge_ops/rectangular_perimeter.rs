@@ -197,10 +197,10 @@ pub(super) fn construct(
             let length = &widths[3 - cap.axis - side.axis];
             reports.push(chain_report(
                 &chain_id,
-                &spans,
+                spans.iter().map(|b| b.id.clone()).collect(),
                 length,
                 &r,
-                round.then_some((band, cap)),
+                round.then_some((band.id.as_str(), cap)),
             )?);
             treatment_face_row(side, &op_id, &chain_id)?
         } else {
@@ -281,12 +281,12 @@ fn integral_support(
     Ok((local, bounds, scale))
 }
 
-fn chain_report(
+pub(super) fn chain_report(
     chain_id: &str,
-    spans: &[BracketBlock],
+    affected_blocks: Vec<String>,
     length: &Q,
     r: &Q,
-    round: Option<(&BracketBlock, &BlockSide)>,
+    round: Option<(&str, &BlockSide)>,
 ) -> Result<ChainConstructionReport, RequestFailure> {
     // At each height the removed area owned by one edge is L*x - x²,
     // where x is the cap inset. Integrate over the linear or circular profile.
@@ -300,7 +300,7 @@ fn chain_report(
         // L > 2r, so removed volume decreases with pi.
         let (change, error) = report_interval((volume(hi), volume(lo)))?;
         let singular = SingularSetRecord {
-            block_id: band.id.clone(),
+            block_id: band.to_owned(),
             parameter_equation: format!("{}={}", ["u", "v", "w"][cap.axis], u8::from(cap.upper)),
         };
         (change, Some(error), vec![singular], "nested rectangular sections at circular inset, exact shell incidence, positive stored Jacobian quotient off the cap")
@@ -326,7 +326,7 @@ fn chain_report(
         regularity: RegularityMode::Geometric,
         singular_sets,
         certificates: vec![proof],
-        affected_blocks: spans.iter().map(|b| b.id.clone()).collect(),
+        affected_blocks,
         knot_closure_size: 0,
         signed_volume_change_mm3: change,
         signed_volume_error_bound_mm3: error,

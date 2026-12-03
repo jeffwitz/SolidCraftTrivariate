@@ -21,6 +21,7 @@ pub mod offset_approx;
 pub mod offset_clearance;
 pub mod offset_nurbs;
 pub mod offset_validity;
+pub(crate) mod parent_cap_perimeter;
 mod parent_orientation;
 pub mod request;
 pub use request::{classify_request, treat_edges};

@@ -6,6 +6,9 @@
 //! set represented by those coefficients. It does not prove global
 //! injectivity or material coverage.
 
+#[path = "geometric_orientation_subdivision.rs"]
+mod subdivision;
+
 use crate::exact::tensor_jacobian::{
     homogeneous_coordinate_derivative_numerator, homogeneous_jacobian_coefficients,
 };
@@ -110,7 +113,7 @@ pub fn certify_coordinate_monotonicity(
 }
 
 /// Classify Jacobian orientation on the open cube using exact stored
-/// coefficients. Mixed Bernstein signs are conservatively indeterminate.
+/// coefficients. Mixed initial hulls are subdivided exactly within the certificate budget.
 pub fn certify_geometric_orientation(
     degrees: [usize; 3],
     controls: &[[i64; 4]],
@@ -139,7 +142,10 @@ pub fn certify_geometric_orientation(
     let orientation = match (has_positive, has_negative) {
         (true, false) => InteriorOrientation::Positive,
         (false, true) => InteriorOrientation::Negative,
-        (true, true) => return indeterminate("mixed exact Bernstein signs"),
+        (true, true) => match subdivision::orientation(jacobian_degrees, &coefficients) {
+            Some(sign) => sign,
+            None => return indeterminate("mixed exact Bernstein signs"),
+        },
         (false, false) => {
             return GeometricOrientationCertificate {
                 orientation: InteriorOrientation::Indeterminate,
@@ -350,6 +356,66 @@ mod tests {
         assert_eq!(
             certify_geometric_orientation([2, 1, 1], &folded).orientation,
             InteriorOrientation::Indeterminate
+        );
+    }
+    #[test]
+    fn subdivision_proves_strict_sign_and_keeps_only_original_boundary_zeros() {
+        // F=(u,v,v*w*P(u)), P has quadratic Bernstein controls [1,-1/4,1].
+        // P=1-5u(1-u)/2 >= 3/8, so the entire v=0 face is the only zero set.
+        for sign in [1, -1] {
+            let controls = net([2, 1, 1], |[i, j, k]| {
+                [
+                    2 * i as i64,
+                    4 * j as i64,
+                    sign * [4, -1, 4][i] * (j * k) as i64,
+                    4,
+                ]
+            });
+            let cert = certify_geometric_orientation([2, 1, 1], &controls);
+            assert_eq!(
+                cert.orientation,
+                if sign == 1 {
+                    InteriorOrientation::Positive
+                } else {
+                    InteriorOrientation::Negative
+                }
+            );
+            assert_eq!(
+                cert.singular_boundary,
+                vec![SingularBoundaryStratum {
+                    sides: vec![BoundarySide {
+                        axis: 1,
+                        upper: false
+                    }],
+                    order: 1
+                }]
+            );
+        }
+        // At -1 the split u=1/2 is singular; below -1 there is an interior fold.
+        for middle in [-4, -8] {
+            let controls = net([2, 1, 1], |[i, j, k]| {
+                [2 * i as i64, 4 * j as i64, [4, middle, 4][i] * k as i64, 4]
+            });
+            assert_eq!(
+                certify_geometric_orientation([2, 1, 1], &controls).orientation,
+                InteriorOrientation::Indeterminate
+            );
+        }
+    }
+    #[test]
+    fn exact_subdivision_certifies_the_generated_adjacent_chamfer_control_net() {
+        let controls: [[i64; 4]; 42] = include!(
+            "../tests/regressions/bernstein_orientation/adjacent_stock_chamfer_controls.json"
+        );
+        let (degrees, coefficients) =
+            homogeneous_jacobian_coefficients([6, 1, 2], &controls).unwrap();
+        assert!(coefficients.iter().any(Signed::is_positive));
+        assert!(coefficients.iter().any(Signed::is_negative));
+        let result = certify_geometric_orientation([6, 1, 2], &controls);
+        assert_eq!(result.orientation, InteriorOrientation::Positive);
+        assert_eq!(
+            result.singular_boundary.len(),
+            maximal_zero_strata(degrees, &coefficients).len()
         );
     }
 }

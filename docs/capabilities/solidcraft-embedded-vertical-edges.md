@@ -21,7 +21,11 @@ endpoint and midpoint witnesses within the shared nanometre input quantization
 verify it. STEP labels and host indices are transient. Persistent identifiers
 are the original kernel face-pair key and piece index.
 
-The adapter admits single-crease selections. Unresolved or ambiguous live
+The adapter admits one semantic edge per native transaction. On the source
+shell, selected segments must cover its complete classified chain. On an
+embedded operand, selected contacts must resolve to the same face pair and
+piece. The Follow tangent edges option applies only to host blends. Native
+top-edge and vertical-edge requests use the selected chain directly. Unresolved or ambiguous live
 handles, mismatched witnesses, internal seams, unsupported face or group
 picks on the embedded route, inadmissible requested sizes, and rejected
 host edits preserve the preceding import. The native route performs a single

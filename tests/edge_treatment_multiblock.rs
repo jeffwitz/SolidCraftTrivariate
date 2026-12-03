@@ -762,3 +762,66 @@ fn single_block_baseline_second_treatment_replays() {
     audited_operand_geometry(&twice).expect("both operations replay on the single-block baseline");
     check_treated_replay_rejects_modified_pole(&twice);
 }
+
+#[test]
+fn opposite_chamfer_crosses_existing_layer_with_fixed_cells() {
+    let source = interchange::build(&prism_recipe()).unwrap();
+    let (first, _) = accept(request(source, "stock-op", "d", operation(false, 1, 4)).0);
+    let cells = first.field("blocks").unwrap().items().unwrap();
+    for too_large in [6, 12] {
+        let over = request(
+            first.clone(),
+            "stock-op",
+            "b",
+            operation(false, too_large, 1),
+        );
+        match treat_edges(over.0) {
+            EdgeTreatmentOutcome::Refused {
+                code,
+                previous_model,
+                ..
+            } => {
+                assert_eq!(code, RefusalCode::SizeExceedsLocalLimit);
+                assert_eq!(previous_model, first);
+            }
+            _ => panic!("a chamfer at or beyond the full wall depth must refuse"),
+        }
+    }
+    let (second, report) =
+        accept(request(first.clone(), "stock-op", "b", operation(false, 2, 1)).0);
+    let next = second.field("blocks").unwrap().items().unwrap();
+    assert_eq!(cells.len(), next.len());
+    let changed = cells.iter().zip(next).filter(|(a, b)| a != b).count();
+    assert_eq!(changed, 2);
+    for row in first.field("design_faces").unwrap().items().unwrap() {
+        if row
+            .field("lineage")
+            .unwrap()
+            .field("role")
+            .unwrap()
+            .text()
+            .unwrap()
+            != "treatment"
+        {
+            continue;
+        }
+        let id = row.field("block").unwrap();
+        assert!(second
+            .field("design_faces")
+            .unwrap()
+            .items()
+            .unwrap()
+            .contains(row));
+        let old = cells.iter().find(|c| c.field("id").unwrap() == id).unwrap();
+        assert!(
+            next.contains(old),
+            "the previous bevel must retain its controls"
+        );
+    }
+    let (v, _) = volume_oracle::integrate(&second, 12);
+    assert!((v - (20. * 12. * 6. - 12. * (0.25f64.powi(2) + 4.) / 2.)).abs() < 1e-8);
+    assert_eq!(report.chains[0].signed_volume_change_mm3.numerator, -24);
+    let _ = audited_operand_geometry(&second).unwrap();
+    assert!(export_audited_operand_step(&second).is_ok());
+    check_treated_replay_rejects_modified_pole(&second);
+}

@@ -18,6 +18,22 @@ The [D6 decision](../decisions/2026-12-01-native-nurbs-parents.md) and
 The closed curved-collar implementation below is an experimental geometric
 checkpoint; it is not the completed canonical-parent architecture.
 
+## Successive straight cap chamfers on an existing partition
+
+For a single straight rim segment with symmetric setbacks, the local cap
+constructor can move the common rail of two adjacent rectangular cells when
+the requested contact crosses their interface. Both cells must span the
+edge, share an entire cap-parallel face and expose the same wall lineage.
+The setback must lie strictly inside the combined depth and cap width.
+Rational frame lengths give exact contacts on the quantized input.
+
+The constructor preserves the cell inventory. In the plane normal to the
+edge, the new section is the original section clipped by the specified
+chamfer chord. A straight shared segment divides it into two convex
+quadrilaterals, extruded along the edge. The native audit checks incidence
+and both stored volume maps. Outside the admitted support the original
+typed refusal applies. History replays both operations in order.
+
 ## Rational-normal offset foundation
 
 The [NURBS treatment plan](../cad/edge-treatments-nurbs-plan.md) retains

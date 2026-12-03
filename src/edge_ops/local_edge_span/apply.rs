@@ -189,14 +189,33 @@ pub(crate) fn apply_affine_cap_edge_spans(
                 ),
             ));
         }
-        let construction = construct_affine_cap_edge(
+        let construction = match construct_affine_cap_edge(
             &blocks[source_index],
             &source_faces,
             span,
             operation,
             &operation_id,
-        )
-        .map_err(map_constructor_refusal)?;
+        ) {
+            Ok(construction) => construction,
+            Err(error @ super::cap_edge::CapEdgeRefusal::SizeExceedsLocalLimit)
+                if class == EdgeClass::C && spans.len() == 1 =>
+            {
+                if let Some(result) = super::chamfer_support::apply(
+                    operand,
+                    blocks,
+                    source_index,
+                    span,
+                    operation,
+                    &row_by_side,
+                    &operation_id,
+                    &chain_id,
+                )? {
+                    return Ok(result);
+                }
+                return Err(map_constructor_refusal(error));
+            }
+            Err(error) => return Err(map_constructor_refusal(error)),
+        };
         let chain_direction = if span.increasing_follows_chain {
             construction.edge_vector
         } else {

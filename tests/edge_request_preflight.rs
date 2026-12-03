@@ -792,3 +792,71 @@ fn nurbs_refusals_keep_original_span_context_and_public_code() {
         RefusalCode::JunctionUnsupported { .. }
     ));
 }
+
+#[test]
+fn complete_rectangular_perimeter_is_one_replayable_chamfer() {
+    for (x, y, w, h, depth, role) in [
+        (0, 0, 40, 40, 12, "cap_end"),
+        (11, -7, 26, 34, 8, "cap_start"),
+    ] {
+        let baseline = model(x, y, w, h, depth);
+        let mut req = request(baseline.clone());
+        req.selection.target = SelectionTarget::Face {
+            design_face: design_face_name("stock-op", role, None),
+        };
+        let chamfer = |n| {
+            let r = RationalMeasure {
+                numerator: n,
+                denominator: 1,
+            };
+            EdgeOperation::Chamfer {
+                setback_first_mm: r,
+                setback_second_mm: r,
+            }
+        };
+        req.operation = chamfer(2);
+        let EdgeTreatmentOutcome::Accepted {
+            model: updated,
+            report,
+        } = treat_edges(req.clone())
+        else {
+            panic!("complete perimeter refused: {:?}", treat_edges(req.clone()))
+        };
+        assert_eq!(report.chains.len(), 4);
+        let volume = integrated_volume(&decoded_blocks(&updated));
+        let expected = f64::from(w * h * depth) - f64::from(w + h) * 4.0 + 32.0 / 3.0;
+        assert!((volume - expected).abs() < 1e-7, "{volume} != {expected}");
+        let geometry =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&updated)
+                .unwrap();
+        let rows = geometry.field("design_faces").unwrap().items().unwrap();
+        assert!(rows.iter().all(|row| row.field("lineage").is_ok()));
+        assert_eq!(
+            rows.iter()
+                .filter(
+                    |row| row.field("lineage").unwrap().field("role").unwrap().text()
+                        == Ok("treatment")
+                )
+                .count(),
+            4
+        );
+        let opposite = if role == "cap_end" {
+            "cap_start"
+        } else {
+            "cap_end"
+        };
+        let opposite = design_face_name("stock-op", opposite, None);
+        assert_eq!(
+            classify_model(&updated)
+                .unwrap()
+                .iter()
+                .filter(|c| c.class == EdgeClass::C && c.adjacent_design_faces.contains(&opposite))
+                .count(),
+            4
+        );
+        req.operation = chamfer(i128::from(depth));
+        assert!(
+            matches!(treat_edges(req),EdgeTreatmentOutcome::Refused{code:RefusalCode::SizeExceedsLocalLimit,previous_model,..} if previous_model==baseline)
+        );
+    }
+}

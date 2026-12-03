@@ -25,7 +25,7 @@ use num_rational::BigRational as Q;
 use num_traits::Zero;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn source_rows(operand: &Json) -> Result<BTreeMap<BlockSide, Json>, RequestFailure> {
+pub(super) fn source_rows(operand: &Json) -> Result<BTreeMap<BlockSide, Json>, RequestFailure> {
     let rows = operand
         .field("design_faces")
         .and_then(Json::items)
@@ -77,7 +77,7 @@ fn operation_parameters(request: &EdgeTreatmentRequest) -> Result<(Q, bool, Q), 
     Ok((size, fillet, tolerance))
 }
 
-fn operation_id(
+pub(super) fn operation_id(
     operand: &Json,
     rows: &BTreeMap<BlockSide, Json>,
 ) -> Result<String, RequestFailure> {

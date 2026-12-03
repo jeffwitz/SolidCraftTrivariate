@@ -1,5 +1,19 @@
 # Project status
 
+## Native symmetric chamfer on a spline opening (2026-12-03)
+
+On the captured stock with an existing 1 mm upper fillet, the six lower
+rim picks now admit a native symmetric 1 mm chamfer. The desktop operation
+took 63 seconds, retained the twelve parent identities, and reproduced the
+expected removal of 23.87552366 mm³ from the stored controls. The 48 material
+probes, unchanged bounding box, undo/redo and save/reopen passed in
+SolidCraft 0.52. The same six picks at 2 mm took 65 seconds and removed
+99.69094701 mm³. Independent OCCT read the upper-fillet/lower-chamfer
+1 mm STEP as one valid solid of volume 17134.61743168 mm³.
+The profile uses equal setbacks and a straight meridian.
+The [opening treatment contract](capabilities/embedded-edge-treatments.md)
+specifies the admissible parent layout.
+
 ## Opposing spline opening rims (2026-12-03)
 
 On the captured stock, the six selected bottom edges resolve to one closed

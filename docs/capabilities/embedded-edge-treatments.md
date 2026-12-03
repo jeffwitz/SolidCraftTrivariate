@@ -8,7 +8,7 @@ Implementation base: published `1139d70`.
 Policy: [embedded sharp edges](../decisions/2026-12-01-embedded-sharp-edges.md)
 and [native parents](native-nurbs-volumes.md).
 
-## Native fillet on a spline opening in a rounded stock
+## Native fillets and symmetric chamfers on a spline opening in rounded stock
 
 A complete, uniquely identified cap/through-wall crease may bound a closed
 spline opening. A pick on a verified piece of the same connected rim selects
@@ -19,8 +19,10 @@ quadratic axial span, or an affine axial span adjoining an internal layer
 interface along a curved rim, the kernel edits the aperture-side rows of its original
 parents. Each contact follows the certified planar offset in the original
 curve parameter. Below the axial layer height, a shared axial knot separates the retained
-wall from the rational quarter-round. At equality the quarter-round occupies
-the entire axial span and its lower contact lies on the preserved base. Each affected parent keeps its identity. The opposite
+wall from the treatment. Fillets use a rational quarter-round. Symmetric
+chamfers use a straight meridian joining the wall and cap contacts, with
+equal physical setbacks. At equality the treatment occupies the entire
+axial span and its wall contact lies on the preserved base. Each affected parent keeps its identity. The opposite
 radial face and the base retain their exact maps. All remaining parents must
 lie outside the collar slab.
 
@@ -35,10 +37,10 @@ and its preceding native history are retained for deterministic replay.
 The regression uses a picked upper rim of a closed cubic spline on stock
 with an existing exterior fillet. Multiple openings in the edited layer and
 contact offsets requiring additional circumferential spans are outside this
-implementation. Either contact of a native opening fillet selects its original rim for
+implementation. Either contact of a native opening treatment selects its original rim for
 replacement. A sharp rim on the opposite cap remains selectable when its
 cap/wall lineage identifies a single closed ring. The native transaction
-can add the second fillet on disjoint collar parents. It preserves the
+can add the second treatment on disjoint collar parents. It preserves the
 first edited layer, including its controls and weights. Replacement replays
 the active records from the original source, with one record per rim. Radii exceeding the axial layer height
 require a cross-layer construction.

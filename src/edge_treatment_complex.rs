@@ -169,7 +169,7 @@ pub struct EdgeTreatmentComplexResult {
 /// Recover an axis-aligned affine box from a constant-weight tensor net.
 /// Degree-elevated representations are admitted only when every Bernstein
 /// control exactly matches the affine interpolation of its endpoint values.
-fn affine_bounds(block: &BracketBlock) -> Result<[[i64; 2]; 3], &'static str> {
+pub(crate) fn affine_bounds(block: &BracketBlock) -> Result<[[i64; 2]; 3], &'static str> {
     let degrees = block.degrees;
     if degrees.contains(&0) {
         return Err("selected edge treatment requires a noncollapsed affine cell");
@@ -2270,7 +2270,7 @@ pub fn apply_selected_edit(
 
 /// Round or bevel the four creases bounding a coplanar rectangular cap.
 /// Adjacent edge bands intersect along their common miter curve.
-fn treat_rectangular_cap(
+pub(crate) fn treat_rectangular_cap(
     source: &[BracketBlock],
     ids: BTreeSet<&str>,
     axis: usize,

@@ -1,5 +1,8 @@
 //! Preflight, native construction dispatch and atomic history transactions.
 //! Classification alone never admits a CAD operation.
+#[path = "rectangular_perimeter.rs"]
+mod rectangular_perimeter;
+
 use super::*;
 use crate::{
     boundary_shell::{BoundaryShell, ShellFace},
@@ -551,6 +554,14 @@ pub(crate) fn construct_treat_edges_geometry(
     }
     let chains = classify_request(request)?;
     let resolved = resolve_selected_spans(&request.operand, &chains)?;
+    if let SelectionTarget::Face { design_face } = &request.selection.target {
+        if matches!(request.operation, EdgeOperation::Chamfer { .. })
+            && chains.len() == 4
+            && chains.iter().all(|chain| chain.class == EdgeClass::C)
+        {
+            return rectangular_perimeter::construct(request, design_face, &chains);
+        }
+    }
     if chains.len() != 1 || resolved.len() != 1 {
         let mut error = failure(
             RefusalCode::JunctionUnsupported {

@@ -925,10 +925,100 @@ fn projected_edge(
     })
 }
 
+fn edge_target(
+    (adjacent_design_faces, piece_index): ([String; 2], usize),
+) -> solidcraft_trivariate::edge_ops::SelectionTarget {
+    solidcraft_trivariate::edge_ops::SelectionTarget::Edge {
+        adjacent_design_faces,
+        piece_index,
+    }
+}
+
+/// The adjacent import face handles supply the identity; verify the mapped
+/// edge geometrically before counting it toward the cap's complete perimeter.
+fn complete_cap_selection(
+    model: &KernelJson,
+    shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
+    edges: &[EdgeRow],
+    picks: &BTreeSet<u64>,
+    feature_id: u64,
+) -> Result<Option<solidcraft_trivariate::edge_ops::SelectionTarget>, PluginError> {
+    if picks.len() != 4
+        || model
+            .field("blocks")
+            .and_then(KernelJson::items)
+            .map_or(true, |b| b.len() != 1)
+    {
+        return Ok(None);
+    }
+    let mut selected = BTreeSet::new();
+    for &index in picks {
+        let edge = find_edge(edges, index)?;
+        let [a, b] = imported_face_pair(edge, feature_id)?;
+        let patch = |i: usize| {
+            shell
+                .faces
+                .get(i)
+                .ok_or_else(|| bad("selection", "imported face does not exist in native shell"))
+        };
+        let first = patch(a)?;
+        let second = patch(b)?;
+        let candidates = first
+            .loop_edges
+            .iter()
+            .map(|(i, _)| *i)
+            .filter(|i| second.loop_edges.iter().any(|(j, _)| i == j));
+        selected.insert(exact_import_edge(shell, edge, candidates)?);
+    }
+    let Some(face) = shell.faces.iter().find(|f| {
+        f.loop_edges
+            .iter()
+            .map(|(i, _)| *i)
+            .collect::<BTreeSet<_>>()
+            == selected
+    }) else {
+        return Ok(None);
+    };
+    let row = model
+        .field("design_faces")
+        .and_then(KernelJson::items)
+        .map_err(|e| bad("selection", e))?
+        .iter()
+        .find(|r| {
+            r.field("block").and_then(KernelJson::text) == Ok(face.block.as_str())
+                && r.field("side").and_then(KernelJson::text) == Ok(face.side.as_str())
+        });
+    let Some(lineage) = row.and_then(|r| r.field("lineage").ok()) else {
+        return Ok(None);
+    };
+    let role = lineage
+        .field("role")
+        .and_then(KernelJson::text)
+        .map_err(|e| bad("selection", e))?;
+    if !matches!(role, "cap_start" | "cap_end") {
+        return Ok(None);
+    }
+    let op = lineage
+        .field("operation_id")
+        .and_then(KernelJson::text)
+        .map_err(|e| bad("selection", e))?;
+    let entity = lineage
+        .field("sketch_entity_id")
+        .and_then(KernelJson::text)
+        .ok();
+    Ok(Some(
+        solidcraft_trivariate::edge_ops::SelectionTarget::Face {
+            design_face: solidcraft_trivariate::edge_ops::request::design_face_name(
+                op, role, entity,
+            ),
+        },
+    ))
+}
+
 fn apply_kernel_treatment(
     feature_id: u64,
     model: &KernelJson,
-    target: ([String; 2], usize),
+    target: solidcraft_trivariate::edge_ops::SelectionTarget,
     entry: &str,
     amount: f64,
 ) -> Result<String, PluginError> {
@@ -944,10 +1034,9 @@ fn apply_kernel_treatment(
             "kernel edge treatment accepts at most six decimal places in millimetres",
         ));
     }
-    let (adjacent_design_faces, piece_index) = target;
     use solidcraft_trivariate::edge_ops::{
         EdgeOperation, EdgeTreatmentRequest, EdgeTreatmentSelection, RationalMeasure,
-        RegularityMode, SelectionTarget,
+        RegularityMode,
     };
     let size = RationalMeasure {
         numerator: numerator as i128,
@@ -964,10 +1053,7 @@ fn apply_kernel_treatment(
     let request = EdgeTreatmentRequest {
         operand: model.clone(),
         selection: EdgeTreatmentSelection {
-            target: SelectionTarget::Edge {
-                adjacent_design_faces,
-                piece_index,
-            },
+            target,
             include_tangent_chain: None,
         },
         operation,
@@ -1868,7 +1954,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                 .into_iter()
                 .next()
                 .expect("one validated design edge");
-            return apply_kernel_treatment(feature_id, &model, target, entry, amount);
+            return apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount);
         }
         let geometry =
             solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&model)
@@ -1893,6 +1979,13 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                 {
                     p[2] -= origin_z as f64;
                 }
+            }
+        }
+        if face_items.is_empty() {
+            if let Some(perimeter) =
+                complete_cap_selection(&model, &shell, &local_edges, &selected_edges, feature_id)?
+            {
+                return apply_kernel_treatment(feature_id, &model, perimeter, entry, amount);
             }
         }
         let mut targets = Vec::new();
@@ -1975,9 +2068,15 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                         .filter(|&edge| uses(first, edge) && uses(second, edge)),
                 )?;
             }
-            return apply_kernel_treatment(feature_id, &prepared, target, entry, amount);
+            return apply_kernel_treatment(
+                feature_id,
+                &prepared,
+                edge_target(target),
+                entry,
+                amount,
+            );
         }
-        return apply_kernel_treatment(feature_id, &model, target, entry, amount);
+        return apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount);
     }
     if !face_items.is_empty() {
         selected_edges.extend(face_boundary_edges(
@@ -2095,7 +2194,8 @@ mod tests {
         use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
         let recipe = solidcraft_trivariate::json::parse(include_str!(
             "../../../tests/references/embedded_perforated_plate.recipe.json"
-        )).unwrap();
+        ))
+        .unwrap();
         let model = solidcraft_trivariate::interchange::build(&recipe).unwrap();
         let shell =
             solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();

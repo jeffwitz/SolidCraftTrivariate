@@ -2094,7 +2094,7 @@ mod tests {
     fn grouped_picks_must_cover_the_same_complete_design_edge() {
         use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
         let recipe = solidcraft_trivariate::json::parse(include_str!(
-            "../../../tests/solidcraft_direct_records/vrep_evidence/v2_rectangle_through_hole/recipe.json"
+            "../../../tests/references/embedded_perforated_plate.recipe.json"
         )).unwrap();
         let model = solidcraft_trivariate::interchange::build(&recipe).unwrap();
         let shell =

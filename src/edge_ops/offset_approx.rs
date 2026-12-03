@@ -106,31 +106,7 @@ struct DerivativeControlNets {
 pub fn approximate_planar_bezier(
     request: ApproximationRequest,
 ) -> Result<ApproximationOutput, ApproximationRefusal> {
-    validate(&request)?;
-    let base = super::offset::OffsetRequest {
-        source: request.source.clone(),
-        interval: request.interval,
-        side: request.side,
-        distance_mm: request.distance_mm,
-    };
-    super::offset::validate_request(&base).map_err(map_refusal)?;
-    let (x, y, w, dx, dy) = planar_hodograph_polynomials(&request.source).map_err(map_refusal)?;
-    let speed_sq = add(&mul(&dx, &dx), &mul(&dy, &dy));
-    let d = rational(request.distance_mm)?;
-    let side_sign = match request.side {
-        OffsetSide::Left => Q::one(),
-        OffsetSide::Right => -Q::one(),
-    };
-    let data = SourceData {
-        x,
-        y,
-        w,
-        dx,
-        dy,
-        speed_sq,
-        d,
-        side_sign,
-    };
+    let data = source_data(&request)?;
     let derivative_nets = DerivativeControlNets::from_source(&data)?;
     let tolerance = rational(request.max_deviation_mm)?;
     let mut spans = Vec::new();
@@ -168,6 +144,38 @@ pub fn approximate_planar_bezier(
         bound_mm: to_measure(&bound)?,
         method: "Bernstein bound on the full-span second derivative plus outward rational endpoint enclosures".to_owned(),
         domain: request.interval,
+    })
+}
+
+#[path = "offset_compact.rs"]
+mod compact;
+pub use compact::compact_planar_bezier;
+
+fn source_data(request: &ApproximationRequest) -> Result<SourceData, ApproximationRefusal> {
+    validate(request)?;
+    let base = super::offset::OffsetRequest {
+        source: request.source.clone(),
+        interval: request.interval,
+        side: request.side,
+        distance_mm: request.distance_mm,
+    };
+    super::offset::validate_request(&base).map_err(map_refusal)?;
+    let (x, y, w, dx, dy) = planar_hodograph_polynomials(&request.source).map_err(map_refusal)?;
+    let speed_sq = add(&mul(&dx, &dx), &mul(&dy, &dy));
+    let d = rational(request.distance_mm)?;
+    let side_sign = match request.side {
+        OffsetSide::Left => Q::one(),
+        OffsetSide::Right => -Q::one(),
+    };
+    Ok(SourceData {
+        x,
+        y,
+        w,
+        dx,
+        dy,
+        speed_sq,
+        d,
+        side_sign,
     })
 }
 

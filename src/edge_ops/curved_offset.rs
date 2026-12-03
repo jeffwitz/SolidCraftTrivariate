@@ -5,7 +5,7 @@ use crate::{
     edge_ops::{
         curves::RationalBezierSpan,
         offset::{offset_planar_bezier, OffsetRefusal, OffsetRequest, OffsetSide},
-        offset_approx::{approximate_planar_bezier, ApproximationRequest},
+        offset_approx::{approximate_planar_bezier, compact_planar_bezier, ApproximationRequest},
         RationalMeasure,
     },
     exact::{
@@ -64,6 +64,29 @@ pub(crate) fn offset_span(
     size: &Q,
     deviation: &Q,
 ) -> Result<Vec<NormalOffsetSpan>, CurvedBandRefusal> {
+    offset_with_budget(curve, back, inward, size, deviation, None)
+}
+
+/// Prefer one polynomial contact per source span before resorting to
+/// subdivision. This preserves existing section cuts whenever certified.
+pub(crate) fn compact_offset_span(
+    curve: &Curve,
+    back: &Curve,
+    inward: &[Q; 3],
+    size: &Q,
+    deviation: &Q,
+) -> Result<Vec<NormalOffsetSpan>, CurvedBandRefusal> {
+    offset_with_budget(curve, back, inward, size, deviation, Some(12))
+}
+
+fn offset_with_budget(
+    curve: &Curve,
+    back: &Curve,
+    inward: &[Q; 3],
+    size: &Q,
+    deviation: &Q,
+    compact_degree: Option<usize>,
+) -> Result<Vec<NormalOffsetSpan>, CurvedBandRefusal> {
     if size <= &Q::zero() || deviation <= &Q::zero() {
         return Err(CurvedBandRefusal::NonPositiveDistance);
     }
@@ -95,19 +118,27 @@ pub(crate) fn offset_span(
             .map(|s| (s.interval, s.controls, Q::zero()))
             .collect::<Vec<_>>(),
         Err(OffsetRefusal::NormalLengthNotPolynomialSquare) => {
-            approximate_planar_bezier(ApproximationRequest {
+            let request = ApproximationRequest {
                 source,
                 interval,
                 side,
                 distance_mm,
                 max_deviation_mm: measure(deviation)?,
                 max_depth: MAX_OFFSET_DEPTH,
-            })
-            .map_err(CurvedBandRefusal::Approximation)?
-            .spans
-            .into_iter()
-            .map(|s| (s.interval, s.controls, rational(s.error_bound_mm)))
-            .collect()
+            };
+            let compact =
+                compact_degree.and_then(|degree| compact_planar_bezier(&request, degree).ok());
+            let spans = if let Some(span) = compact {
+                vec![span]
+            } else {
+                approximate_planar_bezier(request)
+                    .map_err(CurvedBandRefusal::Approximation)?
+                    .spans
+            };
+            spans
+                .into_iter()
+                .map(|s| (s.interval, s.controls, rational(s.error_bound_mm)))
+                .collect()
         }
         Err(reason) => return Err(CurvedBandRefusal::Offset(reason)),
     };
@@ -226,4 +257,79 @@ fn measure(q: &Q) -> Result<RationalMeasure, CurvedBandRefusal> {
 
 fn rational(value: RationalMeasure) -> Q {
     Q::new(value.numerator.into(), value.denominator.into())
+}
+
+#[cfg(test)]
+mod compact_contact_tests {
+    use super::*;
+    use crate::exact::bezier::{evaluate, projectively_equal};
+
+    #[test]
+    fn spline_aperture_has_one_certified_contact_per_sector_and_exact_seams() {
+        let recipe = crate::json::parse(include_str!(
+            "../../tests/regressions/rounded_stock_cut_lip/through-cut.recipe.json"
+        ))
+        .unwrap();
+        let model = crate::interchange::build(&recipe).unwrap();
+        let blocks = crate::bracket_json::decode_blocks(&model).unwrap();
+        let mut contacts = Vec::new();
+        let radius = Q::new(1.into(), 4.into());
+        let bound = Q::new(1.into(), 1000.into());
+        for b in &blocks {
+            let curve = |row: usize| -> Curve {
+                (0..=b.degrees[0])
+                    .map(|j| {
+                        let i = (j * 2 + row) * (b.degrees[2] + 1) + b.degrees[2];
+                        b.controls[i].map(|v| Q::from_integer(v.into()))
+                    })
+                    .collect()
+            };
+            let (c, back) = (curve(1), curve(0));
+            let out = compact_offset_span(
+                &c,
+                &back,
+                &[Q::zero(), Q::zero(), Q::one()],
+                &radius,
+                &bound,
+            )
+            .unwrap();
+            let [span] = out.as_slice() else {
+                panic!("expected a compact full-span contact")
+            };
+            assert_eq!(span.interval, [Q::zero(), Q::one()]);
+            assert!(span.error_bound <= bound && span.error_bound > Q::zero());
+            // Compare against a separately evaluated unit normal on the actual stored net.
+            let source_derivative: Curve = c
+                .windows(2)
+                .map(|p| std::array::from_fn(|i| &p[1][i] - &p[0][i]))
+                .collect();
+            for i in 0..=64 {
+                let t = Q::new(i.into(), 64.into());
+                let p = point(&evaluate(&c, &t)).unwrap();
+                let q = point(&evaluate(&span.offset, &t)).unwrap();
+                let d = evaluate(&source_derivative, &t);
+                let tangent: [f64; 2] =
+                    std::array::from_fn(|i| (&d[i] - &p[i] * &d[3]).to_f64().unwrap());
+                let length = tangent[0].hypot(tangent[1]);
+                let normal = [-tangent[1] / length, tangent[0] / length];
+                let inside = point(&evaluate(&back, &t)).unwrap();
+                let side = (0..2)
+                    .map(|k| normal[k] * (&inside[k] - &p[k]).to_f64().unwrap())
+                    .sum::<f64>()
+                    .signum();
+                let error: [f64; 2] = std::array::from_fn(|k| {
+                    (&q[k] - &p[k]).to_f64().unwrap() - side * 0.25 * normal[k]
+                });
+                assert!(error[0].hypot(error[1]) <= span.error_bound.to_f64().unwrap());
+            }
+            contacts.push(span.offset.clone());
+        }
+        assert_eq!(contacts.len(), 6);
+        for i in 0..contacts.len() {
+            assert!(projectively_equal(
+                contacts[i].last().unwrap(),
+                &contacts[(i + 1) % contacts.len()][0]
+            ));
+        }
+    }
 }

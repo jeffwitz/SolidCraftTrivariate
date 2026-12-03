@@ -24,7 +24,7 @@ use num_traits::{Signed, Zero};
 
 #[path = "curved_offset.rs"]
 mod offset;
-pub(crate) use offset::{offset_span, unit_direction, NormalOffsetSpan};
+pub(crate) use offset::{compact_offset_span, offset_span, unit_direction, NormalOffsetSpan};
 #[path = "curved_certificate.rs"]
 mod certificate;
 pub(crate) use certificate::certify_curved_piece;

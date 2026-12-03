@@ -12,6 +12,7 @@ pub mod ruled_strip;
 pub mod spline;
 pub(crate) mod spline_tensor;
 pub(crate) mod tensor_jacobian;
+pub(crate) mod tensor_subdivision;
 pub mod vector;
 
 use std::cmp::Ordering;

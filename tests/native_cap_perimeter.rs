@@ -110,6 +110,9 @@ fn case(mut seed: u64, rotation: usize, scale: i64, role: &str, round: bool, che
     );
     let recipe = if rotation == 0 && scale == 1 {
         recipe
+    } else if rotation == 6 {
+        let matrix = [[3, 0, 4], [0, 5, 0], [-4, 0, 3]].map(|row| row.map(|v| v * scale));
+        solidcraft_trivariate::json::parse(&format!(r#"{{"family":"affine_image_v1","source":{recipe},"transform":{{"matrix":{matrix:?},"translation":[-55,35,15],"denominator":5}}}}"#)).unwrap()
     } else {
         corpus::placed(recipe, rotation, scale, [-11, 7, 3])
     };
@@ -216,7 +219,7 @@ fn generated_transformed_cap_perimeters() {
     for seed in 0..50 {
         case(
             1009 * seed + 17,
-            (seed % 6) as usize,
+            (seed % 7) as usize,
             1 + (seed % 3) as i64,
             if seed % 2 == 0 {
                 "cap_start"

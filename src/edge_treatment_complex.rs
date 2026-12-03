@@ -2012,36 +2012,27 @@ pub(crate) fn replay_independent_operations(
     let Some(split) = first_current else {
         return replay_legacy_operations(root, operations);
     };
-    let mut current = if split == 0 {
+    // A cut on a persistent rectangular parent starts with its active cap
+    // records. Replay them together so both caps share the same parent chart.
+    let cap_count = operations
+        .iter()
+        .take_while(|r| crate::face_profile_extrusion::is_cap_record(r))
+        .count();
+    let mut current = if cap_count != 0 {
+        crate::embedded_edge_edit::replay_caps_for_cut(root, &operations[..cap_count])?
+    } else if split == 0 {
         root.clone()
     } else {
         replay_legacy_operations(root, &operations[..split])?
     };
     let mut before_cut = None;
-    for (offset, request) in operations[split..].iter().enumerate() {
+    for request in &operations[split.max(cap_count)..] {
         if request.field("selection_space").and_then(|v| v.text()).ok() != Some("current") {
             return Err("native operation history cannot return to root selection space");
         }
         let is_cut = request.field("engine").and_then(|v| v.text()).ok()
             == Some("face_profile_extrusion_v1");
-        let outer = request.field("engine").and_then(|v| v.text()).ok() == Some("treat_edges_v1")
-            && request
-                .field("selection")
-                .and_then(|s| s.field("kind"))
-                .and_then(|v| v.text())
-                .ok()
-                == Some("outer_cap_edges");
-        let next = if outer && split + offset == 0 {
-            // The through-cut following a closed cap edit operates on a
-            // temporary span view of the authenticated persistent NURBS parent.
-            let edge = crate::edge_ops::history::decode_treat_edges_v1(root, request)?;
-            let crate::edge_ops::EdgeTreatmentOutcome::Accepted { model, .. } =
-                crate::edge_ops::treat_edges(edge)
-            else {
-                return Err("persistent cap before through cut failed replay");
-            };
-            crate::face_profile_extrusion::persistent_cap_cut_view(&model)?
-        } else if outer {
+        let next = if crate::face_profile_extrusion::is_cap_record(request) {
             let (stock, cut) = before_cut
                 .take()
                 .ok_or("outer perimeter requires a preceding native through cut")?;

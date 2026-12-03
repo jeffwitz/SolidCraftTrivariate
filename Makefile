@@ -63,6 +63,7 @@ check-fast: check-dev
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest tests/validation/fast-rust.json
 
 check-integration: check-fast
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-native-cap -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test native_cap_perimeter both_cap_perimeters_preserve_parents_and_all_four_mitres -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-spline-stock-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test spline_stock_edge_sweep spline_stock_edge_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-replacement -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations asymmetric_chamfer_uses_the_requested_face_order -- --exact

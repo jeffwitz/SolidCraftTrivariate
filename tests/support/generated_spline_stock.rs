@@ -58,14 +58,18 @@ impl Draw {
 }
 
 pub fn stock(seed: u64, rational: bool) -> Result<Json, String> {
-    generate(seed, rational, false)
+    generate(seed, rational, false, false)
 }
 
 pub fn scalloped_stock(seed: u64) -> Result<Json, String> {
-    generate(seed, false, true)
+    generate(seed, false, true, false)
 }
 
-fn generate(seed: u64, rational: bool, scalloped: bool) -> Result<Json, String> {
+pub fn opposing_cap_stock(seed: u64) -> Result<Json, String> {
+    generate(seed, false, false, true)
+}
+
+fn generate(seed: u64, rational: bool, scalloped: bool, opposite: bool) -> Result<Json, String> {
     let mut draw = Draw(seed);
     let scale = 1 + draw.sample(2);
     let w = (40 + 2 * draw.sample(5)) * scale;
@@ -90,6 +94,27 @@ fn generate(seed: u64, rational: bool, scalloped: bool) -> Result<Json, String> 
         EdgeTreatmentOutcome::Refused { code, details, .. } => {
             return Err(format!("outer preparation {code:?} {details:?}"))
         }
+    };
+    let rounded = if opposite {
+        let size = mm(scale as i128, 1);
+        match treat_edges(request(
+            &rounded,
+            SelectionTarget::OuterCapEdges {
+                design_face: cap("cap_start"),
+                lateral_faces: ["south", "east", "north", "west"].map(wall),
+            },
+            EdgeOperation::Chamfer {
+                setback_first_mm: size,
+                setback_second_mm: size,
+            },
+        )) {
+            EdgeTreatmentOutcome::Accepted { model, .. } => model,
+            EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                return Err(format!("opposite cap preparation {code:?} {details:?}"))
+            }
+        }
+    } else {
+        rounded
     };
     let (points, tangents) = if scalloped {
         let points = vec![

@@ -15,6 +15,7 @@ pub struct HostProjection {
     shell: BoundaryShell,
     planes: BTreeMap<usize, PlanePresentation>,
     treatment_junctions: BTreeSet<usize>,
+    cap_perimeters: BTreeMap<(String, bool), BTreeMap<usize, String>>,
     pub edge_targets: Vec<Option<EdgeKey>>,
 }
 
@@ -48,6 +49,8 @@ impl HostProjection {
         let lips = super::history::lip_keys(model);
         let mut sharp = BTreeMap::<([String; 2], bool), Vec<usize>>::new();
         let mut treatment_junctions = BTreeSet::new();
+        let mut cap_perimeters = BTreeMap::<(String, bool), BTreeMap<usize, String>>::new();
+        let recorded_walls = perimeter_walls(model);
         let mut edge_targets = Vec::with_capacity(uses.len());
         for (index, incident) in uses.iter().enumerate() {
             let [first, second] = incident.as_slice() else {
@@ -63,8 +66,38 @@ impl HostProjection {
             let mut selected = None;
             if !lips.is_empty() {
                 selected = lip_contact(&lips, first, second)?;
-                if let Some(pair) = sharp_cap_edge(first, second)? {
-                    sharp.entry(pair).or_default().push(index);
+            }
+            if let Some((mut pair, closed)) = sharp_cap_edge(first, second)? {
+                if !closed {
+                    cap_perimeters
+                        .entry((pair[0].clone(), true))
+                        .or_default()
+                        .insert(index, pair[1].clone());
+                }
+                if !lips.is_empty() {
+                    pair.sort();
+                    sharp.entry((pair, closed)).or_default().push(index);
+                }
+            }
+            for (treatment, original) in [(first, second), (second, first)] {
+                if treatment.lineage.field("role").and_then(Json::text) != Ok("treatment") {
+                    continue;
+                }
+                let Some((cap, wall)) = treatment
+                    .lineage
+                    .field("sketch_entity_id")
+                    .and_then(Json::text)
+                    .ok()
+                    .and_then(|chain| recorded_walls.get(chain))
+                else {
+                    continue;
+                };
+                let owner = face_name(original.lineage)?;
+                if owner == *cap || owner == *wall {
+                    cap_perimeters
+                        .entry((cap.clone(), owner == *cap))
+                        .or_default()
+                        .insert(index, wall.clone());
                 }
             }
             edge_targets.push(match selected {
@@ -110,7 +143,25 @@ impl HostProjection {
             shell,
             planes,
             treatment_junctions,
+            cap_perimeters,
             edge_targets,
+        })
+    }
+
+    /// Identify a complete cap perimeter from the exact coedges of the current
+    /// verified projection. Grouping presentation faces leaves coedge indices intact.
+    pub fn outer_cap_perimeter(
+        &self,
+        selected: &BTreeSet<usize>,
+    ) -> Option<crate::edge_ops::SelectionTarget> {
+        let ((cap, _), edges) = self
+            .cap_perimeters
+            .iter()
+            .find(|(_, edges)| edges.keys().eq(selected.iter()))?;
+        let walls: BTreeSet<_> = edges.values().cloned().collect();
+        Some(crate::edge_ops::SelectionTarget::OuterCapEdges {
+            design_face: cap.clone(),
+            lateral_faces: walls.into_iter().collect::<Vec<_>>().try_into().ok()?,
         })
     }
 
@@ -173,6 +224,35 @@ fn view_faces(view: &Json) -> Result<BTreeMap<(&str, &str), Face<'_>>> {
     read().map_err(projection_failure)
 }
 
+// The four recorded cap/wall creases identify the two contact loops after
+// treatment. Match the complete cap-side or wall-side loop independently.
+fn perimeter_walls(model: &Json) -> BTreeMap<String, (String, String)> {
+    let mut walls = BTreeMap::new();
+    for record in model
+        .field("operations")
+        .and_then(Json::items)
+        .unwrap_or_default()
+    {
+        let Ok(request) = crate::edge_ops::history::decode_treat_edges_v1(&Json::Null, record)
+        else {
+            continue;
+        };
+        if let crate::edge_ops::SelectionTarget::OuterCapEdges {
+            design_face,
+            lateral_faces,
+        } = request.selection.target
+        {
+            for wall in lateral_faces {
+                let mut pair = [&design_face, &wall];
+                pair.sort();
+                let id = format!("{}|{}|piece:0", pair[0], pair[1]);
+                walls.insert(id, (design_face.clone(), wall));
+            }
+        }
+    }
+    walls
+}
+
 fn sharp_cap_edge(first: &Face<'_>, second: &Face<'_>) -> Result<Option<([String; 2], bool)>> {
     for (cap, wall) in [(first, second), (second, first)] {
         if matches!(
@@ -184,9 +264,10 @@ fn sharp_cap_edge(first: &Face<'_>, second: &Face<'_>) -> Result<Option<([String
                 Ok("lateral") => false,
                 _ => continue,
             };
-            let mut pair = [face_name(cap.lineage)?, face_name(wall.lineage)?];
-            pair.sort();
-            return Ok(Some((pair, closed)));
+            return Ok(Some((
+                [face_name(cap.lineage)?, face_name(wall.lineage)?],
+                closed,
+            )));
         }
     }
     Ok(None)

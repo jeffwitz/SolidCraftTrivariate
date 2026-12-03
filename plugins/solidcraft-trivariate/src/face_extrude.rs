@@ -307,6 +307,39 @@ fn publish_treated_stock_cut(
     )
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum StockRoute {
+    VerifyPrism,
+    ReplayTreatedStock,
+}
+
+/// Select the constructor from the authenticated current operand, before
+/// considering host bounding planes or the historical root.
+fn stock_route(
+    stock: &solidcraft_trivariate::json::Json,
+    operation: &str,
+    sketch_id: u64,
+    support: Option<&str>,
+    depth: f64,
+) -> Result<StockRoute, PluginError> {
+    if solidcraft_trivariate::embedded_edge_edit::is_operand(stock) {
+        let support = support
+            .map(|face| format!(" attached to {face}"))
+            .unwrap_or_default();
+        return Err(invalid(
+            "native extrusion",
+            format!(
+                "NativeProfileOnEditedParentsUnsupported: sketch F{sketch_id}{support}. The kernel cannot yet apply this {depth} mm {operation} to the current persistent NURBS parents while preserving their existing treatments."
+            ),
+        ));
+    }
+    Ok(if stock.field("solidcraft_operand").is_ok() {
+        StockRoute::ReplayTreatedStock
+    } else {
+        StockRoute::VerifyPrism
+    })
+}
+
 /// The standalone profile builder is valid for a new body only. Existing
 /// targets require a construction that includes the entire remaining stock.
 fn build_native_profile(
@@ -335,7 +368,7 @@ fn build_native_profile(
     } else {
         let (bounds, thickness) = section.ok_or_else(|| {
             invalid("native extrusion", format!(
-                "The trivariate kernel cannot construct the complete {operation} result on this stock. The supported stock reconstruction requires a sketch attached to a rectangular prism face."
+                "The trivariate kernel cannot construct the complete {operation} result: the selected stock is outside the verified rectangular-prism construction."
             ))
         })?;
         (operation, bounds, thickness, frame, spans)
@@ -433,6 +466,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     let (mut spans, entity_ids) =
         face_spline::spans_with_entities(&sketch["sketch"]).map_err(|e| invalid("contour", e))?;
     let mut section = None;
+    let mut support_name = None;
     let mut target = "";
     let mut initial_volume = 0.;
     if attached {
@@ -464,6 +498,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             .and_then(named)
             .or_else(|| reference["name"].as_str().and_then(named))
             .ok_or_else(|| invalid("face", "support face no longer exists"))?;
+        support_name = support["name"].as_str().map(str::to_owned);
         let normal = xyz(&support["plane_normal"])?;
         let sign = dot(frame[3], normal);
         if (sign.abs() - 1.).abs() > 1e-8
@@ -504,41 +539,55 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     }
     if operation != "new" {
         let stock = ribbon::authenticated_native_model(target)?;
-        if let Some((bounds, thickness)) = section {
-            face_profile_extrusion::verify_stock_enclosure(&stock, frame, bounds, thickness)
-                .map_err(|e| invalid("native extrusion", e))?;
-        }
-        if operation == "cut"
-            && attached
-            && section.is_none()
-            && stock.field("solidcraft_operand").is_ok()
-        {
-            if let Some((bounds, thickness)) = treated_stock_section(&stock, &frame)? {
-                if depth >= thickness {
-                    let recipe = FaceProfileExtrusion {
-                        spans,
-                        bounds,
-                        thickness,
-                        depth,
-                        operation: "cut".into(),
-                        frame,
-                        tolerance: PROFILE_QUANTUM_MM,
-                    };
-                    let ids = entity_ids.ok_or_else(|| {
-                        invalid(
-                            "contour",
-                            "native cut requires a stable sketch entity ID for every span",
-                        )
-                    })?;
-                    let result = face_profile_extrusion::apply_treated_stock_cut(
-                        &stock,
-                        &recipe,
-                        &format!("F{id}/cut"),
-                        &ids,
+        match stock_route(&stock, operation, id, support_name.as_deref(), depth)? {
+            StockRoute::VerifyPrism => {
+                if let Some((bounds, thickness)) = section {
+                    face_profile_extrusion::verify_stock_enclosure(
+                        &stock, frame, bounds, thickness,
                     )
-                    .map_err(|e| invalid("native cut", e))?;
-                    return publish_treated_stock_cut(target, initial_volume, id, &result);
+                    .map_err(|e| invalid("native extrusion", e))?;
                 }
+            }
+            StockRoute::ReplayTreatedStock => {
+                if operation != "cut" || !attached {
+                    return Err(invalid(
+                        "native extrusion",
+                        "NativeTreatedStockProfileUnsupported: the native construction on this edited stock requires a through-cut from an attached face.",
+                    ));
+                }
+                let (bounds, thickness) = treated_stock_section(&stock, &frame)?.ok_or_else(||
+                    invalid("native cut", "NativeTreatedStockProfileUnsupported: the kernel cannot construct a through-cut in this frame on the edited stock."))?;
+                if depth < thickness {
+                    return Err(invalid(
+                        "native cut",
+                        format!(
+                            "NativeTreatedStockProfileUnsupported: this edited stock requires a through-cut of {thickness} mm. A blind cut of {depth} mm is not implemented for this operand."
+                        ),
+                    ));
+                }
+                let recipe = FaceProfileExtrusion {
+                    spans,
+                    bounds,
+                    thickness,
+                    depth,
+                    operation: "cut".into(),
+                    frame,
+                    tolerance: PROFILE_QUANTUM_MM,
+                };
+                let ids = entity_ids.ok_or_else(|| {
+                    invalid(
+                        "contour",
+                        "native cut requires a stable sketch entity ID for every span",
+                    )
+                })?;
+                let result = face_profile_extrusion::apply_treated_stock_cut(
+                    &stock,
+                    &recipe,
+                    &format!("F{id}/cut"),
+                    &ids,
+                )
+                .map_err(|e| invalid("native cut", e))?;
+                return publish_treated_stock_cut(target, initial_volume, id, &result);
             }
         }
     }
@@ -587,6 +636,37 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn edited_parents_refuse_profile_extrusions_before_any_rectangular_stock_reconstruction() {
+        let embedded = solidcraft_trivariate::json::parse(
+            r#"{"schema":"embedded_nurbs_operand_v1","source_model":{"solidcraft_operand":{}}}"#,
+        )
+        .unwrap();
+        for operation in ["cut", "add"] {
+            let error = stock_route(&embedded, operation, 5, Some("F3:face:18"), 1.0).unwrap_err();
+            assert!(matches!(error, PluginError::InvalidInput(e)
+                if e.reason.contains("NativeProfileOnEditedParentsUnsupported")
+                && e.reason.contains("sketch F5 attached to F3:face:18")
+                && e.reason.contains(&format!("1 mm {operation}"))));
+        }
+    }
+
+    #[test]
+    fn historical_stock_always_uses_the_current_geometry_cut_constructor() {
+        let legacy =
+            solidcraft_trivariate::json::parse(r#"{"solidcraft_operand":{"root_model":{}}}"#)
+                .unwrap();
+        assert_eq!(
+            stock_route(&legacy, "cut", 1, None, 1.0).unwrap(),
+            StockRoute::ReplayTreatedStock
+        );
+        let pristine = solidcraft_trivariate::json::parse(r#"{"blocks":[]}"#).unwrap();
+        assert_eq!(
+            stock_route(&pristine, "cut", 1, None, 1.0).unwrap(),
+            StockRoute::VerifyPrism
+        );
+    }
+
     #[test]
     fn partial_add_and_cut_require_a_complete_native_stock_result() {
         let frame = checked_frame([0.; 3], [1., 0., 0.], [0., 1., 0.]).unwrap();

@@ -317,6 +317,21 @@ pub(super) fn assign_wall_lineage(
     op: &str,
     id: &str,
 ) -> Result<()> {
+    let split = if full_height {
+        None
+    } else {
+        Some(Ratio::new(1, 2).map_err(inconclusive)?)
+    };
+    assign_wall_lineage_at(body, wall, cap, split, op, id)
+}
+pub(super) fn assign_wall_lineage_at(
+    body: &mut NurbsBody,
+    wall: &BlockSide,
+    cap: &BlockSide,
+    split: Option<Ratio>,
+    op: &str,
+    id: &str,
+) -> Result<()> {
     let original = body
         .boundary_regions
         .iter_mut()
@@ -335,15 +350,14 @@ pub(super) fn assign_wall_lineage(
         .into();
     treatment.lineage = row.field("lineage").map_err(inconclusive)?.clone();
     treatment.metadata = crate::json::object([]);
-    if full_height {
+    let Some(half) = split else {
         *original = treatment;
         return Ok(());
-    }
+    };
     let axis = (0..3)
         .filter(|a| *a != wall.axis)
         .position(|a| a == cap.axis)
         .ok_or_else(|| inconclusive("invalid wall axes"))?;
-    let half = Ratio::new(1, 2).map_err(inconclusive)?;
     original.region.domain[axis][usize::from(cap.upper)] = half;
     treatment.region.domain[axis][usize::from(!cap.upper)] = half;
     body.boundary_regions.push(treatment);

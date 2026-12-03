@@ -37,6 +37,8 @@ use crate::{
 };
 use num_traits::{One, Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
+mod adjacent;
+
 type R<T> = Result<T, RequestFailure>;
 type P = [Q; 3];
 fn no(s: &'static str) -> RequestFailure {
@@ -221,10 +223,22 @@ fn frame(body: &NurbsBody, all: &BTreeMap<String, Sector>, ids: &BTreeSet<String
 // Convex hulls of the stored nets certify clearance. Except for the selected
 // wall, the cap and its two end planes, no boundary may enter the removed
 // strip. This includes any preceding edit on the opposite side of a parent.
-fn certify_strip(b: &NurbsBody, f: &Frame, cap: &str, wall: &str, size: &Q) -> R<()> {
+fn certify_strip(
+    b: &NurbsBody,
+    f: &Frame,
+    cap: &str,
+    wall: &str,
+    size: &Q,
+    joint: Option<&adjacent::Joint>,
+    all: &BTreeMap<String, Sector>,
+) -> R<()> {
     for p in &b.parents {
         for h in &p.controls {
-            let [x, y, z] = f.coords(&point(*h));
+            let coords = f.coords(&point(*h));
+            if joint.is_some_and(|j| !j.material(f, &coords)) {
+                return Err(no("source extends into the preceding bevel exclusion"));
+            }
+            let [x, y, z] = coords;
             if x < f.lo || x > f.hi || y.is_negative() || z.is_negative() {
                 return Err(no(
                     "selected rail does not span the two supporting end planes",
@@ -252,6 +266,9 @@ fn certify_strip(b: &NurbsBody, f: &Frame, cap: &str, wall: &str, size: &Q) -> R
             || pts.iter().all(|p| p[0] == f.lo)
             || pts.iter().all(|p| p[0] == f.hi)
         {
+            continue;
+        }
+        if joint.is_some_and(|j| j.supports_face(f, r, b, all)) {
             continue;
         }
         let key = name(r);
@@ -445,14 +462,30 @@ fn construct(
         })
         .map(|r| r.region.parent_id.clone())
         .collect();
-    let f = frame(source, &all, &ids)?;
+    let adjacent = adjacent::trimmed(source, &all, &ids)?;
+    let (all, f, joint) = if adjacent {
+        if fillet {
+            return Err(no("rounding a neighboring bevel junction is not qualified"));
+        }
+        let baseline = NurbsBody::from_legacy(&request.operand).map_err(no)?;
+        let layout = sectors(&baseline, cap)?;
+        if !ids.iter().all(|id| layout.contains_key(id)) {
+            return Err(no("missing source exterior sector"));
+        }
+        let f = frame(&baseline, &layout, &ids)?;
+        let joint = adjacent::Joint::detect(source, &layout, &ids, &f, &size)?;
+        (layout, f, Some(joint))
+    } else {
+        let f = frame(source, &all, &ids)?;
+        (all, f, None)
+    };
     if size >= f.depth {
         return Err(refusal(
             RefusalCode::SizeExceedsLocalLimit,
             "exterior contact reaches the far layer interface",
         ));
     }
-    certify_strip(source, &f, cap, wall, &size)?;
+    certify_strip(source, &f, cap, wall, &size, joint.as_ref(), &all)?;
     let mut body = source.clone();
     let mut used: BTreeSet<_> = existing_treatment_ids(&request.operand)
         .into_iter()
@@ -476,7 +509,12 @@ fn construct(
     for (id, s) in &all {
         let selected = ids.contains(id);
         let p = body.parent(id).map_err(no)?;
-        let Some(edited) = edit(p, s, &f, selected, &size, fillet)? else {
+        let candidate = if let Some(j) = &joint {
+            j.edit(source, s, &f, selected, &size)?
+        } else {
+            edit(p, s, &f, selected, &size, fillet)?
+        };
+        let Some(edited) = candidate else {
             continue;
         };
         if !selected {
@@ -487,7 +525,18 @@ fn construct(
         *p = edited;
         changed.push(id.clone());
         if selected {
-            assign_wall_lineage(&mut body, &s.wall, &s.cap, false, &op, &chain_id)?;
+            if let Some(j) = &joint {
+                super::curved_parent_edit::assign_wall_lineage_at(
+                    &mut body,
+                    &s.wall,
+                    &s.cap,
+                    Some(j.knot(s.cap.upper)?),
+                    &op,
+                    &chain_id,
+                )?
+            } else {
+                assign_wall_lineage(&mut body, &s.wall, &s.cap, false, &op, &chain_id)?
+            }
         }
     }
     if terminals != 2 {
@@ -495,7 +544,19 @@ fn construct(
     }
     body.validate_interface_orientation().map_err(no)?;
     body.validate_structure().map_err(no)?;
-    let report = report(&f, &size, fillet, chain_id, changed, singular_sets)?;
+    let overlap = joint
+        .as_ref()
+        .map(|j| j.overlap(&size))
+        .unwrap_or_else(Q::zero);
+    let report = report(
+        &f,
+        &size,
+        fillet,
+        chain_id,
+        changed,
+        singular_sets,
+        &overlap,
+    )?;
     Ok((body, report))
 }
 
@@ -506,6 +567,7 @@ fn report(
     chain_id: String,
     changed: Vec<String>,
     singular_sets: Vec<SingularSetRecord>,
+    overlap: &Q,
 ) -> R<ConstructionReport> {
     let volume = (&f.hi - &f.lo) * size * size;
     let interval = if fillet {
@@ -516,7 +578,7 @@ fn report(
             &volume * (Q::one() - lo / four),
         )
     } else {
-        let v = volume / Q::from_integer(2.into());
+        let v = volume / Q::from_integer(2.into()) - overlap;
         (v.clone(), v)
     };
     let (delta, error) = report_interval(interval)?;

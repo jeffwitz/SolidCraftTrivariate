@@ -281,10 +281,10 @@
               "default": 0.25,
               "exclusiveMinimum": 0
             },
-            "allow_host_blend": {
+            "use_solidcraft": {
               "type": "boolean",
-              "title": "Use SolidCraft on a body with derived features (host only)",
-              "description": "Allow a host chamfer or fillet on the result of a SolidCraft Boolean or later feature on a native import. The result is host only. Once a SolidCraft fillet or chamfer is the current feature of this body, further treatments use SolidCraft. A single native import still uses the trivariate kernel.",
+              "title": "Use SolidCraft for this treatment (host only)",
+              "description": "Add a SolidCraft feature to the selected body, including a native import. The resulting body is host only. Later edge treatments on a SolidCraft blend use SolidCraft.",
               "default": false
             },
             "tangent_chain": {
@@ -331,10 +331,10 @@
               "default": 0.25,
               "exclusiveMinimum": 0
             },
-            "allow_host_blend": {
+            "use_solidcraft": {
               "type": "boolean",
-              "title": "Use SolidCraft on a body with derived features (host only)",
-              "description": "Allow a host chamfer or fillet on the result of a SolidCraft Boolean or later feature on a native import. The result is host only. Once a SolidCraft fillet or chamfer is the current feature of this body, further treatments use SolidCraft. A single native import still uses the trivariate kernel.",
+              "title": "Use SolidCraft for this treatment (host only)",
+              "description": "Add a SolidCraft feature to the selected body, including a native import. The resulting body is host only. Later edge treatments on a SolidCraft blend use SolidCraft.",
               "default": false
             },
             "tangent_chain": {

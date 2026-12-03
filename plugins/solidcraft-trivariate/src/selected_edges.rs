@@ -28,8 +28,19 @@ fn preparation_failure(failure: embedded_edge_edit::RequestFailure) -> PluginErr
 
 enum BodyOperand {
     Native(NativeImport),
-    Derived,
+    HostTreatment,
     Host,
+}
+
+fn treatment_operand(
+    params: &Value,
+    resolve: impl FnOnce(bool) -> Result<BodyOperand, PluginError>,
+) -> Result<BodyOperand, PluginError> {
+    if params["use_solidcraft"].as_bool() == Some(true) {
+        return Ok(BodyOperand::HostTreatment);
+    }
+    // Previous callers opted in only for bodies derived from a native import.
+    resolve(params["allow_host_blend"].as_bool() == Some(true))
 }
 
 fn mixed_body_route(
@@ -38,10 +49,10 @@ fn mixed_body_route(
 ) -> Result<BodyOperand, PluginError> {
     match (has_native_import, allow_host_blend) {
         (false, _) => Ok(BodyOperand::Host),
-        (true, true) => Ok(BodyOperand::Derived),
+        (true, true) => Ok(BodyOperand::HostTreatment),
         (true, false) => Err(bad(
             "selection",
-            "This body combines a trivariate import with subsequent SolidCraft features. Select an edge or face of the finished body and enable ‘Use SolidCraft on a body with derived features (host only)’ to add a host treatment.",
+            "This body combines a trivariate import with subsequent SolidCraft features. Select an edge or face of the finished body and enable ‘Use SolidCraft for this treatment (host only)’ to add a host treatment.",
         )),
     }
 }
@@ -1975,8 +1986,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .iter()
         .map(|item| resolve_edge(item, &edges, &body))
         .collect::<Result<_, _>>()?;
-    let allow_host_blend = params["allow_host_blend"].as_bool() == Some(true);
-    let operand = trivariate_operand(&body, allow_host_blend)?;
+    let operand = treatment_operand(params, |consent| trivariate_operand(&body, consent))?;
     if let BodyOperand::Native(NativeImport {
         feature_id,
         model,
@@ -2163,7 +2173,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
     } else {
         args["distance"] = json!(amount);
     }
-    if matches!(operand, BodyOperand::Derived) {
+    if matches!(operand, BodyOperand::HostTreatment) {
         let reply = commands::run(command, &args.to_string())?;
         let mut result: Value = serde_json::from_str(&reply).unwrap_or(Value::String(reply));
         if !result.is_object() {
@@ -2203,6 +2213,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn only_explicit_host_choice_overrides_a_single_native_import() {
+        let native = |_: bool| {
+            Ok(BodyOperand::Native(NativeImport {
+                feature_id: 1,
+                model: KernelJson::Null,
+                projection: None,
+            }))
+        };
+        for params in [
+            json!({}),
+            json!({"use_solidcraft":false}),
+            json!({"allow_host_blend":true}),
+        ] {
+            assert!(matches!(
+                treatment_operand(&params, native),
+                Ok(BodyOperand::Native(_))
+            ));
+        }
+        assert!(matches!(
+            treatment_operand(&json!({"use_solidcraft":true}), native),
+            Ok(BodyOperand::HostTreatment)
+        ));
+    }
+
+    #[test]
     fn host_blends_on_derived_imports_require_explicit_consent() {
         assert!(matches!(
             mixed_body_route(true, false),
@@ -2210,7 +2245,7 @@ mod tests {
         ));
         assert!(matches!(
             mixed_body_route(true, true),
-            Ok(BodyOperand::Derived)
+            Ok(BodyOperand::HostTreatment)
         ));
         for consent in [false, true] {
             assert!(matches!(

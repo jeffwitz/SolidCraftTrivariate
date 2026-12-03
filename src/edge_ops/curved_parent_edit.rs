@@ -309,7 +309,7 @@ fn construct(
     ))
 }
 
-fn assign_wall_lineage(
+pub(super) fn assign_wall_lineage(
     body: &mut NurbsBody,
     wall: &BlockSide,
     cap: &BlockSide,

@@ -16,9 +16,11 @@ current history, and compared to the STEP data persisted in the active import.
 The grouping preserves edge references. A SolidCraft 0.52 import face handle
 is scoped to the feature and identifies a face ordinal in that presentation
 only. A pick must supply a live edge whose two face handles resolve in the
-current exported face order. Both face incidences constrain the candidate;
-endpoint and midpoint witnesses within the shared nanometre input quantization
-verify it. STEP labels and host indices are transient. Persistent identifiers
+current exported face order. Both face incidences constrain the candidate and both endpoints must match
+within the input quantum. A curved display edge can have a tessellated
+midpoint at a different parameter than the native midpoint. In that case
+the adapter checks both its distance to the candidate curve and its edge
+length against the existing host tessellation envelope. Ambiguity is refused. STEP labels and host indices are transient. Persistent identifiers
 are the original kernel face-pair key and piece index.
 
 On persistent-parent operands the adapter admits one semantic edge per native transaction. On the source

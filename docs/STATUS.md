@@ -20,6 +20,11 @@ The same upper rim accepts 1 and 2 mm. At 2 mm the contact reaches the
 lower interface exactly; the twelve parent identities are preserved.
 SolidCraft measured 17158.49295530 and 17126.99066039 mm³ respectively.
 At both sizes the desktop material probes, undo/redo and save/reopen passed.
+The 1→2 mm replacement via the upper contact and 2→1 mm via the lower
+contact each took about 49 seconds in SolidCraft with the isolated 120 s /
+500 billion instruction profile. Both reproduced the direct construction's
+volume and passed desktop undo/redo. Selection verifies the tessellated
+curve against the coedge of the exact imported face pair.
 OCCT read the 2 mm STEP as one valid solid (17126.99066018 mm³).
 A 3 mm request still needs cross-layer support on this part.
 

@@ -2,6 +2,7 @@
 
 use super::polynomial::{binomial, divide_tensor_bernstein_boundary};
 use num_bigint::BigInt;
+use num_integer::Integer;
 use num_rational::BigRational;
 use num_traits::{One, Zero};
 
@@ -53,24 +54,47 @@ impl TensorBernstein {
             degrees[1].ok_or("exact Jacobian degree overflow")?,
             degrees[2].ok_or("exact Jacobian degree overflow")?,
         ];
-        let mut values = vec![BigRational::zero(); coefficient_count(degrees)?];
-        for_each_index(self.degrees, |left| {
-            for_each_index(other.degrees, |right| {
-                let target = [left[0] + right[0], left[1] + right[1], left[2] + right[2]];
-                let mut factor = BigRational::one();
-                for axis in 0..3 {
-                    factor *= BigRational::new(
-                        binomial(self.degrees[axis], left[axis])
-                            * binomial(other.degrees[axis], right[axis]),
-                        binomial(degrees[axis], target[axis]),
-                    );
-                }
-                values[flat(target, degrees)] += &self.values[flat(left, self.degrees)]
-                    * &other.values[flat(right, other.degrees)]
-                    * factor;
-            });
+        let count = coefficient_count(degrees)?;
+        let (left, left_denominator) = self.integer_product_terms();
+        let (right, right_denominator) = other.integer_product_terms();
+        let mut convolution = vec![BigInt::zero(); count];
+        for (i, a) in &left {
+            for (j, b) in &right {
+                let target = std::array::from_fn(|axis| i[axis] + j[axis]);
+                convolution[flat(target, degrees)] += a * b;
+            }
+        }
+        let denominator = left_denominator * right_denominator;
+        let mut values = Vec::with_capacity(count);
+        for_each_index(degrees, |i| {
+            let value = std::mem::take(&mut convolution[flat(i, degrees)]);
+            values.push(BigRational::new(
+                value,
+                &denominator * tensor_binomial(degrees, i),
+            ));
         });
         Self::new(degrees, values)
+    }
+
+    // Multiplication in B^n_i = binom(n,i) t^i (1-t)^(n-i) becomes
+    // integer convolution after premultiplying each input coefficient by
+    // its binomial and clearing one denominator per operand.
+    fn integer_product_terms(&self) -> (Vec<([usize; 3], BigInt)>, BigInt) {
+        let denominator = self
+            .values
+            .iter()
+            .fold(BigInt::one(), |lcm, x| lcm.lcm(x.denom()));
+        let mut terms = Vec::new();
+        for_each_index(self.degrees, |i| {
+            let x = &self.values[flat(i, self.degrees)];
+            if !x.is_zero() {
+                terms.push((
+                    i,
+                    x.numer() * (&denominator / x.denom()) * tensor_binomial(self.degrees, i),
+                ));
+            }
+        });
+        (terms, denominator)
     }
 
     fn add_signed(&mut self, other: &Self, sign: i8) -> Result<(), &'static str> {
@@ -230,6 +254,10 @@ fn exact_homogeneous_jacobian_numerator(
     determinant.ok_or("empty exact homogeneous Jacobian determinant")
 }
 
+fn tensor_binomial(degrees: [usize; 3], indices: [usize; 3]) -> BigInt {
+    (0..3).map(|a| binomial(degrees[a], indices[a])).product()
+}
+
 fn coefficient_count(degrees: [usize; 3]) -> Result<usize, &'static str> {
     degrees.iter().try_fold(1usize, |count, degree| {
         count
@@ -315,6 +343,20 @@ fn boundary_plane_is_zero(
 #[cfg(test)]
 mod tests {
     use super::point_collapsed_quotient_has_zero_boundary_plane;
+
+    #[test]
+    fn rational_product_preserves_all_bernstein_coefficients() {
+        use super::{BigRational, TensorBernstein};
+        let q = |n: i64, d: i64| BigRational::new(n.into(), d.into());
+        let a = TensorBernstein::new([2, 0, 0], vec![q(1, 3), q(-2, 5), q(0, 1)]).unwrap();
+        let b = TensorBernstein::new([1, 0, 0], vec![q(3, 7), q(1, 2)]).unwrap();
+        let product = a.product(&b).unwrap();
+        assert_eq!(product.degrees, [3, 0, 0]);
+        assert_eq!(
+            product.values,
+            vec![q(1, 7), (q(1, 6) - q(12, 35)) / q(3, 1), q(-2, 15), q(0, 1)]
+        );
+    }
 
     fn first_order_cone() -> (Vec<[i64; 4]>, [usize; 3]) {
         let controls = (0..=1)

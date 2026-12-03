@@ -20,7 +20,7 @@ pub(super) fn construct(
     chains: &[ClassifiedChain],
 ) -> Result<(Json, ConstructionReport), RequestFailure> {
     let unsupported = |e| failure(RefusalCode::UnsupportedEdgeClass, e);
-    let arithmetic = |_| {
+    let arithmetic = || {
         failure(
             RefusalCode::ArithmeticOverflow,
             "cap dimension exceeds native integer storage",
@@ -68,14 +68,24 @@ pub(super) fn construct(
             }
         }
     }
-    let (local, bounds, scale) = integral_support(base)?;
+    let axes = (0..3)
+        .find_map(|w| crate::edge_ops::cartesian_axes::CartesianAxes::layer(base, cap.axis, w))
+        .ok_or_else(|| unsupported("cap support must be Cartesian affine"))?;
+    let mut aligned = base.clone();
+    for h in &mut aligned.controls {
+        *h = axes.local_point(*h).ok_or_else(|| arithmetic())?;
+    }
+    let (local, bounds, scale) = integral_support(&aligned)?;
     // Positive weights put each unchanged volume in the convex hull of its
     // controls. Separate that hull from the new treatment by the fixed back
     // plane. Exact incidence checks the common trace on that plane.
     let back = i128::from(bounds[cap.axis][usize::from(!cap.upper)]);
     for block in blocks.iter().filter(|b| b.id != cap.block) {
         if block.controls.iter().any(|h| {
-            let from_plane = i128::from(h[cap.axis]) * i128::from(scale) - back * i128::from(h[3]);
+            let from_plane = i128::from(axes.sign[cap.axis])
+                * i128::from(h[axes.world[cap.axis]])
+                * i128::from(scale)
+                - back * i128::from(h[3]);
             if cap.upper {
                 from_plane > 0
             } else {
@@ -104,8 +114,8 @@ pub(super) fn construct(
     }
     let local_size = &r * Q::from_integer(scale.into());
     let size = RationalLength {
-        numerator: i64::try_from(local_size.numer()).map_err(arithmetic)?,
-        denominator: i64::try_from(local_size.denom()).map_err(arithmetic)?,
+        numerator: i64::try_from(local_size.numer()).map_err(|_| arithmetic())?,
+        denominator: i64::try_from(local_size.denom()).map_err(|_| arithmetic())?,
     };
     let edit = treat_rectangular_cap(
         std::slice::from_ref(&local),
@@ -129,6 +139,7 @@ pub(super) fn construct(
         .ok_or_else(|| unsupported("missing cap spans"))?;
     for span in &mut spans {
         for point in &mut span.controls {
+            *point = axes.world_point(*point).ok_or_else(|| arithmetic())?;
             point[3] = point[3].checked_mul(scale).ok_or_else(|| {
                 failure(
                     RefusalCode::ArithmeticOverflow,
@@ -321,3 +332,7 @@ fn chain_report(
         signed_volume_error_bound_mm3: error,
     })
 }
+
+#[cfg(test)]
+#[path = "placed_spline_stock_tests.rs"]
+mod placed_spline_stock_tests;

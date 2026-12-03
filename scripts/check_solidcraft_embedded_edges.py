@@ -115,6 +115,15 @@ def check_rectangular_cap_chamfers(client, run, sharp_file):
             picks = [{"type": "edge", "body": body, "index": e["index"], "point": e["mid"]}
                      for e in edges if tuple(e["mid"]) in requested]
             assert len(picks) == len(requested), (name, picks)
+            if name == "rim":
+                before = current(client)
+                try:
+                    run("chamfer", {"selection": picks[:2], "distance_mm": size})
+                except RuntimeError as err:
+                    assert "select" in str(err).lower(), str(err)
+                else:
+                    raise AssertionError("an incomplete perimeter was silently applied")
+                assert current(client) == before
             run("chamfer", {"selection": picks, "distance_mm": size, "tangent_chain": True})
         expected_volume = width * length * height - loss
         step = current(client)["step"]

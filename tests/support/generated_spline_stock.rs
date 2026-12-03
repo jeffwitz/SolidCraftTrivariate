@@ -58,6 +58,14 @@ impl Draw {
 }
 
 pub fn stock(seed: u64, rational: bool) -> Result<Json, String> {
+    generate(seed, rational, false)
+}
+
+pub fn scalloped_stock(seed: u64) -> Result<Json, String> {
+    generate(seed, false, true)
+}
+
+fn generate(seed: u64, rational: bool, scalloped: bool) -> Result<Json, String> {
     let mut draw = Draw(seed);
     let scale = 1 + draw.sample(2);
     let w = (40 + 2 * draw.sample(5)) * scale;
@@ -82,19 +90,41 @@ pub fn stock(seed: u64, rational: bool) -> Result<Json, String> {
             return Err(format!("outer preparation {code:?} {details:?}"))
         }
     };
-    let (points, tangents) = match seed % 3 {
-        0 => (
-            vec![[8., 0.], [0., 6.], [-8., 0.], [0., -6.]],
-            vec![[0., 3.], [-4., 0.], [0., -3.], [4., 0.]],
-        ),
-        1 => (
-            vec![[8., 0.], [-3., 6.], [-5., -5.]],
-            vec![[0., 5.], [-5., -1.], [4., -3.]],
-        ),
-        _ => (
-            vec![[7., 0.], [1., 7.], [-7., 1.], [-2., -5.]],
-            vec![[0., 4.], [-3., 1.], [-1., -3.], [4., -1.]],
-        ),
+    let (points, tangents) = if scalloped {
+        let points = vec![
+            [8., 0.],
+            [4., 2.],
+            [0., 6.],
+            [-4., 3.],
+            [-8., 0.],
+            [-4., -3.],
+            [0., -6.],
+            [4., -3.],
+        ];
+        let count = points.len();
+        let tangents = (0..count)
+            .map(|i| {
+                std::array::from_fn(|k| {
+                    (points[(i + 1) % count][k] - points[(i + count - 1) % count][k]) / 8.
+                })
+            })
+            .collect();
+        (points, tangents)
+    } else {
+        match seed % 3 {
+            0 => (
+                vec![[8., 0.], [0., 6.], [-8., 0.], [0., -6.]],
+                vec![[0., 3.], [-4., 0.], [0., -3.], [4., 0.]],
+            ),
+            1 => (
+                vec![[8., 0.], [-3., 6.], [-5., -5.]],
+                vec![[0., 5.], [-5., -1.], [4., -3.]],
+            ),
+            _ => (
+                vec![[7., 0.], [1., 7.], [-7., 1.], [-2., -5.]],
+                vec![[0., 4.], [-3., 1.], [-1., -3.], [4., -1.]],
+            ),
+        }
     };
     let dx = (draw.sample(5) - 2) as f64;
     let dy = (draw.sample(5) - 2) as f64;

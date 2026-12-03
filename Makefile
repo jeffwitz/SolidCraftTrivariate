@@ -83,7 +83,7 @@ check-full:
 
 check-full-run:
 	cargo test --locked --offline --release --test embedded_edge_operations vertical_edge_operation_sweep_full -- --exact --ignored
-	cargo test --locked --offline --release --test spline_stock_edge_sweep spline_stock_edge_sweep_full -- --exact --ignored
+	cargo test --locked --offline --release --test spline_stock_edge_sweep spline_stock_edge_sweep_ -- --ignored --test-threads=1
 	$(MAKE) --no-print-directory -j1 check-edge-generality test demo check-design-brep check-embedded-edges check-published-geometry check-cylinder-iga check-crossed-bending check-inherited-corpus check-local-thb check-continuity-followup check-curved-pocket-fields
 
 check-integration-plugin: check-native-plugin-policy

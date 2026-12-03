@@ -15,7 +15,13 @@ fn success(
     context: &str,
 ) -> (Json, ConstructionReport) {
     match treat_edges(request(operand, target, op)) {
-        EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+        EdgeTreatmentOutcome::Accepted { model, report } => {
+            assert!(
+                model.field("body").is_ok(),
+                "missing persistent NURBS parents: {context}"
+            );
+            (model, report)
+        }
         EdgeTreatmentOutcome::Refused {
             previous_model,
             code,
@@ -103,10 +109,12 @@ fn sweep(seed: u64, ticks: &[i128], complete: bool) {
         (next, report)
     };
     let mut last = None;
+    let mut rounded_for_refusal = None;
     // All listed sizes are inside the design envelope of every generated stock.
     // Requiring each one enforces monotonic acceptance on the sampled interval.
     for &t in ticks {
         let (rounded, _) = run(&source, upper(), fillet(t), "upper curved fillet", t);
+        rounded_for_refusal = Some(rounded.clone());
         // T2 samples the second fillet size independently and runs one complete
         // four-operation history. T3 repeats that complete history at each size.
         if !complete && Some(&t) != ticks.last() {
@@ -147,12 +155,17 @@ fn sweep(seed: u64, ticks: &[i128], complete: bool) {
         4
     );
     // Vary the size only, preserving the selected design identity on replacement.
-    let too_large = request(&final_model, upper(), fillet(1024));
+    let rounded_for_refusal = rounded_for_refusal.unwrap();
+    let too_large = request(&rounded_for_refusal, upper(), fillet(1024));
     let mut analysis = request(&final_model, upper(), fillet(1));
     analysis.regularity = RegularityMode::Analysis;
-    for (req, expected) in [
-        (too_large, RefusalCode::SizeExceedsLocalLimit),
-        (analysis, RefusalCode::AnalysisModeUnavailable),
+    for (req, expected, original) in [
+        (
+            too_large,
+            RefusalCode::SizeExceedsLocalLimit,
+            &rounded_for_refusal,
+        ),
+        (analysis, RefusalCode::AnalysisModeUnavailable, &final_model),
     ] {
         match treat_edges(req) {
             EdgeTreatmentOutcome::Refused {
@@ -162,7 +175,7 @@ fn sweep(seed: u64, ticks: &[i128], complete: bool) {
             } => {
                 assert_eq!(code, expected, "seed {seed}: near miss");
                 assert_eq!(
-                    previous_model, final_model,
+                    &previous_model, original,
                     "seed {seed}: refused request changed the operand"
                 );
             }
@@ -195,4 +208,108 @@ fn spline_stock_edge_sweep_full() {
             });
         }
     });
+}
+
+fn complementary(seed: u64, straight_fillet: bool) {
+    let source = stock(seed, false).unwrap();
+    let parents = ids(&source);
+    let mut model = source;
+    let mut operations = vec![("upper spline chamfer", "cap_end", lip(), chamfer(2))];
+    if straight_fillet {
+        operations.extend([
+            ("lower spline fillet", "cap_start", lip(), fillet(2)),
+            (
+                "exterior straight fillet",
+                "cap_start",
+                wall("south"),
+                fillet(4),
+            ),
+        ]);
+    } else {
+        operations.push(("lower spline chamfer", "cap_start", lip(), chamfer(2)));
+    }
+    operations.extend([
+        (
+            "larger first chamfer",
+            "cap_start",
+            wall("south"),
+            chamfer(4),
+        ),
+        (
+            "smaller second chamfer",
+            "cap_start",
+            wall("east"),
+            chamfer(2),
+        ),
+    ]);
+    for (stage, cap_role, side, op) in operations {
+        (model, _) = success(
+            &model,
+            edge(cap(cap_role), side),
+            op,
+            &format!("seed {seed}: {stage}"),
+        );
+        assert_eq!(ids(&model), parents, "seed {seed}: {stage}");
+    }
+    assert_eq!(
+        audit_operand(&model).unwrap(),
+        NurbsBody::from_json(model.field("body").unwrap()).unwrap()
+    );
+}
+
+#[test]
+#[ignore = "T3: reverse lip operations and earlier larger adjacent chamfer"]
+fn spline_stock_edge_sweep_complementary() {
+    for seed in [0, 1, 2] {
+        complementary(seed, true);
+    }
+}
+
+#[test]
+#[ignore = "T3: larger first setback on two adjacent stock walls"]
+fn spline_stock_edge_sweep_reverse_setbacks() {
+    for seed in [0, 1, 2] {
+        complementary(seed, false);
+    }
+}
+
+#[test]
+#[ignore = "T3: first treatment on exterior stock before either aperture lip"]
+fn spline_stock_edge_sweep_first_exterior() {
+    for seed in [0, 1, 2] {
+        let source = stock(seed, false).unwrap();
+        let parents = ids(&source);
+        for id in ["south", "east"] {
+            for op in [fillet(2), chamfer(2)] {
+                let (model, _) = success(
+                    &source,
+                    edge(cap("cap_start"), wall(id)),
+                    op.clone(),
+                    &format!("seed {seed}: first exterior {id} {op:?}"),
+                );
+                assert_eq!(ids(&model), parents);
+                assert_eq!(
+                    audit_operand(&model).unwrap(),
+                    NurbsBody::from_json(model.field("body").unwrap()).unwrap()
+                );
+            }
+        }
+    }
+}
+
+// Reproduction outside the qualified three-family sweep. Keeps the requested
+// success explicit while a contact span requires additional internal knots.
+#[test]
+#[ignore = "unresolved: contact refinement for an eight-span reentrant aperture"]
+fn reentrant_aperture_requires_internal_offset_refinement() {
+    let source = scalloped_stock(0).expect("scalloped native stock");
+    for t in [1, 2] {
+        let (model, _) = success(
+            &source,
+            edge(cap("cap_end"), lip()),
+            fillet(t),
+            &format!("scalloped upper rim {t}/4 mm"),
+        );
+        assert_eq!(ids(&model), ids(&source));
+    }
 }

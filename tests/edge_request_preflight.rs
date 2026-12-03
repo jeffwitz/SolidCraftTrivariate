@@ -860,3 +860,61 @@ fn complete_rectangular_perimeter_is_one_replayable_chamfer() {
         );
     }
 }
+
+#[test]
+fn complete_rectangular_perimeter_fillet_has_four_round_mitres() {
+    for (x, y, w, h, depth, role, n, d) in [
+        (0, 0, 40, 40, 12, "cap_end", 2, 1),
+        (11, -7, 26, 34, 8, "cap_start", 3, 2),
+    ] {
+        let baseline = model(x, y, w, h, depth);
+        let mut req = request(baseline.clone());
+        req.selection.target = SelectionTarget::Face {
+            design_face: design_face_name("stock-op", role, None),
+        };
+        let fillet = |n, d| EdgeOperation::Fillet {
+            radius_mm: RationalMeasure {
+                numerator: n,
+                denominator: d,
+            },
+        };
+        req.operation = fillet(n, d);
+        let (updated, report) = match treat_edges(req.clone()) {
+            EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+            refusal => panic!("complete fillet refused: {refusal:?}"),
+        };
+        let radius = n as f64 / d as f64;
+        let pi = std::f64::consts::PI;
+        let volume0 = f64::from(w * h * depth);
+        let lost = 2. * f64::from(w + h) * radius.powi(2) * (1. - pi / 4.)
+            - 4. * radius.powi(3) * (5. / 3. - pi / 2.);
+        let volume = integrated_volume(&decoded_blocks(&updated));
+        assert!(
+            (volume - (volume0 - lost)).abs() < 1e-7,
+            "{volume} != {}",
+            volume0 - lost
+        );
+        let m = |m: RationalMeasure| m.numerator as f64 / m.denominator as f64;
+        let mut delta = 0.;
+        let mut error = 0.;
+        assert_eq!(report.chains.len(), 4);
+        for chain in &report.chains {
+            assert_eq!(chain.singular_sets.len(), 1);
+            assert_eq!(
+                chain.singular_sets[0].parameter_equation,
+                if role == "cap_end" { "w=1" } else { "w=0" }
+            );
+            delta += m(chain.signed_volume_change_mm3);
+            error += m(chain.signed_volume_error_bound_mm3.unwrap());
+        }
+        assert!((delta + lost).abs() <= error + 1e-12);
+        let replayed =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&updated)
+                .unwrap();
+        assert_eq!(replayed.field("blocks"), updated.field("blocks"));
+        req.operation = fillet(i128::from(depth), 1);
+        assert!(
+            matches!(treat_edges(req),EdgeTreatmentOutcome::Refused{code:RefusalCode::SizeExceedsLocalLimit,previous_model,..} if previous_model==baseline)
+        );
+    }
+}

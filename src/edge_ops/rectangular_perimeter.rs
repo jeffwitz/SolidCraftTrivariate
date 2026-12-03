@@ -1,10 +1,10 @@
-//! Simultaneous mitred chamfers around one Cartesian cap in a block-complex operand.
+//! Simultaneous mitred treatments around one Cartesian cap in a block-complex operand.
 use super::*;
 use crate::{
     bracket_json,
     complex_audit::audit_complex,
     edge_ops::{
-        curved_volume::measure,
+        curved_volume::{measure, report_interval},
         local_edge_span::apply::{
             rewrite_face_row, treatment_face_row, validate_geometric_certificates,
         },
@@ -26,20 +26,15 @@ pub(super) fn construct(
             "cap dimension exceeds native integer storage",
         )
     };
-    let EdgeOperation::Chamfer {
-        setback_first_mm: a,
-        setback_second_mm: b,
-    } = request.operation
-    else {
-        return Err(unsupported(
-            "the complete rectangular cap perimeter currently admits a symmetric chamfer",
-        ));
-    };
     let q = |v: RationalMeasure| Q::new(v.numerator.into(), v.denominator.into());
-    let r = q(a);
-    if r != q(b) {
-        return Err(unsupported("complete cap chamfer requires equal setbacks"));
-    }
+    let (r, round) = match request.operation {
+        EdgeOperation::Fillet { radius_mm } => (q(radius_mm), true),
+        EdgeOperation::Chamfer {
+            setback_first_mm: a,
+            setback_second_mm: b,
+        } if q(a) == q(b) => (q(a), false),
+        _ => return Err(unsupported("complete cap chamfer requires equal setbacks")),
+    };
     let blocks = bracket_json::decode_blocks(&request.operand).map_err(unsupported)?;
     let [base] = blocks.as_slice() else {
         return Err(unsupported(
@@ -67,7 +62,7 @@ pub(super) fn construct(
     }) {
         return Err(failure(
             RefusalCode::SizeExceedsLocalLimit,
-            "cap chamfer exhausts the extrusion depth or the inset rectangular section",
+            "cap treatment exhausts the extrusion depth or the inset rectangular section",
         ));
     }
     let size = RationalLength {
@@ -79,9 +74,13 @@ pub(super) fn construct(
         BTreeSet::from([base.id.as_str()]),
         cap.axis,
         cap.upper,
-        EdgeTreatment::Chamfer {
-            setback_x: size,
-            setback_y: size,
+        if round {
+            EdgeTreatment::Fillet { radius: size }
+        } else {
+            EdgeTreatment::Chamfer {
+                setback_x: size,
+                setback_y: size,
+            }
         },
     )
     .map_err(|e| failure(RefusalCode::SectionPlannerRefused, e))?;
@@ -90,7 +89,7 @@ pub(super) fn construct(
         .into_iter()
         .next()
         .ok_or_else(|| unsupported("missing cap spans"))?;
-    let [_, band] = spans.as_slice() else {
+    let [support, band] = spans.as_slice() else {
         return Err(unsupported("unexpected cap span inventory"));
     };
     let incidence =
@@ -117,7 +116,13 @@ pub(super) fn construct(
                 chain.adjacent_design_faces[0], chain.adjacent_design_faces[1], chain.piece_index
             );
             let length = &widths[3 - cap.axis - side.axis];
-            reports.push(chain_report(&chain_id, &spans, length, &r)?);
+            reports.push(chain_report(
+                &chain_id,
+                &spans,
+                length,
+                &r,
+                round.then_some((band, cap)),
+            )?);
             treatment_face_row(side, &op_id, &chain_id)?
         } else {
             rewrite_face_row(row, side)?
@@ -133,7 +138,17 @@ pub(super) fn construct(
     }
     let audit = audit_complex(&spans, &inventory)
         .map_err(|e| failure(RefusalCode::CertificateNegative, e))?;
-    validate_geometric_certificates(&audit.blocks)?;
+    if round {
+        certify_round_band(band, cap)?;
+        let regular = audit
+            .blocks
+            .iter()
+            .find(|block| block.block_id == support.id)
+            .ok_or_else(|| unsupported("missing cap support certificate"))?;
+        validate_geometric_certificates(std::slice::from_ref(regular))?;
+    } else {
+        validate_geometric_certificates(&audit.blocks)?;
+    }
     if audit.boundary_components != 1 || reports.len() != chains.len() {
         return Err(failure(
             RefusalCode::CertificateNegative,
@@ -157,19 +172,64 @@ pub(super) fn construct(
     Ok((model, ConstructionReport { chains: reports }))
 }
 
+/// The band consists of nested nonempty rectangular sections, with positive
+/// weights and a strictly monotone physical height away from the cap. The
+/// quarter-circle turns tangent to the cap, where the axial Jacobian vanishes.
+/// Check the stored map has exactly that simple zero and no further zeros.
+fn certify_round_band(band: &BracketBlock, cap: &BlockSide) -> Result<(), RequestFailure> {
+    let bad = |msg| failure(RefusalCode::CertificateIndeterminate, msg);
+    let (degrees, coefficients) = crate::exact::tensor_jacobian::homogeneous_jacobian_coefficients(
+        band.degrees,
+        &band.controls,
+    )
+    .map_err(bad)?;
+    let (_, quotient) = crate::exact::polynomial::divide_tensor_bernstein_boundary(
+        degrees,
+        &coefficients,
+        cap.axis,
+        cap.upper,
+    )
+    .map_err(bad)?;
+    if quotient.iter().any(|q| q <= &Q::zero()) {
+        return Err(bad(
+            "cap fillet Jacobian quotient lacks a strict positive enclosure",
+        ));
+    }
+    Ok(())
+}
+
 fn chain_report(
     chain_id: &str,
     spans: &[BracketBlock],
     length: &Q,
     r: &Q,
+    round: Option<(&BracketBlock, &BlockSide)>,
 ) -> Result<ChainConstructionReport, RequestFailure> {
-    // At inset x each wall owns length*x minus its two half-mitres of
-    // total area x^2. The inset varies linearly over height r.
-    let delta = -length * r * r / Q::from_integer(2.into()) + r * r * r / Q::from_integer(3.into());
+    // At each height the removed area owned by one edge is L*x - x²,
+    // where x is the cap inset. Integrate over the linear or circular profile.
+    let (change, error, singular_sets, method) = if let Some((band, cap)) = round {
+        let volume = |pi: Q| {
+            let area = r * r * (Q::from_integer(1.into()) - &pi / Q::from_integer(4.into()));
+            let square = r * r * r * (Q::new(5.into(), 3.into()) - pi / Q::from_integer(2.into()));
+            length * area - square
+        };
+        let (lo, hi) = crate::exact::integration::pi_interval();
+        // L > 2r, so removed volume decreases with pi.
+        let (change, error) = report_interval((volume(hi), volume(lo)))?;
+        let singular = SingularSetRecord {
+            block_id: band.id.clone(),
+            parameter_equation: format!("{}={}", ["u", "v", "w"][cap.axis], u8::from(cap.upper)),
+        };
+        (change, Some(error), vec![singular], "nested rectangular sections at circular inset, exact shell incidence, positive stored Jacobian quotient off the cap")
+    } else {
+        let delta =
+            -length * r * r / Q::from_integer(2.into()) + r * r * r / Q::from_integer(3.into());
+        (measure(&delta)?, None, vec![], "positive nested rectangular sections at linear inset, exact shell incidence, strict stored Jacobian")
+    };
     let proof = CertificateRecord {
         name: "rectangular_cap_mitres".into(),
-        domain: "complete rectangular sections of the support and mitred chamfer band".into(),
-        method: "positive nested rectangular sections at linear inset, exact shell incidence, strict stored Jacobian".into(),
+        domain: "complete rectangular sections of the support and mitred treatment band".into(),
+        method: method.into(),
         status: CertificateStatus::Valid,
         bound: None,
     };
@@ -181,11 +241,11 @@ fn chain_report(
         approximation_bound_mm: None,
         approximation_method: None,
         regularity: RegularityMode::Geometric,
-        singular_sets: vec![],
+        singular_sets,
         certificates: vec![proof],
         affected_blocks: spans.iter().map(|b| b.id.clone()).collect(),
         knot_closure_size: 0,
-        signed_volume_change_mm3: measure(&delta)?,
-        signed_volume_error_bound_mm3: None,
+        signed_volume_change_mm3: change,
+        signed_volume_error_bound_mm3: error,
     })
 }

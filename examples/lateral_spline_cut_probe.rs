@@ -5,7 +5,7 @@ use solidcraft_trivariate::{
     json::{parse, Json},
 };
 
-fn prepared_fixture() -> Json {
+pub(crate) fn prepared_fixture() -> Json {
     let source =
         include_str!("../tests/regressions/rounded_stock_cut_lip/rounded-spline-stock.json");
     let opening = design_face_name("F2/cut", "through_wall", Some("s1"));
@@ -50,12 +50,8 @@ fn prepared_fixture() -> Json {
     operand
 }
 
-fn main() {
-    let operand = match std::env::args().nth(1) {
-        Some(path) => parse(&std::fs::read_to_string(path).unwrap()).unwrap(),
-        None => prepared_fixture(),
-    };
-    let spans = vec![
+pub(crate) fn side_profile_spans() -> Vec<Vec<[f64; 3]>> {
+    vec![
         vec![
             [3.2, 8., 1.],
             [22.537987137167203, 9.119655797428527, 1.],
@@ -75,7 +71,15 @@ fn main() {
             [3.6, 5.199999999999999, 1.],
         ],
         vec![[3.6, 5.199999999999999, 1.], [3.2, 8., 1.]],
-    ];
+    ]
+}
+
+fn main() {
+    let operand = match std::env::args().nth(1) {
+        Some(path) => parse(&std::fs::read_to_string(path).unwrap()).unwrap(),
+        None => prepared_fixture(),
+    };
+    let spans = side_profile_spans();
     let ids = ["s1", "s1", "s1", "l7"].map(String::from);
     for depth in [1., 12.] {
         let mut profile = FaceProfileExtrusion {

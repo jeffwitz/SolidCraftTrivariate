@@ -7,6 +7,8 @@ pub mod nurbs;
 pub mod planar;
 pub(crate) mod polynomial;
 pub(crate) mod projective;
+pub mod ruled_plane;
+pub mod ruled_strip;
 pub mod spline;
 pub(crate) mod spline_tensor;
 pub(crate) mod tensor_jacobian;

@@ -934,11 +934,33 @@ fn find_edge(edges: &[EdgeRow], index: u64) -> Result<&EdgeRow, PluginError> {
 
 fn projected_edge(
     projection: &HostProjection,
-    edge: &EdgeRow,
+    edges: &[EdgeRow],
+    item: &Value,
     feature_id: u64,
 ) -> Result<([String; 2], usize), PluginError> {
+    let ordinal = item["index"]
+        .as_u64()
+        .ok_or_else(|| bad("selection", "selected edge needs a live index"))?;
+    let edge = find_edge(edges, ordinal)?;
     let pair = imported_face_pair(edge, feature_id)?;
-    let index = exact_import_edge(projection.shell(), edge, projection.incident_edges(pair))?;
+    let shell = projection.shell();
+    let index = exact_import_edge(shell, edge, projection.incident_edges(pair))?;
+    let witness = item
+        .get("point")
+        .map(|value| vec3(value, "selection"))
+        .transpose()?;
+    // The host can report a tangent plane for a curved surface. Verify the
+    // click on the identified native coedge itself, including on blend faces.
+    if let Some(point) = witness
+        && curve_distance(point, &shell.edges[index].controls)
+            .map_err(|reason| bad("selection", reason))?
+            > host_tessellation_envelope(shell)
+    {
+        return Err(bad(
+            "selection",
+            "The stored click is outside the current edge. Clear the selection and pick it again on the current solid.",
+        ));
+    }
     projection.edge_targets[index].clone().ok_or_else(|| {
         if projection.joins_distinct_treatments(index) {
             return bad("selection", "JunctionUnsupported: this edge joins two existing treatment surfaces. The trivariate kernel cannot yet fillet or chamfer that junction.");
@@ -1814,11 +1836,6 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .iter()
         .cloned()
         .partition(|item| item["type"] == "face");
-    let host_faces = faces(&body)?;
-    let selected_edges: BTreeSet<_> = edge_items
-        .iter()
-        .map(|item| resolve_edge(item, &edges, &host_faces, &body))
-        .collect::<Result<_, _>>()?;
     if !face_items.is_empty() && !edge_items.is_empty() {
         return Err(bad(
             "selection",
@@ -1832,9 +1849,9 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                 "A face is selected. Pick a vertical edge or the contact between an existing treatment and its original wall.",
             ));
         }
-        let targets = selected_edges
+        let targets = edge_items
             .iter()
-            .map(|&index| projected_edge(&projection, find_edge(&edges, index)?, feature_id))
+            .map(|item| projected_edge(&projection, &edges, item, feature_id))
             .collect::<Result<BTreeSet<_>, _>>()?;
         if targets.len() != 1 {
             return Err(bad(
@@ -1848,6 +1865,11 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
             .expect("one validated design edge");
         return apply_kernel_treatment(feature_id, &model, edge_target(target), entry, amount);
     }
+    let host_faces = faces(&body)?;
+    let selected_edges: BTreeSet<_> = edge_items
+        .iter()
+        .map(|item| resolve_edge(item, &edges, &host_faces, &body))
+        .collect::<Result<_, _>>()?;
     let geometry = solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&model)
         .map_err(|e| bad("model", e))?;
     use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;

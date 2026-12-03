@@ -20,7 +20,9 @@ current exported face order. Both face incidences constrain the candidate and bo
 within the input quantum. A curved display edge can have a tessellated
 midpoint at a different parameter than the native midpoint. In that case
 the adapter checks both its distance to the candidate curve and its edge
-length against the existing host tessellation envelope. Ambiguity is refused. STEP labels and host indices are transient. Persistent identifiers
+length against the existing host tessellation envelope. The stored click,
+when supplied, is verified on that same native curve. A tangent plane
+reported for a blend face cannot establish whether a click lies on its edge. Ambiguity is refused. STEP labels and host indices are transient. Persistent identifiers
 are the original kernel face-pair key and piece index.
 
 On persistent-parent operands the adapter admits one semantic edge per native transaction. On the source

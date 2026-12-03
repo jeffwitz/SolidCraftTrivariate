@@ -1,0 +1,296 @@
+//! Preserve the parents of a curved opening adjoining a rounded outer wall.
+use super::{
+    curved_band::{compact_offset_span, unit_direction},
+    curved_cap,
+    curved_collar_assembly::VolumeChart,
+    curved_collar_parent::{fillet_contact_frame, fillet_parent},
+    curved_volume::{measure, removed_volume_interval, report_interval},
+    local_edge_span::{
+        apply::{refusal, treatment_face_row},
+        selection::ResolvedDesignChain,
+    },
+    request::{resolve_selected_spans, ClassifiedChain, RequestFailure},
+    *,
+};
+use crate::{
+    bracket::BracketBlock,
+    constraint_system::Ratio,
+    exact::{bezier::Q, vector::dot3_q},
+    geometric_orientation_certificate::{certify_geometric_orientation, InteriorOrientation},
+    incidence::BlockSide,
+    nurbs_body::NurbsBody,
+};
+use num_traits::Zero;
+use std::collections::BTreeSet;
+
+type Result<T> = std::result::Result<T, RequestFailure>;
+fn inconclusive(s: impl Into<String>) -> RequestFailure {
+    refusal(RefusalCode::CertificateIndeterminate, s)
+}
+
+pub(crate) fn try_construct(
+    request: &EdgeTreatmentRequest,
+) -> Option<Result<(NurbsBody, ConstructionReport)>> {
+    let SelectionTarget::Edge {
+        adjacent_design_faces,
+        ..
+    } = &request.selection.target
+    else {
+        return None;
+    };
+    if !matches!(request.operation, EdgeOperation::Fillet { .. })
+        || !adjacent_design_faces.iter().any(|name| {
+            crate::json::parse(name)
+                .ok()
+                .and_then(|j| j.items().ok()?.get(1)?.text().ok().map(str::to_owned))
+                .as_deref()
+                == Some("through_wall")
+        })
+    {
+        return None;
+    }
+    let chains = classify_request(request).ok()?;
+    let [chain] = chains.as_slice() else {
+        return None;
+    };
+    if chain.class != EdgeClass::C {
+        return None;
+    }
+    let resolved = resolve_selected_spans(&request.operand, &chains).ok()?;
+    let [ring] = resolved.as_slice() else {
+        return None;
+    };
+    if !ring.closed {
+        return None;
+    }
+    let rows = curved_cap::source_rows(&request.operand).ok()?;
+    let blocks = crate::bracket_json::decode_blocks(&request.operand).ok()?;
+    let ends = |side: &BlockSide| {
+        rows.get(side)
+            .and_then(|r| r.field("lineage").ok()?.field("role").ok()?.text().ok())
+            .is_some_and(|r| matches!(r, "cap_start" | "cap_end"))
+    };
+    let mut sectors = Vec::new();
+    for segment in &ring.segments {
+        let [span] = segment.block_spans.as_slice() else {
+            return None;
+        };
+        let [first, second] = &span.fixed_sides;
+        let (cap, wall) = match (ends(first), ends(second)) {
+            (true, false) => (first, second),
+            (false, true) => (second, first),
+            _ => return None,
+        };
+        let block = blocks.iter().find(|b| b.id == span.block)?;
+        if block.degrees[cap.axis] != 2 {
+            return None;
+        }
+        sectors.push((block, cap, wall));
+    }
+    Some(construct(request, chain, ring, &sectors))
+}
+
+type Sector<'a> = (&'a BracketBlock, &'a BlockSide, &'a BlockSide);
+
+fn construct(
+    request: &EdgeTreatmentRequest,
+    chain: &ClassifiedChain,
+    ring: &ResolvedDesignChain,
+    sectors: &[Sector],
+) -> Result<(NurbsBody, ConstructionReport)> {
+    let (size, _, tolerance) = curved_cap::operation_parameters(request)?;
+    let mut body = NurbsBody::from_legacy(&request.operand).map_err(inconclusive)?;
+    let mut affected = BTreeSet::new();
+    let mut charts = Vec::new();
+    let mut curves = Vec::new();
+    let mut singular_sets = Vec::new();
+    let mut bound = Q::zero();
+    let chain_id = format!(
+        "{}|{}|piece:{}",
+        chain.adjacent_design_faces[0], chain.adjacent_design_faces[1], chain.piece_index
+    );
+    let operation = curved_cap::operation_id(
+        &request.operand,
+        &curved_cap::source_rows(&request.operand)?,
+    )?;
+    let mut plane = None;
+    for &(local, cap, wall) in sectors {
+        if !affected.insert(local.id.clone()) {
+            return Err(inconclusive("closed collar repeats a parent"));
+        }
+        let parent = body
+            .parents
+            .iter_mut()
+            .find(|p| p.id == local.id)
+            .ok_or_else(|| inconclusive("missing source parent"))?;
+        let source = BracketBlock {
+            id: parent.id.clone(),
+            degrees: parent.degrees,
+            controls: parent.controls.clone(),
+        };
+        let (rim, back, inward) = fillet_contact_frame(&source, cap, wall).map_err(inconclusive)?;
+        let (unit, length) =
+            unit_direction(&inward).map_err(|_| inconclusive("invalid collar depth"))?;
+        if size >= length {
+            return Err(refusal(
+                RefusalCode::SizeExceedsLocalLimit,
+                "radius reaches the protected lower layer",
+            ));
+        }
+        let start = std::array::from_fn(|a| &rim[0][a] / &rim[0][3]);
+        let frame = (unit.clone(), dot3_q(&unit, &start), length);
+        if plane.as_ref().is_some_and(|p| p != &frame) {
+            return Err(inconclusive("collar layers have different end planes"));
+        }
+        plane = Some(frame);
+        let offsets =
+            compact_offset_span(&rim, &back, &inward, &size, &tolerance).map_err(|e| {
+                refusal(
+                    RefusalCode::OffsetNotCertifiable,
+                    format!("curved fillet contact: {e:?}"),
+                )
+            })?;
+        let [offset] = offsets.as_slice() else {
+            return Err(inconclusive("contact requires internal curve refinement"));
+        };
+        let candidate =
+            fillet_parent(&source, cap, wall, &offset.offset, &size).map_err(inconclusive)?;
+        for view in candidate
+            .extract_bezier()
+            .map_err(|_| inconclusive("fillet extraction failed"))?
+        {
+            let proof = certify_geometric_orientation(view.block.degrees, &view.block.controls);
+            if proof.orientation != InteriorOrientation::Positive {
+                return Err(inconclusive(format!(
+                    "curved fillet Jacobian: {:?}",
+                    proof.orientation
+                )));
+            }
+            for zero in proof.singular_boundary {
+                singular_sets.push(SingularSetRecord {
+                    block_id: view.block.id.clone(),
+                    parameter_equation: format!(
+                        "span boundary {:?}, order {}",
+                        zero.sides, zero.order
+                    ),
+                });
+            }
+        }
+        let opposite = unit.clone().map(|q| -q);
+        if ![&unit, &opposite].into_iter().any(|n| {
+            super::curved_band::chart_orientation(&offset.offset, &back, n).is_some()
+                && super::curved_band::chart_orientation(&rim, &offset.offset, n).is_some()
+        }) {
+            return Err(inconclusive(
+                "the cap or its removed strip does not preserve planar orientation",
+            ));
+        }
+        let stride = source.degrees[wall.axis + 1..]
+            .iter()
+            .map(|d| d + 1)
+            .product::<usize>();
+        let outer_controls = source
+            .controls
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| {
+                (i / stride) % (source.degrees[wall.axis] + 1) == usize::from(!wall.upper)
+            })
+            .map(|(_, h)| h.map(|n| Q::from_integer(n.into())))
+            .collect();
+        *parent = candidate;
+        split_wall(&mut body, wall, cap, &operation, &chain_id)?;
+        charts.push(VolumeChart {
+            source: rim.clone(),
+            offset: offset.offset.clone(),
+            unit_inward: unit,
+        });
+        curves.push((rim, offset.offset.clone(), outer_controls));
+        bound = bound.max(offset.error_bound.clone());
+    }
+    let (unit, height, depth) = plane.ok_or_else(|| inconclusive("empty curved collar"))?;
+    for p in body.parents.iter().filter(|p| !affected.contains(&p.id)) {
+        if p.controls.iter().any(|h| {
+            dot3_q(
+                &unit,
+                &std::array::from_fn(|a| Q::new(h[a].into(), h[3].into())),
+            ) < &height + &depth
+        }) {
+            return Err(inconclusive("other material enters the collar slab"));
+        }
+    }
+    body.validate_interface_orientation()
+        .map_err(inconclusive)?;
+    body.validate_structure().map_err(inconclusive)?;
+    super::curved_rim_certificate::certify_closed_rim(&curves, &unit).map_err(inconclusive)?;
+    let (change, volume_error) = report_interval(removed_volume_interval(&charts, &size, true)?)?;
+    let approximate = !bound.is_zero();
+    let certificate = CertificateRecord {
+        name: "closed_curved_fillet".into(),
+        domain: format!("{} selected sectors", ring.segments.len()),
+        method: "certified offset, exact parent interfaces, positive interior orientation and simple closed annular boundary".into(),
+        status: CertificateStatus::Valid,
+        bound: None,
+    };
+    Ok((
+        body,
+        ConstructionReport {
+            chains: vec![ChainConstructionReport {
+                chain_id,
+                class: EdgeClass::C,
+                curve_type: CurveType::RationalSpline,
+                accuracy: if approximate {
+                    ConstructionAccuracy::CertifiedApproximation
+                } else {
+                    ConstructionAccuracy::Exact
+                },
+                approximation_bound_mm: Some(measure(&bound)?),
+                approximation_method: approximate
+                    .then(|| "certified normal contact and exact meridional quarter circle".into()),
+                regularity: RegularityMode::Geometric,
+                singular_sets,
+                certificates: vec![certificate],
+                affected_blocks: affected.into_iter().collect(),
+                knot_closure_size: 0,
+                signed_volume_change_mm3: change,
+                signed_volume_error_bound_mm3: Some(volume_error),
+            }],
+        },
+    ))
+}
+
+fn split_wall(
+    body: &mut NurbsBody,
+    wall: &BlockSide,
+    cap: &BlockSide,
+    op: &str,
+    id: &str,
+) -> Result<()> {
+    let original = body
+        .boundary_regions
+        .iter_mut()
+        .find(|r| {
+            r.region.parent_id == wall.block
+                && r.region.axis == wall.axis
+                && r.region.upper == wall.upper
+        })
+        .ok_or_else(|| inconclusive("missing through-wall lineage"))?;
+    let mut treatment = original.clone();
+    let axis = (0..3)
+        .filter(|a| *a != wall.axis)
+        .position(|a| a == cap.axis)
+        .ok_or_else(|| inconclusive("invalid wall axes"))?;
+    let half = Ratio::new(1, 2).map_err(inconclusive)?;
+    original.region.domain[axis][usize::from(cap.upper)] = half;
+    treatment.region.domain[axis][usize::from(!cap.upper)] = half;
+    let row = treatment_face_row(wall, op, id)?;
+    treatment.feature = row
+        .field("feature")
+        .and_then(Json::text)
+        .map_err(inconclusive)?
+        .into();
+    treatment.lineage = row.field("lineage").map_err(inconclusive)?.clone();
+    treatment.metadata = crate::json::object([]);
+    body.boundary_regions.push(treatment);
+    Ok(())
+}

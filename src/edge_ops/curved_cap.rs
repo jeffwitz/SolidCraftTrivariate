@@ -48,7 +48,9 @@ pub(super) fn source_rows(operand: &Json) -> Result<BTreeMap<BlockSide, Json>, R
     Ok(result)
 }
 
-fn operation_parameters(request: &EdgeTreatmentRequest) -> Result<(Q, bool, Q), RequestFailure> {
+pub(super) fn operation_parameters(
+    request: &EdgeTreatmentRequest,
+) -> Result<(Q, bool, Q), RequestFailure> {
     let (size, fillet) = match request.operation {
         EdgeOperation::Fillet { radius_mm } => (radius_mm, true),
         EdgeOperation::Chamfer {

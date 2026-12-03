@@ -8,6 +8,34 @@ Implementation base: published `1139d70`.
 Policy: [embedded sharp edges](../decisions/2026-12-01-embedded-sharp-edges.md)
 and [native parents](native-nurbs-volumes.md).
 
+## Native fillet on a spline opening in a rounded stock
+
+A complete, uniquely identified cap/through-wall crease may bound a closed
+spline opening. A pick on a verified piece of the same connected rim selects
+that rim. The cap lineage distinguishes the upper and lower openings.
+
+For an orthogonal wall surrounded by a single radially ruled collar with a
+quadratic axial span, the kernel edits the aperture-side rows of its original
+parents. Each contact follows the certified planar offset in the original
+curve parameter. A shared axial knot separates the retained wall from the
+rational quarter-round. Each affected parent keeps its identity. The opposite
+radial face and the base retain their exact maps. All remaining parents must
+lie outside the collar slab.
+
+Admission requires matching parent interfaces, positive interior Jacobians,
+oriented planar strips and a simple closed aperture at every common section
+height. A winding certificate and separation from every protected exterior
+face bound the annulus. With the unchanged outer boundary and opposing
+internal interfaces the resulting shell has degree one in the remaining
+material. Declared boundary singularities are admitted for CAD. The source
+and its preceding native history are retained for deterministic replay.
+
+The regression uses a picked upper rim of a closed cubic spline on stock
+with an existing exterior fillet. Multiple openings in the edited layer and
+contact offsets requiring additional circumferential spans are outside this
+implementation. Replacement and subsequent edits on this new parent layout
+require their own selection and construction support.
+
 ## Ordered gates
 
 1. N1: authoritative NURBS volume, exact rational knots, evaluation,

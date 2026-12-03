@@ -112,7 +112,7 @@ fn positive_polynomial(p: &[Q]) -> bool {
 /// The ruled chart determinant is affine in the radial coordinate. Prove its
 /// two endpoint polynomials positive, allowing a constant back curve to carry
 /// the exact factor (1-v). This is a whole-span identity and sign proof.
-fn chart_orientation(a: &Curve, b: &Curve, normal: &[Q; 3]) -> Option<bool> {
+pub(crate) fn chart_orientation(a: &Curve, b: &Curve, normal: &[Q; 3]) -> Option<bool> {
     if !common_plane(a, b, normal) {
         return None;
     }

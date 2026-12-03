@@ -72,6 +72,15 @@ fn envelope(
     ])
 }
 
+pub(crate) fn record_parent_lip(request: &EdgeTreatmentRequest, body: &NurbsBody) -> Json {
+    envelope(
+        request.operand.clone(),
+        &PreparationPolicy::default(),
+        vec![crate::edge_ops::history::encode_treat_edges_v1(request)],
+        body,
+    )
+}
+
 /// Construct the native source state explicitly. Further edge operations use
 /// the same public request API and keep this state's parent identities.
 fn verified_source(source: &Json) -> Result<Json> {
@@ -135,6 +144,42 @@ fn replay(model: &Json) -> Result<State> {
             RefusalCode::ClosureBudgetExceeded,
             "native operation replay budget exceeded",
         ));
+    }
+    // A curved lip keeps the audited preceding edit history as its source.
+    // Rebuild its unchanged parent layout and its edited wall from that source.
+    if source.field("solidcraft_operand").is_ok() {
+        let [record] = operations else {
+            return Err(error(
+                RefusalCode::UnsupportedEdgeClass,
+                "unsupported curved parent edit sequence",
+            ));
+        };
+        let canonical = crate::edge_treatment_complex::audited_operand_geometry(source)
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        let request = crate::edge_ops::history::decode_treat_edges_v1(&canonical, record)
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        let (body, _) =
+            crate::edge_ops::curved_parent_edit::try_construct(&request).ok_or_else(|| {
+                error(
+                    RefusalCode::UnsupportedEdgeClass,
+                    "no curved parent chain in history",
+                )
+            })??;
+        if policy_json(&policy) != policy_json(&PreparationPolicy::default())
+            || crate::edge_ops::history::encode_treat_edges_v1(&request) != *record
+            || model.field("body").ok() != Some(&body.to_json())
+        {
+            return Err(error(
+                RefusalCode::OperandNotNative,
+                "curved parent history differs from stored result",
+            ));
+        }
+        return Ok(State {
+            baseline: body.clone(),
+            current: body,
+            latest: BTreeMap::new(),
+            latest_parent_ids: BTreeMap::new(),
+        });
     }
     if verified_source(source)? != *source {
         return Err(error(

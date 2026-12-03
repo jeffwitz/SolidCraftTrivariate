@@ -8,6 +8,8 @@ pub(crate) mod curved_cap;
 pub(crate) mod curved_collar;
 pub(crate) mod curved_collar_assembly;
 pub(crate) mod curved_collar_parent;
+pub(crate) mod curved_parent_edit;
+pub(crate) mod curved_rim_certificate;
 pub(crate) mod curved_volume;
 pub mod curves;
 pub(crate) mod history;

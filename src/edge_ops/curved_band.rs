@@ -27,7 +27,7 @@ mod offset;
 pub(crate) use offset::{compact_offset_span, offset_span, unit_direction, NormalOffsetSpan};
 #[path = "curved_certificate.rs"]
 mod certificate;
-pub(crate) use certificate::certify_curved_piece;
+pub(crate) use certificate::{certify_curved_piece, chart_orientation};
 pub use certificate::{CurvedPieceCertificate, CurvedPieceKind};
 
 pub(crate) type Curve = Vec<[Q; 4]>;

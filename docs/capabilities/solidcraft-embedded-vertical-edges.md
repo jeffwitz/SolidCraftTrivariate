@@ -21,7 +21,7 @@ endpoint and midpoint witnesses within the shared nanometre input quantization
 verify it. STEP labels and host indices are transient. Persistent identifiers
 are the original kernel face-pair key and piece index.
 
-The adapter admits one semantic edge per native transaction. On the source
+On persistent-parent operands the adapter admits one semantic edge per native transaction. On the source
 shell, selected segments must cover its complete classified chain. On an
 embedded operand, selected contacts must resolve to the same face pair and
 piece. The Follow tangent edges option applies only to host blends. Native
@@ -53,6 +53,25 @@ existing 50-case translated, axis-permuted and rescaled plate workflow also
 checks semantic projection after three edge edits and a replacement. Real
 viewport and ribbon observations are recorded separately from calls to the
 desktop's plugin command.
+
+## Complete rectangular cap chamfer on a block-complex import
+
+On a sharp affine Cartesian box in the legacy block-complex format, selecting
+the four verified import edges of one extrusion cap identifies its complete
+perimeter. The plugin sends the semantic cap to `treat_edges` in one request.
+A symmetric chamfer of setback `s` is admissible when `s` is below the depth
+and twice `s` is below both transverse extents. At each height the band is a
+rectangle with a linear inset on both axes, including its four mitres.
+Every stored span passes the strict Jacobian certificate. Each new face
+records its original design-edge chain and treatment operation. Retained
+faces inherit their source lineage. Replay reconstructs the complete edit.
+The legacy serializer stores the support and band as two Bézier spans.
+This route does not change the prepared persistent-parent format.
+
+The kernel regression `complete_rectangular_perimeter_is_one_replayable_chamfer`
+checks material volume, exact replay, retained semantic edges and atomic
+size refusal on upper and lower caps. Whole-perimeter fillets, arbitrary
+edge groups and multiblock cap perimeters remain outside this constructor.
 
 ## Desktop qualification at 9744236
 

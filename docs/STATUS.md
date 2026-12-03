@@ -23,7 +23,12 @@ Native single-edge requests use the selected semantic chain for legacy and
 persistent-parent bodies. The host blend's default tangent-follow option
 previously reached the native cap-edge path and refused a single straight
 top edge. Multiple host segments may identify one complete design edge;
-a selection spanning separate design edges asks for individual picks.
+a selection spanning separate design edges normally asks for individual picks.
+The four edges of one rectangular cap on a sharp single-cell Cartesian import
+now resolve to one native perimeter chamfer. The checked 40 × 40 × 12 mm
+upper cap at 2 mm retains 18,890⅔ mm³, all retained face lineages and
+four distinct treatment faces. The opposite cap remains classifiable.
+This is the legacy block-complex serialization with two spans.
 The complete plugin unit suite passed (25 tests). With the default tangent
 box checked, SolidCraft 0.52.0 chamfered and filleted the selected 40 mm
 top edge on separate copies of the original 40 × 40 × 12 mm plate. After

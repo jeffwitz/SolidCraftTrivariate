@@ -215,7 +215,101 @@ fn edit_net(
     ))
 }
 
-fn certify(parent: &NurbsVolume, cap: &BlockSide, round: bool) -> R<()> {
+/// Combine two disjoint cap bands in the same source chart. Full contact-knot
+/// multiplicity localizes each edit. Elevation and refinement keep the inherited
+/// map exact; the new band is copied in its neighbour's homogeneous gauge.
+fn combine(
+    sharp: &NurbsVolume,
+    current: &NurbsVolume,
+    candidate: &NurbsVolume,
+    cap: &BlockSide,
+    knot: Ratio,
+) -> R<NurbsVolume> {
+    let a = cap.axis;
+    let degree = current.degrees[a].max(candidate.degrees[a]);
+    if (0..3)
+        .filter(|b| *b != a)
+        .any(|b| current.knots[b] != sharp.knots[b] || current.degrees[b] != sharp.degrees[b])
+        || current.id != sharp.id
+        || current.domain().map_err(spline_error)? != sharp.domain().map_err(spline_error)?
+    {
+        return Err(unsupported(
+            "opposite perimeter requires a common transverse parent chart",
+        ));
+    }
+    let mut breaks = current.knots[a].clone();
+    breaks.push(knot);
+    breaks.sort_by(Ratio::cmp_value);
+    breaks.dedup();
+    let refine = |p: &NurbsVolume| -> R<NurbsVolume> {
+        let mut next = p.elevate_degree(a, degree).map_err(spline_error)?;
+        for &u in &breaks {
+            if u != Ratio::zero() && u != Ratio::one() {
+                next = next.insert_knot(a, u, degree).map_err(spline_error)?;
+            }
+        }
+        Ok(next)
+    };
+    let (old, new, original) = (refine(current)?, refine(candidate)?, refine(sharp)?);
+    let at_contact = if cap.upper {
+        old.shape[a] - 1 - degree
+    } else {
+        degree
+    };
+    // A previous break inside the band would introduce additional editable
+    // spans. The two-band construction admits only disjoint interiors.
+    let inner = if cap.upper {
+        old.shape[a] - 1
+    } else {
+        degree + 1
+    };
+    if old.knots[a][inner] != knot {
+        return Err(refusal(
+            RefusalCode::SizeExceedsLocalLimit,
+            "opposite perimeter treatments share an axial span",
+        ));
+    }
+    let mut at = [0; 3];
+    at[a] = at_contact;
+    let sample = spline_tensor::index(old.shape, at);
+    let gauge =
+        |p: &NurbsVolume| Q::new(old.controls[sample][3].into(), p.controls[sample][3].into());
+    let original_gauge = gauge(&original);
+    let new_gauge = gauge(&new);
+    let mut result = Vec::with_capacity(old.controls.len());
+    for i in 0..old.shape[0] {
+        for j in 0..old.shape[1] {
+            for k in 0..old.shape[2] {
+                let at = [i, j, k];
+                let idx = spline_tensor::index(old.shape, at);
+                let mut row = old.controls[idx].map(|v| Q::from_integer(v.into()));
+                if (cap.upper && at[a] >= at_contact) || (!cap.upper && at[a] <= at_contact) {
+                    let scaled = |p: &NurbsVolume, g: &Q| {
+                        p.controls[idx].map(|v| Q::from_integer(v.into()) * g)
+                    };
+                    if row != scaled(&original, &original_gauge) {
+                        return Err(refusal(
+                            RefusalCode::InteractionWithFeature,
+                            "cap band would overwrite a previous edit",
+                        ));
+                    }
+                    let donor = scaled(&new, &new_gauge);
+                    if at[a] == at_contact && donor != row {
+                        return Err(refusal(
+                            RefusalCode::CertificateNegative,
+                            "new band changes its protected contact section",
+                        ));
+                    }
+                    row = donor;
+                }
+                result.push(row);
+            }
+        }
+    }
+    old.replace_controls_exact(&result).map_err(spline_error)
+}
+
+fn certify(parent: &NurbsVolume, cap: &BlockSide, round: bool, opposite: bool) -> R<()> {
     for cell in parent.extract_bezier().map_err(spline_error)? {
         let cert = certify_geometric_orientation(cell.block.degrees, &cell.block.controls);
         if cert.orientation != InteriorOrientation::Positive {
@@ -246,6 +340,14 @@ fn certify(parent: &NurbsVolume, cap: &BlockSide, round: bool) -> R<()> {
             matches!(cert.singular_boundary.as_slice(), [zero] if zero.order == 1 && zero.sides == [side])
         } else {
             cert.singular_boundary.is_empty()
+                || (opposite
+                    && cell.domain[cap.axis][usize::from(!cap.upper)]
+                        == if cap.upper {
+                            Ratio::zero()
+                        } else {
+                            Ratio::one()
+                        }
+                    && matches!(cert.singular_boundary.as_slice(), [zero] if zero.order == 1 && zero.sides == [BoundarySide {axis: cap.axis,upper: !cap.upper}]))
         };
         if !expected {
             return Err(refusal(
@@ -257,8 +359,58 @@ fn certify(parent: &NurbsVolume, cap: &BlockSide, round: bool) -> R<()> {
     Ok(())
 }
 
-pub(crate) fn construct(
+/// History is reconstructed in canonical order: splitting a wall preserves the
+/// original row in place and appends the new blend region. Check that the row
+/// the shared splitter will edit still has the sharp wall's lineage.
+fn check_wall_region(
+    source: &NurbsBody,
+    current: &NurbsBody,
+    cap: &BlockSide,
+    axis: usize,
+    upper: bool,
+    split: Ratio,
+) -> R<()> {
+    let matches = |r: &&crate::nurbs_body::DesignBoundaryRegion| {
+        r.region.parent_id == cap.block && r.region.axis == axis && r.region.upper == upper
+    };
+    let original = source
+        .boundary_regions
+        .iter()
+        .find(matches)
+        .ok_or_else(|| unsupported("missing source wall"))?;
+    let wall = current
+        .boundary_regions
+        .iter()
+        .find(matches)
+        .ok_or_else(|| unsupported("missing current wall"))?;
+    if wall.lineage != original.lineage || wall.feature != original.feature {
+        return Err(refusal(
+            RefusalCode::LineageUnavailable,
+            "current perimeter wall has different design lineage",
+        ));
+    }
+    let coordinate = (0..3)
+        .filter(|b| *b != axis)
+        .position(|b| b == cap.axis)
+        .ok_or_else(|| unsupported("invalid wall axes"))?;
+    let [lo, hi] = wall.region.domain[coordinate];
+    let reaches_cap = if cap.upper {
+        hi == Ratio::one()
+    } else {
+        lo == Ratio::zero()
+    };
+    if !reaches_cap || !(lo.cmp_value(&split).is_lt() && split.cmp_value(&hi).is_lt()) {
+        return Err(refusal(
+            RefusalCode::SizeExceedsLocalLimit,
+            "opposite cap bands exhaust the available wall height",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn construct_on(
     body: &NurbsBody,
+    current: Option<&NurbsBody>,
     cap: &BlockSide,
     r: &Q,
     round: bool,
@@ -290,10 +442,24 @@ pub(crate) fn construct(
             }
         }
     }
-    frame.check_clearance(body, cap)?;
+    frame.check_clearance(current.unwrap_or(body), cap)?;
     let (parent, split) = edit_net(source, &frame, cap, r, round)?;
-    certify(&parent, cap, round)?;
-    let mut next = body.clone();
+    let parent = if let Some(previous) = current {
+        for &(axis, upper) in wall_chains.keys() {
+            check_wall_region(body, previous, cap, axis, upper, split)?;
+        }
+        combine(
+            source,
+            previous.parent(&cap.block).map_err(unsupported)?,
+            &parent,
+            cap,
+            split,
+        )?
+    } else {
+        parent
+    };
+    certify(&parent, cap, round, current.is_some())?;
+    let mut next = current.unwrap_or(body).clone();
     let edited = next
         .parents
         .iter_mut()

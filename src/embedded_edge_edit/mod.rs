@@ -21,7 +21,7 @@ pub use history::{
     audit_operand, export_operand_step, prepare_operand, AuthenticatedEdgeResult,
     AuthenticatedEdgeSession, SCHEMA,
 };
-pub(crate) use history::{record_parent_lip, ParentEdgeReference};
+pub(crate) use history::{record_parent_lip, replay_caps_for_cut, ParentEdgeReference};
 pub use host_projection::HostProjection;
 type Result<T> = std::result::Result<T, RequestFailure>;
 type EdgeKey = ([String; 2], usize);

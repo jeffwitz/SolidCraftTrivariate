@@ -948,12 +948,12 @@ fn find_edge(edges: &[EdgeRow], index: u64) -> Result<&EdgeRow, PluginError> {
         })
 }
 
-fn projected_edge(
+fn projected_edge_index(
     projection: &HostProjection,
     edges: &[EdgeRow],
     item: &Value,
     feature_id: u64,
-) -> Result<([String; 2], usize), PluginError> {
+) -> Result<usize, PluginError> {
     let ordinal = item["index"]
         .as_u64()
         .ok_or_else(|| bad("selection", "selected edge needs a live index"))?;
@@ -977,13 +977,20 @@ fn projected_edge(
             "The stored click is outside the current edge. Clear the selection and pick it again on the current solid.",
         ));
     }
+    Ok(index)
+}
+
+fn projected_edge_target(
+    projection: &HostProjection,
+    index: usize,
+) -> Result<([String; 2], usize), PluginError> {
     projection.edge_targets[index].clone().ok_or_else(|| {
         if projection.joins_distinct_treatments(index) {
             return bad("selection", "JunctionUnsupported: this edge joins two existing treatment surfaces. The trivariate kernel cannot yet fillet or chamfer that junction.");
         }
         bad(
             "selection",
-            format!("The selected edge between import faces {} and {} has no supported native treatment on this body.", pair[0], pair[1]),
+            format!("The selected import edge {index} has no supported native treatment on this body."),
         )
     })
 }
@@ -1114,7 +1121,7 @@ fn through_rim_selection(
 
 /// A perforated cap has separate inner and outer loops. One verified host
 /// segment per exterior wall selects that wall's entire semantic chain.
-fn perforated_outer_selection(
+fn outer_wall_selection(
     face_rows: &[KernelJson],
     shell: &solidcraft_trivariate::boundary_shell::BoundaryShell,
     pairs: &[[usize; 2]],
@@ -1173,15 +1180,11 @@ fn complete_cap_selection(
             Ok((edge, imported_face_pair(edge, feature_id)?))
         })
         .collect::<Result<Vec<_>, PluginError>>()?;
-    let outer = if perforated {
-        let pairs = imports.iter().map(|(_, pair)| *pair).collect::<Vec<_>>();
-        let Some(target) = perforated_outer_selection(face_rows, shell, &pairs) else {
-            return Ok(None);
-        };
-        Some(target)
-    } else {
-        None
-    };
+    let pairs = imports.iter().map(|(_, pair)| *pair).collect::<Vec<_>>();
+    let outer = outer_wall_selection(face_rows, shell, &pairs);
+    if perforated && outer.is_none() {
+        return Ok(None);
+    }
     let mut selected = BTreeSet::new();
     for (edge, [a, b]) in imports {
         let patch = |i: usize| {
@@ -1199,7 +1202,7 @@ fn complete_cap_selection(
             .filter(|i| second.loop_edges.iter().any(|(j, _)| i == j));
         selected.insert(exact_import_edge(shell, edge, candidates)?);
     }
-    if outer.is_some() {
+    if perforated {
         return Ok(outer);
     }
     let Some(face) = shell.faces.iter().find(|f| {
@@ -1227,6 +1230,9 @@ fn complete_cap_selection(
         != 1
     {
         return Ok(None);
+    }
+    if model.field("solidcraft_operand").is_err() && outer.is_some() {
+        return Ok(outer);
     }
     let role = lineage
         .field("role")
@@ -1873,34 +1879,48 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         ));
     }
     if let Some((session, projection)) = projection {
-        if !face_items.is_empty() {
+        let coedges: BTreeSet<_> = if face_items.is_empty() {
+            edge_items
+                .iter()
+                .map(|item| projected_edge_index(&projection, &edges, item, feature_id))
+                .collect::<Result<_, _>>()?
+        } else if face_items.len() == 1 {
+            face_boundary_edges_direct(&face_items, &faces(&body)?, &edges, &body)?
+                .into_iter()
+                .map(|i| projected_edge_index(&projection, &edges, &json!({"index":i}), feature_id))
+                .collect::<Result<_, _>>()?
+        } else {
             return Err(bad(
                 "selection",
-                "A face is selected. Pick a vertical edge or the contact between an existing treatment and its original wall.",
+                "Select one cap face or its complete perimeter.",
             ));
-        }
-        let targets = edge_items
-            .iter()
-            .map(|item| projected_edge(&projection, &edges, item, feature_id))
-            .collect::<Result<BTreeSet<_>, _>>()?;
-        if targets.len() != 1 {
-            return Err(bad(
-                "selection",
-                "Select one vertical design edge at a time. A replacement can use either contact of the current treatment.",
-            ));
-        }
-        let target = targets
-            .into_iter()
-            .next()
-            .expect("one validated design edge");
-        return apply_kernel_treatment(
-            feature_id,
-            &model,
-            edge_target(target),
-            entry,
-            amount,
-            Some(session),
-        );
+        };
+        let target = if let Some(perimeter) = projection.outer_cap_perimeter(&coedges) {
+            perimeter
+        } else {
+            if !face_items.is_empty() {
+                return Err(bad(
+                    "selection",
+                    "This face does not identify a complete supported outer cap perimeter.",
+                ));
+            }
+            let targets = coedges
+                .into_iter()
+                .map(|i| projected_edge_target(&projection, i))
+                .collect::<Result<BTreeSet<_>, _>>()?;
+            let [target] = targets
+                .into_iter()
+                .collect::<Vec<_>>()
+                .try_into()
+                .map_err(|_| {
+                    bad(
+                        "selection",
+                        "Select one design edge or one complete outer cap perimeter.",
+                    )
+                })?;
+            edge_target(target)
+        };
+        return apply_kernel_treatment(feature_id, &model, target, entry, amount, Some(session));
     }
     let host_faces = faces(&body)?;
     let selected_edges: BTreeSet<_> = edge_items
@@ -1928,6 +1948,16 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
             {
                 p[2] -= origin_z as f64;
             }
+        }
+    }
+    if face_items.len() == 1 && face_owners.iter().all(Option::is_none) {
+        let boundary = face_boundary_edges_direct(&face_items, &host_faces, &edges, &body)?
+            .into_iter()
+            .collect();
+        if let Some(perimeter) =
+            complete_cap_selection(&model, &shell, &local_edges, &boundary, feature_id)?
+        {
+            return apply_kernel_treatment(feature_id, &model, perimeter, entry, amount, None);
         }
     }
     if face_items.is_empty() && face_owners.iter().all(Option::is_none) {
@@ -2287,10 +2317,15 @@ mod tests {
                 rows.push(row);
             }
             let picks = rows.iter().map(|r| r.index).collect();
-            let expected = solidcraft_trivariate::edge_ops::SelectionTarget::Face {
-                design_face: solidcraft_trivariate::edge_ops::request::design_face_name(
-                    "stock-op", role, None,
-                ),
+            let design_face = request::design_face_name("stock-op", role, None);
+            let expected = if model.field("solidcraft_operand").is_ok() {
+                SelectionTarget::Face { design_face }
+            } else {
+                SelectionTarget::OuterCapEdges {
+                    design_face,
+                    lateral_faces: ["a", "b", "c", "d"]
+                        .map(|id| request::design_face_name("stock-op", "lateral", Some(id))),
+                }
             };
             assert_eq!(
                 complete_cap_selection(&model, &shell, &rows, &picks, 1).unwrap(),
@@ -2299,6 +2334,71 @@ mod tests {
             rows[0].mid = rows[1].mid;
             assert!(complete_cap_selection(&model, &shell, &rows, &picks, 1).is_err());
         }
+    }
+
+    #[test]
+    fn opposite_perimeter_is_selectable_in_the_native_parent_projection() {
+        use solidcraft_trivariate::edge_ops::*;
+        let perimeter = |role| SelectionTarget::OuterCapEdges {
+            design_face: request::design_face_name("stock-op", role, None),
+            lateral_faces: ["a", "b", "c", "d"]
+                .map(|id| request::design_face_name("stock-op", "lateral", Some(id))),
+        };
+        let request = EdgeTreatmentRequest {
+            operand: lineaged_prism(),
+            operation: EdgeOperation::Fillet {
+                radius_mm: RationalMeasure {
+                    numerator: 1,
+                    denominator: 2,
+                },
+            },
+            regularity: RegularityMode::Geometric,
+            approximation_override_mm: None,
+            selection: EdgeTreatmentSelection {
+                target: perimeter("cap_end"),
+                include_tangent_chain: None,
+            },
+        };
+        let EdgeTreatmentOutcome::Accepted { model, .. } = treat_edges(request) else {
+            panic!("upper perimeter rejected")
+        };
+        let projection = HostProjection::from_operand(&model).unwrap();
+        let shell = projection.shell();
+        let cap = shell
+            .faces
+            .iter()
+            .find(|f| f.controls.iter().all(|c| c[2] == 0))
+            .unwrap();
+        let mut verified = BTreeSet::new();
+        for &(index, _) in &cap.loop_edges {
+            let pair = shell
+                .faces
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| f.loop_edges.iter().any(|&(i, _)| i == index))
+                .map(|(i, _)| format!("F1:face:{i}"))
+                .collect::<Vec<_>>()
+                .join("|");
+            let curve = &shell.edges[index].controls;
+            let row = EdgeRow {
+                index: index as u64,
+                name: Some(pair),
+                length: 0.,
+                start: Some(homogeneous_point(curve[0]).unwrap()),
+                end: Some(homogeneous_point(*curve.last().unwrap()).unwrap()),
+                mid: Some(curve_point(curve, 0.5).unwrap()),
+            };
+            let pick = json!({"index":index,"point":row.mid.unwrap()});
+            let found = projected_edge_index(&projection, &[row], &pick, 1).unwrap();
+            assert_eq!(found, index);
+            verified.insert(found);
+        }
+        assert_eq!(
+            projection.outer_cap_perimeter(&verified),
+            Some(perimeter("cap_start"))
+        );
+        verified.pop_first();
+        assert_eq!(projection.outer_cap_perimeter(&verified), None);
     }
 
     fn references_for_edges(

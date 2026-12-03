@@ -15,6 +15,7 @@ pub struct HostProjection {
     shell: BoundaryShell,
     planes: BTreeMap<usize, PlanePresentation>,
     treatment_junctions: BTreeSet<usize>,
+    cap_perimeters: BTreeMap<String, BTreeMap<usize, String>>,
     pub edge_targets: Vec<Option<EdgeKey>>,
 }
 
@@ -48,6 +49,7 @@ impl HostProjection {
         let lips = super::history::lip_keys(model);
         let mut sharp = BTreeMap::<([String; 2], bool), Vec<usize>>::new();
         let mut treatment_junctions = BTreeSet::new();
+        let mut cap_perimeters = BTreeMap::<String, BTreeMap<usize, String>>::new();
         let mut edge_targets = Vec::with_capacity(uses.len());
         for (index, incident) in uses.iter().enumerate() {
             let [first, second] = incident.as_slice() else {
@@ -63,8 +65,17 @@ impl HostProjection {
             let mut selected = None;
             if !lips.is_empty() {
                 selected = lip_contact(&lips, first, second)?;
-                if let Some(pair) = sharp_cap_edge(first, second)? {
-                    sharp.entry(pair).or_default().push(index);
+            }
+            if let Some((mut pair, closed)) = sharp_cap_edge(first, second)? {
+                if !closed {
+                    cap_perimeters
+                        .entry(pair[0].clone())
+                        .or_default()
+                        .insert(index, pair[1].clone());
+                }
+                if !lips.is_empty() {
+                    pair.sort();
+                    sharp.entry((pair, closed)).or_default().push(index);
                 }
             }
             edge_targets.push(match selected {
@@ -110,7 +121,25 @@ impl HostProjection {
             shell,
             planes,
             treatment_junctions,
+            cap_perimeters,
             edge_targets,
+        })
+    }
+
+    /// Identify a complete cap perimeter from the exact coedges of the current
+    /// verified projection. Grouping presentation faces leaves coedge indices intact.
+    pub fn outer_cap_perimeter(
+        &self,
+        selected: &BTreeSet<usize>,
+    ) -> Option<crate::edge_ops::SelectionTarget> {
+        let (cap, edges) = self
+            .cap_perimeters
+            .iter()
+            .find(|(_, edges)| edges.keys().eq(selected.iter()))?;
+        let walls: BTreeSet<_> = edges.values().cloned().collect();
+        Some(crate::edge_ops::SelectionTarget::OuterCapEdges {
+            design_face: cap.clone(),
+            lateral_faces: walls.into_iter().collect::<Vec<_>>().try_into().ok()?,
         })
     }
 
@@ -184,9 +213,10 @@ fn sharp_cap_edge(first: &Face<'_>, second: &Face<'_>) -> Result<Option<([String
                 Ok("lateral") => false,
                 _ => continue,
             };
-            let mut pair = [face_name(cap.lineage)?, face_name(wall.lineage)?];
-            pair.sort();
-            return Ok(Some((pair, closed)));
+            return Ok(Some((
+                [face_name(cap.lineage)?, face_name(wall.lineage)?],
+                closed,
+            )));
         }
     }
     Ok(None)

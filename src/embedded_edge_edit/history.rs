@@ -1,3 +1,5 @@
+#[path = "perimeter_history.rs"]
+mod perimeter;
 use super::*;
 use crate::{
     embedded_edge_prepare::{
@@ -101,6 +103,17 @@ fn verified_source(source: &Json) -> Result<Json> {
         ));
     }
     Ok(source)
+}
+
+/// Extract the current boundary for a through-cut after one or two perimeter edits.
+pub(crate) fn replay_caps_for_cut(
+    source: &Json,
+    records: &[Json],
+) -> std::result::Result<Json, &'static str> {
+    let (body, _) = perimeter::rebuild(source, records)
+        .map_err(|_| "profile_cut_invalid_persistent_cap_history")?;
+    body.conforming_view()
+        .map_err(|_| "profile_cut_invalid_persistent_cap_boundary")
 }
 
 pub fn prepare_operand(
@@ -228,22 +241,11 @@ fn replay(model: &Json) -> Result<(State, Option<LipHistory>)> {
             "native operation replay budget exceeded",
         ));
     }
-    if crate::face_profile_extrusion::is_persistent_cap_stock(model) {
-        let request = crate::edge_ops::history::decode_treat_edges_v1(source, &operations[0])
-            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
-        if crate::edge_ops::history::encode_treat_edges_v1(&request) != operations[0]
-            || policy_json(&policy) != policy_json(&PreparationPolicy::default())
-            || source.field("solidcraft_operand").is_ok()
-            || is_operand(source)
-            || request.regularity != RegularityMode::Geometric
+    if perimeter::has_records(operations) {
+        let (body, _) = perimeter::rebuild(source, operations)?;
+        if policy_json(&policy) != policy_json(&PreparationPolicy::default())
+            || model.field("body").ok() != Some(&body.to_json())
         {
-            return Err(error(
-                RefusalCode::OperandNotNative,
-                "invalid native perimeter source or record",
-            ));
-        }
-        let (body, _) = crate::edge_ops::request::native_perimeter::construct(&request)?;
-        if model.field("body").ok() != Some(&body.to_json()) {
             return Err(error(
                 RefusalCode::OperandNotNative,
                 "stored perimeter differs from exact parent replay",
@@ -354,8 +356,12 @@ pub fn export_operand_step(model: &Json) -> Result<String> {
 }
 
 pub(super) fn transaction(request: &EdgeTreatmentRequest) -> Result<(Json, ConstructionReport)> {
-    let selection = selected(request)?;
     let (state, lips) = replay(&request.operand)?;
+    if perimeter::is_history(&request.operand) {
+        let (model, report, _) = perimeter::apply(request)?;
+        return Ok((model, report));
+    }
+    let selection = selected(request)?;
     let (model, report, _) = apply_verified(request, selection, state, lips)?;
     Ok((model, report))
 }
@@ -402,8 +408,12 @@ impl AuthenticatedEdgeSession {
                 "edge request differs from the authenticated native operand",
             ));
         }
-        let selection = selected(&request)?;
-        let (model, report, body) = apply_verified(&request, selection, self.state, self.lips)?;
+        let (model, report, body) = if perimeter::is_history(&self.model) {
+            perimeter::apply(&request)?
+        } else {
+            let selection = selected(&request)?;
+            apply_verified(&request, selection, self.state, self.lips)?
+        };
         let projection = HostProjection::from_verified_body(&model, &body)?;
         Ok(AuthenticatedEdgeResult(model, report, projection))
     }

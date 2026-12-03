@@ -2,6 +2,8 @@
 //! lower bounds on accepted requests make a campaign of refusals fail.
 #[path = "support/generated_spline_stock.rs"]
 mod generated;
+#[path = "references/multiblock_volume.rs"]
+mod multiblock_volume;
 use generated::*;
 use solidcraft_trivariate::{
     edge_ops::*, embedded_edge_edit::audit_operand, json::Json, nurbs_body::NurbsBody,
@@ -76,10 +78,7 @@ fn check_loss(report: &ConstructionReport, expected: f64, seed: u64) {
     );
 }
 
-fn sweep(seed: u64, ticks: &[i128], complete: bool) {
-    let source =
-        stock(seed, false).unwrap_or_else(|e| panic!("seed {seed}: source construction: {e}"));
-    let parents = ids(&source);
+fn stock_widths(source: &Json) -> [f64; 2] {
     let vertices = source
         .field("solidcraft_operand")
         .unwrap()
@@ -96,8 +95,14 @@ fn sweep(seed: u64, ticks: &[i128], complete: bool) {
             - vertices[j].items().unwrap()[axis].number::<f64>().unwrap())
         .abs()
     };
-    let width = delta(1, 0, 0);
-    let height = delta(2, 1, 1);
+    [delta(1, 0, 0), delta(2, 1, 1)]
+}
+
+fn sweep(seed: u64, ticks: &[i128], complete: bool) {
+    let source =
+        stock(seed, false).unwrap_or_else(|e| panic!("seed {seed}: source construction: {e}"));
+    let parents = ids(&source);
+    let [width, height] = stock_widths(&source);
     let upper = || edge(cap("cap_end"), lip());
     let lower = || edge(cap("cap_start"), lip());
     let south = || edge(cap("cap_start"), wall("south"));
@@ -330,4 +335,56 @@ fn generated_mixed_jacobian_enclosure_at_adjacent_stock_chamfers() {
     for seed in [22, 34] {
         sweep(seed, &[4], true);
     }
+}
+
+#[test]
+fn through_cut_preserves_the_two_persistent_cap_records() {
+    let stock = opposing_cap_stock(0).expect("two mitred caps and spline through-cut");
+    let history = stock.field("solidcraft_operand").unwrap();
+    let records = history.field("operations").unwrap().items().unwrap();
+    assert_eq!(records.len(), 3);
+    for (record, role) in records[..2].iter().zip(["cap_end", "cap_start"]) {
+        let selection = record.field("selection").unwrap();
+        assert_eq!(
+            selection.field("kind").unwrap().text().unwrap(),
+            "outer_cap_edges"
+        );
+        assert_eq!(
+            selection.field("design_face").unwrap().text().unwrap(),
+            cap(role)
+        );
+    }
+    assert_eq!(
+        records[2].field("engine").unwrap().text().unwrap(),
+        "face_profile_extrusion_v1"
+    );
+    let geometry = solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&stock)
+        .expect("exact replay of both caps and cut from sharp stock");
+    assert_eq!(
+        geometry.field("blocks").unwrap(),
+        stock.field("blocks").unwrap()
+    );
+    let upper_only = generated::stock(0, false).unwrap();
+    let [w, h] = stock_widths(&upper_only);
+    let s = records[1]
+        .field("operation")
+        .unwrap()
+        .field("sizes_mm")
+        .unwrap()
+        .items()
+        .unwrap()[0]
+        .items()
+        .unwrap();
+    let d = s[0].number::<f64>().unwrap() / s[1].number::<f64>().unwrap();
+    // At depth z in the bottom bevel the section loses an exterior strip of
+    // area 2(w+h)z - 4z²; the common through-hole cancels in the comparison.
+    let expected = (w + h) * d * d - 4.0 * d * d * d / 3.0;
+    let (a, ja) = multiblock_volume::integrate(&upper_only, 16);
+    let (b, jb) = multiblock_volume::integrate(&stock, 16);
+    assert!(ja > 0. && jb > 0.);
+    assert!(
+        ((a - b) - expected).abs() < 2e-8,
+        "bottom bevel loss {}, expected {expected}",
+        a - b
+    );
 }

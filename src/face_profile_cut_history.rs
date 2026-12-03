@@ -11,10 +11,15 @@ pub fn is_persistent_cap_stock(operand: &Json) -> bool {
     if !crate::embedded_edge_edit::is_operand(operand) {
         return false;
     }
-    let Ok([record]) = operand.field("operations").and_then(Json::items) else {
-        return false;
-    };
+    operand
+        .field("operations")
+        .and_then(Json::items)
+        .is_ok_and(|records| matches!(records.len(), 1 | 2) && records.iter().all(is_cap_record))
+}
+
+pub(crate) fn is_cap_record(record: &Json) -> bool {
     record.field("engine").and_then(Json::text) == Ok("treat_edges_v1")
+        && record.field("selection_space").and_then(Json::text) == Ok("current")
         && record
             .field("selection")
             .and_then(|s| s.field("kind"))
@@ -24,7 +29,7 @@ pub fn is_persistent_cap_stock(operand: &Json) -> bool {
 
 /// Materialize span views for the through-cut, keeping the persistent parent
 /// and its exact edge operation as the authority for replay.
-pub(crate) fn persistent_cap_cut_view(operand: &Json) -> Result<Json, &'static str> {
+fn persistent_cap_cut_view(operand: &Json) -> Result<Json, &'static str> {
     let parent = crate::embedded_edge_edit::audit_operand(operand)
         .map_err(|_| "profile_cut_invalid_persistent_cap_history")?;
     parent

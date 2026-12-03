@@ -5,6 +5,19 @@ use crate::{edge_ops::curved_cap, nurbs_body::NurbsBody};
 pub(crate) fn construct(
     request: &EdgeTreatmentRequest,
 ) -> Result<(NurbsBody, ConstructionReport), RequestFailure> {
+    construct_on(request, None)
+}
+
+pub(crate) fn construct_on(
+    request: &EdgeTreatmentRequest,
+    current: Option<&NurbsBody>,
+) -> Result<(NurbsBody, ConstructionReport), RequestFailure> {
+    if request.regularity != RegularityMode::Geometric {
+        return Err(failure(
+            RefusalCode::AnalysisModeUnavailable,
+            "cap perimeter analysis qualification is deferred",
+        ));
+    }
     let SelectionTarget::OuterCapEdges {
         design_face,
         lateral_faces,
@@ -20,7 +33,23 @@ pub(crate) fn construct(
     let chains = select_inventory(request, || classify_audited_model(&request.operand))?;
     let reject = |msg| failure(RefusalCode::HostIdentificationFailed, msg);
     let rows = curved_cap::source_rows(&request.operand)?;
-    let op_id = curved_cap::operation_id(&request.operand, &rows)?;
+    let op_id = if let Some(body) = current {
+        let used = body
+            .boundary_regions
+            .iter()
+            .filter_map(|r| {
+                r.lineage
+                    .field("operation_id")
+                    .ok()?
+                    .text()
+                    .ok()
+                    .map(str::to_owned)
+            })
+            .collect();
+        crate::edge_ops::local_edge_span::apply::next_operation_id(&used)?
+    } else {
+        curved_cap::operation_id(&request.operand, &rows)?
+    };
     let mut caps = rows.iter().filter_map(|(side, row)| {
         let origin = source(row).ok()?;
         (origin.name == *design_face && matches!(origin.role.as_str(), "cap_end" | "cap_start"))
@@ -79,8 +108,9 @@ pub(crate) fn construct(
     };
     let source = NurbsBody::from_audited_legacy(&request.operand, &audit)
         .map_err(|e| failure(RefusalCode::OperandNotNative, e))?;
-    let (body, widths) = crate::edge_ops::parent_cap_perimeter::construct(
+    let (body, widths) = crate::edge_ops::parent_cap_perimeter::construct_on(
         &source,
+        current,
         cap,
         &size,
         round,

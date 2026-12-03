@@ -1109,6 +1109,72 @@ fn spline_cut_replays_on_the_previously_rounded_stock() {
             .number::<f64>(),
         Ok(20.0)
     );
+    let mut outer = request(cut.clone());
+    let walls = ["a", "b", "c", "d"].map(|s| design_face_name("stock-op", "lateral", Some(s)));
+    let bottom = design_face_name("stock-op", "cap_start", None);
+    outer.selection.target = SelectionTarget::OuterCapEdges {
+        design_face: bottom.clone(),
+        lateral_faces: walls.clone(),
+    };
+    let size = RationalMeasure {
+        numerator: 1,
+        denominator: 2,
+    };
+    outer.operation = EdgeOperation::Chamfer {
+        setback_first_mm: size,
+        setback_second_mm: size,
+    };
+    let (result, report) = match treat_edges(outer.clone()) {
+        EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+        EdgeTreatmentOutcome::Refused { code, details, .. } => panic!("{code:?}: {details:?}"),
+    };
+    assert_eq!(report.chains.len(), 4);
+    let events = ops(&result);
+    assert_eq!(events.len(), 3);
+    assert_eq!(&events[..2], &history);
+    assert_eq!(
+        events[2]
+            .field("selection")
+            .unwrap()
+            .field("kind")
+            .unwrap()
+            .text(),
+        Ok("outer_cap_edges")
+    );
+    let direct = if let EdgeTreatmentOutcome::Accepted { model, .. } =
+        treat_edges(EdgeTreatmentRequest {
+            operand: rounded.clone(),
+            selection: EdgeTreatmentSelection {
+                target: SelectionTarget::Face {
+                    design_face: bottom.clone(),
+                },
+                include_tangent_chain: None,
+            },
+            ..outer.clone()
+        }) {
+        model
+    } else {
+        panic!("direct rim refused")
+    };
+    let reference = apply_treated_stock_cut(&direct, &sketch, "new-cut", &ids).unwrap();
+    assert_eq!(reference.field("blocks"), result.field("blocks"));
+    assert_eq!(
+        reference.field("design_faces"),
+        result.field("design_faces")
+    );
+    assert_eq!(
+        audited_operand_geometry(&result).unwrap().field("blocks"),
+        result.field("blocks")
+    );
+    let mut invalid = walls;
+    invalid[1] = design_face_name("new-cut", "through_wall", Some("loop-spline"));
+    outer.selection.target = SelectionTarget::OuterCapEdges {
+        design_face: bottom,
+        lateral_faces: invalid,
+    };
+    assert!(
+        matches!(treat_edges(outer),EdgeTreatmentOutcome::Refused {code:RefusalCode::HostIdentificationFailed,previous_model,..} if previous_model==cut)
+    );
     let decoded = json::parse(&cut.to_string()).unwrap();
     assert_eq!(
         audited_operand_geometry(&decoded).unwrap().field("blocks"),

@@ -54,6 +54,16 @@ checks semantic projection after three edge edits and a replacement. Real
 viewport and ribbon observations are recorded separately from calls to the
 desktop's plugin command.
 
+## Edges of a SolidCraft Boolean result
+
+When the body history includes a marked trivariate import and later body
+features, the import represents an input to the final body. A picked edge
+of the final body can be treated by explicitly setting `allow_host_blend`
+in the chamfer or fillet entry. This appends one SolidCraft treatment and
+reports the resulting body as `host only`. With the option off, the command
+refuses before editing. The checkbox defaults to off and a sole native
+import always uses its existing native treatment path.
+
 ## Complete rectangular cap treatments on a block-complex import
 
 On a sharp affine Cartesian box in the legacy block-complex format, selecting

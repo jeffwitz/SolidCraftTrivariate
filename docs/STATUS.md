@@ -1,5 +1,16 @@
 # Project status
 
+## SolidCraft blends after a Boolean cut (2026-12-03)
+
+On a body containing native imports and a SolidCraft Boolean cut, the ribbon
+can explicitly apply a SolidCraft fillet or chamfer to the finished body.
+The result reports `host only`. The default refuses atomically. An external
+sketch spline prompts selection of the solid edge. In SolidCraft 0.52.0 a
+replay of the observed four-feature document accepted a 0.25 mm fillet and
+chamfer on the spline cut rim and on an outer edge, in four separate trials.
+Each appended one feature, preserved all four source feature definitions and
+reopened at the same measured volume. All 27 plugin unit tests passed.
+
 ## SolidCraft rectangular cap treatments (2026-12-03)
 
 On a sharp native single-cell Cartesian extrusion, selecting the complete

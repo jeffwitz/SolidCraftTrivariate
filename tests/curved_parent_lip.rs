@@ -94,8 +94,18 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
         ));
     let projection = HostProjection::from_operand(&model).unwrap();
     let keys: std::collections::BTreeSet<_> = projection.edge_targets.iter().flatten().collect();
-    assert_eq!(keys.len(), 1);
-    let (pair, piece) = *keys.first().unwrap();
+    let rim_key = |role| {
+        let mut pair = [
+            design_face_name("stock-op", role, None),
+            design_face_name("F2/cut", "through_wall", Some("s1")),
+        ];
+        pair.sort();
+        (pair, 0)
+    };
+    let top = rim_key("cap_end");
+    let bottom = rim_key("cap_start");
+    assert_eq!(keys, [&top, &bottom].into_iter().collect());
+    let (pair, piece) = &top;
     let mut resize = request;
     resize.operand = model;
     resize.selection.target = SelectionTarget::Edge {
@@ -110,7 +120,7 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
             },
         };
         match treat_edges(resize.clone()) {
-            EdgeTreatmentOutcome::Accepted { model, .. } => {
+            EdgeTreatmentOutcome::Accepted { model, report } => {
                 let restored = audit_operand(&model).unwrap();
                 assert_eq!(model.field("source_model").unwrap(), &source);
                 assert_eq!(
@@ -121,7 +131,28 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
                         .collect::<std::collections::BTreeSet<_>>(),
                     ids
                 );
-                resize.operand = model;
+                resize.operand = if radius == 1 {
+                    let mut lower = resize.clone();
+                    lower.operand = model.clone();
+                    lower.selection.target = SelectionTarget::Edge {
+                        adjacent_design_faces: bottom.0.clone(),
+                        piece_index: bottom.1,
+                    };
+                    check_lower_edits(lower, &restored, &report.chains[0].affected_blocks, &source)
+                } else {
+                    // Replacing the first edit must retain the later bottom fillet.
+                    let before = solidcraft_trivariate::nurbs_body::NurbsBody::from_json(
+                        resize.operand.field("body").unwrap(),
+                    )
+                    .unwrap();
+                    for parent in &before.parents {
+                        if !report.chains[0].affected_blocks.contains(&parent.id) {
+                            assert_eq!(restored.parent(&parent.id).unwrap(), parent);
+                        }
+                    }
+                    assert_eq!(model.field("operations").unwrap().items().unwrap().len(), 2);
+                    model
+                };
             }
             EdgeTreatmentOutcome::Refused { code, details, .. } => {
                 panic!("resize to {radius} mm: {code:?} {details:?}")
@@ -132,4 +163,75 @@ fn spline_opening_on_rounded_stock_keeps_parent_ids_and_replays() {
         .export_step()
         .unwrap()
         .contains("MANIFOLD_SOLID_BREP"));
+}
+
+fn check_lower_edits(
+    mut lower: EdgeTreatmentRequest,
+    restored: &solidcraft_trivariate::nurbs_body::NurbsBody,
+    top_blocks: &[String],
+    source: &Json,
+) -> Json {
+    let ids = restored
+        .parents
+        .iter()
+        .map(|p| p.id.clone())
+        .collect::<std::collections::BTreeSet<_>>();
+    let top_parents: Vec<_> = restored
+        .parents
+        .iter()
+        .filter(|p| top_blocks.contains(&p.id))
+        .collect();
+    assert!(!top_parents.is_empty());
+    let scalar = |r: RationalMeasure| {
+        num_rational::BigRational::new(r.numerator.into(), r.denominator.into())
+    };
+    let mut previous_delta = scalar(RationalMeasure {
+        numerator: 0,
+        denominator: 1,
+    });
+    for radius in [1, 2] {
+        lower.operation = EdgeOperation::Fillet {
+            radius_mm: RationalMeasure {
+                numerator: radius,
+                denominator: 1,
+            },
+        };
+        let (state, report) = match treat_edges(lower.clone()) {
+            EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+            EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                panic!("bottom rim at {radius} mm: {code:?} {details:?}")
+            }
+        };
+        let replayed = audit_operand(&state).unwrap();
+        let all_ids = replayed
+            .parents
+            .iter()
+            .map(|p| p.id.clone())
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(all_ids, ids);
+        assert_eq!(state.field("operations").unwrap().items().unwrap().len(), 2);
+        for upper in &top_parents {
+            assert_eq!(
+                replayed.parents.iter().find(|p| p.id == upper.id),
+                Some(*upper)
+            );
+        }
+        let delta = report.chains[0].signed_volume_change_mm3;
+        assert!(delta.numerator < 0);
+        // Replacement returns the incremental loss from the old radius.
+        let mut only_lower = lower.clone();
+        only_lower.operand = source.clone();
+        let direct = match treat_edges(only_lower) {
+            EdgeTreatmentOutcome::Accepted { report, .. } => {
+                report.chains[0].signed_volume_change_mm3
+            }
+            EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                panic!("{code:?} {details:?}")
+            }
+        };
+        assert_eq!(scalar(delta) + previous_delta, scalar(direct));
+        previous_delta = scalar(direct);
+        lower.operand = state;
+    }
+    lower.operand
 }

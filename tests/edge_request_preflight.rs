@@ -1166,6 +1166,43 @@ fn spline_cut_replays_on_the_previously_rounded_stock() {
         audited_operand_geometry(&result).unwrap().field("blocks"),
         result.field("blocks")
     );
+    let mut round = outer.clone();
+    round.operation = EdgeOperation::Fillet { radius_mm: size };
+    let (second_round, proof) = match treat_edges(round) {
+        EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+        EdgeTreatmentOutcome::Refused { code, details, .. } => panic!("{code:?}: {details:?}"),
+    };
+    let blocks = decoded_blocks(&second_round);
+    for chain in &proof.chains {
+        assert!(!chain.singular_sets.is_empty());
+        for singular in &chain.singular_sets {
+            assert!(blocks.iter().any(|b| b.id == singular.block_id));
+        }
+    }
+    let mut overlap = outer.clone();
+    // Keep positive separation from the upper fillet while reaching inside
+    // the planar control hull of the stored spline.
+    let large = RationalMeasure {
+        numerator: 375,
+        denominator: 32,
+    };
+    overlap.operation = EdgeOperation::Chamfer {
+        setback_first_mm: large,
+        setback_second_mm: large,
+    };
+    match treat_edges(overlap) {
+        EdgeTreatmentOutcome::Refused {
+            code,
+            previous_model,
+            ..
+        } => {
+            assert_eq!(code, RefusalCode::InteractionWithFeature);
+            assert_eq!(previous_model, cut);
+        }
+        EdgeTreatmentOutcome::Accepted { .. } => {
+            panic!("a rim intersecting the through-cut was accepted")
+        }
+    }
     let mut invalid = walls;
     invalid[1] = design_face_name("new-cut", "through_wall", Some("loop-spline"));
     outer.selection.target = SelectionTarget::OuterCapEdges {

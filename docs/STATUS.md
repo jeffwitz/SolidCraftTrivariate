@@ -7,7 +7,8 @@ the import. That index then referred to an exterior edge. A successful
 edge treatment now clears the transient selection after the timeline edit.
 On the captured stock, the two newly selected exterior spans belong to
 the intersection of two distinct perimeter fillets. A further native
-treatment of this junction remains unsupported.
+treatment of this junction remains unsupported. Its [reference geometry and
+endpoint decision](blockers/2026-12-03-perimeter-fillet-junction.md) are recorded.
 
 ## Native symmetric chamfer on a spline opening (2026-12-03)
 

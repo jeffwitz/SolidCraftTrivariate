@@ -159,3 +159,11 @@ development; individual timing is deferred until the optional tool is
 installed for a T3 profile refresh. The proposed 80–95% reduction remains an
 objective, not a measured result: the current comparison uses a deliberately
 smaller test scope than the historical exhaustive campaigns.
+
+
+For the complete rectangular perimeter, T2 runs the named upper/lower mitre
+checks. Run both `native_cap_perimeter` and `native_cap_replacement` in
+release to exercise the generated geometry sweep and the two-cap history.
+The through-cut continuation is tested by
+`through_cut_preserves_the_two_persistent_cap_records` in
+`spline_stock_edge_sweep`.

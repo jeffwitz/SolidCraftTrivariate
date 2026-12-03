@@ -198,16 +198,27 @@ fn spline_stock_edge_sweep_full() {
     let workers = std::thread::available_parallelism()
         .map_or(1, usize::from)
         .min(4);
+    let failures = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|scope| {
         for worker in 0..workers {
+            let failures = &failures;
             scope.spawn(move || {
                 for seed in (worker..50).step_by(workers) {
-                    sweep(seed as u64, &[1, 2, 4], true);
-                    eprintln!("qualified spline stock seed {seed}");
+                    if std::panic::catch_unwind(|| sweep(seed as u64, &[1, 2, 4], true)).is_err() {
+                        failures.lock().unwrap().push(seed);
+                    } else {
+                        eprintln!("qualified spline stock seed {seed}");
+                    }
                 }
             });
         }
     });
+    let mut failures = failures.into_inner().unwrap();
+    failures.sort_unstable();
+    assert!(
+        failures.is_empty(),
+        "failed spline stock seeds {failures:?}"
+    );
 }
 
 fn complementary(seed: u64, straight_fillet: bool) {
@@ -297,11 +308,10 @@ fn spline_stock_edge_sweep_first_exterior() {
     }
 }
 
-// Reproduction outside the qualified three-family sweep. Keeps the requested
-// success explicit while a contact span requires additional internal knots.
+// The contact offset on the eight-span C1 aperture requires additional
+// internal parameter intervals at the larger of these two requested radii.
 #[test]
-#[ignore = "unresolved: contact refinement for an eight-span reentrant aperture"]
-fn reentrant_aperture_requires_internal_offset_refinement() {
+fn reentrant_aperture_refines_the_offset_without_changing_parents() {
     let source = scalloped_stock(0).expect("scalloped native stock");
     for t in [1, 2] {
         let (model, _) = success(
@@ -311,5 +321,13 @@ fn reentrant_aperture_requires_internal_offset_refinement() {
             &format!("scalloped upper rim {t}/4 mm"),
         );
         assert_eq!(ids(&model), ids(&source));
+    }
+}
+
+#[test]
+#[ignore = "focused replay of a generated T3 initial mixed Bernstein enclosure"]
+fn generated_mixed_jacobian_enclosure_at_adjacent_stock_chamfers() {
+    for seed in [22, 34] {
+        sweep(seed, &[4], true);
     }
 }

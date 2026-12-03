@@ -3,7 +3,7 @@ use super::{
     curved_band::{compact_offset_span, unit_direction},
     curved_cap,
     curved_collar_assembly::VolumeChart,
-    curved_collar_parent::{contact_frame, treatment_parent},
+    curved_collar_parent::{contact_frame, treatment_parent_spans},
     curved_volume::{measure, removed_volume_interval, report_interval},
     local_edge_span::{
         apply::{existing_treatment_ids, next_operation_id, refusal, treatment_face_row},
@@ -30,6 +30,17 @@ fn inconclusive(s: impl Into<String>) -> RequestFailure {
 pub(crate) fn try_construct(
     request: &EdgeTreatmentRequest,
 ) -> Option<Result<(NurbsBody, ConstructionReport)>> {
+    // The audited legacy topology declares its collapsed faces. Those bodies
+    // retain their native singular-volume constructor for subsequent rim edits.
+    if request
+        .operand
+        .field("topology")
+        .and_then(|t| t.field("collapsed_faces"))
+        .and_then(Json::items)
+        .is_ok_and(|faces| !faces.is_empty())
+    {
+        return None;
+    }
     try_construct_on(request, None, None)
 }
 
@@ -215,26 +226,18 @@ fn construct(
                     format!("curved lip contact: {e:?}"),
                 )
             })?;
-        let [offset] = offsets.as_slice() else {
-            return Err(inconclusive("contact requires internal curve refinement"));
-        };
-        let candidate = treatment_parent(&source, cap, wall, &offset.offset, &size, fillet)
+        let contacts: Vec<_> = offsets
+            .iter()
+            .map(|s| (s.interval.clone(), &s.offset))
+            .collect();
+        let candidate = treatment_parent_spans(&source, cap, wall, &contacts, &size, fillet)
             .map_err(inconclusive)?;
         super::parent_orientation::certify(&candidate, None, &mut singular_sets)?;
-        let opposite = unit.clone().map(|q| -q);
-        if ![&unit, &opposite].into_iter().any(|n| {
-            super::curved_band::chart_orientation(&offset.offset, &back, n).is_some()
-                && super::curved_band::chart_orientation(&rim, &offset.offset, n).is_some()
-        }) {
-            return Err(inconclusive(
-                "the cap or its removed strip does not preserve planar orientation",
-            ));
-        }
         let stride = source.degrees[wall.axis + 1..]
             .iter()
             .map(|d| d + 1)
             .product::<usize>();
-        let outer_controls = source
+        let outer_controls: Vec<_> = source
             .controls
             .iter()
             .enumerate()
@@ -245,13 +248,24 @@ fn construct(
             .collect();
         *parent = candidate;
         assign_wall_lineage(&mut body, wall, cap, full_height, &operation, &chain_id)?;
-        charts.push(VolumeChart {
-            source: rim.clone(),
-            offset: offset.offset.clone(),
-            unit_inward: unit,
-        });
-        curves.push((rim, offset.offset.clone(), outer_controls));
-        bound = bound.max(offset.error_bound.clone());
+        for offset in offsets {
+            if ![&unit, &unit.clone().map(|q| -q)].into_iter().any(|n| {
+                super::curved_band::chart_orientation(&offset.offset, &offset.back, n).is_some()
+                    && super::curved_band::chart_orientation(&offset.source, &offset.offset, n)
+                        .is_some()
+            }) {
+                return Err(inconclusive(
+                    "the cap or its removed strip does not preserve planar orientation",
+                ));
+            }
+            charts.push(VolumeChart {
+                source: offset.source.clone(),
+                offset: offset.offset.clone(),
+                unit_inward: unit.clone(),
+            });
+            curves.push((offset.source, offset.offset, outer_controls.clone()));
+            bound = bound.max(offset.error_bound);
+        }
     }
     let (unit, height, depth) = plane.ok_or_else(|| inconclusive("empty curved collar"))?;
     for p in body.parents.iter().filter(|p| !affected.contains(&p.id)) {

@@ -1,9 +1,58 @@
 //! Complete a curved tool partition to the six planes of a rectangular stock.
 use crate::bracket::BracketBlock;
+#[path = "face_profile_rectangle.rs"]
+mod rectangle;
 use crate::face_profile_extrusion::{lift_sections, FaceProfileExtrusion, SectionPatch};
 
 fn xy(p: [i64; 3]) -> [f64; 2] {
     [p[0] as f64 / p[2] as f64, p[1] as f64 / p[2] as f64]
+}
+
+/// Positive homogeneous weights turn each rectangular half-plane test into a
+/// scalar Bernstein polynomial. Subdivision tightens the enclosing hull
+/// without changing the boundary curve or its source parameter interval.
+pub(super) fn prove_enclosure(
+    ring: &[SectionPatch],
+    bounds: [[f64; 2]; 2],
+) -> Result<(), &'static str> {
+    use crate::exact::bezier::split;
+    use num_rational::BigRational as Q;
+    use num_traits::Zero;
+
+    fn positive(row: &[[Q; 1]], budget: usize) -> bool {
+        if row.iter().all(|p| p[0] > Q::zero()) {
+            return true;
+        }
+        if budget == 0
+            || row.first().unwrap()[0] <= Q::zero()
+            || row.last().unwrap()[0] <= Q::zero()
+        {
+            return false;
+        }
+        let (left, right) = split(row, &Q::new(1.into(), 2.into()));
+        positive(&left, budget - 1) && positive(&right, budget - 1)
+    }
+
+    for patch in ring {
+        let side = usize::from(patch.source_side_upper);
+        for (axis, range) in bounds.iter().enumerate() {
+            for (end, &limit) in range.iter().enumerate() {
+                let b = Q::from_float(limit).ok_or("invalid support rectangle")?;
+                let row: Vec<_> = patch.controls[side..]
+                    .iter()
+                    .step_by(2)
+                    .map(|p| {
+                        let d = Q::from_integer(p[axis].into()) - &b * Q::from_integer(p[2].into());
+                        [if end == 0 { d } else { -d }]
+                    })
+                    .collect();
+                if !positive(&row, 16) {
+                    return Err("profile_control_hull_must_be_strictly_inside_stock_face");
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 fn direction(p: [f64; 2], center: [f64; 2]) -> [f64; 2] {
@@ -15,18 +64,16 @@ fn direction(p: [f64; 2], center: [f64; 2]) -> [f64; 2] {
 // Match the four corners to distinct curve vertices in cyclic order. Minimize
 // angular displacement about the mean boundary vertex, then divide each side
 // according to chord length. Final acceptance tests the maps themselves.
-fn perimeter(ring: &[SectionPatch], bounds: [[f64; 2]; 2]) -> Result<Vec<[f64; 2]>, &'static str> {
+fn perimeter(
+    ring: &[SectionPatch],
+    bounds: [[f64; 2]; 2],
+    radial: bool,
+) -> Result<Vec<[f64; 2]>, &'static str> {
     let n = ring.len();
     if !(4..=1024).contains(&n) {
         return Err("rectangular enclosure needs 4 to 1024 boundary spans");
     }
     let pts: Vec<_> = ring.iter().map(|p| xy(p.controls[0])).collect();
-    for p in ring.iter().flat_map(|p| p.controls.iter().step_by(2)) {
-        let v = xy(*p);
-        if (0..2).any(|j| v[j] <= bounds[j][0] || v[j] >= bounds[j][1]) {
-            return Err("profile control hull must be strictly inside the support rectangle");
-        }
-    }
     let [[x0, x1], [y0, y1]] = bounds;
     let corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
     let center = std::array::from_fn(|k| pts.iter().map(|p| p[k]).sum::<f64>() / n as f64);
@@ -83,7 +130,11 @@ fn perimeter(ring: &[SectionPatch], bounds: [[f64; 2]; 2]) -> Result<Vec<[f64; 2
             dist += length(i);
         }
     }
-    Ok(out)
+    Ok(if radial {
+        rectangle::improve(ring, corners, out)
+    } else {
+        out
+    })
 }
 fn gcd(mut a: i128, mut b: i128) -> i128 {
     while b != 0 {
@@ -144,9 +195,10 @@ pub(crate) fn layers(
     r: &FaceProfileExtrusion,
     core: &[SectionPatch],
     ring: &[SectionPatch],
+    radial: bool,
 ) -> Result<(Vec<BracketBlock>, Vec<(Option<String>, bool)>), &'static str> {
     let tool: Vec<_> = core.iter().chain(ring.iter()).cloned().collect();
-    let points = perimeter(ring, r.bounds)?;
+    let points = perimeter(ring, r.bounds, radial)?;
     let outside = ring
         .iter()
         .enumerate()

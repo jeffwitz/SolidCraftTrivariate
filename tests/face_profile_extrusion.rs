@@ -236,3 +236,137 @@ fn legacy_profile_without_lineage_keeps_its_unchanged_design_face_records() {
         assert!(face.field("lineage").is_err());
     }
 }
+
+#[test]
+fn spline_control_outside_support_has_a_certified_blind_pocket_and_floor() {
+    let spans = vec![
+        vec![
+            [3.2, 8., 1.],
+            [22.537987137167203, 9.119655797428527, 1.],
+            [41.87597427433441, 10.239311594857053, 1.],
+            [38.6, 8., 1.],
+        ],
+        vec![
+            [38.6, 8., 1.],
+            [36.4511200071422, 6.531120368782357, 1.],
+            [24.572079465685913, 3.616970207129347, 1.],
+            [15.8, 3.6, 1.],
+        ],
+        vec![
+            [15.8, 3.6, 1.],
+            [11.151738492987592, 3.5910076098975234, 1.],
+            [7.375869246493796, 4.395503804948762, 1.],
+            [3.6, 5.199999999999999, 1.],
+        ],
+        vec![[3.6, 5.199999999999999, 1.], [3.2, 8., 1.]],
+    ];
+    let mut recipe = rectangle("cut");
+    recipe.spans = spans;
+    recipe.bounds = [[0., 40.], [0., 12.]];
+    recipe.depth = 1.;
+    let model = build(&recipe).unwrap();
+    assert_eq!(
+        interchange::audit(&model)
+            .unwrap()
+            .field("status")
+            .unwrap()
+            .text(),
+        Ok("valid")
+    );
+    recipe.bounds = [[2., 39.], [2., 9.5]];
+    let confined = build(&recipe).unwrap();
+    assert_eq!(
+        interchange::audit(&confined)
+            .unwrap()
+            .field("status")
+            .unwrap()
+            .text(),
+        Ok("valid")
+    );
+    verify_split_wall_traces(&confined, &recipe);
+    let mut protruding = recipe;
+    protruding.spans[0][2][0] += 20.;
+    assert!(build(&protruding).is_err());
+}
+
+#[test]
+fn existing_rectangular_cut_replays_to_the_historical_bytes() {
+    // FNV-1a digest of the complete serialized model before alternative enclosures.
+    let model = build(&rectangle("cut")).unwrap();
+    let digest = model
+        .to_string()
+        .bytes()
+        .fold(0xcbf29ce484222325_u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        });
+    assert_eq!(digest, 0x0d9d37fdb7ce6bcb);
+}
+
+/// Reconstruct both ends of each stored wall independently from stock controls.
+/// One common scale per row is required: individual projective point matches
+/// would permit different weights and a different rational curve.
+fn verify_split_wall_traces(
+    model: &solidcraft_trivariate::json::Json,
+    recipe: &FaceProfileExtrusion,
+) {
+    use num_rational::BigRational as Q;
+    use solidcraft_trivariate::exact::bezier::split;
+    use std::collections::BTreeSet;
+
+    let canonical = |mut row: Vec<[Q; 3]>| {
+        let w = row[0][2].clone();
+        for p in &mut row {
+            for c in p {
+                *c /= &w;
+            }
+        }
+        row
+    };
+    let half = Q::new(1.into(), 2.into());
+    let mut expected = BTreeSet::new();
+    for (i, span) in recipe.spans.iter().enumerate() {
+        let original: Vec<_> = span
+            .iter()
+            .map(|p| p.map(|x| Q::new(((x * 1e9).round() as i64).into(), 1_000_000_000.into())))
+            .collect();
+        let (a, b) = split(&original, &half);
+        for half_arc in [a, b] {
+            if i == 0 {
+                let (l, r) = split(&half_arc, &half);
+                expected.extend([canonical(l), canonical(r)]);
+            } else {
+                expected.insert(canonical(half_arc));
+            }
+        }
+    }
+    for z in [5, 6] {
+        let mut observed = BTreeSet::new();
+        for block in model.field("blocks").unwrap().items().unwrap() {
+            let controls = block.field("controls").unwrap().items().unwrap();
+            for offset in 0..4 {
+                let mut row = Vec::new();
+                for h in controls.iter().skip(offset).step_by(4) {
+                    let p = h
+                        .items()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.number::<i64>().unwrap())
+                        .collect::<Vec<_>>();
+                    if i128::from(p[2]) != i128::from(z) * i128::from(p[3]) {
+                        break;
+                    }
+                    row.push([p[0], p[1], p[3]].map(|x| Q::from_integer(x.into())));
+                }
+                if row.len() * 4 == controls.len() {
+                    observed.insert(canonical(row.clone()));
+                    row.reverse();
+                    observed.insert(canonical(row));
+                }
+            }
+        }
+        assert!(
+            expected.is_subset(&observed),
+            "source spline traces at z={z}"
+        );
+    }
+}

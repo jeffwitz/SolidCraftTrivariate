@@ -360,7 +360,11 @@ pub fn cut_treated_rectangular_stock(
     if super::frame_rounding_bound(&local)? > local.tolerance * 0.25 {
         return Err("face_frame_rationalization_exceeds_declared_tolerance");
     }
-    let (profile, curves) = profile_blocks(&local, Some(span_entity_ids))?;
+    let (profile, curves) = profile_blocks(
+        &local,
+        Some(span_entity_ids),
+        super::EnclosureLayout::Historical,
+    )?;
     let source = bracket_json::decode_blocks(current)?;
     let stock = bounds(&source)?;
     if bounds(&profile)? != stock {

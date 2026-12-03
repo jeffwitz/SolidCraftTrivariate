@@ -241,14 +241,7 @@ fn build_exact_profile(
         }
         other => other,
     })?;
-    for span in &request.spans {
-        for h in span {
-            let p = [h[0] / h[2], h[1] / h[2]];
-            if (0..2).any(|k| p[k] <= request.bounds[k][0] || p[k] >= request.bounds[k][1]) {
-                return Err("profile_control_hull_must_be_strictly_inside_stock_face");
-            }
-        }
-    }
+    crate::face_profile_stock::prove_enclosure(&ring, request.bounds)?;
     let mut blocks = [
         face_profile_extrusion::lift_sections(&ring, request.depth, request.frame, false)?,
         face_profile_extrusion::lift_sections(&core, request.depth, request.frame, false)?,

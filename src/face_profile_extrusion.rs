@@ -13,6 +13,9 @@ use crate::{
     json::{object, Json},
 };
 
+#[path = "face_profile_refined_section.rs"]
+mod refined;
+
 #[path = "face_profile_treated_cut.rs"]
 mod treated_cut;
 pub use treated_cut::cut_treated_rectangular_stock;
@@ -551,11 +554,21 @@ pub fn build_with_lineage(
     build_internal(r, Some((operation_id, entity_ids)))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EnclosureLayout {
+    Historical,
+    Radial,
+    RefinedRadial,
+}
+
 fn profile_blocks(
     r: &FaceProfileExtrusion,
     entity_ids: Option<&[String]>,
+    layout: EnclosureLayout,
 ) -> Result<(Vec<BracketBlock>, Vec<(Option<String>, bool)>), &'static str> {
-    let (ring, core) = if let Some(ids) = entity_ids {
+    let (ring, core) = if layout == EnclosureLayout::RefinedRadial {
+        refined::refined_section(r, entity_ids)?
+    } else if let Some(ids) = entity_ids {
         curved_ring_section_with_entities(&r.spans, Some(ids), r.tolerance)?
     } else {
         match curved_ring_section(&r.spans, r.tolerance) {
@@ -569,14 +582,7 @@ fn profile_blocks(
             Err(e) => return Err(e),
         }
     };
-    for span in &r.spans {
-        for h in span {
-            let p = point(*h)?;
-            if (0..2).any(|k| p[k] <= r.bounds[k][0] || p[k] >= r.bounds[k][1]) {
-                return Err("profile_control_hull_must_be_strictly_inside_stock_face");
-            }
-        }
-    }
+    crate::face_profile_stock::prove_enclosure(&ring, r.bounds)?;
     if r.operation == "tool" {
         let mut blocks = [
             lift_sections(&ring, r.depth, r.frame, false)?,
@@ -593,16 +599,47 @@ fn profile_blocks(
             .collect();
         Ok((blocks, sources))
     } else {
-        crate::face_profile_stock::layers(r, &core, &ring)
+        crate::face_profile_stock::layers(r, &core, &ring, layout != EnclosureLayout::Historical)
     }
 }
 
 pub(crate) fn encode_profile(
     r: &FaceProfileExtrusion,
-    mut blocks: Vec<BracketBlock>,
+    blocks: Vec<BracketBlock>,
     block_sources: &[(Option<String>, bool)],
     lineage_input: Option<(&str, &[String])>,
 ) -> Result<Json, &'static str> {
+    encode_candidate(r, blocks, block_sources, lineage_input).map_err(ProfileFailure::message)
+}
+
+enum ProfileFailure {
+    Uncertified,
+    Nonpositive,
+    Invalid(&'static str),
+}
+
+impl From<&'static str> for ProfileFailure {
+    fn from(message: &'static str) -> Self {
+        Self::Invalid(message)
+    }
+}
+
+impl ProfileFailure {
+    fn message(self) -> &'static str {
+        match self {
+            Self::Uncertified => "face_profile_jacobian_unresolved",
+            Self::Nonpositive => "face_profile_jacobian_nonpositive",
+            Self::Invalid(message) => message,
+        }
+    }
+}
+
+fn encode_candidate(
+    r: &FaceProfileExtrusion,
+    mut blocks: Vec<BracketBlock>,
+    block_sources: &[(Option<String>, bool)],
+    lineage_input: Option<(&str, &[String])>,
+) -> Result<Json, ProfileFailure> {
     let incidence = enumerate_faces(&blocks)?;
     let mut lower = f64::INFINITY;
     for block in &blocks {
@@ -612,12 +649,12 @@ pub(crate) fn encode_profile(
             Default::default(),
         );
         let Some(value) = certificate.determinant_lower_bound_mm3 else {
-            return Err("face_profile_jacobian_unresolved");
+            return Err(ProfileFailure::Uncertified);
         };
         lower = lower.min(value);
     }
     if !lower.is_finite() || lower <= 0.0 {
-        return Err("face_profile_jacobian_nonpositive");
+        return Err(ProfileFailure::Nonpositive);
     }
     let mut certificate = BracketCertificate {
         incidence,
@@ -648,7 +685,7 @@ pub(crate) fn encode_profile(
         crate::face_profile_lineage::attach(&mut model, lineage)?;
     }
     let Json::Object(fields) = &mut model else {
-        return Err("face_profile_model_invalid");
+        return Err("face_profile_model_invalid".into());
     };
     let mut source = recipe_json(r);
     if let (Some((operation_id, entity_ids)), Json::Object(source_fields)) =
@@ -689,8 +726,23 @@ fn build_internal(
     if frame_bound > r.tolerance * 0.25 {
         return Err("face_frame_rationalization_exceeds_declared_tolerance");
     }
-    let (blocks, sources) = profile_blocks(r, lineage_input.map(|(_, ids)| ids))?;
-    encode_profile(r, blocks, &sources, lineage_input)
+    let candidate = |radial| {
+        let (blocks, sources) = profile_blocks(r, lineage_input.map(|(_, ids)| ids), radial)?;
+        encode_candidate(r, blocks, &sources, lineage_input)
+    };
+    // Preserve the model and replay of every previously certified partition.
+    match candidate(EnclosureLayout::Historical) {
+        Err(ProfileFailure::Uncertified | ProfileFailure::Nonpositive) if r.operation != "tool" => {
+            match candidate(EnclosureLayout::Radial) {
+                Err(ProfileFailure::Uncertified | ProfileFailure::Nonpositive) => {
+                    candidate(EnclosureLayout::RefinedRadial)
+                }
+                other => other,
+            }
+        }
+        other => other,
+    }
+    .map_err(ProfileFailure::message)
 }
 
 pub(crate) fn frame_rounding_bound(r: &FaceProfileExtrusion) -> Result<f64, &'static str> {

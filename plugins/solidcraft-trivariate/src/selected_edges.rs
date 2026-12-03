@@ -46,6 +46,25 @@ fn mixed_body_route(
     }
 }
 
+/// A live, unsuppressed host blend at this body's tip already has host-only
+/// geometry. Its stored feature identifies that state across save and reopen.
+fn host_blend_tip(features: &[Value], timeline: &Value) -> bool {
+    let Some(tip_id) = features.last().and_then(|row| row["id"].as_u64()) else {
+        return false;
+    };
+    timeline
+        .pointer("/script/commands")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|step| step.pointer("/params/feature"))
+        .any(|f| {
+            f["id"].as_u64() == Some(tip_id)
+                && f["suppressed"].as_bool() == Some(false)
+                && matches!(f["type"].as_str(), Some("fillet" | "chamfer"))
+        })
+}
+
 fn trivariate_operand(body: &str, allow_host_blend: bool) -> Result<BodyOperand, PluginError> {
     let raw = commands::run("model.body_features", "{}")?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
@@ -80,7 +99,10 @@ fn trivariate_operand(body: &str, allow_host_blend: bool) -> Result<BodyOperand,
                         step.contains(MODEL_MARKER) || step.contains(LEGACY_MODEL_MARKER)
                     })
             });
-        return mixed_body_route(has_native_import, allow_host_blend);
+        return mixed_body_route(
+            has_native_import,
+            allow_host_blend || host_blend_tip(features, &timeline),
+        );
     };
     let Some(id) = feature.get("id").and_then(Value::as_u64) else {
         return Ok(BodyOperand::Host);
@@ -957,14 +979,12 @@ fn complete_cap_selection(
     picks: &BTreeSet<u64>,
     feature_id: u64,
 ) -> Result<Option<solidcraft_trivariate::edge_ops::SelectionTarget>, PluginError> {
-    if picks.len() != 4
-        || model
-            .field("blocks")
-            .and_then(KernelJson::items)
-            .map_or(true, |b| b.len() != 1)
-    {
+    if picks.len() != 4 {
         return Ok(None);
     }
+    let Ok(face_rows) = model.field("design_faces").and_then(KernelJson::items) else {
+        return Ok(None);
+    };
     let mut selected = BTreeSet::new();
     for &index in picks {
         let edge = find_edge(edges, index)?;
@@ -993,18 +1013,23 @@ fn complete_cap_selection(
     }) else {
         return Ok(None);
     };
-    let row = model
-        .field("design_faces")
-        .and_then(KernelJson::items)
-        .map_err(|e| bad("selection", e))?
-        .iter()
-        .find(|r| {
-            r.field("block").and_then(KernelJson::text) == Ok(face.block.as_str())
-                && r.field("side").and_then(KernelJson::text) == Ok(face.side.as_str())
-        });
+    let row = face_rows.iter().find(|r| {
+        r.field("block").and_then(KernelJson::text) == Ok(face.block.as_str())
+            && r.field("side").and_then(KernelJson::text) == Ok(face.side.as_str())
+    });
     let Some(lineage) = row.and_then(|r| r.field("lineage").ok()) else {
         return Ok(None);
     };
+    // A partition patch can have its own four-edge loop. Selecting that loop
+    // must not expand the request to other patches of its design face.
+    if face_rows
+        .iter()
+        .filter(|row| row.field("lineage").ok() == Some(lineage))
+        .count()
+        != 1
+    {
+        return Ok(None);
+    }
     let role = lineage
         .field("role")
         .and_then(KernelJson::text)
@@ -2003,7 +2028,8 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                 }
             }
         }
-        if face_items.is_empty() {
+        if face_items.is_empty() && face_owners.iter().all(Option::is_none) {
+            // With ungrouped STEP output, host face ordinals index this shell.
             if let Some(perimeter) =
                 complete_cap_selection(&model, &shell, &local_edges, &selected_edges, feature_id)?
             {
@@ -2190,6 +2216,22 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn only_a_current_host_blend_tip_keeps_the_body_on_the_host_path() {
+        let timeline = json!({"script":{"commands":[
+            {"params":{"feature":{"id":4,"type":"fillet","suppressed":false}}},
+            {"params":{"feature":{"id":5,"type":"chamfer","suppressed":true}}},
+            {"params":{"feature":{"id":6,"type":"combine","suppressed":false}}}
+        ]}});
+        assert!(host_blend_tip(&[json!({"id":4})], &timeline));
+        for id in [5, 6, 12] {
+            assert!(!host_blend_tip(
+                &[json!({"id":4}), json!({"id":id})],
+                &timeline
+            ));
+        }
+    }
+
     fn lineaged_prism() -> solidcraft_trivariate::json::Json {
         let recipe = solidcraft_trivariate::json::parse(
             r#"{"family":"sketch_layers_v2","base_operation_id":"stock-op","outer":{"id":"outline","vertices":[[0,0],[20,0],[20,12],[0,12]],"entity_ids":["a","b","c","d"]},"operations":[],"height_mm":6}"#,
@@ -2200,43 +2242,66 @@ mod tests {
 
     #[test]
     fn four_verified_perimeter_handles_resolve_the_same_cap() {
+        use solidcraft_trivariate::edge_ops::*;
         let model = lineaged_prism();
-        let shell =
-            solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model).unwrap();
-        let cap = shell.faces.iter().find(|f| f.side == "w1").unwrap();
-        let mut rows = Vec::new();
-        for &(edge, _) in &cap.loop_edges {
-            let adjacent = shell
-                .faces
-                .iter()
-                .enumerate()
-                .filter(|(_, f)| f.loop_edges.iter().any(|(i, _)| *i == edge))
-                .map(|(i, _)| format!("F1:face:{i}"))
-                .collect::<Vec<_>>()
-                .join("|");
-            let controls = &shell.edges[edge].controls;
-            let row = EdgeRow {
-                index: rows.len() as u64,
-                name: Some(adjacent),
-                start: Some(homogeneous_point(controls[0]).unwrap()),
-                end: Some(homogeneous_point(*controls.last().unwrap()).unwrap()),
-                mid: Some(curve_point(controls, 0.5).unwrap()),
-                length: 0.0,
-            };
-            rows.push(row);
-        }
-        let picks = rows.iter().map(|r| r.index).collect();
-        let expected = solidcraft_trivariate::edge_ops::SelectionTarget::Face {
-            design_face: solidcraft_trivariate::edge_ops::request::design_face_name(
-                "stock-op", "cap_end", None,
-            ),
+        let top = request::design_face_name("stock-op", "cap_end", None);
+        let req = EdgeTreatmentRequest {
+            operand: model.clone(),
+            selection: EdgeTreatmentSelection {
+                target: SelectionTarget::Face { design_face: top },
+                include_tangent_chain: None,
+            },
+            operation: EdgeOperation::Fillet {
+                radius_mm: RationalMeasure {
+                    numerator: 1,
+                    denominator: 1,
+                },
+            },
+            regularity: RegularityMode::Geometric,
+            approximation_override_mm: None,
         };
-        assert_eq!(
-            complete_cap_selection(&model, &shell, &rows, &picks, 1).unwrap(),
-            Some(expected)
-        );
-        rows[0].mid = rows[1].mid;
-        assert!(complete_cap_selection(&model, &shell, &rows, &picks, 1).is_err());
+        let EdgeTreatmentOutcome::Accepted { model: treated, .. } = treat_edges(req) else {
+            panic!("source cap fillet was refused");
+        };
+        for (model, side, role) in [(model, "w1", "cap_end"), (treated, "w0", "cap_start")] {
+            let shell =
+                solidcraft_trivariate::edge_treatment_complex::audited_operand_shell(&model)
+                    .unwrap();
+            let cap = shell.faces.iter().find(|f| f.side == side).unwrap();
+            let mut rows = Vec::new();
+            for &(edge, _) in &cap.loop_edges {
+                let adjacent = shell
+                    .faces
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, f)| f.loop_edges.iter().any(|(i, _)| *i == edge))
+                    .map(|(i, _)| format!("F1:face:{i}"))
+                    .collect::<Vec<_>>()
+                    .join("|");
+                let controls = &shell.edges[edge].controls;
+                let row = EdgeRow {
+                    index: rows.len() as u64,
+                    name: Some(adjacent),
+                    start: Some(homogeneous_point(controls[0]).unwrap()),
+                    end: Some(homogeneous_point(*controls.last().unwrap()).unwrap()),
+                    mid: Some(curve_point(controls, 0.5).unwrap()),
+                    length: 0.0,
+                };
+                rows.push(row);
+            }
+            let picks = rows.iter().map(|r| r.index).collect();
+            let expected = solidcraft_trivariate::edge_ops::SelectionTarget::Face {
+                design_face: solidcraft_trivariate::edge_ops::request::design_face_name(
+                    "stock-op", role, None,
+                ),
+            };
+            assert_eq!(
+                complete_cap_selection(&model, &shell, &rows, &picks, 1).unwrap(),
+                Some(expected)
+            );
+            rows[0].mid = rows[1].mid;
+            assert!(complete_cap_selection(&model, &shell, &rows, &picks, 1).is_err());
+        }
     }
 
     fn references_for_edges(

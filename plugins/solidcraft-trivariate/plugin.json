@@ -265,7 +265,7 @@
             "selection": {
               "type": "array",
               "title": "Native design edge or rectangular cap rim / host edges or face",
-              "description": "On a sharp native body, select one supported design edge, or all four edges around a single-cell rectangular cap for an equal-distance chamfer. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
+              "description": "On a native body, select one supported design edge, or all four edges of a rectangular cap on a sharp box or opposite a previously treated cap for an equal-distance chamfer. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -284,7 +284,7 @@
             "allow_host_blend": {
               "type": "boolean",
               "title": "Use SolidCraft on a body with derived features (host only)",
-              "description": "Allow a host chamfer or fillet on the result of a SolidCraft Boolean or later feature on a native import. The result is host only. A single native import still uses the trivariate kernel.",
+              "description": "Allow a host chamfer or fillet on the result of a SolidCraft Boolean or later feature on a native import. The result is host only. Once a SolidCraft fillet or chamfer is the current feature of this body, further treatments use SolidCraft. A single native import still uses the trivariate kernel.",
               "default": false
             },
             "tangent_chain": {
@@ -315,7 +315,7 @@
             "selection": {
               "type": "array",
               "title": "Native design edge / host edges or face",
-              "description": "On a sharp native body, select one supported design edge, or all four edges around a single-cell rectangular cap for a constant-radius fillet. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
+              "description": "On a native body, select one supported design edge, or all four edges of a rectangular cap on a sharp box or opposite a previously treated cap for a constant-radius fillet. On a prepared vertical treatment, select its contact with the original wall to replace it. On a host body, select edges or a face perimeter.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,
@@ -334,7 +334,7 @@
             "allow_host_blend": {
               "type": "boolean",
               "title": "Use SolidCraft on a body with derived features (host only)",
-              "description": "Allow a host chamfer or fillet on the result of a SolidCraft Boolean or later feature on a native import. The result is host only. A single native import still uses the trivariate kernel.",
+              "description": "Allow a host chamfer or fillet on the result of a SolidCraft Boolean or later feature on a native import. The result is host only. Once a SolidCraft fillet or chamfer is the current feature of this body, further treatments use SolidCraft. A single native import still uses the trivariate kernel.",
               "default": false
             },
             "tangent_chain": {

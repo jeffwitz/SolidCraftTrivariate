@@ -26,7 +26,27 @@ fn preparation_failure(failure: embedded_edge_edit::RequestFailure) -> PluginErr
     )
 }
 
-fn trivariate_operand(body: &str) -> Result<Option<NativeImport>, PluginError> {
+enum BodyOperand {
+    Native(NativeImport),
+    Derived,
+    Host,
+}
+
+fn mixed_body_route(
+    has_native_import: bool,
+    allow_host_blend: bool,
+) -> Result<BodyOperand, PluginError> {
+    match (has_native_import, allow_host_blend) {
+        (false, _) => Ok(BodyOperand::Host),
+        (true, true) => Ok(BodyOperand::Derived),
+        (true, false) => Err(bad(
+            "selection",
+            "This body combines a trivariate import with subsequent SolidCraft features. Select an edge or face of the finished body and enable ‘Use SolidCraft on a body with derived features (host only)’ to add a host treatment.",
+        )),
+    }
+}
+
+fn trivariate_operand(body: &str, allow_host_blend: bool) -> Result<BodyOperand, PluginError> {
     let raw = commands::run("model.body_features", "{}")?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
     let row = data
@@ -37,7 +57,7 @@ fn trivariate_operand(body: &str) -> Result<Option<NativeImport>, PluginError> {
         .and_then(|r| r.get("features"))
         .and_then(Value::as_array)
     else {
-        return Ok(None);
+        return Ok(BodyOperand::Host);
     };
     let timeline = export_timeline()?;
     let imports = timeline
@@ -60,16 +80,10 @@ fn trivariate_operand(body: &str) -> Result<Option<NativeImport>, PluginError> {
                         step.contains(MODEL_MARKER) || step.contains(LEGACY_MODEL_MARKER)
                     })
             });
-        if has_native_import {
-            return Err(bad(
-                "selection",
-                "the native operand is not the selected body's sole feature",
-            ));
-        }
-        return Ok(None);
+        return mixed_body_route(has_native_import, allow_host_blend);
     };
     let Some(id) = feature.get("id").and_then(Value::as_u64) else {
-        return Ok(None);
+        return Ok(BodyOperand::Host);
     };
     let Some(feature) = imports
         .into_iter()
@@ -77,7 +91,7 @@ fn trivariate_operand(body: &str) -> Result<Option<NativeImport>, PluginError> {
     else {
         // Feature IDs without a corresponding STEP import cannot designate
         // a native operand, even if a companion file uses the same ID.
-        return Ok(None);
+        return Ok(BodyOperand::Host);
     };
     let step = feature["step"]
         .as_str()
@@ -91,7 +105,7 @@ fn trivariate_operand(body: &str) -> Result<Option<NativeImport>, PluginError> {
         // for an edited import unless it still reproduces the active STEP.
         let path = format!("trivariate-model-{id}.json");
         let Ok(bytes) = files::read_file(GRANT, &path) else {
-            return Ok(None);
+            return Ok(BodyOperand::Host);
         };
         solidcraft_trivariate::json::parse(
             std::str::from_utf8(&bytes).map_err(|e| bad("model", e))?,
@@ -126,7 +140,7 @@ fn trivariate_operand(body: &str) -> Result<Option<NativeImport>, PluginError> {
         }
         None
     };
-    Ok(Some(NativeImport {
+    Ok(BodyOperand::Native(NativeImport {
         feature_id: id,
         model,
         projection,
@@ -1327,6 +1341,12 @@ fn one_body(selection: &[Value]) -> Result<String, PluginError> {
     for item in selection {
         match item.get("type").and_then(Value::as_str) {
             Some("edge" | "face") => {}
+            Some("external_sketch_curve" | "sketch_curve") => {
+                return Err(bad(
+                    "selection",
+                    "A sketch curve is selected. Finish editing the sketch, then select an edge of the resulting solid. Hide the sketch if it covers that edge.",
+                ));
+            }
             Some("body") => {
                 return Err(bad("selection", "select edges or faces, not a whole body"));
             }
@@ -1921,11 +1941,13 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .iter()
         .map(|item| resolve_edge(item, &edges, &body))
         .collect::<Result<_, _>>()?;
-    if let Some(NativeImport {
+    let allow_host_blend = params["allow_host_blend"].as_bool() == Some(true);
+    let operand = trivariate_operand(&body, allow_host_blend)?;
+    if let BodyOperand::Native(NativeImport {
         feature_id,
         model,
         projection,
-    }) = trivariate_operand(&body)?
+    }) = operand
     {
         if !face_items.is_empty() && !edge_items.is_empty() {
             return Err(bad(
@@ -2106,6 +2128,16 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
     } else {
         args["distance"] = json!(amount);
     }
+    if matches!(operand, BodyOperand::Derived) {
+        let reply = commands::run(command, &args.to_string())?;
+        let mut result: Value = serde_json::from_str(&reply).unwrap_or(Value::String(reply));
+        if !result.is_object() {
+            result = json!({"result": result});
+        }
+        result["body_status"] = json!("host only");
+        result["kernel"] = json!("solidcraft");
+        return Ok(result.to_string());
+    }
     if selected_edges.len() == 1
         && selection.len() == 1
         && selection[0].get("type").and_then(Value::as_str) == Some("edge")
@@ -2134,6 +2166,29 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn host_blends_on_derived_imports_require_explicit_consent() {
+        assert!(matches!(
+            mixed_body_route(true, false),
+            Err(PluginError::InvalidInput(e)) if e.reason.contains("enable") && e.reason.contains("host only")
+        ));
+        assert!(matches!(
+            mixed_body_route(true, true),
+            Ok(BodyOperand::Derived)
+        ));
+        for consent in [false, true] {
+            assert!(matches!(
+                mixed_body_route(false, consent),
+                Ok(BodyOperand::Host)
+            ));
+        }
+        let sketch_pick = json!({"type": "external_sketch_curve", "sketch": 2, "id": "s1"});
+        assert!(matches!(
+            one_body(&[sketch_pick]),
+            Err(PluginError::InvalidInput(e)) if e.reason.contains("edge of the resulting solid")
+        ));
+    }
 
     fn lineaged_prism() -> solidcraft_trivariate::json::Json {
         let recipe = solidcraft_trivariate::json::parse(

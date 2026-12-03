@@ -281,6 +281,12 @@
               "default": 0.25,
               "exclusiveMinimum": 0
             },
+            "allow_host_blend": {
+              "type": "boolean",
+              "title": "Use SolidCraft on a body with derived features (host only)",
+              "description": "Allow a host chamfer or fillet on the result of a SolidCraft Boolean or later feature on a native import. The result is host only. A single native import still uses the trivariate kernel.",
+              "default": false
+            },
             "tangent_chain": {
               "type": "boolean",
               "title": "Follow tangent edges on host bodies",
@@ -324,6 +330,12 @@
               "title": "Radius (mm)",
               "default": 0.25,
               "exclusiveMinimum": 0
+            },
+            "allow_host_blend": {
+              "type": "boolean",
+              "title": "Use SolidCraft on a body with derived features (host only)",
+              "description": "Allow a host chamfer or fillet on the result of a SolidCraft Boolean or later feature on a native import. The result is host only. A single native import still uses the trivariate kernel.",
+              "default": false
             },
             "tangent_chain": {
               "type": "boolean",

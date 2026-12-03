@@ -52,6 +52,25 @@ pub(crate) fn encode_treat_edges_v1(request: &EdgeTreatmentRequest) -> Json {
                     .unwrap_or(Json::Null),
             ),
         ]),
+        SelectionTarget::OuterCapEdges {
+            design_face,
+            lateral_faces,
+        } => object([
+            ("kind", Json::String("outer_cap_edges".into())),
+            ("design_face", Json::String(design_face.clone())),
+            (
+                "lateral_faces",
+                Json::Array(lateral_faces.iter().cloned().map(Json::String).collect()),
+            ),
+            (
+                "include_tangent_chain",
+                request
+                    .selection
+                    .include_tangent_chain
+                    .map(Json::Bool)
+                    .unwrap_or(Json::Null),
+            ),
+        ]),
         SelectionTarget::Vertex { design_vertex } => object([
             ("kind", Json::String("vertex".into())),
             ("design_vertex", Json::String(design_vertex.clone())),
@@ -154,6 +173,17 @@ pub(crate) fn decode_treat_edges_v1(
         }
         "face" => SelectionTarget::Face {
             design_face: selection_json.field("design_face")?.text()?.to_owned(),
+        },
+        "outer_cap_edges" => SelectionTarget::OuterCapEdges {
+            design_face: selection_json.field("design_face")?.text()?.to_owned(),
+            lateral_faces: selection_json
+                .field("lateral_faces")?
+                .items()?
+                .iter()
+                .map(|s| Ok(s.text()?.to_owned()))
+                .collect::<Result<Vec<_>, &'static str>>()?
+                .try_into()
+                .map_err(|_| "outer perimeter selection requires four lateral faces")?,
         },
         "vertex" => SelectionTarget::Vertex {
             design_vertex: selection_json.field("design_vertex")?.text()?.to_owned(),

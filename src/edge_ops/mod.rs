@@ -48,6 +48,11 @@ pub enum SelectionTarget {
     Face {
         design_face: String,
     },
+    /// Four explicit outer cap creases. Inner loops of the cap are excluded.
+    OuterCapEdges {
+        design_face: String,
+        lateral_faces: [String; 4],
+    },
     Vertex {
         design_vertex: String,
     },

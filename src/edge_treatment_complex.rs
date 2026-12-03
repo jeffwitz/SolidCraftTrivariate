@@ -2002,7 +2002,7 @@ fn replay_legacy_operations(
     Ok(model)
 }
 
-fn replay_independent_operations(
+pub(crate) fn replay_independent_operations(
     root: &crate::json::Json,
     operations: &[crate::json::Json],
 ) -> Result<crate::json::Json, &'static str> {
@@ -2017,11 +2017,37 @@ fn replay_independent_operations(
     } else {
         replay_legacy_operations(root, &operations[..split])?
     };
+    let mut before_cut = None;
     for request in &operations[split..] {
         if request.field("selection_space").and_then(|v| v.text()).ok() != Some("current") {
             return Err("native operation history cannot return to root selection space");
         }
-        current = replay_operation_on_current(root, &current, request)?;
+        let is_cut = request.field("engine").and_then(|v| v.text()).ok()
+            == Some("face_profile_extrusion_v1");
+        let outer = request.field("engine").and_then(|v| v.text()).ok() == Some("treat_edges_v1")
+            && request
+                .field("selection")
+                .and_then(|s| s.field("kind"))
+                .and_then(|v| v.text())
+                .ok()
+                == Some("outer_cap_edges");
+        let next = if outer {
+            let (stock, cut) = before_cut
+                .take()
+                .ok_or("outer perimeter requires a preceding native through cut")?;
+            let edit = crate::edge_ops::history::decode_treat_edges_v1(&current, request)?;
+            crate::edge_ops::request::perforated_perimeter::construct(&edit, &stock, cut)
+                .map_err(|_| "outer perimeter after through cut failed replay")?
+                .0
+        } else {
+            replay_operation_on_current(root, &current, request)?
+        };
+        before_cut = if is_cut {
+            Some((current, request))
+        } else {
+            None
+        };
+        current = next;
     }
     Ok(current)
 }
@@ -2035,7 +2061,9 @@ fn replay_operation_on_current(
     if request.field("engine").and_then(|value| value.text()).ok() == Some("treat_edges_v1") {
         return crate::edge_ops::history::replay_treat_edges_v1(current, request);
     }
-    if request.field("engine").and_then(|value| value.text()).ok() == Some("face_profile_extrusion_v1") {
+    if request.field("engine").and_then(|value| value.text()).ok()
+        == Some("face_profile_extrusion_v1")
+    {
         return crate::face_profile_extrusion::replay_cut(current, request);
     }
     let selection = parse_treatment_selection(request.field("selection")?)?;

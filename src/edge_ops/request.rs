@@ -1,5 +1,7 @@
 //! Preflight, native construction dispatch and atomic history transactions.
 //! Classification alone never admits a CAD operation.
+#[path = "perforated_perimeter.rs"]
+pub(crate) mod perforated_perimeter;
 #[path = "rectangular_perimeter.rs"]
 mod rectangular_perimeter;
 
@@ -400,6 +402,15 @@ pub fn classify_request(
                 pair.sort();
                 pair == c.adjacent_design_faces && *piece_index == c.piece_index
             }
+            SelectionTarget::OuterCapEdges {
+                design_face,
+                lateral_faces,
+            } => {
+                c.adjacent_design_faces.contains(design_face)
+                    && lateral_faces
+                        .iter()
+                        .any(|wall| c.adjacent_design_faces.contains(wall))
+            }
             SelectionTarget::Vertex { .. } => false,
         })
         .collect();
@@ -665,8 +676,14 @@ pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
             "analysis qualification for collapsed edge-treatment geometry is deferred",
         ));
     }
-    if let Err(error) = classify_request(&request) {
-        return fail(error);
+    let after_cut = matches!(
+        &request.selection.target,
+        SelectionTarget::OuterCapEdges { .. }
+    );
+    if !after_cut {
+        if let Err(error) = classify_request(&request) {
+            return fail(error);
+        }
     }
     let geometry = match crate::edge_treatment_complex::audited_operand_geometry(&request.operand) {
         Ok(model) => model,
@@ -676,16 +693,21 @@ pub fn treat_edges(request: EdgeTreatmentRequest) -> EdgeTreatmentOutcome {
     };
     let mut geometric_request = request.clone();
     geometric_request.operand = geometry.clone();
-    let (candidate, report) = match construct_treat_edges_geometry(&geometric_request) {
-        Ok(candidate) => candidate,
-        Err(error) => return fail(error),
-    };
     let (root, mut operations) =
         match crate::edge_treatment_complex::operand_history(&request.operand) {
             Ok(Some((root, operations))) => (root, operations),
             Ok(None) => (geometry, Vec::new()),
             Err(error) => return fail(failure(RefusalCode::OperandNotNative, error)),
         };
+    let result = if after_cut {
+        perforated_perimeter::from_history(&geometric_request, &root, &operations)
+    } else {
+        construct_treat_edges_geometry(&geometric_request)
+    };
+    let (candidate, report) = match result {
+        Ok(candidate) => candidate,
+        Err(error) => return fail(error),
+    };
     operations.push(crate::edge_ops::history::encode_treat_edges_v1(&request));
     let payload = match crate::edge_treatment_complex::with_operand_history(
         candidate.clone(),

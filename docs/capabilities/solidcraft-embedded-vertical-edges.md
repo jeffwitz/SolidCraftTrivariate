@@ -172,3 +172,11 @@ plate and checks the chronological history and independent volume after reopen:
 ```sh
 python3 scripts/check_solidcraft_embedded_edges.py PACKAGE.zip EMPTY_OUT --continue-perforated-plate PLATE.sc
 ```
+
+Every accepted chamfer, fillet and extrusion in the desktop edge workflow
+must be undone in one step and redone in one step before reopening a file.
+Compare the complete exported feature commands (including the native operand)
+and the measured solid volume with the two recorded states. When delivering
+an interactive undo example, open the preceding geometry and apply the final
+edit in the visible session; opening a file with the edit already saved
+does not put that edit on the session's undo stack.

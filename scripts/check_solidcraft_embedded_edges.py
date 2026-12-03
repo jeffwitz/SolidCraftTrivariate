@@ -169,6 +169,22 @@ def check_rectangular_cap_treatments(client, run, sharp_file):
         assert math.isclose(measure(client), base - loss, abs_tol=0.001), entry
 
 
+def edit_state(client):
+    commands = client.execute("timeline.export_script", {})["script"]["commands"]
+    return commands, measure(client)
+
+
+def check_undo_redo(client, before, after):
+    assert before != after, "accepted edit produced no change"
+    for action, expected in (("undo", before), ("redo", after)):
+        client.execute("edit." + action, {})
+        commands, volume = edit_state(client)
+        assert commands == expected[0], f"{action} did not restore the feature history"
+        assert math.isclose(volume, expected[1], rel_tol=1e-12, abs_tol=1e-8), (
+            action, volume, expected[1]
+        )
+
+
 def run_workflow(client, run, out, bore):
     report = {
         "host": subprocess.check_output(["solidcraft-cli", "--version"], text=True).strip(),
@@ -363,12 +379,15 @@ def main():
                 raise RuntimeError(f"desktop startup failed, see {out / 'solidcraft.log'}")
 
             def run(entry, params):
+                before = edit_state(client) if entry in ("fillet", "chamfer", "extrude") else None
                 reply = client.execute("plugin.run", {
                     "path": str(installed), "approval": grant["package_hash"],
                     "entry": entry, "params": params,
                 })
                 if reply.get("status") in {"error", "failed"}:
                     raise RuntimeError(reply)
+                if before is not None:
+                    check_undo_redo(client, before, edit_state(client))
                 return reply
 
             if args.continue_perforated_plate:

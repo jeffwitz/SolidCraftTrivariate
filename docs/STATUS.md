@@ -1,5 +1,14 @@
 # Project status
 
+## Desktop undo and redo (2026-12-03)
+
+On the reported host Boolean cut, the corrected upper opening fillet had
+been opened as a finished document with an empty geometry undo history.
+Applying the 2 mm fillet from the preceding geometry in the visible session
+restored 21292.451503 mm³ on undo and 21255.918617 mm³ on redo, with both
+feature histories restored exactly. The desktop edge workflow now checks
+undo and redo around each accepted blend or extrusion it exercises.
+
 ## SolidCraft through-cut rim selection (2026-12-03)
 
 Host fillet and chamfer picks now check the click against each named incident

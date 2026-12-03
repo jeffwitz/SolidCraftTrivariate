@@ -16,6 +16,10 @@ volume calculation. The native route stores successive edits on the same
 timeline import. On a derived body, an active SolidCraft chamfer or fillet
 at its tip identifies its existing host-only status on reopen.
 
+On a smooth cubic through-cut in previously rounded stock, six per-span
+offset certificates passed. The coupled rim volume remains open on both caps.
+See the [kernel reproduction](blockers/2026-12-03-rounded-stock-spline-cut-lip.md).
+
 ## SolidCraft blends after a Boolean cut (2026-12-03)
 
 On a body containing native imports and a SolidCraft Boolean cut, the ribbon

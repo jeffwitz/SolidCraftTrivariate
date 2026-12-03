@@ -13,6 +13,10 @@ use crate::{
     json::{object, Json},
 };
 
+#[path = "face_profile_treated_cut.rs"]
+mod treated_cut;
+pub use treated_cut::cut_treated_rectangular_stock;
+
 const FAMILY: &str = "face_profile_extrusion_v1";
 const SCALE: f64 = 1_000_000_000.0;
 // A common gauge for halves through degree five and line elevation through degree five.

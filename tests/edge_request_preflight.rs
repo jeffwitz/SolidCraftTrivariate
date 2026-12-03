@@ -1,3 +1,5 @@
+#[path = "references/treated_profile_cut.rs"]
+mod treated_profile_cut;
 use solidcraft_trivariate::{
     bracket::BracketBlock,
     edge_ops::{self, request::*, *},

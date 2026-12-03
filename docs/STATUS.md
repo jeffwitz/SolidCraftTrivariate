@@ -14,6 +14,11 @@ reopening, the host volumes were 19,198.75 and 19,199.463495408476 mm³ at
 0.25 mm. Both matched the analytic volumes. The rectangular vertical
 edit, replacement, save/reopen and refusal sequence also passed.
 
+On a previously treated block-complex operand, a symmetric straight cap
+chamfer can cross one existing rectangular support layer. The two affected
+cells retain their identities. The earlier opposite bevel remains untouched.
+The wall depth and available cap width still bound the requested size.
+
 ## Persistent vertical edges and pocket-floor termination (2026-12-03)
 
 On a prepared straight extrusion edge, the requested setbacks determine the

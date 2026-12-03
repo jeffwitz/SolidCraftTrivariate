@@ -12,10 +12,10 @@ the three recently added classes below. The side-pocket work is suspended.
 |---|---|---|
 | Prepared extrusion-parallel edges | Generated convex and reentrant prism workflows cover fillets, equal and unequal chamfers, replacement and replay. Parent identities and protected traces persist. Knots may adapt on replacement. | [Embedded edges](capabilities/embedded-edge-treatments.md) |
 | Vertical edge ending on a pocket floor | A straight orthogonal reentrant edge can reach the planar floor of a rectangular blind pocket. Coupled support edits must preserve the material below the floor. Results on other pockets are exploratory. | [Floor termination](cad/embedded-edge-operations/termination-l6a.md) |
-| Upper and lower rims of a spline through-opening | Captured stock passes native fillet, symmetric chamfer, opposite-rim edits and replay. Admission requires a closed rim and a certified, separated offset strip in its collar. | [Opening treatments](capabilities/embedded-edge-treatments.md) |
-| Straight exterior cap edge | The upper bound on setback comes from the editable layer and material clearance. A straight radial-sector perimeter edge with perpendicular end planes has an end-to-end desktop witness. | [Perimeter construction](capabilities/embedded-edge-treatments.md) |
+| Upper and lower rims of a spline through-opening | Public transactions cover both rims, opposite-rim history and exact replay. A scalloped eight-span opening exercises internal contact knots at 0.25 and 0.5 mm. Admission requires a closed rim and a certified, separated offset strip in its collar. | [Opening treatments](capabilities/embedded-edge-treatments.md) |
+| Straight exterior cap edge | The upper bound on setback comes from the editable layer and material clearance. Three generated stocks accept a first exterior treatment on the sharp aperture stock and preserve the opening, including exact replay. | [Perimeter construction](capabilities/embedded-edge-treatments.md) |
 | Adjacent exterior chamfers | Two equal-setback bevel operations may have different sizes. The witness checks exact overlap volume and replacement of the earlier operation. Mixed fillet junctions remain open. | [Perimeter construction](capabilities/embedded-edge-treatments.md) |
-| SolidCraft ribbon | Native edit, replacement, selection, Undo/Redo and save/reopen have desktop evidence on SolidCraft 0.52. A previous 88 s adjacent-chamfer transaction includes host, plugin and kernel work. | [Adapter contract](capabilities/solidcraft-embedded-vertical-edges.md) |
+| SolidCraft ribbon | Native edit, replacement, selection, Undo/Redo and save/reopen have desktop evidence on SolidCraft 0.52. An independent generated stock retained 16 parents through a 0.5 mm fillet and chamfer in the ribbon, with Undo/Redo and save/reopen verified. Elapsed desktop times were 21.3 s and 11.0 s. | [Adapter contract](capabilities/solidcraft-embedded-vertical-edges.md) |
 | Side spline pocket after edge edits | At 1 mm the spline makes a closed pocket on rectangular comparison stock. The twelve-parent edited stock requires a conforming backing transition. At 12 mm the tool also intersects the original opening. The ribbon refuses the edited-stock cut. | [Reproduction and geometric obstruction](blockers/2026-12-03-spline-pocket-on-treated-side.md) |
 | Other section and interchange work | One-sided curved section loops have a qualified planner. Design-face export and direct records have family- and host-specific limits. Compatibility readers remain available. | [Curved sections](capabilities/curved-sketch-sections.md), [design topology](capabilities/design-brep.md), [legacy treatments](capabilities/edge-treatments.md) |
 
@@ -26,6 +26,25 @@ design entity. CI is manual. Use [the validation tiers](validation.md) for
 development and milestone qualification. Prior measurements and superseded
 host workflows remain available in the
 [dated status snapshot](https://github.com/jeffwitz/SolidCraftTrivariate/blob/c6809c4417649146849b8a02f43c449baa9dfad7/docs/STATUS.md).
+
+The optimized native transaction on the previously captured adjacent chamfer took
+3.80 s warm on one performance core: 3.42 s for input replay, 0.055 s for
+input projection/export, 0.317 s for construction, certification and output
+projection, and 0.006 s for output export. The previous transaction sequence
+took 18.97 s under the same benchmark. The resulting model JSON was identical.
+The desktop operation took 18.47 s. These are measurements of individual
+workflows. Reproduce the kernel breakdown with
+`cargo run --release --example native_edge_timing`.
+
+The aperture/perimeter sweep passed all 50 seeded stocks: 600 accepted
+edits, 50 exact replays and 100 atomic refusals. A further 50 profiles with
+nonuniform positive weights and independently varied tangent lengths passed
+their upper fillet or lower chamfer, analytical volume comparison and replay.
+The larger-first adjacent chamfer and the exterior fillet following a lower
+lip fillet have separate regressions. Signed world-axis placements are checked
+against the complete transformed parent nets. Sizes outside the certified
+collar and junctions involving intersecting fillets remain outside this
+qualification. See [the reproduction commands](validation.md#native-aperture-and-perimeter-checks).
 
 ## Fixed owner decisions
 

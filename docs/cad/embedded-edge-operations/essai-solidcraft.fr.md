@@ -35,13 +35,20 @@ les quatre arêtes du dessous et appliquer un chanfrein, ou sélectionner
 une seule arête du dessous et lui appliquer un congé. Les deux opérations
 restent dans l’historique natif après sauvegarde.
 
+## Découper après un congé
+
+Sur la plaque au dessus arrondi, une esquisse fermée compatible sur la face
+plane peut servir à une découpe traversante native. Le fichier du Bureau
+`Plaque - conge et decoupe spline native.sc` contient ce résultat. Le congé
+précédent et le contour de découpe sont enregistrés dans le modèle.
+La lèvre courbe de cette découpe reste hors du domaine du congé natif.
+
 ## Traiter le bord d’une découpe réalisée par SolidCraft
 
 Une soustraction avec un outil trivarié peut créer une fonction Combine dans
 la timeline. Pour traiter le bord obtenu, masquer l’esquisse si sa spline
 intercepte le clic, puis sélectionner l’arête du solide. Dans **fillet** ou
-**chamfer**, cocher **Use SolidCraft on a body with derived features (host
-only)** et appliquer la taille souhaitée. SolidCraft ajoute une fonction
+**chamfer**, cocher **Use SolidCraft for this treatment (host only)** et appliquer la taille souhaitée. SolidCraft ajoute une fonction
 après la soustraction. Sa géométrie finale est gérée par SolidCraft. Si la
 dernière fonction active est déjà un congé ou un chanfrein SolidCraft,
 le traitement suivant peut être appliqué directement.

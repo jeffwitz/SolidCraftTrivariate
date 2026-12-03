@@ -645,6 +645,16 @@ pub(crate) fn apply_affine_cap_edge_spans(
         });
     }
     for block in &audit.blocks {
+        if let Some(side) = &block.rectangular_band_singularity {
+            singular_sets.push(SingularSetRecord {
+                block_id: block.block_id.clone(),
+                parameter_equation: format!(
+                    "{}={}; simple axial boundary zero",
+                    ["u", "v", "w"][side.axis],
+                    u8::from(side.upper)
+                ),
+            });
+        }
         if let Some(certificate) = &block.terminal_wedge_certificate {
             singular_sets.push(SingularSetRecord {
                 block_id: block.block_id.clone(),
@@ -670,7 +680,7 @@ pub(crate) fn apply_affine_cap_edge_spans(
         CertificateRecord {
             name: "geometric_map_orientation".into(),
             domain: "every output block away from its explicitly declared boundary singularities".into(),
-            method: "strict spatial certificates, collapsed-face quotients, or exact injective terminal-wedge certificates"
+            method: "strict spatial certificates, collapsed-face quotients, or exact injective terminal-wedge and rectangular-band certificates"
                 .into(),
             status: CertificateStatus::Valid,
             bound: None,
@@ -741,7 +751,7 @@ pub(crate) fn validate_geometric_certificates(
     blocks: &[BlockRegularity],
 ) -> Result<(), RequestFailure> {
     for block in blocks {
-        if block.curved_band_certificate.is_some() {
+        if block.curved_band_certificate.is_some() || block.rectangular_band_singularity.is_some() {
             continue;
         }
         match block.collapsed_face_count {

@@ -206,29 +206,22 @@ pub(super) fn construct(
     }
     let audit = audit_complex(&output, &inventory)
         .map_err(|e| failure(RefusalCode::CertificateNegative, e))?;
-    for (record, block) in audit.blocks.iter().zip(&output) {
-        if record.block_id != block.id {
-            return Err(unsupported(
-                "cap audit block inventory differs from the candidate",
-            ));
-        }
-        if block.id == band.id && round {
-            certify_round_band(band, cap)?;
-        } else if let Err(error) = validate_geometric_certificates(std::slice::from_ref(record)) {
-            // Recheck the stored singular face of a retained opposite cap
-            // band. The half-space test establishes separation from this edit.
-            let prior_cap = rows
-                .iter()
-                .find_map(|(side, row)| {
-                    (side.block == block.id
-                        && side.axis == cap.axis
-                        && side.upper != cap.upper
-                        && matches!(source(row).ok()?.role.as_str(), "cap_start" | "cap_end"))
-                    .then_some(side)
-                })
-                .ok_or(error)?;
-            certify_round_band(block, prior_cap)?;
-        }
+    validate_geometric_certificates(&audit.blocks)?;
+    if round
+        && !audit.blocks.iter().any(|block| {
+            block.block_id == band.id
+                && block
+                    .rectangular_band_singularity
+                    .as_ref()
+                    .is_some_and(|singular| {
+                        singular.axis == cap.axis && singular.upper == cap.upper
+                    })
+        })
+    {
+        return Err(failure(
+            RefusalCode::CertificateIndeterminate,
+            "cap fillet did not certify the declared simple axial boundary zero",
+        ));
     }
     if audit.boundary_components != 1 || reports.len() != chains.len() {
         return Err(failure(
@@ -275,32 +268,6 @@ fn integral_support(
     let bounds =
         affine_bounds(&local).map_err(|e| failure(RefusalCode::UnsupportedEdgeClass, e))?;
     Ok((local, bounds, scale))
-}
-
-/// The band consists of nested nonempty rectangular sections, with positive
-/// weights and a strictly monotone physical height away from the cap. The
-/// quarter-circle turns tangent to the cap, where the axial Jacobian vanishes.
-/// Check the stored map has exactly that simple zero and no further zeros.
-fn certify_round_band(band: &BracketBlock, cap: &BlockSide) -> Result<(), RequestFailure> {
-    let bad = |msg| failure(RefusalCode::CertificateIndeterminate, msg);
-    let (degrees, coefficients) = crate::exact::tensor_jacobian::homogeneous_jacobian_coefficients(
-        band.degrees,
-        &band.controls,
-    )
-    .map_err(bad)?;
-    let (_, quotient) = crate::exact::polynomial::divide_tensor_bernstein_boundary(
-        degrees,
-        &coefficients,
-        cap.axis,
-        cap.upper,
-    )
-    .map_err(bad)?;
-    if quotient.iter().any(|q| q <= &Q::zero()) {
-        return Err(bad(
-            "cap fillet Jacobian quotient lacks a strict positive enclosure",
-        ));
-    }
-    Ok(())
 }
 
 fn chain_report(

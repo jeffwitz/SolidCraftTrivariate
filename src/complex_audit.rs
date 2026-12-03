@@ -4,6 +4,8 @@
 //! records (but does not promote) per-block Jacobian certificates. It
 //! intentionally does not claim global injectivity or material coverage.
 
+mod rectangular_band;
+
 use crate::{
     bracket::BracketBlock,
     incidence::{enumerate_faces, BlockSide, CollapsedFaceImage, Incidence},
@@ -42,6 +44,8 @@ pub struct BlockRegularity {
     /// Recomputed ruled/normal-chart identity and orientation proof. Global
     /// collar coverage remains the operation's responsibility.
     pub curved_band_certificate: Option<CurvedPieceCertificate>,
+    /// Injective rectangular sweep with an exact first-order Jacobian zero on this face.
+    pub rectangular_band_singularity: Option<BlockSide>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -86,9 +90,11 @@ pub fn audit_complex(
         .iter()
         .map(|block| {
             let curved_band_certificate = crate::edge_ops::curved_band::certify_curved_piece(block);
-            let proved_singular = curved_band_certificate
-                .as_ref()
-                .is_some_and(|proof| proof.collapsed_face.is_some());
+            let rectangular_band_singularity = rectangular_band::singular_side(block);
+            let proved_singular = rectangular_band_singularity.is_some()
+                || curved_band_certificate
+                    .as_ref()
+                    .is_some_and(|proof| proof.collapsed_face.is_some());
             // A recomputed structured proof has already excluded every
             // interior fold and identified an exact boundary zero. Generic
             // closed-domain subdivision cannot establish strict positivity
@@ -101,7 +107,7 @@ pub fn audit_complex(
                     witness: None,
                     leaves_used: 0,
                     max_depth_reached: 0,
-                    reason: Some("proved curved chart has an exact boundary singularity"),
+                    reason: Some("proved geometric chart has an exact boundary singularity"),
                 }
             } else {
                 certify_spatial(block.degrees, &block.controls, CertificateBudget::default())
@@ -151,6 +157,7 @@ pub fn audit_complex(
                 } else {
                     None
                 },
+                rectangular_band_singularity,
                 curved_band_certificate,
             })
         })
@@ -373,6 +380,7 @@ mod tests {
                 collapsed_certificate: None,
                 terminal_wedge_certificate: None,
                 curved_band_certificate: None,
+                rectangular_band_singularity: None,
             }],
             boundary_components: 0,
         };

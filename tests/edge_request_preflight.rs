@@ -987,3 +987,72 @@ fn opposite_rectangular_rims_keep_prior_band_and_replay_both_edits() {
         );
     }
 }
+
+#[test]
+fn single_opposite_edge_refines_an_existing_round_band_and_replays() {
+    let source = model(0, 0, 40, 40, 12);
+    let mut first = request(source);
+    first.operation = EdgeOperation::Fillet {
+        radius_mm: RationalMeasure {
+            numerator: 2,
+            denominator: 1,
+        },
+    };
+    let EdgeTreatmentOutcome::Accepted { model: rounded, .. } = treat_edges(first) else {
+        panic!("first complete rim refused");
+    };
+    let bottom = design_face_name("stock-op", "cap_start", None);
+    let wall = design_face_name("stock-op", "lateral", Some("a"));
+    let chain = classify_model(&rounded)
+        .unwrap()
+        .into_iter()
+        .find(|c| {
+            c.adjacent_design_faces.contains(&bottom) && c.adjacent_design_faces.contains(&wall)
+        })
+        .unwrap();
+    let mut second = request(rounded.clone());
+    second.selection.target = SelectionTarget::Edge {
+        adjacent_design_faces: chain.adjacent_design_faces,
+        piece_index: chain.piece_index,
+    };
+    let setback = RationalMeasure {
+        numerator: 1,
+        denominator: 4,
+    };
+    let before = integrated_volume(&decoded_blocks(&rounded));
+    for (operation, section) in [
+        (
+            EdgeOperation::Fillet { radius_mm: setback },
+            1. - std::f64::consts::PI / 4.,
+        ),
+        (
+            EdgeOperation::Chamfer {
+                setback_first_mm: setback,
+                setback_second_mm: setback,
+            },
+            0.5,
+        ),
+    ] {
+        second.operation = operation;
+        let (body, report) = match treat_edges(second.clone()) {
+            EdgeTreatmentOutcome::Accepted { model, report } => (model, report),
+            refused => panic!("second edge treatment: {refused:?}"),
+        };
+        let audit = solidcraft_trivariate::complex_audit::audit_native_model(&body).unwrap();
+        let singular = audit
+            .blocks
+            .iter()
+            .filter_map(|b| b.rectangular_band_singularity.as_ref())
+            .collect::<Vec<_>>();
+        assert_eq!(singular.len(), 2);
+        assert!(singular.iter().all(|side| report.chains[0]
+            .singular_sets
+            .iter()
+            .any(|set| set.block_id == side.block)));
+        let v = integrated_volume(&decoded_blocks(&body));
+        assert!((before - v - 40. * 0.25_f64.powi(2) * section).abs() < 1e-7);
+        let replayed =
+            solidcraft_trivariate::edge_treatment_complex::audited_operand_geometry(&body).unwrap();
+        assert_eq!(replayed.field("blocks"), body.field("blocks"));
+    }
+}

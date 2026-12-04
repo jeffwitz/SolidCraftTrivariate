@@ -194,10 +194,28 @@ Rules for fast iteration (no check removed):
     refused with `SizeExceedsLocalLimit` at 1/64 mm; the prepared fold is
     smaller than that. Allocation problem P3 (owner decision O6).
   - gen19, one reentrant hole edge: chamfer (s, 2s) refused with
-    `ArithmeticOverflow` at 1/64 mm (i64 storage). Next item to investigate.
+    `ArithmeticOverflow` at 1/64 mm (i64 storage). Fixed, see below.
   Pocket vertical edges are prepared with q = 2 but refused
   (`InteractionWithFeature`, `LineageUnavailable`): the floor termination is
   qualified only for a simple rectangular pocket; separate class.
+- **Exact arithmetic of chamfer knots (fixed on `claude/exact-arithmetic-robustness`).**
+  All ten `ArithmeticOverflow` refusals of the full sweep (gen11, gen15,
+  gen18, gen19) were chamfers refused with `Parent(CoefficientOverflow)` in
+  `nurbs_fold_edit`. Diagnosis on gen19 (chamfer (s, 2s) at 1/64 mm): the
+  stored source net needs 38 bits; `chamfer_partition` produced the contact
+  knot 15161506067/15272357046 (34-bit numerator and denominator); its
+  insertion produced 70-bit normalized controls, beyond i64. The existing
+  global LCM/GCD normalization was not the issue, and no intermediate store
+  overflowed while the final net would fit: the knot value itself carried the
+  denominators. The chamfer knots are constrained only by inequalities
+  (material-side widths, split in `(lo, hi)`), so the fallback replaces the
+  split and the total width by the simplest rationals of closed
+  subintervals strictly inside those constraints
+  (`exact::simplest_rational_between`, Stern-Brocot). It runs only after a
+  `CoefficientOverflow`; other chamfers keep their output. The four bodies
+  then pass every obligation (no violation; only size limits). Regression:
+  `tests/nurbs_fold_edit.rs::chamfer_knots_with_overflowing_denominators_use_simplest_rationals`
+  (exact gen19 fold section; fails on the previous revision).
 - **Host projection budget.** `AuthenticatedEdgeSession::apply` projects
   the result for SolidCraft through a temporary conforming view limited to
   4096 cells; on gen06 (216 parents) it refuses with `LineageUnavailable`

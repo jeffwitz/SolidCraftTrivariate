@@ -159,17 +159,19 @@ fn positive_tangent_ratio(numerator: &[Q; 2], denominator: &[Q; 2]) -> Result<Q>
     Ok(ratio)
 }
 
-/// How the two fillet contact knots are placed. `Derivative` keeps the
-/// historical tail shape and derives the knots from the one-sided
-/// derivatives. `Fraction` places the knots at the contact fractions of the
-/// outer rails, as the chamfer does, and then moves the middle control of
-/// each straight tail so that the global parameter derivative is still
-/// continuous at both contacts. The second keeps the inner point of each
-/// contact close to the crease on unbalanced folds.
+/// How the two contact knots are placed. `Default` is the historical choice:
+/// for a fillet, knots derived from the one-sided derivatives of the
+/// historical tails; for a chamfer, the natural partition of
+/// `chamfer_partition`. `Fallback` is tried only when `Default` fails:
+/// for a fillet, knots at the contact fractions of the outer rails with
+/// middle tail controls that keep the homogeneous derivative continuous
+/// (keeps the inner contact points near the crease on unbalanced folds); for
+/// a chamfer, the simplest rationals inside the same inequality constraints
+/// (avoids knot denominators that overflow the stored controls).
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum FilletKnots {
-    Derivative,
-    Fraction,
+enum Knots {
+    Default,
+    Fallback,
 }
 
 /// Homogeneous middle control of a straight quadratic tail whose global
@@ -215,8 +217,15 @@ fn fillet_contact_knots(
     Ok([parameter_ratio(left_knot)?, parameter_ratio(right_knot)?])
 }
 
-/// Keep the inner contacts on the material side of the chamfer chord.
-fn chamfer_partition(source: &SourceFold, contacts: &[[Q; 2]; 2]) -> Result<([Ratio; 2], Q)> {
+/// Keep the inner contacts on the material side of the chamfer chord. The
+/// knots are constrained only by inequalities; with `simplest`, the split and
+/// the total width are replaced by the simplest rationals of closed
+/// subintervals strictly inside those constraints.
+fn chamfer_partition(
+    source: &SourceFold,
+    contacts: &[[Q; 2]; 2],
+    simplest: bool,
+) -> Result<([Ratio; 2], Q)> {
     let inner = source.inner.each_ref().map(|p| source.project(p));
     let [a, b] = contacts;
     let mut widths = [
@@ -257,13 +266,27 @@ fn chamfer_partition(source: &SourceFold, contacts: &[[Q; 2]; 2]) -> Result<([Ra
         return Err(FoldEditError::TreatmentTouchesUnchangedBoundary);
     }
     let natural = &widths[0] / (&widths[0] + &widths[1]);
-    let join = if natural > lo && natural < hi {
+    let two = Q::from_integer(2.into());
+    let mut join = if natural > lo && natural < hi {
         natural
     } else {
-        (lo + hi) / Q::from_integer(2.into())
+        (&lo + &hi) / &two
     };
+    if simplest {
+        // A closed subinterval strictly inside (lo, hi), around the join.
+        let below = &join - (&join - &lo) / &two;
+        let above = &join + (&hi - &join) / &two;
+        join = crate::exact::simplest_rational_between(&below, &above)
+            .ok_or(FoldEditError::TreatmentTouchesUnchangedBoundary)?;
+    }
     let other = Q::one() - &join;
-    let total = (&widths[0] / &join).min(&widths[1] / &other);
+    let mut total = (&widths[0] / &join).min(&widths[1] / &other);
+    if simplest {
+        // Any smaller positive total keeps both widths inside their limits.
+        let eighths = Q::new(7.into(), 8.into());
+        total = crate::exact::simplest_rational_between(&(&total * eighths), &total)
+            .ok_or(FoldEditError::ContactOutsideFold)?;
+    }
     Ok((
         [
             parameter_ratio(Q::one() - &total * &join)?,
@@ -276,7 +299,7 @@ fn chamfer_partition(source: &SourceFold, contacts: &[[Q; 2]; 2]) -> Result<([Ra
 fn boundary(
     source: &SourceFold,
     operation: EdgeOperation,
-    knots: FilletKnots,
+    knots: Knots,
 ) -> Result<BoundaryProfile> {
     let metric = metric_profile(source, operation)?;
     let gauge = Q::from_integer(metric.controls[0][2].into());
@@ -313,8 +336,8 @@ fn boundary(
     let (a, b, contact_knots) = if metric.kind == ProfileKind::FilletConic {
         let (a, b) = bezier::split(&arc, &Q::new(1.into(), 2.into()));
         let knots = match knots {
-            FilletKnots::Derivative => fillet_contact_knots(&left, &right, &a, &b)?,
-            FilletKnots::Fraction => {
+            Knots::Default => fillet_contact_knots(&left, &right, &a, &b)?,
+            Knots::Fallback => {
                 let one = Q::one();
                 let left_knot = &one - contact_fraction(source, 0, &contacts2[0])?;
                 let right_knot = &one + contact_fraction(source, 2, &contacts2[1])?;
@@ -342,7 +365,7 @@ fn boundary(
         };
         (a, b, knots)
     } else {
-        let (knots, join) = chamfer_partition(source, &contacts2)?;
+        let (knots, join) = chamfer_partition(source, &contacts2, knots == Knots::Fallback)?;
         let (a, b) = bezier::split(&arc, &join);
         (a, b, knots)
     };
@@ -419,23 +442,23 @@ fn replace_outer(
 /// fixed. Geometry-derived contact knots reparameterize only the two outer
 /// tails while keeping the requested profile on the physical boundary.
 pub fn edit_canonical_fold(parent: &NurbsVolume, operation: EdgeOperation) -> Result<EditedFold> {
-    match edit_with(parent, operation, FilletKnots::Derivative) {
+    let fillet = matches!(operation, EdgeOperation::Fillet { .. });
+    match edit_with(parent, operation, Knots::Default) {
         // A fillet whose derivative-placed knots give an unproved span is
-        // rebuilt with contact-fraction knots; the certificate decides again.
-        Err(FoldEditError::UnprovedSpan { .. })
-            if matches!(operation, EdgeOperation::Fillet { .. }) =>
-        {
-            edit_with(parent, operation, FilletKnots::Fraction)
+        // rebuilt with contact-fraction knots; a chamfer whose natural knots
+        // overflow the stored controls is rebuilt with the simplest knots in
+        // the same constraints. The certificate decides again.
+        Err(FoldEditError::UnprovedSpan { .. }) if fillet => {
+            edit_with(parent, operation, Knots::Fallback)
+        }
+        Err(FoldEditError::Parent(NurbsVolumeError::CoefficientOverflow)) if !fillet => {
+            edit_with(parent, operation, Knots::Fallback)
         }
         result => result,
     }
 }
 
-fn edit_with(
-    parent: &NurbsVolume,
-    operation: EdgeOperation,
-    knots: FilletKnots,
-) -> Result<EditedFold> {
+fn edit_with(parent: &NurbsVolume, operation: EdgeOperation, knots: Knots) -> Result<EditedFold> {
     let source = geometry::source(parent)?;
     let profile = boundary(&source, operation, knots)?;
     let candidate = replace_outer(parent, &source, &profile)?;

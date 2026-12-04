@@ -269,6 +269,41 @@ fn checked_binomial_table(max_n: usize) -> Result<Vec<Vec<u128>>, &'static str> 
     Ok(table)
 }
 
+/// The rational with the smallest denominator (then the smallest absolute
+/// numerator) in the closed interval `[lo, hi]`, by the continued-fraction
+/// (Stern-Brocot) recursion. Used to choose free parameters, such as knot
+/// values constrained only by inequalities, without needless denominators.
+/// Returns `None` when `lo > hi`.
+pub fn simplest_rational_between(
+    lo: &num_rational::BigRational,
+    hi: &num_rational::BigRational,
+) -> Option<num_rational::BigRational> {
+    use num_rational::BigRational as Q;
+    use num_traits::{One, Signed, Zero};
+    if lo > hi {
+        return None;
+    }
+    if lo.is_negative() && hi.is_positive() || lo.is_zero() || hi.is_zero() {
+        return Some(Q::zero());
+    }
+    if hi.is_negative() {
+        return simplest_rational_between(&-hi, &-lo).map(|x| -x);
+    }
+    // 0 < lo <= hi
+    let floor = lo.floor();
+    if floor == *lo {
+        return Some(floor);
+    }
+    let next = &floor + Q::one();
+    if next <= *hi {
+        return Some(next);
+    }
+    // lo and hi share the integer part; recurse on the reciprocal remainders.
+    let inner =
+        simplest_rational_between(&(Q::one() / (hi - &floor)), &(Q::one() / (lo - &floor)))?;
+    Some(floor + Q::one() / inner)
+}
+
 #[cfg(test)]
 mod homogeneous_quadratic_form_tests {
     use super::homogeneous_quadratic_form_vanishes_on_bezier;
@@ -415,4 +450,65 @@ pub(crate) fn rational_vectors_parallel(
     [(0, 1), (0, 2), (1, 2)]
         .iter()
         .all(|&(i, j)| &a[i] * &b[j] == &a[j] * &b[i])
+}
+
+#[cfg(test)]
+mod simplest_rational_tests {
+    use super::simplest_rational_between;
+    use num_rational::BigRational as Q;
+    use num_traits::{ToPrimitive, Zero};
+
+    fn q(n: i64, d: i64) -> Q {
+        Q::new(n.into(), d.into())
+    }
+
+    #[test]
+    fn known_intervals() {
+        assert_eq!(simplest_rational_between(&q(1, 3), &q(1, 2)), Some(q(1, 2)));
+        assert_eq!(
+            simplest_rational_between(&q(30, 100), &q(34, 100)),
+            Some(q(1, 3))
+        );
+        assert_eq!(simplest_rational_between(&q(7, 5), &q(7, 5)), Some(q(7, 5)));
+        assert_eq!(
+            simplest_rational_between(&q(-3, 4), &q(1, 4)),
+            Some(Q::zero())
+        );
+        assert_eq!(
+            simplest_rational_between(&q(-34, 100), &q(-30, 100)),
+            Some(q(-1, 3))
+        );
+        assert_eq!(simplest_rational_between(&q(2, 1), &q(1, 1)), None);
+        let knot = q(15161506067, 15272357046);
+        let near = simplest_rational_between(&(&knot - q(1, 1000)), &knot).unwrap();
+        assert!(near <= knot && near >= &knot - q(1, 1000));
+        assert!(near.denom().bits() < 12);
+    }
+
+    /// The result lies in the interval and no rational with a smaller
+    /// denominator does (brute force over small denominators).
+    #[test]
+    fn minimal_denominator_on_generated_intervals() {
+        let mut state = 0x5ee1_u64;
+        let mut next = |limit: i64| {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((state >> 33) % limit as u64) as i64
+        };
+        for _ in 0..500 {
+            let a = q(next(2000) - 1000, 1 + next(97));
+            let b = &a + q(next(50), 1 + next(997));
+            let x = simplest_rational_between(&a, &b).unwrap();
+            assert!(a <= x && x <= b, "{a} {b} {x}");
+            let d = x.denom().to_i64().unwrap();
+            for den in 1..d {
+                let lo = (&a * q(den, 1)).ceil();
+                assert!(
+                    Q::from_integer(lo.to_integer()) > &b * q(den, 1),
+                    "denominator {den} fits in [{a}, {b}] but result is {x}"
+                );
+            }
+        }
+    }
 }

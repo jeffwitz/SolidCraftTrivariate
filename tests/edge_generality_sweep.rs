@@ -1162,3 +1162,82 @@ fn print_reentrant_fold_sections() {
         );
     }
 }
+
+/// Diagnostic: every `ArithmeticOverflow` of the admitted edges of some
+/// cases (`EDGE_OVERFLOW_CASES`, default 11,15,18,19) at the full-sweep
+/// sizes, with the complete refusal explanation.
+#[test]
+#[ignore = "diagnostic"]
+fn list_arithmetic_overflows() {
+    let cases = std::env::var("EDGE_OVERFLOW_CASES").map_or(vec![11, 15, 18, 19], |v| {
+        v.split(',').map(|c| c.parse().unwrap()).collect()
+    });
+    for case in cases {
+        let spec = corpus::spec(case, SEED);
+        let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+        let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+        let session = AuthenticatedEdgeSession::authenticate(prepared.clone()).unwrap();
+        for edge in edges(&source).iter().filter(|e| admitted(&e.class)) {
+            for (n, d) in [(1i64, 64i64), (1, 16), (1, 4), (1, 1), (4, 1)] {
+                let size = Q::new(n.into(), d.into()) * Q::from_integer(spec.unit.into());
+                for (name, operation) in operations(&size) {
+                    if let Err(failure) = session
+                        .clone()
+                        .construct(&request(&prepared, edge, operation))
+                    {
+                        if format!("{:?}", failure.code) == "ArithmeticOverflow" {
+                            println!(
+                                "OVERFLOW {} {:?} {name} {size}: {}",
+                                spec.id,
+                                edge.pair
+                                    .iter()
+                                    .map(|f| f.split(',').last().unwrap().to_owned())
+                                    .collect::<Vec<_>>(),
+                                failure.details.explanation
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Diagnostic: exact section (inner and outer rows at the first axial layer,
+/// relative to the crease corner) of the fold parents of a case
+/// (`EDGE_TIMING_CASE`), to build corpus-independent regressions.
+#[test]
+#[ignore = "diagnostic"]
+fn print_exact_fold_sections() {
+    let case = std::env::var("EDGE_TIMING_CASE").map_or(19, |v| v.parse().unwrap());
+    let spec = corpus::spec(case, SEED);
+    let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let baseline = body(&prepared);
+    for edge in &baseline.embedded_edges {
+        let parent = baseline.parent(&edge.segments[0].parent_id).unwrap();
+        let [_, n1, n2] = parent.shape;
+        let at = |u: usize, v: usize| {
+            let h = parent.controls[(u * n1 + v) * n2];
+            [
+                Q::new(h[0].into(), h[3].into()),
+                Q::new(h[1].into(), h[3].into()),
+            ]
+        };
+        let corner = at(1, 1);
+        let rel = |p: [Q; 2]| format!("({}, {})", &p[0] - &corner[0], &p[1] - &corner[1]);
+        println!(
+            "{:?}\n  inner {} {} {}\n  outer {} {} {}",
+            edge.adjacent_design_faces
+                .iter()
+                .map(|f| f.split(',').last().unwrap().to_owned())
+                .collect::<Vec<_>>(),
+            rel(at(0, 0)),
+            rel(at(1, 0)),
+            rel(at(2, 0)),
+            rel(at(0, 1)),
+            rel(at(1, 1)),
+            rel(at(2, 1))
+        );
+    }
+}

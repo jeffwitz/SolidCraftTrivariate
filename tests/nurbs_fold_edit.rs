@@ -596,3 +596,47 @@ fn unbalanced_concave_fold_accepts_small_fillets() {
         }
     }
 }
+
+/// Regression (generality sweep, corpus case gen19): the natural chamfer
+/// partition of this concave fold gave a contact knot with 34-bit numerator
+/// and denominator (15161506067/15272357046); inserting it produced 70-bit
+/// controls and the edit refused with `Parent(CoefficientOverflow)` at
+/// setbacks of 1/64 mm. The knots are only constrained by inequalities;
+/// the simplest admissible rationals keep the stored controls small. The
+/// chamfer must be accepted with its exact profile, in both orientations and
+/// under the rigid poses of this file (setbacks below the short rail, 19/256).
+#[test]
+fn chamfer_knots_with_overflowing_denominators_use_simplest_rationals() {
+    let p = |x: Q, y: Q| [x, y];
+    let inner = [
+        p(q(11, 2), q(151, 128)),
+        p(q(-22259127, 1537497088), q(16142115, 192187136)),
+        p(q(-665, 768), q(-19, 96)),
+    ];
+    let outer = [
+        p(q(3, 4), q(0, 1)),
+        p(q(0, 1), q(0, 1)),
+        p(q(0, 1), q(-19, 256)),
+    ];
+    let source = section_parent(inner, outer, q(10, 1), "overflowing-chamfer-fold".into());
+    for (a, b) in [
+        (q(1, 64), q(1, 32)),
+        (q(1, 32), q(1, 64)),
+        (q(1, 16), q(1, 16)),
+    ] {
+        let result = edit_canonical_fold(&source, chamfer(a.clone(), b.clone()))
+            .unwrap_or_else(|e| panic!("chamfer ({a}, {b}): {e:?}"));
+        assert!(result.material_added);
+        assert_unchanged_interfaces(&source, &result.parent, result.contact_knots);
+        assert_profile(&result);
+        for seed in 0..6 {
+            let posed = transform(&source, seed);
+            let posed_result = edit_canonical_fold(
+                &posed,
+                scaled_operation(chamfer(a.clone(), b.clone()), seed),
+            )
+            .unwrap_or_else(|e| panic!("pose {seed}, chamfer ({a}, {b}): {e:?}"));
+            assert_eq!(posed_result.parent, transform(&result.parent, seed));
+        }
+    }
+}

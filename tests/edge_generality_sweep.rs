@@ -430,6 +430,9 @@ impl Sweep {
         let mut pending = Vec::new();
         for line in text.lines() {
             let fields = line.split('\t').collect::<Vec<_>>();
+            if fields[0] == "#fingerprint" {
+                continue;
+            }
             if fields[0] == "#fail" {
                 self.violations.push(fields[2].to_owned());
                 continue;
@@ -459,6 +462,8 @@ impl Sweep {
             Err(error) => {
                 self.bodies
                     .push(format!("{}: build refused: {error:?}", spec.id));
+                self.violations
+                    .push(format!("{}: planner build refused: {error:?}", spec.id));
                 return;
             }
         };
@@ -522,6 +527,10 @@ impl Sweep {
                         .map(|b| b.parents.len())
                         .unwrap_or(0)
                 ));
+                // Every corpus body prepares since the free collar; a refusal
+                // is a regression of the preparation capability.
+                self.violations
+                    .push(format!("{}: preparation refused: {code}", spec.id));
                 for edge in &selected {
                     self.refuse_all(edge, &code);
                 }
@@ -783,6 +792,52 @@ impl Sweep {
     }
 }
 
+/// FNV-1a over the inputs of a sweep: every file under `src/`, this test, its
+/// corpus generator, `Cargo.lock`, and the run configuration. A resumed run
+/// must have the same fingerprint as the log it continues.
+fn fingerprint(configuration: &str) -> String {
+    fn files(directory: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(directory).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                files(&path, out);
+            } else {
+                out.push(path);
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut paths = Vec::new();
+    files(&root.join("src"), &mut paths);
+    paths.extend(
+        [
+            "tests/edge_generality_sweep.rs",
+            "tests/references/edge_generality_corpus.rs",
+            "Cargo.lock",
+        ]
+        .map(|p| root.join(p)),
+    );
+    paths.sort();
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    let mut feed = |bytes: &[u8]| {
+        for byte in bytes {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x0100_0000_01b3);
+        }
+    };
+    for path in &paths {
+        feed(
+            path.strip_prefix(root)
+                .unwrap()
+                .to_string_lossy()
+                .as_bytes(),
+        );
+        feed(&std::fs::read(path).unwrap());
+    }
+    feed(configuration.as_bytes());
+    format!("{hash:016x}")
+}
+
 fn run(cases: &[usize], sizes: &[(i64, i64)], per_class_limit: Option<usize>, label: &str) {
     let start = Instant::now();
     let mut sweep = Sweep {
@@ -800,10 +855,23 @@ fn run(cases: &[usize], sizes: &[(i64, i64)], per_class_limit: Option<usize>, la
     std::fs::create_dir_all("build/edge-generality").unwrap();
     // EDGE_SWEEP_RESUME=1 continues an interrupted run from its log;
     // otherwise the log restarts.
+    let print = fingerprint(&format!(
+        "{label}|{SEED}|{sizes:?}|{per_class_limit:?}|{cases:?}|{:?}",
+        PreparationPolicy::default()
+    ));
+    let header = format!("#fingerprint\t{print}");
     let done = if std::env::var_os("EDGE_SWEEP_RESUME").is_some() {
+        let first = std::fs::read_to_string(&sweep.log)
+            .ok()
+            .and_then(|text| text.lines().next().map(str::to_owned));
+        assert_eq!(
+            first.as_deref(),
+            Some(header.as_str()),
+            "the log was produced by other code, corpus or configuration; rerun without EDGE_SWEEP_RESUME"
+        );
         sweep.resume()
     } else {
-        let _ = std::fs::remove_file(&sweep.log);
+        std::fs::write(&sweep.log, format!("{header}\n")).unwrap();
         BTreeSet::new()
     };
     // Bodies are independent: process them on parallel workers

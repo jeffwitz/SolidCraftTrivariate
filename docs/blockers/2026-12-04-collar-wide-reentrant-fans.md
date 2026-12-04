@@ -1,4 +1,4 @@
-# Collar preparation of wide reentrant fans (resolved; contract test pending)
+# Collar preparation of wide reentrant fans (resolved, in `main`)
 
 Date: 2026-12-04 (revised after the external audit the same day).
 Kind: Capability (general edge-treatment mission, G1 follow-up on
@@ -29,16 +29,20 @@ previous code path with identical output.
 Result: 20 of 24 corpus bodies prepare (15 before). This is a preparation
 inventory, not a treatment success rate.
 
-## Contract change needing approval
+## Contract change (closed)
 
 `tests/embedded_edge_templates.rs::an_unrepresented_dividing_ray_is_not_silently_admitted`
-requires `Err(NoExistingDividingRay)` on an open reentrant fan near a full
-turn. With this change that fan is admitted with a certified collar, so the
-test fails. It has **not** been modified. Options:
+required `Err(NoExistingDividingRay)` on an open reentrant fan near a full
+turn. The owner integrated the change into `main` (`20ab20a`); the test now
+requires an explicit admission: the certificate names the new-ray or
+free-collar stage, the area is preserved, two cells meet the corner and the
+source is unchanged.
 
-1. Approve: the test becomes "an unrepresented dividing ray is admitted only
-   with a certified new ray, recorded in the certificate method".
-2. Keep the refusal contract and revert `cee5cce`.
+The free collar first ignored the caller's `collar_clearance_fraction`
+(external review, 2026-12-04): it always started at `λ = 1/2`. It now tries
+`λ = c, c/2, ..`, which is the same sequence for the default `c = 1/2`, and
+reports the chosen `fold_scale` in the certificate; a unit test checks the
+bound for `c = 1/1000`.
 
 ## Free collar fallback (resolves the remaining refusals)
 

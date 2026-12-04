@@ -7,7 +7,7 @@ gate; the earlier 12 pocket refusals remain archived. The checks exercise
 persistent trivariate NURBS parents and temporary conforming extraction,
 not only planar templates.
 
-## Wide reentrant fans (branch `claude/edge-generality-sweep`, pending)
+## Wide reentrant fans (in `main` since `20ab20a`)
 
 A collar fan wider than a half turn may have no existing ray that divides
 it into two convex folded cells. The branch adds two exact stages after the
@@ -17,9 +17,13 @@ free collar (`free_collar.rs`) with parallelogram fold cells and a strictly
 convex quadrangulation of the transition region, without new points. Outer
 edges, outer vertices and the material boundary are unchanged; the template
 certificate is unchanged and its method string names the stage used. On the
-generality corpus, 24 of 24 bodies prepare instead of 15. This changes the
-contract of `an_unrepresented_dividing_ray_is_not_silently_admitted`, which
-is red and awaits owner approval. See
+generality corpus, 24 of 24 bodies prepare instead of 15. The contract of
+`an_unrepresented_dividing_ray_is_not_silently_admitted` now requires such a
+fan to be admitted with a certificate that names the stage used. The free
+collar respects the requested clearance fraction (fold scales `c, c/2, ...`)
+and reports the scale it chose (`TemplateCertificate::fold_scale`). Parents
+outside the prepared columns must be byte-identical or exact basis
+enrichments with the same map. See
 [the collar note](../blockers/2026-12-04-collar-wide-reentrant-fans.md)
 and [the resumption guide](../plans/2026-12-04-hard-problems-handoff.md).
 

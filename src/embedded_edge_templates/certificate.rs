@@ -157,5 +157,6 @@ pub(super) fn certify(
     }
     Ok(TemplateCertificate {source_area,result_area,minimum_corner_determinant:minimum.ok_or(TemplateError::CoverageMismatch)?,
         boundary_segments:original_boundary.len(),corner_changes,
-        method:"strict bilinear corner determinants, exact oriented boundary chain, simple source boundary of degree one"})
+        method:"strict bilinear corner determinants, exact oriented boundary chain, simple source boundary of degree one",
+        fold_scale:None})
 }

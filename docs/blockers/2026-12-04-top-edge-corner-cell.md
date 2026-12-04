@@ -13,16 +13,22 @@ Resumption entry point: [resumption guide](../plans/2026-12-04-hard-problems-han
 2. The mission's admission restriction for G2: only cap edges whose two
    ends are untreated lateral faces.
 
-## Obstruction (still valid after the audit)
+## Obstruction (convex vertices; revised after the second review)
 
 Every straight cap edge of a planner contour ends at a vertex carrying a
 vertical design edge, and preparation folds every vertical edge over the
-full height. The material changed near the vertex by a cap-edge treatment
-and by a vertical-edge treatment intersect for every size (lemma, G2 note
-section 3). With "no parent outside the treated fold is modified" and
-vertical edges remaining admitted, the two folds must share a parent at the
-vertex, and the current two-cell vertical fold cannot be it. A vertex
-structure is therefore required even with untreated ends.
+full height. At a **convex** vertex, the material removed near the vertex by
+a cap-edge treatment and by a vertical-edge treatment has a common interior
+for every size (lemma, G2 note section 3). With "no parent outside the
+treated fold is modified" and vertical edges remaining admitted, the two
+folds must share a parent there, and the current two-cell vertical fold
+cannot be it. A vertex structure is therefore required even with untreated
+ends.
+
+At a **reentrant** vertex the reentrant vertical treatment adds material
+outside the body while the cap treatment removes material inside it: the
+volumes do not overlap, and the need for a shared parent there is not
+proved (G2 note section 3).
 
 This is a decision blocker, not a mathematical impossibility: the audit
 gives an explicit regular prepared map for the shared corner parent

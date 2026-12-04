@@ -78,6 +78,10 @@ pub struct TemplateCertificate {
     pub boundary_segments: usize,
     pub corner_changes: Vec<CornerIncidenceChange>,
     pub method: &'static str,
+    /// Fold scale chosen by the free collar: `A = E + s (R0 - E)` and
+    /// `B = E + s (Rq - E)` on the material-boundary rays, `s` at most the
+    /// requested collar clearance fraction. `None` for the other templates.
+    pub fold_scale: Option<Q>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

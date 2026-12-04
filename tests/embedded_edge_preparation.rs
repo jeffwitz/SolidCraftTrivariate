@@ -10,8 +10,9 @@ use solidcraft_trivariate::{
     embedded_edge_prepare::{prepare_embedded_edges, PreparationPolicy, PreparedBody},
     incidence::BlockSide,
     interchange,
-    json::{object, Json},
+    json::{self, object, Json},
     nurbs_body::NurbsBody,
+    nurbs_volume::NurbsVolume,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -159,11 +160,90 @@ fn column_owners(source: &Json, vertical: &BTreeSet<String>) -> BTreeSet<String>
     affected
 }
 
+/// Independent exact oracle: two NURBS volumes with the same domain define
+/// the same map. On every span of the union of their knot partitions both
+/// are rational polynomial maps, and `x_a w_b - x_b w_a` has degree at most
+/// `d_a + d_b` per variable. Agreement of the Euclidean points on a tensor
+/// grid of `d_a + d_b + 1` interior values per axis therefore proves identity
+/// (uniqueness of polynomial interpolation); this is not sampling.
+fn same_map(a: &NurbsVolume, b: &NurbsVolume) -> bool {
+    let (Ok(domain), Ok(other)) = (a.domain(), b.domain()) else {
+        return false;
+    };
+    if domain != other {
+        return false;
+    }
+    let value = |r: &Ratio| BigRational::new(r.numerator().into(), r.denominator().into());
+    let grids: Vec<Vec<Ratio>> = (0..3)
+        .map(|axis| {
+            let mut breaks = a.knots[axis]
+                .iter()
+                .chain(&b.knots[axis])
+                .map(value)
+                .collect::<Vec<_>>();
+            breaks.sort();
+            breaks.dedup();
+            let count = (a.degrees[axis] + b.degrees[axis] + 1) as i64;
+            breaks
+                .windows(2)
+                .flat_map(|span| {
+                    (1..=count).map(move |i| {
+                        let t = &span[0]
+                            + (&span[1] - &span[0])
+                                * BigRational::new(i.into(), (count + 1).into());
+                        let n = num_traits::ToPrimitive::to_i128(t.numer()).unwrap();
+                        let d = num_traits::ToPrimitive::to_i128(t.denom()).unwrap();
+                        Ratio::new(n, d).unwrap()
+                    })
+                })
+                .collect()
+        })
+        .collect();
+    grids[0].iter().all(|u| {
+        grids[1].iter().all(|v| {
+            grids[2].iter().all(|w| {
+                let p = [*u, *v, *w];
+                match (a.evaluate(p), b.evaluate(p)) {
+                    (Ok(x), Ok(y)) => x.point == y.point,
+                    _ => false,
+                }
+            })
+        })
+    })
+}
+
+/// A parent is either byte-identical or an exact basis enrichment: same id,
+/// degrees and knot multiset containing the source ones, and the same map.
+fn preserved(before: &NurbsVolume, after: &NurbsVolume) -> Option<bool> {
+    if after == before {
+        return Some(false);
+    }
+    let contains = |big: &[Ratio], small: &[Ratio]| {
+        let mut big = big.to_vec();
+        small.iter().all(|k| {
+            big.iter()
+                .position(|x| x == k)
+                .map(|i| big.remove(i))
+                .is_some()
+        })
+    };
+    let refined = after.id == before.id
+        && (0..3).all(|axis| {
+            after.degrees[axis] >= before.degrees[axis]
+                && (after.degrees[axis] > before.degrees[axis]
+                    || contains(&after.knots[axis], &before.knots[axis]))
+        });
+    (refined && same_map(before, after)).then_some(true)
+}
+
 struct Preservation {
     vertical_source_parents: usize,
     column_support_parents: usize,
     unchanged_outside_columns: usize,
     unchanged_floor_parents: usize,
+    /// Parents outside the columns, or floor parents, whose basis was
+    /// enriched with the same exact map (degree elevation, knot insertion).
+    enriched_parents: usize,
 }
 
 fn check_parents_and_semantics(source: &Json, prepared: &PreparedBody) -> Preservation {
@@ -177,24 +257,27 @@ fn check_parents_and_semantics(source: &Json, prepared: &PreparedBody) -> Preser
         .filter(|face| face.lineage.field("role").and_then(Json::text).ok() == Some("pocket_floor"))
         .map(|face| face.region.parent_id.clone())
         .collect::<BTreeSet<_>>();
+    // Contract revised after the owner's integration of 20ab20a: support
+    // bases may be enriched exactly by `floor_basis`; the stored map, the
+    // identity and the refined basis are checked by the independent oracle.
     let mut unchanged_outside_columns = 0;
+    let mut enriched = BTreeSet::new();
     for parent in &before.parents {
-        if !affected.contains(&parent.id) {
-            assert_eq!(
-                prepared.body.parent(&parent.id).unwrap(),
-                parent,
-                "unaffected persistent parent changed: {}",
-                parent.id
-            );
-            unchanged_outside_columns += 1;
-        }
-        if floors.contains(&parent.id) {
-            assert_eq!(
-                prepared.body.parent(&parent.id).unwrap(),
-                parent,
-                "source pocket-floor parent changed: {}",
-                parent.id
-            );
+        if !affected.contains(&parent.id) || floors.contains(&parent.id) {
+            let after = prepared.body.parent(&parent.id).unwrap();
+            match preserved(parent, after) {
+                Some(false) => {}
+                Some(true) => {
+                    enriched.insert(parent.id.clone());
+                }
+                None => panic!(
+                    "persistent parent outside the prepared columns changed its map, identity or basis: {}",
+                    parent.id
+                ),
+            }
+            if !affected.contains(&parent.id) {
+                unchanged_outside_columns += 1;
+            }
         }
     }
     let source_lineages = before
@@ -254,6 +337,7 @@ fn check_parents_and_semantics(source: &Json, prepared: &PreparedBody) -> Preser
         column_support_parents: affected.len() - vertical.len(),
         unchanged_outside_columns,
         unchanged_floor_parents: floors.len(),
+        enriched_parents: enriched.len(),
     }
 }
 
@@ -345,6 +429,10 @@ fn verify(source: &Json, prepared: &PreparedBody, expected_volume: Option<f64>) 
         (
             "unchanged_pocket_floor_parents",
             number(preservation.unchanged_floor_parents),
+        ),
+        (
+            "exactly_enriched_parents",
+            number(preservation.enriched_parents),
         ),
     ])
 }
@@ -575,4 +663,27 @@ fn prepared_plate_exports_real_step_and_native_parent_evidence() {
     ] {
         std::fs::write(path.join(name), data).unwrap();
     }
+}
+
+/// The enrichment oracle accepts an exact basis refinement and rejects a
+/// refinement whose map was changed by moving one control point.
+#[test]
+fn enrichment_oracle_separates_refinement_from_changed_maps() {
+    let source = interchange::build(&json::parse(
+        r#"{"family":"sketch_layers_v2","base_operation_id":"oracle-op","outer":{"id":"oracle-outline","vertices":[[0,0],[12,0],[12,9],[0,9]],"entity_ids":["e0","e1","e2","e3"]},"operations":[],"height_mm":5}"#,
+    )
+    .unwrap())
+    .unwrap();
+    let before = NurbsBody::from_legacy(&source).unwrap().parents[0].clone();
+    let refined = before
+        .elevate_degree(0, 2)
+        .and_then(|p| p.insert_knot(0, Ratio::new(1, 3).unwrap(), 1))
+        .and_then(|p| p.insert_knot(2, Ratio::new(2, 5).unwrap(), 1))
+        .unwrap();
+    assert_eq!(preserved(&before, &before), Some(false));
+    assert_eq!(preserved(&before, &refined), Some(true));
+    let mut moved = refined.clone();
+    let middle = moved.controls.len() / 2;
+    moved.controls[middle][0] += moved.controls[middle][3];
+    assert_eq!(preserved(&before, &moved), None);
 }

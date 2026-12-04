@@ -362,9 +362,33 @@ fn an_unrepresented_dividing_ray_is_not_silently_admitted() {
         assert!(planar::quad_determinants(q).iter().all(|d| d > &Q::zero()));
     }
     let unchanged = source.clone();
+    // Contract changed by the owner's integration of the wide-fan collar in
+    // `main` (20ab20a, 2026-12-04): such a fan is admitted, but never
+    // silently. The certificate names a stage that does not exist in the
+    // historical collar, the area is preserved and the source is unchanged.
+    let section = prepare_collar(&source, &r(1, 2), &[]).unwrap();
+    let historical = "strict bilinear corner determinants, exact oriented boundary chain, simple source boundary of degree one";
+    assert_ne!(section.certificate.method, historical);
+    assert!(
+        section.certificate.method.starts_with("new dividing ray")
+            || section
+                .certificate
+                .method
+                .starts_with("folded parallelograms"),
+        "{}",
+        section.certificate.method
+    );
     assert_eq!(
-        prepare_collar(&source, &r(1, 2), &[]),
-        Err(E::NoExistingDividingRay)
+        section.certificate.source_area,
+        section.certificate.result_area
+    );
+    assert_eq!(
+        section
+            .cells
+            .iter()
+            .filter(|c| c.quad.contains(&source[0][0]))
+            .count(),
+        2
     );
     assert_eq!(source, unchanged);
 }

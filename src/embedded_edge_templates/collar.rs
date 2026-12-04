@@ -401,7 +401,7 @@ pub fn prepare_collar(
     let fallback = if directions.is_empty() {
         None
     } else {
-        super::free_collar::prepare(fan, &directions, protected)?
+        super::free_collar::prepare(fan, &directions, clearance_fraction, protected)?
     };
     fallback.ok_or_else(|| first_error.unwrap_or(TemplateError::BudgetExceeded))
 }
@@ -523,6 +523,18 @@ mod wide_reentrant_fan_tests {
             for v in &q[1..] {
                 assert!(section.cells.iter().any(|c| c.quad.contains(v)));
             }
+        }
+        // The requested clearance bounds the allocation actually chosen, which
+        // the certificate reports (external review, 2026-12-04).
+        for clearance in [Q::new(1.into(), 2.into()), Q::new(1.into(), 1000.into())] {
+            let section = prepare_collar(&source, &clearance, &[]).unwrap();
+            let scale = section.certificate.fold_scale.clone().unwrap();
+            assert!(scale > Q::zero() && scale <= clearance);
+            let fold = &section.folds[0];
+            let a = &fold.outer[0];
+            let expected: Point =
+                std::array::from_fn(|k| &e[k] + &scale * (&source[0][1][k] - &e[k]));
+            assert_eq!(*a, expected);
         }
     }
 

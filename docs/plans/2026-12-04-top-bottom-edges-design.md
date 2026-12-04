@@ -79,14 +79,27 @@ a contour vertex V carrying a vertical design edge K. Preparation folds
 every vertical edge (`src/embedded_edge_prepare/prism.rs:133`) over the
 whole height (`src/embedded_edge_prepare/axial.rs`).
 
-**Lemma.** Let T be a cap edge ending at V, and `R_T(r)`, `R_K(r)` the
-material changed by a treatment of size `r > 0` of T (ends on untreated
-faces) and of K. Then `R_T(r) ∩ R_K(r)` is nonempty: it contains material
-points arbitrarily close to V. A parent meeting this set is changed both by
-a treatment of T and by a treatment of K.
+**Lemma (convex vertex only).** Let V be a convex vertex, T a cap edge
+ending at V, and `R_T(r)`, `R_K(r)` the material removed by a treatment of
+size `r > 0` of T (ends on untreated faces) and of the vertical edge K,
+each compared with the same initial material M. Both sets lie in M and
+contain every point of M close enough to V, so `R_T(r) ∩ R_K(r)` has
+nonempty interior. A parent meeting it is changed both by a treatment of T
+and by a treatment of K.
 
-Consequences, with the G2 criterion "no parent outside the treated fold is
-modified" and vertical edges remaining admitted:
+**Reentrant vertex: the overlap argument does not apply.** There K is
+reentrant: its fillet or chamfer adds material in the complement of M,
+while the treatment of T removes material inside M. Compared with the same
+M, the two changed sets have disjoint interiors. (The first version of this
+note stated the lemma for every vertex; the external review of 2026-12-04
+pointed out this error.) A coupling may still be needed, but through the
+boundary rather than the volume: the material added by K attaches to the
+lateral face that carries the fold of T near V and shortens the edge T.
+Whether this forces a parent shared with K's fold depends on how the added
+material and the lateral interface are represented; it is **not proved**.
+
+Consequences at a convex vertex, with the G2 criterion "no parent outside
+the treated fold is modified" and vertical edges remaining admitted:
 
 1. the folds of T and K share a parent at V;
 2. the current vertical fold parent (two-cell straight prism,
@@ -94,6 +107,9 @@ modified" and vertical edges remaining admitted:
    have q = 1 on it;
 3. G2 therefore needs the vertex structure of G3, even with untreated ends,
    and a coupled reconstruction of the shared parent.
+
+At a reentrant vertex the same conclusion must be established from the
+interfaces and the representation before it is used for a construction.
 
 The regular 2×2 corner map of the G3 note (structure A) provides a prepared
 shared parent with q = 2 on K, T1 and T2 and no singularity. What remains

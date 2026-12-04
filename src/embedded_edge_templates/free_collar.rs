@@ -10,8 +10,9 @@ use super::*;
 use std::collections::BTreeMap;
 
 pub(super) const FREE_COLLAR_METHOD: &str = "folded parallelograms with a free convex quadrangulation of the transition region; strict bilinear corner determinants, exact oriented boundary chain, simple source boundary of degree one";
-/// Fold sizes tried, from the largest: `λ = 2^-1 .. 2^-LAMBDA_HALVINGS` of
-/// the boundary rays and of the dividing direction.
+/// Fold scales tried, from the largest: `λ = c, c/2, .., c/2^(LAMBDA_HALVINGS-1)`
+/// of the boundary rays and of the dividing direction, where `c` is the
+/// collar clearance fraction requested by the caller.
 const LAMBDA_HALVINGS: usize = 12;
 
 fn convex(quad: &Quad) -> bool {
@@ -126,6 +127,7 @@ fn quadrangulate(polygon: &[Point]) -> Option<Vec<Quad>> {
 pub(super) fn prepare(
     fan: &[Quad],
     directions: &[Point],
+    clearance_fraction: &Q,
     protected: &[Point],
 ) -> Result<Option<PreparedSection>> {
     let e = &fan[0][0];
@@ -139,8 +141,8 @@ pub(super) fn prepare(
         planar::sub(outer.last().unwrap(), e),
     );
     let everyone: Vec<usize> = (0..fan.len()).collect();
-    for halvings in 1..=LAMBDA_HALVINGS {
-        let lambda = Q::new(1.into(), (num_bigint::BigInt::one() << halvings).into());
+    for halvings in 0..LAMBDA_HALVINGS {
+        let lambda = clearance_fraction / Q::from_integer(num_bigint::BigInt::one() << halvings);
         let at = |v: &Point| -> Point { std::array::from_fn(|k| &e[k] + &lambda * &v[k]) };
         let (a, b) = (at(&r0), at(&rq));
         for direction in directions {
@@ -178,6 +180,7 @@ pub(super) fn prepare(
             };
             if let Ok(mut section) = finish(fan, cells, vec![fold], protected) {
                 section.certificate.method = FREE_COLLAR_METHOD;
+                section.certificate.fold_scale = Some(lambda.clone());
                 return Ok(Some(section));
             }
         }

@@ -4,16 +4,19 @@ Kind: Capability (planning). Single entry point for resuming the mission
 "general path for fillets and chamfers" (owner brief of 2026-12-04, lots
 G0-G4). Read this file first, then only the documents it names for the task.
 
-Branch: `claude/edge-generality-sweep`, based on `origin/main` `1b1c5f9`.
-Nothing is merged into `main`. All commits carry `[skip ci]`.
+State of `main`: the work up to `20ab20a` (G0, G1, the wide-fan collar, the
+fillet fix and the speedups) was integrated by the owner on 2026-12-04 by
+fast-forward from `claude/edge-generality-sweep`. The stabilization lot
+(section 4, item 1) is on `claude/stabilize-generality`. All commits carry
+`[skip ci]`.
 
 ## 1. State of the lots
 
 | Lot | State | Document |
 |---|---|---|
 | G0 map of constructions | done | [edge construction map](2026-12-04-edge-construction-map.md) |
-| G1 generality corpus and sweep | done; obligations strengthened (section 5); T2 11 s; full T3 22 min, 7 obligations still failing (section 5c) | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
-| G1 follow-up: collar for wide reentrant fans | done: new dividing ray plus free-connectivity fallback; 24/24 corpus bodies prepare; one contract test pending owner approval (O1) | [collar blocker](../blockers/2026-12-04-collar-wide-reentrant-fans.md) |
+| G1 generality corpus and sweep | in `main`; obligations strengthened (section 5); T2 about 11 s; full T3 22 min with 7 obligations still failing (section 5c); fingerprinted resume and preparation obligation on the stabilization branch | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
+| G1 follow-up: collar for wide reentrant fans | in `main`: new dividing ray plus free-connectivity fallback; 24/24 corpus bodies prepare; contract test rewritten and clearance fraction respected on the stabilization branch | [collar blocker](../blockers/2026-12-04-collar-wide-reentrant-fans.md) |
 | G2 straight cap edges | design note; blocked on vertex decisions | [G2 note](2026-12-04-top-bottom-edges-design.md), [blocker](../blockers/2026-12-04-top-edge-corner-cell.md) |
 | G3 vertex junctions | design note; awaiting owner decisions; no code | [G3 note](2026-12-04-vertex-junctions-design.md) |
 | G4 routing and retirement | not started (no class newly covered yet) | G0 map, "Summary by lot" |
@@ -26,11 +29,13 @@ Its witnesses were rerun and pass.
 - Preparation folds only census class `V`; cap edges are never prepared and
   are refused on prepared operands with `LineageUnavailable`
   (`src/embedded_edge_edit/mod.rs:229`).
-- Corpus bodies that prepare: 15/24 on `main` (`NoExistingDividingRay`),
-  20/24 after `cee5cce`, 24/24 with the free collar fallback.
-- A cap-edge treatment and a vertical-edge treatment always share material
-  near their common vertex (lemma, G2 note section 3). A shared parent at
-  the vertex is therefore required.
+- Corpus bodies that prepare: 15/24 at `1b1c5f9` (`NoExistingDividingRay`),
+  20/24 after `cee5cce`, 24/24 since the free collar (in `main`).
+- At a **convex** vertex, a cap-edge treatment and a vertical-edge treatment
+  remove material with a common interior near the vertex (lemma, G2 note
+  section 3): their folds must share a parent. At a **reentrant** vertex the
+  changed volumes have disjoint interiors; a coupling through the boundary
+  is plausible but not proved.
 - A regular prepared corner map with q = 2 on the three creases exists
   (audit section 3; G3 note, structure A).
 - The nearly flat corner fan admits a local collar with fixed outer edges;
@@ -43,13 +48,13 @@ Its witnesses were rerun and pass.
 
 | ID | Decision | Where |
 |---|---|---|
-| O1 | Collar contract test: approve admission with a certified new dividing ray or free collar, or revert both | collar blocker |
+| O1 | Closed: the owner integrated the wide-fan collar into `main`; the contract test now requires an explicit, certified admission | collar note |
 | O2 | Vertex structure: A (regular corner fold, recommended) or B (collapsed mitre) | G3 note |
 | O3 | Coupled reconstruction of shared parents (changes the vertical-edge transaction) | G3 note, "Shared parent" |
 | O4 | Target geometry at reentrant vertices (TK added/removed fillets; TT extended past the vertex) | G3 note, table |
 | O5 | Unequal fillet radii at a junction: refused in the first lot as a scope choice, or studied | G3 note |
 | O6 | Fold allocation `size = η × certified clearance` instead of fractions of the local cell | section 4, P3 |
-| O7 | `all_thirty_named_sources_prepare_without_refusals` (red on `main`): which supports count as "unaffected" | section 4, item 1 |
+| O7 | Implemented as recommended by the second review, to be confirmed by integration: parents outside the prepared columns are byte-identical or exact basis enrichments (same id, refined basis, same map by an independent interpolation oracle) | `tests/embedded_edge_preparation.rs` |
 
 ## 4. Work items, in order
 
@@ -176,7 +181,8 @@ Rules for fast iteration (no check removed):
   contact derivatives exactly continuous (C1 in homogeneous coordinates).
   Fillets accepted before are unchanged. Regression:
   `tests/nurbs_fold_edit.rs::unbalanced_concave_fold_accepts_small_fillets`
-  (fails on the previous revision). The other four bodies await the rerun.
+  (fails on the previous revision). The full rerun confirmed that gen14,
+  gen15, gen16 and gen17 are fixed as well.
 - **Full sweep after the fillet fix** (24 bodies, parallel, 22 min, release):
   no certificate refusal remains. Acceptance over sizes 1/64 to 4 units:
   vertical convex outline 76.9 % (124 edges), reentrant hole 54.0 % (68),
@@ -223,8 +229,9 @@ Use a target directory private to the worktree when another worktree builds
 a different revision (`CARGO_TARGET_DIR=<worktree>/target`); a shared one
 produced a stale-library run (collar blocker, "Build hygiene").
 
-Expected red tests on this branch: the collar contract test (O1) and the
-named-source preparation test (pre-existing on `main`, O7).
+Expected red test: `edge_generality_sweep_full` (T3) while the seven
+obligations of section 5c remain. On the stabilization branch the collar
+contract test and the named-source preparation test are green.
 
 ## 7. Corrections made after the audit
 

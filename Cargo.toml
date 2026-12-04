@@ -10,3 +10,11 @@ num-bigint = "0.4"
 num-integer = "0.1"
 num-rational = "0.4"
 num-traits = "0.2"
+
+# Fast iteration builds (development loop only). Validation tiers T0-T3 keep
+# the release profile. Same opt-level as release, incremental compilation and
+# many codegen units: shorter rebuilds after a local change.
+[profile.iter]
+inherits = "release"
+incremental = true
+codegen-units = 256

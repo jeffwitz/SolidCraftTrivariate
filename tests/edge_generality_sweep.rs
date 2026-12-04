@@ -326,6 +326,8 @@ fn prepared_q2(baseline: &NurbsBody, edge: &Edge) -> bool {
         })
 }
 
+static LOG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 struct Sweep {
     sizes: Vec<Q>,
     /// Edges per (body, class); `None` means every edge.
@@ -385,6 +387,8 @@ impl Sweep {
             self.bodies.last().unwrap()
         );
         use std::io::Write;
+        // Whole-body records, one writer at a time when bodies run in parallel.
+        let _guard = LOG_LOCK.lock().unwrap();
         std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -392,6 +396,29 @@ impl Sweep {
             .unwrap()
             .write_all(record.as_bytes())
             .unwrap();
+    }
+
+    /// A worker-local sweep with the same configuration and empty results.
+    fn worker(&self) -> Sweep {
+        Sweep {
+            sizes: self.sizes.clone(),
+            per_class_limit: self.per_class_limit,
+            tallies: BTreeMap::new(),
+            bodies: Vec::new(),
+            prepared_parent_counts: Vec::new(),
+            log: self.log.clone(),
+            violations: Vec::new(),
+        }
+    }
+
+    fn absorb(&mut self, other: Sweep) {
+        for (class, tally) in &other.tallies {
+            self.tallies.entry(class.clone()).or_default().merge(tally);
+        }
+        self.bodies.extend(other.bodies);
+        self.prepared_parent_counts
+            .extend(other.prepared_parent_counts);
+        self.violations.extend(other.violations);
     }
 
     /// Reload the completed bodies of an interrupted run.
@@ -779,12 +806,37 @@ fn run(cases: &[usize], sizes: &[(i64, i64)], per_class_limit: Option<usize>, la
         let _ = std::fs::remove_file(&sweep.log);
         BTreeSet::new()
     };
-    for &case in cases {
-        let spec = corpus::spec(case, SEED);
-        if !done.contains(&spec.id) {
-            sweep.body(&spec);
+    // Bodies are independent: process them on parallel workers
+    // (EDGE_SWEEP_THREADS, default: available parallelism), then merge. The
+    // report is sorted so that it does not depend on scheduling.
+    let pending = cases
+        .iter()
+        .map(|&case| corpus::spec(case, SEED))
+        .filter(|spec| !done.contains(&spec.id))
+        .collect::<Vec<_>>();
+    let threads = std::env::var("EDGE_SWEEP_THREADS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()))
+        .clamp(1, pending.len().max(1));
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let merged = std::sync::Mutex::new(sweep);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| loop {
+                let index = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let Some(spec) = pending.get(index) else {
+                    break;
+                };
+                let mut local = merged.lock().unwrap().worker();
+                local.body(spec);
+                merged.lock().unwrap().absorb(local);
+            });
         }
-    }
+    });
+    let mut sweep = merged.into_inner().unwrap();
+    sweep.bodies.sort();
+    sweep.violations.sort();
     let report = format!(
         "{}\n{}\nprepared parent counts: {:?}\nelapsed: {:.1} s\n",
         sweep.bodies.join("\n"),

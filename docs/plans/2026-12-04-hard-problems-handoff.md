@@ -133,13 +133,30 @@ new boundary face with every coplanar source face. Two lossless changes:
   through `treat_edges` and requires the same envelope or code; the replay
   audit, replacement and atomic refusal still use the public entry.
 
+Build and run, measured on 8 cores:
+
+| Item | Before | After |
+|---|---|---|
+| Rebuild of a test after editing one source file, `release` | about 2 min 30 s | unchanged (tiers T2/T3) |
+| Same with `--profile iter` (incremental, 256 codegen units) | | about 11 s |
+| T2 sweep runtime, `release` vs `iter` | 15.1 s | 14.8 s |
+| T2 sweep with parallel bodies | 15 s | 11 s |
+
+`[profile.iter]` in `Cargo.toml` keeps the release optimization level and
+only changes incremental compilation and codegen units; use it for the
+development loop (`cargo test --profile iter ...`). The generality sweep
+runs bodies on parallel workers (`EDGE_SWEEP_THREADS`, default: available
+parallelism); the report is sorted and identical to the sequential one.
+
 Rules for fast iteration (no check removed):
 
 1. Profile before optimizing: `edge_transaction_timing` prints the split.
 2. Explore geometry in exact or floating Python scripts first (as the audit
    did); implement in Rust only what survives.
-3. Iterate on one case: `EDGE_SWEEP_CASES=6` with the full sweep, then the
-   T2 sweep, then the touched test files, then T2 of the repository.
+3. Iterate with `--profile iter` on one case (`EDGE_SWEEP_CASES=6` with the
+   full sweep), then the T2 sweep, then the touched test files; run the
+   complete files and `make check-integration` once, at the end of a lot.
+5. Do not run long campaigns while iterating; they take the cores.
 4. Use a target directory private to the worktree, and never run a test
    while another command rebuilds the same target with modified sources.
 

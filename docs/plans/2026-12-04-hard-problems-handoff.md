@@ -12,7 +12,7 @@ Nothing is merged into `main`. All commits carry `[skip ci]`.
 | Lot | State | Document |
 |---|---|---|
 | G0 map of constructions | done | [edge construction map](2026-12-04-edge-construction-map.md) |
-| G1 generality corpus and sweep | done; obligations strengthened (section 5); T2 passes in 43 s; full T3 run not completed yet | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
+| G1 generality corpus and sweep | done; obligations strengthened (section 5); T2 11 s; full T3 22 min, 7 obligations still failing (section 5c) | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
 | G1 follow-up: collar for wide reentrant fans | done: new dividing ray plus free-connectivity fallback; 24/24 corpus bodies prepare; one contract test pending owner approval (O1) | [collar blocker](../blockers/2026-12-04-collar-wide-reentrant-fans.md) |
 | G2 straight cap edges | design note; blocked on vertex decisions | [G2 note](2026-12-04-top-bottom-edges-design.md), [blocker](../blockers/2026-12-04-top-edge-corner-cell.md) |
 | G3 vertex junctions | design note; awaiting owner decisions; no code | [G3 note](2026-12-04-vertex-junctions-design.md) |
@@ -177,6 +177,21 @@ Rules for fast iteration (no check removed):
   Fillets accepted before are unchanged. Regression:
   `tests/nurbs_fold_edit.rs::unbalanced_concave_fold_accepts_small_fillets`
   (fails on the previous revision). The other four bodies await the rerun.
+- **Full sweep after the fillet fix** (24 bodies, parallel, 22 min, release):
+  no certificate refusal remains. Acceptance over sizes 1/64 to 4 units:
+  vertical convex outline 76.9 % (124 edges), reentrant hole 54.0 % (68),
+  reentrant outline 57.2 % (20); refusals are size limits except 10
+  `ArithmeticOverflow` (gen11, gen15, gen18, gen19) and one
+  `InteractionWithFeature`. Every admitted edge has q = 2 after preparation.
+  Seven obligations still fail:
+  - gen20, two convex outline edges of the hexagon: fillet and one chamfer
+    refused with `SizeExceedsLocalLimit` at 1/64 mm; the prepared fold is
+    smaller than that. Allocation problem P3 (owner decision O6).
+  - gen19, one reentrant hole edge: chamfer (s, 2s) refused with
+    `ArithmeticOverflow` at 1/64 mm (i64 storage). Next item to investigate.
+  Pocket vertical edges are prepared with q = 2 but refused
+  (`InteractionWithFeature`, `LineageUnavailable`): the floor termination is
+  qualified only for a simple rectangular pocket; separate class.
 - **Host projection budget.** `AuthenticatedEdgeSession::apply` projects
   the result for SolidCraft through a temporary conforming view limited to
   4096 cells; on gen06 (216 parents) it refuses with `LineageUnavailable`

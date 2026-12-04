@@ -57,3 +57,18 @@ Options:
   near edge (a new template class).
 - Per-edge preparation: prepare every other edge and record this one as
   unprepared, instead of refusing the whole body.
+
+## Verification after the change (2026-12-04)
+
+| Command | Result | Duration |
+|---|---|---|
+| `cargo test --release --lib embedded_edge` | 16 passed | 0.5 s |
+| `cargo test --release --test embedded_edge_templates` | 4 passed, 1 failed: the contract test above | 3.2 s |
+| `cargo test --release --test embedded_edge_preparation` | 6 passed, 1 failed: `all_thirty_named_sources_prepare_without_refusals` | 160 s |
+| same test on unchanged `origin/main` `1b1c5f9` | **same failure** (`pocket_pocket_footprint_below` changed by the support-basis preparation) | 8.5 s run |
+| `edge_generality_corpus_inventory` | 20/24 bodies prepare (15/24 before); 4 refuse with `Template(BudgetExceeded)`: gen13, gen14, gen16, gen19 | 234 s |
+
+The named-source failure is pre-existing on `main` and unrelated to the
+collar: the changed parent is a pocket support degree-elevated by
+`embedded_edge_prepare::floor_basis`, whereas the collar only produces
+trilinear cells.

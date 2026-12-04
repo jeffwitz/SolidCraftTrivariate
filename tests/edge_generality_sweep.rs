@@ -15,7 +15,7 @@ use solidcraft_trivariate::{
         RationalMeasure, RegularityMode, SelectionTarget,
     },
     embedded_edge_census::census,
-    embedded_edge_edit::{audit_operand, prepare_operand},
+    embedded_edge_edit::{audit_operand, prepare_operand, AuthenticatedEdgeSession},
     embedded_edge_prepare::PreparationPolicy,
     interchange,
     json::Json,
@@ -193,6 +193,31 @@ fn apply(model: &Json, edge: &Edge, operation: EdgeOperation) -> Result<Json, St
             Err(format!("{code:?}"))
         }
     }
+}
+
+/// The same native construction and certificates as `treat_edges`, on an
+/// operand authenticated once per body instead of replayed per request. The
+/// public entry is still exercised on every edge (replay, replacement and
+/// atomic refusal below).
+fn apply_in(
+    session: &AuthenticatedEdgeSession,
+    model: &Json,
+    edge: &Edge,
+    operation: EdgeOperation,
+) -> Result<Json, String> {
+    session
+        .clone()
+        .construct(&request(model, edge, operation))
+        .map(|(model, _)| model)
+        .map_err(|failure| {
+            if std::env::var_os("EDGE_SESSION_DEBUG").is_some() {
+                eprintln!(
+                    "SESSION {:?}: {}",
+                    failure.code, failure.details.explanation
+                );
+            }
+            format!("{:?}", failure.code)
+        })
 }
 
 fn body(model: &Json) -> NurbsBody {
@@ -481,6 +506,8 @@ impl Sweep {
                 .or_default() += 1;
         }
         self.prepared_parent_counts.push(baseline.parents.len());
+        let session = AuthenticatedEdgeSession::authenticate(prepared.clone())
+            .expect("a prepared operand authenticates");
         self.bodies.push(format!(
             "{}: {} prepared parents, {} sharp edges, {} prepared edges",
             spec.id,
@@ -489,13 +516,14 @@ impl Sweep {
             baseline.embedded_edges.len()
         ));
         for edge in &selected {
-            self.edge(spec, &prepared, &baseline, edge, &unit);
+            self.edge(spec, &session, &prepared, &baseline, edge, &unit);
         }
     }
 
     fn edge(
         &mut self,
         spec: &corpus::Spec,
+        session: &AuthenticatedEdgeSession,
         prepared: &Json,
         baseline: &NurbsBody,
         edge: &Edge,
@@ -515,6 +543,20 @@ impl Sweep {
         } else {
             self.sizes[..1].to_vec()
         };
+        // The session shortcut must agree with the public entry: one request
+        // per edge goes through both and must give the same envelope or code.
+        {
+            let size = &sizes[0] * unit;
+            let operation = EdgeOperation::Fillet {
+                radius_mm: measure(&size),
+            };
+            assert_eq!(
+                apply_in(session, prepared, edge, operation),
+                apply(prepared, edge, operation),
+                "session and public entry disagree: {}",
+                context("fillet", &size)
+            );
+        }
         let mut accepted = vec![vec![false; sizes.len()]; 4];
         let mut first_accepted = None;
         let tally = self.tallies.entry(edge.class.clone()).or_default();
@@ -523,7 +565,7 @@ impl Sweep {
             for (o, (name, operation)) in operations(&size).into_iter().enumerate() {
                 let tally = self.tallies.get_mut(&edge.class).unwrap();
                 tally.requests += 1;
-                match apply(prepared, edge, operation) {
+                match apply_in(session, prepared, edge, operation) {
                     Ok(model) => {
                         tally.accepted += 1;
                         accepted[o][s] = true;
@@ -590,13 +632,13 @@ impl Sweep {
         let fillet = EdgeOperation::Fillet {
             radius_mm: measure(&size),
         };
-        let first = apply(prepared, edge, chamfer).unwrap_or_else(|code| {
+        let first = apply_in(session, prepared, edge, chamfer).unwrap_or_else(|code| {
             panic!(
                 "chamfer for replacement: {code}: {}",
                 context("chamfer", &size)
             )
         });
-        let direct = apply(prepared, edge, fillet)
+        let direct = apply_in(session, prepared, edge, fillet)
             .unwrap_or_else(|code| panic!("direct fillet: {code}: {}", context("fillet", &size)));
         let replaced = apply(&first, edge, fillet)
             .unwrap_or_else(|code| panic!("replacement: {code}: {}", context("fillet", &size)));
@@ -718,7 +760,10 @@ fn edge_generality_sweep_t2() {
 #[test]
 #[ignore = "complete generality sweep (T3)"]
 fn edge_generality_sweep_full() {
-    let cases = (0..24).collect::<Vec<_>>();
+    // EDGE_SWEEP_CASES=6,13 restricts the run to some cases (development).
+    let cases = std::env::var("EDGE_SWEEP_CASES").map_or((0..24).collect::<Vec<_>>(), |v| {
+        v.split(',').map(|c| c.parse().unwrap()).collect()
+    });
     run(
         &cases,
         &[(1, 64), (1, 16), (1, 4), (1, 1), (4, 1)],
@@ -754,5 +799,165 @@ fn edge_generality_corpus_inventory() {
             }
             Err(e) => println!("{spec:?}\n  build refused {e:?}"),
         }
+    }
+}
+
+/// Timing diagnostic (not a qualification): where one transaction spends its
+/// time on a generated body. `EDGE_TIMING_CASE` selects the corpus case.
+#[test]
+#[ignore = "timing diagnostic"]
+fn edge_transaction_timing() {
+    use solidcraft_trivariate::embedded_edge_edit::AuthenticatedEdgeSession;
+    let case = std::env::var("EDGE_TIMING_CASE").map_or(7, |v| v.parse().unwrap());
+    let spec = corpus::spec(case, SEED);
+    let t = Instant::now();
+    let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+    let build = t.elapsed();
+    let t = Instant::now();
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let prepare = t.elapsed();
+    let unit = Q::from_integer(spec.unit.into());
+    let size = Q::new(1.into(), 16.into()) * &unit;
+    let operation = EdgeOperation::Fillet {
+        radius_mm: measure(&size),
+    };
+    println!(
+        "{}: {} parents; build {:.2} s; prepare {:.2} s",
+        spec.id,
+        body(&prepared).parents.len(),
+        build.as_secs_f64(),
+        prepare.as_secs_f64()
+    );
+    for edge in edges(&source).iter().filter(|e| admitted(&e.class)).take(3) {
+        let t = Instant::now();
+        let session = AuthenticatedEdgeSession::authenticate(prepared.clone()).unwrap();
+        let authenticate = t.elapsed();
+        let t = Instant::now();
+        let applied = session.apply(request(&prepared, edge, operation)).is_ok();
+        let apply = t.elapsed();
+        let t = Instant::now();
+        let accepted = edge_ops::treat_edges(request(&prepared, edge, operation));
+        let total = t.elapsed();
+        let t = Instant::now();
+        if let EdgeTreatmentOutcome::Accepted { model, .. } = &accepted {
+            audit_operand(model).unwrap();
+        }
+        let audit = t.elapsed();
+        println!(
+            "  [{}] authenticate {:.2} s; apply {:.2} s ({applied}); treat_edges {:.2} s; audit of result {:.2} s",
+            edge.class,
+            authenticate.as_secs_f64(),
+            apply.as_secs_f64(),
+            total.as_secs_f64(),
+            audit.as_secs_f64()
+        );
+    }
+}
+
+/// Writes the prepared envelope of selected corpus cases, to compare two
+/// revisions byte for byte (`EDGE_DUMP_DIR`, `EDGE_DUMP_CASES`).
+#[test]
+#[ignore = "regression diagnostic"]
+fn dump_prepared_operands() {
+    let dir = std::env::var("EDGE_DUMP_DIR").unwrap();
+    std::fs::create_dir_all(&dir).unwrap();
+    for case in std::env::var("EDGE_DUMP_CASES")
+        .unwrap()
+        .split(',')
+        .map(|c| c.parse::<usize>().unwrap())
+    {
+        let spec = corpus::spec(case, SEED);
+        let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+        let text = match prepare_operand(&source, &PreparationPolicy::default()) {
+            Ok((model, _)) => model.to_string(),
+            Err(error) => format!("{error:?}"),
+        };
+        std::fs::write(format!("{dir}/{}.json", spec.id), text).unwrap();
+    }
+}
+
+/// Diagnostic: refusal codes of the public entry and of a session on the
+/// admitted edges of one case (`EDGE_TIMING_CASE`), at one small size.
+#[test]
+#[ignore = "diagnostic"]
+fn compare_session_and_public_entry() {
+    let case = std::env::var("EDGE_TIMING_CASE").map_or(6, |v| v.parse().unwrap());
+    let spec = corpus::spec(case, SEED);
+    let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let session = AuthenticatedEdgeSession::authenticate(prepared.clone()).unwrap();
+    let size = Q::new(1.into(), 64.into()) * Q::from_integer(spec.unit.into());
+    for edge in edges(&source).iter().filter(|e| admitted(&e.class)) {
+        for (name, operation) in operations(&size) {
+            let public = match edge_ops::treat_edges(request(&prepared, edge, operation)) {
+                EdgeTreatmentOutcome::Accepted { .. } => "accepted".to_owned(),
+                EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                    format!(
+                        "{code:?}: {}",
+                        &details.explanation[..details.explanation.len().min(160)]
+                    )
+                }
+            };
+            let private = match apply_in(&session, &prepared, edge, operation) {
+                Ok(_) => "accepted".to_owned(),
+                Err(code) => code,
+            };
+            println!(
+                "{} {} {name}: public {public} | session {private}",
+                edge.class, edge.pair[1]
+            );
+        }
+    }
+}
+
+/// Diagnostic: section of the fold parents of reentrant hole edges
+/// (`EDGE_TIMING_CASE`), in floating point, for inspection only.
+#[test]
+#[ignore = "diagnostic"]
+fn print_reentrant_fold_sections() {
+    let case = std::env::var("EDGE_TIMING_CASE").map_or(6, |v| v.parse().unwrap());
+    let spec = corpus::spec(case, SEED);
+    let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let baseline = body(&prepared);
+    for edge in &baseline.embedded_edges {
+        if !edge.adjacent_design_faces[0].contains("hole") {
+            continue;
+        }
+        let segment = &edge.segments[0];
+        let parent = baseline.parent(&segment.parent_id).unwrap();
+        let [_, n1, n2] = parent.shape;
+        let point = |u: usize, v: usize| {
+            let h = parent.controls[(u * n1 + v) * n2];
+            format!(
+                "({:.3},{:.3})",
+                h[0] as f64 / h[3] as f64,
+                h[1] as f64 / h[3] as f64
+            )
+        };
+        let size = Q::new(1.into(), 64.into()) * Q::from_integer(spec.unit.into());
+        let probe = Edge {
+            pair: edge.adjacent_design_faces.clone(),
+            piece: edge.piece_index,
+            class: String::new(),
+            q: vec![],
+        };
+        let fillet = apply(
+            &prepared,
+            &probe,
+            EdgeOperation::Fillet {
+                radius_mm: measure(&size),
+            },
+        );
+        println!(
+            "{:?}: degrees {:?} shape {:?} knots u {:?}\n  inner {} {} {}\n  outer {} {} {}\n  fillet {size}: {}",
+            edge.adjacent_design_faces.iter().map(|f| f.split(',').last().unwrap().to_owned()).collect::<Vec<_>>(),
+            parent.degrees,
+            parent.shape,
+            parent.knots[0].iter().map(|k| k.numerator() as f64 / k.denominator() as f64).collect::<Vec<_>>(),
+            point(0, 0), point(1, 0), point(2, 0),
+            point(0, 1), point(1, 1), point(2, 1),
+            fillet.map(|_| "accepted".into()).unwrap_or_else(|e| e)
+        );
     }
 }

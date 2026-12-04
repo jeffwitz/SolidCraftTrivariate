@@ -91,6 +91,7 @@ fn clearance_parent_exclusions(
     }
 }
 
+#[derive(Clone)]
 pub(super) struct State {
     baseline: NurbsBody,
     current: NurbsBody,

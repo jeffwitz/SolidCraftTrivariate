@@ -117,6 +117,7 @@ pub fn prepare_operand(
 
 /// Immutable data shared only across operations replayed from this audited
 /// sharp operand. Every edited candidate retains its own certificates.
+#[derive(Clone)]
 pub(crate) struct ParentEdgeReference {
     canonical_source: Json,
     pub(crate) parents: NurbsBody,
@@ -138,6 +139,7 @@ impl ParentEdgeReference {
     }
 }
 
+#[derive(Clone)]
 struct LipHistory {
     reference: ParentEdgeReference,
     reports: Vec<ConstructionReport>,
@@ -331,6 +333,10 @@ pub(super) fn transaction(request: &EdgeTreatmentRequest) -> Result<(Json, Const
 
 /// Authenticated, request-local native state. Its constructor replays and
 /// compares the complete envelope before exposing selection or editing.
+/// A clone is the same verified state; each `apply` still constructs and
+/// certifies its own candidate, so one authentication can serve several
+/// independent requests on the same operand.
+#[derive(Clone)]
 pub struct AuthenticatedEdgeSession {
     model: Json,
     state: State,
@@ -360,6 +366,21 @@ impl AuthenticatedEdgeSession {
     /// The caller compares this boundary to the displayed STEP before editing.
     pub fn projection(&self) -> Result<HostProjection> {
         HostProjection::from_verified_body(&self.model, &self.state.current)
+    }
+
+    /// Same construction, certificates and envelope as `treat_edges` on this
+    /// operand, without a second replay and without the host projection of
+    /// `apply`. For callers that issue several requests on one operand.
+    pub fn construct(self, request: &EdgeTreatmentRequest) -> Result<(Json, ConstructionReport)> {
+        if request.operand != self.model {
+            return Err(error(
+                RefusalCode::OperandNotNative,
+                "edge request differs from the authenticated native operand",
+            ));
+        }
+        let selection = selected(request)?;
+        let (model, report, _) = apply_verified(request, selection, self.state, self.lips)?;
+        Ok((model, report))
     }
 
     /// Consume the verified state. The candidate is projected only after

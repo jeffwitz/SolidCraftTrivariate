@@ -106,6 +106,63 @@ Not asserted: a body whose preparation is refused is counted, with its
 code, as refusals of all its edges (`Preparation::...`); it does not fail
 the sweep. With the free collar no corpus body is refused.
 
+## 5b. Development speed
+
+Measured on gen07 (80 prepared parents), release build:
+
+| Step | Before | After |
+|---|---|---|
+| Preparation of the body | 4.15 s | 1.54 s |
+| of which boundary-lineage inheritance | 3.14 s | (bounding-box prefilter) |
+| Edit with all exact certificates (`construct`) | 0.21 s | 0.21 s |
+| One public `treat_edges` transaction (replays the preparation) | 4.0 s | 1.6 s |
+| T2 generality sweep | 43 s | 16 s |
+
+Exact certificates were never the bottleneck. The time went into replaying
+the preparation on every transaction, and inside it into comparing every
+new boundary face with every coplanar source face. Two lossless changes:
+
+- `nurbs_body::lineage::inherit_planar` skips source faces whose exact
+  corner boxes are strictly disjoint from the new face (their intersection
+  area is exactly zero). The prepared envelopes of seven corpus bodies are
+  byte-identical before and after (`dump_prepared_operands`).
+- `AuthenticatedEdgeSession` is clonable and has `construct`, the same
+  construction, certificates and envelope as `treat_edges` without a second
+  replay and without the host projection of `apply`. The sweep
+  authenticates once per body. On every edge it also sends one request
+  through `treat_edges` and requires the same envelope or code; the replay
+  audit, replacement and atomic refusal still use the public entry.
+
+Rules for fast iteration (no check removed):
+
+1. Profile before optimizing: `edge_transaction_timing` prints the split.
+2. Explore geometry in exact or floating Python scripts first (as the audit
+   did); implement in Rust only what survives.
+3. Iterate on one case: `EDGE_SWEEP_CASES=6` with the full sweep, then the
+   T2 sweep, then the touched test files, then T2 of the repository.
+4. Use a target directory private to the worktree, and never run a test
+   while another command rebuilds the same target with modified sources.
+
+## 5c. Findings of the strengthened sweep (open)
+
+- **Fillet certificate on a skewed reentrant fold (gen06).** On the
+  reentrant corner `hole0-edge-0`/`hole0-edge-1` of a tilted hole, a fillet
+  of 1/32 mm is refused with `CertificateNegative`, while the chamfers are
+  accepted. The fold comes from the historical ray-based collar of `main`
+  (unchanged when the new stages are disabled); it is very unbalanced
+  (outer rails 1.25 and 0.156 mm, inner point Z at 6.9 mm from the corner).
+  gen06 did not prepare on `main`, so this is a pre-existing limit made
+  visible. It violates "no certificate refusal before the size limit".
+  Next: decide between better-balanced collar folds (bounded outer factors
+  `k`) and the contact-knot placement of `nurbs_fold_edit` for reentrant
+  folds (trap 1 of the mission). Reproduce with
+  `EDGE_TIMING_CASE=6 cargo test --release --test edge_generality_sweep print_reentrant_fold_sections -- --ignored --nocapture`.
+- **Host projection budget.** `AuthenticatedEdgeSession::apply` projects
+  the result for SolidCraft through a temporary conforming view limited to
+  4096 cells; on gen06 (216 parents) it refuses with `LineageUnavailable`
+  although the native edit succeeds. Larger bodies will need a direct
+  multispan projection before host integration.
+
 ## 6. Commands
 
 ```sh

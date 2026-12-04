@@ -160,8 +160,9 @@ pub(crate) fn inherit(
         .iter()
         .find(|p| p.id == face.region.parent_id)
         .ok_or("missing prepared parent")?;
+    let key = corner_key(face);
     for (old, semantic) in candidates {
-        if corner_key(face) != corner_key(old) {
+        if key != corner_key(old) {
             continue;
         }
         let Some(orientation) = full_orientation(face, old) else {
@@ -185,6 +186,26 @@ pub(crate) fn inherit(
     inherit_planar(face, candidates)
 }
 
+/// True when the corner boxes of two faces are strictly separated along some
+/// axis. Both faces are the polygons of their corners, so their intersection
+/// is then empty and its area is exactly zero.
+fn boxes_disjoint(
+    a: &[crate::exact::frame::Point3; 4],
+    b: &[crate::exact::frame::Point3; 4],
+) -> bool {
+    (0..3).any(|axis| {
+        let (a_min, a_max) = (
+            a.iter().map(|p| &p[axis]).min().unwrap(),
+            a.iter().map(|p| &p[axis]).max().unwrap(),
+        );
+        let (b_min, b_max) = (
+            b.iter().map(|p| &p[axis]).min().unwrap(),
+            b.iter().map(|p| &p[axis]).max().unwrap(),
+        );
+        a_max < b_min || b_max < a_min
+    })
+}
+
 fn inherit_planar(
     face: &FacePiece,
     candidates: &[(FacePiece, DesignBoundaryRegion)],
@@ -201,7 +222,10 @@ fn inherit_planar(
     let target = signed_area(&polygon).abs();
     let mut covered = Q::zero();
     let mut selected: Option<&DesignBoundaryRegion> = None;
-    for (old, semantic) in candidates.iter().filter(|(p, _)| p.planar.is_some()) {
+    for (old, semantic) in candidates
+        .iter()
+        .filter(|(p, _)| p.planar.is_some() && !boxes_disjoint(&face.corners, &p.corners))
+    {
         let Ok(mut boundary) = old
             .corners
             .iter()

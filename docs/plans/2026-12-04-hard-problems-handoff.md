@@ -145,18 +145,21 @@ Rules for fast iteration (no check removed):
 
 ## 5c. Findings of the strengthened sweep (open)
 
-- **Fillet certificate on a skewed reentrant fold (gen06).** On the
-  reentrant corner `hole0-edge-0`/`hole0-edge-1` of a tilted hole, a fillet
-  of 1/32 mm is refused with `CertificateNegative`, while the chamfers are
-  accepted. The fold comes from the historical ray-based collar of `main`
-  (unchanged when the new stages are disabled); it is very unbalanced
-  (outer rails 1.25 and 0.156 mm, inner point Z at 6.9 mm from the corner).
-  gen06 did not prepare on `main`, so this is a pre-existing limit made
-  visible. It violates "no certificate refusal before the size limit".
-  Next: decide between better-balanced collar folds (bounded outer factors
-  `k`) and the contact-knot placement of `nurbs_fold_edit` for reentrant
-  folds (trap 1 of the mission). Reproduce with
-  `EDGE_TIMING_CASE=6 cargo test --release --test edge_generality_sweep print_reentrant_fold_sections -- --ignored --nocapture`.
+- **Fillet certificate on unbalanced reentrant folds (fixed on the branch).**
+  The interrupted full sweep before the fix (19/24 bodies; log kept as
+  `build/edge-generality/full-before-fillet-fix.log`) found one pattern
+  only: fillets refused with `CertificateNegative` on reentrant vertical
+  edges (hole or outline) of gen06, gen14, gen15, gen16 and gen17, while
+  chamfers passed. Cause on gen06: the fillet contact knots came only from
+  the one-sided derivative ratio (here `u = 1/2`), so the inner point of a
+  contact at 1/32 mm lay about 3.4 mm from the corner and the span next to
+  the crease had a reflex corner. The chamfer already guards this case.
+  `nurbs_fold_edit` now retries a fillet whose certificate fails with
+  contact-fraction knots and homogeneous middle tail controls that keep the
+  contact derivatives exactly continuous (C1 in homogeneous coordinates).
+  Fillets accepted before are unchanged. Regression:
+  `tests/nurbs_fold_edit.rs::unbalanced_concave_fold_accepts_small_fillets`
+  (fails on the previous revision). The other four bodies await the rerun.
 - **Host projection budget.** `AuthenticatedEdgeSession::apply` projects
   the result for SolidCraft through a temporary conforming view limited to
   4096 cells; on gen06 (216 parents) it refuses with `LineageUnavailable`

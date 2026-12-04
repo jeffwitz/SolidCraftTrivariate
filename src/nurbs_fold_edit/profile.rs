@@ -159,6 +159,43 @@ fn positive_tangent_ratio(numerator: &[Q; 2], denominator: &[Q; 2]) -> Result<Q>
     Ok(ratio)
 }
 
+/// How the two fillet contact knots are placed. `Derivative` keeps the
+/// historical tail shape and derives the knots from the one-sided
+/// derivatives. `Fraction` places the knots at the contact fractions of the
+/// outer rails, as the chamfer does, and then moves the middle control of
+/// each straight tail so that the global parameter derivative is still
+/// continuous at both contacts. The second keeps the inner point of each
+/// contact close to the crease on unbalanced folds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FilletKnots {
+    Derivative,
+    Fraction,
+}
+
+/// Homogeneous middle control of a straight quadratic tail whose global
+/// homogeneous derivative at the contact equals that of the adjacent half
+/// arc. `difference` is the arc's first homogeneous control difference at the
+/// contact (`a1 - a0`, or `b2 - b1` on the right); the tail spans a global
+/// parameter length `tail_length`, the half arc `arc_length`. The point stays
+/// on the rail line because the arc is tangent to it; `tail_monotone` checks
+/// the weight and the order on the rail.
+fn matched_middle(
+    contact: &[Q; 3],
+    difference: &[Q; 3],
+    tail_length: &Q,
+    arc_length: &Q,
+    toward_tail: bool,
+) -> [Q; 3] {
+    let ratio = tail_length / arc_length;
+    std::array::from_fn(|a| {
+        if toward_tail {
+            &contact[a] - &ratio * &difference[a]
+        } else {
+            &contact[a] + &ratio * &difference[a]
+        }
+    })
+}
+
 fn fillet_contact_knots(
     left_tail: &[[Q; 3]],
     right_tail: &[[Q; 3]],
@@ -236,7 +273,11 @@ fn chamfer_partition(source: &SourceFold, contacts: &[[Q; 2]; 2]) -> Result<([Ra
     ))
 }
 
-fn boundary(source: &SourceFold, operation: EdgeOperation) -> Result<BoundaryProfile> {
+fn boundary(
+    source: &SourceFold,
+    operation: EdgeOperation,
+    knots: FilletKnots,
+) -> Result<BoundaryProfile> {
     let metric = metric_profile(source, operation)?;
     let gauge = Q::from_integer(metric.controls[0][2].into());
     let controls: Vec<_> = metric
@@ -268,9 +309,37 @@ fn boundary(source: &SourceFold, operation: EdgeOperation) -> Result<BoundaryPro
     if !tail_monotone(&left) || !tail_monotone(&right) {
         return Err(FoldEditError::TailNotMonotone);
     }
+    let (mut left, mut right) = (left, right);
     let (a, b, contact_knots) = if metric.kind == ProfileKind::FilletConic {
         let (a, b) = bezier::split(&arc, &Q::new(1.into(), 2.into()));
-        let knots = fillet_contact_knots(&left, &right, &a, &b)?;
+        let knots = match knots {
+            FilletKnots::Derivative => fillet_contact_knots(&left, &right, &a, &b)?,
+            FilletKnots::Fraction => {
+                let one = Q::one();
+                let left_knot = &one - contact_fraction(source, 0, &contacts2[0])?;
+                let right_knot = &one + contact_fraction(source, 2, &contacts2[1])?;
+                let difference =
+                    |p: &[Q; 3], q: &[Q; 3]| -> [Q; 3] { std::array::from_fn(|k| &p[k] - &q[k]) };
+                left[1] = matched_middle(
+                    &arc[0],
+                    &difference(&a[1], &a[0]),
+                    &left_knot,
+                    &(&one - &left_knot),
+                    true,
+                );
+                right[1] = matched_middle(
+                    &arc[2],
+                    &difference(&b[2], &b[1]),
+                    &(Q::from_integer(2.into()) - &right_knot),
+                    &(&right_knot - &one),
+                    false,
+                );
+                if !tail_monotone(&left) || !tail_monotone(&right) {
+                    return Err(FoldEditError::TailNotMonotone);
+                }
+                [parameter_ratio(left_knot)?, parameter_ratio(right_knot)?]
+            }
+        };
         (a, b, knots)
     } else {
         let (knots, join) = chamfer_partition(source, &contacts2)?;
@@ -350,8 +419,25 @@ fn replace_outer(
 /// fixed. Geometry-derived contact knots reparameterize only the two outer
 /// tails while keeping the requested profile on the physical boundary.
 pub fn edit_canonical_fold(parent: &NurbsVolume, operation: EdgeOperation) -> Result<EditedFold> {
+    match edit_with(parent, operation, FilletKnots::Derivative) {
+        // A fillet whose derivative-placed knots give an unproved span is
+        // rebuilt with contact-fraction knots; the certificate decides again.
+        Err(FoldEditError::UnprovedSpan { .. })
+            if matches!(operation, EdgeOperation::Fillet { .. }) =>
+        {
+            edit_with(parent, operation, FilletKnots::Fraction)
+        }
+        result => result,
+    }
+}
+
+fn edit_with(
+    parent: &NurbsVolume,
+    operation: EdgeOperation,
+    knots: FilletKnots,
+) -> Result<EditedFold> {
     let source = geometry::source(parent)?;
-    let profile = boundary(&source, operation)?;
+    let profile = boundary(&source, operation, knots)?;
     let candidate = replace_outer(parent, &source, &profile)?;
     let (candidate, removal) = match candidate.remove_knot(0, Ratio::one(), 0) {
         Ok(reduced) => (reduced, None),

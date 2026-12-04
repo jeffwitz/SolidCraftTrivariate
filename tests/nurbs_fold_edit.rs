@@ -558,3 +558,41 @@ fn contact_triangle_and_tail_guards_detect_geometric_near_misses() {
         FoldEditError::TailNotMonotone
     );
 }
+
+/// Regression (generality sweep, corpus case gen06): an unbalanced concave
+/// fold from the ray-based collar, outer rails of lengths 5/4 and 5/32 and a
+/// far inner point. Derivative-placed fillet contact knots put the inner
+/// point of the short-side contact half-way along the long inner rail and
+/// the span next to the crease had a negative Jacobian
+/// (`CertificateNegative`) at a radius of 1/32, while a radius of 1/8 was
+/// accepted. The fillet must be accepted, keep exact C1 contact derivatives
+/// and be invariant under the rigid poses of this file.
+#[test]
+fn unbalanced_concave_fold_accepts_small_fillets() {
+    let p = |x: Q, y: Q| [x, y];
+    let inner = [
+        p(q(-11, 2), q(-25, 6)),
+        p(q(11, 8), q(1, 8)),
+        p(q(41, 24), q(1, 3)),
+    ];
+    let outer = [
+        p(q(-1, 1), q(-3, 4)),
+        p(q(0, 1), q(0, 1)),
+        p(q(-3, 32), q(1, 8)),
+    ];
+    let source = section_parent(inner, outer, q(12, 1), "unbalanced-concave-fold".into());
+    for radius in [q(1, 32), q(1, 64), q(1, 8)] {
+        let result = edit_canonical_fold(&source, fillet(radius.clone()))
+            .unwrap_or_else(|e| panic!("fillet {radius}: {e:?}"));
+        assert!(result.material_added);
+        assert_unchanged_interfaces(&source, &result.parent, result.contact_knots);
+        assert_profile(&result);
+        for seed in 0..6 {
+            let posed = transform(&source, seed);
+            let operation = scaled_operation(fillet(radius.clone()), seed);
+            let posed_result = edit_canonical_fold(&posed, operation)
+                .unwrap_or_else(|e| panic!("pose {seed}, fillet {radius}: {e:?}"));
+            assert_eq!(posed_result.parent, transform(&result.parent, seed));
+        }
+    }
+}

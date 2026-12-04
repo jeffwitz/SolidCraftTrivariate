@@ -336,6 +336,9 @@ struct Sweep {
     /// Incremental per-body log; a completed body is never recomputed when
     /// the sweep is resumed.
     log: std::path::PathBuf,
+    /// Violated obligations, collected so that one run lists every failing
+    /// geometry; the sweep fails at the end if any is present.
+    violations: Vec<String>,
 }
 
 impl Sweep {
@@ -355,6 +358,7 @@ impl Sweep {
         let start = Instant::now();
         let global = std::mem::take(&mut self.tallies);
         let parents_before = self.prepared_parent_counts.len();
+        let violations_before = self.violations.len();
         self.body_inner(spec);
         let local = std::mem::replace(&mut self.tallies, global);
         if let Some(last) = self.bodies.last_mut() {
@@ -364,6 +368,13 @@ impl Sweep {
         for (class, tally) in &local {
             record += &format!("{}\n", tally.encode(&spec.id, class));
             self.tallies.entry(class.clone()).or_default().merge(tally);
+        }
+        for violation in &self.violations[violations_before..] {
+            record += &format!(
+                "#fail\t{}\t{}\n",
+                spec.id,
+                violation.replace(['\t', '\n'], " ")
+            );
         }
         let parents = self.prepared_parent_counts[parents_before..]
             .first()
@@ -392,6 +403,10 @@ impl Sweep {
         let mut pending = Vec::new();
         for line in text.lines() {
             let fields = line.split('\t').collect::<Vec<_>>();
+            if fields[0] == "#fail" {
+                self.violations.push(fields[2].to_owned());
+                continue;
+            }
             if fields[0] == "#done" {
                 done.insert(fields[1].to_owned());
                 if let Ok(n) = fields[2].parse() {
@@ -490,13 +505,12 @@ impl Sweep {
         for edge in &all {
             let state = prepared_state(Some(&baseline), edge);
             // Preparation must give q = 2 to every edge of an admitted class.
-            assert!(
-                !admitted(&edge.class) || state == "q2",
-                "{}: admitted edge {:?} piece {} is not prepared with q = 2",
-                spec.id,
-                edge.pair,
-                edge.piece
-            );
+            if admitted(&edge.class) && state != "q2" {
+                self.violations.push(format!(
+                    "{}: admitted edge {:?} piece {} is not prepared with q = 2",
+                    spec.id, edge.pair, edge.piece
+                ));
+            }
             *self
                 .tallies
                 .entry(edge.class.clone())
@@ -543,6 +557,7 @@ impl Sweep {
         } else {
             self.sizes[..1].to_vec()
         };
+        let mut violations = Vec::new();
         // The session shortcut must agree with the public entry: one request
         // per edge goes through both and must give the same envelope or code.
         {
@@ -550,12 +565,12 @@ impl Sweep {
             let operation = EdgeOperation::Fillet {
                 radius_mm: measure(&size),
             };
-            assert_eq!(
-                apply_in(session, prepared, edge, operation),
-                apply(prepared, edge, operation),
-                "session and public entry disagree: {}",
-                context("fillet", &size)
-            );
+            if apply_in(session, prepared, edge, operation) != apply(prepared, edge, operation) {
+                violations.push(format!(
+                    "session and public entry disagree: {}",
+                    context("fillet", &size)
+                ));
+            }
         }
         let mut accepted = vec![vec![false; sizes.len()]; 4];
         let mut first_accepted = None;
@@ -569,102 +584,151 @@ impl Sweep {
                     Ok(model) => {
                         tally.accepted += 1;
                         accepted[o][s] = true;
-                        let after = body(&model);
-                        assert_eq!(
-                            ids(&after),
-                            ids(baseline),
-                            "parent identities changed: {}",
-                            context(name, &size)
-                        );
+                        if ids(&body(&model)) != ids(baseline) {
+                            violations.push(format!(
+                                "parent identities changed: {}",
+                                context(name, &size)
+                            ));
+                        }
                         if first_accepted.is_none() {
-                            first_accepted = Some((model, operation, size.clone()));
+                            first_accepted = Some((model, size.clone()));
                         }
                     }
                     Err(code) => {
                         *tally.refusals.entry(code.clone()).or_default() += 1;
-                        if admitted {
-                            assert!(
-                                !code.starts_with("Certificate"),
+                        if admitted && code.starts_with("Certificate") {
+                            violations.push(format!(
                                 "certificate refusal before the size limit: {}: {code}",
                                 context(name, &size)
-                            );
+                            ));
                         }
                     }
                 }
             }
         }
-        if !admitted {
-            return;
+        if admitted {
+            self.admitted_obligations(
+                &mut violations,
+                &context,
+                session,
+                prepared,
+                baseline,
+                edge,
+                &accepted,
+                first_accepted,
+                &(&sizes[0] * unit),
+                unit,
+            );
         }
+        self.violations.extend(violations);
+    }
+
+    /// Positive obligations of an admitted edge. Each violation is recorded;
+    /// later checks that depend on a failed step are skipped.
+    #[allow(clippy::too_many_arguments)]
+    fn admitted_obligations(
+        &self,
+        violations: &mut Vec<String>,
+        context: &dyn Fn(&str, &Q) -> String,
+        session: &AuthenticatedEdgeSession,
+        prepared: &Json,
+        baseline: &NurbsBody,
+        edge: &Edge,
+        accepted: &[Vec<bool>],
+        first_accepted: Option<(Json, Q)>,
+        smallest: &Q,
+        unit: &Q,
+    ) {
         for (o, row) in accepted.iter().enumerate() {
-            assert!(
-                row.windows(2).all(|w| w[0] || !w[1]),
-                "nonmonotone size admission for {} operation {o}: {row:?}",
-                context("", &Q::from_integer(0.into()))
-            );
+            if !row.windows(2).all(|w| w[0] || !w[1]) {
+                violations.push(format!(
+                    "nonmonotone size admission for operation {o} {row:?}: {}",
+                    context("", smallest)
+                ));
+            }
         }
-        // Positive obligations: every operation is accepted at the smallest
-        // size of the sweep. The sizes are chosen small enough for the
-        // preparation allocation of the corpus; a refusal here is a finding.
+        // Every operation is accepted at the smallest size of the sweep.
         for (o, (name, _)) in operations(unit).iter().enumerate() {
-            assert!(
-                accepted[o][0],
-                "admitted edge refused {name} at the smallest size: {}",
-                context(name, &(&sizes[0] * unit))
-            );
+            if !accepted[o][0] {
+                violations.push(format!(
+                    "admitted edge refused {name} at the smallest size: {}",
+                    context(name, smallest)
+                ));
+            }
         }
-        let (model, _, size) = first_accepted.expect("an accepted treatment");
+        let Some((model, size)) = first_accepted else {
+            violations.push(format!(
+                "no accepted treatment: {}",
+                context("any", smallest)
+            ));
+            return;
+        };
         // Exact replay of the accepted envelope.
-        assert_eq!(
-            audit_operand(&model).unwrap(),
-            body(&model),
-            "replay: {}",
-            context("", &size)
-        );
-        // Replacement at the smallest size is mandatory: chamfer, then
-        // fillet, equals the direct fillet on every parent and keeps
-        // identities, degrees and lattice sizes.
-        let size = &sizes[0] * unit;
+        if audit_operand(&model).ok() != Some(body(&model)) {
+            violations.push(format!("replay differs: {}", context("", &size)));
+        }
+        // Replacement at the smallest size: chamfer, then fillet, equals the
+        // direct fillet on every parent and keeps identities, degrees and
+        // lattice sizes.
+        let size = smallest;
         let chamfer = EdgeOperation::Chamfer {
-            setback_first_mm: measure(&size),
-            setback_second_mm: measure(&size),
+            setback_first_mm: measure(size),
+            setback_second_mm: measure(size),
         };
         let fillet = EdgeOperation::Fillet {
-            radius_mm: measure(&size),
+            radius_mm: measure(size),
         };
-        let first = apply_in(session, prepared, edge, chamfer).unwrap_or_else(|code| {
-            panic!(
-                "chamfer for replacement: {code}: {}",
-                context("chamfer", &size)
-            )
-        });
-        let direct = apply_in(session, prepared, edge, fillet)
-            .unwrap_or_else(|code| panic!("direct fillet: {code}: {}", context("fillet", &size)));
-        let replaced = apply(&first, edge, fillet)
-            .unwrap_or_else(|code| panic!("replacement: {code}: {}", context("fillet", &size)));
-        let (first, replaced, direct) = (body(&first), body(&replaced), body(&direct));
-        assert_eq!(ids(&replaced), ids(baseline));
-        assert_eq!(
-            replaced.parents,
-            direct.parents,
-            "replacement differs from direct construction: {}",
-            context("fillet", &size)
-        );
-        for (a, b) in first.parents.iter().zip(&replaced.parents) {
-            assert_eq!(a.degrees, b.degrees);
-            assert_eq!(a.shape, b.shape);
+        match (
+            apply_in(session, prepared, edge, chamfer),
+            apply_in(session, prepared, edge, fillet),
+        ) {
+            (Ok(first), Ok(direct)) => match apply(&first, edge, fillet) {
+                Ok(replaced) => {
+                    let (first, replaced, direct) = (body(&first), body(&replaced), body(&direct));
+                    if ids(&replaced) != ids(baseline)
+                        || replaced.parents != direct.parents
+                        || first
+                            .parents
+                            .iter()
+                            .zip(&replaced.parents)
+                            .any(|(a, b)| a.degrees != b.degrees || a.shape != b.shape)
+                    {
+                        violations.push(format!(
+                            "replacement differs from direct construction: {}",
+                            context("fillet", size)
+                        ));
+                    }
+                }
+                Err(code) => violations.push(format!(
+                    "replacement refused {code}: {}",
+                    context("fillet", size)
+                )),
+            },
+            (first, direct) => violations.push(format!(
+                "replacement not testable (chamfer {:?}, fillet {:?}): {}",
+                first.err(),
+                direct.err(),
+                context("fillet", size)
+            )),
         }
-        // Atomic refusal of an oversized request.
+        // Atomic refusal of an oversized request (the helper asserts that the
+        // refusal returns the byte-identical envelope).
         let huge = Q::from_integer(10_000.into()) * unit;
-        assert!(apply(
+        if apply(
             prepared,
             edge,
             EdgeOperation::Chamfer {
                 setback_first_mm: measure(&huge),
                 setback_second_mm: measure(&huge),
-            }
+            },
         )
-        .is_err());
+        .is_ok()
+        {
+            violations.push(format!(
+                "oversized request accepted: {}",
+                context("chamfer", &huge)
+            ));
+        }
     }
 
     fn report(&self) -> String {
@@ -704,6 +768,7 @@ fn run(cases: &[usize], sizes: &[(i64, i64)], per_class_limit: Option<usize>, la
         bodies: Vec::new(),
         prepared_parent_counts: Vec::new(),
         log: std::path::Path::new("build/edge-generality").join(format!("{label}.log")),
+        violations: Vec::new(),
     };
     std::fs::create_dir_all("build/edge-generality").unwrap();
     // EDGE_SWEEP_RESUME=1 continues an interrupted run from its log;
@@ -727,6 +792,11 @@ fn run(cases: &[usize], sizes: &[(i64, i64)], per_class_limit: Option<usize>, la
         sweep.prepared_parent_counts,
         start.elapsed().as_secs_f64()
     );
+    let report = format!(
+        "{report}violations ({}):\n{}\n",
+        sweep.violations.len(),
+        sweep.violations.join("\n")
+    );
     println!("{report}");
     std::fs::write(
         std::path::Path::new("build/edge-generality").join(format!("{label}.txt")),
@@ -746,6 +816,11 @@ fn run(cases: &[usize], sizes: &[(i64, i64)], per_class_limit: Option<usize>, la
     assert!(
         sweep.prepared_parent_counts.iter().any(|&n| n > 1),
         "the corpus must contain multi-parent bodies"
+    );
+    assert!(
+        sweep.violations.is_empty(),
+        "{} violated obligations; see build/edge-generality/{label}.txt",
+        sweep.violations.len()
     );
 }
 
@@ -910,8 +985,8 @@ fn compare_session_and_public_entry() {
     }
 }
 
-/// Diagnostic: section of the fold parents of reentrant hole edges
-/// (`EDGE_TIMING_CASE`), in floating point, for inspection only.
+/// Diagnostic: section of the fold parents of hole edges (`EDGE_TIMING_CASE`)
+/// and the outcome of every operation at the full-sweep sizes. Inspection only.
 #[test]
 #[ignore = "diagnostic"]
 fn print_reentrant_fold_sections() {
@@ -924,8 +999,7 @@ fn print_reentrant_fold_sections() {
         if !edge.adjacent_design_faces[0].contains("hole") {
             continue;
         }
-        let segment = &edge.segments[0];
-        let parent = baseline.parent(&segment.parent_id).unwrap();
+        let parent = baseline.parent(&edge.segments[0].parent_id).unwrap();
         let [_, n1, n2] = parent.shape;
         let point = |u: usize, v: usize| {
             let h = parent.controls[(u * n1 + v) * n2];
@@ -935,29 +1009,36 @@ fn print_reentrant_fold_sections() {
                 h[1] as f64 / h[3] as f64
             )
         };
-        let size = Q::new(1.into(), 64.into()) * Q::from_integer(spec.unit.into());
         let probe = Edge {
             pair: edge.adjacent_design_faces.clone(),
             piece: edge.piece_index,
             class: String::new(),
             q: vec![],
         };
-        let fillet = apply(
-            &prepared,
-            &probe,
-            EdgeOperation::Fillet {
-                radius_mm: measure(&size),
-            },
-        );
+        let mut outcomes = String::new();
+        for (n, d) in [(1i64, 64i64), (1, 16), (1, 4), (1, 1), (4, 1)] {
+            let size = Q::new(n.into(), d.into()) * Q::from_integer(spec.unit.into());
+            outcomes += &format!("\n    {size}:");
+            for (name, operation) in operations(&size) {
+                let code = apply(&prepared, &probe, operation)
+                    .map(|_| "ok".to_owned())
+                    .unwrap_or_else(|e| e);
+                outcomes += &format!(" {name}={code}");
+            }
+        }
         println!(
-            "{:?}: degrees {:?} shape {:?} knots u {:?}\n  inner {} {} {}\n  outer {} {} {}\n  fillet {size}: {}",
-            edge.adjacent_design_faces.iter().map(|f| f.split(',').last().unwrap().to_owned()).collect::<Vec<_>>(),
-            parent.degrees,
-            parent.shape,
-            parent.knots[0].iter().map(|k| k.numerator() as f64 / k.denominator() as f64).collect::<Vec<_>>(),
-            point(0, 0), point(1, 0), point(2, 0),
-            point(0, 1), point(1, 1), point(2, 1),
-            fillet.map(|_| "accepted".into()).unwrap_or_else(|e| e)
+            "{:?}\n  inner {} {} {}\n  outer {} {} {}{}",
+            edge.adjacent_design_faces
+                .iter()
+                .map(|f| f.split(',').last().unwrap().to_owned())
+                .collect::<Vec<_>>(),
+            point(0, 0),
+            point(1, 0),
+            point(2, 0),
+            point(0, 1),
+            point(1, 1),
+            point(2, 1),
+            outcomes
         );
     }
 }

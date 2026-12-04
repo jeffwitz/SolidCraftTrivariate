@@ -15,7 +15,7 @@ fast-forward from `claude/edge-generality-sweep`. The stabilization lot
 | Lot | State | Document |
 |---|---|---|
 | G0 map of constructions | done | [edge construction map](2026-12-04-edge-construction-map.md) |
-| G1 generality corpus and sweep | in `main`; obligations strengthened (section 5); T2 about 11 s; full T3 22 min with 7 obligations still failing (section 5c); fingerprinted resume and preparation obligation on the stabilization branch | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
+| G1 generality corpus and sweep | in `main`; obligations strengthened (section 5); fingerprinted resume; T2 about 11 s; full T3 about 20 min with 6 obligations still failing, all on gen20 (P3, section 5c) | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
 | G1 follow-up: collar for wide reentrant fans | in `main`: new dividing ray plus free-connectivity fallback; 24/24 corpus bodies prepare; contract test rewritten and clearance fraction respected on the stabilization branch | [collar blocker](../blockers/2026-12-04-collar-wide-reentrant-fans.md) |
 | G2 straight cap edges | design note; blocked on vertex decisions | [G2 note](2026-12-04-top-bottom-edges-design.md), [blocker](../blockers/2026-12-04-top-edge-corner-cell.md) |
 | G3 vertex junctions | design note; awaiting owner decisions; no code | [G3 note](2026-12-04-vertex-junctions-design.md) |
@@ -216,6 +216,15 @@ Rules for fast iteration (no check removed):
   then pass every obligation (no violation; only size limits). Regression:
   `tests/nurbs_fold_edit.rs::chamfer_knots_with_overflowing_denominators_use_simplest_rationals`
   (exact gen19 fold section; fails on the previous revision).
+- **Full sweep after the chamfer-knot fix** (`4c37dd3`, 24 bodies, release,
+  20 min): no certificate refusal and no `ArithmeticOverflow` remain.
+  Acceptance: vertical convex outline 77.0 %, reentrant hole 54.6 %,
+  reentrant outline 57.2 %; refusals are size limits except one
+  `InteractionWithFeature`. Six obligations still fail, all on the two
+  convex hexagon edges of gen20 (fold capacity below 1/64 mm, problem P3).
+  Release checks at `4c37dd3`: library `exact::` 31 and `embedded_edge` 16
+  pass, `tests/nurbs_fold_edit.rs` 7, `embedded_edge_operations` 13 (1
+  ignored), `make check-integration` passes.
 - **Host projection budget.** `AuthenticatedEdgeSession::apply` projects
   the result for SolidCraft through a temporary conforming view limited to
   4096 cells; on gen06 (216 parents) it refuses with `LineageUnavailable`
@@ -247,7 +256,7 @@ Use a target directory private to the worktree when another worktree builds
 a different revision (`CARGO_TARGET_DIR=<worktree>/target`); a shared one
 produced a stale-library run (collar blocker, "Build hygiene").
 
-Expected red test: `edge_generality_sweep_full` (T3) while the seven
+Expected red test: `edge_generality_sweep_full` (T3) while the six gen20
 obligations of section 5c remain. On the stabilization branch the collar
 contract test and the named-source preparation test are green.
 

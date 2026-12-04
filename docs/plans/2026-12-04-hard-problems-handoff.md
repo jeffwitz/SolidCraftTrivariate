@@ -13,7 +13,7 @@ Nothing is merged into `main`. All commits carry `[skip ci]`.
 |---|---|---|
 | G0 map of constructions | done | [edge construction map](2026-12-04-edge-construction-map.md) |
 | G1 generality corpus and sweep | done; obligations strengthened (section 5); T2 passes in 43 s; full T3 run not completed yet | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
-| G1 follow-up: collar for wide reentrant fans | partial fix committed; one contract test pending owner approval; 4 bodies still refused | [collar blocker](../blockers/2026-12-04-collar-wide-reentrant-fans.md) |
+| G1 follow-up: collar for wide reentrant fans | done: new dividing ray plus free-connectivity fallback; 24/24 corpus bodies prepare; one contract test pending owner approval (O1) | [collar blocker](../blockers/2026-12-04-collar-wide-reentrant-fans.md) |
 | G2 straight cap edges | design note; blocked on vertex decisions | [G2 note](2026-12-04-top-bottom-edges-design.md), [blocker](../blockers/2026-12-04-top-edge-corner-cell.md) |
 | G3 vertex junctions | design note; awaiting owner decisions; no code | [G3 note](2026-12-04-vertex-junctions-design.md) |
 | G4 routing and retirement | not started (no class newly covered yet) | G0 map, "Summary by lot" |
@@ -26,17 +26,15 @@ Its witnesses were rerun and pass.
 - Preparation folds only census class `V`; cap edges are never prepared and
   are refused on prepared operands with `LineageUnavailable`
   (`src/embedded_edge_edit/mod.rs:229`).
-- Before `cee5cce`, 9/24 corpus bodies refused preparation
-  (`NoExistingDividingRay`); after, 20/24 prepare; gen13, gen14, gen16,
-  gen19 refuse with `BudgetExceeded`.
+- Corpus bodies that prepare: 15/24 on `main` (`NoExistingDividingRay`),
+  20/24 after `cee5cce`, 24/24 with the free collar fallback.
 - A cap-edge treatment and a vertical-edge treatment always share material
   near their common vertex (lemma, G2 note section 3). A shared parent at
   the vertex is therefore required.
 - A regular prepared corner map with q = 2 on the three creases exists
   (audit section 3; G3 note, structure A).
-- The fan of `nearly_flat_corner_cell_refuses` admits a local collar with
-  fixed outer edges (audit witness); the current refusal is a limit of the
-  search connectivity.
+- The nearly flat corner fan admits a local collar with fixed outer edges;
+  the free collar finds one (`nearly_flat_corner_cell_uses_the_free_collar`).
 - Admissible treatment sizes depend on the planner partition: on gen07, a
   reentrant edge of a 12 mm hole refuses a 1/4 mm fillet
   (`SizeExceedsLocalLimit`, monotone).
@@ -45,7 +43,7 @@ Its witnesses were rerun and pass.
 
 | ID | Decision | Where |
 |---|---|---|
-| O1 | Collar contract test: approve admission with a certified new dividing ray, or revert `cee5cce` | collar blocker |
+| O1 | Collar contract test: approve admission with a certified new dividing ray or free collar, or revert both | collar blocker |
 | O2 | Vertex structure: A (regular corner fold, recommended) or B (collapsed mitre) | G3 note |
 | O3 | Coupled reconstruction of shared parents (changes the vertical-edge transaction) | G3 note, "Shared parent" |
 | O4 | Target geometry at reentrant vertices (TK added/removed fillets; TT extended past the vertex) | G3 note, table |
@@ -65,10 +63,9 @@ decision; 3 and 4 need O2-O4.
      enriched supports" (same map and identity) from untouched parents (same
      bytes). Needs O7.
    - Strengthen the sweep: done (section 5).
-2. **Collar with free residual connectivity** (P2). Choose the two folded
-   cells from geometry, then quadrangulate the transition between their
-   inner polyline and the fixed outer chain by predicates. Acceptance in the
-   collar blocker. Code: `src/embedded_edge_templates/collar.rs`.
+2. **Collar with free residual connectivity** (P2): done
+   (`src/embedded_edge_templates/free_collar.rs`). Open: report the fold
+   size actually allocated, which item 6 needs.
 3. **Vertex structure A** (P1). Fit the audit map to the neighbourhood;
    write control updates for K alone, T alone, two chamfers, convex
    equal-radius TT; certificates. Code: `src/embedded_edge_prepare/`,
@@ -107,7 +104,7 @@ cap class admitted makes the sweep fail on the q = 2 obligation.
 
 Not asserted: a body whose preparation is refused is counted, with its
 code, as refusals of all its edges (`Preparation::...`); it does not fail
-the sweep. These are the four collar refusals of P2.
+the sweep. With the free collar no corpus body is refused.
 
 ## 6. Commands
 
@@ -129,6 +126,10 @@ python3 -I docs/reviews/2026-12-04-generality-audit/collar_counterexample.py
 python3 -I docs/reviews/2026-12-04-generality-audit/verify_corner_map.py
 make check-integration
 ```
+
+Use a target directory private to the worktree when another worktree builds
+a different revision (`CARGO_TARGET_DIR=<worktree>/target`); a shared one
+produced a stale-library run (collar blocker, "Build hygiene").
 
 Expected red tests on this branch: the collar contract test (O1) and the
 named-source preparation test (pre-existing on `main`, O7).

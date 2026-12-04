@@ -10,15 +10,17 @@ not only planar templates.
 ## Wide reentrant fans (branch `claude/edge-generality-sweep`, pending)
 
 A collar fan wider than a half turn may have no existing ray that divides
-it into two convex folded cells. Commit `cee5cce` then creates a new
-dividing ray inside the strict feasible cone and moves one adjacent
-internal junction onto it; outer edges, outer vertices and the material
-boundary are unchanged, the template certificate is unchanged and its
-method string names the new ray. On the generality corpus, 20 of 24 bodies
-prepare instead of 15. This changes the contract of
-`an_unrepresented_dividing_ray_is_not_silently_admitted`, which is red and
-awaits owner approval. See
-[the collar blocker](../blockers/2026-12-04-collar-wide-reentrant-fans.md)
+it into two convex folded cells. The branch adds two exact stages after the
+historical collar, which keeps its output where it succeeds: a new dividing
+ray inside the strict feasible cone with one moved internal junction, then a
+free collar (`free_collar.rs`) with parallelogram fold cells and a strictly
+convex quadrangulation of the transition region, without new points. Outer
+edges, outer vertices and the material boundary are unchanged; the template
+certificate is unchanged and its method string names the stage used. On the
+generality corpus, 24 of 24 bodies prepare instead of 15. This changes the
+contract of `an_unrepresented_dividing_ray_is_not_silently_admitted`, which
+is red and awaits owner approval. See
+[the collar note](../blockers/2026-12-04-collar-wide-reentrant-fans.md)
 and [the resumption guide](../plans/2026-12-04-hard-problems-handoff.md).
 
 ## Reproducible checks

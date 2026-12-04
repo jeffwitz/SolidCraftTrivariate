@@ -3,6 +3,7 @@
 
 mod certificate;
 mod collar;
+mod free_collar;
 
 pub use crate::exact::planar::Point;
 use crate::exact::{bezier::Q, planar};

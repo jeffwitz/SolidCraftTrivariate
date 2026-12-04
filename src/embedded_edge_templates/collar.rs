@@ -133,12 +133,7 @@ fn new_dividing_rays(rays: &[Point]) -> Vec<(usize, Point)> {
 /// historical single geometry; otherwise each new dividing ray gives one.
 fn collar_geometries(fan: &[Quad], clearance_fraction: &Q) -> Result<Vec<CollarGeometry>> {
     let e = &fan[0][0];
-    let mut rays = Vec::new();
-    for q in fan {
-        rays.push(planar::sub(&q[1], e));
-        rays.push(planar::sub(&q[2], e));
-    }
-    rays.push(planar::sub(&fan.last().unwrap()[3], e));
+    let rays = fan_rays(fan);
     let feasible: Vec<_> = (2..rays.len() - 2)
         .filter(|&i| {
             dividing(
@@ -378,12 +373,49 @@ pub fn prepare_collar(
         return Err(TemplateError::InvalidParameter);
     }
     validate_fan(fan)?;
-    for geometry in collar_geometries(fan, clearance_fraction)? {
-        if let Some(section) = dyadic_candidate(fan, &geometry, protected)? {
-            return Ok(section);
+    // A failure of a ray-based geometry is not final: the free collar below
+    // is the general fallback. The first typed error of this stage is
+    // reported if the fallback also fails.
+    let mut first_error = None;
+    match collar_geometries(fan, clearance_fraction) {
+        Ok(geometries) => {
+            for geometry in geometries {
+                match dyadic_candidate(fan, &geometry, protected) {
+                    Ok(Some(section)) => return Ok(section),
+                    Ok(None) => {}
+                    Err(error) => {
+                        first_error.get_or_insert(error);
+                    }
+                }
+            }
         }
+        Err(error) => first_error = Some(error),
     }
-    Err(TemplateError::BudgetExceeded)
+    let rays = fan_rays(fan);
+    let last = rays.len() - 1;
+    let mut directions: Vec<Point> = (2..last - 1)
+        .filter(|&i| dividing(&rays[i], &rays[0], &rays[1], &rays[last - 1], &rays[last]))
+        .map(|i| rays[i].clone())
+        .collect();
+    directions.extend(new_dividing_rays(&rays).into_iter().map(|(_, y)| y));
+    let fallback = if directions.is_empty() {
+        None
+    } else {
+        super::free_collar::prepare(fan, &directions, protected)?
+    };
+    fallback.ok_or_else(|| first_error.unwrap_or(TemplateError::BudgetExceeded))
+}
+
+/// Rays from the corner E to the outer fan vertices `R0, S0, R1, ..., Rq`.
+fn fan_rays(fan: &[Quad]) -> Vec<Point> {
+    let e = &fan[0][0];
+    let mut rays = Vec::new();
+    for q in fan {
+        rays.push(planar::sub(&q[1], e));
+        rays.push(planar::sub(&q[2], e));
+    }
+    rays.push(planar::sub(&fan.last().unwrap()[3], e));
+    rays
 }
 
 fn dyadic_candidate(
@@ -455,10 +487,12 @@ mod wide_reentrant_fan_tests {
     }
 
     /// A planner cell with a nearly flat angle at the corner and an outer
-    /// edge passing close to it: every residual containing a new dividing ray
-    /// has a reflex corner. The refusal is typed and leaves no output.
+    /// edge passing close to it. The ray-based collar has no candidate; the
+    /// free collar finds one (the external audit of 2026-12-04 gave a
+    /// hand-written seven-cell witness for this exact input). Outer vertices
+    /// stay vertices, the area is preserved and the method is recorded.
     #[test]
-    fn nearly_flat_corner_cell_refuses() {
+    fn nearly_flat_corner_cell_uses_the_free_collar() {
         let source = fan(&[
             p(1, 0, 1),
             p(0, 1, 1),
@@ -471,10 +505,25 @@ mod wide_reentrant_fan_tests {
             ],
             p(192, -144, 13),
         ]);
+        let section = prepare_collar(&source, &Q::new(1.into(), 2.into()), &[]).unwrap();
         assert_eq!(
-            prepare_collar(&source, &Q::new(1.into(), 2.into()), &[]),
-            Err(TemplateError::BudgetExceeded)
+            section.certificate.method,
+            super::super::free_collar::FREE_COLLAR_METHOD
         );
+        assert_eq!(
+            section.certificate.source_area,
+            section.certificate.result_area
+        );
+        let e = &source[0][0];
+        assert_eq!(
+            section.cells.iter().filter(|c| c.quad.contains(e)).count(),
+            2
+        );
+        for q in &source {
+            for v in &q[1..] {
+                assert!(section.cells.iter().any(|c| c.quad.contains(v)));
+            }
+        }
     }
 
     #[test]

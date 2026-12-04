@@ -1,4 +1,4 @@
-# Collar preparation of wide reentrant fans
+# Collar preparation of wide reentrant fans (resolved; contract test pending)
 
 Date: 2026-12-04 (revised after the external audit the same day).
 Kind: Capability (general edge-treatment mission, G1 follow-up on
@@ -40,43 +40,67 @@ test fails. It has **not** been modified. Options:
    with a certified new ray, recorded in the certificate method".
 2. Keep the refusal contract and revert `cee5cce`.
 
-## Remaining refusals: a limit of the search, not an impossibility
+## Free collar fallback (resolves the remaining refusals)
 
-Four bodies (gen13, gen14, gen16, gen19) still refuse with
+After `cee5cce`, four bodies (gen13, gen14, gen16, gen19) still refused with
 `Template(BudgetExceeded)`. They contain a planner cell with an angle near
-180° at the reentrant corner and an outer edge close to it
-(`nearly_flat_corner_cell_refuses`).
-
-The first version of this note claimed that no local template keeping the
-outer edges fixed exists for that fan. **That claim was wrong.** The
-argument only covered the current connectivity: two residual cells per
-source cell, with one junction moved. The external audit gives a seven-cell
-collar for the exact input of that test, keeping every outer edge, with all
-28 corner determinants strictly positive for `0 < λ < 21/194` and exact
-bidirectional coverage
+180° at the reentrant corner and an outer edge close to it. A first version
+of this note called that a local impossibility; **that was wrong** (the
+argument only covered the ray-based connectivity). The external audit gave
+a seven-cell collar for the exact input
 ([witness](../reviews/2026-12-04-generality-audit/collar_counterexample_math.md)).
-It connects the new vertex Y directly to two outer vertices, so one residual
-cell spans a whole source cell's outer chain.
 
-Limits of that witness: λ is small (fold about 1/100 of the first ray), so
-the admissible treatment size there will be small; it is a hand-written
-instance, not an algorithm; its coordinates must not enter `src`.
+`src/embedded_edge_templates/free_collar.rs` now generalizes it, as the
+final fallback of `prepare_collar` when the ray-based collar finds no
+certified candidate:
 
-A uniform minimum-angle contract on the planner is not a fix: with two cells
-at the corner, a bound `π − δ` per angle is incompatible with reentrant
-angles close to `2π`, and an angle bound gives no metric capacity.
+1. fold cells are the parallelograms `[E, A, A+Y, Y]` and `[E, Y, Y+B, B]`,
+   with `A = λ R0`, `B = λ Rq` on the material-boundary rays and `λ Y` a
+   dividing direction (existing feasible ray or new ray in the strict cone);
+   `λ = 2^-1 .. 2^-12`, largest first;
+2. the transition polygon `[A, R0 .. Rq, B, Y+B, Y, A+Y]` is split into
+   strictly convex quads without new points, by dynamic programming over
+   internal diagonals (each diagonal avoids the boundary and has its
+   midpoint inside);
+3. the unchanged template certificate decides; the certificate method names
+   the free collar.
 
-## Next step
+Outer edges and outer vertices are never modified. Fans accepted by the
+ray-based collar keep their previous output. If both stages fail, the first
+typed error of the ray-based stage is returned.
 
-Generalize the collar to free residual connectivity: choose the two folded
-cells from geometry first, then quadrangulate the transition region between
-their inner polyline and the fixed outer chain, by geometric predicates.
-Acceptance: the four refused bodies prepare, the audit witness input is
-admitted (by a construction found by the algorithm, not copied), the
-existing fans keep identical output, and the template certificate is
-unchanged.
+Result: **24 of 24** corpus bodies prepare (20 after `cee5cce`, 15 on
+`main`). The unit test `nearly_flat_corner_cell_uses_the_free_collar`
+covers the audit input with a fold up to `λ = 1/2` instead of the witness's
+`1/100`.
 
-## Verification after `cee5cce` (2026-12-04)
+A uniform minimum-angle contract on the planner remains rejected: with two
+cells at the corner, a bound `π − δ` per angle is incompatible with
+reentrant angles close to `2π`, and an angle bound gives no metric capacity.
+
+## Verification after the free collar (2026-12-04)
+
+Run with a target directory private to the worktree
+(`CARGO_TARGET_DIR=<worktree>/target`), see "Build hygiene" below.
+
+| Command | Result | Duration |
+|---|---|---|
+| `cargo test --release --lib embedded_edge` | 16 passed | 0.4 s (2 min with build) |
+| `cargo test --release --test embedded_edge_templates` | 4 passed, 1 failed: the contract test above | 3.1 s |
+| `cargo test --release --test embedded_edge_preparation` | 6 passed, 1 failed: the pre-existing `main` failure (`pocket_pocket_footprint_below`) | 152 s |
+| `make check-integration` | all steps pass; generality sweep T2 in 41 s | 3 min 2 s |
+| `edge_generality_corpus_inventory` | 24/24 bodies prepare | 282 s |
+
+## Build hygiene
+
+Linked worktrees must not share one Cargo target directory with a checkout
+of a different revision of this crate. A build of `main` in a temporary
+worktree made a later run on this branch reuse a stale library: an
+interrupted full sweep reported `NoExistingDividingRay` on gen06, which the
+branch no longer produces. Use `CARGO_TARGET_DIR=<worktree>/target` (or
+`make ... CARGO_DEV_TARGET_DIR=<worktree>/target`) when revisions differ.
+
+## Verification after `cee5cce` (2026-12-04, superseded)
 
 | Command | Result | Duration |
 |---|---|---|

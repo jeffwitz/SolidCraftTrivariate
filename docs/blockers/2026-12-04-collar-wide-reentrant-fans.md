@@ -66,6 +66,7 @@ Options:
 | `cargo test --release --test embedded_edge_templates` | 4 passed, 1 failed: the contract test above | 3.2 s |
 | `cargo test --release --test embedded_edge_preparation` | 6 passed, 1 failed: `all_thirty_named_sources_prepare_without_refusals` | 160 s |
 | same test on unchanged `origin/main` `1b1c5f9` | **same failure** (`pocket_pocket_footprint_below` changed by the support-basis preparation) | 8.5 s run |
+| `make check-integration` (T2, includes the new generality sweep T2 in 41 s) | all steps pass | 3 min 7 s including compilation |
 | `edge_generality_corpus_inventory` | 20/24 bodies prepare (15/24 before); 4 refuse with `Template(BudgetExceeded)`: gen13, gen14, gen16, gen19 | 234 s |
 
 The named-source failure is pre-existing on `main` and unrelated to the

@@ -1,110 +1,136 @@
 # Vertex junctions on the general path (G3 design note)
 
 Kind: Capability (design note, G3). Base: `origin/main` at `1b1c5f9`.
-Status: **awaiting owner validation; no code.** The mission requires this
-validation before implementation. The same vertex structure is required
-by G2 (see the [G2 note](2026-12-04-top-bottom-edges-design.md), section 3).
+Status: **awaiting owner decisions; no code.** Revised after the
+[external audit](../reviews/2026-12-04-generality-audit/README.md), which
+corrected the junction table of the first version (see "Corrections").
+Resumption entry point: [resumption guide](2026-12-04-hard-problems-handoff.md).
 
 ## Cases
 
-At a convex or reentrant contour vertex V of the cap, three creases meet:
-the vertical edge K and the top edges T1 (on lateral face 1) and T2 (on
-lateral face 2). The junctions to qualify are:
+At a contour vertex V of a cap, three creases meet: the vertical edge K and
+the cap edges T1 (on lateral face 1) and T2 (on lateral face 2).
 
-- **TT**: T1 and T2 treated, K untreated;
-- **TK**: T1 treated and K treated, T2 untreated.
+- **Convex vertex**: K convex. All three treatments remove material.
+- **Reentrant vertex** (inner corner of an outline, corner of a polygonal
+  hole): K reentrant, T1 and T2 convex. A treatment of K adds material;
+  treatments of T1, T2 remove it. Locally the material is
+  `z ≤ 0, (x ≤ 0 or y ≤ 0)`.
 
-The three-edge blend (all three treated, or a spherical vertex) stays out of
-scope.
+Junctions to qualify: **TT** (T1 and T2 treated, K untreated) and **TK**
+(T1 and K treated, T2 untreated). The three-edge blend stays out of scope.
 
-## Exactness of the junction curve
+## Junction geometry
 
-The treated surfaces are cylinders (fillets) or planes (chamfers) whose
-axes or traces are parallel to the creases. Their intersection is the
-junction curve that a parameter seam must follow.
+Status legend: **verified** = checked by explicit algebra in this note or
+the audit; **to define** = the target geometry is not specified, owner
+decision needed; **open** = mathematical question not settled.
 
-| Pair | Intersection | Exact rational representation |
-|---|---|---|
-| chamfer / chamfer, any setbacks | line | yes |
-| fillet / chamfer | plane section of a circular cylinder: ellipse arc | yes (rational quadratic) |
-| fillet / fillet, equal radii | axes intersect; the intersection splits into two planar conics in the bisector planes | yes (rational quadratic) |
-| fillet / fillet, unequal radii | axes are skew or parallel at different offsets; generically a quartic of genus 1 | no: certified approximation within `APPROX`, or refusal |
+| Vertex | Pair | Intersection of the ideal treated surfaces | Status |
+|---|---|---|---|
+| convex | chamfer / chamfer | a line | verified |
+| convex | fillet / chamfer | plane section of a circular cylinder: a conic | verified |
+| convex | TT fillets, equal radius | axes meet; `(y-c)²=(x-c)²`: two planar conics in the bisector planes | verified |
+| convex | TK fillets, equal radius | axes meet at `(c,c,c)`; `(x-c)²=(z-c)²`: two planar conics | verified |
+| convex | fillets, unequal radii | both cylinders are tangent to the cap plane at a common point, so the intersection is singular there; the generic genus-1 argument does not apply | open: rationality, and rationality over the stored coefficient field |
+| reentrant | TK fillets, equal radius | `(x-r)²+(y-r)²=r²` and `(y+r)²+(z+r)²=r²` force `y=0`: a single point `(r,0,-r)` | **to define**: no mitre curve exists; the transition between an added and a removed fillet must be specified |
+| reentrant | TK with a chamfer | planes or plane/cylinder meet, but on which side of the material the junction lies depends on add/remove signs | to define |
+| reentrant | TT fillets, equal radius | the extended cylinders meet in conics in the bisector planes, but only beyond the vertex, inside the material corner `x<0, y<0` | to define: whether the strips are extended past V to that mitre |
 
-The equal-radius case holds for any rational dihedral angle at V and for
-TK (one axis vertical, one horizontal, both at distance r from the shared
-lateral face). The unequal-radius fillet pair is not rational; the
-repository rule (AGENTS.md section 4) then requires a certified
-approximation, or a typed refusal (`OffsetNotCertifiable`) in a first lot.
+The verified rows hold for any dihedral angle with rational directions,
+because two circular cylinders of equal radius with intersecting axes meet
+in two planar conics. Rational directions do not imply rational unit
+normals; each exact construction must also check that its contact points
+and conic weights lie in the coefficient field (AGENTS.md section 4).
+
+**Scope choice, not impossibility:** unequal-radius fillet pairs may be
+refused in a first lot with a typed code (`OffsetNotCertifiable` or
+`JunctionUnsupported`). That refusal must not be documented as a proven
+impossibility.
 
 ## Candidate structures
 
-Both keep q = 2 on K, T1 and T2 after preparation and keep the parent count
-fixed during treatments. The preparation changes the top cells of the
-vertical fold at V.
+Both keep q = 2 on K, T1 and T2 and keep the parent count fixed during
+treatments.
 
-### A. Regular 2×2 corner fold
+### A. Regular 2×2 corner fold (recommended reference)
 
-The vertical fold parent of K gains one axial row above its lateral cells.
-Its outer parameter side becomes a 2×2 grid of cells meeting at V: lateral
-face 2, lateral face 1, and two halves of the top face separated by a flat
-seam. K is the knot line `u = 1` of the lateral row; T2 and T1 are the row
-knot for `u < 1` and `u > 1`. The T1 and T2 chains end on interfaces with
-this parent.
+Existence of the prepared map is now proved (audit, section 3). With `a`,
+`b` the two contour rays at V, `c` the inward axial vector, `s = +1` at a
+convex and `s = -1` at a reentrant vertex, `M = s(a+b)`, `d = M + c`:
 
-- Parents: no new parent at V. The T chains are separate parents ending on
-  the corner parent.
-- Treatments: a TT or TK treatment edits the corner parent and the chain
-  parents of the treated edges. The seams are knot lines, not fixed planes:
-  their images move with the controls to follow the junction curve of the
-  table above. The parent therefore carries two treatments; the
-  "treatment neighbourhoods overlap" refusal (`embedded_edge_edit/mod.rs:301`)
-  must be replaced by a coupled replay of all treatments on that parent.
-- Certificate: a strict positive Jacobian on every closed span is expected
-  possible (empty singular set), because no control points coincide. This
-  is a hypothesis to prove on the junction spans; it is not established.
-- Cost: a fold edit for a non-prismatic parent (profile edit in the lateral
-  row, boundary-curve edit in the top row).
+```
+F(u,v,w) = u₊ a + (−u)₊ b + v₊ M + (−v)₊ c + w d,   (u,v,w) ∈ [−1,1]² × [0,h]
+```
+
+is a degree-(1,1,1) B-spline with interior knots at `u = 0` and `v = 0`,
+unit weights and four spans. `det DF = s·det(a,b,c)` on every span, and an
+explicit inverse exists (convex: `u = X−Y`, `v = min(X,Y) − Z`,
+`w = min(X,Y,Z)` in the basis `(a,b,c)`). K, T1, T2 are interior knot lines
+of the face `w = 0`; the fourth half-line is a flat seam in the cap.
+`docs/reviews/2026-12-04-generality-audit/verify_corner_map.py` checks the
+identities exactly on rational frames.
+
+Still to prove before code:
+
+1. fitting this map to the prepared neighbourhood (the vertical fold column
+   below, the T1 and T2 chains, the residual cells);
+2. explicit control updates after a treatment of K alone and of T1 alone,
+   then two chamfers, then convex equal-radius TT;
+3. the certificate after each edit (strict span Jacobian expected, not yet
+   shown).
 
 ### B. Collapsed corner (mitre, owner preference)
 
-The T1 and T2 folds end on their mitre surface at V. The corner cell where
-K, T1 and T2 meet has coincident controls at V (an order-one singular point)
-or along the mitre seam (a singular segment). No face is entirely singular.
+The folds end on a mitre with coincident controls at V (singular point or
+segment). Validity uses the D4 route: positive interior orientation by
+exact Bernstein sign, declared singular strata, exact interfaces, coverage.
+No face is entirely singular. B stays a candidate for a junction geometry
+where A does not fit.
 
-- Parents: one corner parent per prepared vertex, or the corner cell kept in
-  the vertical fold parent as its top row with a collapsed edge.
-- Treatments: the mitre is a fixed parameter boundary. The T fold ends are
-  oblique planar cuts only for chamfer/chamfer and for equal-radius fillets
-  in the bisector plane; otherwise the end surface is not planar and the
-  mitre interface must be updated on both sides.
-- Certificate: the strict closed-span Jacobian certificate fails at the
-  collapse by construction. Validity uses the D4 route already used by the
-  floor termination: positive interior orientation by exact Bernstein sign,
-  declared boundary singular strata with their parameter equations, exact
-  interfaces and a coverage argument.
-
-## Comparison
-
-| Criterion | A. Regular corner fold | B. Collapsed mitre |
+| Criterion | A | B |
 |---|---|---|
-| Parents added at preparation | none at V (one extra axial row in the K parent) | up to one per vertex |
-| Parents changed by a TT/TK treatment | corner parent and the treated chains | corner cell and the treated chains |
-| Singular set | empty (to be proved) | point or segment at V, declared |
-| Certificate | strict span Jacobian | orientation sign + singular strata + coverage |
-| Exactness | as in the table; seams follow the curve | as in the table; the mitre interface is fixed at preparation |
-| Volume reference | PR #30–#32 rectangular perimeter | same |
+| Prepared map | explicit, proved regular | not written |
+| Singular set | empty | point or segment at V, declared |
+| Certificate | strict span Jacobian (after edits: to prove) | orientation sign + strata + coverage |
+| Parents | none added at V | up to one per vertex |
+
+## Shared parent: coupled reconstruction
+
+A parent shared by several folds is a unit of reconstruction, not just a
+removed refusal at `src/embedded_edge_edit/mod.rs:301`. For a change to any
+edge of a dependency component (edges ↔ parents):
+
+1. collect the active operations of the component;
+2. rebuild the shared parents from the same prepared reference;
+3. keep the unreplaced operations and their parameters;
+4. compute material and operation overlaps together;
+5. check external traces, coverage and replay;
+6. publish atomically.
+
+Parent count and identities stay fixed.
 
 ## Acceptance criterion (from the mission)
 
 The complete top contour of a rectangular box treated through the general
-path gives the same volume as PR #30–#32, with no entirely singular face,
-and the same operation passes on a polygonal contour of the G1 corpus.
+path gives the same volume as PR #30–#32, with no entirely singular face;
+the same operation passes on a polygonal contour of the G1 corpus. A volume
+match alone does not define the junction geometry; the target surface of
+each row of the table must be specified first.
 
-## Decision requested
+## Decisions requested from the owner
 
-1. Structure A or B (or another) for the vertex at a prepared vertical fold.
-2. Whether unequal-radius fillet pairs are refused in the first lot or built
-   as certified approximations.
-3. Whether the existing vertical-edge treatment may become a coupled edit of
-   the corner parent at V (A), which changes the admitted vertical class:
-   today it edits only its two-cell prism fold.
+1. A as the reference structure (recommended), B kept for specific junctions.
+2. Target geometry for the "to define" rows: reentrant TK (added meets
+   removed fillet) and reentrant TT (strips extended past V or not).
+3. Unequal radii: refused in the first lot as a scope choice, or studied.
+4. Approve coupled reconstruction of shared parents (changes the admitted
+   vertical-edge transaction, which today edits only its own fold).
+
+## Corrections relative to the first version (`bad7788`)
+
+- The TK row claimed conic junctions for every vertex; it is false at
+  reentrant vertices (single point).
+- Unequal radii were declared "generically genus 1, not rational"; the
+  intersection is singular, so this conclusion was unfounded.
+- Structure A was a hypothesis; its prepared map is now explicit and proved.

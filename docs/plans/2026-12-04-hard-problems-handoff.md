@@ -12,7 +12,7 @@ Nothing is merged into `main`. All commits carry `[skip ci]`.
 | Lot | State | Document |
 |---|---|---|
 | G0 map of constructions | done | [edge construction map](2026-12-04-edge-construction-map.md) |
-| G1 generality corpus and sweep | done for T2; full T3 run never completed; sweep has known weaknesses (section 5) | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
+| G1 generality corpus and sweep | done; obligations strengthened (section 5); T2 passes in 43 s; full T3 run not completed yet | `tests/edge_generality_sweep.rs`, `tests/references/edge_generality_corpus.rs` |
 | G1 follow-up: collar for wide reentrant fans | partial fix committed; one contract test pending owner approval; 4 bodies still refused | [collar blocker](../blockers/2026-12-04-collar-wide-reentrant-fans.md) |
 | G2 straight cap edges | design note; blocked on vertex decisions | [G2 note](2026-12-04-top-bottom-edges-design.md), [blocker](../blockers/2026-12-04-top-edge-corner-cell.md) |
 | G3 vertex junctions | design note; awaiting owner decisions; no code | [G3 note](2026-12-04-vertex-junctions-design.md) |
@@ -64,7 +64,7 @@ decision; 3 and 4 need O2-O4.
      (`45673c7`) still demands byte identity for them. Separate "explicitly
      enriched supports" (same map and identity) from untouched parents (same
      bytes). Needs O7.
-   - Strengthen the sweep (section 5).
+   - Strengthen the sweep: done (section 5).
 2. **Collar with free residual connectivity** (P2). Choose the two folded
    cells from geometry, then quadrangulate the transition between their
    inner polyline and the fixed outer chain by predicates. Acceptance in the
@@ -83,25 +83,43 @@ decision; 3 and 4 need O2-O4.
    proof; a size sweep only detects regressions.
 7. **Qualification**: full T3 sweep in resumable batches, then SolidCraft.
 
-## 5. Known weaknesses of the G1 sweep (to fix in item 1)
+## 5. G1 sweep obligations
 
-- `q` is read from the source census, before preparation; it must also be
-  measured after preparation (target: q = 2 for every prepared edge).
-- An admitted edge passes if any operation at any size is accepted; require
-  an acceptance per operation at the smallest size.
-- Replacement is skipped silently when either initial operation is refused;
-  make it mandatory on edges where both are expected.
-- The full run is not resumable and takes hours on 200-parent bodies; write
-  an incremental log per body.
+Strengthened after the audit (item 1, done):
+
+- `q` is reported before preparation (per segment, from the source census)
+  and after preparation (per edge: `q2` when every fold segment has its
+  crease at an interior knot of an existing parent, else `unprepared`).
+  Every edge of an admitted class in a prepared body must be `q2`.
+- Every operation (fillet, chamfers (s,s), (s,2s), (2s,s)) must be accepted
+  at the smallest size of the sweep on every admitted edge.
+- Replacement at the smallest size is mandatory: chamfer then fillet equals
+  the direct fillet on every parent, with unchanged identities, degrees and
+  lattice sizes.
+- Also asserted: no certificate refusal, size-monotone admission, exact
+  replay, atomic refusal of an oversized request.
+- Each body appends its per-class records to
+  `build/edge-generality/<label>.log`; `EDGE_SWEEP_RESUME=1` skips the
+  completed bodies and reproduces the same report.
+
+Checked: the T2 report is identical after a resumed run, and declaring a
+cap class admitted makes the sweep fail on the q = 2 obligation.
+
+Not asserted: a body whose preparation is refused is counted, with its
+code, as refusals of all its edges (`Preparation::...`); it does not fail
+the sweep. These are the four collar refusals of P2.
 
 ## 6. Commands
 
 ```sh
-# T2 sweep (about 41 s) and corpus inventory (about 4 min)
+# T2 sweep (about 43 s) and corpus inventory (about 4 min)
 cargo test --release --test edge_generality_sweep edge_generality_sweep_t2 -- --exact --nocapture
 cargo test --release --test edge_generality_sweep edge_generality_corpus_inventory -- --exact --nocapture
-# Full sweep (T3, hours; output in build/edge-generality/full.txt)
+# Full sweep (T3, hours; report build/edge-generality/full.txt,
+# incremental log build/edge-generality/full.log)
 cargo test --release --test edge_generality_sweep edge_generality_sweep_full -- --exact --ignored --nocapture
+# Resume an interrupted full sweep
+EDGE_SWEEP_RESUME=1 cargo test --release --test edge_generality_sweep edge_generality_sweep_full -- --exact --ignored --nocapture
 # Collar unit tests, template and preparation files
 cargo test --release --lib embedded_edge_templates
 cargo test --release --test embedded_edge_templates

@@ -65,7 +65,7 @@ fn unit_ends(piece: &[H]) -> Result<Vec<H>, &'static str> {
     multiply_linear(piece, &(Q::one() / w0), &(Q::one() / w1))
 }
 
-fn length(piece: &[H]) -> f64 {
+pub(crate) fn length(piece: &[H]) -> f64 {
     let s = samples(piece, 16);
     s.windows(2)
         .map(|w| ((w[1][0] - w[0][0]).powi(2) + (w[1][1] - w[0][1]).powi(2)).sqrt())
@@ -152,7 +152,7 @@ fn sampled_positive(cell: &PatchCell) -> bool {
 /// The dyadic rational `k / 2^m` with the smallest `m` strictly inside
 /// `(lo, hi)`: breakpoints of every side share power-of-two denominators,
 /// which keeps the exact cell nets small.
-fn dyadic_between(lo: f64, hi: f64) -> Option<Q> {
+pub(crate) fn dyadic_between(lo: f64, hi: f64) -> Option<Q> {
     (1..=30u32).find_map(|m| {
         let scale = f64::from(1u32 << m);
         let k = (lo * scale).floor() + 1.0;
@@ -225,7 +225,7 @@ const BUDGET: CertificateBudget = CertificateBudget {
 
 /// The face boundary is exactly smooth at node `i`: the incoming and the
 /// outgoing tangents are collinear and of the same direction.
-fn smooth_at(pieces: &[Part], i: usize) -> bool {
+pub(crate) fn smooth_at(pieces: &[Part], i: usize) -> bool {
     let n = pieces.len();
     let prev = &pieces[(i + n - 1) % n].0;
     let next = &pieces[i].0;
@@ -242,7 +242,7 @@ const CORNER_CANDIDATES: usize = 7;
 
 /// A piece of a face boundary: controls, index of the face piece, and the
 /// part of that face piece it covers.
-type Part = (Vec<H>, usize, [Q; 2]);
+pub(crate) type Part = (Vec<H>, usize, [Q; 2]);
 
 /// Split face pieces in two until the face has at least four nodes; each
 /// piece keeps the index of the face piece it comes from.
@@ -279,7 +279,7 @@ pub(crate) fn patch(face_pieces: Vec<Vec<H>>, z: [Q; 2]) -> Result<CoonsPatch, &
     let geometry: Vec<Vec<H>> = pieces.iter().map(|(p, _, _)| p.clone()).collect();
     let mut first: Option<Result<CoonsPatch, &'static str>> = None;
     for c in corner_sets(&geometry) {
-        let candidate = patch_with(&pieces, c, &z);
+        let candidate = patch_with(&pieces, c, &z, None);
         if matches!(&candidate, Ok(p) if p.status == CertificateStatus::Valid) {
             return candidate;
         }
@@ -288,7 +288,43 @@ pub(crate) fn patch(face_pieces: Vec<Vec<H>>, z: [Q; 2]) -> Result<CoonsPatch, &
     first.unwrap_or(Err("section_patches_corners"))
 }
 
-fn patch_with(pieces: &[Part], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch, &'static str> {
+/// Imposed side breakpoints and patch knots (conforming layouts: every
+/// chord carries one knot vector).
+pub(crate) struct Forced {
+    /// Breakpoints of each side in its Coons parameter (sides 0..4).
+    pub breaks: [Vec<Q>; 4],
+    pub u: Vec<Q>,
+    pub v: Vec<Q>,
+}
+
+/// The first candidate corner set whose patch certifies with its own side
+/// parameters (otherwise the first candidate).
+pub(crate) fn certified_corners(parts: &[Part]) -> Option<[usize; 4]> {
+    let geometry: Vec<Vec<H>> = parts.iter().map(|(p, _, _)| p.clone()).collect();
+    let unit = [Q::zero(), Q::one()];
+    let sets = corner_sets(&geometry);
+    sets.iter()
+        .copied()
+        .find(|&c| matches!(patch_with(parts, c, &unit, None), Ok(p) if p.status == CertificateStatus::Valid))
+        .or_else(|| sets.first().copied())
+}
+
+/// A patch on given corners with imposed breaks and knots.
+pub(crate) fn patch_forced(
+    pieces: &[Part],
+    c: [usize; 4],
+    z: &[Q; 2],
+    forced: &Forced,
+) -> Result<CoonsPatch, &'static str> {
+    patch_with(pieces, c, z, Some(forced))
+}
+
+fn patch_with(
+    pieces: &[Part],
+    c: [usize; 4],
+    z: &[Q; 2],
+    forced: Option<&Forced>,
+) -> Result<CoonsPatch, &'static str> {
     let n = pieces.len();
     let chain = |from: usize, to: usize| -> Vec<Part> {
         let mut out = Vec::new();
@@ -317,7 +353,22 @@ fn patch_with(pieces: &[Part], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch, 
     for (index, (pieces, forward)) in chains.into_iter().enumerate() {
         let origins: Vec<(usize, [Q; 2])> =
             pieces.iter().map(|(_, o, f)| (*o, f.clone())).collect();
-        let s = side(pieces.into_iter().map(|(p, _, _)| p).collect())?;
+        let geometry: Vec<Vec<H>> = pieces.into_iter().map(|(p, _, _)| p).collect();
+        let s = match forced {
+            None => side(geometry)?,
+            Some(f) => {
+                if f.breaks[index].len() != geometry.len() + 1 {
+                    return Err("section_patches_forced_breaks");
+                }
+                Side {
+                    pieces: geometry
+                        .iter()
+                        .map(|p| unit_ends(p))
+                        .collect::<Result<Vec<_>, _>>()?,
+                    breaks: f.breaks[index].clone(),
+                }
+            }
+        };
         for (k, (origin, fraction)) in origins.into_iter().enumerate() {
             layout.push(SidePiece {
                 side: index,
@@ -344,8 +395,13 @@ fn patch_with(pieces: &[Part], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch, 
         corner(&top, false),
         corner(&top, true),
     );
-    let u_breaks = merged(&bottom.breaks, &top.breaks);
-    let v_breaks = merged(&left.breaks, &right.breaks);
+    let (u_breaks, v_breaks) = match forced {
+        None => (
+            merged(&bottom.breaks, &top.breaks),
+            merged(&left.breaks, &right.breaks),
+        ),
+        Some(f) => (f.u.clone(), f.v.clone()),
+    };
     // Patch corners on an exactly smooth boundary point (angle pi): the
     // Jacobian vanishes there (decision D4); patch corner k = c[k] sits at
     // (u, v) = (0,0), (1,0), (1,1), (0,1).

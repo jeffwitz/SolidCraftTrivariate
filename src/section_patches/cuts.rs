@@ -186,35 +186,38 @@ fn cast(
     }
 }
 
+/// Reentrant outline corners and the direction prolonging their incoming
+/// edge into the material.
+fn reentrant_corners(contours: &[Contour]) -> Vec<(P, P)> {
+    let outer = &contours[0];
+    let n = outer.pieces.len();
+    let orientation = outer.orientation();
+    (0..n)
+        .filter_map(|i| {
+            let incoming = &outer.pieces[(i + n - 1) % n].controls;
+            let outgoing = &outer.pieces[i].controls;
+            let o = affine(&outgoing[0]);
+            let before = affine(&incoming[incoming.len() - 2]);
+            let after = affine(&outgoing[1]);
+            let u = [&o[0] - &before[0], &o[1] - &before[1]];
+            let v = [&after[0] - &o[0], &after[1] - &o[1]];
+            let cross = &u[0] * &v[1] - &u[1] * &v[0];
+            let reentrant = if orientation > 0.0 {
+                cross < Q::zero()
+            } else {
+                cross > Q::zero()
+            };
+            reentrant.then_some((o, u))
+        })
+        .collect()
+}
+
 /// All cuts of a section: reentrant outline corners first, then holes.
 /// `mirror` reverses the order of tied anchors: the cuts around a polygonal
 /// hole turn the other way (both orders are covariant under rotations).
 pub(crate) fn cuts(contours: &mut [Contour], mirror: bool) -> Result<Vec<Cut>, &'static str> {
     let mut out: Vec<Cut> = Vec::new();
-    // Reentrant outline corners: prolong the incoming edge into the material.
-    let corners: Vec<(P, P)> = {
-        let outer = &contours[0];
-        let n = outer.pieces.len();
-        let orientation = outer.orientation();
-        (0..n)
-            .filter_map(|i| {
-                let incoming = &outer.pieces[(i + n - 1) % n].controls;
-                let outgoing = &outer.pieces[i].controls;
-                let o = affine(&outgoing[0]);
-                let before = affine(&incoming[incoming.len() - 2]);
-                let after = affine(&outgoing[1]);
-                let u = [&o[0] - &before[0], &o[1] - &before[1]];
-                let v = [&after[0] - &o[0], &after[1] - &o[1]];
-                let cross = &u[0] * &v[1] - &u[1] * &v[0];
-                let reentrant = if orientation > 0.0 {
-                    cross < Q::zero()
-                } else {
-                    cross > Q::zero()
-                };
-                reentrant.then_some((o, u))
-            })
-            .collect()
-    };
+    let corners = reentrant_corners(contours);
     for (o, d) in corners {
         let (cut, arrived) =
             cast(contours, &mut out, &o, &d).ok_or("section_patches_reentrant_cut_refused")?;
@@ -272,4 +275,102 @@ pub(crate) fn cuts(contours: &mut [Contour], mirror: bool) -> Result<Vec<Cut>, &
         }
     }
     Ok(out)
+}
+
+/// Cuts of a conforming layout: the same rays (reentrant outline corners,
+/// four axis directions per hole or pocket contour), each stopping only on
+/// contours; cuts crossing each other are split at the exact crossing
+/// (X nodes, never T junctions) and coincident parts are merged.
+pub(crate) fn conforming_cuts(contours: &mut [Contour]) -> Result<Vec<Cut>, &'static str> {
+    let mut raw = Vec::new();
+    for (o, d) in reentrant_corners(contours) {
+        let (cut, _) = cast(contours, &mut Vec::new(), &o, &d)
+            .ok_or("section_patches_reentrant_cut_refused")?;
+        raw.push(cut);
+    }
+    for c in 1..contours.len() {
+        for dir in DIRECTIONS {
+            let d: P = [
+                Q::from_integer(dir[0].into()),
+                Q::from_integer(dir[1].into()),
+            ];
+            let along = |p: &P| &p[0] * &d[0] + &p[1] * &d[1];
+            let across = |p: &P| &p[1] * &d[0] - &p[0] * &d[1];
+            let ends: Vec<P> = contours[c]
+                .pieces
+                .iter()
+                .map(|p| affine(&p.controls[0]))
+                .collect();
+            let far = ends
+                .iter()
+                .map(along)
+                .max()
+                .ok_or("section_patches_empty_contour")?;
+            let mut anchors: Vec<P> = ends.into_iter().filter(|p| along(p) == far).collect();
+            anchors.sort_by(|p, q| across(q).cmp(&across(p)));
+            if let Some((cut, _)) = anchors
+                .iter()
+                .find_map(|anchor| cast(contours, &mut Vec::new(), anchor, &d))
+            {
+                raw.push(cut);
+            }
+        }
+    }
+    Ok(split_crossings(&raw))
+}
+
+fn cross(a: &P, b: &P) -> Q {
+    &a[0] * &b[1] - &a[1] * &b[0]
+}
+
+/// Split straight cuts at their mutual crossings and at the endpoints of
+/// collinear overlaps; keep each resulting segment once.
+fn split_crossings(raw: &[Cut]) -> Vec<Cut> {
+    let mut out: Vec<Cut> = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for (i, a) in raw.iter().enumerate() {
+        let da: P = [&a.to[0] - &a.from[0], &a.to[1] - &a.from[1]];
+        let mut params = vec![Q::zero(), Q::one()];
+        for (j, b) in raw.iter().enumerate() {
+            if i == j {
+                continue;
+            }
+            let db: P = [&b.to[0] - &b.from[0], &b.to[1] - &b.from[1]];
+            let ab: P = [&b.from[0] - &a.from[0], &b.from[1] - &a.from[1]];
+            let den = cross(&da, &db);
+            if den.is_zero() {
+                if !cross(&da, &ab).is_zero() {
+                    continue; // parallel, distinct lines
+                }
+                let len2 = &da[0] * &da[0] + &da[1] * &da[1];
+                for p in [&b.from, &b.to] {
+                    let t = ((&p[0] - &a.from[0]) * &da[0] + (&p[1] - &a.from[1]) * &da[1]) / &len2;
+                    if t > Q::zero() && t < Q::one() {
+                        params.push(t);
+                    }
+                }
+                continue;
+            }
+            let s = cross(&ab, &db) / &den;
+            let t = cross(&ab, &da) / &den;
+            if s > Q::zero() && s < Q::one() && t >= Q::zero() && t <= Q::one() {
+                params.push(s);
+            }
+        }
+        params.sort();
+        params.dedup();
+        for w in params.windows(2) {
+            let at = |t: &Q| -> P { std::array::from_fn(|k| &a.from[k] + t * &da[k]) };
+            let (p, q) = (at(&w[0]), at(&w[1]));
+            let key = if p <= q {
+                [p.clone(), q.clone()]
+            } else {
+                [q.clone(), p.clone()]
+            };
+            if seen.insert(key) {
+                out.push(Cut { from: p, to: q });
+            }
+        }
+    }
+    out
 }

@@ -13,6 +13,7 @@
 //! arrangement (selection uses floating tangents) and is not yet certified;
 //! serialization as `native_nurbs_body_v1` parents is phase 2.
 
+mod conforming;
 mod coons;
 mod cuts;
 mod faces;
@@ -21,7 +22,7 @@ mod jacobian;
 mod native;
 mod treatments;
 
-pub use native::native_body;
+pub use native::{native_body, native_body_conforming};
 pub use treatments::{treat_vertex, VertexTreatment};
 
 use crate::exact::bezier::Q;
@@ -157,6 +158,8 @@ fn merge_faces(arrangement: &faces::Arrangement, items: &mut Vec<Item>) {
 
 /// The internal state of a plan: what serialization needs.
 pub(crate) struct Planned {
+    /// One degree for every parent (conforming layouts: identical traces).
+    uniform_degree: bool,
     sketch: crate::curved_skeleton::Sketch,
     items: Vec<Item>,
     layers: Vec<[Q; 2]>,
@@ -289,11 +292,129 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
     }
     let cuts = cuts.len();
     Ok(Planned {
+        uniform_degree: false,
         sketch,
         items,
         layers,
         faces: total_faces,
         cuts,
         patches,
+    })
+}
+
+/// Conforming few-patch plan (option A): one global integer parametrization
+/// of the arrangement pieces makes the knots of every interface coincide.
+/// Faces are not merged.
+pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str> {
+    let sketch = crate::curved_skeleton::parse_section(recipe)?;
+    let contour = |l: &crate::curved_skeleton::Loop| Contour {
+        pieces: l
+            .spans
+            .iter()
+            .map(|s| Piece {
+                controls: s.controls.clone(),
+                entity: s.entity_id.clone(),
+                source: s
+                    .source
+                    .as_ref()
+                    .map(|r| (r.span_index, r.interval.clone())),
+            })
+            .collect(),
+    };
+    let mut contours = vec![contour(&sketch.outer)];
+    contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
+    let cuts = cuts::conforming_cuts(&mut contours)?;
+    let arrangement = faces::arrangement(&contours, &cuts);
+    let all = faces::faces(&arrangement);
+    let mut levels = vec![Q::from_integer(0.into()), sketch.height.clone()];
+    for op in &sketch.operations {
+        levels.extend(op.z.iter().cloned());
+    }
+    levels.sort();
+    levels.dedup();
+    let layers: Vec<[Q; 2]> = levels
+        .windows(2)
+        .map(|l| [l[0].clone(), l[1].clone()])
+        .collect();
+    let polylines: Vec<Vec<[f64; 2]>> = contours.iter().map(Contour::polyline).collect();
+    let mut kept = Vec::new();
+    let mut presence = Vec::new();
+    let mut removals = Vec::new();
+    for face in all {
+        if !inside(&polylines[0], face.probe) {
+            continue;
+        }
+        let removed: Vec<Option<usize>> = layers
+            .iter()
+            .map(|layer| {
+                sketch.operations.iter().enumerate().position(|(k, op)| {
+                    !op.add
+                        && op.z[0] <= layer[0]
+                        && layer[1] <= op.z[1]
+                        && inside(&polylines[k + 1], face.probe)
+                })
+            })
+            .collect();
+        if removed.iter().all(Option::is_some) {
+            continue;
+        }
+        if !arrangement.is_simple(&face) {
+            return Err("section_patches_face_not_simply_connected");
+        }
+        presence.push(removed.iter().map(Option::is_none).collect::<Vec<bool>>());
+        removals.push(removed);
+        kept.push(face);
+    }
+    let owner = conforming::owners(&kept);
+    let mut layouts = Vec::new();
+    for face in &kept {
+        let interface = |origin: usize| owner.contains_key(&(face.cycle[origin] ^ 1));
+        layouts.push(conforming::layout(face, &interface)?);
+    }
+    let forced = conforming::conforming_knots(&layouts)?;
+    let mut patches = Vec::new();
+    let mut items = Vec::new();
+    for (f, ((face, layout), force)) in kept.into_iter().zip(&layouts).zip(&forced).enumerate() {
+        let mut certified = true;
+        for (l, layer) in layers.iter().enumerate() {
+            if presence[f][l] {
+                let patch = coons::patch_forced(&layout.parts, layout.corners, layer, force)?;
+                certified &= patch.status == CertificateStatus::Valid;
+                patches.push((f, l, patch));
+            }
+        }
+        items.push(Item {
+            face,
+            layers: presence[f].clone(),
+            removed_by: removals[f].clone(),
+            certified,
+        });
+    }
+    Ok(Planned {
+        uniform_degree: true,
+        sketch,
+        faces: items.len(),
+        items,
+        layers,
+        cuts: cuts.len(),
+        patches,
+    })
+}
+
+/// Conforming plan summary (option A).
+pub fn plan_conforming(recipe: &Json) -> Result<SectionPlan, &'static str> {
+    let planned = planned_conforming(recipe)?;
+    Ok(SectionPlan {
+        faces: planned.faces,
+        cuts: planned.cuts,
+        patches: planned
+            .patches
+            .into_iter()
+            .map(|(face, layer, patch)| SectionPatch {
+                face,
+                z: planned.layers[layer].clone(),
+                patch,
+            })
+            .collect(),
     })
 }

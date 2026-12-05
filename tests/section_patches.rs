@@ -487,3 +487,50 @@ fn print_one_vertex_treatment() {
         );
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_corpus_conforming() {
+    let only: Option<usize> = std::env::var("PATCH_CASE").ok().map(|v| v.parse().unwrap());
+    for case in 0..24 {
+        if only.is_some_and(|c| c != case) {
+            continue;
+        }
+        let spec = corpus::spec(case, SEED);
+        let recipe = corpus::recipe(&spec);
+        let plan = match section_patches::plan_conforming(&recipe) {
+            Ok(p) => p,
+            Err(e) => {
+                println!("{} plan refused: {e}", spec.id);
+                continue;
+            }
+        };
+        let uncertified = plan
+            .patches
+            .iter()
+            .filter(|p| p.patch.status != section_patches::CertificateStatus::Valid)
+            .count();
+        let body = section_patches::native_body_conforming(&recipe);
+        let summary = match &body {
+            Ok(b) => {
+                let controls: usize = b.parents.iter().map(|p| p.controls.len()).sum();
+                let view = b.export_step().map(|s| s.len());
+                let split = b.export_step_split_edges().map(|s| s.len());
+                format!(
+                    "parents {} controls {controls} conforming-view {:?} split {:?}",
+                    b.parents.len(),
+                    view,
+                    split
+                )
+            }
+            Err(e) => format!("body refused: {e}"),
+        };
+        println!(
+            "{} faces {} cuts {} patches {} uncertified {uncertified} {summary}",
+            spec.id,
+            plan.faces,
+            plan.cuts,
+            plan.patches.len()
+        );
+    }
+}

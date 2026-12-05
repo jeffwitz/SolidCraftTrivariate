@@ -64,15 +64,22 @@ fn knots(breaks: &[Q], degree: usize) -> Result<Vec<Ratio>> {
 }
 
 /// One parent: the patch cells joined into a C0 B-spline volume.
-fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2]) -> Result<NurbsVolume> {
+fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: usize) -> Result<NurbsVolume> {
     let (nu, nv) = (patch.u_breaks.len() - 1, patch.v_breaks.len() - 1);
     let pu = patch
         .nets
         .iter()
         .map(|(d, _)| d[0])
         .max()
-        .ok_or("section_patches_empty_patch")?;
-    let pv = patch.nets.iter().map(|(d, _)| d[1]).max().unwrap();
+        .ok_or("section_patches_empty_patch")?
+        .max(at_least);
+    let pv = patch
+        .nets
+        .iter()
+        .map(|(d, _)| d[1])
+        .max()
+        .unwrap()
+        .max(at_least);
     let (su, sv) = (pu * nu + 1, pv * nv + 1);
     let mut grid: Vec<Option<H>> = vec![None; su * sv];
     for (c, (degrees, net)) in patch.nets.iter().enumerate() {
@@ -213,7 +220,15 @@ fn parent_id(item: usize, layer: usize) -> String {
 
 /// The native body of a recipe's few-patch plan.
 pub fn native_body(recipe: &Json) -> Result<NurbsBody> {
-    let plan = super::planned(recipe)?;
+    checked(super::planned(recipe)?)
+}
+
+/// The native body of a recipe's conforming few-patch plan (option A).
+pub fn native_body_conforming(recipe: &Json) -> Result<NurbsBody> {
+    checked(super::planned_conforming(recipe)?)
+}
+
+fn checked(plan: Planned) -> Result<NurbsBody> {
     if plan.uncertified() > 0 {
         return Err("section_patches_uncertified_patch");
     }
@@ -241,9 +256,20 @@ fn build(plan: &Planned) -> Result<NurbsBody> {
         .collect();
     let patch_of: BTreeMap<(usize, usize), &CoonsPatch> =
         plan.patches.iter().map(|(i, l, p)| ((*i, *l), p)).collect();
+    // Conforming layouts: one degree everywhere, so that both sides of every
+    // interface carry the same trace space.
+    let uniform = if plan.uniform_degree {
+        plan.patches
+            .iter()
+            .flat_map(|(_, _, p)| p.nets.iter().map(|(d, _)| d[0].max(d[1])))
+            .max()
+            .unwrap_or(1)
+    } else {
+        0
+    };
     let mut parents = Vec::new();
     for (i, l, patch) in &plan.patches {
-        parents.push(parent(parent_id(*i, *l), patch, &plan.layers[*l])?);
+        parents.push(parent(parent_id(*i, *l), patch, &plan.layers[*l], uniform)?);
     }
     let mut interfaces = Vec::new();
     let mut regions = Vec::new();

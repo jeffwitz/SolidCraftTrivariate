@@ -1398,9 +1398,10 @@ fn acute_vertex_folds_are_prolonged_along_straight_boundary_rays() {
 }
 
 /// Regression (P3 planner decision): the acute outline vertices of gen20
-/// accept usual treatment sizes through the public entry: a 2 mm fillet and
-/// the chamfers (2, 4) and (4, 2) mm; replacing a 2 mm chamfer by a 2 mm
-/// fillet equals the direct fillet, and the result replays exactly.
+/// accept usual treatment sizes through the public entry: fillet r = s and
+/// chamfers (s, s), (s, 2s), (2s, s) for s = 1/2, 1 and 2 mm; replacing a
+/// 2 mm chamfer by a 2 mm fillet equals the direct fillet, and the result
+/// replays exactly.
 #[test]
 fn acute_vertices_accept_usual_sizes_through_the_public_entry() {
     let spec = corpus::spec(20, SEED);
@@ -1423,11 +1424,16 @@ fn acute_vertices_accept_usual_sizes_through_the_public_entry() {
         })
         .collect();
     assert_eq!(acute.len(), 2);
+    // The four operations of the sweep at usual sizes s = 1/2, 1 and 2 mm,
+    // on both vertices (the 1 mm fillet was refused before the supports).
     for edge in &acute {
-        for operation in [fillet, chamfer(2, 4), chamfer(4, 2)] {
-            let model = apply(&prepared, edge, operation)
-                .unwrap_or_else(|code| panic!("{:?} {operation:?}: {code}", edge.pair));
-            assert_eq!(ids(&body(&model)), ids(&body(&prepared)));
+        for (n, d) in [(1i64, 2i64), (1, 1), (2, 1)] {
+            let size = Q::new(n.into(), d.into());
+            for (name, operation) in operations(&size) {
+                let model = apply(&prepared, edge, operation)
+                    .unwrap_or_else(|code| panic!("{:?} {name} at {size}: {code}", edge.pair));
+                assert_eq!(ids(&body(&model)), ids(&body(&prepared)));
+            }
         }
     }
     let edge = &acute[0];

@@ -3,8 +3,10 @@
 Kind: Capability. Base: `main` at `9de76df` (code at `4c37dd3`).
 Status: **planner corner supports implemented (section 7, owner decision of
 2026-12-05): both acute gen20 vertices accept every operation from 1/64 to
-2 mm; the full sweep has no violation**. The fold prolongation (sections
-5-6) is kept as an intermediate fallback. No backward compatibility
+2 mm, checked through the public entry at 1/2, 1 and 2 mm.** A full sweep
+of an intermediate version of the supports had no violation; the full
+sweep of the final code is in progress (section 7, "Validation"). The fold
+prolongation (sections 5-6) is kept as an intermediate fallback. No backward compatibility
 is kept (owner decision of 2026-12-05).
 
 ## 1. Reference state
@@ -193,19 +195,32 @@ gen20 has its mid-level at 12.109 mm, the outline and the other holes at
    rails `|OA|/2` and `|OB|/2` (an inherited fold, no collar).
 2. Bridges of the supported path: a contour gets its mid-level bridge only
    if no bridge already chosen crosses its vertical extent.
-3. Admissibility: if the selected candidate has a junction on an incident
-   edge closer to `O` than a quarter of `|OA|` (half of the support rail),
-   the triangulated candidate with supports replaces it when it is
-   admissible itself (`partition` and `partition_nurbs_aware`).
+3. Capacity, as an improvement with fallback: if the selected candidate
+   has a junction on an incident edge closer to `O` than a quarter of
+   `|OA|` (half of the support rail), the triangulated candidate with
+   supports replaces it when it is admissible itself (`partition` and
+   `partition_nurbs_aware`). If that candidate fails, the previous one is
+   kept: this improves the capacity when the construction succeeds; it is
+   not yet a guarantee of a minimum treatment size. The test is exact
+   (linear comparison `4 dot >= |d|^2 w` in arbitrary precision; the first
+   version squared i128 products and could overflow, see the review of
+   `0a3f30c` and `capacity_is_exact_for_large_homogeneous_weights`).
 4. Orthogonal sections and forced triangulation are unchanged.
 
 **Results.** gen20, both acute vertices: fillet and the three chamfer
-families accepted at every tested size from 1/64 to 2 mm, including the
-chamfers (2, 4) and (4, 2) mm. Full sweep (24 bodies, before the switch to
-dyadic fractions and acute-first order): no violation; acceptance vertical
-convex outline 78.5 %, reentrant hole 55.3 %, reentrant outline 61.2 %.
-Library `sketch` 33, `embedded_edge` 16, preparation 8, fold 7, templates
-5, `embedded_edge_operations` 13 (1 ignored), T2: pass.
+families accepted at every tested size from 1/64 to 2 mm (diagnostic
+`print_vertical_edge_outcomes`), and asserted through the public entry at
+1/2, 1 and 2 mm (24 transactions), including the former 1 mm fillet
+refusal and the (2, 4) and (4, 2) mm chamfers.
+
+**Validation.** Intermediate version (lattice multiples, before dyadic
+fractions and acute-first order): full sweep of 24 bodies without
+violation; acceptance vertical convex outline 78.5 %, reentrant hole
+55.3 %, reentrant outline 61.2 %. Final code `0a3f30c`: library `sketch`
+38, `embedded_edge` 16, preparation 8, fold 7, templates 5,
+`embedded_edge_operations` 13 (1 ignored) and T2 pass; full sweep in
+progress at the time of writing. Reception fixes on
+`claude/p3-reception`: exact capacity predicate, extended public test.
 
 **Tests.** `sketch_corner_supports` unit tests (symmetric supports clear of
 holes on the hexagon, uniform scaling between scales 32 and 64, quarter
@@ -218,7 +233,8 @@ direct construction, exact replay).
 
 - Scale invariance holds when every candidate fraction is representable on
   the grid (recipes in 1/32 mm units); on a coarse grid a smaller fraction
-  may be chosen.
+  may be chosen. The quarter-turn test checks that the acute corners keep a
+  support, not that its capacity is unchanged.
 - A full-width automatic bridge of a nearby contour can still cross a
   support and shrink or remove it (one-sided bridges or chosen levels would
   remove this).

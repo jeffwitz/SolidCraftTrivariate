@@ -356,29 +356,39 @@ pub(crate) fn capacity_admissible(
     supports: &[Support],
     blocks: &[crate::bracket::BracketBlock],
 ) -> bool {
-    // Doubled-grid points, as rationals (x2 numerators over w).
-    let points: Vec<[i128; 3]> = blocks
+    use num_bigint::BigInt;
+    use num_traits::Zero;
+    // Doubled-grid points as homogeneous integers (2 hx, 2 hy, w), w > 0.
+    // Arbitrary precision: products of i64 controls and grid coordinates do
+    // not fit a fixed-size integer in general.
+    let points: Vec<[BigInt; 3]> = blocks
         .iter()
         .flat_map(|b| b.controls.iter())
-        .map(|h| [2 * i128::from(h[0]), 2 * i128::from(h[1]), i128::from(h[3])])
+        .map(|h| {
+            [
+                BigInt::from(2) * h[0],
+                BigInt::from(2) * h[1],
+                BigInt::from(h[3]),
+            ]
+        })
         .collect();
     supports.iter().all(|s| {
         [(s.a, 0), (s.b, 1)].into_iter().all(|(end, k)| {
-            // Nearest point on the open segment (O, end] of the edge line.
             let d = sub(end, s.o);
-            let required = s.rails_squared_quadrupled()[k]; // |O end|^2 = (2 rail)^2
-            points.iter().all(|p| {
-                let (px, py, w) = (p[0], p[1], p[2]);
-                let rel = [px - i128::from(s.o[0]) * w, py - i128::from(s.o[1]) * w];
-                let cross = rel[0] * i128::from(d[1]) - rel[1] * i128::from(d[0]);
-                let dot = rel[0] * i128::from(d[0]) + rel[1] * i128::from(d[1]);
-                if cross != 0 || dot <= 0 {
+            let (dx, dy) = (BigInt::from(d[0]), BigInt::from(d[1]));
+            let required = BigInt::from(s.rails_squared_quadrupled()[k]); // |d|^2
+            points.iter().all(|[px, py, w]| {
+                let rel = [px - BigInt::from(s.o[0]) * w, py - BigInt::from(s.o[1]) * w];
+                let cross = &rel[0] * &dy - &rel[1] * &dx;
+                let dot = &rel[0] * &dx + &rel[1] * &dy;
+                if !cross.is_zero() || dot <= BigInt::zero() {
                     return true;
                 }
-                // Distance along the edge, squared and scaled by w^2:
-                // require |rel| >= |O end| / 4 (half of the support rail).
-                let rel_sq = rel[0] * rel[0] + rel[1] * rel[1];
-                16 * rel_sq >= i128::from(required) * w * w
+                // rel = t d with t > 0 (collinear, same direction) and the
+                // point is at distance t |d| / w from O along the edge. The
+                // requirement |rel| / w >= |d| / 4 is 4 t >= w, that is
+                // 4 dot >= |d|^2 w, a linear test (w > 0).
+                BigInt::from(4) * dot >= &required * w
             })
         })
     })
@@ -505,5 +515,36 @@ mod tests {
                 assert!(p[0] < 40, "support stays left of the hole");
             }
         }
+    }
+
+    /// Regression (review of 0a3f30c): the former quadratic test in i128
+    /// overflowed for large homogeneous weights. A point at 1 mm from the
+    /// corner on the edge (doubled distance 2), with weight 2^60, is closer
+    /// than a quarter of a 16-unit support side and must be inadmissible.
+    #[test]
+    fn capacity_is_exact_for_large_homogeneous_weights() {
+        let support = Support {
+            o: [0, 0],
+            a: [16, 0],
+            b: [0, 16],
+            m: [8, 8],
+        };
+        let w: i64 = 1 << 60;
+        let close = crate::bracket::BracketBlock {
+            id: "close".into(),
+            degrees: [1, 1, 1],
+            controls: vec![[w, 0, 0, w]; 8],
+        };
+        assert!(!capacity_admissible(
+            std::slice::from_ref(&support),
+            &[close]
+        ));
+        let far = crate::bracket::BracketBlock {
+            id: "far".into(),
+            degrees: [1, 1, 1],
+            controls: vec![[2 * w, 0, 0, w]; 8],
+        };
+        // Doubled distance 4 = 16 / 4: exactly at the limit, admissible.
+        assert!(capacity_admissible(std::slice::from_ref(&support), &[far]));
     }
 }

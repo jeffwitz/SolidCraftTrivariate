@@ -160,6 +160,12 @@ refusals are size limits except one `InteractionWithFeature`. T2 on
 ## 7. Commands
 
 ```sh
+# Manual SolidCraft test: build plugin + CLI from HEAD, isolated profile,
+# test recipes in its companion folder (--no-build, --fresh, [DOC.sc])
+scripts/launch_solidcraft_edges.sh
+# Automated desktop workflow on a recipe (plate, gen03; gen20 exceeds host limits)
+python3 scripts/check_solidcraft_embedded_edges.py PACKAGE.zip EMPTY_OUT --kernel target/release/solidcraft-trivariate \
+  --recipe tests/references/solidcraft-recipes/gen03.recipe.json --plan tests/references/solidcraft-recipes/gen03.plan.json
 # Development loop (about 11 s per rebuild)
 cargo test --profile iter --test edge_generality_sweep edge_generality_sweep_t2 -- --exact
 EDGE_SWEEP_CASES=20 cargo test --profile iter --test edge_generality_sweep edge_generality_sweep_full -- --exact --ignored --nocapture

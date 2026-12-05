@@ -371,9 +371,18 @@ pub fn remove_common_factor<const N: usize>(controls: &[[Q; N]]) -> Vec<[Q; N]> 
     } else {
         Q::one()
     };
-    (0..=m)
+    let out: Vec<[Q; N]> = (0..=m)
         .map(|i| std::array::from_fn(|k| &reduced[k][i] * &sign))
-        .collect()
+        .collect();
+    // A positive denominator may have zero or negative Bernstein
+    // coefficients at the lower degree: callers rely on strictly positive
+    // control weights (affine controls, convex hull bounds), so the
+    // original net is kept in that case.
+    if out.iter().all(|c| c[N - 1] > Q::zero()) {
+        out
+    } else {
+        controls.to_vec()
+    }
 }
 
 #[cfg(test)]
@@ -401,5 +410,19 @@ mod common_factor_tests {
         }
         // No common factor: unchanged.
         assert_eq!(remove_common_factor(&arc), arc);
+    }
+
+    /// H(t) = 3 (1 + t) (1, t, 1 - 2t + 2t^2): the reduced quadratic net has
+    /// a zero middle weight although W > 0 on [0, 1]. The original net with
+    /// positive weights is kept.
+    #[test]
+    fn a_reduction_with_a_nonpositive_weight_keeps_the_original_net() {
+        let cubic = vec![
+            [q(3), q(0), q(3)],
+            [q(4), q(1), q(2)],
+            [q(5), q(3), q(1)],
+            [q(6), q(6), q(6)],
+        ];
+        assert_eq!(remove_common_factor(&cubic), cubic);
     }
 }

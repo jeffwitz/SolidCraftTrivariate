@@ -209,9 +209,42 @@ below).
 ### Vertical edge treatments on ring bodies (option B sweep)
 
 `print_corpus_vertex_treatments`: every eligible corner of the 24 bodies,
-fillet and chamfer, re-planned by the ring planner. 641/684 treated
-bodies are built (634 before the cost changes). Refusals: 20 faces not
-simply connected, 15 uncertified patches, 4 reentrant cuts refused, 3 ring
-cuts missing the hole, 1 separation refused. No coefficient overflow and
-no quantization divergence remain. The refusals are the next work item:
-embedded fillets and chamfers must stay possible on every admitted body.
+fillet 0.5, chamfers (0.5, 0.5) and (0.5, 1), one treatment per run from
+the original recipe, re-planned by the ring planner. This covers single
+treatments only (not successive treatments, replacement or plugin replay),
+and a refusal is not by itself proof that the treatment is feasible.
+
+| State | Built | Refusals |
+|---|---|---|
+| `6e53221` | 634/684 | overflow 4, non-simple 20, quantization 4, reentrant 4, ring cut 2, uncertified 16 |
+| `80c6925` (compact bodies) | 641/684 | non-simple 20, uncertified 15, reentrant 4, ring cut 3, separation 1 |
+| Rules below | 671/684 | uncertified 8, ring cut misses hole 4, separation 1 |
+
+Rules (general, from the face cycles of the refused cases):
+
+1. A reentrant corner is cut along one of its two edges (incoming edge
+   prolonged, or outgoing edge prolonged backwards): the first option that
+   ends on the outline or a cut, not on a hole. A cut from the outline to a
+   hole made a face running along that cut twice (the refusal "face not
+   simply connected": a chamfer of a reentrant corner leaves two 225 degree
+   corners, the diagonal one aimed at the hole).
+2. A reentrant corner already reached by a cut inside the cone of its
+   prolonged edges (both angles at most pi) gets no cut of its own.
+3. A concave curved piece of the outline is a rounded reentrant corner: cut
+   from its end along its start tangent, or from its start along its
+   reversed end tangent (a fillet radius r moves the sharp-corner cut by r).
+4. A convex curved piece of the outline is a rounded convex corner: split at
+   its exact middle; corner turns are measured on chords, so that middle
+   keeps the turn of the corner (losing it made opposite-side balancing
+   inconsistent: a part forced to zero length).
+
+Remaining refusals: fillets and chamfers of the corners of a polygonal hole
+(gen19, 5), convex outline fillets near a hole (ring cut misses the hole 4,
+uncertified 3), one hole separation. Test:
+`treated_corners_give_conforming_ring_bodies` (one case per rule, rotated
+and rescaled). Corpus without treatment unchanged: 24/24, 8-334 controls.
+
+Control weights: `remove_common_factor` keeps the original net when the
+reduced net has a nonpositive control weight (a positive denominator can
+have nonpositive Bernstein coefficients at the lower degree; regression
+`a_reduction_with_a_nonpositive_weight_keeps_the_original_net`).

@@ -189,6 +189,52 @@ fn cast(
 /// Reentrant outline corners and the direction prolonging their incoming
 /// edge into the material.
 fn reentrant_corners(contours: &[Contour]) -> Vec<(P, P)> {
+    reentrant_corner_edges(contours)
+        .into_iter()
+        .map(|(o, u, _)| (o, u))
+        .collect()
+}
+
+/// Concave curved pieces of the outline (their control polygon turns
+/// against the outline orientation at every control): rounded reentrant
+/// corners. Returns, per arc, the two cut options in order: from its end
+/// along its start tangent (the incoming direction of the rounded corner),
+/// and from its start along its reversed end tangent.
+fn concave_arcs(contours: &[Contour]) -> Vec<[(P, P); 2]> {
+    let orientation = contours[0].orientation();
+    contours[0]
+        .pieces
+        .iter()
+        .filter_map(|piece| {
+            let points: Vec<P> = piece.controls.iter().map(affine).collect();
+            let concave = points.len() > 2
+                && points.windows(3).all(|w| {
+                    let u = [&w[1][0] - &w[0][0], &w[1][1] - &w[0][1]];
+                    let v = [&w[2][0] - &w[1][0], &w[2][1] - &w[1][1]];
+                    let cross = &u[0] * &v[1] - &u[1] * &v[0];
+                    if orientation > 0.0 {
+                        cross < Q::zero()
+                    } else {
+                        cross > Q::zero()
+                    }
+                });
+            if !concave {
+                return None;
+            }
+            let n = points.len();
+            let start: P = [&points[1][0] - &points[0][0], &points[1][1] - &points[0][1]];
+            let end: P = [
+                &points[n - 2][0] - &points[n - 1][0],
+                &points[n - 2][1] - &points[n - 1][1],
+            ];
+            Some([(points[n - 1].clone(), start), (points[0].clone(), end)])
+        })
+        .collect()
+}
+
+/// Reentrant outline corners with the directions of their incoming and
+/// outgoing edges.
+fn reentrant_corner_edges(contours: &[Contour]) -> Vec<(P, P, P)> {
     let outer = &contours[0];
     let n = outer.pieces.len();
     let orientation = outer.orientation();
@@ -207,7 +253,7 @@ fn reentrant_corners(contours: &[Contour]) -> Vec<(P, P)> {
             } else {
                 cross > Q::zero()
             };
-            reentrant.then_some((o, u))
+            reentrant.then_some((o, u, v))
         })
         .collect()
 }
@@ -510,6 +556,60 @@ fn separate(
     separate(contours, cuts, right)
 }
 
+/// Split every convex curved piece of the outline (control polygon turning
+/// with the outline orientation) at its exact middle.
+fn split_convex_arcs(contours: &mut [Contour]) {
+    let orientation = contours[0].orientation();
+    let half = Q::new(1.into(), 2.into());
+    let mut k = 0;
+    while k < contours[0].pieces.len() {
+        let points: Vec<P> = contours[0].pieces[k].controls.iter().map(affine).collect();
+        let convex = points.len() > 2
+            && points.windows(3).all(|w| {
+                let u = [&w[1][0] - &w[0][0], &w[1][1] - &w[0][1]];
+                let v = [&w[2][0] - &w[1][0], &w[2][1] - &w[1][1]];
+                let cross = &u[0] * &v[1] - &u[1] * &v[0];
+                if orientation > 0.0 {
+                    cross > Q::zero()
+                } else {
+                    cross < Q::zero()
+                }
+            });
+        if convex {
+            split_piece(&mut contours[0], k, &half);
+            k += 2;
+        } else {
+            k += 1;
+        }
+    }
+}
+
+/// The first cut option that ends on the outline or a cut, not on a hole (a
+/// cut to a hole would join it to the outline and leave a face running along
+/// that cut twice; holes get their own ring cuts); otherwise the first
+/// option wherever it ends.
+fn place_reentrant_cut(
+    contours: &mut [Contour],
+    cuts: &mut Vec<Cut>,
+    options: &[(P, P)],
+) -> Result<(), &'static str> {
+    for (o, d) in options {
+        let (mut trial_contours, mut trial_cuts) = (contours.to_vec(), cuts.clone());
+        if let Some((cut, arrived)) = cast(&mut trial_contours, &mut trial_cuts, o, d) {
+            if arrived.is_none_or(|c| c == 0) {
+                trial_cuts.push(cut);
+                contours.clone_from_slice(&trial_contours);
+                *cuts = trial_cuts;
+                return Ok(());
+            }
+        }
+    }
+    let (o, d) = &options[0];
+    let (cut, _) = cast(contours, cuts, o, d).ok_or("section_patches_reentrant_cut_refused")?;
+    cuts.push(cut);
+    Ok(())
+}
+
 /// Ring cuts: holes separated first, then four cuts per face with a hole,
 /// from the face's four best corners to the hole (preferably to a hole
 /// vertex in that direction, else to the exact point towards the hole's
@@ -527,11 +627,44 @@ pub(crate) fn ring_cuts(
     let mut cuts = Vec::new();
     // Reentrant outline corners first: they make every face star-shaped
     // enough for its ring.
-    for (o, d) in reentrant_corners(contours) {
-        let (cut, _) =
-            cast(contours, &mut cuts, &o, &d).ok_or("section_patches_reentrant_cut_refused")?;
-        cuts.push(cut);
+    // A reentrant corner is cut along one of its two edges (incoming edge
+    // prolonged, outgoing edge prolonged backwards).
+    // A corner already reached by a cut inside the cone of its prolonged
+    // edges (both resulting angles at most pi) needs no cut of its own.
+    for (o, u, v) in reentrant_corner_edges(contours) {
+        let back: P = [-v[0].clone(), -v[1].clone()];
+        let cross = |a: &P, b: &P| &a[0] * &b[1] - &a[1] * &b[0];
+        let reached = cuts.iter().any(|c: &Cut| {
+            let other = if c.from == o {
+                &c.to
+            } else if c.to == o {
+                &c.from
+            } else {
+                return false;
+            };
+            let d: P = [&other[0] - &o[0], &other[1] - &o[1]];
+            let s = cross(&u, &back);
+            let (a, b) = (cross(&u, &d), cross(&d, &back));
+            if s.is_zero() {
+                return false;
+            }
+            let same = |x: &Q| x.is_zero() || (x > &Q::zero()) == (s > Q::zero());
+            same(&a) && same(&b)
+        });
+        if reached {
+            continue;
+        }
+        place_reentrant_cut(contours, &mut cuts, &[(o.clone(), u), (o, back)])?;
     }
+    // Concave arcs of the outline are rounded reentrant corners, cut the
+    // same way.
+    for options in concave_arcs(contours) {
+        place_reentrant_cut(contours, &mut cuts, &options)?;
+    }
+    // Convex arcs of the outline are rounded convex corners: split at their
+    // exact middle, which becomes a corner candidate (turns are measured on
+    // chords below).
+    split_convex_arcs(contours);
     separate(contours, &mut cuts, (1..contours.len()).collect())?;
     let arrangement = super::faces::arrangement(contours, &cuts);
     let faces = super::faces::faces(&arrangement);
@@ -567,11 +700,13 @@ pub(crate) fn ring_cuts(
         // Four best face corners (largest left turns).
         let n = face.sides.len();
         let node = |i: usize| affine(&face.sides[i].0[0]);
+        // Turn between the chords of the two pieces meeting at a node: a
+        // rounded corner split at its middle keeps its turn there.
         let turn = |i: usize| {
             let prev = &face.sides[(i + n - 1) % n].0;
-            let a = float_point(&affine(&prev[prev.len() - 2]));
+            let a = float_point(&affine(&prev[0]));
             let b = float_point(&node(i));
-            let c = float_point(&affine(&face.sides[i].0[1]));
+            let c = float_point(&affine(face.sides[i].0.last().unwrap()));
             turning(a, b, c)
         };
         let b = bounds(&contours[hole]);

@@ -596,3 +596,48 @@ fn ring_plans_follow_rigid_motions_and_rescaling() {
         }
     }
 }
+
+/// Vertical edge treatments on ring bodies: one representative per rule
+/// (reentrant chamfer whose diagonal cut would reach a hole, reentrant
+/// fillet as a concave arc, reentrant corner already reached by a cut,
+/// convex fillet as a rounded corner), with rotated and rescaled copies.
+#[test]
+fn treated_corners_give_conforming_ring_bodies() {
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    let fillet = EdgeOperation::Fillet {
+        radius_mm: measure(1, 2),
+    };
+    let chamfer = EdgeOperation::Chamfer {
+        setback_first_mm: measure(1, 2),
+        setback_second_mm: measure(1, 2),
+    };
+    let cases = [
+        (10, "3", "4", chamfer),
+        (10, "3", "4", fillet),
+        (17, "3", "4", chamfer),
+        (23, "3", "4", chamfer),
+        (17, "4", "5", fillet),
+        (14, "0", "1", fillet),
+    ];
+    for (case, first, second, operation) in cases {
+        let spec = corpus::spec(case, SEED);
+        let recipe = corpus::recipe(&spec);
+        let outline = format!("{}-outline", spec.id);
+        let treated = section_patches::treat_vertex(
+            &recipe,
+            &section_patches::VertexTreatment {
+                contour: &outline,
+                first: &format!("{outline}-{first}"),
+                second: &format!("{outline}-{second}"),
+                operation,
+            },
+        )
+        .unwrap();
+        for (quarter, k, t) in [(0, 1, [0, 0]), (1, 2, [7, -5])] {
+            let r = moved(&treated, quarter, k, t);
+            let body = section_patches::native_body(&r)
+                .unwrap_or_else(|e| panic!("{} {first}|{second} q{quarter}: {e}", spec.id));
+            body.validate_structure().unwrap();
+        }
+    }
+}

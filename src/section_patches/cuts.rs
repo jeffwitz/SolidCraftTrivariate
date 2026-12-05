@@ -459,9 +459,12 @@ fn separate(
 /// `from_hole`: cast the four ring cuts outward from four hole points
 /// spread around the hole (preferably vertices) instead of inward from four
 /// face corners.
+/// `junctions`: cut junctions on the face boundary are also ring corner
+/// candidates.
 pub(crate) fn ring_cuts(
     contours: &mut [Contour],
     from_hole: bool,
+    junctions: bool,
 ) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     let mut cuts = Vec::new();
     // Reentrant outline corners first: they make every face star-shaped
@@ -518,7 +521,18 @@ pub(crate) fn ring_cuts(
         // Four face corners spread around the hole: among the convex
         // corners, the quadruple maximizing the smallest angular gap seen
         // from the hole centre (ties: larger total turn).
-        let mut convex: Vec<usize> = (0..n).filter(|&i| turn(i) > 1e-9).collect();
+        // Candidates: convex corners, and junctions where a cut meets the
+        // face boundary (flat for this face, but a node of its neighbour).
+        let junction = |i: usize| {
+            let prev = &face.sides[(i + n - 1) % n].1;
+            let next = &face.sides[i].1;
+            matches!(prev, super::faces::Origin::Cut) != matches!(next, super::faces::Origin::Cut)
+                || (matches!(prev, super::faces::Origin::Cut)
+                    && matches!(next, super::faces::Origin::Cut))
+        };
+        let mut convex: Vec<usize> = (0..n)
+            .filter(|&i| turn(i) > 1e-9 || (junctions && junction(i)))
+            .collect();
         if convex.len() < 4 {
             let mut order: Vec<usize> = (0..n).collect();
             order.sort_by(|&a, &b| turn(b).partial_cmp(&turn(a)).unwrap().then(a.cmp(&b)));

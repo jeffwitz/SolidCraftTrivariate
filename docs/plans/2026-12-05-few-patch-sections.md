@@ -144,3 +144,39 @@ invariance under translation, quarter turns and rescaling; diagnostic
 3. Route `interchange::build` and the plugin to this builder; edge
    treatments on these parents (folds are knots: capacity from geometry).
 4. Retire the triangulated path and the P3 corner supports from the route.
+
+## Ring planner (owner model of 2026-12-05, conforming)
+
+Owner model: at most four patches per face around its hole, through the
+contour corners; each patch side is a single 1D spline with C0 knots at
+contour vertices (embedded edges kept for fillets and chamfers); the rest
+is parametrized inside the patches. Implementation (`cuts::ring_cuts`,
+`conforming.rs`, `planned_rings`, `native_body_rings`):
+
+1. Reentrant outline corners get a cut prolonging their incoming edge.
+2. Holes are separated by axis lines placed in the widest gaps of their
+   extents (k-d recursion); every face then holds at most one hole.
+3. Every face with a hole gets a ring of four cuts. Variants tried in a
+   fixed order, the first with every patch certified is kept: from four
+   face corners spread around the hole (largest smallest angular gap), then
+   also allowing cut junctions as corners, then cast outward from four hole
+   points. A cut may end at a hole vertex only inside the cone of the
+   prolonged hole edges (no reflex angle in a ring patch); at a smooth joint
+   any transversal cut is admitted (no new split of the hole curve).
+4. Conformity: every arrangement part gets a positive integer length shared
+   by its two faces, opposite patch sides balanced to equal totals (gap
+   spread proportionally over boundary parts); knots are integer positions
+   over the totals, transported across interfaces by shifts or reflections,
+   so both sides of every interface carry the same knots (finite closure).
+   One degree for every parent.
+
+Result on the 24 corpus bodies: 24/24 conforming native bodies, every cell
+certified exactly, closed split-edge STEP 13-416 KB, SolidCraft measures one
+closed body with the legacy volume for all 24. Parents 1-25, controls
+8-1690. Tests: `every_corpus_body_has_a_conforming_ring_body`,
+`ring_plans_follow_rigid_motions_and_rescaling`.
+
+Open: cost of bodies with circular holes (570-1690 controls: the corpus
+circles have span joints at irregular parameters that become knot lines);
+the legacy conforming-view export refuses high-degree nets (the split-edge
+export is used); vertical edge treatments (option B) on ring bodies.

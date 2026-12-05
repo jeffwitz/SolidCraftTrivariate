@@ -315,23 +315,25 @@ pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str>
 /// whose corners are four face corners and four hole points; contour
 /// vertices stay C0 knots of the patch sides (embedded edges).
 pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
-    // Ring cuts from the face corners, then from the hole points outward;
-    // the first plan with every patch certified, otherwise the better one.
-    let first = planned_layout(recipe, Some(false));
-    if matches!(&first, Ok(p) if p.uncertified() == 0) {
-        return first;
+    // Ring variants in a fixed order: corners at convex face corners, then
+    // also at cut junctions, then cuts cast outward from the hole. The first
+    // plan with every patch certified is kept, otherwise the best one.
+    let mut best: Option<Result<Planned, &'static str>> = None;
+    for variant in [(false, false), (false, true), (true, false)] {
+        let plan = planned_layout(recipe, Some(variant));
+        if matches!(&plan, Ok(p) if p.uncertified() == 0) {
+            return plan;
+        }
+        let count =
+            |p: &Result<Planned, &'static str>| p.as_ref().map_or(usize::MAX, Planned::uncertified);
+        if best.as_ref().is_none_or(|b| count(&plan) < count(b)) {
+            best = Some(plan);
+        }
     }
-    let second = planned_layout(recipe, Some(true));
-    let count =
-        |p: &Result<Planned, &'static str>| p.as_ref().map_or(usize::MAX, Planned::uncertified);
-    if count(&second) < count(&first) {
-        second
-    } else {
-        first
-    }
+    best.unwrap_or(Err("section_patches_no_ring_plan"))
 }
 
-fn planned_layout(recipe: &Json, rings: Option<bool>) -> Result<Planned, &'static str> {
+fn planned_layout(recipe: &Json, rings: Option<(bool, bool)>) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
         pieces: l
@@ -349,8 +351,8 @@ fn planned_layout(recipe: &Json, rings: Option<bool>) -> Result<Planned, &'stati
     };
     let mut contours = vec![contour(&sketch.outer)];
     contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
-    let (mut cuts, designated) = if let Some(from_hole) = rings {
-        cuts::ring_cuts(&mut contours, from_hole)?
+    let (mut cuts, designated) = if let Some((from_hole, junctions)) = rings {
+        cuts::ring_cuts(&mut contours, from_hole, junctions)?
     } else {
         (cuts::conforming_cuts(&mut contours)?, Default::default())
     };

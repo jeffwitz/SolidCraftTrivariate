@@ -421,7 +421,13 @@ fn print_corpus_vertex_treatments() {
                     operation: *operation,
                 };
                 let outcome = section_patches::treat_vertex(&recipe, &treatment)
-                    .and_then(|r| section_patches::native_body(&r))
+                    .and_then(|r| {
+                        if std::env::var("PATCH_MODE").is_ok_and(|m| m == "rings") {
+                            section_patches::native_body_rings(&r)
+                        } else {
+                            section_patches::native_body(&r)
+                        }
+                    })
                     .and_then(|b| b.export_step_split_edges().map(|_| ()).map_err(|_| "step"));
                 let key = match outcome {
                     Ok(()) => "ok".to_owned(),
@@ -542,5 +548,46 @@ fn print_corpus_conforming() {
             plan.cuts,
             plan.patches.len()
         );
+    }
+}
+
+/// Ring planner (owner model): every corpus body gives a conforming native
+/// body, every cell certified, with a closed STEP shell under 1 MiB.
+#[test]
+fn every_corpus_body_has_a_conforming_ring_body() {
+    for case in 0..24 {
+        let spec = corpus::spec(case, SEED);
+        let recipe = corpus::recipe(&spec);
+        let body = section_patches::native_body_rings(&recipe)
+            .unwrap_or_else(|e| panic!("{}: {e}", spec.id));
+        body.validate_structure().unwrap();
+        let step = body
+            .export_step_split_edges()
+            .unwrap_or_else(|e| panic!("{}: {e}", spec.id));
+        assert!(step.len() < 1 << 20, "{}: {} bytes", spec.id, step.len());
+        if let Ok(dir) = std::env::var("PATCH_STEP_DIR") {
+            std::fs::write(format!("{dir}/{}.rings.step", spec.id), step).unwrap();
+        }
+    }
+}
+
+/// The ring plan follows translations, quarter turns and rescaling.
+#[test]
+fn ring_plans_follow_rigid_motions_and_rescaling() {
+    let count = |r: &Json| {
+        section_patches::plan_rings(r)
+            .map(|p| p.patches.len())
+            .unwrap()
+    };
+    for case in [7, 12, 19] {
+        let recipe = corpus::recipe(&corpus::spec(case, SEED));
+        let reference = count(&recipe);
+        for (quarter, k, t) in [(1, 1, [0, 0]), (2, 2, [5, -3])] {
+            assert_eq!(
+                count(&moved(&recipe, quarter, k, t)),
+                reference,
+                "case {case} quarter {quarter}"
+            );
+        }
     }
 }

@@ -295,6 +295,15 @@ fn make_block(
 fn graph(
     job: &SketchLayers,
 ) -> Result<(crate::sketch_arrangement::Arrangement, Vec<i32>, bool), &'static str> {
+    graph_with(job, false)
+}
+
+/// The triangulated arrangement, optionally with the treatment supports of
+/// `sketch_corner_supports` reserved at convex outline corners.
+fn graph_with(
+    job: &SketchLayers,
+    corner_supports: bool,
+) -> Result<(crate::sketch_arrangement::Arrangement, Vec<i32>, bool), &'static str> {
     let mut lines = crate::sketch_quads::footprint_segments(job)?;
     let mut levels = BTreeSet::new();
     for contour in std::iter::once(&job.outer).chain(job.cuts.iter().map(|(l, _)| l)) {
@@ -325,6 +334,17 @@ fn graph(
                 lineage: None,
             });
         }
+    }
+    if corner_supports && !rectangular {
+        lines.extend(crate::sketch_corner_supports::segments(
+            &crate::sketch_corner_supports::supports(job),
+        ));
+        // Only bridges that are needed, so that no nearly coincident
+        // automatic bridges cut sliver cells (see `bridge_levels`).
+        levels = crate::sketch_corner_supports::bridge_levels(job)
+            .into_iter()
+            .map(|y| y as i32)
+            .collect();
     }
     let frame = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
     for i in 0..4 {
@@ -619,7 +639,29 @@ pub fn partition(job: &SketchLayers) -> Result<Partition, &'static str> {
     if job.strategy == PlannerStrategy::RingPlanarRerank {
         return partition_ring_planar_rerank(job);
     }
-    partition_automatic(job)
+    with_corner_capacity(job, partition_automatic(job)?)
+}
+
+/// Treatment capacity at convex corners is an admissibility condition before
+/// the block count: when the selected candidate leaves less than half of the
+/// rail a corner support would give, the triangulated candidate with
+/// reserved supports replaces it (if it is admissible itself).
+fn with_corner_capacity(job: &SketchLayers, best: Partition) -> Result<Partition, &'static str> {
+    let supports = crate::sketch_corner_supports::supports(job);
+    if supports.is_empty()
+        || crate::sketch_corner_supports::capacity_admissible(&supports, &best.blocks)
+    {
+        return Ok(best);
+    }
+    match partition_from_graph_with(job, None, true) {
+        Ok(mut candidate)
+            if crate::sketch_corner_supports::capacity_admissible(&supports, &candidate.blocks) =>
+        {
+            candidate.method = "corner_supported_footprint";
+            Ok(candidate)
+        }
+        _ => Ok(best),
+    }
 }
 
 fn partition_automatic(job: &SketchLayers) -> Result<Partition, &'static str> {
@@ -1051,7 +1093,7 @@ pub fn partition_nurbs_aware(job: &SketchLayers) -> Result<Partition, &'static s
             consider(candidate);
         }
     });
-    Ok(best)
+    with_corner_capacity(job, best)
 }
 
 /// Replay the pre-planner partition for stored models created before guided
@@ -1082,13 +1124,21 @@ fn partition_from_graph(
     job: &SketchLayers,
     guided: Option<(crate::sketch_arrangement::Arrangement, &'static str)>,
 ) -> Result<Partition, &'static str> {
+    partition_from_graph_with(job, guided, false)
+}
+
+fn partition_from_graph_with(
+    job: &SketchLayers,
+    guided: Option<(crate::sketch_arrangement::Arrangement, &'static str)>,
+    corner_supports: bool,
+) -> Result<Partition, &'static str> {
     let guided_method = guided.as_ref().map(|(_, method)| *method);
     let (graph, levels, rectangular_grid) = if let Some((graph, _)) = guided {
         // Every face in this candidate has already been checked as a strict
         // convex quadrilateral, so keep its four source sides intact.
         (graph, Vec::new(), true)
     } else {
-        graph(job)?
+        graph_with(job, corner_supports)?
     };
     let mut quads = Vec::new();
     let half = Ratio::new(1, 2)?;

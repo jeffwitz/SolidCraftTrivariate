@@ -162,6 +162,7 @@ pub mod solidcraft_counterbore;
 pub mod sketch_arrangement;
 mod sketch_convex_hosts;
 mod sketch_convex_rings;
+mod sketch_corner_supports;
 pub mod sketch_layers;
 mod sketch_layers_json;
 pub mod sketch_nurbs;

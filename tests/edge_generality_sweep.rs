@@ -1357,14 +1357,14 @@ fn audit_repository_operands() {
 
 /// Regression (P3): at the acute outline vertices of corpus case gen20 the
 /// fold was bounded by the first planner junction on the outline (rails of
-/// 35/1536 mm at 4c37dd3). The fold is now prolonged along the straight
-/// boundary rays: both outer rails are at least 1/8 mm.
+/// 35/1536 mm at 4c37dd3). With the corner supports reserved by the planner
+/// (and the fold prolongation as a fallback), both outer rails are now at
+/// least 1/8 mm.
 #[test]
 fn acute_vertex_folds_are_prolonged_along_straight_boundary_rays() {
     let spec = corpus::spec(20, SEED);
     let source = interchange::build(&corpus::recipe(&spec)).unwrap();
-    let (prepared, report) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
-    assert!(report.extended_collar_templates >= 2);
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
     let baseline = body(&prepared);
     let minimum = Q::new(1.into(), 64.into());
     let mut checked = 0;
@@ -1395,4 +1395,45 @@ fn acute_vertex_folds_are_prolonged_along_straight_boundary_rays() {
         checked += 1;
     }
     assert_eq!(checked, 2);
+}
+
+/// Regression (P3 planner decision): the acute outline vertices of gen20
+/// accept usual treatment sizes through the public entry: a 2 mm fillet and
+/// the chamfers (2, 4) and (4, 2) mm; replacing a 2 mm chamfer by a 2 mm
+/// fillet equals the direct fillet, and the result replays exactly.
+#[test]
+fn acute_vertices_accept_usual_sizes_through_the_public_entry() {
+    let spec = corpus::spec(20, SEED);
+    let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let mm = |n: i64| Q::from_integer(n.into());
+    let fillet = EdgeOperation::Fillet {
+        radius_mm: measure(&mm(2)),
+    };
+    let chamfer = |a: i64, b: i64| EdgeOperation::Chamfer {
+        setback_first_mm: measure(&mm(a)),
+        setback_second_mm: measure(&mm(b)),
+    };
+    let acute: Vec<Edge> = edges(&source)
+        .into_iter()
+        .filter(|e| {
+            let names = e.pair.join(" ");
+            (names.contains("outline-1") && names.contains("outline-2"))
+                || (names.contains("outline-4") && names.contains("outline-5"))
+        })
+        .collect();
+    assert_eq!(acute.len(), 2);
+    for edge in &acute {
+        for operation in [fillet, chamfer(2, 4), chamfer(4, 2)] {
+            let model = apply(&prepared, edge, operation)
+                .unwrap_or_else(|code| panic!("{:?} {operation:?}: {code}", edge.pair));
+            assert_eq!(ids(&body(&model)), ids(&body(&prepared)));
+        }
+    }
+    let edge = &acute[0];
+    let first = apply(&prepared, edge, chamfer(2, 2)).unwrap();
+    let replaced = apply(&first, edge, fillet).unwrap();
+    let direct = apply(&prepared, edge, fillet).unwrap();
+    assert_eq!(body(&replaced).parents, body(&direct).parents);
+    assert_eq!(audit_operand(&replaced).unwrap(), body(&replaced));
 }

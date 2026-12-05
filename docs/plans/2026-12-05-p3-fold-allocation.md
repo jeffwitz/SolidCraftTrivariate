@@ -1,9 +1,10 @@
 # P3: physical fold allocation (diagnosis and proposed correction)
 
 Kind: Capability. Base: `main` at `9de76df` (code at `4c37dd3`).
-Status: **correction implemented (fold prolongation along straight boundary
-rays); minimum obligations met on gen20; usual sizes reached on one of the
-two vertices; two problems remain** (section 6). No backward compatibility
+Status: **planner corner supports implemented (section 7, owner decision of
+2026-12-05): both acute gen20 vertices accept every operation from 1/64 to
+2 mm; the full sweep has no violation**. The fold prolongation (sections
+5-6) is kept as an intermediate fallback. No backward compatibility
 is kept (owner decision of 2026-12-05).
 
 ## 1. Reference state
@@ -165,3 +166,63 @@ policies), while chamfers pass to 2 mm.
 Reproduction: `EDGE_FILTER=outline EDGE_TIMING_CASE=20 cargo test --profile
 iter --test edge_generality_sweep print_vertical_edge_outcomes -- --ignored
 --nocapture`.
+
+## 7. Planner decision: reserve corner supports before partitioning
+
+Owner decision (2026-12-05): the planner builds the supports needed by edge
+treatments before partitioning the rest; automatic construction lines may
+be reorganised and auxiliary rational points are allowed; treatment
+capacity is an admissibility condition before the block count.
+
+**Exact cause of the slivers.** The triangulated planner path adds a full
+width horizontal bridge at the mid-level of every contour
+(`sketch_layers::graph`). The polygonal contour of one circular hole of
+gen20 has its mid-level at 12.109 mm, the outline and the other holes at
+12 mm: two nearly coincident bridges cut the sliver cells.
+
+**Implementation** (`src/sketch_corner_supports.rs`, `src/sketch_layers.rs`):
+
+1. Support at each convex outline corner `O`: triangle `[O, A, B]` with `A`,
+   `B` on the incident edges at the largest dyadic fraction (at most 1/2)
+   of each edge whose points lie on the doubled planner grid, and the
+   interior segment `O-M` to the chord midpoint. Exact checks: inside the
+   material, no contact with other contours or supports, no automatic
+   bridge across its interior except along `O-M`, explicit guides not
+   crossed. Most acute corners are served first. In the triangulated path
+   each half becomes three quads, so exactly two cells meet at `O`, with
+   rails `|OA|/2` and `|OB|/2` (an inherited fold, no collar).
+2. Bridges of the supported path: a contour gets its mid-level bridge only
+   if no bridge already chosen crosses its vertical extent.
+3. Admissibility: if the selected candidate has a junction on an incident
+   edge closer to `O` than a quarter of `|OA|` (half of the support rail),
+   the triangulated candidate with supports replaces it when it is
+   admissible itself (`partition` and `partition_nurbs_aware`).
+4. Orthogonal sections and forced triangulation are unchanged.
+
+**Results.** gen20, both acute vertices: fillet and the three chamfer
+families accepted at every tested size from 1/64 to 2 mm, including the
+chamfers (2, 4) and (4, 2) mm. Full sweep (24 bodies, before the switch to
+dyadic fractions and acute-first order): no violation; acceptance vertical
+convex outline 78.5 %, reentrant hole 55.3 %, reentrant outline 61.2 %.
+Library `sketch` 33, `embedded_edge` 16, preparation 8, fold 7, templates
+5, `embedded_edge_operations` 13 (1 ignored), T2: pass.
+
+**Tests.** `sketch_corner_supports` unit tests (symmetric supports clear of
+holes on the hexagon, uniform scaling between scales 32 and 64, quarter
+turn, orthogonal and forced cases, hole near the corner);
+`acute_vertices_accept_usual_sizes_through_the_public_entry` (2 mm fillet,
+(2, 4) and (4, 2) mm chamfers on both vertices, replacement equal to the
+direct construction, exact replay).
+
+**Limits.**
+
+- Scale invariance holds when every candidate fraction is representable on
+  the grid (recipes in 1/32 mm units); on a coarse grid a smaller fraction
+  may be chosen.
+- A full-width automatic bridge of a nearby contour can still cross a
+  support and shrink or remove it (one-sided bridges or chosen levels would
+  remove this).
+- Only convex outline corners get supports; reentrant corners (holes,
+  inner corners) still rely on the collar routes.
+- The fold prolongation is no longer exercised by gen20; it keeps no
+  dedicated regression.

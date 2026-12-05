@@ -232,6 +232,11 @@ Rules for fast iteration (no check removed):
   vertices (planner) limit one vertex to 1/16 mm and force an asymmetric
   fold at the other, where a 1 mm fillet fails its certificate. See
   [P3 note](2026-12-05-p3-fold-allocation.md), section 6.
+- **P3 planner corner supports (branch `claude/p3-fold-allocation`).** The
+  planner reserves a triangular support at convex outline corners and drops
+  redundant automatic bridges; capacity at corners is an admissibility
+  condition. Full sweep: no violation; gen20 acute vertices accept every
+  operation from 1/64 to 2 mm. Limits in the P3 note, section 7.
 - **Host projection budget.** `AuthenticatedEdgeSession::apply` projects
   the result for SolidCraft through a temporary conforming view limited to
   4096 cells; on gen06 (216 parents) it refuses with `LineageUnavailable`

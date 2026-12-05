@@ -223,6 +223,20 @@ const BUDGET: CertificateBudget = CertificateBudget {
     max_depth: 24,
 };
 
+/// The face boundary is exactly smooth at node `i`: the incoming and the
+/// outgoing tangents are collinear and of the same direction.
+fn smooth_at(pieces: &[Part], i: usize) -> bool {
+    let n = pieces.len();
+    let prev = &pieces[(i + n - 1) % n].0;
+    let next = &pieces[i].0;
+    let o = affine(&next[0]);
+    let a = affine(&prev[prev.len() - 2]);
+    let b = affine(&next[1]);
+    let u = [&o[0] - &a[0], &o[1] - &a[1]];
+    let v = [&b[0] - &o[0], &b[1] - &o[1]];
+    (&u[0] * &v[1] - &u[1] * &v[0]).is_zero() && (&u[0] * &v[0] + &u[1] * &v[1]) > Q::zero()
+}
+
 /// Nodes considered as patch corners.
 const CORNER_CANDIDATES: usize = 7;
 
@@ -332,6 +346,13 @@ fn patch_with(pieces: &[Part], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch, 
     );
     let u_breaks = merged(&bottom.breaks, &top.breaks);
     let v_breaks = merged(&left.breaks, &right.breaks);
+    // Patch corners on an exactly smooth boundary point (angle pi): the
+    // Jacobian vanishes there (decision D4); patch corner k = c[k] sits at
+    // (u, v) = (0,0), (1,0), (1,1), (0,1).
+    let singular: Vec<[bool; 2]> = (0..4)
+        .filter(|&k| smooth_at(pieces, c[k]))
+        .map(|k| [[false, false], [true, false], [true, true], [false, true]][k])
+        .collect();
     let mut cells = Vec::new();
     let mut nets = Vec::new();
     let mut status = CertificateStatus::Valid;
@@ -386,15 +407,30 @@ fn patch_with(pieces: &[Part], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch, 
         status = CertificateStatus::Invalid;
         reason = Some("section_patches_sampled_jacobian_not_positive");
     } else {
-        for cell in &cells {
+        let (nu, nv) = (u_breaks.len() - 1, v_breaks.len() - 1);
+        for (index, cell) in cells.iter().enumerate() {
             let certificate = certify_spatial(cell.degrees, &cell.controls, BUDGET);
-            if certificate.status != CertificateStatus::Valid {
-                status = certificate.status;
-                reason = certificate
-                    .reason
-                    .or(Some("section_patches_cell_not_certified"));
-                break;
+            if certificate.status == CertificateStatus::Valid {
+                continue;
             }
+            // A cell at a singular patch corner: exact certificate admitting
+            // the zero at that corner only.
+            let (iu, iv) = (index / nv, index % nv);
+            let corner = singular.iter().copied().find(|[u, v]| {
+                (if *u { iu == nu - 1 } else { iu == 0 })
+                    && (if *v { iv == nv - 1 } else { iv == 0 })
+            });
+            if let Some(corner) = corner {
+                let (degrees, net) = &nets[index];
+                if super::jacobian::certify(*degrees, net, Some(corner)) {
+                    continue;
+                }
+            }
+            status = certificate.status;
+            reason = certificate
+                .reason
+                .or(Some("section_patches_cell_not_certified"));
+            break;
         }
     }
     Ok(CoonsPatch {

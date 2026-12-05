@@ -42,6 +42,6 @@ B. Section operation and re-plan: the treatment replaces the corner of the
    One construction for all three cases; parents are rebuilt at each edit
    (stable identities only while the plan topology is unchanged).
 
-Recommendation: B first (uniform, exact, reuses the planner and the
+Owner decision (2026-12-05): B first, then A. Recommendation was: B first (uniform, exact, reuses the planner and the
 history replay of `cut_through_cap`), then A as an optimization for case 1
 when parent identity persistence matters (owner decision D6).

@@ -167,8 +167,9 @@ fn print_corpus_native_bodies() {
                     .ok()
                     .and_then(|m| solidcraft_trivariate::step_boundary::export_step(&m).ok())
                     .map(|s| s.len());
+                let controls: usize = body.parents.iter().map(|p| p.controls.len()).sum();
                 println!(
-                    "{} parents {} interfaces {} regions {} step {:?} legacy step {:?}",
+                    "{} parents {} controls {controls} interfaces {} regions {} step {:?} legacy step {:?}",
                     spec.id,
                     body.parents.len(),
                     body.interfaces.len(),
@@ -335,5 +336,154 @@ fn curved_walls_carry_exact_source_domains() {
             checked += 1;
         }
         assert!(checked > 0, "case {case}: no curved region");
+    }
+}
+
+fn polygon_corners(recipe: &Json) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    let contours = std::iter::once(recipe.field("outer").unwrap().clone()).chain(
+        recipe
+            .field("operations")
+            .unwrap()
+            .items()
+            .unwrap()
+            .iter()
+            .cloned(),
+    );
+    for contour in contours {
+        let Ok(ids) = contour.field("entity_ids") else {
+            continue;
+        };
+        let ids: Vec<String> = ids
+            .items()
+            .unwrap()
+            .iter()
+            .map(|v| v.text().unwrap().to_owned())
+            .collect();
+        let id = contour.field("id").unwrap().text().unwrap().to_owned();
+        for k in 0..ids.len() {
+            out.push((
+                id.clone(),
+                ids[(k + ids.len() - 1) % ids.len()].clone(),
+                ids[k].clone(),
+            ));
+        }
+    }
+    out
+}
+
+fn measure(n: i128, d: i128) -> solidcraft_trivariate::edge_ops::RationalMeasure {
+    solidcraft_trivariate::edge_ops::RationalMeasure {
+        numerator: n,
+        denominator: d,
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_corpus_vertex_treatments() {
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    let only: Option<usize> = std::env::var("PATCH_CASE").ok().map(|v| v.parse().unwrap());
+    let operations = [
+        (
+            "fillet",
+            EdgeOperation::Fillet {
+                radius_mm: measure(1, 2),
+            },
+        ),
+        (
+            "chamfer(s,s)",
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure(1, 2),
+                setback_second_mm: measure(1, 2),
+            },
+        ),
+        (
+            "chamfer(s,2s)",
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure(1, 2),
+                setback_second_mm: measure(1, 1),
+            },
+        ),
+    ];
+    let mut totals = std::collections::BTreeMap::<String, usize>::new();
+    for case in 0..24 {
+        if only.is_some_and(|c| c != case) {
+            continue;
+        }
+        let recipe = corpus::recipe(&corpus::spec(case, SEED));
+        for (contour, first, second) in polygon_corners(&recipe) {
+            for (name, operation) in &operations {
+                let treatment = section_patches::VertexTreatment {
+                    contour: &contour,
+                    first: &first,
+                    second: &second,
+                    operation: *operation,
+                };
+                let outcome = section_patches::treat_vertex(&recipe, &treatment)
+                    .and_then(|r| section_patches::native_body(&r))
+                    .and_then(|b| b.export_step_split_edges().map(|_| ()).map_err(|_| "step"));
+                let key = match outcome {
+                    Ok(()) => "ok".to_owned(),
+                    Err(e) => {
+                        println!("gen{case:02} {contour} {first}|{second} {name}: {e}");
+                        e.to_owned()
+                    }
+                };
+                *totals.entry(key).or_default() += 1;
+            }
+        }
+    }
+    println!("TOTALS {totals:?}");
+}
+
+/// Diagnostic: one treatment with detailed errors (PATCH_CASE, PATCH_CONTOUR,
+/// PATCH_FIRST, PATCH_SECOND, PATCH_OP = fillet | chamfer | chamfer2).
+#[test]
+#[ignore = "diagnostic"]
+fn print_one_vertex_treatment() {
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    let var = |k: &str| std::env::var(k).unwrap();
+    let recipe = corpus::recipe(&corpus::spec(var("PATCH_CASE").parse().unwrap(), SEED));
+    let operation = match var("PATCH_OP").as_str() {
+        "fillet" => EdgeOperation::Fillet {
+            radius_mm: measure(1, 2),
+        },
+        "chamfer" => EdgeOperation::Chamfer {
+            setback_first_mm: measure(1, 2),
+            setback_second_mm: measure(1, 2),
+        },
+        _ => EdgeOperation::Chamfer {
+            setback_first_mm: measure(1, 2),
+            setback_second_mm: measure(1, 1),
+        },
+    };
+    let (contour, first, second) = (
+        var("PATCH_CONTOUR"),
+        var("PATCH_FIRST"),
+        var("PATCH_SECOND"),
+    );
+    let treated = section_patches::treat_vertex(
+        &recipe,
+        &section_patches::VertexTreatment {
+            contour: &contour,
+            first: &first,
+            second: &second,
+            operation,
+        },
+    )
+    .unwrap();
+    let plan = section_patches::plan(&treated);
+    println!(
+        "plan: {:?}",
+        plan.as_ref().map(|p| (p.patches.len(), p.certified()))
+    );
+    let body = section_patches::native_body(&treated);
+    println!("body: {:?}", body.as_ref().map(|b| b.parents.len()));
+    if let Ok(body) = body {
+        println!(
+            "step: {:?}",
+            body.export_step_split_edges().map(|s| s.len())
+        );
     }
 }

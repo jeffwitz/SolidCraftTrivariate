@@ -17,9 +17,12 @@ mod coons;
 mod cuts;
 mod faces;
 mod geometry;
+mod jacobian;
 mod native;
+mod treatments;
 
 pub use native::native_body;
+pub use treatments::{treat_vertex, VertexTreatment};
 
 use crate::exact::bezier::Q;
 use crate::json::Json;

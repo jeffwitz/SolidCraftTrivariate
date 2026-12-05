@@ -1,0 +1,80 @@
+# Few-patch sections without triangulation (measurement)
+
+Kind: Capability (planning). Owner rule of 2026-12-05: **no triangulation**
+in the section planner; each contour is carried by very few B-spline
+patches with ad hoc knot insertion (historically 4 per hole, as for quad
+meshing; 2 may suffice for NURBS). Partition size is a problem: it drives
+fillet capacity, STEP size, Wasm time and display fragmentation.
+
+## Current state
+
+General `sketch_layers_v2` sections go through the polygon planner. As soon
+as a contour is not orthogonal it triangulates and splits each triangle into
+three quads; curved holes become offset polygons plus a collar of blocks.
+L profile alone: 2 blocks; with one small spline hole: 70. gen20: 165
+blocks before P3, 205 after (the P3 corner supports were built on the
+triangulated path). The four-map logic exists only for specific families
+(rectangle with bore, octagon strips: `docs/architecture.md`,
+`docs/sketch-nurbs-partition.md`).
+
+## Measurement
+
+`docs/plans/few-patches/few_patches.py` (Python, shapely; diagnostic, not a
+certificate): straight cuts from each hole (2 or 4) to the nearest
+boundary, one cut per reentrant outline corner, regions of the arrangement,
+each mapped from a square by a Coons patch whose sides follow the region
+boundary (curves stay curves, intermediate corners are C0 points), Jacobian
+sign sampled on a 64 x 64 grid. Pocket bodies count both layers.
+
+```sh
+python3 -m venv V && V/bin/pip install shapely numpy
+V/bin/python -I docs/plans/few-patches/few_patches.py CORPUS_DIR SIZES_DIR
+MERGE=1 V/bin/python -I docs/plans/few-patches/few_patches.py CORPUS_DIR SIZES_DIR
+```
+
+(`CORPUS_DIR`: recipes written by `dump_prepared_operands`; `SIZES_DIR`:
+models built by `solidcraft-trivariate build`.)
+
+| Body | Current blocks | 2 per hole (Coons failures) | 4 per hole (failures) | 4, then merged while valid (failures) |
+|---|---|---|---|---|
+| gen00-gen05 (no hole) | 1-4 | 1-3 (0) | 1-3 (0) | 1-2 (0) |
+| gen06 | 132 | 4 (4) | 10 (0) | 10 (0) |
+| gen07 | 48 | 2 (2) | 4 (0) | 4 (0) |
+| gen08 | 5 | 2 (2) | 4 (0) | 4 (0) |
+| gen09 | 5 | 3 (1) | 5 (0) | 5 (0) |
+| gen10 | 19 | 9 (2) | 15 (0) | 15 (0) |
+| gen11 | 204 | 9 (5) | 15 (0) | 15 (0) |
+| gen12 | 135 | 2 (2) | 6 (0) | 5 (0) |
+| gen13 | 358 | 6 (4) | 16 (2) | 16 (2) |
+| gen14 | 62 | 3 (2) | 7 (1) | 6 (1) |
+| gen15 | 104 | 4 (2) | 8 (0) | 6 (0) |
+| gen16 | 96 | 5 (3) | 9 (0) | 8 (0) |
+| gen17 | 110 | 5 (3) | 9 (0) | 7 (0) |
+| gen18 | 180 | 2 (2) | 8 (0) | 7 (0) |
+| gen19 | 187 | 4 (2) | 10 (0) | 8 (0) |
+| gen20 | 205 | 3 (2) | 9 (1) | 7 (1) |
+| gen21 | 208 | 4 (2) | 10 (0) | 7 (0) |
+| gen22 | 184 | 6 (3) | 12 (0) | 9 (0) |
+| gen23 | 172 | 6 (4) | 12 (0) | 10 (0) |
+
+## Reading
+
+- Without triangulation the corpus needs 1 to 16 patches instead of 1 to
+  358 blocks: one to two orders of magnitude fewer.
+- 2 per hole is the most compact but a plain Coons map folds in about half
+  of the cases (half rings meeting the plate corners mid-edge are strongly
+  distorted). 4 per hole is almost always valid with a plain Coons map.
+- Starting from 4 and merging neighbours while the merged Coons map stays
+  valid keeps the robustness of 4 and recovers part of the compactness of
+  2 (gen21: 10 to 7).
+- Remaining failures (gen13, gen14, gen20: 1-2 patches each) need a better
+  cut direction or a better map than arc-length Coons (both are splines; no
+  triangulation needed).
+
+## Proposed construction (for owner validation)
+
+4 cuts per hole, one cut per reentrant outline corner, merge adjacent
+patches while the merged map is certified, exact multi-span B-spline sides
+(curves kept exactly, corners as C0 knots), fold creases and contacts as
+inserted knots. The polygon planner's triangulated path and the P3 corner
+supports would be retired from this route.

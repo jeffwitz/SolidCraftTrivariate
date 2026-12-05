@@ -159,6 +159,13 @@ assertions preserved. Rust and Cargo are unavailable in this environment,
 so this lot has no new Rust compilation, T2 or full-sweep result. The
 geometry evidence above remains attached to its original revisions.
 
+Rust reception of `615660e` (Claude, iter profile unless stated):
+`cargo fmt --check`, library `sketch` 39,
+`acute_outline_vertices_keep_nontrivial_prepared_rails`, T2 sweep, and
+`make check-integration` (release, 7 min 24 s) pass; `make -n check-dev`
+resolves `--target-dir` to the worktree's own `target/`. No full sweep was
+rerun: the production diff changes no computation.
+
 ## 7. Commands
 
 ```sh

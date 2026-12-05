@@ -11,6 +11,22 @@ End every session by updating `docs/STATUS.md` (what changed, what is open,
 what you need from the owner). Do not end a session with an unrecorded
 partial state on `main`.
 
+**Edge-treatment work (fillets, chamfers, preparation, section planner):**
+read `docs/plans/2026-12-04-hard-problems-handoff.md` right after STATUS. It
+is the single resumption guide: state of each lot, pending owner decisions,
+verified facts with their regressions, validation record per revision and
+commands. Keep it current at the end of every session on that work.
+
+Working rules added on 2026-12-05 (owner):
+
+- No backward compatibility during development (STATUS D7): change formats
+  and algorithms directly and regenerate fixtures.
+- Treatment supports are planned before the partition (STATUS D8).
+- Iterate with `cargo test --profile iter`; keep the release profile for
+  the tiers. Use a Cargo target directory private to each worktree and do
+  not edit sources while a test command of that worktree runs.
+- Tie every reported test result to the revision it ran on.
+
 ## 1. Declare the kind of work
 
 Every task is one of two kinds. Write the kind in the first line of the

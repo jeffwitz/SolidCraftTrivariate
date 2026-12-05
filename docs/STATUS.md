@@ -1,5 +1,8 @@
 # Project status
 
+Resuming the edge-treatment work: read the
+[resumption guide](plans/2026-12-04-hard-problems-handoff.md) first.
+
 ## Current state
 
 The kernel edits persistent trivariate NURBS volumes directly. The public
@@ -64,4 +67,6 @@ See [the original residual diagnosis](cad/curved-edge-checkpoint/README.md#nonci
 | D3 — persistence | Store the native operand in a sidecar in the document companion directory, keyed by host feature identity and content hash. STEP carries only the key and hash. Continue reading legacy STEP-comment operands. |
 | D4 — geometry before analysis | Boundary-parametric singularities, including collapsed rows, rails, edges, vertices and complete faces, are admissible when physical geometry is certified: target error, exact interfaces, closed shell, full material coverage, and no fold, reversal, self-intersection or overlap. No strict positive Jacobian is required on the entire closed parameter domain and singularities are not limited to contact rails. Record their locus. IGA qualification is deferred and is not a CAD-construction gate. Prefer existing supports and fewer logical volumes; do not repartition solely for deferred simulation. See [decision](decisions/2026-11-30-cad-first-singular-geometry.md). |
 | D5 — order | Qualify lines and circular arcs first, certified offsets of general rational curves next, and vertex junctions last. |
+| D7 — no backward compatibility | During development, stored formats, native operands and histories carry no compatibility obligation; change them directly and regenerate fixtures. See [decision](decisions/2026-12-05-no-backward-compatibility.md). |
+| D8 — treatment supports first | The section planner reserves the supports needed by edge treatments before partitioning the rest; automatic constructions may be reorganised; capacity comes before the block count. See [decision](decisions/2026-12-05-planner-treatment-supports.md). |
 | D6 — persistent NURBS parents | Preserve the useful knot-placement strategy. Knot refinement and Bezier extraction must not split logical volumes. Make NURBS parents authoritative; compare differently refined faces through temporary common refinement. A persistent split requires an explicit geometric/topological reason and lineage. See [decision](decisions/2026-12-01-native-nurbs-parents.md) and [migration contract](capabilities/native-nurbs-volumes.md). |

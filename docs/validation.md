@@ -36,6 +36,23 @@ corresponding focused tests to T1/T2 or run them explicitly and record the
 command. Set `CHECK_PLUGIN=1` for `make check-integration` when changing the
 SolidCraft adapter, or run `make check-integration-plugin` directly.
 
+## Development loop and the generality sweep
+
+- `cargo test --profile iter ...` uses `[profile.iter]` (release
+  optimization, incremental compilation, 256 codegen units): a test rebuilds
+  in about 11 s after a source edit instead of about 2 min 30 s in release.
+  Tiers T2 and T3 keep the release profile.
+- Use a Cargo target directory private to each worktree
+  (`CARGO_TARGET_DIR=<worktree>/target`) and do not edit sources while a
+  test command of that worktree is running.
+- `tests/edge_generality_sweep.rs`: `edge_generality_sweep_t2` is part of
+  T2 (about 11 s); `edge_generality_sweep_full` (ignored, part of T3, about
+  21 min on 8 cores) runs 24 generated bodies in parallel
+  (`EDGE_SWEEP_THREADS`), can be restricted (`EDGE_SWEEP_CASES=6,20`) and
+  resumed (`EDGE_SWEEP_RESUME=1`, only with the same source fingerprint).
+  Report: `build/edge-generality/<label>.txt`. Obligations and diagnostics:
+  [resumption guide](plans/2026-12-04-hard-problems-handoff.md).
+
 ## Native aperture and perimeter checks
 
 For a quick public workflow on generated apertured stock, run

@@ -23,12 +23,28 @@ pub struct PatchCell {
     pub controls: Vec<[i64; 4]>,
 }
 
+/// Where a face piece lies on the patch boundary.
+#[derive(Clone, Debug)]
+pub struct SidePiece {
+    /// 0: `v = 0`, 1: `u = 1`, 2: `v = 1`, 3: `u = 0`.
+    pub side: usize,
+    /// Parameter interval along the side (`u` for sides 0, 2; `v` otherwise).
+    pub interval: [Q; 2],
+    /// Index of the face piece it comes from.
+    pub origin: usize,
+    /// The side parameter runs along the face boundary orientation.
+    pub forward: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct CoonsPatch {
     /// Breakpoints along `u` and `v` (C0 joints of the cells).
     pub u_breaks: Vec<Q>,
     pub v_breaks: Vec<Q>,
     pub cells: Vec<PatchCell>,
+    /// Exact planar homogeneous nets of the cells (`u` major), with degrees.
+    pub nets: Vec<([usize; 2], Vec<H>)>,
+    pub layout: Vec<SidePiece>,
     pub status: CertificateStatus,
     pub reason: Option<&'static str>,
 }
@@ -208,14 +224,21 @@ const BUDGET: CertificateBudget = CertificateBudget {
 /// Nodes considered as patch corners.
 const CORNER_CANDIDATES: usize = 7;
 
-/// Split every face piece in two until the face has at least four nodes.
-fn enough_nodes(mut pieces: Vec<Vec<H>>) -> Vec<Vec<H>> {
+/// Split face pieces in two until the face has at least four nodes; each
+/// piece keeps the index of the face piece it comes from.
+fn enough_nodes(pieces: Vec<Vec<H>>) -> Vec<(Vec<H>, usize)> {
+    let mut pieces: Vec<(Vec<H>, usize)> = pieces.into_iter().zip(0..).collect();
     while pieces.len() < 4 {
         let longest = (0..pieces.len())
-            .max_by(|&a, &b| length(&pieces[a]).partial_cmp(&length(&pieces[b])).unwrap())
+            .max_by(|&a, &b| {
+                length(&pieces[a].0)
+                    .partial_cmp(&length(&pieces[b].0))
+                    .unwrap()
+            })
             .unwrap();
-        let (l, r) = split_at(&pieces[longest], &Q::new(1.into(), 2.into()));
-        pieces.splice(longest..=longest, [l, r]);
+        let origin = pieces[longest].1;
+        let (l, r) = split_at(&pieces[longest].0, &Q::new(1.into(), 2.into()));
+        pieces.splice(longest..=longest, [(l, origin), (r, origin)]);
     }
     pieces
 }
@@ -224,8 +247,9 @@ fn enough_nodes(mut pieces: Vec<Vec<H>>) -> Vec<Vec<H>> {
 /// first constructed one with its certificate status.
 pub(crate) fn patch(face_pieces: Vec<Vec<H>>, z: [Q; 2]) -> Result<CoonsPatch, &'static str> {
     let pieces = enough_nodes(face_pieces);
+    let geometry: Vec<Vec<H>> = pieces.iter().map(|(p, _)| p.clone()).collect();
     let mut first: Option<Result<CoonsPatch, &'static str>> = None;
-    for c in corner_sets(&pieces) {
+    for c in corner_sets(&geometry) {
         let candidate = patch_with(&pieces, c, &z);
         if matches!(&candidate, Ok(p) if p.status == CertificateStatus::Valid) {
             return candidate;
@@ -235,9 +259,13 @@ pub(crate) fn patch(face_pieces: Vec<Vec<H>>, z: [Q; 2]) -> Result<CoonsPatch, &
     first.unwrap_or(Err("section_patches_corners"))
 }
 
-fn patch_with(pieces: &[Vec<H>], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch, &'static str> {
+fn patch_with(
+    pieces: &[(Vec<H>, usize)],
+    c: [usize; 4],
+    z: &[Q; 2],
+) -> Result<CoonsPatch, &'static str> {
     let n = pieces.len();
-    let chain = |from: usize, to: usize| -> Vec<Vec<H>> {
+    let chain = |from: usize, to: usize| -> Vec<(Vec<H>, usize)> {
         let mut out = Vec::new();
         let mut i = from;
         while i != to {
@@ -246,17 +274,36 @@ fn patch_with(pieces: &[Vec<H>], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch
         }
         out
     };
-    let reversed = |chain: Vec<Vec<H>>| -> Vec<Vec<H>> {
+    let reversed = |chain: Vec<(Vec<H>, usize)>| -> Vec<(Vec<H>, usize)> {
         chain
             .into_iter()
             .rev()
-            .map(|p| p.into_iter().rev().collect())
+            .map(|(p, o)| (p.into_iter().rev().collect(), o))
             .collect()
     };
-    let bottom = side(chain(c[0], c[1]))?;
-    let right = side(chain(c[1], c[2]))?;
-    let top = side(reversed(chain(c[2], c[3])))?;
-    let left = side(reversed(chain(c[3], c[0])))?;
+    let chains = [
+        (chain(c[0], c[1]), true),
+        (chain(c[1], c[2]), true),
+        (reversed(chain(c[2], c[3])), false),
+        (reversed(chain(c[3], c[0])), false),
+    ];
+    let mut layout = Vec::new();
+    let mut sides = Vec::new();
+    for (index, (pieces, forward)) in chains.into_iter().enumerate() {
+        let origins: Vec<usize> = pieces.iter().map(|(_, o)| *o).collect();
+        let s = side(pieces.into_iter().map(|(p, _)| p).collect())?;
+        for (k, origin) in origins.into_iter().enumerate() {
+            layout.push(SidePiece {
+                side: index,
+                interval: [s.breaks[k].clone(), s.breaks[k + 1].clone()],
+                origin,
+                forward,
+            });
+        }
+        sides.push(s);
+    }
+    let [bottom, right, top, left]: [Side; 4] =
+        sides.try_into().map_err(|_| "section_patches_sides")?;
     let corner = |s: &Side, end: bool| -> H {
         if end {
             s.pieces.last().unwrap().last().unwrap().clone()
@@ -273,6 +320,7 @@ fn patch_with(pieces: &[Vec<H>], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch
     let u_breaks = merged(&bottom.breaks, &top.breaks);
     let v_breaks = merged(&left.breaks, &right.breaks);
     let mut cells = Vec::new();
+    let mut nets = Vec::new();
     let mut status = CertificateStatus::Valid;
     let mut reason = None;
     for iu in 0..u_breaks.len() - 1 {
@@ -290,6 +338,7 @@ fn patch_with(pieces: &[Vec<H>], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch
                 elevate(&r, pv)?,
             );
             let mut net: Vec<[Q; 4]> = Vec::with_capacity((pu + 1) * (pv + 1) * 2);
+            let mut planar: Vec<H> = Vec::with_capacity((pu + 1) * (pv + 1));
             for i in 0..=pu {
                 let u = lerp(u0, u1, i, pu);
                 for j in 0..=pv {
@@ -305,12 +354,14 @@ fn patch_with(pieces: &[Vec<H>], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch
                     if h[2] <= Q::zero() {
                         return Err("section_patches_nonpositive_weight");
                     }
+                    planar.push(h.clone());
                     for zk in z {
                         net.push([h[0].clone(), h[1].clone(), zk * &h[2], h[2].clone()]);
                     }
                 }
             }
             let controls = crate::curved_skeleton::integral_controls(&net)?;
+            nets.push(([pu, pv], planar));
             cells.push(PatchCell {
                 degrees: [pu, pv, 1],
                 controls,
@@ -337,6 +388,8 @@ fn patch_with(pieces: &[Vec<H>], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch
         u_breaks,
         v_breaks,
         cells,
+        nets,
+        layout,
         status,
         reason,
     })

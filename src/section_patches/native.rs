@@ -1,0 +1,323 @@
+//! Serialization of a few-patch plan as a `native_nurbs_body_v1` body.
+//!
+//! One parent per patch and material layer: the Bézier cells, elevated to
+//! the patch's largest degrees, are joined at C0 knots (multiplicity equal
+//! to the degree) under one integer gauge. Every patch side piece becomes
+//! either an interface (a cut, or a contour with material on both sides in
+//! that layer) or a design region carrying the source lineage (outline,
+//! through wall, pocket wall). Caps and pocket floors close the layers;
+//! consecutive layers of a face are joined by interfaces. The body is then
+//! validated: exact interface traces and complete side coverage.
+
+use super::coons::{CoonsPatch, SidePiece};
+use super::faces::Origin;
+use super::geometry::H;
+use super::Planned;
+use crate::constraint_system::Ratio;
+use crate::exact::bezier::{elevate, Q};
+use crate::incidence::Orientation;
+use crate::json::{object, Json};
+use crate::nurbs_body::geometry::stored;
+use crate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
+use crate::nurbs_interface::{BoundaryRegion, VolumeInterface};
+use crate::nurbs_volume::NurbsVolume;
+use std::collections::BTreeMap;
+
+type Result<T> = std::result::Result<T, &'static str>;
+
+fn ratio(value: &Q) -> Result<Ratio> {
+    stored(value)
+}
+
+fn unit() -> [Ratio; 2] {
+    [Ratio::zero(), Ratio::one()]
+}
+
+/// Elevate a `u`-major planar net from `degrees` to `target`.
+fn elevate_net(degrees: [usize; 2], net: &[H], target: [usize; 2]) -> Result<Vec<H>> {
+    let [pu, pv] = degrees;
+    let columns: Vec<Vec<H>> = (0..=pv)
+        .map(|j| {
+            elevate(
+                &(0..=pu)
+                    .map(|i| net[i * (pv + 1) + j].clone())
+                    .collect::<Vec<_>>(),
+                target[0],
+            )
+        })
+        .collect::<std::result::Result<_, _>>()?;
+    let mut out = Vec::with_capacity((target[0] + 1) * (target[1] + 1));
+    for i in 0..=target[0] {
+        let row: Vec<H> = (0..=pv).map(|j| columns[j][i].clone()).collect();
+        out.extend(elevate(&row, target[1])?);
+    }
+    Ok(out)
+}
+
+fn knots(breaks: &[Q], degree: usize) -> Result<Vec<Ratio>> {
+    let mut out = vec![Ratio::zero(); degree + 1];
+    for b in &breaks[1..breaks.len() - 1] {
+        out.extend(std::iter::repeat(ratio(b)?).take(degree));
+    }
+    out.extend(vec![Ratio::one(); degree + 1]);
+    Ok(out)
+}
+
+/// One parent: the patch cells joined into a C0 B-spline volume.
+fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2]) -> Result<NurbsVolume> {
+    let (nu, nv) = (patch.u_breaks.len() - 1, patch.v_breaks.len() - 1);
+    let pu = patch
+        .nets
+        .iter()
+        .map(|(d, _)| d[0])
+        .max()
+        .ok_or("section_patches_empty_patch")?;
+    let pv = patch.nets.iter().map(|(d, _)| d[1]).max().unwrap();
+    let (su, sv) = (pu * nu + 1, pv * nv + 1);
+    let mut grid: Vec<Option<H>> = vec![None; su * sv];
+    for (c, (degrees, net)) in patch.nets.iter().enumerate() {
+        let (iu, iv) = (c / nv, c % nv);
+        let net = elevate_net(*degrees, net, [pu, pv])?;
+        for i in 0..=pu {
+            for j in 0..=pv {
+                let slot = &mut grid[(iu * pu + i) * sv + iv * pv + j];
+                let value = &net[i * (pv + 1) + j];
+                match slot {
+                    Some(existing) if existing != value => {
+                        return Err("section_patches_cells_not_conforming")
+                    }
+                    _ => *slot = Some(value.clone()),
+                }
+            }
+        }
+    }
+    let mut controls: Vec<[Q; 4]> = Vec::with_capacity(su * sv * 2);
+    for h in grid {
+        let h = h.ok_or("section_patches_incomplete_net")?;
+        for zk in z {
+            controls.push([h[0].clone(), h[1].clone(), zk * &h[2], h[2].clone()]);
+        }
+    }
+    let volume = NurbsVolume {
+        id,
+        degrees: [pu, pv, 1],
+        knots: [
+            knots(&patch.u_breaks, pu)?,
+            knots(&patch.v_breaks, pv)?,
+            vec![Ratio::zero(), Ratio::zero(), Ratio::one(), Ratio::one()],
+        ],
+        shape: [su, sv, 2],
+        controls: crate::curved_skeleton::integral_controls(&controls)?,
+    };
+    volume
+        .validate()
+        .map_err(|_| "section_patches_invalid_parent")?;
+    Ok(volume)
+}
+
+fn side_region(parent_id: &str, piece: &SidePiece) -> Result<BoundaryRegion> {
+    let (axis, upper) = match piece.side {
+        0 => (1, false),
+        1 => (0, true),
+        2 => (1, true),
+        _ => (0, false),
+    };
+    Ok(BoundaryRegion {
+        parent_id: parent_id.to_owned(),
+        axis,
+        upper,
+        domain: [
+            [ratio(&piece.interval[0])?, ratio(&piece.interval[1])?],
+            unit(),
+        ],
+    })
+}
+
+fn cap_region(parent_id: &str, upper: bool) -> BoundaryRegion {
+    BoundaryRegion {
+        parent_id: parent_id.to_owned(),
+        axis: 2,
+        upper,
+        domain: [unit(), unit()],
+    }
+}
+
+fn lineage(operation: &str, role: &str, entity: Option<&str>) -> Json {
+    let mut fields = vec![
+        ("operation_id", Json::String(operation.into())),
+        ("role", Json::String(role.into())),
+    ];
+    if let Some(entity) = entity {
+        fields.push(("sketch_entity_id", Json::String(entity.into())));
+    }
+    Json::Object(fields.into_iter().map(|(k, v)| (k.to_owned(), v)).collect())
+}
+
+fn design(region: BoundaryRegion, feature: String, lineage: Json) -> DesignBoundaryRegion {
+    DesignBoundaryRegion {
+        region,
+        feature,
+        lineage,
+        metadata: object([]),
+    }
+}
+
+fn parent_id(item: usize, layer: usize) -> String {
+    format!("patch{item}_layer{layer}")
+}
+
+/// The native body of a recipe's few-patch plan.
+pub fn native_body(recipe: &Json) -> Result<NurbsBody> {
+    let plan = super::planned(recipe)?;
+    if plan.uncertified() > 0 {
+        return Err("section_patches_uncertified_patch");
+    }
+    if plan.sketch.operations.iter().any(|op| op.add) {
+        return Err("section_patches_material_addition_unsupported");
+    }
+    build(&plan)
+}
+
+fn build(plan: &Planned) -> Result<NurbsBody> {
+    let sketch = &plan.sketch;
+    let base = sketch.base_operation_id.as_str();
+    let top = plan.layers.len() - 1;
+    let owner: BTreeMap<usize, (usize, usize)> = plan
+        .items
+        .iter()
+        .enumerate()
+        .flat_map(|(i, item)| {
+            item.face
+                .cycle
+                .iter()
+                .enumerate()
+                .map(move |(k, &h)| (h, (i, k)))
+        })
+        .collect();
+    let patch_of: BTreeMap<(usize, usize), &CoonsPatch> =
+        plan.patches.iter().map(|(i, l, p)| ((*i, *l), p)).collect();
+    let mut parents = Vec::new();
+    for (i, l, patch) in &plan.patches {
+        parents.push(parent(parent_id(*i, *l), patch, &plan.layers[*l])?);
+    }
+    let mut interfaces = Vec::new();
+    let mut regions = Vec::new();
+    for (&(i, l), patch) in &patch_of {
+        let id = parent_id(i, l);
+        let item = &plan.items[i];
+        for piece in &patch.layout {
+            let h = item.face.cycle[piece.origin];
+            let twin = owner.get(&(h ^ 1)).copied();
+            let neighbour = twin.filter(|&(j, _)| plan.items[j].layers[l]);
+            if let Some((j, k)) = neighbour {
+                if (j, l) < (i, l) {
+                    continue; // emitted from the other side
+                }
+                let other = patch_of[&(j, l)];
+                let [theirs] = other
+                    .layout
+                    .iter()
+                    .filter(|p| p.origin == k)
+                    .collect::<Vec<_>>()[..]
+                else {
+                    return Err("section_patches_split_interface");
+                };
+                if patch
+                    .layout
+                    .iter()
+                    .filter(|p| p.origin == piece.origin)
+                    .count()
+                    != 1
+                {
+                    return Err("section_patches_split_interface");
+                }
+                // Both half-edges run in opposite directions: the two side
+                // parameters agree when exactly one of them runs backwards.
+                let flip = piece.forward == theirs.forward;
+                interfaces.push(VolumeInterface {
+                    first: side_region(&id, piece)?,
+                    second: side_region(&parent_id(j, l), theirs)?,
+                    orientation: Orientation {
+                        swap: false,
+                        flip_first: flip,
+                        flip_second: false,
+                    },
+                });
+                continue;
+            }
+            let Origin::Contour { contour, entity } = &item.face.sides[piece.origin].1 else {
+                return Err("section_patches_cut_without_material");
+            };
+            let region = side_region(&id, piece)?;
+            regions.push(if *contour == 0 {
+                design(
+                    region,
+                    format!("outer/{}", sketch.outer.recipe_id),
+                    lineage(base, "lateral", Some(entity)),
+                )
+            } else {
+                let op = &sketch.operations[contour - 1];
+                let through = op.z[0] == Q::from_integer(0.into()) && op.z[1] == sketch.height;
+                design(
+                    region,
+                    format!("feature/{}/wall", op.contour.recipe_id),
+                    lineage(
+                        &op.operation_id,
+                        if through {
+                            "through_wall"
+                        } else {
+                            "pocket_wall"
+                        },
+                        Some(entity),
+                    ),
+                )
+            });
+        }
+        // Lower and upper ends of the layer.
+        for upper in [false, true] {
+            let next = if upper { l + 1 } else { l.wrapping_sub(1) };
+            let outside = if upper { l == top } else { l == 0 };
+            if outside {
+                let (feature, role) = if upper {
+                    ("end", "cap_end")
+                } else {
+                    ("start", "cap_start")
+                };
+                regions.push(design(
+                    cap_region(&id, upper),
+                    feature.into(),
+                    lineage(base, role, None),
+                ));
+            } else if item.layers[next] {
+                if upper {
+                    interfaces.push(VolumeInterface {
+                        first: cap_region(&id, true),
+                        second: cap_region(&parent_id(i, next), false),
+                        orientation: Orientation {
+                            swap: false,
+                            flip_first: false,
+                            flip_second: false,
+                        },
+                    });
+                }
+            } else {
+                let op =
+                    &sketch.operations[item.removed_by[next].ok_or("section_patches_layer")?];
+                let side = if upper { "lower" } else { "upper" };
+                regions.push(design(
+                    cap_region(&id, upper),
+                    format!("feature/{}/{side}", op.contour.recipe_id),
+                    lineage(&op.operation_id, "pocket_floor", None),
+                ));
+            }
+        }
+    }
+    let body = NurbsBody {
+        parents,
+        interfaces,
+        boundary_regions: regions,
+        embedded_edges: Vec::new(),
+    };
+    body.validate_structure()?;
+    Ok(body)
+}

@@ -140,3 +140,47 @@ fn plans_follow_rigid_motions_and_rescaling() {
         }
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_corpus_native_bodies() {
+    for case in 0..24 {
+        let spec = corpus::spec(case, SEED);
+        let recipe = corpus::recipe(&spec);
+        match section_patches::native_body(&recipe) {
+            Ok(body) => {
+                let step = body.export_step().map(|s| s.len());
+                let legacy = solidcraft_trivariate::interchange::build(&recipe)
+                    .ok()
+                    .and_then(|m| solidcraft_trivariate::step_boundary::export_step(&m).ok())
+                    .map(|s| s.len());
+                println!(
+                    "{} parents {} interfaces {} regions {} step {:?} legacy step {:?}",
+                    spec.id,
+                    body.parents.len(),
+                    body.interfaces.len(),
+                    body.boundary_regions.len(),
+                    step,
+                    legacy
+                );
+            }
+            Err(e) => println!("{} refused: {e}", spec.id),
+        }
+    }
+}
+
+/// The few-patch plan serializes as a valid native body (exact interfaces,
+/// complete side coverage), one parent per patch and layer.
+#[test]
+fn few_patch_plans_are_valid_native_bodies() {
+    for (case, parents) in [(3, 1), (8, 2), (12, 4), (13, 11), (20, 6)] {
+        let spec = corpus::spec(case, SEED);
+        let body = section_patches::native_body(&corpus::recipe(&spec))
+            .unwrap_or_else(|e| panic!("{}: {e}", spec.id));
+        assert_eq!(body.parents.len(), parents, "{}", spec.id);
+        body.validate_structure().unwrap();
+        let round_trip =
+            solidcraft_trivariate::nurbs_body::NurbsBody::from_json(&body.to_json()).unwrap();
+        assert_eq!(round_trip, body, "{}", spec.id);
+    }
+}

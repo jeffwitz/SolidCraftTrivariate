@@ -20,7 +20,7 @@ mod validity;
 use crate::json::Json;
 pub(crate) use cells::integral as integral_controls;
 pub(crate) use input::admits;
-pub(crate) use input::{parse_section, Loop};
+pub(crate) use input::{parse_section, Loop, Sketch};
 use std::collections::BTreeSet;
 
 pub(crate) const METHOD: &str = "exact_nurbs_collar_on_polygon_planner";

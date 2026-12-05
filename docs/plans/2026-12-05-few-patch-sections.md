@@ -122,10 +122,19 @@ invariance under translation, quarter turns and rescaling; diagnostic
 1. Done: indeterminate patches, merging. Open: exact cut validity (no
    crossing) and global coverage certificate (today: by construction,
    selection in floating); planning time.
-2. Serialize as `native_nurbs_body_v1`: one parent per patch with C0 knots
-   at the breaks, design boundary regions from the face sides' origins,
-   interfaces between patches (non-matching knots allowed), embedded
-   vertical edges at the C0 knots of the outline and hole corners.
+2. Done (`section_patches::native_body`, `src/section_patches/native.rs`):
+   one parent per patch and layer (cells elevated to the patch degrees,
+   C0 knots at the breaks, one integer gauge), interfaces for cuts and for
+   contours with material on both sides, design regions with the source
+   lineage (`lateral`, `through_wall`, `pocket_wall`, `cap_start`,
+   `cap_end`, `pocket_floor`), layer interfaces. All 24 corpus bodies
+   validate (exact traces, complete coverage) with 1-11 parents. Open:
+   `source_domain` of curved walls, embedded vertical edges (at the C0
+   knots of the outline and hole corners), and the STEP export: the native
+   exporter goes through the conforming Bézier view, one face per cell
+   (gen20: 339 KB instead of 1.1 MB, but gen08 191 KB instead of 43 KB;
+   gen17 and gen19 fail with `view parameter overflow`). One B-spline face
+   per parent side is needed (phase 4).
 3. Route `interchange::build` and the plugin to this builder; edge
    treatments on these parents (folds are knots: capacity from geometry).
 4. Retire the triangulated path and the P3 corner supports from the route.

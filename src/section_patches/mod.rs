@@ -17,6 +17,9 @@ mod coons;
 mod cuts;
 mod faces;
 mod geometry;
+mod native;
+
+pub use native::native_body;
 
 use crate::exact::bezier::Q;
 use crate::json::Json;
@@ -93,6 +96,8 @@ impl SectionPlan {
 struct Item {
     face: faces::Face,
     layers: Vec<bool>,
+    /// Operation removing the face in each layer where it is void.
+    removed_by: Vec<Option<usize>>,
     certified: bool,
 }
 
@@ -144,31 +149,63 @@ fn merge_faces(arrangement: &faces::Arrangement, items: &mut Vec<Item>) {
     }
 }
 
-/// Plan the few-patch section of a `sketch_layers_v2` recipe.
-pub fn plan(recipe: &Json) -> Result<SectionPlan, &'static str> {
-    // Both turning orders of the cuts around holes; the first fully
-    // certified plan, otherwise the one with the fewest uncertified patches.
+/// The internal state of a plan: what serialization needs.
+pub(crate) struct Planned {
+    sketch: crate::curved_skeleton::Sketch,
+    arrangement: faces::Arrangement,
+    items: Vec<Item>,
+    layers: Vec<[Q; 2]>,
+    faces: usize,
+    cuts: usize,
+    /// `(item, layer, patch)` for every material layer of every item.
+    patches: Vec<(usize, usize, CoonsPatch)>,
+}
+
+impl Planned {
+    fn uncertified(&self) -> usize {
+        self.patches
+            .iter()
+            .filter(|(_, _, p)| p.status != CertificateStatus::Valid)
+            .count()
+    }
+}
+
+/// Both turning orders of the cuts around holes; the first fully certified
+/// plan, otherwise the one with the fewest uncertified patches.
+pub(crate) fn planned(recipe: &Json) -> Result<Planned, &'static str> {
     let first = plan_with(recipe, false);
-    if matches!(&first, Ok(p) if p.certified()) {
+    if matches!(&first, Ok(p) if p.uncertified() == 0) {
         return first;
     }
     let second = plan_with(recipe, true);
-    let uncertified = |p: &Result<SectionPlan, &'static str>| match p {
-        Ok(p) => p
-            .patches
-            .iter()
-            .filter(|x| x.patch.status != CertificateStatus::Valid)
-            .count(),
-        Err(_) => usize::MAX,
-    };
-    if uncertified(&second) < uncertified(&first) {
+    let count =
+        |p: &Result<Planned, &'static str>| p.as_ref().map_or(usize::MAX, Planned::uncertified);
+    if count(&second) < count(&first) {
         second
     } else {
         first
     }
 }
 
-fn plan_with(recipe: &Json, mirror: bool) -> Result<SectionPlan, &'static str> {
+/// Plan the few-patch section of a `sketch_layers_v2` recipe.
+pub fn plan(recipe: &Json) -> Result<SectionPlan, &'static str> {
+    let planned = planned(recipe)?;
+    Ok(SectionPlan {
+        faces: planned.faces,
+        cuts: planned.cuts,
+        patches: planned
+            .patches
+            .into_iter()
+            .map(|(face, layer, patch)| SectionPatch {
+                face,
+                z: planned.layers[layer].clone(),
+                patch,
+            })
+            .collect(),
+    })
+}
+
+fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
         pieces: l
@@ -197,11 +234,11 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<SectionPlan, &'static str> {
         .windows(2)
         .map(|l| [l[0].clone(), l[1].clone()])
         .collect();
-    let material = |face: &faces::Face| -> Vec<bool> {
+    let removed_by = |face: &faces::Face| -> Vec<Option<usize>> {
         layers
             .iter()
             .map(|layer| {
-                !sketch.operations.iter().enumerate().any(|(k, op)| {
+                sketch.operations.iter().enumerate().position(|(k, op)| {
                     !op.add
                         && op.z[0] <= layer[0]
                         && layer[1] <= op.z[1]
@@ -215,7 +252,8 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<SectionPlan, &'static str> {
         if !inside(&polylines[0], face.probe) {
             continue;
         }
-        let layers = material(&face);
+        let removed_by = removed_by(&face);
+        let layers: Vec<bool> = removed_by.iter().map(Option::is_none).collect();
         if !layers.iter().any(|&m| m) {
             continue;
         }
@@ -226,6 +264,7 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<SectionPlan, &'static str> {
         items.push(Item {
             face,
             layers,
+            removed_by,
             certified,
         });
     }
@@ -233,20 +272,20 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<SectionPlan, &'static str> {
     merge_faces(&arrangement, &mut items);
     let mut patches = Vec::new();
     for (f, item) in items.iter().enumerate() {
-        for (layer, &present) in layers.iter().zip(&item.layers) {
-            if present {
-                patches.push(SectionPatch {
-                    face: f,
-                    z: layer.clone(),
-                    patch: coons::patch(pieces(&item.face), layer.clone())?,
-                });
+        for (l, layer) in layers.iter().enumerate() {
+            if item.layers[l] {
+                patches.push((f, l, coons::patch(pieces(&item.face), layer.clone())?));
             }
         }
     }
-    let faces = total_faces;
-    Ok(SectionPlan {
-        faces,
-        cuts: cuts.len(),
+    let cuts = cuts.len();
+    Ok(Planned {
+        sketch,
+        arrangement,
+        items,
+        layers,
+        faces: total_faces,
+        cuts,
         patches,
     })
 }

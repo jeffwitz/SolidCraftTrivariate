@@ -1,5 +1,6 @@
 .PHONY: bootstrap refs test demo demo-native check check-strict check-dev check-fast check-integration check-integration-plugin check-full check-full-run profile-tests check-published-geometry check-edge-generality check-design-brep
-CARGO_DEV_TARGET_DIR ?= $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/../target
+# Keep build artifacts private to this worktree; honor an explicit Cargo target.
+CARGO_DEV_TARGET_DIR ?= $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),$(CURDIR)/target)
 VALIDATION_RECEIPT = python3 scripts/validation_receipt.py
 VALIDATION_NO_CACHE ?= 0
 VALIDATION_FLAGS = $(if $(filter 1,$(VALIDATION_NO_CACHE)),--no-cache,)
@@ -53,7 +54,7 @@ check-embedded-edges:
 	cargo test --locked --offline --release --lib --test nurbs_volume --test nurbs_parent_interfaces --test native_nurbs_body_views --test embedded_edge_templates --test nurbs_fold_edit --test embedded_edge_preparation --test embedded_edge_multilayer --test embedded_edge_operations
 
 # Routine development checks are intentionally small. Budgets assume a warm
-# shared Cargo target; a cold build is compilation setup, not test runtime.
+# worktree Cargo target; a cold build is compilation setup, not test runtime.
 check-dev: check-native-plugin-policy
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-dev-format -- cargo fmt --all -- --check
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-dev-library -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --lib "$(CHECK_DEV_FILTER)"

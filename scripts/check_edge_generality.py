@@ -153,7 +153,7 @@ index 0000000..1111111 100644
         if blocked == allowed:
             print(f"self-test failed for shared polynomial scope: {path}", file=sys.stderr)
             return 1
-    print(f"edge-generality self-test passed: {len(cases) + 4} cases")
+    print(f"edge-generality self-test passed: {len(cases) + 5} cases")
     return 0
 
 

@@ -2,13 +2,13 @@
 
 Kind: Capability (planning). **Single entry point** for resuming the mission
 "general path for fillets and chamfers" (owner brief of 2026-12-04, lots
-G0-G4, then P3). Read this file first, then `docs/STATUS.md`, then only the
+G0-G4, then P3). Read this file after `docs/STATUS.md`, then only the
 documents named here for the task at hand. Rewritten on 2026-12-05 so that
 a session with no prior context can resume.
 
 ## 0. Where things are
 
-- `main` at `8d1e0bf` contains everything below: the planner corner
+- P3 was integrated in `main` through `8d1e0bf`: the planner corner
   supports (`0a3f30c`) and the reception fixes of the second review (exact
   capacity predicate, extended public regression, documentation, harness
   files), integrated by fast-forward on 2026-12-05.
@@ -105,14 +105,16 @@ Pending from the owner, all in the [G3 note](2026-12-04-vertex-junctions-design.
 
 For every admitted edge (vertical classes): q = 2 after preparation; every
 operation (fillet, chamfers (s,s), (s,2s), (2s,s)) accepted at the smallest
-size `unit/64`; no certificate refusal; size-monotone admission; mandatory
+size `unit/64`; no certificate refusal; admission consistent with monotonicity
+at the discrete tested sizes; mandatory
 replacement equal to the direct construction; exact replay; atomic refusal
 of an oversized request; session result equal to the public entry. Every
 corpus body must build and prepare. Violations are collected; the sweep
 fails at the end if any. Each body appends to
 `build/edge-generality/<label>.log`, which starts with a fingerprint of the
 sources and configuration; `EDGE_SWEEP_RESUME=1` resumes only with the
-same fingerprint.
+same fingerprint. These sampled sizes do not prove an admissible interval
+or monotonicity between the tested points.
 
 ## 5. Next steps
 
@@ -134,12 +136,28 @@ same fingerprint.
 | intermediate supports (lattice multiples) | full sweep (iter) and module files | no violation; 78.5 / 55.3 / 61.2 % |
 | `0a3f30c` | `sketch` 38, `embedded_edge` 16, preparation 8, fold 7, templates 5, operations 13, T2 | pass; full sweep: see below |
 | `f0c45e5` | support unit tests 6; public regression at 1/2, 1, 2 mm (204 s) | pass |
+| Housekeeping worktree, based on `da8cf7a` | Active notes, diagnostic-test names and worktree-private Cargo target selection; geometric construction unchanged | Focused harness and source-comparison checks below; no Rust campaign rerun |
 
 Full sweep of `0a3f30c` (fingerprint `146f3a4665d5e5e1`, iter profile,
 25 min): **no violation**; acceptance vertical convex outline 78.4 %
 (124 edges), reentrant hole 55.7 % (68), reentrant outline 61.2 % (20);
 refusals are size limits except one `InteractionWithFeature`. T2 on
 `f0c45e5` passes.
+
+Housekeeping checks on the worktree based on `da8cf7a`: `git diff --check`,
+the generality policy self-test (14 cases), the ratchet against `da8cf7a`,
+and the nine build commands printed by `make -n check-integration
+CHECK_PLUGIN=1` in two temporary-worktree configurations pass their path
+checks. These cover paths containing spaces and target-directory overrides;
+they do not execute Cargo. The manual-CI base guard passes four cases.
+The local script still detects an uncommitted forbidden addition when the
+base equals HEAD.
+A comparison of production Rust finds only comments, a private-helper
+rename and removal of an unused binding; geometric construction is
+unchanged. Regression-test names are clarified with their thresholds and
+assertions preserved. Rust and Cargo are unavailable in this environment,
+so this lot has no new Rust compilation, T2 or full-sweep result. The
+geometry evidence above remains attached to its original revisions.
 
 ## 7. Commands
 
@@ -164,10 +182,14 @@ cargo test --profile iter --test embedded_edge_operations   # about 11 min
 make check-integration
 ```
 
-Use a Cargo target directory private to the worktree
-(`CARGO_TARGET_DIR=<worktree>/target`) when another worktree builds a
-different revision, and never edit sources while a test command of the same
-worktree is running: both produced mixed or stale results in this mission.
+Use a Cargo target directory private to each worktree, and never edit
+sources while a test command of the same worktree is running: shared
+targets and concurrent edits produced mixed or stale results in this mission.
+The routine Make targets use an explicit `CARGO_DEV_TARGET_DIR` first,
+otherwise `CARGO_TARGET_DIR` when set, otherwise the worktree's `target/`.
+An explicit override must also remain private to that worktree. Validation
+receipts stay under the common Git directory; their source and command
+fingerprints govern reuse. See [validation cadence](../validation.md).
 
 ## 8. Corrections recorded during the mission
 

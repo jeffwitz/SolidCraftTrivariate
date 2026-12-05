@@ -20,7 +20,7 @@ the three recently added classes below. The side-pocket work is suspended.
 | Adjacent exterior chamfers | Two equal-setback bevel operations may have different sizes. The witness checks exact overlap volume and replacement of the earlier operation. Mixed fillet junctions remain open. | [Perimeter construction](capabilities/embedded-edge-treatments.md) |
 | SolidCraft ribbon | Native edit, replacement, selection, Undo/Redo and save/reopen have desktop evidence on SolidCraft 0.52. An independent generated stock retained 16 parents through a 0.5 mm fillet and chamfer in the ribbon, with Undo/Redo and save/reopen verified. The delivered package at kernel revision `9a6099d` completed these desktop edits in 12.59 s and 5.81 s. | [Adapter contract](capabilities/solidcraft-embedded-vertical-edges.md) |
 | Side spline pocket after edge edits | At 1 mm the spline makes a closed pocket on rectangular comparison stock. The twelve-parent edited stock requires a conforming backing transition. At 12 mm the tool also intersects the original opening. The ribbon refuses the edited-stock cut. | [Reproduction and geometric obstruction](blockers/2026-12-03-spline-pocket-on-treated-side.md) |
-| Generality of the general edge path (in progress) | A seeded corpus of 24 planner bodies of different topologies is swept through preparation and the native transaction only. Integrated in `main`. All 24 bodies prepare (15 before). Vertical edges are admitted; the full sweep (about 20 min) has no certificate refusal and no arithmetic overflow; with planner corner supports (in `main` since `0a3f30c`, P3 note section 7) the acute gen20 vertices accept the four operations at 1/2, 1 and 2 mm through the public entry. The full sweep of `0a3f30c` (24 bodies) has no violation. Cap edges are refused (`LineageUnavailable`); they need a vertex structure and owner decisions O2-O6. | [Resumption guide](plans/2026-12-04-hard-problems-handoff.md) |
+| Generality of the general edge path (in progress) | A seeded corpus of 24 planner bodies is swept through preparation and the native transaction. The full sweep of `0a3f30c` prepares all 24 bodies (15 before) and has no violation, certificate refusal or arithmetic overflow. The reception fixes, integrated in `main` through `8d1e0bf`, use an exact capacity predicate; the public regression on `f0c45e5` accepts the four operations at 1/2, 1 and 2 mm on both acute gen20 vertices, and T2 passes on that revision. These results cover the recorded discrete sizes and revisions. Cap edges are refused (`LineageUnavailable`); vertex decisions O2-O5 remain open. O6 is closed by the planner-supports decision. | [Resumption guide](plans/2026-12-04-hard-problems-handoff.md), [planner supports](capabilities/planner-corner-supports.md) |
 | Other section and interchange work | One-sided curved section loops have a qualified planner. Design-face export and direct records have family- and host-specific limits. Compatibility readers remain available. | [Curved sections](capabilities/curved-sketch-sections.md), [design topology](capabilities/design-brep.md), [legacy treatments](capabilities/edge-treatments.md) |
 
 Use the [construction guide](rtd/reference/kernel-philosophy.rst) and
@@ -30,6 +30,11 @@ design entity. CI is manual. Use [the validation tiers](validation.md) for
 development and milestone qualification. Prior measurements and superseded
 host workflows remain available in the
 [dated status snapshot](https://github.com/jeffwitz/SolidCraftTrivariate/blob/c6809c4417649146849b8a02f43c449baa9dfad7/docs/STATUS.md).
+
+The current P3 housekeeping lot aligns the active notes, diagnostic-test
+names and worktree-private Cargo target selection. It changes no geometric
+construction. Its check record is kept separately from the P3 geometry
+campaigns in the [resumption guide](plans/2026-12-04-hard-problems-handoff.md#6-validation-record).
 
 The optimized native transaction on the previously captured adjacent chamfer took
 3.80 s warm on one performance core: 3.42 s for input replay, 0.055 s for

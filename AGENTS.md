@@ -214,7 +214,7 @@ cause repartitioning in this geometry-first work.
   and fixtures excluded.
 - Use the four validation tiers in [the validation policy](docs/validation.md):
   - T0 `make check-dev`: formatting and the fast library/unit loop; target
-    under 15 seconds with a warm shared build cache.
+    under 15 seconds with a warm worktree build cache.
   - T1 `make check-fast`: T0 plus representative native geometry, treatment
     and refusal cases; target under 60 seconds warm.
   - T2 `make check-integration`: tests selected for the changed components and
@@ -232,9 +232,12 @@ cause repartitioning in this geometry-first work.
   a failed result is never reused as a pass. Receipts do not replace the
   geometric certificates executed by each kernel operation or the required
   counterexample regressions.
-- `make check-dev`, `make check-fast` and `make check-integration` share a
-  Cargo target directory under the common Git directory, so linked worktrees
-  can reuse compiled dependencies. Cold compilation time is reported
+- `make check-dev`, `make check-fast` and `make check-integration` use the
+  current worktree's `target/` directory by default and honor
+  `CARGO_TARGET_DIR`; `CARGO_DEV_TARGET_DIR` explicitly overrides that choice
+  for these Make targets. Keep the chosen directory private to the worktree.
+  Validation receipts remain under the common Git directory and are reused
+  only when their fingerprints match. Cold compilation time is reported
   separately from the warm execution budgets. Desktop and Xvfb tests run on
   request or as part of a named T3 gate, not automatically in CI.
 - **Stop rule.** Stop a task and write `docs/blockers/<date>-<topic>.md`

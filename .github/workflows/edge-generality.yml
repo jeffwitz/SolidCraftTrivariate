@@ -2,6 +2,11 @@ name: Edge-treatment generality gate
 
 on:
   workflow_dispatch:
+    inputs:
+      base_ref:
+        description: 'Ancestor commit or ref to compare against; must differ from the selected HEAD'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -20,5 +25,20 @@ jobs:
         run: python3 scripts/check_edge_generality.py --self-test
       - name: Check production additions against the branch base
         env:
-          EDGE_GENERALITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
-        run: python3 scripts/check_edge_generality.py --base-ref "$EDGE_GENERALITY_BASE"
+          EDGE_GENERALITY_BASE: ${{ inputs.base_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! base_commit=$(git rev-parse --verify --end-of-options "${EDGE_GENERALITY_BASE}^{commit}" 2>/dev/null); then
+            printf '%s\n' 'base_ref must resolve to an existing commit in the checked-out repository.' >&2
+            exit 2
+          fi
+          if [ "$base_commit" = "$(git rev-parse --verify HEAD)" ]; then
+            printf '%s\n' 'base_ref must differ from HEAD; comparing a commit with itself would check no additions.' >&2
+            exit 2
+          fi
+          if ! git merge-base --is-ancestor "$base_commit" HEAD; then
+            printf '%s\n' 'base_ref must be an ancestor of HEAD; select a commit from the history being reviewed.' >&2
+            exit 2
+          fi
+          python3 scripts/check_edge_generality.py --base-ref "$base_commit"

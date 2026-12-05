@@ -10,6 +10,12 @@
 #               are kept)
 #   DOCUMENT    document to open; default: an empty document
 #
+# The app listens on a localhost control port (CONTROL_PORT, default 47021)
+# and publishes it in the standard control folder
+# (~/.local/share/solidcraft/control, or SOLIDCRAFT_CONTROL_DIR), so that
+# `solidcraft-cli mcp` (the SolidCraft MCP server of an AI client) drives
+# this window. The plugin and its approvals stay in the isolated profile.
+#
 # In SolidCraft: Model ribbon > Build Recipe, field "recipe", for example
 # `gen03-l-profile.recipe.json`; then select a vertical edge and use Chamfer
 # or Fillet. Select a contact edge of a treatment to replace it.
@@ -102,8 +108,10 @@ if [[ -n "${GUEST_MS:-}" ]]; then
   echo "{\"max_deadline_ms\": $GUEST_MS}" > "$WORK/plugin-limits.json"
   LIMITS=(--plugin-limits "$WORK/plugin-limits.json")
 fi
+export SOLIDCRAFT_CONTROL_DIR="${SOLIDCRAFT_CONTROL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/solidcraft/control}"
+echo "== control: port ${CONTROL_PORT:-47021}, folder $SOLIDCRAFT_CONTROL_DIR"
 echo "== package: $PACKAGE"
 echo "== profile: $PROFILE (recipes in $PROFILE/companion)"
 exec python3 "$ROOT/scripts/solidcraft_compact_desktop.py" "$PACKAGE" "$DOCUMENT" \
   --profile "$PROFILE" --trivariate-cli "${CARGO_TARGET_DIR:-$ROOT/target}/release/solidcraft-trivariate" \
-  "${LIMITS[@]}"
+  --control "${CONTROL_PORT:-47021}" "${LIMITS[@]}"

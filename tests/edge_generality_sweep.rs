@@ -1361,12 +1361,12 @@ fn audit_repository_operands() {
 /// (and the fold prolongation as a fallback), both outer rails are now at
 /// least 1/8 mm.
 #[test]
-fn acute_vertex_folds_are_prolonged_along_straight_boundary_rays() {
+fn acute_outline_vertices_keep_nontrivial_prepared_rails() {
     let spec = corpus::spec(20, SEED);
     let source = interchange::build(&corpus::recipe(&spec)).unwrap();
     let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
     let baseline = body(&prepared);
-    let minimum = Q::new(1.into(), 64.into());
+    let minimum_rail_length_squared = Q::new(1.into(), 64.into());
     let mut checked = 0;
     for edge in &baseline.embedded_edges {
         let names = edge.adjacent_design_faces.join(" ");
@@ -1388,7 +1388,7 @@ fn acute_vertex_folds_are_prolonged_along_straight_boundary_rays() {
         for end in [at(0), at(2)] {
             let (dx, dy) = (&end[0] - &corner[0], &end[1] - &corner[1]);
             assert!(
-                &dx * &dx + &dy * &dy >= minimum,
+                &dx * &dx + &dy * &dy >= minimum_rail_length_squared,
                 "{names}: rail shorter than 1/8 mm"
             );
         }

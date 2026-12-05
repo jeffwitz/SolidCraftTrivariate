@@ -42,9 +42,10 @@ SolidCraft adapter, or run `make check-integration-plugin` directly.
   optimization, incremental compilation, 256 codegen units): a test rebuilds
   in about 11 s after a source edit instead of about 2 min 30 s in release.
   Tiers T2 and T3 keep the release profile.
-- Use a Cargo target directory private to each worktree
-  (`CARGO_TARGET_DIR=<worktree>/target`) and do not edit sources while a
-  test command of that worktree is running.
+- Use a Cargo target directory private to each worktree and do not edit
+  sources while a test command of that worktree is running. The routine
+  Make targets respect an explicit `CARGO_DEV_TARGET_DIR` first, then
+  `CARGO_TARGET_DIR` when set, and otherwise use that worktree's `target/`.
 - `tests/edge_generality_sweep.rs`: `edge_generality_sweep_t2` is part of
   T2 (about 11 s); `edge_generality_sweep_full` (ignored, part of T3, about
   21 min on 8 cores) runs 24 generated bodies in parallel
@@ -52,6 +53,15 @@ SolidCraft adapter, or run `make check-integration-plugin` directly.
   resumed (`EDGE_SWEEP_RESUME=1`, only with the same source fingerprint).
   Report: `build/edge-generality/<label>.txt`. Obligations and diagnostics:
   [resumption guide](plans/2026-12-04-hard-problems-handoff.md).
+
+The manual GitHub workflow **Edge-treatment generality gate** requires a
+`base_ref`: choose an ancestor revision preceding the reviewed lot, different
+from the workflow's checked-out HEAD. The guard rejects a missing, invalid,
+non-ancestor or HEAD-equivalent base, preventing an accidental comparison
+of a revision with itself. A documentation-only diff may contain no
+production additions.
+This workflow checks the production diff for policy violations; the Rust
+geometry checks remain in the tiers above. CI remains manual.
 
 ## Native aperture and perimeter checks
 
@@ -101,11 +111,15 @@ Override the T0 test substring when editing another module, for example
 current edge-span unit tests; T1 broadens coverage to representative native
 geometry and request suites.
 
-The fast Make targets pass the main worktree's `target/` directory, derived
-from the common Git directory. Linked worktrees therefore share compiled
-dependencies, while Rust still checks source and compiler fingerprints and
-rebuilds changed crates. The exhaustive legacy targets keep their normal
-`target/` paths because some scripts consume those paths directly.
+The fast Make targets pass their resolved directory through `--target-dir`.
+An explicit `CARGO_DEV_TARGET_DIR` overrides `CARGO_TARGET_DIR`; without
+either setting, the default is `$(CURDIR)/target`, private to the worktree.
+Keep explicit overrides private as well when different worktrees build
+different revisions. The receipt and log directory remains under the common
+Git directory, with reuse governed by the full fingerprint above; sharing
+receipts does not require sharing compiled outputs. Exhaustive legacy
+targets keep their normal `target/` paths because some scripts consume those
+paths directly.
 
 ## Optional individual-test profiler
 
@@ -166,8 +180,11 @@ three tiers and passed 20 T0 unit tests, six T1 cases and two additional T2
 cases.
 
 A cold Rust build in this linked worktree took about 142 s before the shared
-target cache was warm. That setup cost is reported separately from the warm
-test budgets. `cargo-nextest` is not installed here, so no individual-test
+target cache used by that historical run was warm. Current routine targets
+use worktree-private outputs as described above; this older timing is not a
+measurement of the new directory policy. That setup cost is reported
+separately from the warm test budgets. `cargo-nextest` was not installed for
+that run, so no individual-test
 top-20 timing report or internal phase attribution (model reconstruction,
 certification, quadrature, STEP export, replay) has been produced yet. The
 optional profiler target is ready for a deliberate T3 timing refresh; existing

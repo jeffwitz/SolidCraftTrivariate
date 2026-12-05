@@ -6,11 +6,12 @@
 //! to the midpoint `M` of `AB`. In the triangulated planner path both halves
 //! `(O, A, M)` and `(O, M, B)` become three quads each, so exactly two cells
 //! meet at `O`, with boundary rails `|OA|/2` and `|OB|/2`. The size is the
-//! largest admissible even multiple of the primitive lattice step of each
-//! edge, up to a third of the edge. A support is admissible only if it lies
-//! in the material, touches no other contour, overlaps no other support and
-//! is crossed by no automatic construction line except along `O-M`. All
-//! points are integers on the doubled planner grid; the predicates are exact.
+//! largest admissible candidate from `FRACTIONS`, up to half of each incident
+//! edge, with endpoints and chord midpoint on the doubled planner grid.
+//! A support is admissible only if it lies in the material, touches no other
+//! contour, overlaps no other support and is crossed by no automatic
+//! construction line except along `O-M`. All points are integers on that
+//! grid; geometric admissibility predicates are exact.
 
 use crate::sketch_arrangement::{Role, Segment};
 use crate::sketch_layers::SketchLayers;
@@ -41,9 +42,9 @@ pub(crate) struct Support {
 }
 
 impl Support {
-    /// Squared length (doubled grid) of the rail the support gives on each
-    /// incident edge: half of `OA` and of `OB`.
-    pub fn rails_squared_quadrupled(&self) -> [i64; 2] {
+    /// Squared lengths of `OA` and `OB` on the doubled planner grid.
+    /// The prepared fold rails have half of these side lengths.
+    pub fn side_lengths_squared_on_doubled_grid(&self) -> [i64; 2] {
         [sq(sub(self.a, self.o)), sq(sub(self.b, self.o))]
     }
 }
@@ -143,7 +144,7 @@ impl Context {
         accepted: &[Support],
     ) -> bool {
         let n = self.outer.len();
-        let (prev, next) = ((o_index + n - 1) % n, (o_index + 1) % n);
+        let prev = (o_index + n - 1) % n;
         let o = t[0];
         // Material: the chord midpoint and the centroid lie inside the outline
         // and outside every cut contour.
@@ -188,7 +189,6 @@ impl Context {
                 }
             }
         }
-        let _ = next;
         // Automatic horizontal bridges: allowed only along O-M.
         let (ymin, ymax) = (
             t.iter().map(|p| p[1]).min().unwrap(),
@@ -281,9 +281,9 @@ pub(crate) fn supports(job: &SketchLayers) -> Vec<Support> {
         let (p, o, q) = (outer[(i + n - 1) % n], outer[i], outer[(i + 1) % n]);
         let (e1, e2) = (sub(q, o), sub(p, o));
         let mut found = None;
-        // Dyadic fractions of the incident edges, largest first: a fraction
-        // representable on the grid at one scale is representable at every
-        // larger integer scale, so the choice follows uniform scaling.
+        // Try representable dyadic candidates from largest to smallest.
+        // Uniform scaling preserves the choice when it preserves candidate
+        // availability; a coarser grid may rule out a larger fraction.
         for &(num, den) in FRACTIONS {
             let along = |e: [i64; 2]| -> Option<[i64; 2]> {
                 let (x, y) = (e[0] * num, e[1] * num);
@@ -337,6 +337,8 @@ pub(crate) fn segments(supports: &[Support]) -> Vec<Segment> {
                     lineage: None,
                 },
                 Segment {
+                    // O-M is the triangle median, an angle bisector only
+                    // for equal support sides. Keep the diagnostic label.
                     id: format!("support/{i}/bisector"),
                     a: narrow(s.o),
                     b: narrow(s.m),
@@ -348,10 +350,10 @@ pub(crate) fn segments(supports: &[Support]) -> Vec<Segment> {
         .collect()
 }
 
-/// Whether a partition keeps, at each supported corner, its first junction on
-/// both incident edges at least at half the rail the support would give.
-/// Junction points are read from the bottom faces of the blocks (real
-/// coordinates, homogeneous i64 controls).
+/// Whether the XY projections of block controls on either incident edge ray
+/// stay at least half a support rail away from the corner, excluding the
+/// corner itself. This conservative capacity filter reads every homogeneous
+/// control, not just the junctions of the bottom faces.
 pub(crate) fn capacity_admissible(
     supports: &[Support],
     blocks: &[crate::bracket::BracketBlock],
@@ -376,7 +378,7 @@ pub(crate) fn capacity_admissible(
         [(s.a, 0), (s.b, 1)].into_iter().all(|(end, k)| {
             let d = sub(end, s.o);
             let (dx, dy) = (BigInt::from(d[0]), BigInt::from(d[1]));
-            let required = BigInt::from(s.rails_squared_quadrupled()[k]); // |d|^2
+            let required = BigInt::from(s.side_lengths_squared_on_doubled_grid()[k]); // |d|^2
             points.iter().all(|[px, py, w]| {
                 let rel = [px - BigInt::from(s.o[0]) * w, py - BigInt::from(s.o[1]) * w];
                 let cross = &rel[0] * &dy - &rel[1] * &dx;
@@ -453,7 +455,7 @@ mod tests {
         let supports = supports(&job(&hexagon(1), &holes));
         for o in [[0, 24], [136, 24]] {
             let s = support_at(&supports, o);
-            let [ra, rb] = s.rails_squared_quadrupled();
+            let [ra, rb] = s.side_lengths_squared_on_doubled_grid();
             assert_eq!(ra, rb, "equal rails on the symmetric corner");
             assert_eq!(s.m[1], o[1], "chord midpoint on the bisector y = 12");
             // Up to half of the 20 mm edges, and clear of the holes.
@@ -467,7 +469,7 @@ mod tests {
     /// Invariance holds once every candidate fraction is representable on
     /// the grid, as in recipes expressed in 1/32 mm units (scale 32).
     #[test]
-    fn supports_follow_a_uniform_scaling() {
+    fn supports_follow_uniform_scaling_on_representable_grid() {
         let one = supports(&job(&hexagon(32), &[]));
         let two = supports(&job(&hexagon(64), &[]));
         assert_eq!(one.len(), two.len());
@@ -479,20 +481,17 @@ mod tests {
     }
 
     #[test]
-    fn supports_follow_a_quarter_turn() {
+    fn acute_corners_keep_supports_after_a_quarter_turn() {
         let turned: Vec<[i32; 2]> = hexagon(1).iter().map(|p| [-p[1], p[0]]).collect();
         let one = supports(&job(&hexagon(1), &[]));
         let rotated = supports(&job(&turned, &[]));
         // Bridges are horizontal, so the turned section may differ where a
         // bridge crosses a support; the acute corners must still be served.
         for o in [[0, 24], [136, 24]] {
-            let s = support_at(&one, o);
+            support_at(&one, o);
             let t = support_at(&rotated, [-o[1], o[0]]);
-            assert_eq!(
-                t.rails_squared_quadrupled()[0].min(t.rails_squared_quadrupled()[1]) > 0,
-                true
-            );
-            let _ = s;
+            let [a_squared, b_squared] = t.side_lengths_squared_on_doubled_grid();
+            assert!(a_squared.min(b_squared) > 0);
         }
     }
 

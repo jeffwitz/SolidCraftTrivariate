@@ -30,6 +30,8 @@ pub(crate) struct Edge {
 /// A face traversed with the material on its left.
 #[derive(Clone, Debug)]
 pub(crate) struct Face {
+    /// Half-edges in boundary order (`2 e`, or `2 e + 1` when reversed).
+    pub cycle: Vec<usize>,
     /// Edge pieces in boundary order, each oriented along the boundary.
     pub sides: Vec<(Vec<H>, Origin)>,
     /// Floating interior point (selection only).
@@ -91,12 +93,72 @@ fn oriented(controls: &[H], forward: bool) -> Vec<H> {
 /// Outgoing floating direction of an oriented piece at its start.
 fn direction(controls: &[H]) -> f64 {
     let a = float_point(&affine(&controls[0]));
-    let b = controls[1..]
-        .iter()
-        .map(|h| float_point(&affine(h)))
-        .find(|p| (p[0] - a[0]).abs() + (p[1] - a[1]).abs() > 0.0)
-        .unwrap_or(a);
+    // The chord to a nearby point separates a curve leaving tangentially to
+    // another piece by its curvature (a line and a tangent arc).
+    let b = if controls.len() == 2 {
+        float_point(&affine(&controls[1]))
+    } else {
+        evaluate(controls, 1e-3)
+    };
     (b[1] - a[1]).atan2(b[0] - a[0])
+}
+
+impl Arrangement {
+    /// Half-edge `h`: start node, end node and its oriented piece.
+    fn half(&self, h: usize) -> (usize, usize, Vec<H>) {
+        let e = &self.edges[h / 2];
+        let forward = h % 2 == 0;
+        let (from, to) = if forward {
+            (e.from, e.to)
+        } else {
+            (e.to, e.from)
+        };
+        (from, to, oriented(&e.controls, forward))
+    }
+
+    fn face(&self, cycle: Vec<usize>, probe: [f64; 2]) -> Face {
+        let sides = cycle
+            .iter()
+            .map(|&h| (self.half(h).2, self.edges[h / 2].origin.clone()))
+            .collect();
+        Face {
+            cycle,
+            sides,
+            probe,
+        }
+    }
+
+    /// A face boundary visits each node once (the face is a disk).
+    pub(crate) fn is_simple(&self, face: &Face) -> bool {
+        let mut seen = std::collections::BTreeSet::new();
+        face.cycle.iter().all(|&h| seen.insert(self.half(h).0))
+    }
+
+    /// Union of two faces sharing exactly one cut edge, as one face.
+    pub(crate) fn merge(&self, f: &Face, g: &Face) -> Option<Face> {
+        let shared: Vec<usize> = f
+            .cycle
+            .iter()
+            .copied()
+            .filter(|h| g.cycle.contains(&(h ^ 1)))
+            .collect();
+        let [h] = shared[..] else {
+            return None;
+        };
+        if !matches!(self.edges[h / 2].origin, Origin::Cut) {
+            return None;
+        }
+        let after = |cycle: &[usize], h: usize| -> Vec<usize> {
+            let k = cycle.iter().position(|&x| x == h).unwrap();
+            (1..cycle.len())
+                .map(|i| cycle[(k + i) % cycle.len()])
+                .collect()
+        };
+        let mut cycle = after(&f.cycle, h);
+        cycle.extend(after(&g.cycle, h ^ 1));
+        let union = self.face(cycle, f.probe);
+        self.is_simple(&union).then_some(union)
+    }
 }
 
 /// Bounded faces, each traversed counterclockwise.
@@ -167,12 +229,7 @@ pub(crate) fn faces(arrangement: &Arrangement) -> Vec<Face> {
         let size = area.sqrt() * 1e-4;
         let mid = evaluate(&pieces[0], 0.5);
         let probe = [mid[0] - t[1] / norm * size, mid[1] + t[0] / norm * size];
-        let sides = cycle
-            .iter()
-            .zip(pieces)
-            .map(|(&h, controls)| (controls, arrangement.edges[h / 2].origin.clone()))
-            .collect();
-        out.push(Face { sides, probe });
+        out.push(arrangement.face(cycle, probe));
     }
     out
 }

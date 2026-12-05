@@ -102,25 +102,20 @@ fn summary(recipe: &Json) -> (usize, usize, bool) {
     (plan.patches.len(), cells, plan.certified())
 }
 
-/// Every corpus body is cut into few patches without triangulation; the
-/// bodies listed as certified stay certified. Counts are upper bounds that
+/// Every corpus body is cut into few patches without triangulation and
+/// every cell of every patch is certified. The bounds are upper limits that
 /// a change must not exceed (the triangulated planner used up to 358 blocks).
 #[test]
 fn corpus_sections_have_few_certified_patches() {
-    let open = ["gen07", "gen14", "gen19", "gen20"];
     for case in 0..24 {
         let spec = corpus::spec(case, SEED);
         let (patches, cells, certified) = summary(&corpus::recipe(&spec));
         assert!(
-            patches <= 20 && cells <= 50,
+            patches <= 12 && cells <= 80,
             "{}: {patches} patches {cells} cells",
             spec.id
         );
-        assert!(
-            certified || open.contains(&spec.id.as_str()),
-            "{} not certified",
-            spec.id
-        );
+        assert!(certified, "{} not certified", spec.id);
     }
 }
 

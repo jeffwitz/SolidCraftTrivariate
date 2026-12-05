@@ -2,8 +2,8 @@
 //!
 //! Each contour other than the outline receives up to four cuts, along
 //! `+x, -x, +y, -y`, from its extreme piece endpoint in that direction to the
-//! first boundary met. A direction is skipped when a cut already arrives on
-//! that side of the contour. Each reentrant outline corner receives one cut
+//! first boundary met (an earlier cut is split where it is met). A direction
+//! is skipped only when a cut already ends exactly at its anchor. Each reentrant outline corner receives one cut
 //! prolonging an incident edge. Directions and anchors are chosen with
 //! floating samples (selection); every constructed point is exact: on a
 //! straight piece the intersection is rational, on a curved piece the cut
@@ -25,6 +25,8 @@ const DIRECTIONS: [[i64; 2]; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const SAMPLES: usize = 64;
 /// Relative tolerance of the rational parameter chosen near a floating root.
 const PARAMETER_TOLERANCE: f64 = 1e-3;
+/// Sine of the smallest admitted angle between a cut and a curve it ends on.
+const TANGENTIAL: f64 = 0.2;
 
 enum Hit {
     Piece {
@@ -130,6 +132,21 @@ fn cast(
     let (_, hit) = first_hit(contours, cuts, a, df)?;
     match hit {
         Hit::Piece { contour, piece, t } => {
+            // A cut meeting a curve tangentially would leave a cusp corner.
+            let controls = &contours[contour].pieces[piece].controls;
+            if controls.len() > 2 {
+                let (p, q) = (
+                    evaluate(controls, (t - 1e-4).max(0.0)),
+                    evaluate(controls, (t + 1e-4).min(1.0)),
+                );
+                let tangent = [q[0] - p[0], q[1] - p[1]];
+                let norm = (tangent[0].hypot(tangent[1])) * df[0].hypot(df[1]);
+                if norm == 0.0
+                    || ((tangent[0] * df[1] - tangent[1] * df[0]) / norm).abs() < TANGENTIAL
+                {
+                    return None;
+                }
+            }
             let to = end_point(contours, contour, piece, t, anchor, d)?;
             Some((
                 Cut {
@@ -164,28 +181,11 @@ fn cast(
     }
 }
 
-/// Side (index in `DIRECTIONS`) of a contour that a cut arriving along `d`
-/// reaches: the cut travels along `d`, so it meets the side facing `-d`.
-fn arrival_side(d: &P) -> usize {
-    let dx = float(&d[0]);
-    let dy = float(&d[1]);
-    if dx.abs() >= dy.abs() {
-        if dx > 0.0 {
-            1
-        } else {
-            0
-        }
-    } else if dy > 0.0 {
-        3
-    } else {
-        2
-    }
-}
-
 /// All cuts of a section: reentrant outline corners first, then holes.
-pub(crate) fn cuts(contours: &mut [Contour]) -> Result<Vec<Cut>, &'static str> {
+/// `mirror` reverses the order of tied anchors: the cuts around a polygonal
+/// hole turn the other way (both orders are covariant under rotations).
+pub(crate) fn cuts(contours: &mut [Contour], mirror: bool) -> Result<Vec<Cut>, &'static str> {
     let mut out: Vec<Cut> = Vec::new();
-    let mut served = vec![[false; 4]; contours.len()];
     // Reentrant outline corners: prolong the incoming edge into the material.
     let corners: Vec<(P, P)> = {
         let outer = &contours[0];
@@ -213,43 +213,56 @@ pub(crate) fn cuts(contours: &mut [Contour]) -> Result<Vec<Cut>, &'static str> {
     for (o, d) in corners {
         let (cut, arrived) =
             cast(contours, &mut out, &o, &d).ok_or("section_patches_reentrant_cut_refused")?;
-        if let Some(arrived) = arrived.filter(|&a| a > 0) {
-            served[arrived][arrival_side(&d)] = true;
-        }
+        let _ = arrived;
         out.push(cut);
     }
     for c in 1..contours.len() {
-        for (side, dir) in DIRECTIONS.iter().enumerate() {
-            if served[c][side] {
-                continue;
-            }
+        for dir in DIRECTIONS {
             let d: P = [
                 Q::from_integer(dir[0].into()),
                 Q::from_integer(dir[1].into()),
             ];
-            let anchor = contours[c]
+            // Farthest piece endpoints along d, in the order of the direction
+            // d turned a quarter counterclockwise (covariant under rotations).
+            let along = |p: &P| &p[0] * &d[0] + &p[1] * &d[1];
+            let across = |p: &P| &p[1] * &d[0] - &p[0] * &d[1];
+            let ends: Vec<P> = contours[c]
                 .pieces
                 .iter()
                 .map(|p| affine(&p.controls[0]))
-                .max_by(|p, q| {
-                    // Farthest along d; ties by the direction d turned a
-                    // quarter counterclockwise (covariant under rotations).
-                    let dp = &p[0] * &d[0] + &p[1] * &d[1];
-                    let dq = &q[0] * &d[0] + &q[1] * &d[1];
-                    let ep = &p[1] * &d[0] - &p[0] * &d[1];
-                    let eq = &q[1] * &d[0] - &q[0] * &d[1];
-                    dp.cmp(&dq).then_with(|| ep.cmp(&eq))
-                })
+                .collect();
+            let far = ends
+                .iter()
+                .map(along)
+                .max()
                 .ok_or("section_patches_empty_contour")?;
-            let (cut, arrived) =
-                cast(contours, &mut out, &anchor, &d).ok_or("section_patches_hole_cut_refused")?;
+            let mut anchors: Vec<P> = ends.into_iter().filter(|p| along(p) == far).collect();
+            anchors.sort_by(|p, q| across(q).cmp(&across(p)));
+            if mirror {
+                anchors.reverse();
+            }
+            // The preferred anchor already joined by a cut needs no second one.
+            if out
+                .iter()
+                .any(|cut| cut.from == anchors[0] || cut.to == anchors[0])
+            {
+                continue;
+            }
+            // A direction without an admissible cut is left out; faces are
+            // checked to be simply connected afterwards.
+            let joined = |a: &P, out: &[Cut]| out.iter().any(|cut| &cut.from == a || &cut.to == a);
+            let Some((cut, arrived)) = anchors
+                .iter()
+                .filter(|a| !joined(a, &out))
+                .collect::<Vec<_>>()
+                .into_iter()
+                .find_map(|anchor| cast(contours, &mut out, anchor, &d))
+            else {
+                continue;
+            };
             if arrived == Some(c) {
                 return Err("section_patches_cut_reenters_its_contour");
             }
-            if let Some(arrived) = arrived.filter(|&a| a > 0) {
-                served[arrived][arrival_side(&d)] = true;
-            }
-            served[c][side] = true;
             out.push(cut);
         }
     }

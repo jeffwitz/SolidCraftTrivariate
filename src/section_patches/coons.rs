@@ -79,6 +79,58 @@ fn side(pieces: Vec<Vec<H>>) -> Result<Side, &'static str> {
     Ok(Side { pieces, breaks })
 }
 
+/// Floating samples of the planar Jacobian of a cell are all positive
+/// (selection only: a fast rejection before the exact certificate).
+fn sampled_positive(cell: &PatchCell) -> bool {
+    let [pu, pv, _] = cell.degrees;
+    // Planar homogeneous controls at the lower extrusion level.
+    let net: Vec<[f64; 3]> = (0..=pu)
+        .flat_map(|i| (0..=pv).map(move |j| (i, j)))
+        .map(|(i, j)| {
+            let c = cell.controls[(i * (pv + 1) + j) * 2];
+            [c[0] as f64, c[1] as f64, c[3] as f64]
+        })
+        .collect();
+    let bernstein = |n: usize, t: f64| -> Vec<f64> {
+        let mut b = vec![1.0];
+        for _ in 0..n {
+            let mut next = vec![0.0; b.len() + 1];
+            for (k, v) in b.iter().enumerate() {
+                next[k] += v * (1.0 - t);
+                next[k + 1] += v * t;
+            }
+            b = next;
+        }
+        b
+    };
+    let point = |u: f64, v: f64| -> [f64; 2] {
+        let (bu, bv) = (bernstein(pu, u), bernstein(pv, v));
+        let mut h = [0.0; 3];
+        for i in 0..=pu {
+            for j in 0..=pv {
+                for k in 0..3 {
+                    h[k] += bu[i] * bv[j] * net[i * (pv + 1) + j][k];
+                }
+            }
+        }
+        [h[0] / h[2], h[1] / h[2]]
+    };
+    const N: usize = 8;
+    const STEP: f64 = 1e-4;
+    (0..=N).all(|a| {
+        (0..=N).all(|b| {
+            let u = 0.02 + 0.96 * a as f64 / N as f64;
+            let v = 0.02 + 0.96 * b as f64 / N as f64;
+            let p = point(u, v);
+            let pu_ = point(u + STEP, v);
+            let pv_ = point(u, v + STEP);
+            let du = [pu_[0] - p[0], pu_[1] - p[1]];
+            let dv = [pv_[0] - p[0], pv_[1] - p[1]];
+            du[0] * dv[1] - du[1] * dv[0] > 0.0
+        })
+    })
+}
+
 /// The dyadic rational `k / 2^m` with the smallest `m` strictly inside
 /// `(lo, hi)`: breakpoints of every side share power-of-two denominators,
 /// which keeps the exact cell nets small.
@@ -259,16 +311,26 @@ fn patch_with(pieces: &[Vec<H>], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch
                 }
             }
             let controls = crate::curved_skeleton::integral_controls(&net)?;
-            let degrees = [pu, pv, 1];
-            let certificate = certify_spatial(degrees, &controls, BUDGET);
-            if certificate.status != CertificateStatus::Valid && status == CertificateStatus::Valid
-            {
+            cells.push(PatchCell {
+                degrees: [pu, pv, 1],
+                controls,
+            });
+        }
+    }
+    // Fast rejection by sampling (selection only); the proof is exact.
+    if !cells.iter().all(sampled_positive) {
+        status = CertificateStatus::Invalid;
+        reason = Some("section_patches_sampled_jacobian_not_positive");
+    } else {
+        for cell in &cells {
+            let certificate = certify_spatial(cell.degrees, &cell.controls, BUDGET);
+            if certificate.status != CertificateStatus::Valid {
                 status = certificate.status;
                 reason = certificate
                     .reason
                     .or(Some("section_patches_cell_not_certified"));
+                break;
             }
-            cells.push(PatchCell { degrees, controls });
         }
     }
     Ok(CoonsPatch {

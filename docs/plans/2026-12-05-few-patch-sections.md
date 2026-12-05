@@ -93,12 +93,25 @@ set is the first of the candidate quadruples (largest left turns) whose
 patch certifies. Selection (anchors, hits, face order, corners) uses
 floating samples; geometry is exact.
 
+Update (merge, tangency and anchors): adjacent faces sharing one cut and
+the same material layers are merged while the merged patch certifies
+(uncertified faces first); a floating Jacobian sample rejects hopeless
+candidates before the exact certificate. A cut meeting a curve almost
+tangentially is refused (another tied anchor is tried, otherwise the
+direction is left out); a joined anchor is never reused; both turning
+orders of the cuts around holes are tried. Faces must be simply connected.
+
 | Body | Patches | Bézier cells | Certificate |
 |---|---|---|---|
-| gen00-gen05 | 1-3 | 1-5 | all cells |
-| gen06 / gen10 / gen11 / gen13 (pocket, 2 layers) | 13 / 19 / 19 / 17 | 36 / 47 / 45 / 41 | all cells |
-| gen08, gen09, gen12, gen15-gen18, gen21-gen23 | 4-12 | 11-33 | all cells |
-| gen07, gen14, gen19, gen20 | 4-8 | 9-49 | 1-2 patches indeterminate (depth budget) |
+| gen00-gen05 | 1-2 | 1-5 | all cells |
+| gen07, gen08, gen09 | 2 | 12-20 | all cells |
+| gen12, gen14-gen18, gen20 | 4-6 | 20-40 | all cells |
+| gen21-gen23 | 6-8 | 34-36 | all cells |
+| gen06, gen10, gen11, gen13 (pocket, 2 layers) | 7-11 | 34-79 | all cells |
+
+All 24 corpus bodies: 1-11 patches, every cell certified (the triangulated
+planner used 1-358 blocks). The full corpus plans in about 85 s (iter
+profile).
 
 Tests: `tests/section_patches.rs` (corpus bounds and certificates,
 invariance under translation, quarter turns and rescaling; diagnostic
@@ -106,11 +119,9 @@ invariance under translation, quarter turns and rescaling; diagnostic
 
 ## Next phases
 
-1. Indeterminate patches (gen07, gen14, gen19, gen20): find whether a
-   corner of angle close to pi or a true sign change causes them; better
-   corner choice or merge/split rule. Merge of adjacent patches while the
-   merged map certifies. Exact cut validity (no crossing) and global
-   coverage certificate (today: by construction, selection in floating).
+1. Done: indeterminate patches, merging. Open: exact cut validity (no
+   crossing) and global coverage certificate (today: by construction,
+   selection in floating); planning time.
 2. Serialize as `native_nurbs_body_v1`: one parent per patch with C0 knots
    at the breaks, design boundary regions from the face sides' origins,
    interfaces between patches (non-matching knots allowed), embedded

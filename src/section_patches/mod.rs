@@ -22,7 +22,7 @@ mod jacobian;
 mod native;
 mod treatments;
 
-pub use native::{native_body, native_body_conforming};
+pub use native::{native_body, native_body_conforming, native_body_rings};
 pub use treatments::{treat_vertex, VertexTreatment};
 
 use crate::exact::bezier::Q;
@@ -306,6 +306,18 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
 /// of the arrangement pieces makes the knots of every interface coincide.
 /// Faces are not merged.
 pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str> {
+    planned_layout(recipe, false)
+}
+
+/// Ring plan (owner decision of 2026-12-05): holes are separated by axis
+/// lines, then every face with a hole is cut into a ring of four patches
+/// whose corners are four face corners and four hole points; contour
+/// vertices stay C0 knots of the patch sides (embedded edges).
+pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
+    planned_layout(recipe, true)
+}
+
+fn planned_layout(recipe: &Json, rings: bool) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
         pieces: l
@@ -323,7 +335,11 @@ pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str>
     };
     let mut contours = vec![contour(&sketch.outer)];
     contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
-    let cuts = cuts::conforming_cuts(&mut contours)?;
+    let (cuts, designated) = if rings {
+        cuts::ring_cuts(&mut contours)?
+    } else {
+        (cuts::conforming_cuts(&mut contours)?, Default::default())
+    };
     let arrangement = faces::arrangement(&contours, &cuts);
     let all = faces::faces(&arrangement);
     let mut levels = vec![Q::from_integer(0.into()), sketch.height.clone()];
@@ -369,7 +385,7 @@ pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str>
     let mut layouts = Vec::new();
     for face in &kept {
         let interface = |origin: usize| owner.contains_key(&(face.cycle[origin] ^ 1));
-        layouts.push(conforming::layout(face, &interface)?);
+        layouts.push(conforming::layout(face, &interface, &designated)?);
     }
     let forced = conforming::conforming_knots(&layouts)?;
     let mut patches = Vec::new();
@@ -379,6 +395,25 @@ pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str>
         for (l, layer) in layers.iter().enumerate() {
             if presence[f][l] {
                 let patch = coons::patch_forced(&layout.parts, layout.corners, layer, force)?;
+                if patch.status != CertificateStatus::Valid
+                    && std::env::var_os("PATCH_DEBUG").is_some()
+                {
+                    let corner = |i: usize| float_point(&affine(&layout.parts[i].0[0]));
+                    let nodes: Vec<[f64; 2]> = layout
+                        .parts
+                        .iter()
+                        .map(|p| float_point(&affine(&p.0[0])))
+                        .collect();
+                    eprintln!(
+                        "UNCERTIFIED {:?} reason {:?} corners {:?} nodes {:?} u {:?} v {:?}",
+                        patch.status,
+                        patch.reason,
+                        layout.corners.map(corner),
+                        nodes,
+                        force.u.iter().map(float).collect::<Vec<_>>(),
+                        force.v.iter().map(float).collect::<Vec<_>>()
+                    );
+                }
                 certified &= patch.status == CertificateStatus::Valid;
                 patches.push((f, l, patch));
             }
@@ -404,6 +439,24 @@ pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str>
 /// Conforming plan summary (option A).
 pub fn plan_conforming(recipe: &Json) -> Result<SectionPlan, &'static str> {
     let planned = planned_conforming(recipe)?;
+    Ok(SectionPlan {
+        faces: planned.faces,
+        cuts: planned.cuts,
+        patches: planned
+            .patches
+            .into_iter()
+            .map(|(face, layer, patch)| SectionPatch {
+                face,
+                z: planned.layers[layer].clone(),
+                patch,
+            })
+            .collect(),
+    })
+}
+
+/// Ring plan summary.
+pub fn plan_rings(recipe: &Json) -> Result<SectionPlan, &'static str> {
+    let planned = planned_rings(recipe)?;
     Ok(SectionPlan {
         faces: planned.faces,
         cuts: planned.cuts,

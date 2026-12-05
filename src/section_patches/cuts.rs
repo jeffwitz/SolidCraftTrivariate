@@ -374,3 +374,271 @@ fn split_crossings(raw: &[Cut]) -> Vec<Cut> {
     }
     out
 }
+
+/// Floating bounding box `[[xmin, xmax], [ymin, ymax]]` of a contour.
+fn bounds(contour: &Contour) -> [[f64; 2]; 2] {
+    let mut b = [[f64::INFINITY, f64::NEG_INFINITY]; 2];
+    for piece in &contour.pieces {
+        for p in samples(&piece.controls, 32) {
+            for k in 0..2 {
+                b[k][0] = b[k][0].min(p[k]);
+                b[k][1] = b[k][1].max(p[k]);
+            }
+        }
+    }
+    b
+}
+
+/// Separate the holes `group` by axis lines placed in the widest gap
+/// between their extents (recursively, like a k-d tree): each line is cast
+/// from an exact dyadic seed point both ways to the first contour or
+/// earlier cut, so every final face contains at most one hole.
+fn separate(
+    contours: &mut [Contour],
+    cuts: &mut Vec<Cut>,
+    group: Vec<usize>,
+) -> Result<(), &'static str> {
+    if group.len() < 2 {
+        return Ok(());
+    }
+    let boxes: Vec<[[f64; 2]; 2]> = group.iter().map(|&c| bounds(&contours[c])).collect();
+    let mut best: Option<(f64, usize, f64, f64, Vec<usize>, Vec<usize>)> = None;
+    for axis in 0..2 {
+        let mut order: Vec<usize> = (0..group.len()).collect();
+        order.sort_by(|&a, &b| boxes[a][axis][0].partial_cmp(&boxes[b][axis][0]).unwrap());
+        let mut reach = f64::NEG_INFINITY;
+        for k in 0..order.len() - 1 {
+            reach = reach.max(boxes[order[k]][axis][1]);
+            let next = boxes[order[k + 1]][axis][0];
+            let gap = next - reach;
+            if gap > 0.0 && best.as_ref().is_none_or(|b| gap > b.0) {
+                let left = order[..=k].iter().map(|&i| group[i]).collect();
+                let right = order[k + 1..].iter().map(|&i| group[i]).collect();
+                best = Some((gap, axis, reach, next, left, right));
+            }
+        }
+    }
+    let Some((_, axis, lo, hi, left, right)) = best else {
+        return Err("section_patches_holes_not_separable");
+    };
+    let at =
+        crate::section_patches::coons::dyadic_between(lo + (hi - lo) * 0.25, hi - (hi - lo) * 0.25)
+            .ok_or("section_patches_parameter")?;
+    // Seed: on the line, at the middle of the extent of the separated holes
+    // across the line, inside the material.
+    let other = 1 - axis;
+    let span = group
+        .iter()
+        .map(|&c| bounds(&contours[c])[other])
+        .fold([f64::INFINITY, f64::NEG_INFINITY], |s, b| {
+            [s[0].min(b[0]), s[1].max(b[1])]
+        });
+    let middle = crate::section_patches::coons::dyadic_between(
+        (span[0] + span[1]) / 2.0 - (span[1] - span[0]) * 0.1,
+        (span[0] + span[1]) / 2.0 + (span[1] - span[0]) * 0.1,
+    )
+    .ok_or("section_patches_parameter")?;
+    let mut seed: P = [Q::zero(), Q::zero()];
+    seed[axis] = at;
+    seed[other] = middle;
+    let mut direction: P = [Q::zero(), Q::zero()];
+    for sign in [1, -1] {
+        direction[other] = Q::from_integer(sign.into());
+        let (cut, _) =
+            cast(contours, cuts, &seed, &direction).ok_or("section_patches_separation_refused")?;
+        cuts.push(cut);
+    }
+    separate(contours, cuts, left)?;
+    separate(contours, cuts, right)
+}
+
+/// Ring cuts: holes separated first, then four cuts per face with a hole,
+/// from the face's four best corners to the hole (preferably to a hole
+/// vertex in that direction, else to the exact point towards the hole's
+/// centre). Returns the cuts and the designated patch corners.
+pub(crate) fn ring_cuts(
+    contours: &mut [Contour],
+) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
+    let mut cuts = Vec::new();
+    // Reentrant outline corners first: they make every face star-shaped
+    // enough for its ring.
+    for (o, d) in reentrant_corners(contours) {
+        let (cut, _) =
+            cast(contours, &mut cuts, &o, &d).ok_or("section_patches_reentrant_cut_refused")?;
+        cuts.push(cut);
+    }
+    separate(contours, &mut cuts, (1..contours.len()).collect())?;
+    let arrangement = super::faces::arrangement(contours, &cuts);
+    let faces = super::faces::faces(&arrangement);
+    let polylines: Vec<Vec<[f64; 2]>> = contours
+        .iter()
+        .map(|c| {
+            c.pieces
+                .iter()
+                .flat_map(|p| samples(&p.controls, 32))
+                .collect()
+        })
+        .collect();
+    let mut designated = std::collections::BTreeSet::new();
+    let mut plans = Vec::new();
+    for face in &faces {
+        let outline: Vec<[f64; 2]> = face
+            .sides
+            .iter()
+            .flat_map(|(c, _)| samples(c, 16))
+            .collect();
+        if !inside(&polylines[0], face.probe) {
+            continue;
+        }
+        // The hole of this face: a contour whose interior point lies inside
+        // the face outline.
+        let Some(hole) = (1..contours.len()).find(|&c| {
+            let b = bounds(&contours[c]);
+            let centre = [(b[0][0] + b[0][1]) / 2.0, (b[1][0] + b[1][1]) / 2.0];
+            inside(&outline, centre) && !inside(&polylines[c], face.probe)
+        }) else {
+            continue;
+        };
+        // Four best face corners (largest left turns).
+        let n = face.sides.len();
+        let node = |i: usize| affine(&face.sides[i].0[0]);
+        let turn = |i: usize| {
+            let prev = &face.sides[(i + n - 1) % n].0;
+            let a = float_point(&affine(&prev[prev.len() - 2]));
+            let b = float_point(&node(i));
+            let c = float_point(&affine(&face.sides[i].0[1]));
+            turning(a, b, c)
+        };
+        let b = bounds(&contours[hole]);
+        let centre = [(b[0][0] + b[0][1]) / 2.0, (b[1][0] + b[1][1]) / 2.0];
+        // Four face corners spread around the hole: among the convex
+        // corners, the quadruple maximizing the smallest angular gap seen
+        // from the hole centre (ties: larger total turn).
+        let mut convex: Vec<usize> = (0..n).filter(|&i| turn(i) > 1e-9).collect();
+        if convex.len() < 4 {
+            let mut order: Vec<usize> = (0..n).collect();
+            order.sort_by(|&a, &b| turn(b).partial_cmp(&turn(a)).unwrap().then(a.cmp(&b)));
+            convex = order.into_iter().take(4).collect();
+        }
+        let angle = |i: usize| {
+            let p = float_point(&node(i));
+            (p[1] - centre[1]).atan2(p[0] - centre[0])
+        };
+        let mut best: Option<(f64, f64, [usize; 4])> = None;
+        let k = convex.len();
+        for a in 0..k {
+            for b in a + 1..k {
+                for c in b + 1..k {
+                    for d in c + 1..k {
+                        let set = [convex[a], convex[b], convex[c], convex[d]];
+                        let mut angles: Vec<f64> = set.iter().map(|&i| angle(i)).collect();
+                        angles.sort_by(|x, y| x.partial_cmp(y).unwrap());
+                        let gap = (0..4)
+                            .map(|j| {
+                                let next = if j == 3 {
+                                    angles[0] + std::f64::consts::TAU
+                                } else {
+                                    angles[j + 1]
+                                };
+                                next - angles[j]
+                            })
+                            .fold(f64::INFINITY, f64::min);
+                        let total: f64 = set.iter().map(|&i| turn(i)).sum();
+                        if best.as_ref().is_none_or(|(g, t, _)| {
+                            gap > g + 1e-9 || (gap > g - 1e-9 && total > *t)
+                        }) {
+                            best = Some((gap, total, set));
+                        }
+                    }
+                }
+            }
+        }
+        let mut corners: Vec<usize> = best.ok_or("section_patches_corners")?.2.to_vec();
+        corners.sort();
+        plans.push((
+            hole,
+            corners.into_iter().map(node).collect::<Vec<P>>(),
+            centre,
+        ));
+    }
+    for (hole, corners, centre) in plans {
+        for o in corners {
+            let of = float_point(&o);
+            let towards = [centre[0] - of[0], centre[1] - of[1]];
+            let norm = towards[0].hypot(towards[1]);
+            // Hole vertices in that direction, closest angle first; a vertex
+            // qualifies only if the cut arrives inside the cone of the
+            // prolonged hole edges there, so that both material angles at
+            // the vertex stay below pi in the two ring patches.
+            let pieces = &contours[hole].pieces;
+            let m = pieces.len();
+            let admissible = |k: usize| -> bool {
+                let v = float_point(&affine(&pieces[k].controls[0]));
+                let next = float_point(&affine(&pieces[k].controls[1]));
+                let prev_piece = &pieces[(k + m - 1) % m].controls;
+                let prev = float_point(&affine(&prev_piece[prev_piece.len() - 2]));
+                let a = [v[0] - next[0], v[1] - next[1]]; // prolonged edges
+                let b = [v[0] - prev[0], v[1] - prev[1]];
+                let c = [of[0] - v[0], of[1] - v[1]];
+                let cr = |x: [f64; 2], y: [f64; 2]| x[0] * y[1] - x[1] * y[0];
+                let ab = cr(a, b);
+                ab != 0.0 && cr(a, c) * ab > 0.0 && cr(c, b) * ab > 0.0
+            };
+            let mut vertices: Vec<(f64, P)> = (0..m)
+                .filter(|&k| admissible(k))
+                .map(|k| affine(&pieces[k].controls[0]))
+                .map(|v| {
+                    let vf = float_point(&v);
+                    let d = [vf[0] - of[0], vf[1] - of[1]];
+                    let cos = (d[0] * towards[0] + d[1] * towards[1]) / (d[0].hypot(d[1]) * norm);
+                    (cos, v)
+                })
+                .collect();
+            vertices.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
+            let mut done = false;
+            for (cos, v) in vertices.into_iter().take(3) {
+                if cos < 0.9 {
+                    break;
+                }
+                let d: P = [&v[0] - &o[0], &v[1] - &o[1]];
+                let df = float_point(&d);
+                let Some((s, Hit::Piece { contour, .. })) = first_hit(contours, &cuts, of, df)
+                else {
+                    continue;
+                };
+                if contour == hole && (s - 1.0).abs() < 1e-9 {
+                    designated.insert(o.clone());
+                    designated.insert(v.clone());
+                    cuts.push(Cut {
+                        from: o.clone(),
+                        to: v,
+                    });
+                    done = true;
+                    break;
+                }
+            }
+            if !done {
+                // A small integer direction close to the hole centre direction.
+                let d: P = [0, 1].map(|k| {
+                    Q::from_integer(
+                        ((towards[k] / norm) * 1024.0)
+                            .round()
+                            .to_string()
+                            .parse::<i64>()
+                            .unwrap_or(0)
+                            .into(),
+                    )
+                });
+                let (cut, arrived) =
+                    cast(contours, &mut cuts, &o, &d).ok_or("section_patches_ring_cut_refused")?;
+                if arrived != Some(hole) {
+                    return Err("section_patches_ring_cut_misses_hole");
+                }
+                designated.insert(cut.from.clone());
+                designated.insert(cut.to.clone());
+                cuts.push(cut);
+            }
+        }
+    }
+    Ok((cuts, designated))
+}

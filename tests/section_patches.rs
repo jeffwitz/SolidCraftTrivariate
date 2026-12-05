@@ -498,7 +498,13 @@ fn print_corpus_conforming() {
         }
         let spec = corpus::spec(case, SEED);
         let recipe = corpus::recipe(&spec);
-        let plan = match section_patches::plan_conforming(&recipe) {
+        let rings = std::env::var("PATCH_MODE").is_ok_and(|m| m == "rings");
+        let planned = if rings {
+            section_patches::plan_rings(&recipe)
+        } else {
+            section_patches::plan_conforming(&recipe)
+        };
+        let plan = match planned {
             Ok(p) => p,
             Err(e) => {
                 println!("{} plan refused: {e}", spec.id);
@@ -510,7 +516,11 @@ fn print_corpus_conforming() {
             .iter()
             .filter(|p| p.patch.status != section_patches::CertificateStatus::Valid)
             .count();
-        let body = section_patches::native_body_conforming(&recipe);
+        let body = if rings {
+            section_patches::native_body_rings(&recipe)
+        } else {
+            section_patches::native_body_conforming(&recipe)
+        };
         let summary = match &body {
             Ok(b) => {
                 let controls: usize = b.parents.iter().map(|p| p.controls.len()).sum();

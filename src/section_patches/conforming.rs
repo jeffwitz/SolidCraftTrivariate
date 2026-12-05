@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 type Result<T> = std::result::Result<T, &'static str>;
 
 /// Length budget of the quantization (balancing steps).
-const MAX_STEPS: usize = 10_000;
+const MAX_STEPS: usize = 1_000;
 /// Integer units per shortest part: finer units follow the geometric
 /// lengths more closely.
 const RESOLUTION: f64 = 1.0;
@@ -44,7 +44,14 @@ pub(crate) struct FaceLayout {
 
 /// Corners, sides and part keys of one face. Faces with fewer than four
 /// pieces get their longest boundary (non-interface) piece halved.
-pub(crate) fn layout(face: &Face, interface: &dyn Fn(usize) -> bool) -> Result<FaceLayout> {
+/// `designated`: nodes that must be patch corners (ring cut ends); used
+/// when exactly four of them lie on the face, otherwise the first certified
+/// corner set is taken.
+pub(crate) fn layout(
+    face: &Face,
+    interface: &dyn Fn(usize) -> bool,
+    designated: &std::collections::BTreeSet<P>,
+) -> Result<FaceLayout> {
     let mut parts: Vec<Part> = face
         .sides
         .iter()
@@ -68,7 +75,13 @@ pub(crate) fn layout(face: &Face, interface: &dyn Fn(usize) -> bool) -> Result<F
             [(l, origin, [a, mid.clone()]), (r, origin, [mid, b])],
         );
     }
-    let c = coons::certified_corners(&parts).ok_or("section_patches_corners")?;
+    let marked: Vec<usize> = (0..parts.len())
+        .filter(|&i| designated.contains(&affine(&parts[i].0[0])))
+        .collect();
+    let c = match <[usize; 4]>::try_from(marked) {
+        Ok(c) => c,
+        Err(_) => coons::certified_corners(&parts).ok_or("section_patches_corners")?,
+    };
     let n = parts.len();
     let mut starts = vec![[Q::zero(), Q::zero()]; n];
     let mut sides: Vec<Vec<usize>> = Vec::new();
@@ -125,6 +138,12 @@ fn quantize(layouts: &[FaceLayout]) -> Result<BTreeMap<Key, u64>> {
                 .or_insert_with(|| coons::length(&part.0));
         }
     }
+    let mut shared: BTreeMap<Key, usize> = BTreeMap::new();
+    for l in layouts {
+        for key in &l.keys {
+            *shared.entry(key.clone()).or_default() += 1;
+        }
+    }
     let unit = geometric.values().cloned().fold(f64::INFINITY, f64::min) / RESOLUTION;
     let mut length: BTreeMap<Key, u64> = geometric
         .iter()
@@ -136,20 +155,40 @@ fn quantize(layouts: &[FaceLayout]) -> Result<BTreeMap<Key, u64>> {
             for (a, b) in [(0, 2), (1, 3)] {
                 let total = |s: usize| l.sides[s].iter().map(|&i| length[&l.keys[i]]).sum::<u64>();
                 let (ta, tb) = (total(a), total(b));
-                if ta == tb {
+                // Opposite sides: equal totals, a power of two (knots k/2^m
+                // keep the exact parent nets small).
+                let target = ta.max(tb).next_power_of_two();
+                if ta == target && tb == target {
                     continue;
                 }
                 balanced = false;
-                let (short, gap) = if ta < tb { (a, tb - ta) } else { (b, ta - tb) };
-                let &i = l.sides[short]
+                let (short, gap) = if ta < target {
+                    (a, target - ta)
+                } else {
+                    (b, target - tb)
+                };
+                // Spread the gap over the side, proportionally to the
+                // geometric lengths, on boundary parts when there are some
+                // (shared parts would unbalance the neighbours).
+                let side = &l.sides[short];
+                let own: Vec<usize> = side
                     .iter()
-                    .max_by(|&&x, &&y| {
-                        geometric[&l.keys[x]]
-                            .partial_cmp(&geometric[&l.keys[y]])
-                            .unwrap()
-                    })
-                    .ok_or("section_patches_empty_side")?;
-                *length.get_mut(&l.keys[i]).unwrap() += gap;
+                    .copied()
+                    .filter(|&i| shared[&l.keys[i]] == 1)
+                    .collect();
+                let targets = if own.is_empty() { side.clone() } else { own };
+                let weight: f64 = targets.iter().map(|&i| geometric[&l.keys[i]]).sum();
+                let mut left = gap;
+                for (n, &i) in targets.iter().enumerate() {
+                    let add = if n + 1 == targets.len() {
+                        left
+                    } else {
+                        ((gap as f64) * geometric[&l.keys[i]] / weight).floor() as u64
+                    }
+                    .min(left);
+                    *length.get_mut(&l.keys[i]).unwrap() += add;
+                    left -= add;
+                }
             }
         }
         if balanced {

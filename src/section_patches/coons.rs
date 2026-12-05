@@ -476,11 +476,11 @@ fn patch_with(
                 (if *u { iu == nu - 1 } else { iu == 0 })
                     && (if *v { iv == nv - 1 } else { iv == 0 })
             });
-            if let Some(corner) = corner {
-                let (degrees, net) = &nets[index];
-                if super::jacobian::certify(*degrees, net, Some(corner)) {
-                    continue;
-                }
+            // Exact Bernstein certificate (any degree), admitting the zero
+            // at a singular patch corner of this cell if there is one.
+            let (degrees, net) = &nets[index];
+            if super::jacobian::certify(*degrees, net, corner) {
+                continue;
             }
             status = certificate.status;
             reason = certificate

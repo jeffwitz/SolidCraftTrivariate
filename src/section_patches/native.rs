@@ -223,6 +223,11 @@ pub fn native_body(recipe: &Json) -> Result<NurbsBody> {
     checked(super::planned(recipe)?)
 }
 
+/// The native body of a recipe's ring plan.
+pub fn native_body_rings(recipe: &Json) -> Result<NurbsBody> {
+    checked(super::planned_rings(recipe)?)
+}
+
 /// The native body of a recipe's conforming few-patch plan (option A).
 pub fn native_body_conforming(recipe: &Json) -> Result<NurbsBody> {
     checked(super::planned_conforming(recipe)?)

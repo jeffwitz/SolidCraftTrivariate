@@ -117,8 +117,8 @@ same fingerprint.
 
 ## 5. Next steps
 
-1. Record the final-code full sweep (section 6) and fast-forward
-   `claude/p3-reception` into `main`.
+1. Fast-forward `claude/p3-reception` into `main` (its checks are in
+   section 6).
 2. P3 remaining limits, only on concrete counterexamples: reentrant corner
    supports (hole corners, inner outline corners); one-sided or chosen
    bridges when a nearby contour's bridge crosses a support.
@@ -138,8 +138,11 @@ same fingerprint.
 | `0a3f30c` | `sketch` 38, `embedded_edge` 16, preparation 8, fold 7, templates 5, operations 13, T2 | pass; full sweep: see below |
 | `f0c45e5` | support unit tests 6; public regression at 1/2, 1, 2 mm (204 s) | pass |
 
-Full sweep of `0a3f30c`: **in progress when this guide was written**; the
-result is added here when it ends.
+Full sweep of `0a3f30c` (fingerprint `146f3a4665d5e5e1`, iter profile,
+25 min): **no violation**; acceptance vertical convex outline 78.4 %
+(124 edges), reentrant hole 55.7 % (68), reentrant outline 61.2 % (20);
+refusals are size limits except one `InteractionWithFeature`. T2 on
+`f0c45e5` passes.
 
 ## 7. Commands
 

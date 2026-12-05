@@ -3,9 +3,9 @@
 Kind: Capability. Base: `main` at `9de76df` (code at `4c37dd3`).
 Status: **planner corner supports implemented (section 7, owner decision of
 2026-12-05): both acute gen20 vertices accept every operation from 1/64 to
-2 mm, checked through the public entry at 1/2, 1 and 2 mm.** A full sweep
-of an intermediate version of the supports had no violation; the full
-sweep of the final code is in progress (section 7, "Validation"). The fold
+2 mm, checked through the public entry at 1/2, 1 and 2 mm.** The full
+sweep of the final code `0a3f30c` has no violation (section 7,
+"Validation"). The fold
 prolongation (sections 5-6) is kept as an intermediate fallback. No backward compatibility
 is kept (owner decision of 2026-12-05).
 
@@ -218,8 +218,8 @@ fractions and acute-first order): full sweep of 24 bodies without
 violation; acceptance vertical convex outline 78.5 %, reentrant hole
 55.3 %, reentrant outline 61.2 %. Final code `0a3f30c`: library `sketch`
 38, `embedded_edge` 16, preparation 8, fold 7, templates 5,
-`embedded_edge_operations` 13 (1 ignored) and T2 pass; full sweep in
-progress at the time of writing. Reception fixes on
+`embedded_edge_operations` 13 (1 ignored) and T2 pass; full sweep (24
+bodies, 25 min): no violation, acceptance 78.4 / 55.7 / 61.2 %. Reception fixes on
 `claude/p3-reception`: exact capacity predicate, extended public test.
 
 **Tests.** `sketch_corner_supports` unit tests (symmetric supports clear of

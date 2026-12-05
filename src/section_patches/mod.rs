@@ -152,7 +152,6 @@ fn merge_faces(arrangement: &faces::Arrangement, items: &mut Vec<Item>) {
 /// The internal state of a plan: what serialization needs.
 pub(crate) struct Planned {
     sketch: crate::curved_skeleton::Sketch,
-    arrangement: faces::Arrangement,
     items: Vec<Item>,
     layers: Vec<[Q; 2]>,
     faces: usize,
@@ -281,7 +280,6 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
     let cuts = cuts.len();
     Ok(Planned {
         sketch,
-        arrangement,
         items,
         layers,
         faces: total_faces,

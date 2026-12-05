@@ -121,6 +121,12 @@ fn trivariate_operand(body: &str) -> Result<NativeImport, PluginError> {
     })
 }
 
+/// STEP of a native operand with the presentation used by edge treatments
+/// and the operand embedded for later edits.
+pub(crate) fn native_operand_step(model: &KernelJson) -> Result<String, PluginError> {
+    export_treated_operand(model)
+}
+
 pub(crate) fn authenticated_native_model(body: &str) -> Result<KernelJson, PluginError> {
     Ok(trivariate_operand(body)?.model)
 }

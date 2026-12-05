@@ -22,7 +22,8 @@
 #
 # Environment: WASM_TOOLS (path to wasm-tools; otherwise PATH, otherwise the
 # pinned release is downloaded into build/tools with its checksum),
-# GUEST_MS (guest time ceiling, default 30000).
+# GUEST_MS (guest time ceiling requested by the package and allowed by the
+# profile, default 30000; rebuild when changing it).
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -76,7 +77,9 @@ if [[ $BUILD == 1 ]]; then
   cp "$ROOT/plugins/solidcraft-trivariate/plugin.json" "$STAGE/"
   cp -R "$ROOT/plugins/solidcraft-trivariate/icons" "$STAGE/"
   solidcraft-cli plugin check "$STAGE" >/dev/null
-  python3 "$ROOT/scripts/package_solidcraft_plugin.py" "$STAGE" "$DIST" >/dev/null
+  GUEST_FLAGS=()
+  [[ -n "${GUEST_MS:-}" ]] && GUEST_FLAGS=(--guest-ms "$GUEST_MS")
+  python3 "$ROOT/scripts/package_solidcraft_plugin.py" "$STAGE" "$DIST" "${GUEST_FLAGS[@]}" >/dev/null
 fi
 PACKAGE=$(ls "$DIST"/solidcraft-trivariate-*.zip | head -n 1)
 

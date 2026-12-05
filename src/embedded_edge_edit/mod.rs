@@ -4,6 +4,7 @@ mod clearance;
 mod floor_termination;
 mod history;
 mod host_projection;
+mod profile_cut;
 mod semantics;
 mod trace_transfer;
 mod volume;
@@ -23,6 +24,7 @@ pub use history::{
 };
 pub(crate) use history::{record_parent_lip, ParentEdgeReference};
 pub use host_projection::HostProjection;
+pub use profile_cut::{cut_through_cap, CapThroughCut};
 type Result<T> = std::result::Result<T, RequestFailure>;
 type EdgeKey = ([String; 2], usize);
 

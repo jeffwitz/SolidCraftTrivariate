@@ -46,7 +46,10 @@ pub(super) fn queue(params: &Value) -> Result<String, PluginError> {
         }
         Ok(_) => return Err(invalid("status", "status record exceeds 64 KiB")),
         Err(PluginError::InvalidInput(f)) if f.field == "path" && f.reason == "no such file" => {
-            return Err(invalid("FieldCraft", "desktop bridge is not active; launch the compact SolidCraft desktop with FieldCraft installed"));
+            return Err(invalid(
+                "FieldCraft",
+                "desktop bridge is not active; launch the compact SolidCraft desktop with FieldCraft installed",
+            ));
         }
         Err(error) => return Err(error),
     };

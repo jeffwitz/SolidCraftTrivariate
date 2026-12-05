@@ -293,6 +293,69 @@ fn replay(model: &Json) -> Result<(State, Option<LipHistory>)> {
     Ok((state, None))
 }
 
+fn describe(operation: &EdgeOperation) -> String {
+    let mm = |m: &RationalMeasure| format!("{} mm", m.numerator as f64 / m.denominator as f64);
+    match operation {
+        EdgeOperation::Fillet { radius_mm } => format!("fillet {}", mm(radius_mm)),
+        EdgeOperation::Chamfer {
+            setback_first_mm,
+            setback_second_mm,
+        } => format!(
+            "chamfer {} x {}",
+            mm(setback_first_mm),
+            mm(setback_second_mm)
+        ),
+    }
+}
+
+/// Rebuild an operand on a new canonical source: the same preparation policy,
+/// then every recorded edge operation replayed in order on the new parents.
+/// Any refusal of the preparation or of a replayed operation is returned,
+/// naming the treatment that cannot be rebuilt.
+pub(super) fn rebase(model: &Json, source: &Json) -> Result<Json> {
+    let (_, lips) = replay(model)?;
+    if lips.is_some() {
+        return Err(error(
+            RefusalCode::UnsupportedEdgeClass,
+            "a curved-lip history cannot be rebuilt on a new source",
+        ));
+    }
+    let read = || -> std::result::Result<_, &'static str> {
+        Ok((
+            policy(model.field("preparation")?)?,
+            model.field("operations")?.items()?.to_vec(),
+        ))
+    };
+    let (policy, operations) = read().map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+    let source = verified_source(source)?;
+    let baseline = prepare_embedded_edges(&source, &policy)
+        .map_err(preparation_error)?
+        .body;
+    let mut state = State {
+        current: baseline.clone(),
+        baseline,
+        latest: BTreeMap::new(),
+        latest_parent_ids: BTreeMap::new(),
+    };
+    for (i, record) in operations.iter().enumerate() {
+        let request = crate::edge_ops::history::decode_treat_edges_v1(&Json::Null, record)
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        construct(&mut state, &request, i).map_err(|mut failure| {
+            failure.details.explanation = format!(
+                "existing treatment {} of {} ({}) cannot be rebuilt on the new section: {}",
+                i + 1,
+                operations.len(),
+                describe(&request.operation),
+                failure.details.explanation
+            );
+            failure
+        })?;
+    }
+    // Built by the same constructors as `replay`; consumers that export or
+    // edit the result authenticate it by an exact replay.
+    Ok(envelope(source, &policy, operations, &state.current))
+}
+
 /// Semantic identities of the active parent-edge treatments in history order.
 pub(super) fn lip_keys(model: &Json) -> Vec<EdgeKey> {
     if !model

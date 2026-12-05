@@ -138,8 +138,16 @@ Owner priority after P3: return to the plugin. Package and CLI built from
   [host presentation blocker](../blockers/2026-12-05-host-presentation-size.md):
   10 of 24 corpus bodies exceed a host limit.
 
-Next: host size work (sidecar per D3, compact presentation), then the
-two-setback chamfer in the ribbon.
+- Cap through-cut on a treated native body (owner request, 2026-12-05):
+  [capability](../capabilities/cap-through-cut.md). Accepted in SolidCraft
+  on the L profile with a 0.5 mm reentrant fillet and a periodic fit spline
+  (120 s guest ceiling); refused, naming the treatment, with a 1 mm fillet.
+  The host refuses to edit an import carrying an attached sketch, so edge
+  treatments after such a cut are blocked on the host side.
+
+Next: reentrant fold capacity in the preparation, host edits of imports
+with attached sketches, host size work (sidecar per D3, compact
+presentation), then the two-setback chamfer in the ribbon.
 
 ## 6. Validation record
 

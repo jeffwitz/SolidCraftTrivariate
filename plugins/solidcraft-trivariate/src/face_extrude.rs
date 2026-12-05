@@ -280,9 +280,22 @@ fn publish_treated_stock_cut(
 ) -> Result<String, PluginError> {
     let step = solidcraft_trivariate::edge_treatment_complex::export_host_operand_step(result)
         .map_err(|e| invalid("native cut", e))?;
+    publish_cut_step(target, initial_volume, sketch_id, &step, result)
+}
+
+/// Insert the cut result as a new import after the driving sketch (whose
+/// attachment keeps referring to the original feature) and remove the
+/// previous body. The host cannot edit an import that a sketch is attached to.
+fn publish_cut_step(
+    target: &str,
+    initial_volume: f64,
+    sketch_id: u64,
+    step: &str,
+    result: &solidcraft_trivariate::json::Json,
+) -> Result<String, PluginError> {
     // Append after the driving sketch; its attachment continues to refer to
     // the original feature. The new imported solid carries the replayable cut.
-    let inserted: Value = serde_json::from_str(&insert_step_content_with_model(&step, result)?)
+    let inserted: Value = serde_json::from_str(&insert_step_content_with_model(step, result)?)
         .map_err(|e| invalid("import", e))?;
     let id = inserted["feature_id"]
         .as_u64()
@@ -311,6 +324,9 @@ fn publish_treated_stock_cut(
 enum StockRoute {
     VerifyPrism,
     ReplayTreatedStock,
+    /// Through-cut from a cap of a prepared native operand; its edge
+    /// treatments are rebuilt by the kernel.
+    EmbeddedThroughCut,
 }
 
 /// Select the constructor from the authenticated current operand, before
@@ -323,6 +339,9 @@ fn stock_route(
     depth: f64,
 ) -> Result<StockRoute, PluginError> {
     if solidcraft_trivariate::embedded_edge_edit::is_operand(stock) {
+        if operation == "cut" && support.is_some() {
+            return Ok(StockRoute::EmbeddedThroughCut);
+        }
         let support = support
             .map(|face| format!(" attached to {face}"))
             .unwrap_or_default();
@@ -548,6 +567,34 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                     .map_err(|e| invalid("native extrusion", e))?;
                 }
             }
+            StockRoute::EmbeddedThroughCut => {
+                let ids = entity_ids.ok_or_else(|| {
+                    invalid(
+                        "contour",
+                        "native cut requires a stable sketch entity ID for every span",
+                    )
+                })?;
+                let cut_id = format!("F{id}-cut");
+                let cut = solidcraft_trivariate::embedded_edge_edit::CapThroughCut {
+                    spans: &spans,
+                    frame,
+                    depth_mm: depth,
+                    entity_ids: &ids,
+                    cut_id: &cut_id,
+                };
+                let next = solidcraft_trivariate::embedded_edge_edit::cut_through_cap(&stock, &cut)
+                    .map_err(|failure| {
+                        invalid(
+                            "native cut",
+                            format!(
+                                "{:?}: sketch F{id}: {}",
+                                failure.code, failure.details.explanation
+                            ),
+                        )
+                    })?;
+                let step = ribbon::native_operand_step(&next)?;
+                return publish_cut_step(target, initial_volume, id, &step, &next);
+            }
             StockRoute::ReplayTreatedStock => {
                 if operation != "cut" || !attached {
                     return Err(invalid(
@@ -636,19 +683,39 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Diagnostic: the homogeneous spans the cut entry extracts from an
+    /// exported sketch feature (`SKETCH_FEATURE_JSON`).
     #[test]
-    fn edited_parents_refuse_profile_extrusions_before_any_rectangular_stock_reconstruction() {
+    #[ignore = "diagnostic"]
+    fn print_sketch_spans() {
+        let path = std::env::var("SKETCH_FEATURE_JSON").unwrap();
+        let feature: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let (spans, ids) = face_spline::spans_with_entities(&feature["sketch"]).unwrap();
+        println!("{}", json!({"spans": spans, "ids": ids}));
+    }
+    /// Edited persistent parents: a cut from an attached face goes to the
+    /// kernel's cap through-cut (which checks the cap, the depth and the
+    /// rebuilt treatments); an added boss is still refused before any
+    /// rectangular stock reconstruction.
+    #[test]
+    fn edited_parents_route_cuts_to_the_kernel_and_refuse_bosses() {
         let embedded = solidcraft_trivariate::json::parse(
             r#"{"schema":"embedded_nurbs_operand_v1","source_model":{"solidcraft_operand":{}}}"#,
         )
         .unwrap();
-        for operation in ["cut", "add"] {
-            let error = stock_route(&embedded, operation, 5, Some("F3:face:18"), 1.0).unwrap_err();
-            assert!(matches!(error, PluginError::InvalidInput(e)
-                if e.reason.contains("NativeProfileOnEditedParentsUnsupported")
-                && e.reason.contains("sketch F5 attached to F3:face:18")
-                && e.reason.contains(&format!("1 mm {operation}"))));
-        }
+        assert_eq!(
+            stock_route(&embedded, "cut", 5, Some("F3:face:18"), 1.0).unwrap(),
+            StockRoute::EmbeddedThroughCut
+        );
+        let error = stock_route(&embedded, "add", 5, Some("F3:face:18"), 1.0).unwrap_err();
+        assert!(matches!(error, PluginError::InvalidInput(e)
+            if e.reason.contains("NativeProfileOnEditedParentsUnsupported")
+            && e.reason.contains("sketch F5 attached to F3:face:18")
+            && e.reason.contains("1 mm add")));
+        let error = stock_route(&embedded, "cut", 5, None, 1.0).unwrap_err();
+        assert!(matches!(error, PluginError::InvalidInput(e)
+            if e.reason.contains("NativeProfileOnEditedParentsUnsupported")));
     }
 
     #[test]

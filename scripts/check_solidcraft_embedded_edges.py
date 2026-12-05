@@ -461,6 +461,143 @@ def check_generated_spline_rims(client, run, kernel, source, out):
         print(f"{operation}: {len(rim)} picks, {len(parent_ids)} parents, "
               f"{before - after[1]:.9f} mm3 removed", flush=True)
 
+def corner_geometry(recipe, vertex):
+    """Exact data of an outline vertex: unit edge directions, the angle
+    between the edges and whether material is removed (convex) or added."""
+    outline = [tuple(v) for v in recipe["outer"]["vertices"]]
+    i = outline.index(tuple(vertex))
+    o = outline[i]
+    nxt, prv = outline[(i + 1) % len(outline)], outline[i - 1]
+    units = []
+    for end in (nxt, prv):
+        d = (end[0] - o[0], end[1] - o[1])
+        n = math.hypot(*d)
+        units.append((d[0] / n, d[1] / n))
+    cross = units[0][0] * units[1][1] - units[0][1] * units[1][0]
+    signed = 1.0 if sum(  # shoelace: counter-clockwise outline has positive area
+        a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1])
+    ) > 0 else -1.0
+    convex = cross * signed > 0
+    gamma = math.acos(max(-1.0, min(1.0, units[0][0] * units[1][0] + units[0][1] * units[1][1])))
+    return o, units, gamma, convex
+
+
+def treatment_area(kind, size, gamma):
+    """Section area between the sharp corner and its treatment (independent
+    closed forms: symmetric chamfer triangle, circular fillet)."""
+    if kind == "chamfer":
+        return 0.5 * size * size * math.sin(gamma)
+    return size * size * (1 / math.tan(gamma / 2) - (math.pi - gamma) / 2)
+
+
+def contact_offset(kind, size, gamma):
+    """Distance from the vertex to the treatment's contact along each edge."""
+    return size if kind == "chamfer" else size / math.tan(gamma / 2)
+
+
+def run_recipe_workflow(client, run, out, recipe, plan):
+    """Generic vertical-edge workflow on any outline: treat vertex A, treat an
+    independent vertex B, replace A through its contact, save and reopen,
+    refuse an oversized edit atomically, then continue. Volume deltas use the
+    closed forms above with the recipe's height; the sharp volume is measured."""
+    height = recipe["height_mm"]
+    report = {
+        "host": subprocess.check_output(["solidcraft-cli", "--version"], text=True).strip(),
+        "recipe": plan["recipe_name"], "plan": plan, "steps": [],
+    }
+    corners = {}
+    for key in ("a", "b"):
+        corners[key] = corner_geometry(recipe, plan[key]["vertex"])
+    report["corners"] = {k: {"vertex": v[0], "gamma_deg": math.degrees(v[2]), "convex": v[3]}
+                         for k, v in corners.items()}
+
+    def delta(key, kind, size):
+        _, _, gamma, convex = corners[key]
+        area = treatment_area(kind, size, gamma) * height
+        return area if convex else -area
+
+    def snapshot(label, removed=None):
+        feature = current(client)
+        model = json.loads(operand_payload(feature["step"]))
+        volume = measure(client)
+        step = {
+            "label": label, "volume_mm3": volume,
+            "step_sha256": hashlib.sha256(feature["step"].encode()).hexdigest(),
+            "parent_count": len(parents(model)) if "body" in model else None,
+            "operation_count": len(model.get("operations", [])) if "body" in model else 0,
+        }
+        if removed is not None:
+            expected = report["sharp_volume_mm3"] - removed
+            step["expected_volume_mm3"] = expected
+            assert math.isclose(volume, expected, abs_tol=0.005), (label, volume, expected)
+        report["steps"].append(step)
+        (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+        return feature, model, volume
+
+    def pick_point(key, offset):
+        o, units, _, _ = corners[key]
+        return (o[0] + offset * units[0][0], o[1] + offset * units[0][1])
+
+    def edit(entry, xy, amount):
+        field = "distance_mm" if entry == "chamfer" else "radius_mm"
+        pick = select_edge(client, xy)
+        client.execute("select.set", {"items": [pick]})
+        live = client.execute("selection.get", {})["items"]
+        assert len(live) == 1 and live[0]["index"] == pick["index"]
+        started = time.monotonic()
+        result = run(entry, {"selection": live, field: amount})
+        report.setdefault("seconds", []).append(round(time.monotonic() - started, 3))
+        return result
+
+    run("build-recipe", {"recipe": "vertical-plate.recipe.json"})
+    report["sharp_volume_mm3"] = measure(client)
+    sharp, _, _ = snapshot("sharp source", 0)
+    client.execute("file.save_as", {"path": str(out / "sharp.sc")})
+    a_kind, a_size = plan["a"]["first"]
+    b_kind, b_size = plan["b"]["treatment"]
+    r_kind, r_size = plan["a"]["replacement"]
+    edit(a_kind, pick_point("a", 0), a_size)
+    first, first_model, _ = snapshot(f"vertex A {a_kind} {a_size} mm", delta("a", a_kind, a_size))
+    assert first["id"] == sharp["id"] and len(first_model["operations"]) == 1
+    edit(b_kind, pick_point("b", 0), b_size)
+    removed_b = delta("b", b_kind, b_size)
+    _, second_model, _ = snapshot(f"independent vertex B {b_kind} {b_size} mm",
+                                  delta("a", a_kind, a_size) + removed_b)
+    assert parents(first_model).keys() == parents(second_model).keys()
+    second_edit = {k for k, v in parents(second_model).items() if v != parents(first_model)[k]}
+    assert second_edit
+    edit(r_kind, pick_point("a", contact_offset(a_kind, a_size, corners["a"][2])), r_size)
+    replaced, replaced_model, replaced_volume = snapshot(
+        f"replace A by {r_kind} {r_size} mm from its contact",
+        delta("a", r_kind, r_size) + removed_b)
+    assert len(replaced_model["operations"]) == 3
+    for key in second_edit:
+        assert parents(replaced_model)[key] == parents(second_model)[key]
+    first_key = first_model["operations"][0]["selection"]
+    assert replaced_model["operations"][-1]["selection"] == first_key
+    client.execute("file.save_as", {"path": str(out / "treated.sc")})
+    client.execute("doc.open", {"path": str(out / "treated.sc")})
+    reopened, reopened_model, _ = snapshot("save and reopen",
+                                           delta("a", r_kind, r_size) + removed_b)
+    assert reopened == replaced and reopened_model == replaced_model
+    contact = pick_point("a", contact_offset(r_kind, r_size, corners["a"][2]))
+    try:
+        edit("chamfer", contact, 100)
+    except RuntimeError as error:
+        report["refusal"] = str(error)[-600:]
+    else:
+        raise AssertionError("oversized replacement unexpectedly accepted")
+    refused, refused_model, refused_volume = snapshot("oversized edit refused atomically")
+    assert refused == reopened and refused_model == reopened_model
+    assert refused_volume == replaced_volume
+    c_kind, c_size = plan["a"]["after_reopen"]
+    edit(c_kind, contact, c_size)
+    _, continued, _ = snapshot(f"replace A by {c_kind} {c_size} mm after reopen",
+                               delta("a", c_kind, c_size) + removed_b)
+    assert continued["operations"][-1]["selection"] == first_key
+    print(json.dumps(report, indent=2))
+
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -478,6 +615,10 @@ def main():
     parser.add_argument("--spline-rim-operand", type=Path,
                         help="generated stock/aperture native operand for both spline rim checks")
     parser.add_argument("--guest-fuel", type=int, help="instruction budget of the test package")
+    parser.add_argument("--recipe", type=Path,
+                        help="sketch_layers recipe for the generic vertex workflow (needs --plan)")
+    parser.add_argument("--plan", type=Path,
+                        help="JSON plan: vertices a and b on the outline and their treatments")
     args = parser.parse_args()
     if args.spline_rim_operand and (args.native_guard_smoke or args.continue_perforated_plate or args.bore):
         parser.error("--spline-rim-operand uses its own generated specimen")
@@ -511,8 +652,11 @@ def main():
             ceilings["max_fuel"] = args.guest_fuel
         limits.write_text(json.dumps(ceilings))
         prepare.extend(["--plugin-limits", str(limits)])
+    if bool(args.recipe) != bool(args.plan):
+        parser.error("--recipe and --plan go together")
     subprocess.run(prepare, check=True, cwd=ROOT)
-    (profile / "companion" / "vertical-plate.recipe.json").write_text(json.dumps(plate(args.bore)))
+    recipe = json.loads(args.recipe.read_text()) if args.recipe else plate(args.bore)
+    (profile / "companion" / "vertical-plate.recipe.json").write_text(json.dumps(recipe))
     env = {
         **os.environ, "XDG_DATA_HOME": str(profile / "data"),
         "SOLIDCRAFT_SETTINGS_DIR": str(profile / "settings"),
@@ -570,6 +714,10 @@ def main():
                 check_generated_spline_rims(client, run, kernel, args.spline_rim_operand, out)
             elif args.native_guard_smoke:
                 native_guard_smoke(client, run, kernel, out)
+            elif args.recipe:
+                plan = json.loads(args.plan.read_text())
+                plan["recipe_name"] = args.recipe.name
+                run_recipe_workflow(client, run, out, recipe, plan)
             elif args.continue_perforated_plate:
                 check_perforated_plate(client, run, args.continue_perforated_plate, out)
             else:

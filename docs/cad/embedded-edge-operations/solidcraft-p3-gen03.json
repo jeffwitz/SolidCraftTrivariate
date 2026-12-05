@@ -1,0 +1,118 @@
+{
+  "host": "solidcraft-cli 0.52.0",
+  "recipe": "gen03.recipe.json",
+  "plan": {
+    "a": {
+      "vertex": [
+        14,
+        14
+      ],
+      "first": [
+        "chamfer",
+        0.5
+      ],
+      "replacement": [
+        "fillet",
+        1
+      ],
+      "after_reopen": [
+        "chamfer",
+        0.5
+      ]
+    },
+    "b": {
+      "vertex": [
+        40,
+        0
+      ],
+      "treatment": [
+        "fillet",
+        1
+      ]
+    },
+    "recipe_name": "gen03.recipe.json"
+  },
+  "steps": [
+    {
+      "label": "sharp source",
+      "volume_mm3": 5208.0,
+      "step_sha256": "79134c734856e9643b778f309fc164ef7d8e1aff3de1f293a41a6892e05af506",
+      "parent_count": null,
+      "operation_count": 0,
+      "expected_volume_mm3": 5208.0
+    },
+    {
+      "label": "vertex A chamfer 0.5 mm",
+      "volume_mm3": 5208.75,
+      "step_sha256": "a5867acee796080410bc2e3a0b273410bbf938416bfe5ac41c85ba9dbea3b3dc",
+      "parent_count": 22,
+      "operation_count": 1,
+      "expected_volume_mm3": 5208.75
+    },
+    {
+      "label": "independent vertex B fillet 1 mm",
+      "volume_mm3": 5207.462388980386,
+      "step_sha256": "ffa3d5f29d76dfda9873f0e3fc40eea6c3313890dfea9ebd1b639499c8bc392f",
+      "parent_count": 22,
+      "operation_count": 2,
+      "expected_volume_mm3": 5207.462388980384
+    },
+    {
+      "label": "replace A by fillet 1 mm from its contact",
+      "volume_mm3": 5208.0,
+      "step_sha256": "b81f2467f3c4a5bbbc6873abae8818c66e736c07a67f7a5d2d8f5a8646567940",
+      "parent_count": 22,
+      "operation_count": 3,
+      "expected_volume_mm3": 5208.0
+    },
+    {
+      "label": "save and reopen",
+      "volume_mm3": 5208.0,
+      "step_sha256": "b81f2467f3c4a5bbbc6873abae8818c66e736c07a67f7a5d2d8f5a8646567940",
+      "parent_count": 22,
+      "operation_count": 3,
+      "expected_volume_mm3": 5208.0
+    },
+    {
+      "label": "oversized edit refused atomically",
+      "volume_mm3": 5208.0,
+      "step_sha256": "b81f2467f3c4a5bbbc6873abae8818c66e736c07a67f7a5d2d8f5a8646567940",
+      "parent_count": 22,
+      "operation_count": 3
+    },
+    {
+      "label": "replace A by chamfer 0.5 mm after reopen",
+      "volume_mm3": 5207.462388980386,
+      "step_sha256": "76b567d4bad94d26ebdc242a9708107f285300abfa73c250abd2367b296f96da",
+      "parent_count": 22,
+      "operation_count": 4,
+      "expected_volume_mm3": 5207.462388980384
+    }
+  ],
+  "corners": {
+    "a": {
+      "vertex": [
+        14,
+        14
+      ],
+      "gamma_deg": 90.0,
+      "convex": false
+    },
+    "b": {
+      "vertex": [
+        40,
+        0
+      ],
+      "gamma_deg": 90.0,
+      "convex": true
+    }
+  },
+  "sharp_volume_mm3": 5208.0,
+  "seconds": [
+    3.469,
+    2.359,
+    2.745,
+    2.755
+  ],
+  "refusal": "execute plugin.run failed: ['SolidCraft Trivariate: trivariate chamfer refused (SizeExceedsLocalLimit): native folded-parent edit refused: Profile(ContactOutsideSegment) (feature 1, requested 100 mm)', '[Selected in SolidCraft right now: 1 item(s). A face or edge name stays the same when the model is edited; indices and points are as they were then (`model.faces` and `model.edges` list the current ones).]\\nElements:\\n- Edge 6 mm \u00b7 SolidCraft boundary: name F1:face:8|F1:face:9, length 6 mm, from (14, 15, 6) to (14, 15, 0), index 64, pick point (14, 15, 3)']"
+}

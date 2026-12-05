@@ -125,6 +125,22 @@ same fingerprint.
    reconstruction), starting with convex equal-radius junctions.
 4. Pocket vertical edges and other floor terminations: separate class.
 
+## 5a. SolidCraft acceptance of P3 (in progress, 2026-12-05)
+
+Owner priority after P3: return to the plugin. Package and CLI built from
+`da8cf7a` (component sha256 `1b2c4291...`). Results:
+
+- Rectangular plate (existing workflow): pass, 20 s, volumes identical to
+  the earlier qualification.
+- `gen03` L profile (generic workflow, `tests/references/solidcraft-recipes/`):
+  pass, 17 s, 2.4-3.5 s per edit including undo/redo checks.
+- `gen20`: refused by the host at Build Recipe (1 MiB write limit). See
+  [host presentation blocker](../blockers/2026-12-05-host-presentation-size.md):
+  10 of 24 corpus bodies exceed a host limit.
+
+Next: host size work (sidecar per D3, compact presentation), then the
+two-setback chamfer in the ribbon.
+
 ## 6. Validation record
 
 | Revision | What | Result |

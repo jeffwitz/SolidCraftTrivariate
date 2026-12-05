@@ -1062,7 +1062,9 @@ fn dump_prepared_operands() {
         .map(|c| c.parse::<usize>().unwrap())
     {
         let spec = corpus::spec(case, SEED);
-        let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+        let recipe = corpus::recipe(&spec);
+        std::fs::write(format!("{dir}/{}.recipe.json", spec.id), recipe.to_string()).unwrap();
+        let source = interchange::build(&recipe).unwrap();
         let text = match prepare_operand(&source, &PreparationPolicy::default()) {
             Ok((model, _)) => model.to_string(),
             Err(error) => format!("{error:?}"),

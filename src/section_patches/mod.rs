@@ -159,8 +159,9 @@ fn merge_faces(arrangement: &faces::Arrangement, items: &mut Vec<Item>) {
 
 /// The internal state of a plan: what serialization needs.
 pub(crate) struct Planned {
-    /// One degree for every parent (conforming layouts: identical traces).
-    uniform_degree: bool,
+    /// Conforming layouts: target degrees `[u, v]` of every item, equal
+    /// along every interface (`None`: each parent keeps its own degrees).
+    degree_targets: Option<Vec<[usize; 2]>>,
     sketch: crate::curved_skeleton::Sketch,
     items: Vec<Item>,
     layers: Vec<[Q; 2]>,
@@ -197,7 +198,14 @@ pub(crate) fn planned(recipe: &Json) -> Result<Planned, &'static str> {
 }
 
 /// Plan the few-patch section of a `sketch_layers_v2` recipe.
+/// The ring plan (owner decision of 2026-12-05). The earlier merged,
+/// non-conforming plan stays available as `plan_merged` for comparison.
 pub fn plan(recipe: &Json) -> Result<SectionPlan, &'static str> {
+    plan_rings(recipe)
+}
+
+/// Merged non-conforming plan (superseded; diagnostics only).
+pub fn plan_merged(recipe: &Json) -> Result<SectionPlan, &'static str> {
     let planned = planned(recipe)?;
     Ok(SectionPlan {
         faces: planned.faces,
@@ -221,7 +229,7 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
             .spans
             .iter()
             .map(|s| Piece {
-                controls: s.controls.clone(),
+                controls: crate::exact::bezier::remove_common_factor(&s.controls),
                 entity: s.entity_id.clone(),
                 source: s
                     .source
@@ -293,7 +301,7 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
     }
     let cuts = cuts.len();
     Ok(Planned {
-        uniform_degree: false,
+        degree_targets: None,
         sketch,
         items,
         layers,
@@ -340,7 +348,7 @@ fn planned_layout(recipe: &Json, rings: Option<(bool, bool)>) -> Result<Planned,
             .spans
             .iter()
             .map(|s| Piece {
-                controls: s.controls.clone(),
+                controls: crate::exact::bezier::remove_common_factor(&s.controls),
                 entity: s.entity_id.clone(),
                 source: s
                     .source
@@ -468,19 +476,6 @@ fn planned_layout(recipe: &Json, rings: Option<(bool, bool)>) -> Result<Planned,
         for (l, layer) in layers.iter().enumerate() {
             if presence[f][l] {
                 let patch = coons::patch_forced(&layout.parts, layout.corners, layer, force)?;
-                if patch.status != CertificateStatus::Valid
-                    && std::env::var_os("PATCH_DEBUG").is_some()
-                {
-                    let pts: Vec<[f64; 2]> = layout
-                        .parts
-                        .iter()
-                        .map(|p| float_point(&affine(&p.0[0])))
-                        .collect();
-                    eprintln!(
-                        "UNCERTIFIED {:?} corners {:?} nodes {:?}",
-                        patch.reason, layout.corners, pts
-                    );
-                }
                 certified &= patch.status == CertificateStatus::Valid;
                 patches.push((f, l, patch));
             }
@@ -492,8 +487,23 @@ fn planned_layout(recipe: &Json, rings: Option<(bool, bool)>) -> Result<Planned,
             certified,
         });
     }
+    // Degrees: the maximum over every class of directions joined by
+    // interfaces (not over the whole body).
+    let classes = conforming::direction_classes(&layouts);
+    let mut class_degree: std::collections::BTreeMap<usize, usize> = Default::default();
+    for (f, _, p) in &patches {
+        for k in 0..2 {
+            let d = p.nets.iter().map(|(d, _)| d[k]).max().unwrap_or(1);
+            let e = class_degree.entry(classes[*f][k]).or_insert(1);
+            *e = (*e).max(d);
+        }
+    }
+    let degree_targets: Vec<[usize; 2]> = classes
+        .iter()
+        .map(|c| [class_degree[&c[0]], class_degree[&c[1]]])
+        .collect();
     Ok(Planned {
-        uniform_degree: true,
+        degree_targets: Some(degree_targets),
         sketch,
         faces: items.len(),
         items,

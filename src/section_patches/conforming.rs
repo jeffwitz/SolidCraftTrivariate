@@ -170,17 +170,35 @@ fn quantize(layouts: &[FaceLayout]) -> Result<BTreeMap<Key, u64>> {
                     .filter(|&i| shared[&l.keys[i]] == 1)
                     .collect();
                 let targets = if own.is_empty() { side.clone() } else { own };
-                let weight: f64 = targets.iter().map(|&i| geometric[&l.keys[i]]).sum();
-                let mut left = gap;
-                for (n, &i) in targets.iter().enumerate() {
-                    let add = if n + 1 == targets.len() {
-                        left
-                    } else {
-                        ((gap as f64) * geometric[&l.keys[i]] / weight).floor() as u64
+                // Exact integer shares proportional to the current integer
+                // lengths (covariant: no floating rounding at exact
+                // halves); the remainder goes one unit at a time to the
+                // largest fractional shares, then to the longest parts.
+                let weight: u64 = targets.iter().map(|&i| length[&l.keys[i]]).sum();
+                let mut shares: Vec<(u64, u64, u64, usize)> = targets
+                    .iter()
+                    .enumerate()
+                    .map(|(n, &i)| {
+                        let w = length[&l.keys[i]];
+                        (gap * w / weight, gap * w % weight, w, n)
+                    })
+                    .collect();
+                let mut left = gap - shares.iter().map(|s| s.0).sum::<u64>();
+                let mut order: Vec<usize> = (0..shares.len()).collect();
+                order.sort_by(|&a, &b| {
+                    (shares[b].1, shares[b].2)
+                        .cmp(&(shares[a].1, shares[a].2))
+                        .then(a.cmp(&b))
+                });
+                for &k in &order {
+                    if left == 0 {
+                        break;
                     }
-                    .min(left);
-                    *length.get_mut(&l.keys[i]).unwrap() += add;
-                    left -= add;
+                    shares[k].0 += 1;
+                    left -= 1;
+                }
+                for (share, &i) in shares.iter().zip(&targets) {
+                    *length.get_mut(&l.keys[i]).unwrap() += share.0;
                 }
             }
         }
@@ -293,5 +311,39 @@ pub(crate) fn owners(faces: &[Face]) -> BTreeMap<usize, usize> {
         .iter()
         .enumerate()
         .flat_map(|(i, f)| f.cycle.iter().map(move |&h| (h, i)))
+        .collect()
+}
+
+/// Classes of patch parameter directions joined by interfaces: two patches
+/// sharing a part must have the same degree along it. Returns, per face,
+/// the class of its `u` and `v` directions.
+pub(crate) fn direction_classes(layouts: &[FaceLayout]) -> Vec<[usize; 2]> {
+    let n = layouts.len();
+    let mut parent: Vec<usize> = (0..2 * n).collect();
+    fn find(parent: &mut Vec<usize>, x: usize) -> usize {
+        let mut r = x;
+        while parent[r] != r {
+            r = parent[r];
+        }
+        parent[x] = r;
+        r
+    }
+    let mut by_key: BTreeMap<&Key, Vec<(usize, usize)>> = BTreeMap::new();
+    for (f, l) in layouts.iter().enumerate() {
+        for s in 0..4 {
+            for &i in &l.sides[s] {
+                by_key.entry(&l.keys[i]).or_default().push((f, s % 2));
+            }
+        }
+    }
+    for members in by_key.values() {
+        for w in members.windows(2) {
+            let (a, b) = (2 * w[0].0 + w[0].1, 2 * w[1].0 + w[1].1);
+            let (ra, rb) = (find(&mut parent, a), find(&mut parent, b));
+            parent[ra] = rb;
+        }
+    }
+    (0..n)
+        .map(|f| [find(&mut parent, 2 * f), find(&mut parent, 2 * f + 1)])
         .collect()
 }

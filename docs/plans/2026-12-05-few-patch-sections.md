@@ -176,7 +176,42 @@ closed body with the legacy volume for all 24. Parents 1-25, controls
 8-1690. Tests: `every_corpus_body_has_a_conforming_ring_body`,
 `ring_plans_follow_rigid_motions_and_rescaling`.
 
-Open: cost of bodies with circular holes (570-1690 controls: the corpus
-circles have span joints at irregular parameters that become knot lines);
-the legacy conforming-view export refuses high-degree nets (the split-edge
-export is used); vertical edge treatments (option B) on ring bodies.
+Default: `native_body` and `plan` use the ring planner; the merged
+non-conforming plan stays as `plan_merged` for comparison only.
+
+### Cost of bodies around circular holes
+
+The corpus circle is exact and compact (four rational quadratic quarters,
+nine controls). The earlier counts (570-1690 controls) came from the
+construction of the volumes around it, not from the circle. Measured on
+gen12 (one parent per patch and layer):
+
+| Stage | Contour arc degree | Cell degrees | Controls |
+|---|---|---|---|
+| Before (`6e53221`) | 3 (gauge closure by a linear factor) | up to 4 (unit end weights by a second linear factor) | 600 (degree 4 imposed on every parent) |
+| Degree harmonized per interface class only | 3 | up to 4 | 192 |
+| Common polynomial factor of the homogeneous components removed exactly; corner gauge closed by constant scales plus at most one linear factor on the side where it costs least | 2 | 2 | 124 |
+| Integer balancing with exact shares, exact covariant hole separation | 2 | 2 | 108 |
+
+Corpus after these changes: controls 8-334 (circle parts 108-334, was
+570-1690); split STEP 13-249 KB; 24/24 conforming and certified. The
+original circle parameters (0, 1, 3, 7, 10) play no role: the conforming
+layout replaces them by integer positions over the side totals.
+
+Remaining sources: knot lines carried across interfaces by the conforming
+closure (every part boundary becomes a knot of the facing patch), and the
+four-arc joints of each circle that remain C0 knots of the patch sides.
+
+Open: the legacy conforming-view export refuses some nets (the split-edge
+export is used); vertical edge treatments (option B) on ring bodies (sweep
+below).
+
+### Vertical edge treatments on ring bodies (option B sweep)
+
+`print_corpus_vertex_treatments`: every eligible corner of the 24 bodies,
+fillet and chamfer, re-planned by the ring planner. 641/684 treated
+bodies are built (634 before the cost changes). Refusals: 20 faces not
+simply connected, 15 uncertified patches, 4 reentrant cuts refused, 3 ring
+cuts missing the hole, 1 separation refused. No coefficient overflow and
+no quantization divergence remain. The refusals are the next work item:
+embedded fillets and chamfers must stay possible on every admitted body.

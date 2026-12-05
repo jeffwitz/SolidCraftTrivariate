@@ -64,7 +64,7 @@ fn knots(breaks: &[Q], degree: usize) -> Result<Vec<Ratio>> {
 }
 
 /// One parent: the patch cells joined into a C0 B-spline volume.
-fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: usize) -> Result<NurbsVolume> {
+fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: [usize; 2]) -> Result<NurbsVolume> {
     let (nu, nv) = (patch.u_breaks.len() - 1, patch.v_breaks.len() - 1);
     let pu = patch
         .nets
@@ -72,14 +72,14 @@ fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: usize) -> Result
         .map(|(d, _)| d[0])
         .max()
         .ok_or("section_patches_empty_patch")?
-        .max(at_least);
+        .max(at_least[0]);
     let pv = patch
         .nets
         .iter()
         .map(|(d, _)| d[1])
         .max()
         .unwrap()
-        .max(at_least);
+        .max(at_least[1]);
     let (su, sv) = (pu * nu + 1, pv * nv + 1);
     let mut grid: Vec<Option<H>> = vec![None; su * sv];
     for (c, (degrees, net)) in patch.nets.iter().enumerate() {
@@ -114,31 +114,7 @@ fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: usize) -> Result
             vec![Ratio::zero(), Ratio::zero(), Ratio::one(), Ratio::one()],
         ],
         shape: [su, sv, 2],
-        controls: crate::curved_skeleton::integral_controls(&controls).map_err(|e| {
-            if std::env::var_os("PATCH_DEBUG").is_some() {
-                use num_integer::Integer;
-                let den_bits = |q: &Q| q.denom().bits();
-                let lcm = controls
-                    .iter()
-                    .flatten()
-                    .fold(num_bigint::BigInt::from(1), |l, q| l.lcm(q.denom()));
-                let max_num = controls.iter().flatten().map(|q| q.numer().bits()).max().unwrap_or(0);
-                let max_den = controls.iter().flatten().map(den_bits).max().unwrap_or(0);
-                let knot_dens: Vec<String> = patch
-                    .u_breaks
-                    .iter()
-                    .chain(&patch.v_breaks)
-                    .map(|k| k.denom().to_string())
-                    .collect();
-                eprintln!(
-                    "OVERFLOW degrees ({pu},{pv}) cells {} lcm bits {} max num bits {max_num} max den bits {max_den} knot dens {:?}",
-                    patch.nets.len(),
-                    lcm.bits(),
-                    knot_dens
-                );
-            }
-            e
-        })?,
+        controls: crate::curved_skeleton::integral_controls(&controls).map_err(|e| e)?,
     };
     volume
         .validate()
@@ -243,8 +219,10 @@ fn parent_id(item: usize, layer: usize) -> String {
 }
 
 /// The native body of a recipe's few-patch plan.
+/// The native body of a recipe: the conforming ring plan (owner decision of
+/// 2026-12-05).
 pub fn native_body(recipe: &Json) -> Result<NurbsBody> {
-    checked(super::planned(recipe)?)
+    checked(super::planned_rings(recipe)?)
 }
 
 /// The native body of a recipe's ring plan.
@@ -285,20 +263,10 @@ fn build(plan: &Planned) -> Result<NurbsBody> {
         .collect();
     let patch_of: BTreeMap<(usize, usize), &CoonsPatch> =
         plan.patches.iter().map(|(i, l, p)| ((*i, *l), p)).collect();
-    // Conforming layouts: one degree everywhere, so that both sides of every
-    // interface carry the same trace space.
-    let uniform = if plan.uniform_degree {
-        plan.patches
-            .iter()
-            .flat_map(|(_, _, p)| p.nets.iter().map(|(d, _)| d[0].max(d[1])))
-            .max()
-            .unwrap_or(1)
-    } else {
-        0
-    };
     let mut parents = Vec::new();
     for (i, l, patch) in &plan.patches {
-        parents.push(parent(parent_id(*i, *l), patch, &plan.layers[*l], uniform)?);
+        let target = plan.degree_targets.as_ref().map_or([0, 0], |t| t[*i]);
+        parents.push(parent(parent_id(*i, *l), patch, &plan.layers[*l], target)?);
     }
     let mut interfaces = Vec::new();
     let mut regions = Vec::new();

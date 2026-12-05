@@ -97,7 +97,7 @@ fn moved(recipe: &Json, quarter: u8, k: i64, t: [i64; 2]) -> Json {
 }
 
 fn summary(recipe: &Json) -> (usize, usize, bool) {
-    let plan = section_patches::plan(recipe).expect("few-patch plan");
+    let plan = section_patches::plan_merged(recipe).expect("few-patch plan");
     let cells = plan.patches.iter().map(|p| p.patch.cells.len()).sum();
     (plan.patches.len(), cells, plan.certified())
 }
@@ -183,11 +183,11 @@ fn print_corpus_native_bodies() {
     }
 }
 
-/// The few-patch plan serializes as a valid native body (exact interfaces,
+/// The ring plan serializes as a valid native body (exact interfaces,
 /// complete side coverage), one parent per patch and layer.
 #[test]
 fn few_patch_plans_are_valid_native_bodies() {
-    for (case, parents) in [(3, 1), (8, 2), (12, 4), (13, 11), (20, 6)] {
+    for (case, parents) in [(3, 2), (8, 4), (12, 8), (13, 25), (20, 12)] {
         let spec = corpus::spec(case, SEED);
         let body = section_patches::native_body(&corpus::recipe(&spec))
             .unwrap_or_else(|e| panic!("{}: {e}", spec.id));
@@ -575,14 +575,19 @@ fn every_corpus_body_has_a_conforming_ring_body() {
 #[test]
 fn ring_plans_follow_rigid_motions_and_rescaling() {
     let count = |r: &Json| {
-        section_patches::plan_rings(r)
-            .map(|p| p.patches.len())
-            .unwrap()
+        let p = section_patches::plan_rings(r).unwrap();
+        let cells: usize = p.patches.iter().map(|x| x.patch.cells.len()).sum();
+        (p.patches.len(), cells)
     };
-    for case in [7, 12, 19] {
+    for case in [3, 7, 8, 12, 15, 19, 21] {
         let recipe = corpus::recipe(&corpus::spec(case, SEED));
         let reference = count(&recipe);
-        for (quarter, k, t) in [(1, 1, [0, 0]), (2, 2, [5, -3])] {
+        for (quarter, k, t) in [
+            (0, 1, [37, -11]),
+            (1, 1, [0, 0]),
+            (2, 2, [5, -3]),
+            (3, 2, [-4, 9]),
+        ] {
             assert_eq!(
                 count(&moved(&recipe, quarter, k, t)),
                 reference,

@@ -254,3 +254,152 @@ mod tests {
         assert_eq!(g[3][2], &c[2][2] * q(5, 3));
     }
 }
+
+fn binomial(n: usize, k: usize) -> Q {
+    let mut r = Q::one();
+    for i in 0..k {
+        r = r * Q::from_integer((n - i).into()) / Q::from_integer((i + 1).into());
+    }
+    r
+}
+
+/// Power-basis coefficients (constant first) of a Bernstein polynomial.
+fn to_power(c: &[Q]) -> Vec<Q> {
+    let n = c.len() - 1;
+    (0..=n)
+        .map(|k| {
+            let mut a = Q::zero();
+            for (i, ci) in c.iter().enumerate().take(k + 1) {
+                let term = ci * binomial(n, k) * binomial(k, i);
+                if (k - i) % 2 == 0 {
+                    a += term;
+                } else {
+                    a -= term;
+                }
+            }
+            a
+        })
+        .collect()
+}
+
+/// Bernstein coefficients of degree `n` of a power-basis polynomial.
+fn to_bernstein(a: &[Q], n: usize) -> Vec<Q> {
+    (0..=n)
+        .map(|i| {
+            let mut c = Q::zero();
+            for (k, ak) in a.iter().enumerate().take(i + 1) {
+                c += ak * binomial(i, k) / binomial(n, k);
+            }
+            c
+        })
+        .collect()
+}
+
+fn trim(mut p: Vec<Q>) -> Vec<Q> {
+    while p.len() > 1 && p.last().is_some_and(Zero::is_zero) {
+        p.pop();
+    }
+    p
+}
+
+/// Remainder and quotient of power-basis polynomials (`b` nonzero).
+fn divide(a: &[Q], b: &[Q]) -> (Vec<Q>, Vec<Q>) {
+    let b = trim(b.to_vec());
+    let mut r = trim(a.to_vec());
+    let db = b.len() - 1;
+    let mut q = vec![Q::zero(); r.len().saturating_sub(db).max(1)];
+    while r.len() > db && !(r.len() == 1 && r[0].is_zero()) {
+        let k = r.len() - 1 - db;
+        let f = r.last().unwrap() / b.last().unwrap();
+        for (i, bi) in b.iter().enumerate() {
+            r[k + i] -= &f * bi;
+        }
+        q[k] = f;
+        r = trim(r);
+        if r.len() - 1 < db || (r.len() == 1 && r[0].is_zero()) {
+            break;
+        }
+    }
+    (r, q)
+}
+
+fn gcd(a: &[Q], b: &[Q]) -> Vec<Q> {
+    let (mut a, mut b) = (trim(a.to_vec()), trim(b.to_vec()));
+    while !(b.len() == 1 && b[0].is_zero()) {
+        let (r, _) = divide(&a, &b);
+        a = b;
+        b = r;
+    }
+    let lead = a.last().unwrap().clone();
+    a.iter().map(|x| x / &lead).collect()
+}
+
+/// Remove the common polynomial factor of the homogeneous components of a
+/// Bézier curve: the same rational curve with the same parameter, at the
+/// lowest degree. The last component (weight) stays positive.
+pub fn remove_common_factor<const N: usize>(controls: &[[Q; N]]) -> Vec<[Q; N]> {
+    let n = controls.len() - 1;
+    if n == 0 {
+        return controls.to_vec();
+    }
+    let power: Vec<Vec<Q>> = (0..N)
+        .map(|k| to_power(&controls.iter().map(|c| c[k].clone()).collect::<Vec<_>>()))
+        .collect();
+    let mut g = power[N - 1].clone();
+    for p in &power[..N - 1] {
+        if trim(p.clone()).iter().any(|x| !x.is_zero()) {
+            g = gcd(&g, p);
+        }
+    }
+    let g = trim(g);
+    if g.len() <= 1 {
+        return controls.to_vec();
+    }
+    let m = n - (g.len() - 1);
+    let reduced: Vec<Vec<Q>> = power
+        .iter()
+        .map(|p| {
+            let (r, q) = divide(p, &g);
+            debug_assert!(r.iter().all(Zero::is_zero));
+            let mut q = q;
+            q.resize(m + 1, Q::zero());
+            to_bernstein(&q, m)
+        })
+        .collect();
+    let sign = if reduced[N - 1][0] < Q::zero() {
+        -Q::one()
+    } else {
+        Q::one()
+    };
+    (0..=m)
+        .map(|i| std::array::from_fn(|k| &reduced[k][i] * &sign))
+        .collect()
+}
+
+#[cfg(test)]
+mod common_factor_tests {
+    use super::*;
+
+    fn q(v: i64) -> Q {
+        Q::from_integer(v.into())
+    }
+
+    /// A quarter circle (1 - t^2, 2t, 1 + t^2), multiplied by (1 + t): the
+    /// common factor is removed exactly and the degree returns to two.
+    #[test]
+    fn a_linear_gauge_factor_is_removed_exactly() {
+        let arc = vec![[q(1), q(0), q(1)], [q(1), q(1), q(1)], [q(0), q(2), q(2)]];
+        let lifted = multiply_linear(&arc, &q(1), &q(2)).unwrap();
+        assert_eq!(lifted.len(), 4);
+        let reduced = remove_common_factor(&lifted);
+        assert_eq!(reduced.len(), 3);
+        for t in [Q::new(1.into(), 3.into()), Q::new(5.into(), 7.into())] {
+            assert!(projectively_equal(
+                &evaluate(&reduced, &t),
+                &evaluate(&arc, &t)
+            ));
+        }
+        // No common factor: unchanged.
+        assert_eq!(remove_common_factor(&arc), arc);
+    }
+}

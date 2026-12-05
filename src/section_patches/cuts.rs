@@ -401,52 +401,110 @@ fn separate(
     if group.len() < 2 {
         return Ok(());
     }
-    let boxes: Vec<[[f64; 2]; 2]> = group.iter().map(|&c| bounds(&contours[c])).collect();
-    let mut best: Option<(f64, usize, f64, f64, Vec<usize>, Vec<usize>)> = None;
+    // Exact extents from the control points (their hull contains the
+    // curve): covariant under translations, quarter turns and scaling.
+    let exact_bounds = |c: usize| -> [[Q; 2]; 2] {
+        let points: Vec<P> = contours[c]
+            .pieces
+            .iter()
+            .flat_map(|p| p.controls.iter().map(affine))
+            .collect();
+        std::array::from_fn(|k| {
+            let lo = points.iter().map(|p| p[k].clone()).min().unwrap();
+            let hi = points.iter().map(|p| p[k].clone()).max().unwrap();
+            [lo, hi]
+        })
+    };
+    let boxes: Vec<[[Q; 2]; 2]> = group.iter().map(|&c| exact_bounds(c)).collect();
+    let mut best: Option<(Q, usize, Q, Q, Vec<usize>, Vec<usize>)> = None;
     for axis in 0..2 {
         let mut order: Vec<usize> = (0..group.len()).collect();
-        order.sort_by(|&a, &b| boxes[a][axis][0].partial_cmp(&boxes[b][axis][0]).unwrap());
-        let mut reach = f64::NEG_INFINITY;
+        order.sort_by(|&a, &b| boxes[a][axis][0].cmp(&boxes[b][axis][0]).then(a.cmp(&b)));
+        let mut reach: Option<Q> = None;
         for k in 0..order.len() - 1 {
-            reach = reach.max(boxes[order[k]][axis][1]);
-            let next = boxes[order[k + 1]][axis][0];
-            let gap = next - reach;
-            if gap > 0.0 && best.as_ref().is_none_or(|b| gap > b.0) {
+            let top = boxes[order[k]][axis][1].clone();
+            reach = Some(reach.map_or(top.clone(), |r| r.max(top)));
+            let r = reach.clone().unwrap();
+            let next = boxes[order[k + 1]][axis][0].clone();
+            let gap = &next - &r;
+            if gap > Q::zero() && best.as_ref().is_none_or(|b| gap > b.0) {
                 let left = order[..=k].iter().map(|&i| group[i]).collect();
                 let right = order[k + 1..].iter().map(|&i| group[i]).collect();
-                best = Some((gap, axis, reach, next, left, right));
+                best = Some((gap, axis, r, next, left, right));
             }
         }
     }
     let Some((_, axis, lo, hi, left, right)) = best else {
         return Err("section_patches_holes_not_separable");
     };
-    let at =
-        crate::section_patches::coons::dyadic_between(lo + (hi - lo) * 0.25, hi - (hi - lo) * 0.25)
-            .ok_or("section_patches_parameter")?;
-    // Seed: on the line, at the middle of the extent of the separated holes
-    // across the line, inside the material.
+    let half = Q::new(1.into(), 2.into());
+    let at = (&lo + &hi) * &half;
     let other = 1 - axis;
-    let span = group
+    let span: [Q; 2] = [
+        group
+            .iter()
+            .map(|&c| exact_bounds(c)[other][0].clone())
+            .min()
+            .unwrap(),
+        group
+            .iter()
+            .map(|&c| exact_bounds(c)[other][1].clone())
+            .max()
+            .unwrap(),
+    ];
+    // Candidate seeds along the line, middle first; the first one inside
+    // the material whose two rays both end on a contour or an earlier cut.
+    let outline: Vec<[f64; 2]> = contours[0]
+        .pieces
         .iter()
-        .map(|&c| bounds(&contours[c])[other])
-        .fold([f64::INFINITY, f64::NEG_INFINITY], |s, b| {
-            [s[0].min(b[0]), s[1].max(b[1])]
-        });
-    let middle = crate::section_patches::coons::dyadic_between(
-        (span[0] + span[1]) / 2.0 - (span[1] - span[0]) * 0.1,
-        (span[0] + span[1]) / 2.0 + (span[1] - span[0]) * 0.1,
-    )
-    .ok_or("section_patches_parameter")?;
-    let mut seed: P = [Q::zero(), Q::zero()];
-    seed[axis] = at;
-    seed[other] = middle;
-    let mut direction: P = [Q::zero(), Q::zero()];
-    for sign in [1, -1] {
-        direction[other] = Q::from_integer(sign.into());
-        let (cut, _) =
-            cast(contours, cuts, &seed, &direction).ok_or("section_patches_separation_refused")?;
-        cuts.push(cut);
+        .flat_map(|p| samples(&p.controls, 32))
+        .collect();
+    let holes: Vec<Vec<[f64; 2]>> = contours[1..]
+        .iter()
+        .map(|c| {
+            c.pieces
+                .iter()
+                .flat_map(|p| samples(&p.controls, 32))
+                .collect()
+        })
+        .collect();
+    let mut placed = false;
+    for (n, d) in [
+        (1, 2),
+        (3, 8),
+        (5, 8),
+        (1, 4),
+        (3, 4),
+        (1, 8),
+        (7, 8),
+        (1, 16),
+        (15, 16),
+    ] {
+        let f = Q::new(n.into(), d.into());
+        let middle = &span[0] + (&span[1] - &span[0]) * f;
+        let mut seed: P = [Q::zero(), Q::zero()];
+        seed[axis] = at.clone();
+        seed[other] = middle;
+        let probe = float_point(&seed);
+        if !inside(&outline, probe) || holes.iter().any(|h| inside(h, probe)) {
+            continue;
+        }
+        let mut found = Vec::new();
+        let mut direction: P = [Q::zero(), Q::zero()];
+        for sign in [1, -1] {
+            direction[other] = Q::from_integer(sign.into());
+            if let Some((cut, _)) = cast(contours, cuts, &seed, &direction) {
+                found.push(cut);
+            }
+        }
+        if found.len() == 2 {
+            cuts.extend(found);
+            placed = true;
+            break;
+        }
+    }
+    if !placed {
+        return Err("section_patches_separation_refused");
     }
     separate(contours, cuts, left)?;
     separate(contours, cuts, right)

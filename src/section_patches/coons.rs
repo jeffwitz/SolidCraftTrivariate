@@ -57,12 +57,96 @@ struct Side {
     breaks: Vec<Q>,
 }
 
-fn unit_ends(piece: &[H]) -> Result<Vec<H>, &'static str> {
-    let (w0, w1) = (&piece[0][2], &piece[piece.len() - 1][2]);
-    if w0.is_one() && w1.is_one() {
-        return Ok(piece.to_vec());
+/// Pieces of a chain rescaled by constants so that consecutive pieces share
+/// their homogeneous joint exactly (no degree change).
+fn chained(pieces: &[Vec<H>]) -> Vec<Vec<H>> {
+    let mut out: Vec<Vec<H>> = Vec::with_capacity(pieces.len());
+    for p in pieces {
+        let scaled = match out.last() {
+            None => p.clone(),
+            Some(prev) => {
+                let k = &prev.last().unwrap()[2] / &p[0][2];
+                p.iter().map(|h| h.clone().map(|v| v * &k)).collect()
+            }
+        };
+        out.push(scaled);
     }
-    multiply_linear(piece, &(Q::one() / w0), &(Q::one() / w1))
+    out
+}
+
+fn scale(side: &mut Side, k: &Q) {
+    for p in &mut side.pieces {
+        for h in p.iter_mut() {
+            for v in h.iter_mut() {
+                *v *= k;
+            }
+        }
+    }
+}
+
+/// Make the four corners homogeneously consistent: constant scales around
+/// the corner loop, and one linear factor `(1 - t) a + t b` (along its own
+/// parameter) on the side where it raises the patch degree least, to close
+/// the loop. Sides: 0 bottom c0->c1, 1 right c1->c2, 2 top c3->c2, 3 left
+/// c0->c3.
+fn gauge(sides: &mut [Side; 4]) -> Result<(), &'static str> {
+    // Loop order c0 -0-> c1 -1-> c2 -2(reversed)-> c3 -3(reversed)-> c0:
+    // weight at entry and exit corner of each side in that order.
+    let w = |s: &Side, end: bool| -> Q {
+        if end {
+            s.pieces.last().unwrap().last().unwrap()[2].clone()
+        } else {
+            s.pieces[0][0][2].clone()
+        }
+    };
+    let reversed = [false, false, true, true];
+    let entry = |s: &Side, k: usize| w(s, reversed[k]);
+    let exit = |s: &Side, k: usize| w(s, !reversed[k]);
+    let degree = |s: &Side| s.pieces.iter().map(|p| p.len() - 1).max().unwrap_or(1);
+    // The side whose degree increase matters least (its opposite side is at
+    // least as high).
+    let x = (0..4)
+        .min_by_key(|&k| {
+            let (d, o) = (degree(&sides[k]), degree(&sides[(k + 2) % 4]));
+            ((d + 1).max(o) - d.max(o), k)
+        })
+        .unwrap();
+    let mut scales = [Q::one(), Q::one(), Q::one(), Q::one()];
+    let mut k = (x + 1) % 4;
+    while k != x {
+        let next = (k + 1) % 4;
+        if next != x {
+            scales[next] = &scales[k] * exit(&sides[k], k) / entry(&sides[next], next);
+        }
+        k = next;
+    }
+    let prev = (x + 3) % 4;
+    scales[x] = &scales[prev] * exit(&sides[prev], prev) / entry(&sides[x], x);
+    for k in 0..4 {
+        let factor = scales[k].clone();
+        scale(&mut sides[k], &factor);
+    }
+    let after = (x + 1) % 4;
+    let f_exit = entry(&sides[after], after) / exit(&sides[x], x);
+    if f_exit.is_one() {
+        return Ok(());
+    }
+    // Linear factor along the side parameter: 1 at the entry corner, f_exit
+    // at the exit corner.
+    let (at0, at1) = if reversed[x] {
+        (f_exit, Q::one())
+    } else {
+        (Q::one(), f_exit)
+    };
+    let side = &mut sides[x];
+    let n = side.pieces.len();
+    for i in 0..n {
+        let (a, b) = (&side.breaks[i], &side.breaks[i + 1]);
+        let fa = &at0 + (&at1 - &at0) * a;
+        let fb = &at0 + (&at1 - &at0) * b;
+        side.pieces[i] = multiply_linear(&side.pieces[i], &fa, &fb)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn length(piece: &[H]) -> f64 {
@@ -73,10 +157,7 @@ pub(crate) fn length(piece: &[H]) -> f64 {
 }
 
 fn side(pieces: Vec<Vec<H>>) -> Result<Side, &'static str> {
-    let pieces = pieces
-        .iter()
-        .map(|p| unit_ends(p))
-        .collect::<Result<Vec<_>, _>>()?;
+    let pieces = chained(&pieces);
     let lengths: Vec<f64> = pieces.iter().map(|p| length(p)).collect();
     let total: f64 = lengths.iter().sum();
     let mut breaks = vec![Q::zero()];
@@ -361,10 +442,7 @@ fn patch_with(
                     return Err("section_patches_forced_breaks");
                 }
                 Side {
-                    pieces: geometry
-                        .iter()
-                        .map(|p| unit_ends(p))
-                        .collect::<Result<Vec<_>, _>>()?,
+                    pieces: chained(&geometry),
                     breaks: f.breaks[index].clone(),
                 }
             }
@@ -380,8 +458,9 @@ fn patch_with(
         }
         sides.push(s);
     }
-    let [bottom, right, top, left]: [Side; 4] =
-        sides.try_into().map_err(|_| "section_patches_sides")?;
+    let mut sides: [Side; 4] = sides.try_into().map_err(|_| "section_patches_sides")?;
+    gauge(&mut sides)?;
+    let [bottom, right, top, left] = sides;
     let corner = |s: &Side, end: bool| -> H {
         if end {
             s.pieces.last().unwrap().last().unwrap().clone()

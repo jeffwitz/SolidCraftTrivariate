@@ -456,8 +456,12 @@ fn separate(
 /// from the face's four best corners to the hole (preferably to a hole
 /// vertex in that direction, else to the exact point towards the hole's
 /// centre). Returns the cuts and the designated patch corners.
+/// `from_hole`: cast the four ring cuts outward from four hole points
+/// spread around the hole (preferably vertices) instead of inward from four
+/// face corners.
 pub(crate) fn ring_cuts(
     contours: &mut [Contour],
+    from_hole: bool,
 ) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     let mut cuts = Vec::new();
     // Reentrant outline corners first: they make every face star-shaped
@@ -561,6 +565,12 @@ pub(crate) fn ring_cuts(
             centre,
         ));
     }
+    if from_hole {
+        for (hole, _, centre) in plans {
+            outward_ring(contours, &mut cuts, &mut designated, hole, centre)?;
+        }
+        return Ok((cuts, designated));
+    }
     for (hole, corners, centre) in plans {
         for o in corners {
             let of = float_point(&o);
@@ -582,7 +592,13 @@ pub(crate) fn ring_cuts(
                 let c = [of[0] - v[0], of[1] - v[1]];
                 let cr = |x: [f64; 2], y: [f64; 2]| x[0] * y[1] - x[1] * y[0];
                 let ab = cr(a, b);
-                ab != 0.0 && cr(a, c) * ab > 0.0 && cr(c, b) * ab > 0.0
+                let norm = |x: [f64; 2]| x[0].hypot(x[1]);
+                if ab.abs() <= 1e-9 * norm(a) * norm(b) {
+                    // Smooth joint: any clearly transversal cut splits the
+                    // straight angle into two angles below pi.
+                    return (cr(a, c) / (norm(a) * norm(c))).abs() > TANGENTIAL;
+                }
+                cr(a, c) * ab > 0.0 && cr(c, b) * ab > 0.0
             };
             let mut vertices: Vec<(f64, P)> = (0..m)
                 .filter(|&k| admissible(k))
@@ -597,7 +613,7 @@ pub(crate) fn ring_cuts(
             vertices.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
             let mut done = false;
             for (cos, v) in vertices.into_iter().take(3) {
-                if cos < 0.9 {
+                if cos < 0.8 {
                     break;
                 }
                 let d: P = [&v[0] - &o[0], &v[1] - &o[1]];
@@ -641,4 +657,90 @@ pub(crate) fn ring_cuts(
         }
     }
     Ok((cuts, designated))
+}
+
+/// Halve the contour piece joining `ends` (in either direction).
+pub(crate) fn split_contour_piece(
+    contour: &mut Contour,
+    ends: &[P; 2],
+) -> Result<(), &'static str> {
+    let k = contour
+        .pieces
+        .iter()
+        .position(|p| {
+            let (a, b) = (affine(&p.controls[0]), affine(p.controls.last().unwrap()));
+            (a == ends[0] && b == ends[1]) || (a == ends[1] && b == ends[0])
+        })
+        .ok_or("section_patches_piece_not_found")?;
+    split_piece(contour, k, &Q::new(1.into(), 2.into()));
+    Ok(())
+}
+
+/// Four ring cuts cast outward from hole points spread around the hole:
+/// vertices (or joints) maximizing the smallest angular gap seen from the
+/// hole centre, each cast along the direction from the centre to it, up to
+/// the first contour or cut.
+fn outward_ring(
+    contours: &mut [Contour],
+    cuts: &mut Vec<Cut>,
+    designated: &mut std::collections::BTreeSet<P>,
+    hole: usize,
+    centre: [f64; 2],
+) -> Result<(), &'static str> {
+    let points: Vec<P> = contours[hole]
+        .pieces
+        .iter()
+        .map(|p| affine(&p.controls[0]))
+        .collect();
+    let angle = |p: &P| {
+        let f = float_point(p);
+        (f[1] - centre[1]).atan2(f[0] - centre[0])
+    };
+    let k = points.len();
+    if k < 4 {
+        return Err("section_patches_hole_needs_four_points");
+    }
+    let mut best: Option<(f64, [usize; 4])> = None;
+    for a in 0..k {
+        for b in a + 1..k {
+            for c in b + 1..k {
+                for d in c + 1..k {
+                    let set = [a, b, c, d];
+                    let mut angles: Vec<f64> = set.iter().map(|&i| angle(&points[i])).collect();
+                    angles.sort_by(|x, y| x.partial_cmp(y).unwrap());
+                    let gap = (0..4)
+                        .map(|j| {
+                            let next = if j == 3 {
+                                angles[0] + std::f64::consts::TAU
+                            } else {
+                                angles[j + 1]
+                            };
+                            next - angles[j]
+                        })
+                        .fold(f64::INFINITY, f64::min);
+                    if best.as_ref().is_none_or(|(g, _)| gap > g + 1e-9) {
+                        best = Some((gap, set));
+                    }
+                }
+            }
+        }
+    }
+    let (_, set) = best.ok_or("section_patches_corners")?;
+    for i in set {
+        let v = points[i].clone();
+        let f = float_point(&v);
+        let out = [f[0] - centre[0], f[1] - centre[1]];
+        let norm = out[0].hypot(out[1]);
+        let d: P =
+            [0, 1].map(|k| Q::from_integer((((out[k] / norm) * 1024.0).round() as i64).into()));
+        let (cut, arrived) =
+            cast(contours, cuts, &v, &d).ok_or("section_patches_ring_cut_refused")?;
+        if arrived == Some(hole) {
+            return Err("section_patches_ring_cut_reenters_hole");
+        }
+        designated.insert(cut.from.clone());
+        designated.insert(cut.to.clone());
+        cuts.push(cut);
+    }
+    Ok(())
 }

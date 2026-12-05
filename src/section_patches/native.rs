@@ -114,7 +114,31 @@ fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: usize) -> Result
             vec![Ratio::zero(), Ratio::zero(), Ratio::one(), Ratio::one()],
         ],
         shape: [su, sv, 2],
-        controls: crate::curved_skeleton::integral_controls(&controls)?,
+        controls: crate::curved_skeleton::integral_controls(&controls).map_err(|e| {
+            if std::env::var_os("PATCH_DEBUG").is_some() {
+                use num_integer::Integer;
+                let den_bits = |q: &Q| q.denom().bits();
+                let lcm = controls
+                    .iter()
+                    .flatten()
+                    .fold(num_bigint::BigInt::from(1), |l, q| l.lcm(q.denom()));
+                let max_num = controls.iter().flatten().map(|q| q.numer().bits()).max().unwrap_or(0);
+                let max_den = controls.iter().flatten().map(den_bits).max().unwrap_or(0);
+                let knot_dens: Vec<String> = patch
+                    .u_breaks
+                    .iter()
+                    .chain(&patch.v_breaks)
+                    .map(|k| k.denom().to_string())
+                    .collect();
+                eprintln!(
+                    "OVERFLOW degrees ({pu},{pv}) cells {} lcm bits {} max num bits {max_num} max den bits {max_den} knot dens {:?}",
+                    patch.nets.len(),
+                    lcm.bits(),
+                    knot_dens
+                );
+            }
+            e
+        })?,
     };
     volume
         .validate()

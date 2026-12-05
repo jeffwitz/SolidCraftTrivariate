@@ -30,6 +30,7 @@ use crate::json::Json;
 pub use crate::spatial_certificate::CertificateStatus;
 pub use coons::{CoonsPatch, PatchCell};
 use geometry::*;
+use num_traits::Zero;
 
 /// A piece of a contour with the design entity it comes from.
 #[derive(Clone, Debug)]
@@ -306,7 +307,7 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
 /// of the arrangement pieces makes the knots of every interface coincide.
 /// Faces are not merged.
 pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str> {
-    planned_layout(recipe, false)
+    planned_layout(recipe, None)
 }
 
 /// Ring plan (owner decision of 2026-12-05): holes are separated by axis
@@ -314,10 +315,23 @@ pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str>
 /// whose corners are four face corners and four hole points; contour
 /// vertices stay C0 knots of the patch sides (embedded edges).
 pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
-    planned_layout(recipe, true)
+    // Ring cuts from the face corners, then from the hole points outward;
+    // the first plan with every patch certified, otherwise the better one.
+    let first = planned_layout(recipe, Some(false));
+    if matches!(&first, Ok(p) if p.uncertified() == 0) {
+        return first;
+    }
+    let second = planned_layout(recipe, Some(true));
+    let count =
+        |p: &Result<Planned, &'static str>| p.as_ref().map_or(usize::MAX, Planned::uncertified);
+    if count(&second) < count(&first) {
+        second
+    } else {
+        first
+    }
 }
 
-fn planned_layout(recipe: &Json, rings: bool) -> Result<Planned, &'static str> {
+fn planned_layout(recipe: &Json, rings: Option<bool>) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
         pieces: l
@@ -335,13 +349,70 @@ fn planned_layout(recipe: &Json, rings: bool) -> Result<Planned, &'static str> {
     };
     let mut contours = vec![contour(&sketch.outer)];
     contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
-    let (cuts, designated) = if rings {
-        cuts::ring_cuts(&mut contours)?
+    let (mut cuts, designated) = if let Some(from_hole) = rings {
+        cuts::ring_cuts(&mut contours, from_hole)?
     } else {
         (cuts::conforming_cuts(&mut contours)?, Default::default())
     };
-    let arrangement = faces::arrangement(&contours, &cuts);
-    let all = faces::faces(&arrangement);
+    // A material face needs four nodes: halve the longest piece of a face
+    // with fewer, in the arrangement itself (both neighbours see the node).
+    let (arrangement, all) = loop {
+        let arrangement = faces::arrangement(&contours, &cuts);
+        let all = faces::faces(&arrangement);
+        let outline: Vec<[f64; 2]> = contours[0].polyline();
+        // Through holes are void in every layer: their interior faces are
+        // not patches.
+        let through: Vec<Vec<[f64; 2]>> = sketch
+            .operations
+            .iter()
+            .zip(&contours[1..])
+            .filter(|(op, _)| !op.add && op.z[0].is_zero() && op.z[1] == sketch.height)
+            .map(|(_, c)| c.polyline())
+            .collect();
+        // Only faces made of cuts alone: others are completed locally on a
+        // free contour piece by the layout.
+        let short = all.iter().find(|f| {
+            f.sides.len() < 4
+                && f.sides.iter().all(|(_, o)| matches!(o, faces::Origin::Cut))
+                && inside(&outline, f.probe)
+                && !through.iter().any(|t| inside(t, f.probe))
+        });
+        let Some(face) = short else {
+            break (arrangement, all);
+        };
+        let (piece, origin) = face
+            .sides
+            .iter()
+            .max_by(|a, b| {
+                coons::length(&a.0)
+                    .partial_cmp(&coons::length(&b.0))
+                    .unwrap()
+            })
+            .ok_or("section_patches_empty_face")?;
+        let ends = [affine(&piece[0]), affine(piece.last().unwrap())];
+        let half = Q::new(1.into(), 2.into());
+        match origin {
+            faces::Origin::Cut => {
+                let k = cuts
+                    .iter()
+                    .position(|c| {
+                        (c.from == ends[0] && c.to == ends[1])
+                            || (c.from == ends[1] && c.to == ends[0])
+                    })
+                    .ok_or("section_patches_cut_not_found")?;
+                let c = cuts[k].clone();
+                let mid: P = [0, 1].map(|i| (&c.from[i] + &c.to[i]) * &half);
+                cuts[k].to = mid.clone();
+                cuts.push(cuts::Cut {
+                    from: mid,
+                    to: c.to,
+                });
+            }
+            faces::Origin::Contour { contour, .. } => {
+                cuts::split_contour_piece(&mut contours[*contour], &ends)?;
+            }
+        }
+    };
     let mut levels = vec![Q::from_integer(0.into()), sketch.height.clone()];
     for op in &sketch.operations {
         levels.extend(op.z.iter().cloned());
@@ -395,6 +466,19 @@ fn planned_layout(recipe: &Json, rings: bool) -> Result<Planned, &'static str> {
         for (l, layer) in layers.iter().enumerate() {
             if presence[f][l] {
                 let patch = coons::patch_forced(&layout.parts, layout.corners, layer, force)?;
+                if patch.status != CertificateStatus::Valid
+                    && std::env::var_os("PATCH_DEBUG").is_some()
+                {
+                    let pts: Vec<[f64; 2]> = layout
+                        .parts
+                        .iter()
+                        .map(|p| float_point(&affine(&p.0[0])))
+                        .collect();
+                    eprintln!(
+                        "UNCERTIFIED {:?} corners {:?} nodes {:?}",
+                        patch.reason, layout.corners, pts
+                    );
+                }
                 certified &= patch.status == CertificateStatus::Valid;
                 patches.push((f, l, patch));
             }

@@ -158,6 +158,7 @@ presentation), then the two-setback chamfer in the ribbon.
 | intermediate supports (lattice multiples) | full sweep (iter) and module files | no violation; 78.5 / 55.3 / 61.2 % |
 | `0a3f30c` | `sketch` 38, `embedded_edge` 16, preparation 8, fold 7, templates 5, operations 13, T2 | pass; full sweep: see below |
 | `f0c45e5` | support unit tests 6; public regression at 1/2, 1, 2 mm (204 s) | pass |
+| `a277dbd` | cap through-cut: `embedded_profile_cut` 4, lib `embedded_edge` 16, plugin 44, `make check-integration`; desktop cut on the L profile | pass |
 
 Full sweep of `0a3f30c` (fingerprint `146f3a4665d5e5e1`, iter profile,
 25 min): **no violation**; acceptance vertical convex outline 78.4 %

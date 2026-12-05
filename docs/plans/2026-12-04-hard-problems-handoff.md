@@ -225,6 +225,13 @@ Rules for fast iteration (no check removed):
   Release checks at `4c37dd3`: library `exact::` 31 and `embedded_edge` 16
   pass, `tests/nurbs_fold_edit.rs` 7, `embedded_edge_operations` 13 (1
   ignored), `make check-integration` passes.
+- **P3 fold allocation (branch `claude/p3-fold-allocation`).** Folds are
+  prolonged along straight boundary rays across planner junctions. gen20
+  goes from six violations to one; acceptance rises in the three admitted
+  classes. Remaining: sliver cells on the bisector of gen20's acute
+  vertices (planner) limit one vertex to 1/16 mm and force an asymmetric
+  fold at the other, where a 1 mm fillet fails its certificate. See
+  [P3 note](2026-12-05-p3-fold-allocation.md), section 6.
 - **Host projection budget.** `AuthenticatedEdgeSession::apply` projects
   the result for SolidCraft through a temporary conforming view limited to
   4096 cells; on gen06 (216 parents) it refuses with `LineageUnavailable`

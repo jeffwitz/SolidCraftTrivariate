@@ -130,17 +130,40 @@ pub(super) fn prepare(
     clearance_fraction: &Q,
     protected: &[Point],
 ) -> Result<Option<PreparedSection>> {
-    let e = &fan[0][0];
     let mut outer: Vec<Point> = fan
         .iter()
         .flat_map(|q| [q[1].clone(), q[2].clone()])
         .collect();
     outer.push(fan.last().unwrap()[3].clone());
+    prepare_region(
+        fan,
+        &fan[0][0],
+        &outer,
+        directions,
+        clearance_fraction,
+        protected,
+    )
+}
+
+/// The free collar on a region of source quads around the corner `e`.
+/// `outer` is the counterclockwise boundary chain of the region from the far
+/// end of the first boundary ray to the far end of the last one, without the
+/// corner and without junctions lying on the two straight rays. The fold
+/// cells take a fraction of those two rays; the rest of the region is split
+/// into strictly convex quads without new points.
+pub(super) fn prepare_region(
+    source: &[Quad],
+    e: &Point,
+    outer: &[Point],
+    directions: &[Point],
+    clearance_fraction: &Q,
+    protected: &[Point],
+) -> Result<Option<PreparedSection>> {
     let (r0, rq) = (
         planar::sub(&outer[0], e),
         planar::sub(outer.last().unwrap(), e),
     );
-    let everyone: Vec<usize> = (0..fan.len()).collect();
+    let everyone: Vec<usize> = (0..source.len()).collect();
     for halvings in 0..LAMBDA_HALVINGS {
         let lambda = clearance_fraction / Q::from_integer(num_bigint::BigInt::one() << halvings);
         let at = |v: &Point| -> Point { std::array::from_fn(|k| &e[k] + &lambda * &v[k]) };
@@ -178,7 +201,7 @@ pub(super) fn prepare(
                 outer: [a.clone(), e.clone(), b.clone()],
                 inner: [z, y, zp],
             };
-            if let Ok(mut section) = finish(fan, cells, vec![fold], protected) {
+            if let Ok(mut section) = finish(source, cells, vec![fold], protected) {
                 section.certificate.method = FREE_COLLAR_METHOD;
                 section.certificate.fold_scale = Some(lambda.clone());
                 return Ok(Some(section));

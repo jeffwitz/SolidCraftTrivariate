@@ -1241,3 +1241,158 @@ fn print_exact_fold_sections() {
         );
     }
 }
+
+/// Diagnostic: the source planner cells incident to a contour vertex
+/// (`EDGE_VERTEX=x,y` in source coordinates, `EDGE_TIMING_CASE`), as quads
+/// relative to the vertex, with exact corner angles at the vertex.
+#[test]
+#[ignore = "diagnostic"]
+fn print_source_fan_at_vertex() {
+    let case = std::env::var("EDGE_TIMING_CASE").map_or(20, |v| v.parse().unwrap());
+    let vertex: Vec<Q> = std::env::var("EDGE_VERTEX")
+        .unwrap_or_else(|_| "68,12".into())
+        .split(',')
+        .map(|v| match v.split_once('/') {
+            Some((n, d)) => {
+                let (n, d): (i64, i64) = (n.parse().unwrap(), d.parse().unwrap());
+                Q::new(num_bigint::BigInt::from(n), num_bigint::BigInt::from(d))
+            }
+            None => Q::from_integer(num_bigint::BigInt::from(v.parse::<i64>().unwrap())),
+        })
+        .collect();
+    let spec = corpus::spec(case, SEED);
+    let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+    let before = NurbsBody::from_legacy(&source).unwrap();
+    let v = [vertex[0].clone(), vertex[1].clone()];
+    for parent in &before.parents {
+        let [n0, n1, n2] = parent.shape;
+        let at = |i: usize, j: usize| {
+            let h = parent.controls[(i * n1 + j) * n2];
+            [
+                Q::new(h[0].into(), h[3].into()),
+                Q::new(h[1].into(), h[3].into()),
+            ]
+        };
+        let quad = [at(0, 0), at(n0 - 1, 0), at(n0 - 1, n1 - 1), at(0, n1 - 1)];
+        if quad.iter().any(|p| *p == v) {
+            let rel = quad
+                .iter()
+                .map(|p| format!("({}, {})", &p[0] - &v[0], &p[1] - &v[1]))
+                .collect::<Vec<_>>();
+            println!("{}: {}", parent.id, rel.join(" "));
+        }
+    }
+}
+
+/// Diagnostic: outcome of every operation at a list of sizes on the vertical
+/// edges of a case (`EDGE_TIMING_CASE`) whose pair contains `EDGE_FILTER`.
+#[test]
+#[ignore = "diagnostic"]
+fn print_vertical_edge_outcomes() {
+    let case = std::env::var("EDGE_TIMING_CASE").map_or(20, |v| v.parse().unwrap());
+    let filter = std::env::var("EDGE_FILTER").unwrap_or_default();
+    let spec = corpus::spec(case, SEED);
+    let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+    let (prepared, _) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    let session = AuthenticatedEdgeSession::authenticate(prepared.clone()).unwrap();
+    for edge in edges(&source)
+        .iter()
+        .filter(|e| e.class.starts_with("vertical") && e.pair.iter().any(|f| f.contains(&filter)))
+    {
+        println!(
+            "{:?}",
+            edge.pair
+                .iter()
+                .map(|f| f.split(',').last().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        );
+        for (n, d) in [
+            (1i64, 64i64),
+            (1, 16),
+            (1, 8),
+            (1, 4),
+            (1, 2),
+            (3, 4),
+            (1, 1),
+            (3, 2),
+            (2, 1),
+        ] {
+            let size = Q::new(n.into(), d.into());
+            let mut line = format!("  {size} mm:");
+            for (name, operation) in operations(&size) {
+                let code = session
+                    .clone()
+                    .construct(&request(&prepared, edge, operation))
+                    .map(|_| "ok".to_owned())
+                    .unwrap_or_else(|f| format!("{:?}", f.code));
+                line += &format!(" {name}={code}");
+            }
+            println!(
+                "{}",
+                line.replace("SizeExceedsLocalLimit", "SIZE")
+                    .replace("chamfer", "ch")
+            );
+        }
+    }
+}
+
+/// Diagnostic: replay audit of the native operands stored in the repository.
+#[test]
+#[ignore = "diagnostic"]
+fn audit_repository_operands() {
+    for path in [
+        "docs/cad/embedded-edge-operations/final.native.json",
+        "docs/cad/embedded-edge-operations/solidcraft-desktop-rectangle.json",
+    ] {
+        let text = std::fs::read_to_string(path).unwrap();
+        let model = solidcraft_trivariate::json::parse(&text).unwrap();
+        println!(
+            "AUDIT {path}: {:?}",
+            audit_operand(&model)
+                .map(|b| b.parents.len())
+                .map_err(|e| format!("{:?}: {}", e.code, e.details.explanation))
+        );
+    }
+}
+
+/// Regression (P3): at the acute outline vertices of corpus case gen20 the
+/// fold was bounded by the first planner junction on the outline (rails of
+/// 35/1536 mm at 4c37dd3). The fold is now prolonged along the straight
+/// boundary rays: both outer rails are at least 1/8 mm.
+#[test]
+fn acute_vertex_folds_are_prolonged_along_straight_boundary_rays() {
+    let spec = corpus::spec(20, SEED);
+    let source = interchange::build(&corpus::recipe(&spec)).unwrap();
+    let (prepared, report) = prepare_operand(&source, &PreparationPolicy::default()).unwrap();
+    assert!(report.extended_collar_templates >= 2);
+    let baseline = body(&prepared);
+    let minimum = Q::new(1.into(), 64.into());
+    let mut checked = 0;
+    for edge in &baseline.embedded_edges {
+        let names = edge.adjacent_design_faces.join(" ");
+        let acute = (names.contains("outline-1") && names.contains("outline-2"))
+            || (names.contains("outline-4") && names.contains("outline-5"));
+        if !acute {
+            continue;
+        }
+        let parent = baseline.parent(&edge.segments[0].parent_id).unwrap();
+        let [_, n1, n2] = parent.shape;
+        let at = |u: usize| {
+            let h = parent.controls[(u * n1 + 1) * n2];
+            [
+                Q::new(h[0].into(), h[3].into()),
+                Q::new(h[1].into(), h[3].into()),
+            ]
+        };
+        let corner = at(1);
+        for end in [at(0), at(2)] {
+            let (dx, dy) = (&end[0] - &corner[0], &end[1] - &corner[1]);
+            assert!(
+                &dx * &dx + &dy * &dy >= minimum,
+                "{names}: rail shorter than 1/8 mm"
+            );
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 2);
+}

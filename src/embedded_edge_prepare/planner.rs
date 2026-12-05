@@ -159,7 +159,15 @@ fn fold_key(fan: &[Cell]) -> [Point3; 2] {
     edge_key(fan[0].quad[0].clone(), add(&fan[0].quad[0], &fan[0].delta))
 }
 
-fn validate_copies(planned: &Planned, copies: &[Vec<Cell>]) -> Result<()> {
+impl Planned {
+    pub(crate) fn is_protected(&self, id: &str) -> bool {
+        self.protected_cells.contains(id)
+    }
+}
+
+/// `fan_len` leading cells of each copy are the design edge's own fan; the
+/// remaining ones are a prolongation along its boundary rays.
+fn validate_copies(planned: &Planned, copies: &[Vec<Cell>], fan_len: usize) -> Result<()> {
     for copied in copies {
         if copied
             .iter()
@@ -172,7 +180,7 @@ fn validate_copies(planned: &Planned, copies: &[Vec<Cell>]) -> Result<()> {
         if let Some(target) = target_at(&planned.targets, &fold_key(copied))? {
             let actual = fan(&planned.cells, &planned.targets[target])?;
             let ids = |cells: &[Cell]| cells.iter().map(|c| c.id.clone()).collect::<BTreeSet<_>>();
-            if ids(&actual) != ids(copied) {
+            if ids(&actual) != ids(&copied[..fan_len.min(copied.len())]) {
                 return Err(PreparationError::UnsupportedPrism(
                     "copied preparation is not the complete material fan of its design edge".into(),
                 ));
@@ -351,14 +359,55 @@ fn prepare_target(
     }
     let ordered = fan(&planned.cells, &planned.targets[index])?;
     let copies = columns.copies(&planned.cells, &ordered)?;
-    validate_copies(planned, &copies)?;
+    validate_copies(planned, &copies, ordered.len())?;
+    let all_four = all_four(planned, &copies);
+    if !all_four && prepare_extended(planned, index, policy, columns, &ordered)? {
+        return Ok(());
+    }
     if ordered.len() == 2 && !contains_other(planned, &copies) {
         return copy_inherited(planned, &copies);
     }
-    let all_four = all_four(planned, &copies);
     let (frame, quads) = chart(&ordered)?;
     let prepared = template(&ordered, &quads, policy, all_four, &mut planned.report)?;
     apply_copies(planned, index, &copies, &frame, &prepared)
+}
+
+/// Prolong the fan along straight boundary rays when one ray is much
+/// shorter than the other (see `extension`), then build a free collar on the
+/// prolonged region. Any obstruction keeps the previous route: `Ok(false)`.
+fn prepare_extended(
+    planned: &mut Planned,
+    index: usize,
+    policy: &PreparationPolicy,
+    columns: &super::axial::Columns,
+    ordered: &[Cell],
+) -> Result<bool> {
+    let extension = super::extension::cells(planned, ordered);
+    if extension.is_empty() {
+        return Ok(false);
+    }
+    let region: Vec<Cell> = ordered.iter().cloned().chain(extension).collect();
+    let Ok(copies) = columns.copies(&planned.cells, &region) else {
+        return Ok(false);
+    };
+    if validate_copies(planned, &copies, ordered.len()).is_err() || contains_other(planned, &copies)
+    {
+        return Ok(false);
+    }
+    let Ok((frame, quads)) = chart(&region) else {
+        return Ok(false);
+    };
+    let Ok(prepared) = templates::prepare_extended_collar(
+        &quads[..ordered.len()],
+        &quads[ordered.len()..],
+        &q(policy.collar_clearance_fraction),
+        &[],
+    ) else {
+        return Ok(false);
+    };
+    planned.report.extended_collar_templates += 1;
+    apply_copies(planned, index, &copies, &frame, &prepared)?;
+    Ok(true)
 }
 
 pub(crate) fn prepare(
@@ -405,6 +454,7 @@ pub(crate) fn prepare(
             single_corner_templates: 0,
             diamond_templates: 0,
             collar_templates: 0,
+            extended_collar_templates: 0,
             inherited_fold_pairs: 0,
             axial_template_copies: 0,
             axial_reused_source_cells: 0,

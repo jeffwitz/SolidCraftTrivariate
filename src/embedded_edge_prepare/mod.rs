@@ -3,6 +3,7 @@
 //! retain the resulting parent identities and never propagate logical splits.
 
 mod axial;
+mod extension;
 mod floor_basis;
 mod parents;
 mod planner;
@@ -51,6 +52,8 @@ pub struct PreparationReport {
     pub single_corner_templates: usize,
     pub diamond_templates: usize,
     pub collar_templates: usize,
+    /// Free collars on fans prolonged along straight boundary rays (P3).
+    pub extended_collar_templates: usize,
     pub inherited_fold_pairs: usize,
     /// Extra copies of a section template in adjacent source layers, required
     /// to keep their preexisting axial traces identical before parent fusion.

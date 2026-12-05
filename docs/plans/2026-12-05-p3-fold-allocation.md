@@ -1,8 +1,10 @@
 # P3: physical fold allocation (diagnosis and proposed correction)
 
 Kind: Capability. Base: `main` at `9de76df` (code at `4c37dd3`).
-Status: **diagnosis complete; correction designed; implementation waits for
-the owner decision on preparation-policy versioning** (section 4).
+Status: **correction implemented (fold prolongation along straight boundary
+rays); minimum obligations met on gen20; usual sizes reached on one of the
+two vertices; two problems remain** (section 6). No backward compatibility
+is kept (owner decision of 2026-12-05).
 
 ## 1. Reference state
 
@@ -96,39 +98,70 @@ Expected effect on gen20: rails of about `λ |E P|` with `|E P| ≥ 0.18 mm`
 after one neighbour, larger with more; enough for all four operations at
 `unit/64`. To be measured.
 
-## 4. Blocking decision: replay of existing operands
+## 4. Compatibility
 
-`embedded_nurbs_operand_v1` replays by re-running
-`prepare_embedded_edges(source_model, preparation)` and comparing the
-result with the stored body (`src/embedded_edge_edit/history.rs`). The
-`preparation` object has a fixed key set. The earlier collar changes kept
-old operands valid because they only changed fans that were refused
-before. This correction changes fans that **already prepared**: an operand
-stored on such a body before the change would no longer replay identically
-and its audit would refuse it.
+The owner decided on 2026-12-05 that no backward compatibility is kept
+during development (`docs/decisions/2026-12-05-no-backward-compatibility.md`).
+The prolongation changes the preparation of affected bodies directly. The
+only native operand stored in the repository,
+`docs/cad/embedded-edge-operations/final.native.json`, still replays (its
+body does not trigger the prolongation).
 
-Options:
+## 5. Implementation
 
-- **A. Versioned preparation policy (recommended).** Add an optional key to
-  the `preparation` object (for example `"fold_allocation":
-  "boundary_clearance_v1"`). Present: new rule. Absent: current rule, so
-  every existing operand replays byte-identically. New operands always
-  write the key. This is a persistent-format evolution: decision record
-  draft in `docs/decisions/2026-12-05-preparation-policy-version.md`,
-  owner approval required (AGENTS.md section 3.2).
-- **B. Planner-side fix.** Avoid partition junctions on a sharp design face
-  close to a sharp vertex in `sketch_quads`. Stored operands keep their
-  `source_model`, so replay is unaffected; but the change is outside the
-  embedded-edge modules, alters the partition of every new body and does
-  not help sources built by other planners.
-- **C. Accept the limit.** Document gen20-like vertices as support-limited
-  and lower no obligation; P3 stays open.
+- `embedded_edge_prepare/extension.rs`: starting from the corner fan, a
+  boundary ray ending at a junction of the planner (the outline continues
+  straight) is prolonged by the cells that meet there, while it is shorter
+  than a quarter of the opposite ray, up to 8 junctions per ray. Steps are
+  refused if a new cell is in another layer, protected, or carries another
+  design-edge corner.
+- `embedded_edge_templates::prepare_extended_collar`: boundary of the
+  conforming union, removal of the junctions on the two straight rays,
+  dividing directions (the sum of the rays first), then the free collar on
+  the region (`free_collar::prepare_region`); unchanged template
+  certificate on the union.
+- Planner: tried before the inherited, T1 and collar routes (not for the
+  four-corner T2 cell); any obstruction keeps the previous route.
+  `PreparationReport::extended_collar_templates` counts it.
 
-## 5. Next steps after the decision
+## 6. Results and remaining problems
 
-With A: implement the extension in `embedded_edge_prepare` and
-`embedded_edge_templates/free_collar.rs`; regression on the exact gen20 fan
-(fails at `4c37dd3`); variants (other angle, obstacle close to the ray,
-poses, homothety); per-edge report of clearance, allocation and certified
-sizes; a stored `4c37dd3` operand of an affected body replayed by the new
-code; T2, then a fresh full sweep.
+Full sweep (24 bodies, iter profile, 21 min): all bodies prepare; acceptance
+vertical convex outline 77.8 % (77.0 % before), reentrant hole 55.0 %
+(54.6 %), reentrant outline 61.2 % (57.2 %). Violations: **1** (6 before).
+Module tests: library `embedded_edge` 16, templates 5, preparation 8,
+`nurbs_fold_edit` 7, T2: pass.
+
+| gen20 vertex | Fold rails before | Fold rails after | Accepted sizes |
+|---|---|---|---|
+| (0, 12) | 0.023 and 2.5 mm | 2.52 and 2.5 mm | every operation to 3/4 mm; symmetric chamfer to 2 mm; fillet 1 mm `CertificateNegative` |
+| (68, 12) | 0.023 and 2.5 mm | 0.158 and 0.156 mm | every operation to 1/16 mm only |
+
+(`print_vertical_edge_outcomes`, sizes 1/64 to 2 mm.)
+
+**Problem 1: sliver cells on the vertex bisector (planner).** The line
+`y = 12` carrying the sliver cells (about 0.07 mm thick, 7.5 mm long) is
+exactly the bisector of both acute vertices. A fillet fold is naturally
+symmetric about the bisector, but the sliver vertices lie on it, and the
+free collar adds no new points: every quadrangulation of the transition
+region fails above a small fold scale (traced per scale and direction). At
+(68, 12) the best certified fold is 0.156 mm. At (0, 12) the collar finds a
+2.5 mm fold only with a dividing direction 14° off the bisector.
+
+**Problem 2: fillet on an asymmetric fold.** That off-bisector fold at
+(0, 12) refuses a 1 mm fillet with `CertificateNegative` (both knot
+policies), while chamfers pass to 2 mm.
+
+**Ways out.**
+
+- Planner (root cause): avoid sliver cells, for example by merging nearly
+  coincident segments or by not ending a guide line exactly at a sharp
+  vertex. Outside the embedded-edge modules; changes the partition of every
+  new body; no compatibility constraint any more.
+- Preparation: a local remeshing of the vertex neighbourhood that absorbs
+  the slivers and their neighbours with interior Steiner points (convex
+  quadrangulation with added points, and its certificate). Larger.
+
+Reproduction: `EDGE_FILTER=outline EDGE_TIMING_CASE=20 cargo test --profile
+iter --test edge_generality_sweep print_vertical_edge_outcomes -- --ignored
+--nocapture`.

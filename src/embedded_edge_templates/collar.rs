@@ -1,5 +1,5 @@
 use super::*;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const MAX_FAN_QUADS: usize = 64;
 const MAX_DYADIC_LEVELS: usize = 64;
@@ -404,6 +404,121 @@ pub fn prepare_collar(
         super::free_collar::prepare(fan, &directions, clearance_fraction, protected)?
     };
     fallback.ok_or_else(|| first_error.unwrap_or(TemplateError::BudgetExceeded))
+}
+
+/// Counterclockwise boundary of a conforming union of quads, as the vertex
+/// cycle that starts at `start`. `None` if the union is not one simple disc
+/// with conforming edges.
+fn region_boundary(quads: &[Quad], start: &Point) -> Option<Vec<Point>> {
+    let mut edges = BTreeMap::<(Point, Point), i32>::new();
+    for q in quads {
+        for i in 0..4 {
+            let (a, b) = (q[i].clone(), q[(i + 1) % 4].clone());
+            if let Some(n) = edges.get_mut(&(b.clone(), a.clone())) {
+                *n -= 1;
+            } else {
+                *edges.entry((a, b)).or_default() += 1;
+            }
+        }
+    }
+    let mut next = BTreeMap::new();
+    for ((a, b), n) in edges {
+        match n {
+            0 => {}
+            1 => {
+                if next.insert(a, b).is_some() {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+    let mut cycle = vec![start.clone()];
+    let mut at = next.get(start)?.clone();
+    while at != *start {
+        if cycle.len() > next.len() {
+            return None;
+        }
+        cycle.push(at.clone());
+        at = next.get(&at)?.clone();
+    }
+    (cycle.len() == next.len()).then_some(cycle)
+}
+
+/// Free collar on a fan prolonged along its two straight boundary rays by
+/// `extension` quads (cells met at non-design junctions on those rays). The
+/// fold takes a fraction of the prolonged rays; the junctions lying on the
+/// rays disappear; the outer boundary of the union is unchanged and the
+/// unchanged template certificate decides.
+pub fn prepare_extended_collar(
+    fan: &[Quad],
+    extension: &[Quad],
+    clearance_fraction: &Q,
+    protected: &[Point],
+) -> Result<PreparedSection> {
+    if fan.is_empty() || fan.len() > MAX_FAN_QUADS {
+        return Err(TemplateError::InvalidFan);
+    }
+    if clearance_fraction <= &Q::zero() || clearance_fraction >= &Q::one() {
+        return Err(TemplateError::InvalidParameter);
+    }
+    let region: Vec<Quad> = fan.iter().chain(extension).cloned().collect();
+    certificate::strict_sources(&region)?;
+    let e = fan[0][0].clone();
+    let cycle = region_boundary(&region, &e).ok_or(TemplateError::NonSimpleBoundary)?;
+    // cycle = [E, (junctions on ray 1), F1, ..., F2, (junctions on ray 2)]
+    let on_ray = |p: &Point, ray: &Point| {
+        let v = planar::sub(p, &e);
+        planar::cross2(&v, ray).is_zero() && v[0].clone() * &ray[0] + &v[1] * &ray[1] > Q::zero()
+    };
+    let first = planar::sub(&cycle[1], &e);
+    let last = planar::sub(cycle.last().unwrap(), &e);
+    let mut lo = 1;
+    while lo + 1 < cycle.len() && on_ray(&cycle[lo + 1], &first) {
+        lo += 1;
+    }
+    let mut hi = cycle.len() - 1;
+    while hi > lo + 1 && on_ray(&cycle[hi - 1], &last) {
+        hi -= 1;
+    }
+    let outer = cycle[lo..=hi].to_vec();
+    let (ray_first, ray_last) = (
+        planar::sub(&outer[0], &e),
+        planar::sub(&outer[outer.len() - 1], &e),
+    );
+    let rays = fan_rays(fan);
+    let inside = |y: &Point| {
+        planar::cross2(&ray_first, y) > Q::zero() && planar::cross2(y, &ray_last) > Q::zero()
+    };
+    // The sum of the two prolonged rays first: it is the bisector when the
+    // rays have equal lengths, which gives a symmetric fold for the treatment
+    // profile; then the existing and new dividing rays.
+    let sum: Point = std::array::from_fn(|k| &ray_first[k] + &ray_last[k]);
+    let mut directions: Vec<Point> = Vec::new();
+    if inside(&sum) {
+        directions.push(sum);
+    }
+    directions.extend(
+        rays[1..rays.len() - 1]
+            .iter()
+            .filter(|y| inside(y))
+            .cloned(),
+    );
+    if rays.len() >= 5 {
+        directions.extend(new_dividing_rays(&rays).into_iter().map(|(_, y)| y));
+    }
+    if directions.is_empty() {
+        return Err(TemplateError::NoExistingDividingRay);
+    }
+    super::free_collar::prepare_region(
+        &region,
+        &e,
+        &outer,
+        &directions,
+        clearance_fraction,
+        protected,
+    )?
+    .ok_or(TemplateError::BudgetExceeded)
 }
 
 /// Rays from the corner E to the outer fan vertices `R0, S0, R1, ..., Rq`.

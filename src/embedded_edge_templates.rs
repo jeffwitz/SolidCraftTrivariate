@@ -7,7 +7,7 @@ mod free_collar;
 
 pub use crate::exact::planar::Point;
 use crate::exact::{bezier::Q, planar};
-pub use collar::{prepare_collar, MAX_FAN_QUADS};
+pub use collar::{prepare_collar, prepare_extended_collar, MAX_FAN_QUADS};
 use num_traits::{One, Zero};
 pub type Quad = [Point; 4];
 type Result<T> = std::result::Result<T, TemplateError>;

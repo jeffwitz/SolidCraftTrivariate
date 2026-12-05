@@ -149,6 +149,13 @@ Next: reentrant fold capacity in the preparation, host edits of imports
 with attached sketches, host size work (sidecar per D3, compact
 presentation), then the two-setback chamfer in the ribbon.
 
+## 5b-bis. Few-patch sections (owner priority, 2026-12-05)
+
+The owner forbids triangulation and asks for few B-spline patches per
+contour. Measurement, construction and phases:
+[few-patch sections](2026-12-05-few-patch-sections.md). Phase 1 (planner
+and certificates) is on `claude/few-patch-sections`.
+
 ## 6. Validation record
 
 | Revision | What | Result |

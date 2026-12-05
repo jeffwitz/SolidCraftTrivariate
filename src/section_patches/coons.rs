@@ -1,0 +1,281 @@
+//! One tensor patch per face: four sides made of the exact face pieces, a
+//! rational Coons map built cell by cell, extrusion and certification.
+//!
+//! The four patch corners are the face nodes with the largest left turns
+//! (selection). Each side is a chain of pieces joined C0; its breakpoints get
+//! simple rational parameters proportional to the piece lengths. Every piece
+//! is first given unit end weights by an exact linear weight factor, so all
+//! corners have the same homogeneous value on every side and the homogeneous
+//! Coons combination interpolates the four sides exactly. Cells are the
+//! products of the merged breakpoints of opposite sides; within a cell all
+//! terms are Bézier, elevated to common degrees and summed exactly.
+
+use super::geometry::*;
+use crate::exact::bezier::{elevate, multiply_linear, restrict, Q};
+use crate::spatial_certificate::{certify_spatial, CertificateBudget, CertificateStatus};
+use num_traits::{One, Zero};
+
+/// One extruded Bézier cell of a patch: degrees `[u, v, 1]`, integer
+/// homogeneous `[X, Y, Z, W]` controls, `w` (the extrusion) fastest.
+#[derive(Clone, Debug)]
+pub struct PatchCell {
+    pub degrees: [usize; 3],
+    pub controls: Vec<[i64; 4]>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CoonsPatch {
+    /// Breakpoints along `u` and `v` (C0 joints of the cells).
+    pub u_breaks: Vec<Q>,
+    pub v_breaks: Vec<Q>,
+    pub cells: Vec<PatchCell>,
+    pub status: CertificateStatus,
+    pub reason: Option<&'static str>,
+}
+
+/// A side: pieces oriented along the side and their parameter breakpoints.
+struct Side {
+    pieces: Vec<Vec<H>>,
+    breaks: Vec<Q>,
+}
+
+fn unit_ends(piece: &[H]) -> Result<Vec<H>, &'static str> {
+    let (w0, w1) = (&piece[0][2], &piece[piece.len() - 1][2]);
+    if w0.is_one() && w1.is_one() {
+        return Ok(piece.to_vec());
+    }
+    multiply_linear(piece, &(Q::one() / w0), &(Q::one() / w1))
+}
+
+fn length(piece: &[H]) -> f64 {
+    let s = samples(piece, 16);
+    s.windows(2)
+        .map(|w| ((w[1][0] - w[0][0]).powi(2) + (w[1][1] - w[0][1]).powi(2)).sqrt())
+        .sum()
+}
+
+fn side(pieces: Vec<Vec<H>>) -> Result<Side, &'static str> {
+    let pieces = pieces
+        .iter()
+        .map(|p| unit_ends(p))
+        .collect::<Result<Vec<_>, _>>()?;
+    let lengths: Vec<f64> = pieces.iter().map(|p| length(p)).collect();
+    let total: f64 = lengths.iter().sum();
+    let mut breaks = vec![Q::zero()];
+    let mut acc = 0.0;
+    for (i, l) in lengths.iter().enumerate().take(pieces.len() - 1) {
+        acc += l;
+        let target = acc / total;
+        let slack = lengths[i].min(lengths[i + 1]) / total * 0.45;
+        let previous = float(breaks.last().unwrap());
+        let q = dyadic_between((target - slack).max(previous), target + slack)
+            .ok_or("section_patches_parameter")?;
+        if &q <= breaks.last().unwrap() || q >= Q::one() {
+            return Err("section_patches_parameter");
+        }
+        breaks.push(q);
+    }
+    breaks.push(Q::one());
+    Ok(Side { pieces, breaks })
+}
+
+/// The dyadic rational `k / 2^m` with the smallest `m` strictly inside
+/// `(lo, hi)`: breakpoints of every side share power-of-two denominators,
+/// which keeps the exact cell nets small.
+fn dyadic_between(lo: f64, hi: f64) -> Option<Q> {
+    (1..=30u32).find_map(|m| {
+        let scale = f64::from(1u32 << m);
+        let k = (lo * scale).floor() + 1.0;
+        (k / scale < hi).then(|| Q::new((k as i64).into(), (1i64 << m).into()))
+    })
+}
+
+/// Restriction of a side to `[a, b]` (inside one piece), as a Bézier.
+fn on(side: &Side, a: &Q, b: &Q) -> Result<Vec<H>, &'static str> {
+    let k = (0..side.pieces.len())
+        .find(|&k| &side.breaks[k] <= a && b <= &side.breaks[k + 1])
+        .ok_or("section_patches_cell_outside_side")?;
+    let span = &side.breaks[k + 1] - &side.breaks[k];
+    let local = |t: &Q| (t - &side.breaks[k]) / &span;
+    restrict(&side.pieces[k], &local(a), &local(b))
+}
+
+fn merged(a: &[Q], b: &[Q]) -> Vec<Q> {
+    let mut all: Vec<Q> = a.iter().chain(b).cloned().collect();
+    all.sort();
+    all.dedup();
+    all
+}
+
+fn lerp(a: &Q, b: &Q, i: usize, n: usize) -> Q {
+    a + (b - a) * Q::new(i.into(), n.max(1).into())
+}
+
+/// Candidate corner sets, best first: quadruples among the nodes with the
+/// largest left turns, ordered by their total turn (selection only).
+fn corner_sets(sides: &[Vec<H>]) -> Vec<[usize; 4]> {
+    let n = sides.len();
+    if n < 4 {
+        return Vec::new();
+    }
+    let turn = |i: usize| {
+        let prev = &sides[(i + n - 1) % n];
+        let next = &sides[i];
+        let a = float_point(&affine(&prev[prev.len() - 2]));
+        let b = float_point(&affine(&next[0]));
+        let c = float_point(&affine(&next[1]));
+        turning(a, b, c)
+    };
+    let turns: Vec<f64> = (0..n).map(turn).collect();
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&x, &y| turns[y].partial_cmp(&turns[x]).unwrap().then(x.cmp(&y)));
+    order.truncate(CORNER_CANDIDATES);
+    let mut sets = Vec::new();
+    let m = order.len();
+    for a in 0..m {
+        for b in a + 1..m {
+            for c in b + 1..m {
+                for d in c + 1..m {
+                    let mut set = [order[a], order[b], order[c], order[d]];
+                    set.sort();
+                    sets.push(set);
+                }
+            }
+        }
+    }
+    let total = |s: &[usize; 4]| -> f64 { s.iter().map(|&i| turns[i]).sum() };
+    sets.sort_by(|x, y| total(y).partial_cmp(&total(x)).unwrap().then(x.cmp(y)));
+    sets
+}
+
+const BUDGET: CertificateBudget = CertificateBudget {
+    max_leaves: 1 << 16,
+    max_depth: 24,
+};
+
+/// Nodes considered as patch corners.
+const CORNER_CANDIDATES: usize = 7;
+
+/// Split every face piece in two until the face has at least four nodes.
+fn enough_nodes(mut pieces: Vec<Vec<H>>) -> Vec<Vec<H>> {
+    while pieces.len() < 4 {
+        let longest = (0..pieces.len())
+            .max_by(|&a, &b| length(&pieces[a]).partial_cmp(&length(&pieces[b])).unwrap())
+            .unwrap();
+        let (l, r) = split_at(&pieces[longest], &Q::new(1.into(), 2.into()));
+        pieces.splice(longest..=longest, [l, r]);
+    }
+    pieces
+}
+
+/// The first certified patch over the candidate corner sets; otherwise the
+/// first constructed one with its certificate status.
+pub(crate) fn patch(face_pieces: Vec<Vec<H>>, z: [Q; 2]) -> Result<CoonsPatch, &'static str> {
+    let pieces = enough_nodes(face_pieces);
+    let mut first: Option<Result<CoonsPatch, &'static str>> = None;
+    for c in corner_sets(&pieces) {
+        let candidate = patch_with(&pieces, c, &z);
+        if matches!(&candidate, Ok(p) if p.status == CertificateStatus::Valid) {
+            return candidate;
+        }
+        first.get_or_insert(candidate);
+    }
+    first.unwrap_or(Err("section_patches_corners"))
+}
+
+fn patch_with(pieces: &[Vec<H>], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch, &'static str> {
+    let n = pieces.len();
+    let chain = |from: usize, to: usize| -> Vec<Vec<H>> {
+        let mut out = Vec::new();
+        let mut i = from;
+        while i != to {
+            out.push(pieces[i].clone());
+            i = (i + 1) % n;
+        }
+        out
+    };
+    let reversed = |chain: Vec<Vec<H>>| -> Vec<Vec<H>> {
+        chain
+            .into_iter()
+            .rev()
+            .map(|p| p.into_iter().rev().collect())
+            .collect()
+    };
+    let bottom = side(chain(c[0], c[1]))?;
+    let right = side(chain(c[1], c[2]))?;
+    let top = side(reversed(chain(c[2], c[3])))?;
+    let left = side(reversed(chain(c[3], c[0])))?;
+    let corner = |s: &Side, end: bool| -> H {
+        if end {
+            s.pieces.last().unwrap().last().unwrap().clone()
+        } else {
+            s.pieces[0][0].clone()
+        }
+    };
+    let (p00, p10, p01, p11) = (
+        corner(&bottom, false),
+        corner(&bottom, true),
+        corner(&top, false),
+        corner(&top, true),
+    );
+    let u_breaks = merged(&bottom.breaks, &top.breaks);
+    let v_breaks = merged(&left.breaks, &right.breaks);
+    let mut cells = Vec::new();
+    let mut status = CertificateStatus::Valid;
+    let mut reason = None;
+    for iu in 0..u_breaks.len() - 1 {
+        for iv in 0..v_breaks.len() - 1 {
+            let (u0, u1) = (&u_breaks[iu], &u_breaks[iu + 1]);
+            let (v0, v1) = (&v_breaks[iv], &v_breaks[iv + 1]);
+            let (b, t) = (on(&bottom, u0, u1)?, on(&top, u0, u1)?);
+            let (l, r) = (on(&left, v0, v1)?, on(&right, v0, v1)?);
+            let pu = (b.len().max(t.len()) - 1).max(1);
+            let pv = (l.len().max(r.len()) - 1).max(1);
+            let (b, t, l, r) = (
+                elevate(&b, pu)?,
+                elevate(&t, pu)?,
+                elevate(&l, pv)?,
+                elevate(&r, pv)?,
+            );
+            let mut net: Vec<[Q; 4]> = Vec::with_capacity((pu + 1) * (pv + 1) * 2);
+            for i in 0..=pu {
+                let u = lerp(u0, u1, i, pu);
+                for j in 0..=pv {
+                    let v = lerp(v0, v1, j, pv);
+                    let (one_u, one_v) = (Q::one() - &u, Q::one() - &v);
+                    let h: H = std::array::from_fn(|k| {
+                        &one_v * &b[i][k] + &v * &t[i][k] + &one_u * &l[j][k] + &u * &r[j][k]
+                            - &one_u * &one_v * &p00[k]
+                            - &u * &one_v * &p10[k]
+                            - &u * &v * &p11[k]
+                            - &one_u * &v * &p01[k]
+                    });
+                    if h[2] <= Q::zero() {
+                        return Err("section_patches_nonpositive_weight");
+                    }
+                    for zk in z {
+                        net.push([h[0].clone(), h[1].clone(), zk * &h[2], h[2].clone()]);
+                    }
+                }
+            }
+            let controls = crate::curved_skeleton::integral_controls(&net)?;
+            let degrees = [pu, pv, 1];
+            let certificate = certify_spatial(degrees, &controls, BUDGET);
+            if certificate.status != CertificateStatus::Valid && status == CertificateStatus::Valid
+            {
+                status = certificate.status;
+                reason = certificate
+                    .reason
+                    .or(Some("section_patches_cell_not_certified"));
+            }
+            cells.push(PatchCell { degrees, controls });
+        }
+    }
+    Ok(CoonsPatch {
+        u_breaks,
+        v_breaks,
+        cells,
+        status,
+        reason,
+    })
+}

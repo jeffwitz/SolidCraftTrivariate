@@ -71,10 +71,50 @@ models built by `solidcraft-trivariate build`.)
   cut direction or a better map than arc-length Coons (both are splines; no
   triangulation needed).
 
-## Proposed construction (for owner validation)
+## Construction (approved by the owner on 2026-12-05)
 
 4 cuts per hole, one cut per reentrant outline corner, merge adjacent
 patches while the merged map is certified, exact multi-span B-spline sides
 (curves kept exactly, corners as C0 knots), fold creases and contacts as
 inserted knots. The polygon planner's triangulated path and the P3 corner
 supports would be retired from this route.
+
+## Phase 1 result (kernel, `src/section_patches/`)
+
+Approved and implemented: no triangulation. Cuts along `+x, -x, +y, -y`
+from the extreme piece endpoint of every hole or pocket contour (a side is
+skipped when a cut already arrives there; a cut may end on an earlier cut,
+which is split exactly), one cut per reentrant outline corner. Faces of the
+arrangement become one patch per z layer: four sides made of the exact
+pieces (curves exact, intermediate corners C0, dyadic breakpoints), a
+homogeneous rational Coons map cell by cell (unit end weights by an exact
+linear factor), extrusion, and `certify_spatial` on every cell. The corner
+set is the first of the candidate quadruples (largest left turns) whose
+patch certifies. Selection (anchors, hits, face order, corners) uses
+floating samples; geometry is exact.
+
+| Body | Patches | Bézier cells | Certificate |
+|---|---|---|---|
+| gen00-gen05 | 1-3 | 1-5 | all cells |
+| gen06 / gen10 / gen11 / gen13 (pocket, 2 layers) | 13 / 19 / 19 / 17 | 36 / 47 / 45 / 41 | all cells |
+| gen08, gen09, gen12, gen15-gen18, gen21-gen23 | 4-12 | 11-33 | all cells |
+| gen07, gen14, gen19, gen20 | 4-8 | 9-49 | 1-2 patches indeterminate (depth budget) |
+
+Tests: `tests/section_patches.rs` (corpus bounds and certificates,
+invariance under translation, quarter turns and rescaling; diagnostic
+`print_corpus_section_patches`).
+
+## Next phases
+
+1. Indeterminate patches (gen07, gen14, gen19, gen20): find whether a
+   corner of angle close to pi or a true sign change causes them; better
+   corner choice or merge/split rule. Merge of adjacent patches while the
+   merged map certifies. Exact cut validity (no crossing) and global
+   coverage certificate (today: by construction, selection in floating).
+2. Serialize as `native_nurbs_body_v1`: one parent per patch with C0 knots
+   at the breaks, design boundary regions from the face sides' origins,
+   interfaces between patches (non-matching knots allowed), embedded
+   vertical edges at the C0 knots of the outline and hole corners.
+3. Route `interchange::build` and the plugin to this builder; edge
+   treatments on these parents (folds are knots: capacity from geometry).
+4. Retire the triangulated path and the P3 corner supports from the route.

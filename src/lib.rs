@@ -159,6 +159,7 @@ mod sector_sensitivity;
 pub mod solidcraft_blind_bore;
 pub mod solidcraft_counterbore;
 
+pub mod section_patches;
 pub mod sketch_arrangement;
 mod sketch_convex_hosts;
 mod sketch_convex_rings;

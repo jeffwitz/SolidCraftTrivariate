@@ -323,6 +323,16 @@ pub(crate) fn bisect(span: &Span) -> [Span; 2] {
 }
 
 pub(crate) fn parse(recipe: &Json) -> Result<Sketch, &'static str> {
+    let sketch = parse_section(recipe)?;
+    if sketch.operations.is_empty() {
+        return Err("curved_sketch_requires_operations");
+    }
+    Ok(sketch)
+}
+
+/// Exact intake of any `sketch_layers_v2` recipe, with or without
+/// operations and with polygon or NURBS loops.
+pub(crate) fn parse_section(recipe: &Json) -> Result<Sketch, &'static str> {
     recipe.keys(&[
         "family",
         "base_operation_id",
@@ -373,9 +383,6 @@ pub(crate) fn parse(recipe: &Json) -> Result<Sketch, &'static str> {
             z,
             contour,
         });
-    }
-    if operations.is_empty() {
-        return Err("curved_sketch_requires_operations");
     }
     Ok(Sketch {
         base_operation_id,

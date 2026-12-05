@@ -8,11 +8,10 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
-- `main` at `0a3f30c` contains everything below up to the planner corner
-  supports. Branch `claude/p3-reception` (`f0c45e5` and later) adds the
-  reception fixes of the second review (exact capacity predicate, extended
-  public regression, documentation, harness files); fast-forward it into
-  `main` once its checks are recorded in section 6.
+- `main` at `8d1e0bf` contains everything below: the planner corner
+  supports (`0a3f30c`) and the reception fixes of the second review (exact
+  capacity predicate, extended public regression, documentation, harness
+  files), integrated by fast-forward on 2026-12-05.
 - Commits carry `[skip ci]`; CI is manual. The owner integrates by
   fast-forward of `origin/main` on request.
 - Owner rules that change how to work (both in `docs/decisions/`):
@@ -117,16 +116,14 @@ same fingerprint.
 
 ## 5. Next steps
 
-1. Fast-forward `claude/p3-reception` into `main` (its checks are in
-   section 6).
-2. P3 remaining limits, only on concrete counterexamples: reentrant corner
+1. P3 remaining limits, only on concrete counterexamples: reentrant corner
    supports (hole corners, inner outline corners); one-sided or chosen
    bridges when a nearby contour's bridge crosses a support.
-3. Host: direct multispan projection (lift the 4096-cell view budget),
+2. Host: direct multispan projection (lift the 4096-cell view budget),
    then the SolidCraft path for the new geometries.
-4. G2/G3 after the owner's decisions O2-O5 (vertex structure A, coupled
+3. G2/G3 after the owner's decisions O2-O5 (vertex structure A, coupled
    reconstruction), starting with convex equal-radius junctions.
-5. Pocket vertical edges and other floor terminations: separate class.
+4. Pocket vertical edges and other floor terminations: separate class.
 
 ## 6. Validation record
 

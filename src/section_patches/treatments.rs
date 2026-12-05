@@ -28,6 +28,18 @@ pub struct VertexTreatment<'a> {
     pub operation: EdgeOperation,
 }
 
+/// Lineage of a corner profile entity written by `treat_vertex`: its id is
+/// `"{first}|{second}/{kind}"`.
+pub(crate) const PROFILE_KIND_SEPARATOR: &str = "/";
+const PROFILE_KINDS: [&str; 2] = ["fillet", "chamfer"];
+
+/// The entity replaces a treated corner (explicit lineage).
+pub(crate) fn is_corner_profile(entity: &str) -> bool {
+    entity
+        .rsplit_once(PROFILE_KIND_SEPARATOR)
+        .is_some_and(|(corner, kind)| corner.contains('|') && PROFILE_KINDS.contains(&kind))
+}
+
 struct Entity {
     id: String,
     controls: Vec<Homogeneous>,
@@ -270,10 +282,13 @@ pub fn treat_vertex(recipe: &Json, treatment: &VertexTreatment) -> Result<Json> 
         controls.reverse();
     }
     let kind = match treatment.operation {
-        EdgeOperation::Fillet { .. } => "fillet",
-        EdgeOperation::Chamfer { .. } => "chamfer",
+        EdgeOperation::Fillet { .. } => PROFILE_KINDS[0],
+        EdgeOperation::Chamfer { .. } => PROFILE_KINDS[1],
     };
-    let profile_id = format!("{}|{}/{kind}", treatment.first, treatment.second);
+    let profile_id = format!(
+        "{}|{}{PROFILE_KIND_SEPARATOR}{kind}",
+        treatment.first, treatment.second
+    );
     let mut rewritten = Vec::with_capacity(n + 1);
     for (k, e) in list.drain(..).enumerate() {
         if k == i {

@@ -556,6 +556,50 @@ fn separate(
     separate(contours, cuts, right)
 }
 
+/// Rounded corners of holes: curved pieces between two straight pieces, or
+/// treated corner profiles (explicit lineage: a chamfer is straight), split
+/// at their exact middle. Returns the middles (vertices whose ring cut
+/// cone is that of the adjacent straight edges) and the contact points
+/// (ends of the rounded corners, never ring cut targets: the corner is its
+/// middle).
+fn split_rounded_hole_corners(
+    contours: &mut [Contour],
+) -> (std::collections::BTreeSet<P>, std::collections::BTreeSet<P>) {
+    let straight = |controls: &[H]| -> bool {
+        let points: Vec<P> = controls.iter().map(affine).collect();
+        let (a, b) = (&points[0], &points[points.len() - 1]);
+        points
+            .iter()
+            .all(|p| (&b[0] - &a[0]) * (&p[1] - &a[1]) == (&b[1] - &a[1]) * (&p[0] - &a[0]))
+    };
+    let half = Q::new(1.into(), 2.into());
+    let mut middles = std::collections::BTreeSet::new();
+    let mut contacts = std::collections::BTreeSet::new();
+    for c in 1..contours.len() {
+        let mut k = 0;
+        while k < contours[c].pieces.len() {
+            let m = contours[c].pieces.len();
+            let piece = &contours[c].pieces[k];
+            let curved = !straight(&piece.controls);
+            let profile = super::treatments::is_corner_profile(&piece.entity);
+            let rounded = (curved || profile)
+                && m >= 3
+                && straight(&contours[c].pieces[(k + m - 1) % m].controls)
+                && straight(&contours[c].pieces[(k + 1) % m].controls);
+            if rounded {
+                let piece = &contours[c].pieces[k].controls;
+                contacts.insert(affine(&piece[0]));
+                contacts.insert(affine(piece.last().unwrap()));
+                middles.insert(split_piece(&mut contours[c], k, &half));
+                k += 2;
+            } else {
+                k += 1;
+            }
+        }
+    }
+    (middles, contacts)
+}
+
 /// Split every convex curved piece of the outline (control polygon turning
 /// with the outline orientation) at its exact middle.
 fn split_convex_arcs(contours: &mut [Contour]) {
@@ -619,10 +663,12 @@ fn place_reentrant_cut(
 /// face corners.
 /// `junctions`: cut junctions on the face boundary are also ring corner
 /// candidates.
+/// `reversed_arcs`: concave outline arcs are cut from their start first.
 pub(crate) fn ring_cuts(
     contours: &mut [Contour],
     from_hole: bool,
     junctions: bool,
+    reversed_arcs: bool,
 ) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     let mut cuts = Vec::new();
     // Reentrant outline corners first: they make every face star-shaped
@@ -658,13 +704,17 @@ pub(crate) fn ring_cuts(
     }
     // Concave arcs of the outline are rounded reentrant corners, cut the
     // same way.
-    for options in concave_arcs(contours) {
+    for mut options in concave_arcs(contours) {
+        if reversed_arcs {
+            options.reverse();
+        }
         place_reentrant_cut(contours, &mut cuts, &options)?;
     }
     // Convex arcs of the outline are rounded convex corners: split at their
     // exact middle, which becomes a corner candidate (turns are measured on
     // chords below).
     split_convex_arcs(contours);
+    let (rounded, contacts) = split_rounded_hole_corners(contours);
     separate(contours, &mut cuts, (1..contours.len()).collect())?;
     let arrangement = super::faces::arrangement(contours, &cuts);
     let faces = super::faces::faces(&arrangement);
@@ -723,8 +773,18 @@ pub(crate) fn ring_cuts(
                 || (matches!(prev, super::faces::Origin::Cut)
                     && matches!(next, super::faces::Origin::Cut))
         };
+        // A ring corner must see the hole from inside its face: a small step
+        // from it towards the hole centre stays in the face.
+        let scale = (b[0][1] - b[0][0]).max(b[1][1] - b[1][0]);
+        let enters = |i: usize| {
+            let p = float_point(&node(i));
+            let d = [centre[0] - p[0], centre[1] - p[1]];
+            let l = d[0].hypot(d[1]);
+            let step = 1e-3 * scale;
+            l > 0.0 && inside(&outline, [p[0] + d[0] / l * step, p[1] + d[1] / l * step])
+        };
         let mut convex: Vec<usize> = (0..n)
-            .filter(|&i| turn(i) > 1e-9 || (junctions && junction(i)))
+            .filter(|&i| (turn(i) > 1e-9 || (junctions && junction(i))) && enters(i))
             .collect();
         if convex.len() < 4 {
             let mut order: Vec<usize> = (0..n).collect();
@@ -790,10 +850,34 @@ pub(crate) fn ring_cuts(
             let pieces = &contours[hole].pieces;
             let m = pieces.len();
             let admissible = |k: usize| -> bool {
+                if contacts.contains(&affine(&pieces[k].controls[0])) {
+                    return false;
+                }
                 let v = float_point(&affine(&pieces[k].controls[0]));
                 let next = float_point(&affine(&pieces[k].controls[1]));
                 let prev_piece = &pieces[(k + m - 1) % m].controls;
                 let prev = float_point(&affine(&prev_piece[prev_piece.len() - 2]));
+                // At the middle of a rounded corner: the directions of the
+                // straight edges on both sides of the corner (the cone of the
+                // sharp corner it rounds).
+                let (next, prev) = if rounded.contains(&affine(&pieces[k].controls[0])) {
+                    let after = &pieces[(k + 1) % m].controls;
+                    let before = &pieces[(k + m - 2) % m].controls;
+                    let (a0, a1) = (
+                        float_point(&affine(&after[0])),
+                        float_point(&affine(after.last().unwrap())),
+                    );
+                    let (b0, b1) = (
+                        float_point(&affine(&before[0])),
+                        float_point(&affine(before.last().unwrap())),
+                    );
+                    (
+                        [v[0] + a1[0] - a0[0], v[1] + a1[1] - a0[1]],
+                        [v[0] + b0[0] - b1[0], v[1] + b0[1] - b1[1]],
+                    )
+                } else {
+                    (next, prev)
+                };
                 let a = [v[0] - next[0], v[1] - next[1]]; // prolonged edges
                 let b = [v[0] - prev[0], v[1] - prev[1]];
                 let c = [of[0] - v[0], of[1] - v[1]];

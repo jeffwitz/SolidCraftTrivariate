@@ -218,7 +218,8 @@ and a refusal is not by itself proof that the treatment is feasible.
 |---|---|---|
 | `6e53221` | 634/684 | overflow 4, non-simple 20, quantization 4, reentrant 4, ring cut 2, uncertified 16 |
 | `80c6925` (compact bodies) | 641/684 | non-simple 20, uncertified 15, reentrant 4, ring cut 3, separation 1 |
-| Rules below | 671/684 | uncertified 8, ring cut misses hole 4, separation 1 |
+| Rules 1-4 (`089b578`) | 671/684 | uncertified 8, ring cut misses hole 4, separation 1 |
+| Rules 5-7 | 682/684 | uncertified 2 (gen23, see blocker) |
 
 Rules (general, from the face cycles of the refused cases):
 
@@ -238,10 +239,20 @@ Rules (general, from the face cycles of the refused cases):
    keeps the turn of the corner (losing it made opposite-side balancing
    inconsistent: a part forced to zero length).
 
-Remaining refusals: fillets and chamfers of the corners of a polygonal hole
-(gen19, 5), convex outline fillets near a hole (ring cut misses the hole 4,
-uncertified 3), one hole separation. Test:
-`treated_corners_give_conforming_ring_bodies` (one case per rule, rotated
+5. Rounded corners of holes (a curved piece between two straight pieces,
+   or a treated corner profile by explicit lineage, since a chamfer is
+   straight) are split at their exact middle. The middle is the ring cut
+   target, admissible in the cone of the two adjacent straight edges (the
+   cone of the sharp corner); the contact points are never ring targets.
+6. A ring corner must see its hole: a small step from it towards the hole
+   centre stays inside its face.
+7. The ring variants are tried again with the other cut option of concave
+   outline arcs first (it moves the radius step of a reentrant fillet from
+   the ring patch to its neighbour).
+
+Remaining: two fillets of gen23 (blocker
+`docs/blockers/2026-12-06-reentrant-fillet-step-in-ring-side.md`). Test:
+`treated_corners_give_conforming_ring_bodies` (one case per rule, moved
 and rescaled). Corpus without treatment unchanged: 24/24, 8-334 controls.
 
 Control weights: `remove_common_factor` keeps the original net when the

@@ -325,9 +325,13 @@ pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str>
 pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
     // Ring variants in a fixed order: corners at convex face corners, then
     // also at cut junctions, then cuts cast outward from the hole. The first
-    // plan with every patch certified is kept, otherwise the best one.
+    // plan with every patch certified is kept, otherwise the best one. The
+    // same three again with the other cut option of concave outline arcs.
     let mut best: Option<Result<Planned, &'static str>> = None;
-    for variant in [(false, false), (false, true), (true, false)] {
+    let variants = [false, true]
+        .into_iter()
+        .flat_map(|r| [(false, false, r), (false, true, r), (true, false, r)]);
+    for variant in variants {
         let plan = planned_layout(recipe, Some(variant));
         if matches!(&plan, Ok(p) if p.uncertified() == 0) {
             return plan;
@@ -341,7 +345,10 @@ pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
     best.unwrap_or(Err("section_patches_no_ring_plan"))
 }
 
-fn planned_layout(recipe: &Json, rings: Option<(bool, bool)>) -> Result<Planned, &'static str> {
+fn planned_layout(
+    recipe: &Json,
+    rings: Option<(bool, bool, bool)>,
+) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
         pieces: l
@@ -359,8 +366,8 @@ fn planned_layout(recipe: &Json, rings: Option<(bool, bool)>) -> Result<Planned,
     };
     let mut contours = vec![contour(&sketch.outer)];
     contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
-    let (mut cuts, designated) = if let Some((from_hole, junctions)) = rings {
-        cuts::ring_cuts(&mut contours, from_hole, junctions)?
+    let (mut cuts, designated) = if let Some((from_hole, junctions, arcs)) = rings {
+        cuts::ring_cuts(&mut contours, from_hole, junctions, arcs)?
     } else {
         (cuts::conforming_cuts(&mut contours)?, Default::default())
     };

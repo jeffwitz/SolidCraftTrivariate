@@ -600,7 +600,9 @@ fn ring_plans_follow_rigid_motions_and_rescaling() {
 /// Vertical edge treatments on ring bodies: one representative per rule
 /// (reentrant chamfer whose diagonal cut would reach a hole, reentrant
 /// fillet as a concave arc, reentrant corner already reached by a cut,
-/// convex fillet as a rounded corner), with rotated and rescaled copies.
+/// convex fillet as a rounded corner, reentrant fillet next to a hole,
+/// fillet and chamfer of a polygonal hole corner), with rotated and
+/// rescaled copies.
 #[test]
 fn treated_corners_give_conforming_ring_bodies() {
     use solidcraft_trivariate::edge_ops::EdgeOperation;
@@ -611,24 +613,35 @@ fn treated_corners_give_conforming_ring_bodies() {
         setback_first_mm: measure(1, 2),
         setback_second_mm: measure(1, 2),
     };
+    // (case, contour, entity prefix, first, second, operation); `None`
+    // contour: the outline.
     let cases = [
-        (10, "3", "4", chamfer),
-        (10, "3", "4", fillet),
-        (17, "3", "4", chamfer),
-        (23, "3", "4", chamfer),
-        (17, "4", "5", fillet),
-        (14, "0", "1", fillet),
+        (10, None, "3", "4", chamfer),
+        (10, None, "3", "4", fillet),
+        (17, None, "3", "4", chamfer),
+        (23, None, "3", "4", chamfer),
+        (17, None, "4", "5", fillet),
+        (14, None, "0", "1", fillet),
+        (15, None, "2", "3", fillet),
+        (19, Some("hole1"), "0", "1", fillet),
+        (19, Some("hole1"), "0", "1", chamfer),
     ];
-    for (case, first, second, operation) in cases {
+    for (case, contour, first, second, operation) in cases {
         let spec = corpus::spec(case, SEED);
         let recipe = corpus::recipe(&spec);
-        let outline = format!("{}-outline", spec.id);
+        let (contour, prefix) = match contour {
+            None => (
+                format!("{}-outline", spec.id),
+                format!("{}-outline", spec.id),
+            ),
+            Some(c) => (c.to_string(), format!("{c}-edge")),
+        };
         let treated = section_patches::treat_vertex(
             &recipe,
             &section_patches::VertexTreatment {
-                contour: &outline,
-                first: &format!("{outline}-{first}"),
-                second: &format!("{outline}-{second}"),
+                contour: &contour,
+                first: &format!("{prefix}-{first}"),
+                second: &format!("{prefix}-{second}"),
                 operation,
             },
         )

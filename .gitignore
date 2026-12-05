@@ -7,3 +7,4 @@ docs/rtd/_generated/
 docs/reviews/2026-12-04-generality-audit/collar_counterexample.json
 docs/reviews/2026-12-04-generality-audit/collar_counterexample.png
 /target-exp/
+/target-wasm/

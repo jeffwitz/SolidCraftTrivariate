@@ -395,25 +395,6 @@ fn planned_layout(recipe: &Json, rings: bool) -> Result<Planned, &'static str> {
         for (l, layer) in layers.iter().enumerate() {
             if presence[f][l] {
                 let patch = coons::patch_forced(&layout.parts, layout.corners, layer, force)?;
-                if patch.status != CertificateStatus::Valid
-                    && std::env::var_os("PATCH_DEBUG").is_some()
-                {
-                    let corner = |i: usize| float_point(&affine(&layout.parts[i].0[0]));
-                    let nodes: Vec<[f64; 2]> = layout
-                        .parts
-                        .iter()
-                        .map(|p| float_point(&affine(&p.0[0])))
-                        .collect();
-                    eprintln!(
-                        "UNCERTIFIED {:?} reason {:?} corners {:?} nodes {:?} u {:?} v {:?}",
-                        patch.status,
-                        patch.reason,
-                        layout.corners.map(corner),
-                        nodes,
-                        force.u.iter().map(float).collect::<Vec<_>>(),
-                        force.v.iter().map(float).collect::<Vec<_>>()
-                    );
-                }
                 certified &= patch.status == CertificateStatus::Valid;
                 patches.push((f, l, patch));
             }

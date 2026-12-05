@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 type Result<T> = std::result::Result<T, &'static str>;
 
 /// Length budget of the quantization (balancing steps).
-const MAX_STEPS: usize = 1_000;
+const MAX_STEPS: usize = 10_000;
 /// Integer units per shortest part: finer units follow the geometric
 /// lengths more closely.
 const RESOLUTION: f64 = 1.0;
@@ -155,18 +155,11 @@ fn quantize(layouts: &[FaceLayout]) -> Result<BTreeMap<Key, u64>> {
             for (a, b) in [(0, 2), (1, 3)] {
                 let total = |s: usize| l.sides[s].iter().map(|&i| length[&l.keys[i]]).sum::<u64>();
                 let (ta, tb) = (total(a), total(b));
-                // Opposite sides: equal totals, a power of two (knots k/2^m
-                // keep the exact parent nets small).
-                let target = ta.max(tb).next_power_of_two();
-                if ta == target && tb == target {
+                if ta == tb {
                     continue;
                 }
                 balanced = false;
-                let (short, gap) = if ta < target {
-                    (a, target - ta)
-                } else {
-                    (b, target - tb)
-                };
+                let (short, gap) = if ta < tb { (a, tb - ta) } else { (b, ta - tb) };
                 // Spread the gap over the side, proportionally to the
                 // geometric lengths, on boundary parts when there are some
                 // (shared parts would unbalance the neighbours).

@@ -32,6 +32,9 @@ use geometry::*;
 pub(crate) struct Piece {
     pub controls: Vec<H>,
     pub entity: String,
+    /// Source span of the entity and the parameter interval on it, oriented
+    /// with the piece (`None` for polygon edges).
+    pub source: Option<(usize, [Q; 2])>,
 }
 
 #[derive(Clone, Debug)]
@@ -213,6 +216,10 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
             .map(|s| Piece {
                 controls: s.controls.clone(),
                 entity: s.entity_id.clone(),
+                source: s
+                    .source
+                    .as_ref()
+                    .map(|r| (r.span_index, r.interval.clone())),
             })
             .collect(),
     };

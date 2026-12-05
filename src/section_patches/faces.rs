@@ -8,6 +8,7 @@
 use super::cuts::Cut;
 use super::geometry::*;
 use super::Contour;
+use crate::exact::bezier::Q;
 use std::collections::BTreeMap;
 
 /// What a face side is made of: a contour piece (with its design entity) or
@@ -15,7 +16,12 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug)]
 #[allow(dead_code)]
 pub(crate) enum Origin {
-    Contour { contour: usize, entity: String },
+    Contour {
+        contour: usize,
+        entity: String,
+        /// Source span and its parameter interval, along the contour.
+        source: Option<(usize, [Q; 2])>,
+    },
     Cut,
 }
 
@@ -65,6 +71,7 @@ pub(crate) fn arrangement(contours: &[Contour], cuts: &[Cut]) -> Arrangement {
                 origin: Origin::Contour {
                     contour: c,
                     entity: piece.entity.clone(),
+                    source: piece.source.clone(),
                 },
             });
         }

@@ -162,6 +162,51 @@ fn design(region: BoundaryRegion, feature: String, lineage: Json) -> DesignBound
     }
 }
 
+fn with_metadata(mut region: DesignBoundaryRegion, metadata: Json) -> DesignBoundaryRegion {
+    region.metadata = metadata;
+    region
+}
+
+fn ratio_json(value: &Q) -> Result<Json> {
+    let r = ratio(value)?;
+    Ok(object([
+        ("denominator", Json::Number(r.denominator().to_string())),
+        ("numerator", Json::Number(r.numerator().to_string())),
+    ]))
+}
+
+/// Source curve interval of a design region, oriented with the region's
+/// parameter (exact parameter transport through every split).
+fn source_domain(
+    entity: &str,
+    span: usize,
+    interval: &[Q; 2],
+    piece: &SidePiece,
+    reversed_edge: bool,
+) -> Result<Json> {
+    // The face piece runs along the contour unless its half-edge is reversed;
+    // the region parameter runs along the face piece when `forward`.
+    let along = |f: &Q| {
+        let f = if reversed_edge {
+            Q::from_integer(1.into()) - f
+        } else {
+            f.clone()
+        };
+        &interval[0] + f * (&interval[1] - &interval[0])
+    };
+    let [a, b] = [along(&piece.fraction[0]), along(&piece.fraction[1])];
+    let (start, end) = if piece.forward { (a, b) } else { (b, a) };
+    let domain = object([
+        ("entity_id", Json::String(entity.into())),
+        (
+            "oriented_subinterval",
+            Json::Array(vec![ratio_json(&start)?, ratio_json(&end)?]),
+        ),
+        ("source_span_index", Json::Number(span.to_string())),
+    ]);
+    Ok(object([("source_domain", domain)]))
+}
+
 fn parent_id(item: usize, layer: usize) -> String {
     format!("patch{item}_layer{layer}")
 }
@@ -245,33 +290,47 @@ fn build(plan: &Planned) -> Result<NurbsBody> {
                 });
                 continue;
             }
-            let Origin::Contour { contour, entity } = &item.face.sides[piece.origin].1 else {
+            let Origin::Contour {
+                contour,
+                entity,
+                source,
+            } = &item.face.sides[piece.origin].1
+            else {
                 return Err("section_patches_cut_without_material");
             };
             let region = side_region(&id, piece)?;
-            regions.push(if *contour == 0 {
-                design(
-                    region,
-                    format!("outer/{}", sketch.outer.recipe_id),
-                    lineage(base, "lateral", Some(entity)),
-                )
-            } else {
-                let op = &sketch.operations[contour - 1];
-                let through = op.z[0] == Q::from_integer(0.into()) && op.z[1] == sketch.height;
-                design(
-                    region,
-                    format!("feature/{}/wall", op.contour.recipe_id),
-                    lineage(
-                        &op.operation_id,
-                        if through {
-                            "through_wall"
-                        } else {
-                            "pocket_wall"
-                        },
-                        Some(entity),
-                    ),
-                )
-            });
+            let metadata = match source {
+                None => object([]),
+                Some((span, interval)) => {
+                    source_domain(entity, *span, interval, piece, h % 2 == 1)?
+                }
+            };
+            regions.push(with_metadata(
+                if *contour == 0 {
+                    design(
+                        region,
+                        format!("outer/{}", sketch.outer.recipe_id),
+                        lineage(base, "lateral", Some(entity)),
+                    )
+                } else {
+                    let op = &sketch.operations[contour - 1];
+                    let through = op.z[0] == Q::from_integer(0.into()) && op.z[1] == sketch.height;
+                    design(
+                        region,
+                        format!("feature/{}/wall", op.contour.recipe_id),
+                        lineage(
+                            &op.operation_id,
+                            if through {
+                                "through_wall"
+                            } else {
+                                "pocket_wall"
+                            },
+                            Some(entity),
+                        ),
+                    )
+                },
+                metadata,
+            ));
         }
         // Lower and upper ends of the layer.
         for upper in [false, true] {

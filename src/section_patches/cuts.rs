@@ -91,8 +91,13 @@ fn split_piece(contour: &mut Contour, k: usize, t: &Q) -> P {
     let (left, right) = split_at(&piece.controls, t);
     let node = affine(&right[0]);
     contour.pieces[k].controls = left;
-    let mut tail = piece;
+    let mut tail = piece.clone();
     tail.controls = right;
+    if let Some((span, [a, b])) = &piece.source {
+        let middle = a + t * (b - a);
+        contour.pieces[k].source = Some((*span, [a.clone(), middle.clone()]));
+        tail.source = Some((*span, [middle, b.clone()]));
+    }
     contour.pieces.insert(k + 1, tail);
     node
 }

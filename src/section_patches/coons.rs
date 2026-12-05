@@ -34,6 +34,8 @@ pub struct SidePiece {
     pub origin: usize,
     /// The side parameter runs along the face boundary orientation.
     pub forward: bool,
+    /// Part of the face piece it covers, along the face boundary.
+    pub fraction: [Q; 2],
 }
 
 #[derive(Clone, Debug)]
@@ -224,10 +226,19 @@ const BUDGET: CertificateBudget = CertificateBudget {
 /// Nodes considered as patch corners.
 const CORNER_CANDIDATES: usize = 7;
 
+/// A piece of a face boundary: controls, index of the face piece, and the
+/// part of that face piece it covers.
+type Part = (Vec<H>, usize, [Q; 2]);
+
 /// Split face pieces in two until the face has at least four nodes; each
 /// piece keeps the index of the face piece it comes from.
-fn enough_nodes(pieces: Vec<Vec<H>>) -> Vec<(Vec<H>, usize)> {
-    let mut pieces: Vec<(Vec<H>, usize)> = pieces.into_iter().zip(0..).collect();
+fn enough_nodes(pieces: Vec<Vec<H>>) -> Vec<Part> {
+    let whole = [Q::zero(), Q::one()];
+    let mut pieces: Vec<Part> = pieces
+        .into_iter()
+        .zip(0..)
+        .map(|(p, o)| (p, o, whole.clone()))
+        .collect();
     while pieces.len() < 4 {
         let longest = (0..pieces.len())
             .max_by(|&a, &b| {
@@ -236,9 +247,13 @@ fn enough_nodes(pieces: Vec<Vec<H>>) -> Vec<(Vec<H>, usize)> {
                     .unwrap()
             })
             .unwrap();
-        let origin = pieces[longest].1;
+        let (_, origin, [a, b]) = pieces[longest].clone();
         let (l, r) = split_at(&pieces[longest].0, &Q::new(1.into(), 2.into()));
-        pieces.splice(longest..=longest, [(l, origin), (r, origin)]);
+        let middle = (&a + &b) / Q::from_integer(2.into());
+        pieces.splice(
+            longest..=longest,
+            [(l, origin, [a, middle.clone()]), (r, origin, [middle, b])],
+        );
     }
     pieces
 }
@@ -247,7 +262,7 @@ fn enough_nodes(pieces: Vec<Vec<H>>) -> Vec<(Vec<H>, usize)> {
 /// first constructed one with its certificate status.
 pub(crate) fn patch(face_pieces: Vec<Vec<H>>, z: [Q; 2]) -> Result<CoonsPatch, &'static str> {
     let pieces = enough_nodes(face_pieces);
-    let geometry: Vec<Vec<H>> = pieces.iter().map(|(p, _)| p.clone()).collect();
+    let geometry: Vec<Vec<H>> = pieces.iter().map(|(p, _, _)| p.clone()).collect();
     let mut first: Option<Result<CoonsPatch, &'static str>> = None;
     for c in corner_sets(&geometry) {
         let candidate = patch_with(&pieces, c, &z);
@@ -259,13 +274,9 @@ pub(crate) fn patch(face_pieces: Vec<Vec<H>>, z: [Q; 2]) -> Result<CoonsPatch, &
     first.unwrap_or(Err("section_patches_corners"))
 }
 
-fn patch_with(
-    pieces: &[(Vec<H>, usize)],
-    c: [usize; 4],
-    z: &[Q; 2],
-) -> Result<CoonsPatch, &'static str> {
+fn patch_with(pieces: &[Part], c: [usize; 4], z: &[Q; 2]) -> Result<CoonsPatch, &'static str> {
     let n = pieces.len();
-    let chain = |from: usize, to: usize| -> Vec<(Vec<H>, usize)> {
+    let chain = |from: usize, to: usize| -> Vec<Part> {
         let mut out = Vec::new();
         let mut i = from;
         while i != to {
@@ -274,11 +285,11 @@ fn patch_with(
         }
         out
     };
-    let reversed = |chain: Vec<(Vec<H>, usize)>| -> Vec<(Vec<H>, usize)> {
+    let reversed = |chain: Vec<Part>| -> Vec<Part> {
         chain
             .into_iter()
             .rev()
-            .map(|(p, o)| (p.into_iter().rev().collect(), o))
+            .map(|(p, o, f)| (p.into_iter().rev().collect(), o, f))
             .collect()
     };
     let chains = [
@@ -290,14 +301,16 @@ fn patch_with(
     let mut layout = Vec::new();
     let mut sides = Vec::new();
     for (index, (pieces, forward)) in chains.into_iter().enumerate() {
-        let origins: Vec<usize> = pieces.iter().map(|(_, o)| *o).collect();
-        let s = side(pieces.into_iter().map(|(p, _)| p).collect())?;
-        for (k, origin) in origins.into_iter().enumerate() {
+        let origins: Vec<(usize, [Q; 2])> =
+            pieces.iter().map(|(_, o, f)| (*o, f.clone())).collect();
+        let s = side(pieces.into_iter().map(|(p, _, _)| p).collect())?;
+        for (k, (origin, fraction)) in origins.into_iter().enumerate() {
             layout.push(SidePiece {
                 side: index,
                 interval: [s.breaks[k].clone(), s.breaks[k + 1].clone()],
                 origin,
                 forward,
+                fraction,
             });
         }
         sides.push(s);

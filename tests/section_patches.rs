@@ -212,3 +212,128 @@ fn every_corpus_body_exports_a_closed_native_step() {
         assert!(step.len() < 1 << 20, "{}: {} bytes", spec.id, step.len());
     }
 }
+
+/// Independent exact de Boor evaluation of a recipe NURBS entity.
+fn entity_point(entity: &Json, t: &num_rational::BigRational) -> [num_rational::BigRational; 2] {
+    use num_rational::BigRational as Q;
+    let p: usize = entity.field("degree").unwrap().number().unwrap();
+    let knots: Vec<Q> = entity
+        .field("knots")
+        .unwrap()
+        .items()
+        .unwrap()
+        .iter()
+        .map(|k| Q::from_integer(k.number::<i64>().unwrap().into()))
+        .collect();
+    let controls: Vec<[Q; 3]> = entity
+        .field("controls")
+        .unwrap()
+        .items()
+        .unwrap()
+        .iter()
+        .map(|c| {
+            let c = c.items().unwrap();
+            std::array::from_fn(|k| Q::from_integer(c[k].number::<i64>().unwrap().into()))
+        })
+        .collect();
+    let n = controls.len();
+    let span = (p..n)
+        .rfind(|&i| knots[i] <= *t && (*t < knots[i + 1] || i == n - 1))
+        .unwrap();
+    let mut d: Vec<[Q; 3]> = (0..=p).map(|j| controls[span - p + j].clone()).collect();
+    for r in 1..=p {
+        for j in (r..=p).rev() {
+            let i = span - p + j;
+            let a = (t - &knots[i]) / (&knots[i + p + 1 - r] - &knots[i]);
+            d[j] = std::array::from_fn(|k| {
+                (Q::from_integer(1.into()) - &a) * &d[j - 1][k] + &a * &d[j][k]
+            });
+        }
+    }
+    [&d[p][0] / &d[p][2], &d[p][1] / &d[p][2]]
+}
+
+/// The source domain of every curved design region transports exactly onto
+/// its source entity: the region's two ends and midpoint are the entity's
+/// points at the corresponding source parameters.
+#[test]
+fn curved_walls_carry_exact_source_domains() {
+    use num_rational::BigRational as Q;
+    use solidcraft_trivariate::constraint_system::Ratio;
+    let q = |r: Ratio| Q::new(r.numerator().into(), r.denominator().into());
+    let json_q = |v: &Json| {
+        Q::new(
+            v.field("numerator")
+                .unwrap()
+                .number::<i128>()
+                .unwrap()
+                .into(),
+            v.field("denominator")
+                .unwrap()
+                .number::<i128>()
+                .unwrap()
+                .into(),
+        )
+    };
+    for case in [12, 20] {
+        let recipe = corpus::recipe(&corpus::spec(case, SEED));
+        let body = section_patches::native_body(&recipe).unwrap();
+        let entity = |id: &str| -> Json {
+            for op in recipe.field("operations").unwrap().items().unwrap() {
+                if let Ok(es) = op.field("nurbs_entities") {
+                    for e in es.items().unwrap() {
+                        if e.field("id").unwrap().text().unwrap() == id {
+                            return e.clone();
+                        }
+                    }
+                }
+            }
+            panic!("no entity {id}")
+        };
+        let mut checked = 0;
+        for region in &body.boundary_regions {
+            let Ok(domain) = region.metadata.field("source_domain") else {
+                continue;
+            };
+            let curve = entity(domain.field("entity_id").unwrap().text().unwrap());
+            let interval: Vec<Q> = domain
+                .field("oriented_subinterval")
+                .unwrap()
+                .items()
+                .unwrap()
+                .iter()
+                .map(json_q)
+                .collect();
+            let r = &region.region;
+            let parent = body.parent(&r.parent_id).unwrap();
+            let [lo, hi] = r.domain[0].map(q);
+            let half = Q::new(1.into(), 2.into());
+            for s in [
+                Q::from_integer(0.into()),
+                half.clone(),
+                Q::from_integer(1.into()),
+            ] {
+                let along = &lo + &s * (&hi - &lo);
+                let mut parameters = [Ratio::zero(); 3];
+                parameters[r.axis] = if r.upper { Ratio::one() } else { Ratio::zero() };
+                let tangent = if r.axis == 0 { 1 } else { 0 };
+                parameters[tangent] = Ratio::new(
+                    along.numer().try_into().unwrap(),
+                    along.denom().try_into().unwrap(),
+                )
+                .unwrap();
+                let point = parent.evaluate(parameters).unwrap().point;
+                let t = &interval[0] + &s * (&interval[1] - &interval[0]);
+                let expected = entity_point(&curve, &t);
+                assert_eq!(
+                    [point[0].clone(), point[1].clone()],
+                    expected,
+                    "case {case} region {:?}",
+                    r
+                );
+            }
+            checked += 1;
+        }
+        assert!(checked > 0, "case {case}: no curved region");
+    }
+}

@@ -130,11 +130,17 @@ invariance under translation, quarter turns and rescaling; diagnostic
    `cap_end`, `pocket_floor`), layer interfaces. All 24 corpus bodies
    validate (exact traces, complete coverage) with 1-11 parents. Open:
    `source_domain` of curved walls, embedded vertical edges (at the C0
-   knots of the outline and hole corners), and the STEP export: the native
-   exporter goes through the conforming Bézier view, one face per cell
-   (gen20: 339 KB instead of 1.1 MB, but gen08 191 KB instead of 43 KB;
-   gen17 and gen19 fail with `view parameter overflow`). One B-spline face
-   per parent side is needed (phase 4).
+   knots of the outline and hole corners).
+   STEP: the conforming view of native bodies propagates knots across
+   interfaces; around a hole the patches parameterize a shared cut
+   differently, so the propagation never closes (`view parameter overflow`
+   on gen17, gen19). `NurbsBody::export_step_split_edges` exports instead
+   one face per Bézier cell of each design region's own parent and splits
+   a cell side at T junctions on straight sides (`nurbs_body/split_shell`).
+   All 24 bodies export a closed shell, 13-364 KB (legacy 13 KB-1.16 MB);
+   SolidCraft measures one closed body with the same volume as the legacy
+   STEP for all 24 (difference below 1e-4 mm3). One B-spline face per
+   parent side would shrink small parts further (phase 4).
 3. Route `interchange::build` and the plugin to this builder; edge
    treatments on these parents (folds are knots: capacity from geometry).
 4. Retire the triangulated path and the P3 corner supports from the route.

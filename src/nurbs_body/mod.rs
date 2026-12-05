@@ -8,6 +8,7 @@ pub mod codec;
 pub(crate) mod geometry;
 mod lineage;
 mod source_domain;
+mod split_shell;
 mod validation;
 mod views;
 

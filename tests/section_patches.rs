@@ -144,12 +144,25 @@ fn plans_follow_rigid_motions_and_rescaling() {
 #[test]
 #[ignore = "diagnostic"]
 fn print_corpus_native_bodies() {
+    let only: Option<usize> = std::env::var("PATCH_CASE").ok().map(|v| v.parse().unwrap());
     for case in 0..24 {
+        if only.is_some_and(|c| c != case) {
+            continue;
+        }
         let spec = corpus::spec(case, SEED);
         let recipe = corpus::recipe(&spec);
         match section_patches::native_body(&recipe) {
             Ok(body) => {
-                let step = body.export_step().map(|s| s.len());
+                let text = body.export_step_split_edges();
+                if let (Ok(text), Ok(dir)) = (&text, std::env::var("PATCH_STEP_DIR")) {
+                    std::fs::write(format!("{dir}/{}.native.step", spec.id), text).unwrap();
+                    if let Ok(m) = solidcraft_trivariate::interchange::build(&recipe) {
+                        if let Ok(t) = solidcraft_trivariate::step_boundary::export_step(&m) {
+                            std::fs::write(format!("{dir}/{}.legacy.step", spec.id), t).unwrap();
+                        }
+                    }
+                }
+                let step = text.map(|s| s.len());
                 let legacy = solidcraft_trivariate::interchange::build(&recipe)
                     .ok()
                     .and_then(|m| solidcraft_trivariate::step_boundary::export_step(&m).ok())
@@ -182,5 +195,20 @@ fn few_patch_plans_are_valid_native_bodies() {
         let round_trip =
             solidcraft_trivariate::nurbs_body::NurbsBody::from_json(&body.to_json()).unwrap();
         assert_eq!(round_trip, body, "{}", spec.id);
+    }
+}
+
+/// Every corpus body exports a closed STEP shell from its native parents
+/// without conforming refinement, within the host's 1 MiB write limit.
+#[test]
+fn every_corpus_body_exports_a_closed_native_step() {
+    for case in 0..24 {
+        let spec = corpus::spec(case, SEED);
+        let body = section_patches::native_body(&corpus::recipe(&spec))
+            .unwrap_or_else(|e| panic!("{}: {e}", spec.id));
+        let step = body
+            .export_step_split_edges()
+            .unwrap_or_else(|e| panic!("{}: {e}", spec.id));
+        assert!(step.len() < 1 << 20, "{}: {} bytes", spec.id, step.len());
     }
 }

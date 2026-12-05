@@ -513,6 +513,15 @@ impl NurbsBody {
         Ok((checked_shell(&view)?, view))
     }
 
+    /// Exact boundary without conforming refinement: one face per Bézier
+    /// cell of each design region's own parent, T junctions split on
+    /// straight sides (see `split_shell`).
+    pub fn export_step_split_edges(&self) -> Result<String> {
+        let shell = self.split_edge_shell().map_err(str::to_owned)?;
+        crate::step_boundary::write_shell_in_frame(shell, false, 0)
+            .map_err(|e| format!("split-edge STEP export: {e}"))
+    }
+
     /// Exact stored boundary in world coordinates; parents remain byte-identical.
     pub fn export_step(&self) -> Result<String> {
         let view = raw_view(self, DEFAULT_CELL_BUDGET)?;

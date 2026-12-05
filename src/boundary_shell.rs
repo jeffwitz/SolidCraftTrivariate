@@ -42,7 +42,7 @@ fn vertex(p: [i64; 4]) -> Result<[i128; 4], &'static str> {
         .next()
         .ok_or("empty homogeneous vertex")
 }
-fn intern_vertex(
+pub(crate) fn intern_vertex(
     p: [i64; 4],
     vertices: &mut Vec<[i128; 4]>,
     vertex_index: &mut BTreeMap<[i128; 4], usize>,
@@ -56,7 +56,10 @@ fn intern_vertex(
     vertex_index.insert(key, index);
     Ok(index)
 }
-fn canonical_edge(points: &[[i64; 4]], size: usize) -> Result<Vec<[i128; 4]>, &'static str> {
+pub(crate) fn canonical_edge(
+    points: &[[i64; 4]],
+    size: usize,
+) -> Result<Vec<[i128; 4]>, &'static str> {
     if points.is_empty() || size == 0 {
         return Err("empty homogeneous edge");
     }
@@ -81,7 +84,11 @@ fn edge_is_point(points: &[[i64; 4]]) -> Result<bool, &'static str> {
     Ok(normalized.windows(2).all(|pair| pair[0] == pair[1]))
 }
 
-fn extract(block: &BracketBlock, axis: usize, upper: bool) -> ([usize; 2], Vec<[i64; 4]>) {
+pub(crate) fn extract(
+    block: &BracketBlock,
+    axis: usize,
+    upper: bool,
+) -> ([usize; 2], Vec<[i64; 4]>) {
     let other = match axis {
         0 => [1, 2],
         1 => [0, 2],
@@ -104,7 +111,7 @@ fn extract(block: &BracketBlock, axis: usize, upper: bool) -> ([usize; 2], Vec<[
     (degrees, points)
 }
 
-fn reachable(start: usize, adjacent: &BTreeMap<usize, Vec<usize>>) -> BTreeSet<usize> {
+pub(crate) fn reachable(start: usize, adjacent: &BTreeMap<usize, Vec<usize>>) -> BTreeSet<usize> {
     let mut visited = BTreeSet::new();
     let mut pending = vec![start];
     while let Some(v) = pending.pop() {

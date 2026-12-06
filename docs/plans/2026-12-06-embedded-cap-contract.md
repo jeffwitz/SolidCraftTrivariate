@@ -424,7 +424,24 @@ Open items, in priority order (S3 continues with them):
    Leads: displacement localized in a band near each contour (exact knot
    insertion in the support parents), interior controls optimized for the
    minimal Jacobian, deeper certificate.
-5. Plugin selection by MCP: edges are passed as `{"type": "edge", "body":
+6. **Vertex where three treated edges meet (cube corner), 2026-12-06.**
+   Diagnostic `print_cube_three_edge_vertex` (cube 20 mm, vertical edge at
+   one corner treated, then the whole top contour), oracle: SolidCraft's
+   own fillet/chamfer (SMLib, `solidcraft-cli run`) on the same edges:
+   - vertical fillet 2 + top fillet 1: removed 33.789172 mm3 vs SMLib
+     33.789171; vertical fillet 3 + top chamfer 1: 76.722726 vs 76.722726;
+     both imports closed. Works when the cap offset stays inside the
+     vertical fillet's arc (cap size < vertical radius).
+   - refused: equal radii (the classic three-equal-fillet corner, a
+     spherical corner patch in SMLib) and cap radius > vertical radius
+     (`cap_treatment_offset_reaches_arc_centre`: the offset arc collapses
+     to its centre or inverts; needs a degenerate vertex patch or a
+     different topology); any cap treatment after a vertical chamfer
+     (`cap_treatment_irrational_edge_normal`: the 45 degree segment has
+     an irrational unit normal; lines are not yet routed to the certified
+     approximation used for curves); only the edges at one corner
+     (partial cap contours are not supported).
+7. Plugin selection by MCP: edges are passed as `{"type": "edge", "body":
    ..., "index": i}` (a point alone has no host index).
 
 ## 5. Facts and pitfalls learned (do not rediscover)

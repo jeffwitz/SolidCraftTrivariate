@@ -2459,3 +2459,53 @@ fn history_cap_edits_keep_parents_outside_their_support() {
         }
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_cube_three_edge_vertex() {
+    use section_patches::{SectionHistory, TreatmentStep};
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    let recipe = solidcraft_trivariate::json::parse(r#"{"base_operation_id":"cube-op","family":"sketch_layers_v2","height_mm":20,"operations":[],"outer":{"entity_ids":["a","b","c","d"],"id":"o","vertices":[[0,0],[20,0],[20,20],[0,20]]}}"#).unwrap();
+    let out = std::env::var("STEP_OUT").ok();
+    for (vop, vn, cop, cn) in [
+        ("fillet", 2i128, "fillet", 2i128),
+        ("fillet", 2, "fillet", 1),
+        ("fillet", 1, "fillet", 2),
+        ("fillet", 3, "chamfer", 1),
+        ("chamfer", 2, "chamfer", 2),
+        ("chamfer", 2, "fillet", 1),
+    ] {
+        let operation = if vop == "fillet" {
+            EdgeOperation::Fillet {
+                radius_mm: measure(vn, 1),
+            }
+        } else {
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure(vn, 1),
+                setback_second_mm: measure(vn, 1),
+            }
+        };
+        let mut h = SectionHistory::new(recipe.clone()).unwrap();
+        let base = body_volume(&h.body().unwrap());
+        let vertical = h.push(TreatmentStep {
+            contour: "o".into(),
+            first: "a".into(),
+            second: "b".into(),
+            operation,
+        });
+        let top = h.treat_cap(cap("o", true, cop, cn, 1));
+        let removed = h.body().map(|b| base - body_volume(&b)).unwrap_or(f64::NAN);
+        println!(
+            "vertical {vop} {vn} -> {:?}; top {cop} {cn} -> {:?}; removed {removed:.6}",
+            vertical.map(|_| ()),
+            top.map(|_| ())
+        );
+        if let (Some(dir), Ok(()), Ok(b)) = (&out, &top, h.body()) {
+            std::fs::write(
+                format!("{dir}/cube-{vop}{vn}-{cop}{cn}.step"),
+                b.export_step_split_edges().unwrap(),
+            )
+            .unwrap();
+        }
+    }
+}

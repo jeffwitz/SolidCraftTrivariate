@@ -2210,3 +2210,18 @@ fn time_history_caps() {
         println!("{steps:?} {:?}", t.elapsed());
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_spline_wall_regions_after_outline_chamfer() {
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+    h.treat_cap(cap("sketch3-outline", true, "chamfer", 1, 1)).unwrap();
+    let body = h.body().unwrap();
+    for r in &body.boundary_regions {
+        let role = r.lineage.field("role").ok().and_then(|v| v.text().ok()).unwrap_or("?");
+        let p = body.parents.iter().find(|p| p.id == r.region.parent_id).unwrap();
+        println!("{} {} {} axis{} w{:?} wknots {:?}", r.feature, role, r.region.parent_id, r.region.axis, r.region.domain[1], p.knots[2]);
+    }
+}

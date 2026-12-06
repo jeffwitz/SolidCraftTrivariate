@@ -3,6 +3,13 @@
 Resuming the edge-treatment work: read the
 [resumption guide](plans/2026-12-04-hard-problems-handoff.md) first.
 
+**Active contract (2026-12-06): embedded cap treatments.** Read
+[plans/2026-12-06-embedded-cap-contract.md](plans/2026-12-06-embedded-cap-contract.md)
+first: problems found in SolidCraft on the owner's spline part (P1-P6),
+the agreed strategy (S1 host faces by design region, S2 localized height
+per contour, S3 plugin routed to the native operator `edit_cap`), state,
+pitfalls and pending owner decisions.
+
 ## Local cap review, 2026-12-06
 
 Local review branch `review/embedded-cap-solution`, based on `bb52166`;

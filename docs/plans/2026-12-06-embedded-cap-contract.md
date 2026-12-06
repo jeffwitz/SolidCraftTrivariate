@@ -1,0 +1,307 @@
+# Embedded cap treatments: problems, agreed strategy and work contract
+
+Status: active work contract (2026-12-06). Read it with `AGENTS.md` and
+`docs/STATUS.md`. It is written so that a new session with no conversation
+history can resume the work. Kind of work: **capability** (AGENTS §1); no
+claim protocol.
+
+## 0. Where the work is
+
+| Item | Value |
+|---|---|
+| Worktree | `/home/jeff/Code/SolidCraftTrivariate-claude-p3` |
+| Branch | `claude/few-patch-sections` (pushed to origin; last commit `3653647`) |
+| `main` | fast-forwarded to `778f3c3` on owner request; push to `main` only on explicit owner request |
+| Owner checkout | `/home/jeff/Code/SolidCraftTrivariate` on `campagne-nurbs-multiboucles`: **never touch it** |
+| Build | `CARGO_TARGET_DIR=$PWD/target`, profile `iter` for tests (`cargo test --profile iter --locked --offline ...`), `--release` for timings |
+| Commits | English, kind in the message, `[skip ci]`, `Co-Authored-By` trailer |
+| Reports to the owner | French; code, docs, identifiers and commits in English |
+| SolidCraft test instance | `GUEST_MS=120000 scripts/launch_solidcraft_edges.sh [--no-build] [DOC.sc]` (port 47021). The launcher always opens a new instance; close the running one first (`kill $(pgrep -x solidcraft)`, never `pkill -f`, which kills the shell). Without a document it opens `build/solidcraft-edge-test/empty.sc`: copy owner documents to another name first. Owner test document: `build/solidcraft-edge-test/piece-spline-2026-12-06.sc` (rectangle outline + closed spline hole, extruded, fillet on the spline top) |
+| Owner history fixture | the scratchpad copy `user-history.json` is not durable; regenerate it from the `.sc` (the STEP of the import embeds `section_history_v1`) or from `section_patches::section_recipe_from_spans` |
+
+Owner rules that apply here (memory + AGENTS): no backward compatibility of
+stored formats during development; no triangulation; at most four patches
+per hole through the contour corners (ring planner); generality (no
+fixture literals, invariance under rigid motions and scaling, seeded
+generators, near-miss refusals); tolerances only from `src/tolerance.rs`
+(`QUANTUM` 1 nm, `APPROX` 1 µm, `host_match`); stop rule with a
+`docs/blockers/` note after two failed general approaches.
+
+## 1. What "embedded" means (agreed with the owner and the reviewer)
+
+An edge treatment (fillet or chamfer) is **embedded** when it is
+represented inside the existing block complex instead of by rebuilding or
+re-partitioning the body:
+
+1. **Input is the native body** (`NurbsBody`, codec `native_nurbs_body_v1`),
+   not the recipe. The edit does not call the planner.
+2. **Locality.** Only the parents of the treatment support change. Every
+   other parent is returned byte-identical (including earlier exact
+   refinements). Interfaces between a changed and an unchanged parent are
+   *protected* and must pass the exact interface comparator
+   (`NurbsBody::validate_structure`, common refinement + cross products).
+3. **Independence of treatments.** A treatment of one contour must not
+   constrain, refuse or visibly mark another contour. Order of operations
+   must not matter for admissibility when the supports are separate.
+4. **Certification of the real 3D map.** Every new Bézier cell is certified
+   by the exact 3D Jacobian certificate on its actual controls
+   (`section_patches/jacobian3.rs`); zeros are admitted only on declared
+   rails (fillet contact rail on the treated wall at the cap, vertical
+   rails over flat section corners, decision D4). AGENTS §5: record
+   geometric validity, map regularity (singular set) and analysis status
+   separately.
+5. **Design regions.** The treated wall region is split into wall and
+   treatment surface (`cap_fillet` / `cap_chamfer` roles) with the contact
+   rails recorded in metadata. No other region changes.
+6. **Transaction.** A refusal leaves the input byte-identical.
+7. **Host view.** Knots are a parametrization detail: they must never
+   appear as edges in SolidCraft. Only design-region boundaries are host
+   edges.
+
+## 2. Current state (what exists and works)
+
+### 2.1 Ring planner and history path (used by the plugin today)
+
+- `section_patches::native_body` / `native_body_capped(recipe, caps)`
+  (`native.rs`): ring planner, conforming integer parametrization, exact
+  rational Coons patches, certified cells. 24/24 corpus bodies.
+- `SectionHistory` (`history.rs`, JSON `section_history_v1`): base recipe +
+  vertical-edge steps (`treat_vertex`) + cap treatments (`CapTreatment
+  { contour, upper, operation }`). `body()` **rebuilds from the recipe**
+  (planner included) and now caches the body of its exact state
+  (`BuiltBody`, keyed by base, steps and caps).
+- Cap construction in the history path: `caps.rs` (`Field`: exact unit
+  normals of lines, concentric arcs, certified normal fit for splines via
+  `offset_fit.rs`; mitered nodes, rounded miters at curve junctions;
+  `split_curves_at_knots`; `moved_patch`) and `cap_parent.rs` (spans in the
+  existing layer parents).
+- **Mixed operations on one cap face** (commit `953b2a4`): the treatments of
+  one cap side share one *height law* (`cap_parent::side_spans`): the
+  fillet's rational law `z = h/q` with `q = (1,1,2)` where a fillet acts,
+  linear elsewhere; a chamfer is exact in that law (numerator
+  `a (h - z_s q) / b`). Sections of one side are certified jointly over the
+  box of offset fractions (`jacobian::certify_families`, integer scaled
+  Bernstein basis since `3653647`).
+- Plugin (`plugins/solidcraft-trivariate/src/section_edges.rs`):
+  `section_import` (operand check: rebuild + STEP comparison), `cap_edit`
+  (resolve the picked cap edges to one contour, `history.treat_cap`),
+  `history_step` (split-edge STEP with the history embedded),
+  `commands::verify_solid`.
+
+### 2.2 Native embedded operator (not yet routed in the plugin)
+
+- `section_patches::edit_cap(body, NativeCapSelection { wall_feature,
+  upper }, operation) -> NativeCapEdit { body, changed,
+  protected_interfaces, certified_cells }` (`native_cap.rs`, commits
+  `3b017bf`, `a0a59eb`).
+- Support detected from the body: parents carrying the treated wall
+  regions, and parents with a boundary node on the treated contour.
+- Displacement field `D` and localization `sigma` fixed on each support
+  parent's four sides (node values: mitered unit normal / 1 on the
+  contour, 0 off it; linear between knot nodes) and extended by Coons into
+  the received parent (exact at Greville points: bilinear per cell).
+- Treatment span map (reviewer's localized height map, witness
+  `tests/localized_cap_map_proof.rs`):
+  `F = (X q + Dx p, Y q + Dy p, W q z_l + S (h - q z_l), W q)`, `S = W sigma`,
+  `z_l` the linear height. On protected sides `D = sigma = 0`, so the map is
+  the original linear extrusion (up to the gauge `q`): neighbours untouched.
+- Composition: edits the **free w span** of each support parent (the span
+  next to the requested cap that is still a linear extrusion, after exact
+  degree elevation); earlier spans are copied exactly.
+- Tests (`tests/section_patches.rs`): `native_cap_edits_keep_parents_outside_the_support`
+  (two square holes, codec round trip, pre-refined parent of the other hole
+  survives byte-identical, 4 changed / 4 unchanged parents, 2 protected
+  interfaces, 10 certified cells, volume = mitered oracle
+  `P r^2 (1 - pi/4) + 4 r^3 (5/3 - pi/2)` for fillets,
+  `P c^2/2 + 4 c^3/3` for chamfers, four poses, refusal leaves input
+  unchanged) and `native_cap_edits_compose_on_native_results`.
+- Qualified class so far: **straight** treated pieces with rational unit
+  normals; support parents whose free span is a polynomial linear
+  extrusion (constant planar weight). Arcs and splines: not yet.
+
+### 2.3 Certificates
+
+- `jacobian.rs`: planar certificate with one admitted corner (D4),
+  `certify_families(degrees, base, shifts, corner_choices)` (box family,
+  k parameters, integer scaled basis).
+- `jacobian3.rs`: exact 3D Bernstein certificate `det(H_u, H_v, H_w, H)`
+  (= `W^4 J`), rails as `[Option<bool>; 3]`, subdivision up to depth 12.
+  Rational arithmetic; it should get the same integer scaled-basis
+  treatment as `certify_families` before it is used on spline supports.
+
+## 3. Problems found (2026-12-06, owner test in SolidCraft)
+
+Owner part: rectangle outline + closed spline hole, extruded; top cap.
+
+| # | Symptom in SolidCraft | Verified cause | Status |
+|---|---|---|---|
+| P1 | Fillet on the spline top, then chamfer on the outline top refused (and the reverse order) | history path allowed a single operation per cap face (`cap_treatment_mixed_operations_on_one_cap`) | fixed by the shared height law (`953b2a4`), but see P3 |
+| P2 | "This plugin used all 100,000,000,000 fuel" | one command built the body 3-4 times (`from_json`, `section_import`, `treat_cap`, `history_step`); each build spent 3.6 s in rational products of degree-26 polynomials (joint certificate) | fixed in `3653647`: integer scaled-basis certificate (3.6 s -> 57 ms) and cached history bodies (4.6 s -> 1.15 s per build). Remaining cost: about 0.4 s per build in the spline offset fit |
+| P3 | Chamfer 1 mm on the outline, then fillet 2 mm on the spline: refused `cap_treatment_chamfer_shorter_than_fillet_on_one_cap` | the shared height law couples every contour of the cap face: the fillet's law would need a knot at an irrational parameter for the chamfer height. Same coupling refuses two fillets of different radii on one cap. **This violates embedded principle 3 (independence).** | open: strategy S2 |
+| P4 | The owner sees the outline chamfer "on the vertical surfaces of the spline extrusion" | a ring parent spans from the hole to the outline; the chamfer adds a w knot (here `w = 11/12`) to that whole parent, so it crosses the spline wall too; `NurbsBody::split_raw_faces` (`src/nurbs_body/split_shell.rs`) exports **one STEP face per Bézier cell**, so the knot becomes a host edge. The spline wall stays one design region and is geometrically unchanged (no crease). **Violates principle 7.** | open: strategy S1 |
+| P5 | "Une pièce doit être réparée…" after a fillet | most likely the known double reversal in the shared STEP writer (`same_sense = false` faces written reversed and with `FACE_BOUND .F.`); fixing it changes every published STEP under `docs/site/data` | awaits owner decision (recorded in STATUS) |
+| P6 | The plugin still rebuilds from the recipe on every edit | `SectionHistory::body()` replays the planner; `edit_cap` exists but is not routed | open: strategy S3 |
+
+## 4. Agreed strategy (owner request: do all three, in this order)
+
+### S1. Host faces are design regions, not Bézier cells
+
+Goal: knots never show as host edges (principle 7, fixes P4).
+
+- Change the split-edge shell so that each face is the part of one design
+  boundary region inside one parent: a single B-spline surface with its
+  internal knots, trimmed by nothing (the region domain is a knot-aligned
+  rectangle of the parent's side). Faces are still split where regions
+  split (wall / treatment surface / cut interfaces), and where parents
+  meet.
+- Keep the edge-pairing and face-ordinal contract used by the plugin
+  (`split_edge_face_regions` returns the region of every face in STEP face
+  order; host names `F<feature>:face:<i>`; an edge is named by its pair of
+  faces). Update `PickResolver` only if the ordinals change shape.
+- Edges of a merged face: the four boundary curves of the region rectangle,
+  split at the vertices of the neighbouring faces (sewing must still close:
+  a neighbour face may end at an interior knot of this face, so curves are
+  split at every point where another face's corner lies on them).
+- Planar regions are still written as `PLANE`.
+- Acceptance: owner part with outline chamfer shows no edge on the spline
+  wall (host face count of the spline wall = number of parents it spans);
+  every corpus body still exports, sews and imports in SolidCraft with the
+  same volume; `make check`; existing plugin tests; a generated test that
+  inserts exact knots (`NurbsVolume::insert_knot`) into random parents and
+  checks that the exported face count and the host face names do not
+  change.
+- Scope note: this touches only `export_step_split_edges` (plugin export),
+  not the shared STEP writer used for published geometry (P5 stays with
+  the owner).
+
+### S2. Localized height per contour in the history path (fixes P3)
+
+Goal: treatments of different contours are independent.
+
+- Replace the shared per-side height law in `cap_parent.rs` by the
+  localized map of §2.2, one `sigma_k` and one displacement field `D_k`
+  per treated contour `k`:
+  `X q + sum_k Dx_k p_k`, `Z = W Q z_l + sum_k S_k (h_k Q / q_k - Q z_l)`,
+  with the linear base parametrization `t` (so every treatment height
+  `cap ± b_k` is a rational knot), `Q` the common weight (product of the
+  fillet weights acting in the span, or a common degree-2 gauge), each
+  fillet's profile restricted exactly (rational subdivision) to the sub
+  spans between consecutive treatment heights.
+- `sigma_k` by Coons: build it like the displacement field, as the
+  homogeneous difference of a moved patch where contour `k` is translated
+  by a unit vector (weights unchanged); the Coons construction
+  (`coons::nets_forced`) is linear in the boundary data, so the difference
+  is `W sigma_k`. Verify linearity in a unit test before relying on it.
+- Certification: sections are no longer planar at a fixed `t`, so certify
+  the actual 3D cells with `jacobian3` (rails: contact rail of each fillet
+  on its treated wall at the cap; vertical rails over flat section
+  corners). Port `jacobian3` to the integer scaled basis first (same
+  technique as `certify_families`; it was the 3.6 s hot spot pattern).
+  Fuel budget: one plugin command must stay well under 10^11 wasm fuel;
+  measure with `--release` timings (target: < 1 s per build on the owner
+  part).
+- Removes both refusals `cap_treatment_unequal_fillets_on_one_cap` and
+  `cap_treatment_chamfer_shorter_than_fillet_on_one_cap` (delete them and
+  their test assertions; replace by oracle tests).
+- Acceptance: on the owner part and on generated rings (outline + one or
+  two holes, lines/arcs/splines), every pair of (fillet r1 / chamfer c1)
+  on one contour and (fillet r2 / chamfer c2) on another contour of the
+  same cap, all size orders, both operation orders: accepted, volume
+  removed = sum of single-treatment volumes (exact oracle for
+  lines/arcs, additivity for splines), body independent of order;
+  near-miss refusals: treatment higher than the layer, offset reaching an
+  arc centre, overlapping top/bottom treatments.
+- The fillet's height law only changes inside its own contour's
+  neighbourhood; away from all treated contours the map stays the linear
+  extrusion, so the whole-cap singular face of the shared law disappears
+  (only the contact rails remain singular). Record this in the
+  regularity status (AGENTS §5).
+
+### S3. Route the plugin to the native embedded operator (fixes P6)
+
+Goal: edits act on the stored native body (principles 1-2, 6).
+
+- Persistence (owner decision needed if it changes the stored format; no
+  backward compatibility required): store the native body
+  (`native_nurbs_body_v1`) together with the history in the STEP embedded
+  model, or store the history and replay **native** edits (`edit_cap`) on
+  the base body instead of rebuilding with all caps. Recommended: history
+  of native edits on the base native body, each step recorded with its
+  support (changed parent ids) so that undo/replace can restore the
+  previous native state.
+- Extend `edit_cap` to the curves the plugin needs: concentric arcs (exact
+  rational unit normal along the arc via the arc's own weights) and
+  splines (certified normal fit from `offset_fit.rs`, bound `APPROX`,
+  metadata `offset_approximation`). The displacement on a curved treated
+  side is no longer linear between nodes: use the fitted direction curve
+  as the side data of the Coons extension.
+- Replacement (`cap_edit` "replaced"): restore the native state before the
+  treatment and replay later native edits; refuse with the input unchanged
+  if a later edit no longer applies.
+- `section_import` operand check: compare the stored native body's STEP
+  with the import (no recipe rebuild).
+- Acceptance (end-to-end, as requested by the reviewer): on the owner part
+  in SolidCraft: fillet on the spline top, chamfer on the outline top, in
+  both orders and with chamfer < fillet; undo/redo; save/reopen; report
+  input body, changed parents, unchanged parents (byte-identical),
+  protected interfaces, certified cells, remaining limits.
+
+## 5. Facts and pitfalls learned (do not rediscover)
+
+- Exact offsets of general curves are impossible
+  (`docs/results/s3-native-edge-feasibility.md`): spline contours use the
+  certified normal fit (`offset_fit.rs`, `|d - n| <= APPROX / a`), lines
+  and arcs are exact.
+- Spline coordinates are put on the dyadic grid `2^-10` mm
+  (`sketch_input.rs`) to keep exact nets inside `i64`; nanometre
+  denominators overflow once conforming knots restrict a curve.
+- i64 overflow of spline caps was solved by splitting curve sides at the
+  patch knots before offsetting (`split_curves_at_knots`), rounded miters
+  at curve junctions, and the lowest admissible fit degree.
+- Homogeneous controls are `[X, Y, Z w, w]` in i64 via
+  `curved_skeleton::integral_controls`; control index `(i*sv + j)*sw + k`,
+  w fastest.
+- Fillet profiles: upper `q = (1,1,2)`, `p = (0,0,2a)`,
+  `h = (z0, z0+b, 2(z0+b))`; lower is the reversed profile; chamfer linear.
+  With the shared (non-localized) law, `dz/dt = 0` on the whole cap face
+  of the layer: a whole-face singular set, which the localized map removes.
+- The interface comparator accepts different representations of the same
+  map (common refinement, degree harmonization, cross products); it
+  refuses only a different parameter-to-point map.
+- Rational (`BigRational`) polynomial products are the dominant cost in
+  wasm; use integers in the scaled Bernstein basis (coefficients times
+  binomials: products are convolutions, signs unchanged), convert to the
+  rational Bernstein form only for subdivision.
+- `jacobian3` row order: `det(H_u, H_v, H_w, H)`; with `H` first the sign
+  flips (three transpositions).
+- Python edit scripts must match the rustfmt-formatted text (re-read the
+  file before string replacement).
+- The plugin runs in a wasm guest with a fuel limit of 10^11 instructions
+  per command; `GUEST_MS=120000` raises the wall-clock limit only.
+
+## 6. Order of work and stop rule
+
+1. S1 (export by design region), then S2 (localized height per contour),
+   then S3 (native routing and persistence). One capability per commit
+   series; keep each under about 800 net lines of production code.
+2. After each: narrow tests, then all of `tests/section_patches.rs`,
+   `--lib`, the plugin tests, then a SolidCraft check on the owner part.
+   `make check` and `make check-published-geometry` at integration
+   (`check-published-geometry` has a pre-existing failure on
+   `bench_poly_seeded_convex_20`, identical on `origin/main`).
+3. Update `docs/STATUS.md` and `docs/decisions/2026-12-06-section-history-model.md`
+   (provisional, awaits owner approval) at the end of each step.
+4. Stop rule: if the Coons linearity for `sigma_k` fails, or `jacobian3`
+   cannot certify the localized fillet cells on spline supports within the
+   fuel budget after two general approaches, write
+   `docs/blockers/2026-12-xx-<topic>.md` and ask the owner.
+
+## 7. Owner decisions pending
+
+- P5: fix the double reversal in the shared STEP writer (changes published
+  STEP assets).
+- S3 persistence format (native body stored with the history vs native
+  edit replay): no compatibility layer is needed (owner rule), but the
+  format is an architecture change (AGENTS §3.2: decision record).
+- Approval of the provisional decision
+  `docs/decisions/2026-12-06-section-history-model.md`.

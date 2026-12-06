@@ -230,6 +230,7 @@ pub(crate) fn parent(
     at_least: [usize; 2],
     elevate: &Elevate,
     knots: &Knots,
+    certified: bool,
 ) -> Result<NurbsVolume> {
     for t in treatments {
         for patch in [&t.moved, &t.unit] {
@@ -359,7 +360,11 @@ pub(crate) fn parent(
         .filter(|(s, _)| s.treated)
         .map(|(_, w)| [w[0].clone(), w[1].clone()])
         .collect();
-    certify(&volume, base, &grid, [pu, pv], treatments, z, &treated)?;
+    // A trusted replay of an accepted history skips the certificate (the
+    // host comparison of the rebuilt boundary still applies).
+    if certified {
+        certify(&volume, base, &grid, [pu, pv], treatments, z, &treated)?;
+    }
     Ok(volume)
 }
 

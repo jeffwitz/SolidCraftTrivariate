@@ -2640,3 +2640,29 @@ fn print_owner_edit_kind() {
         println!("{steps:?}: on base plan {:?}", h.on_base_plan());
     }
 }
+
+/// A saved history records its plan variant; reading it back replays that
+/// variant without certifying the cap cells again and reproduces the
+/// certified body exactly (the host operand check compares the boundary).
+#[test]
+fn reopened_histories_replay_the_certified_body_exactly() {
+    let recipe = two_square_holes(0, 1, [0, 0]);
+    let ops = recipe.field("operations").unwrap().items().unwrap();
+    let id = |i: usize| ops[i].field("id").unwrap().text().unwrap().to_owned();
+    let mut history = section_patches::SectionHistory::new(recipe.clone()).unwrap();
+    history
+        .treat_cap(cap(&id(0), true, "fillet", 1, 1))
+        .unwrap();
+    history
+        .treat_cap(cap(&id(1), true, "chamfer", 2, 1))
+        .unwrap();
+    let saved = history.to_json();
+    assert!(saved.field("replay").unwrap().field("plan_variant").is_ok());
+    let reopened = section_patches::SectionHistory::from_json(&saved).unwrap();
+    assert_eq!(reopened, history);
+    assert_eq!(reopened.body().unwrap(), history.body().unwrap());
+    assert_eq!(
+        reopened.on_base_plan().unwrap(),
+        history.on_base_plan().unwrap()
+    );
+}

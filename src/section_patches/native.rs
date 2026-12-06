@@ -245,7 +245,7 @@ pub fn native_body_conforming(recipe: &Json) -> Result<NurbsBody> {
 }
 
 fn checked(plan: Planned) -> Result<NurbsBody> {
-    checked_capped(plan, &[])
+    checked_capped(plan, &[], true)
 }
 
 /// A treated cap layer: its levels, treatment and treated contour fields.
@@ -277,7 +277,11 @@ fn cap_layer(plan: &Planned, cap: &super::caps::CapTreatment) -> Result<([Q; 2],
     ))
 }
 
-fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<NurbsBody> {
+fn checked_capped(
+    plan: Planned,
+    caps: &[super::caps::CapTreatment],
+    certified: bool,
+) -> Result<NurbsBody> {
     if plan.uncertified() > 0 {
         return Err("section_patches_uncertified_patch");
     }
@@ -328,28 +332,35 @@ fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<N
             }
         }
     }
-    build(&plan, &layers)
+    build(&plan, &layers, certified)
 }
 
 /// A recipe's native body with cap treatments: the first certified ring plan
 /// with each treatment represented by spans in its existing layer parents.
 pub fn native_body_capped(recipe: &Json, caps: &[super::caps::CapTreatment]) -> Result<NurbsBody> {
-    native_body_capped_reported(recipe, caps).map(|(body, _)| body)
+    native_body_capped_reported(recipe, caps).map(|r| r.body)
 }
 
-/// The treated body and whether it was built on the base body's plan (the
-/// first ring plan whose untreated body is valid): `true` is an embedded
-/// edit of the base parents; `false` means the treatments were certified
-/// only on another plan variant, so the partition changed (reported, never
-/// silent). Decision A asks for the base plan; pinning it alone still
-/// refuses valid cases (embedded cap contract, S3 open items).
+/// A treated body with how it was built.
+pub struct CappedBody {
+    pub body: NurbsBody,
+    /// The ring plan variant used (replayed as is by a trusted replay).
+    pub variant: usize,
+    /// Whether it is the base body's plan (the first ring plan whose
+    /// untreated body is valid): `true` is an embedded edit of the base
+    /// parents; `false` means the treatments were certified only on another
+    /// plan variant, so the partition changed (reported, never silent).
+    /// Decision A asks for the base plan; pinning it alone still refuses
+    /// valid cases (docs/blockers/2026-12-07-base-plan-pinning.md).
+    pub on_base_plan: bool,
+}
+
+/// The treated body, tried on the base plan first, every cap cell
+/// certified.
 pub fn native_body_capped_reported(
     recipe: &Json,
     caps: &[super::caps::CapTreatment],
-) -> Result<(NurbsBody, bool)> {
-    if caps.is_empty() {
-        return native_body_rings(recipe).map(|b| (b, true));
-    }
+) -> Result<CappedBody> {
     let base = (0..super::ring_variant_count())
         .find(|&k| super::ring_plan(recipe, k).is_some_and(|p| p.and_then(checked).is_ok()))
         .ok_or("section_patches_no_ring_plan")?;
@@ -361,12 +372,31 @@ pub fn native_body_capped_reported(
         let Some(plan) = super::ring_plan(recipe, k) else {
             continue;
         };
-        match plan.and_then(|p| checked_capped(p, caps)) {
-            Ok(body) => return Ok((body, k == base)),
+        match plan.and_then(|p| checked_capped(p, caps, true)) {
+            Ok(body) => {
+                return Ok(CappedBody {
+                    body,
+                    variant: k,
+                    on_base_plan: k == base,
+                })
+            }
             Err(e) => refusal = refusal.or(Some(e)),
         }
     }
     Err(refusal.unwrap_or("section_patches_no_ring_plan"))
+}
+
+/// Trusted replay of an accepted history: the recorded plan variant, the
+/// cap cells not certified again (they were certified when the history was
+/// accepted; the caller compares the rebuilt boundary with the host).
+pub(crate) fn native_body_replayed(
+    recipe: &Json,
+    caps: &[super::caps::CapTreatment],
+    variant: usize,
+) -> Result<NurbsBody> {
+    let plan =
+        super::ring_plan(recipe, variant).ok_or("section_history_unknown_plan_variant")??;
+    checked_capped(plan, caps, false)
 }
 
 /// Whether `other` differs from `base` as a map (cell nets compared after
@@ -382,7 +412,7 @@ fn moves(base: &CoonsPatch, other: &CoonsPatch) -> Result<bool> {
     Ok(false)
 }
 
-fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
+fn build(plan: &Planned, caps: &[CapLayer], certified: bool) -> Result<NurbsBody> {
     let sketch = &plan.sketch;
     let base = sketch.base_operation_id.as_str();
     let top = plan.layers.len() - 1;
@@ -454,6 +484,7 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
                 target,
                 &elevate_net,
                 &knots,
+                certified,
             )?);
         } else {
             parents.push(parent(parent_id(*i, *l), patch, z, target)?);

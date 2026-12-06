@@ -28,7 +28,7 @@ pub struct TreatmentStep {
     pub operation: EdgeOperation,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct SectionHistory {
     base: Json,
     steps: Vec<TreatmentStep>,
@@ -36,6 +36,17 @@ pub struct SectionHistory {
     caps: Vec<CapTreatment>,
     /// The last built body, keyed by the state it was built from.
     built: BuiltBody,
+    /// Recorded plan variant and base-plan flag of an accepted history read
+    /// back from a document (trusted replay); cleared by every edit.
+    replay: Option<(usize, bool)>,
+}
+
+/// The value of a history is its base, steps and caps (the cache and the
+/// replay hint are not part of it).
+impl PartialEq for SectionHistory {
+    fn eq(&self, other: &Self) -> bool {
+        self.base == other.base && self.steps == other.steps && self.caps == other.caps
+    }
 }
 
 type BuiltState = (Json, Vec<TreatmentStep>, Vec<CapTreatment>);
@@ -43,7 +54,7 @@ type BuiltState = (Json, Vec<TreatmentStep>, Vec<CapTreatment>);
 /// Cache of the body of one history state. It never changes the result:
 /// a body is returned only for the exact state it was built from.
 #[derive(Default)]
-struct BuiltBody(std::sync::Mutex<Option<(BuiltState, NurbsBody, bool)>>);
+struct BuiltBody(std::sync::Mutex<Option<(BuiltState, NurbsBody, usize, bool)>>);
 
 impl Clone for BuiltBody {
     fn clone(&self) -> Self {
@@ -73,6 +84,7 @@ impl SectionHistory {
             steps: Vec::new(),
             caps: Vec::new(),
             built: BuiltBody::default(),
+            replay: None,
         };
         history.body()?;
         Ok(history)
@@ -99,6 +111,7 @@ impl SectionHistory {
     /// and cap; kept only if the rebuilt body is valid.
     pub fn treat_cap(&mut self, cap: CapTreatment) -> Result<()> {
         let mut next = self.clone();
+        next.replay = None;
         match next
             .caps
             .iter_mut()
@@ -115,6 +128,7 @@ impl SectionHistory {
     /// Remove the treatment of a cap contour.
     pub fn remove_cap(&mut self, contour: &str, upper: bool) -> Result<()> {
         let mut next = self.clone();
+        next.replay = None;
         let before = next.caps.len();
         next.caps
             .retain(|c| !(c.contour == contour && c.upper == upper));
@@ -143,7 +157,7 @@ impl SectionHistory {
 
     /// The native ring body of the current state.
     pub fn body(&self) -> Result<NurbsBody> {
-        self.built().map(|(body, _)| body)
+        self.built().map(|(body, _, _)| body)
     }
 
     /// Whether the cap treatments are an embedded edit of the base body's
@@ -151,24 +165,39 @@ impl SectionHistory {
     /// the treated contours byte-identical) or needed another partition
     /// (`false`, reported to the host as a re-partition).
     pub fn on_base_plan(&self) -> Result<bool> {
-        self.built().map(|(_, on_base)| on_base)
+        self.built().map(|(_, _, on_base)| on_base)
     }
 
-    fn built(&self) -> Result<(NurbsBody, bool)> {
+    /// The body, the plan variant and the base-plan flag of the current
+    /// state. A history read back from a document is replayed on its
+    /// recorded plan variant without certifying the cap cells again (they
+    /// were certified when it was accepted; the host comparison of the
+    /// rebuilt boundary still applies); every edit is certified.
+    fn built(&self) -> Result<(NurbsBody, usize, bool)> {
         let state = (self.base.clone(), self.steps.clone(), self.caps.clone());
         if let Ok(guard) = self.built.0.lock() {
-            if let Some((key, body, on_base)) = guard.as_ref() {
+            if let Some((key, body, variant, on_base)) = guard.as_ref() {
                 if key == &state {
-                    return Ok((body.clone(), *on_base));
+                    return Ok((body.clone(), *variant, *on_base));
                 }
             }
         }
-        let (body, on_base) = super::native_body_capped_reported(&self.recipe()?, &self.caps)?;
+        let (body, variant, on_base) = match self.replay {
+            Some((variant, on_base)) if !self.caps.is_empty() => (
+                super::native::native_body_replayed(&self.recipe()?, &self.caps, variant)?,
+                variant,
+                on_base,
+            ),
+            _ => {
+                let r = super::native_body_capped_reported(&self.recipe()?, &self.caps)?;
+                (r.body, r.variant, r.on_base_plan)
+            }
+        };
         body.validate_structure()?;
         if let Ok(mut guard) = self.built.0.lock() {
-            *guard = Some((state, body.clone(), on_base));
+            *guard = Some((state, body.clone(), variant, on_base));
         }
-        Ok((body, on_base))
+        Ok((body, variant, on_base))
     }
 
     /// Apply `edit` to a copy; keep it only if the replayed body is valid.
@@ -177,6 +206,7 @@ impl SectionHistory {
         edit: impl FnOnce(&mut Vec<TreatmentStep>) -> Result<()>,
     ) -> Result<()> {
         let mut next = self.clone();
+        next.replay = None;
         edit(&mut next.steps)?;
         next.body()?;
         *self = next;
@@ -215,6 +245,13 @@ impl SectionHistory {
 
     pub fn to_json(&self) -> Json {
         let steps = self.steps.iter().map(step_json).collect();
+        let replay = match self.built() {
+            Ok((_, variant, on_base)) => object([
+                ("plan_variant", Json::Number(variant.to_string())),
+                ("on_base_plan", Json::Bool(on_base)),
+            ]),
+            Err(_) => Json::Null,
+        };
         let caps = self
             .caps
             .iter()
@@ -234,12 +271,13 @@ impl SectionHistory {
             ("base", self.base.clone()),
             ("treatments", Json::Array(steps)),
             ("caps", Json::Array(caps)),
+            ("replay", replay),
         ])
     }
 
     /// Reopen a saved history; it must rebuild a valid body.
     pub fn from_json(value: &Json) -> Result<Self> {
-        value.keys(&["schema", "base", "treatments", "caps"])?;
+        value.keys(&["schema", "base", "treatments", "caps", "replay"])?;
         if !is_history(value) {
             return Err("section_history_unknown_schema");
         }
@@ -271,6 +309,17 @@ impl SectionHistory {
             steps,
             caps,
             built: BuiltBody::default(),
+            replay: match value.field("replay")? {
+                Json::Null => None,
+                r => {
+                    r.keys(&["plan_variant", "on_base_plan"])?;
+                    let on_base = match r.field("on_base_plan")? {
+                        Json::Bool(b) => b,
+                        _ => return Err("section_history_replay"),
+                    };
+                    Some((r.field("plan_variant")?.number()?, *on_base))
+                }
+            },
         };
         history.body()?;
         Ok(history)

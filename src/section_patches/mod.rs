@@ -36,7 +36,7 @@ pub use history::{
 };
 pub use native::{
     native_body, native_body_capped, native_body_capped_reported, native_body_conforming,
-    native_body_rings,
+    native_body_rings, CappedBody,
 };
 pub use native_cap::{edit_cap, NativeCapEdit, NativeCapSelection};
 pub use sketch_input::section_recipe_from_spans;

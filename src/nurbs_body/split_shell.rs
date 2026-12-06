@@ -110,6 +110,8 @@ fn pieces(curve: &[[i64; 4]], cuts: &[Q]) -> Result<Vec<Vec<[i64; 4]>>> {
 }
 
 struct RawFace {
+    /// Index of the design boundary region in `NurbsBody::boundary_regions`.
+    region: usize,
     feature: String,
     block: String,
     side: String,
@@ -123,15 +125,27 @@ impl NurbsBody {
     /// Closed boundary shell of the design regions, one face per Bézier
     /// cell of each region's parent, T junctions split on straight sides.
     pub(crate) fn split_edge_shell(&self) -> Result<BoundaryShell> {
+        sew(self.split_raw_faces()?)
+    }
+
+    /// Design boundary region (index in `boundary_regions`) of every face of
+    /// the split-edge shell, in STEP face order: the host's face ordinals of
+    /// an ungrouped import of `export_step_split_edges`.
+    pub fn split_edge_face_regions(&self) -> Result<Vec<usize>> {
+        Ok(self.split_raw_faces()?.iter().map(|f| f.region).collect())
+    }
+
+    fn split_raw_faces(&self) -> Result<Vec<RawFace>> {
         let mut raw = Vec::new();
         for parent in &self.parents {
             let cells = parent
                 .extract_bezier()
                 .map_err(|_| "parent Bezier extraction")?;
-            for region in self
+            for (index, region) in self
                 .boundary_regions
                 .iter()
-                .filter(|r| r.region.parent_id == parent.id)
+                .enumerate()
+                .filter(|(_, r)| r.region.parent_id == parent.id)
             {
                 let r = &region.region;
                 let tangents: [usize; 2] = match r.axis {
@@ -167,6 +181,7 @@ impl NurbsBody {
                         }
                     }
                     raw.push(RawFace {
+                        region: index,
                         feature: region.feature.clone(),
                         block: format!("{}#{c}", parent.id),
                         side: format!("{}{}", ["u", "v", "w"][r.axis], u8::from(r.upper)),
@@ -178,7 +193,7 @@ impl NurbsBody {
                 }
             }
         }
-        sew(raw)
+        Ok(raw)
     }
 }
 
@@ -294,4 +309,71 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
         exterior_count: components.len(),
         components,
     })
+}
+
+#[cfg(test)]
+mod orientation_tests {
+    fn eval(degrees: [usize; 2], c: &[[i64; 4]], a: f64, b: f64) -> [f64; 3] {
+        let [p, q] = degrees;
+        let bern = |n: usize, i: usize, t: f64| {
+            let mut c = 1.0;
+            for k in 0..i {
+                c = c * (n - k) as f64 / (k + 1) as f64;
+            }
+            c * t.powi(i as i32) * (1.0 - t).powi((n - i) as i32)
+        };
+        let mut h = [0.0; 4];
+        for i in 0..=p {
+            for j in 0..=q {
+                let w = bern(p, i, a) * bern(q, j, b);
+                for k in 0..4 {
+                    h[k] += w * c[i * (q + 1) + j][k] as f64;
+                }
+            }
+        }
+        [h[0] / h[3], h[1] / h[3], h[2] / h[3]]
+    }
+
+    /// Every split face, oriented by `same_sense`, has its normal pointing
+    /// out of the material (independent float point-membership oracle on an
+    /// L-shaped extrusion).
+    #[test]
+    fn split_faces_point_out_of_the_material() {
+        let recipe = crate::json::parse(r#"{"base_operation_id":"gen03-op","family":"sketch_layers_v2","height_mm":6,"operations":[],"outer":{"entity_ids":["a","b","c","d","e","f"],"id":"o","vertices":[[0,0],[40,0],[40,14],[14,14],[14,36],[0,36]]}}"#).unwrap();
+        let body = crate::section_patches::native_body(&recipe).unwrap();
+        let shell = body.split_edge_shell().unwrap();
+        let inside = |p: [f64; 3]| {
+            p[2] > 0.0
+                && p[2] < 6.0
+                && p[0] > 0.0
+                && p[1] > 0.0
+                && ((p[0] < 40.0 && p[1] < 14.0) || (p[0] < 14.0 && p[1] < 36.0))
+        };
+        for (i, f) in shell.faces.iter().enumerate() {
+            let s = eval(f.degrees, &f.controls, 0.5, 0.5);
+            let da = eval(f.degrees, &f.controls, 0.5001, 0.5);
+            let db = eval(f.degrees, &f.controls, 0.5, 0.5001);
+            let u = [da[0] - s[0], da[1] - s[1], da[2] - s[2]];
+            let v = [db[0] - s[0], db[1] - s[1], db[2] - s[2]];
+            let n = [
+                u[1] * v[2] - u[2] * v[1],
+                u[2] * v[0] - u[0] * v[2],
+                u[0] * v[1] - u[1] * v[0],
+            ];
+            let l = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+            let sign = if f.same_sense { 1.0 } else { -1.0 };
+            let out = [
+                s[0] + sign * n[0] / l * 1e-3,
+                s[1] + sign * n[1] / l * 1e-3,
+                s[2] + sign * n[2] / l * 1e-3,
+            ];
+            assert!(
+                !inside(out),
+                "face {i} {} {} {}",
+                f.feature,
+                f.block,
+                f.side
+            );
+        }
+    }
 }

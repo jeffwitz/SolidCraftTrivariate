@@ -714,3 +714,118 @@ fn treatment_histories_replay_replace_undo_and_reopen() {
     assert_eq!(reopened.steps().len(), 2);
     reopened.body().unwrap().export_step_split_edges().unwrap();
 }
+
+/// Writes the split-edge STEP of corpus case `PATCH_CASE` to `PATCH_OUT`.
+#[test]
+#[ignore = "diagnostic"]
+fn write_ring_step() {
+    let case: usize = std::env::var("PATCH_CASE").unwrap().parse().unwrap();
+    let body = section_patches::native_body(&corpus::recipe(&corpus::spec(case, SEED))).unwrap();
+    std::fs::write(
+        std::env::var("PATCH_OUT").unwrap(),
+        if std::env::var("PATCH_LEGACY").is_ok() {
+            body.export_step().unwrap()
+        } else {
+            body.export_step_split_edges().unwrap()
+        },
+    )
+    .unwrap();
+}
+
+/// Prints the recipe of corpus case `PATCH_CASE`.
+#[test]
+#[ignore = "diagnostic"]
+fn print_recipe() {
+    let case: usize = std::env::var("PATCH_CASE").unwrap().parse().unwrap();
+    println!("{}", corpus::recipe(&corpus::spec(case, SEED)));
+}
+
+/// Host picks: two faces of the split-edge STEP resolve to the corner
+/// between their sketch entities (with its exact point), or to the
+/// treatment whose profile they touch; faces of one wall are refused.
+#[test]
+fn host_face_pairs_resolve_corners_and_treatments() {
+    use section_patches::{CornerTarget, SectionHistory, TreatmentStep};
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    let spec = corpus::spec(3, SEED);
+    let outline = format!("{}-outline", spec.id);
+    let mut history = SectionHistory::new(corpus::recipe(&spec)).unwrap();
+    // Find the faces of the walls of entities 1 and 2 (corner (40, 14)) by
+    // their STEP labels (independent of the lineage lookup): every wall
+    // face of the outline; try the pairs.
+    let faces = |h: &SectionHistory| {
+        let step = h.body().unwrap().export_step_split_edges().unwrap();
+        step.lines()
+            .filter(|l| l.contains("ADVANCED_FACE("))
+            .count()
+    };
+    let n = faces(&history);
+    let mut corners = Vec::new();
+    let resolver = history.pick_resolver().unwrap();
+    for i in 0..n {
+        for j in 0..n {
+            if let Ok(pick) = resolver.resolve([i, j]) {
+                corners.push(pick);
+            }
+        }
+    }
+    let at = |x: f64, y: f64| {
+        corners
+            .iter()
+            .find(|p| (p.point_mm[0] - x).abs() < 1e-12 && (p.point_mm[1] - y).abs() < 1e-12)
+            .unwrap_or_else(|| panic!("no pick at ({x}, {y})"))
+            .target
+            .clone()
+    };
+    assert_eq!(
+        at(40.0, 14.0),
+        CornerTarget::Corner {
+            contour: outline.clone(),
+            first: format!("{outline}-1"),
+            second: format!("{outline}-2"),
+        }
+    );
+    // Every outline vertex of the L is reachable.
+    for (x, y) in [
+        (0., 0.),
+        (40., 0.),
+        (40., 14.),
+        (14., 14.),
+        (14., 36.),
+        (0., 36.),
+    ] {
+        at(x, y);
+    }
+    history
+        .push(TreatmentStep {
+            contour: outline.clone(),
+            first: format!("{outline}-1"),
+            second: format!("{outline}-2"),
+            operation: EdgeOperation::Fillet {
+                radius_mm: measure(1, 1),
+            },
+        })
+        .unwrap();
+    let n = faces(&history);
+    let mut found = false;
+    let resolver = history.pick_resolver().unwrap();
+    for i in 0..n {
+        for j in 0..n {
+            if let Ok(pick) = resolver.resolve([i, j]) {
+                if pick.target == CornerTarget::Treatment(0) {
+                    // A contact of the fillet: (39, 14) or (40, 13).
+                    let p = pick.point_mm;
+                    assert!(
+                        (p[0] - 39.0).abs() < 1e-12 && (p[1] - 14.0).abs() < 1e-12
+                            || (p[0] - 40.0).abs() < 1e-12 && (p[1] - 13.0).abs() < 1e-12,
+                        "{p:?}"
+                    );
+                    found = true;
+                }
+            } else if i == j {
+                assert!(resolver.resolve([i, j]).is_err());
+            }
+        }
+    }
+    assert!(found);
+}

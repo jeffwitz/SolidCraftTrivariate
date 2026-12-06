@@ -207,3 +207,202 @@ fn step_from_json(v: &Json) -> Result<TreatmentStep> {
         operation,
     })
 }
+
+/// What a picked vertical design edge designates.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CornerTarget {
+    /// An untreated corner between two consecutive edges of a contour.
+    Corner {
+        contour: String,
+        first: String,
+        second: String,
+    },
+    /// A contact edge of an existing treatment: replace it.
+    Treatment(usize),
+}
+
+/// A resolved pick and the exact point (millimetres) where the two walls
+/// meet, for the host's geometric verification.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CornerPick {
+    pub target: CornerTarget,
+    pub point_mm: [f64; 2],
+}
+
+struct RecipeEntity {
+    id: String,
+    ends: [[crate::exact::bezier::Q; 2]; 2],
+    between: Option<[String; 2]>,
+}
+
+fn affine_point(row: &Json) -> Result<[crate::exact::bezier::Q; 2]> {
+    use crate::exact::bezier::Q;
+    let c = row.items()?;
+    let q = |k: usize| -> Result<Q> { Ok(Q::from_integer(c[k].number::<i64>()?.into())) };
+    let w = if c.len() == 3 {
+        q(2)?
+    } else {
+        Q::from_integer(1.into())
+    };
+    if w <= Q::from_integer(0.into()) {
+        return Err("section_history_invalid_control");
+    }
+    Ok([q(0)? / &w, q(1)? / &w])
+}
+
+/// Every contour of a recipe as `(id, entities in order)`.
+fn contours(recipe: &Json) -> Result<Vec<(String, Vec<RecipeEntity>)>> {
+    let mut list = vec![recipe.field("outer")?.clone()];
+    list.extend(recipe.field("operations")?.items()?.iter().cloned());
+    list.iter()
+        .map(|c| {
+            let id = c.field("id")?.text()?.to_owned();
+            let entities = if let Ok(nurbs) = c.field("nurbs_entities") {
+                nurbs
+                    .items()?
+                    .iter()
+                    .map(|e| {
+                        let controls = e.field("controls")?.items()?;
+                        let between = match e.field("corner_treatment") {
+                            Ok(r) => {
+                                let b = r.field("between")?.items()?;
+                                Some([b[0].text()?.to_owned(), b[1].text()?.to_owned()])
+                            }
+                            Err(_) => None,
+                        };
+                        Ok(RecipeEntity {
+                            id: e.field("id")?.text()?.to_owned(),
+                            ends: [
+                                affine_point(&controls[0])?,
+                                affine_point(controls.last().ok_or("section_history_entity")?)?,
+                            ],
+                            between,
+                        })
+                    })
+                    .collect::<Result<Vec<_>>>()?
+            } else {
+                let vertices = c.field("vertices")?.items()?;
+                let ids = c.field("entity_ids")?.items()?;
+                let n = vertices.len();
+                (0..n)
+                    .map(|i| {
+                        Ok(RecipeEntity {
+                            id: ids[i].text()?.to_owned(),
+                            ends: [
+                                affine_point(&vertices[i])?,
+                                affine_point(&vertices[(i + 1) % n])?,
+                            ],
+                            between: None,
+                        })
+                    })
+                    .collect::<Result<Vec<_>>>()?
+            };
+            Ok((id, entities))
+        })
+        .collect()
+}
+
+/// Pick resolution data of one state: the wall entity of every split-edge
+/// STEP face, the contours of the treated recipe and the treatments.
+pub struct PickResolver {
+    walls: Vec<Option<String>>,
+    contours: Vec<(String, Vec<RecipeEntity>)>,
+    steps: Vec<TreatmentStep>,
+}
+
+impl SectionHistory {
+    /// The resolver of the current state (one body build).
+    pub fn pick_resolver(&self) -> Result<PickResolver> {
+        let body = self.body()?;
+        let walls = body
+            .split_edge_face_regions()?
+            .into_iter()
+            .map(|r| {
+                let lineage = &body.boundary_regions.get(r)?.lineage;
+                let role = lineage.field("role").ok()?.text().ok()?;
+                matches!(role, "lateral" | "through_wall" | "pocket_wall")
+                    .then(|| {
+                        lineage
+                            .field("sketch_entity_id")
+                            .ok()?
+                            .text()
+                            .ok()
+                            .map(str::to_owned)
+                    })
+                    .flatten()
+            })
+            .collect();
+        Ok(PickResolver {
+            walls,
+            contours: contours(&self.recipe()?)?,
+            steps: self.steps.clone(),
+        })
+    }
+
+    /// `pick_resolver()?.resolve(faces)`.
+    pub fn corner_between_faces(&self, faces: [usize; 2]) -> Result<CornerPick> {
+        self.pick_resolver()?.resolve(faces)
+    }
+}
+
+impl PickResolver {
+    /// Resolve a vertical design edge picked in the host by its two incident
+    /// faces, given as face ordinals of the split-edge STEP (persistent
+    /// topological identity of one presentation). The walls' lineage names
+    /// their sketch entities; the pick is a corner between two consecutive
+    /// entities, or a contact of a treatment profile.
+    pub fn resolve(&self, faces: [usize; 2]) -> Result<CornerPick> {
+        let entity = |face: usize| -> Result<&String> {
+            self.walls
+                .get(face)
+                .ok_or("section_pick_unknown_face")?
+                .as_ref()
+                .ok_or("section_pick_not_a_wall")
+        };
+        let (a, b) = (entity(faces[0])?, entity(faces[1])?);
+        if a == b {
+            return Err("section_pick_inside_one_wall");
+        }
+        for (contour, entities) in &self.contours {
+            let n = entities.len();
+            let (Some(i), Some(j)) = (
+                entities.iter().position(|e| &e.id == a),
+                entities.iter().position(|e| &e.id == b),
+            ) else {
+                continue;
+            };
+            let (i, j) = if (i + 1) % n == j {
+                (i, j)
+            } else if (j + 1) % n == i {
+                (j, i)
+            } else {
+                return Err("section_pick_not_a_corner");
+            };
+            let point = &entities[i].ends[1];
+            if point != &entities[j].ends[0] {
+                return Err("section_pick_open_corner");
+            }
+            let point_mm = [0, 1].map(|k| crate::section_patches::geometry::float(&point[k]));
+            let profile = [&entities[i], &entities[j]]
+                .into_iter()
+                .find_map(|e| e.between.clone());
+            let target = match profile {
+                Some([first, second]) => CornerTarget::Treatment(
+                    self.steps
+                        .iter()
+                        .position(|s| {
+                            &s.contour == contour && s.first == first && s.second == second
+                        })
+                        .ok_or("section_pick_unknown_treatment")?,
+                ),
+                None => CornerTarget::Corner {
+                    contour: contour.clone(),
+                    first: entities[i].id.clone(),
+                    second: entities[j].id.clone(),
+                },
+            };
+            return Ok(CornerPick { target, point_mm });
+        }
+        Err("section_pick_unknown_entities")
+    }
+}

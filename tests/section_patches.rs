@@ -2666,3 +2666,16 @@ fn reopened_histories_replay_the_certified_body_exactly() {
         history.on_base_plan().unwrap()
     );
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_owner_plan_variant() {
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+    h.treat_cap(cap("sketch3-outline", true, "chamfer", 1, 1))
+        .unwrap();
+    h.treat_cap(cap("sketch3-hole1", true, "fillet", 2, 1))
+        .unwrap();
+    println!("replay {}", h.to_json().field("replay").unwrap());
+}

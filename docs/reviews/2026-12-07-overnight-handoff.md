@@ -83,7 +83,11 @@ has 4 parents, each touching both contours: all are in every support.
 
 1. **Cost.** Commands take 15-31 s wall in the plugin. A request near the
    admissible limit times out instead of being refused (the kernel tries
-   every plan variant). Next levers: stop after the base plan and one
+   every plan variant, up to 12). The owner's mixed case (chamfer 1 mm +
+   fillet 2 mm) is saved by plan variant 2 (diagnostic
+   `print_owner_plan_variant`), so a bound such as "base plan plus three
+   fallbacks" would keep it while bounding refusals; not introduced, since
+   it silently narrows the admitted class (owner decision). Next levers: stop after the base plan and one
    fallback for refusals, keep the product weight only where a fillet
    acts, avoid the operand-check rebuild when the import's STEP can be
    verified otherwise (needs a persistence decision, D3).

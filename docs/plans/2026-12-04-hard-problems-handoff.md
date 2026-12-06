@@ -156,6 +156,28 @@ contour. Measurement, construction and phases:
 [few-patch sections](2026-12-05-few-patch-sections.md). Phase 1 (planner
 and certificates) is on `claude/few-patch-sections`.
 
+State on `claude/few-patch-sections` (2026-12-06, not merged to `main`):
+
+- Ring planner (owner model: at most four patches per hole through the
+  corners, conforming integer parametrization) is the default `plan` and
+  `native_body`: 24/24 corpus bodies conforming and certified, 8-334
+  controls; single vertical treatment sweep 684/684
+  (`print_corpus_vertex_treatments`).
+- `SectionHistory` (base recipe + treatments by persistent entity ids,
+  replay, replace, tentative edits, JSON `section_history_v1`) and
+  `pick_resolver` (host face pair -> corner or treatment).
+- Plugin: `build-recipe planner=rings` (default) embeds the history;
+  fillet/chamfer on vertical edges add or replace treatments; validated in
+  SolidCraft through MCP (table in
+  `docs/decisions/2026-12-06-section-history-model.md`, provisional,
+  needs owner approval). `planner=legacy` keeps cap treatments and cuts.
+- Resume: worktree `/home/jeff/Code/SolidCraftTrivariate-claude-p3`,
+  `CARGO_TARGET_DIR=$PWD/target`, profile `iter`; launch SolidCraft with
+  `GUEST_MS=120000 scripts/launch_solidcraft_edges.sh` (MCP control port
+  47021; files must be under `build/solidcraft-edge-test`).
+- Open: cap/rim treatments and cuts on ring bodies; host "faces turned
+  over" warning on all exports (geometry verified outward).
+
 ## 6. Validation record
 
 | Revision | What | Result |

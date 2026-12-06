@@ -1089,3 +1089,456 @@ fn ring_body_caps_are_exported_as_planes() {
         assert!(caps >= 2, "{}", spec.id);
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_legacy_cap_bridge() {
+    use solidcraft_trivariate::edge_ops::*;
+    let user = {
+        let h = |x: f64, y: f64| [x, y, 1.0];
+        let line = |a: [f64; 2], b: [f64; 2]| vec![h(a[0], a[1]), h(b[0], b[1])];
+        let (lo, hi) = ([-17.0, -12.5], [38.5, 17.0]);
+        let mut spans = vec![
+            line(lo, [hi[0], lo[1]]),
+            line([hi[0], lo[1]], hi),
+            line(hi, [lo[0], hi[1]]),
+            line([lo[0], hi[1]], lo),
+        ];
+        let mut ids: Vec<String> = ["l1", "l2", "l3", "l4"].map(String::from).to_vec();
+        let p = [[10.0, 10.0], [4.803847577, 1.0], [15.196152423, 1.0]];
+        let t = [[-13.856, 0.0], [6.928, -12.0], [6.928, 12.0]];
+        for k in 0..3 {
+            let (a, b) = (p[k], p[(k + 1) % 3]);
+            let (ta, tb) = (t[k], t[(k + 1) % 3]);
+            spans.push(vec![
+                h(a[0], a[1]),
+                h(a[0] + ta[0] / 3.0, a[1] + ta[1] / 3.0),
+                h(b[0] - tb[0] / 3.0, b[1] - tb[1] / 3.0),
+                h(b[0], b[1]),
+            ]);
+            ids.push("s1".into());
+        }
+        section_patches::section_recipe_from_spans(&spans, &ids, 12.0, "sketch3").unwrap()
+    };
+    let cases = vec![
+        ("gen03", corpus::recipe(&corpus::spec(3, SEED))),
+        ("gen17", corpus::recipe(&corpus::spec(17, SEED))),
+        ("user", user),
+    ];
+    for (name, recipe) in cases {
+        let op = recipe
+            .field("base_operation_id")
+            .unwrap()
+            .text()
+            .unwrap()
+            .to_owned();
+        let outer = recipe.field("outer").unwrap();
+        let entities: Vec<String> = match outer.field("entity_ids") {
+            Ok(ids) => ids
+                .items()
+                .unwrap()
+                .iter()
+                .map(|v| v.text().unwrap().to_owned())
+                .collect(),
+            Err(_) => outer
+                .field("nurbs_entities")
+                .unwrap()
+                .items()
+                .unwrap()
+                .iter()
+                .map(|e| e.field("id").unwrap().text().unwrap().to_owned())
+                .collect(),
+        };
+        let first_entity = match outer.field("entity_ids") {
+            Ok(ids) => ids.items().unwrap()[0].text().unwrap().to_owned(),
+            Err(_) => outer.field("nurbs_entities").unwrap().items().unwrap()[0]
+                .field("id")
+                .unwrap()
+                .text()
+                .unwrap()
+                .to_owned(),
+        };
+        let model = solidcraft_trivariate::interchange::build(&recipe);
+        let Ok(model) = model else {
+            println!("{name}: legacy build refused {:?}", model.err());
+            continue;
+        };
+        let request = EdgeTreatmentRequest {
+            operand: model,
+            selection: EdgeTreatmentSelection {
+                target: if std::env::var("BRIDGE_OUTER").is_ok() {
+                    SelectionTarget::OuterCapEdges {
+                        design_face: request::design_face_name(&op, "cap_end", None),
+                        lateral_faces: std::array::from_fn(|k| {
+                            request::design_face_name(
+                                &op,
+                                "lateral",
+                                Some(&entities[k % entities.len()]),
+                            )
+                        }),
+                    }
+                } else {
+                    SelectionTarget::Edge {
+                        adjacent_design_faces: [
+                            request::design_face_name(&op, "cap_end", None),
+                            request::design_face_name(&op, "lateral", Some(&first_entity)),
+                        ],
+                        piece_index: 0,
+                    }
+                },
+                include_tangent_chain: None,
+            },
+            operation: EdgeOperation::Fillet {
+                radius_mm: RationalMeasure {
+                    numerator: 1,
+                    denominator: 1,
+                },
+            },
+            regularity: RegularityMode::Geometric,
+            approximation_override_mm: None,
+        };
+        match treat_edges(request) {
+            EdgeTreatmentOutcome::Accepted { .. } => println!("{name}: accepted"),
+            EdgeTreatmentOutcome::Refused { code, details, .. } => {
+                println!("{name}: refused {code:?} {}", details.explanation)
+            }
+        }
+    }
+}
+
+/// Volume of a native body by Gauss-Legendre quadrature (5 points per
+/// direction) of the Jacobian over every Bézier cell (independent float
+/// oracle).
+fn body_volume(body: &solidcraft_trivariate::nurbs_body::NurbsBody) -> f64 {
+    let gauss = [
+        (-0.906_179_845_938_664, 0.236_926_885_056_189),
+        (-0.538_469_310_105_683, 0.478_628_670_499_366),
+        (0.0, 0.568_888_888_888_889),
+        (0.538_469_310_105_683, 0.478_628_670_499_366),
+        (0.906_179_845_938_664, 0.236_926_885_056_189),
+    ];
+    let bern = |n: usize, i: usize, t: f64| {
+        let mut c = 1.0;
+        for k in 0..i {
+            c = c * (n - k) as f64 / (k + 1) as f64;
+        }
+        c * t.powi(i as i32) * (1.0 - t).powi((n - i) as i32)
+    };
+    let mut total = 0.0;
+    for parent in &body.parents {
+        for cell in parent.extract_bezier().unwrap() {
+            let [p, q, r] = cell.block.degrees;
+            let c = &cell.block.controls;
+            let eval = |u: f64, v: f64, w: f64| {
+                let mut h = [0.0; 4];
+                for i in 0..=p {
+                    for j in 0..=q {
+                        for k in 0..=r {
+                            let b = bern(p, i, u) * bern(q, j, v) * bern(r, k, w);
+                            let x = c[(i * (q + 1) + j) * (r + 1) + k];
+                            for m in 0..4 {
+                                h[m] += b * x[m] as f64;
+                            }
+                        }
+                    }
+                }
+                [h[0] / h[3], h[1] / h[3], h[2] / h[3]]
+            };
+            let e = 1e-7;
+            let (su, sv, sw) = (2usize, 2usize, 8usize);
+            for (gu0, wu) in (0..su).flat_map(|k| {
+                gauss
+                    .iter()
+                    .map(move |&(g, w)| ((k as f64 + (g + 1.0) / 2.0) / su as f64, w / su as f64))
+            }) {
+                for (gv0, wv) in (0..sv).flat_map(|k| {
+                    gauss.iter().map(move |&(g, w)| {
+                        ((k as f64 + (g + 1.0) / 2.0) / sv as f64, w / sv as f64)
+                    })
+                }) {
+                    for (gw0, ww) in (0..sw).flat_map(|k| {
+                        gauss.iter().map(move |&(g, w)| {
+                            ((k as f64 + (g + 1.0) / 2.0) / sw as f64, w / sw as f64)
+                        })
+                    }) {
+                        let (u, v, w) = (gu0, gv0, gw0);
+                        let d = |a: [f64; 3], b: [f64; 3]| {
+                            [
+                                (a[0] - b[0]) / (2.0 * e),
+                                (a[1] - b[1]) / (2.0 * e),
+                                (a[2] - b[2]) / (2.0 * e),
+                            ]
+                        };
+                        let du = d(eval(u + e, v, w), eval(u - e, v, w));
+                        let dv = d(eval(u, v + e, w), eval(u, v - e, w));
+                        let dw = d(eval(u, v, w + e), eval(u, v, w - e));
+                        let det = du[0] * (dv[1] * dw[2] - dv[2] * dw[1])
+                            - du[1] * (dv[0] * dw[2] - dv[2] * dw[0])
+                            + du[2] * (dv[0] * dw[1] - dv[1] * dw[0]);
+                        total += det * wu * wv * ww / 8.0;
+                    }
+                }
+            }
+        }
+    }
+    total
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_cap_treatment_volumes() {
+    use section_patches::CapTreatment;
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    let recipe = corpus::recipe(&corpus::spec(3, SEED));
+    let base = body_volume(&section_patches::native_body(&recipe).unwrap());
+    println!("base {base}");
+    for (name, operation) in [
+        (
+            "fillet r1",
+            EdgeOperation::Fillet {
+                radius_mm: measure(1, 1),
+            },
+        ),
+        (
+            "chamfer 1",
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure(1, 1),
+                setback_second_mm: measure(1, 1),
+            },
+        ),
+    ] {
+        for upper in [true, false] {
+            let cap = CapTreatment {
+                contour: "gen03-outline".into(),
+                upper,
+                operation,
+            };
+            match section_patches::native_body_capped(&recipe, &[cap]) {
+                Ok(body) => {
+                    body.validate_structure().unwrap();
+                    println!(
+                        "{name} upper {upper}: removed {}",
+                        base - body_volume(&body)
+                    );
+                }
+                Err(e) => println!("{name} upper {upper}: {e}"),
+            }
+        }
+    }
+}
+
+/// Removed volume of a cap treatment of a whole contour, from the mitered
+/// offset area `A(d) = A - P d + S d^2` (`S` = sum of cot(alpha/2) over
+/// sharp vertices plus half the turning of the arcs): chamfer `a x a`:
+/// `P a^2 / 2 - S a^3 / 3`; fillet `r`: `P r^2 (1 - pi/4) - S r^3 (5/3 - pi/2)`.
+fn offset_oracle(perimeter: f64, s: f64, operation: &str, a: f64) -> f64 {
+    use std::f64::consts::PI;
+    match operation {
+        "chamfer" => perimeter * a * a / 2.0 - s * a.powi(3) / 3.0,
+        _ => perimeter * a * a * (1.0 - PI / 4.0) - s * a.powi(3) * (5.0 / 3.0 - PI / 2.0),
+    }
+}
+
+fn cap(
+    contour: &str,
+    upper: bool,
+    operation: &str,
+    n: i128,
+    d: i128,
+) -> section_patches::CapTreatment {
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    section_patches::CapTreatment {
+        contour: contour.into(),
+        upper,
+        operation: if operation == "chamfer" {
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure(n, d),
+                setback_second_mm: measure(n, d),
+            }
+        } else {
+            EdgeOperation::Fillet {
+                radius_mm: measure(n, d),
+            }
+        },
+    }
+}
+
+/// Cap treatments of a whole contour remove the offset volume, on both caps,
+/// on sharp outlines (mitered vertices, reentrant included) and on outlines
+/// with a rounded vertical edge (toroidal blend); both bodies are valid.
+#[test]
+fn cap_treatments_remove_the_offset_volume() {
+    use std::f64::consts::PI;
+    let recipe = corpus::recipe(&corpus::spec(3, SEED));
+    let base = body_volume(&section_patches::native_body(&recipe).unwrap());
+    // L outline: perimeter 152, five convex and one reentrant vertex.
+    for (operation, size) in [("chamfer", 1.0), ("fillet", 1.0), ("fillet", 2.0)] {
+        for upper in [true, false] {
+            let body = section_patches::native_body_capped(
+                &recipe,
+                &[cap("gen03-outline", upper, operation, size as i128, 1)],
+            )
+            .unwrap();
+            body.validate_structure().unwrap();
+            let removed = base - body_volume(&body);
+            let expected = offset_oracle(152.0, 4.0, operation, size);
+            assert!(
+                (removed - expected).abs() < 1e-5,
+                "{operation} {size} {upper}: {removed} vs {expected}"
+            );
+        }
+    }
+    // A vertical fillet r = 1 at the convex corner (40, 14), then the cap.
+    let treated = section_patches::treat_vertex(
+        &recipe,
+        &section_patches::VertexTreatment {
+            contour: "gen03-outline",
+            first: "gen03-outline-1",
+            second: "gen03-outline-2",
+            operation: solidcraft_trivariate::edge_ops::EdgeOperation::Fillet {
+                radius_mm: measure(1, 1),
+            },
+        },
+    )
+    .unwrap();
+    let base = body_volume(&section_patches::native_body(&treated).unwrap());
+    let perimeter = 152.0 - 2.0 + PI / 2.0;
+    let s = 3.0 + PI / 4.0;
+    for operation in ["chamfer", "fillet"] {
+        let body = section_patches::native_body_capped(
+            &treated,
+            &[cap("gen03-outline", true, operation, 1, 2)],
+        )
+        .unwrap();
+        body.validate_structure().unwrap();
+        let removed = base - body_volume(&body);
+        let expected = offset_oracle(perimeter, s, operation, 0.5);
+        assert!(
+            (removed - expected).abs() < 1e-5,
+            "{operation}: {removed} vs {expected}"
+        );
+    }
+}
+
+/// Cap treatments follow translations, quarter turns and rescaling.
+#[test]
+fn cap_treatments_follow_rigid_motions_and_rescaling() {
+    let recipe = corpus::recipe(&corpus::spec(3, SEED));
+    let removed = |r: &Json, k: i128| {
+        let base = body_volume(&section_patches::native_body(r).unwrap());
+        let body =
+            section_patches::native_body_capped(r, &[cap("gen03-outline", true, "fillet", k, 1)])
+                .unwrap();
+        base - body_volume(&body)
+    };
+    let reference = removed(&recipe, 1);
+    for (quarter, k, t) in [(1u8, 1i64, [3i64, -7i64]), (2, 2, [0, 0]), (3, 2, [5, 5])] {
+        let v = removed(&moved(&recipe, quarter, k, t), k as i128);
+        let scale = (k as f64).powi(3);
+        assert!(
+            (v - reference * scale).abs() < 1e-4 * scale,
+            "q{quarter} k{k}: {v} vs {}",
+            reference * scale
+        );
+    }
+}
+
+/// Refusals: a spline contour (no rational offset), an edge without a
+/// rational unit normal, a size beyond the height.
+#[test]
+fn cap_treatments_refuse_what_they_cannot_construct() {
+    let triangle = solidcraft_trivariate::json::parse(
+        r#"{"base_operation_id":"t","family":"sketch_layers_v2","height_mm":6,"operations":[],"outer":{"id":"tri","entity_ids":["a","b","c"],"vertices":[[0,0],[10,0],[0,7]]}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        section_patches::native_body_capped(&triangle, &[cap("tri", true, "chamfer", 1, 1)]).err(),
+        Some("cap_treatment_irrational_edge_normal")
+    );
+    let recipe = corpus::recipe(&corpus::spec(3, SEED));
+    assert_eq!(
+        section_patches::native_body_capped(&recipe, &[cap("gen03-outline", true, "fillet", 6, 1)])
+            .err(),
+        Some("cap_treatment_exceeds_height")
+    );
+    let h = |x: f64, y: f64| [x, y, 1.0];
+    let line = |a: [f64; 2], b: [f64; 2]| vec![h(a[0], a[1]), h(b[0], b[1])];
+    let mut spans = vec![
+        line([0.0, 0.0], [30.0, 0.0]),
+        line([30.0, 0.0], [30.0, 20.0]),
+        line([30.0, 20.0], [0.0, 20.0]),
+        line([0.0, 20.0], [0.0, 0.0]),
+    ];
+    let mut ids: Vec<String> = ["l1", "l2", "l3", "l4"].map(String::from).to_vec();
+    let p = [[15.0, 16.0], [9.803847577, 7.0], [20.196152423, 7.0]];
+    let t = [[-13.856, 0.0], [6.928, -12.0], [6.928, 12.0]];
+    for k in 0..3 {
+        let (a, b) = (p[k], p[(k + 1) % 3]);
+        let (ta, tb) = (t[k], t[(k + 1) % 3]);
+        spans.push(vec![
+            h(a[0], a[1]),
+            h(a[0] + ta[0] / 3.0, a[1] + ta[1] / 3.0),
+            h(b[0] - tb[0] / 3.0, b[1] - tb[1] / 3.0),
+            h(b[0], b[1]),
+        ]);
+        ids.push("s".into());
+    }
+    let sketch = section_patches::section_recipe_from_spans(&spans, &ids, 8.0, "sk").unwrap();
+    assert_eq!(
+        section_patches::native_body_capped(&sketch, &[cap("sk-hole1", true, "fillet", 1, 1)])
+            .err(),
+        Some("cap_treatment_curve_offset_unsupported")
+    );
+    // The straight outline of the same sketch is treatable.
+    section_patches::native_body_capped(&sketch, &[cap("sk-outline", true, "fillet", 1, 1)])
+        .unwrap();
+}
+
+/// Cap treatments in the history: save and reopen, replace, remove; host
+/// face pairs of a cap edge resolve to the contour and cap side.
+#[test]
+fn histories_carry_cap_treatments() {
+    use section_patches::SectionHistory;
+    let recipe = corpus::recipe(&corpus::spec(3, SEED));
+    let mut history = SectionHistory::new(recipe).unwrap();
+    let plain = body_volume(&history.body().unwrap());
+    history
+        .treat_cap(cap("gen03-outline", true, "fillet", 1, 1))
+        .unwrap();
+    let saved = history.to_json().to_string();
+    let reopened =
+        SectionHistory::from_json(&solidcraft_trivariate::json::parse(&saved).unwrap()).unwrap();
+    assert_eq!(reopened, history);
+    let resolver = history.pick_resolver().unwrap();
+    let n = history
+        .body()
+        .unwrap()
+        .export_step_split_edges()
+        .unwrap()
+        .matches("ADVANCED_FACE(")
+        .count();
+    let mut entities = std::collections::BTreeSet::new();
+    for i in 0..n {
+        for j in 0..n {
+            if let Ok(pick) = resolver.resolve_cap([i, j]) {
+                assert_eq!(pick.contour, "gen03-outline");
+                if pick.upper {
+                    entities.insert(pick.entity);
+                }
+            }
+        }
+    }
+    assert_eq!(
+        entities.len(),
+        resolver.contour_entities("gen03-outline").len()
+    );
+    // Replace by a chamfer, then remove.
+    history
+        .treat_cap(cap("gen03-outline", true, "chamfer", 1, 1))
+        .unwrap();
+    assert_eq!(history.caps().len(), 1);
+    let removed = plain - body_volume(&history.body().unwrap());
+    assert!((removed - offset_oracle(152.0, 4.0, "chamfer", 1.0)).abs() < 1e-5);
+    history.remove_cap("gen03-outline", true).unwrap();
+    assert!((body_volume(&history.body().unwrap()) - plain).abs() < 1e-6);
+}

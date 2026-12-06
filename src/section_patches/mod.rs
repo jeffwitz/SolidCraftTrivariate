@@ -13,6 +13,7 @@
 //! arrangement (selection uses floating tangents) and is not yet certified;
 //! serialization as `native_nurbs_body_v1` parents is phase 2.
 
+mod caps;
 mod conforming;
 mod coons;
 mod cuts;
@@ -24,11 +25,12 @@ mod native;
 mod sketch_input;
 mod treatments;
 
+pub use caps::CapTreatment;
 pub use history::{
-    is_history, CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep,
+    is_history, CapPick, CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep,
     SCHEMA as HISTORY_SCHEMA,
 };
-pub use native::{native_body, native_body_conforming, native_body_rings};
+pub use native::{native_body, native_body_capped, native_body_conforming, native_body_rings};
 pub use sketch_input::section_recipe_from_spans;
 pub use treatments::{treat_vertex, VertexTreatment};
 
@@ -178,6 +180,9 @@ pub(crate) struct Planned {
     cuts: usize,
     /// `(item, layer, patch)` for every material layer of every item.
     patches: Vec<(usize, usize, CoonsPatch)>,
+    /// Conforming layouts: the Coons inputs of every item (parts, corners,
+    /// forced breaks and knots), to rebuild a patch on a moved section.
+    inputs: Vec<(Vec<coons::Part>, [usize; 4], coons::Forced)>,
 }
 
 impl Planned {
@@ -318,6 +323,7 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
         faces: total_faces,
         cuts,
         patches,
+        inputs: Vec::new(),
     })
 }
 
@@ -325,7 +331,7 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
 /// of the arrangement pieces makes the knots of every interface coincide.
 /// Faces are not merged.
 pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str> {
-    planned_layout(recipe, None)
+    planned_layout(recipe, None, &[])
 }
 
 /// Ring plan (owner decision of 2026-12-05): holes are separated by axis
@@ -353,7 +359,7 @@ fn ring_variants() -> impl Iterator<Item = (bool, bool, bool, bool)> {
 pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
     let mut best: Option<Result<Planned, &'static str>> = None;
     for variant in ring_variants() {
-        let plan = planned_layout(recipe, Some(variant));
+        let plan = planned_layout(recipe, Some(variant), &[]);
         if matches!(&plan, Ok(p) if p.uncertified() == 0) {
             return plan;
         }
@@ -366,17 +372,19 @@ pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
     best.unwrap_or(Err("section_patches_no_ring_plan"))
 }
 
-/// Every certified ring plan in variant order (for callers that must also
-/// build the parents, which can refuse a plan).
-pub(crate) fn certified_ring_plans(
-    recipe: &Json,
-) -> impl Iterator<Item = Result<Planned, &'static str>> + '_ {
-    ring_variants().map(move |v| planned_layout(recipe, Some(v)))
+/// Every ring plan in variant order (for callers that must also build the
+/// parents, which can refuse a plan), with extra layer levels.
+pub(crate) fn certified_ring_plans<'a>(
+    recipe: &'a Json,
+    extra_levels: &'a [Q],
+) -> impl Iterator<Item = Result<Planned, &'static str>> + 'a {
+    ring_variants().map(move |v| planned_layout(recipe, Some(v), extra_levels))
 }
 
 fn planned_layout(
     recipe: &Json,
     rings: Option<(bool, bool, bool, bool)>,
+    extra_levels: &[Q],
 ) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
@@ -461,6 +469,7 @@ fn planned_layout(
         }
     };
     let mut levels = vec![Q::from_integer(0.into()), sketch.height.clone()];
+    levels.extend(extra_levels.iter().cloned());
     for op in &sketch.operations {
         levels.extend(op.z.iter().cloned());
     }
@@ -539,6 +548,11 @@ fn planned_layout(
         .iter()
         .map(|c| [class_degree[&c[0]], class_degree[&c[1]]])
         .collect();
+    let inputs = layouts
+        .iter()
+        .zip(&forced)
+        .map(|(l, f)| (l.parts.clone(), l.corners, f.clone()))
+        .collect();
     Ok(Planned {
         degree_targets: Some(degree_targets),
         sketch,
@@ -547,6 +561,7 @@ fn planned_layout(
         layers,
         cuts: cuts.len(),
         patches,
+        inputs,
     })
 }
 

@@ -245,6 +245,102 @@ pub(crate) fn certify(degrees: [usize; 2], net: &[H], singular: Option<Corner>) 
     check(&n, singular, MAX_DEPTH)
 }
 
+/// `det(X, Y, Z)` of three homogeneous `(x, y, w)` polynomial vectors.
+fn det3(x: &[Poly; 3], y: &[Poly; 3], z: &[Poly; 3]) -> Poly {
+    let t1 = x[0].product(&y[1].product(&z[2]).add(&y[2].product(&z[1]), -1));
+    let t2 = x[1].product(&y[0].product(&z[2]).add(&y[2].product(&z[0]), -1));
+    let t3 = x[2].product(&y[0].product(&z[1]).add(&y[1].product(&z[0]), -1));
+    t1.add(&t2, -1).add(&t3, 1)
+}
+
+fn scale(p: &Poly, k: &Q) -> Poly {
+    Poly {
+        p: p.p,
+        q: p.q,
+        c: p.c.iter().map(|v| v * k).collect(),
+    }
+}
+
+/// Certify the planar maps `H(s) = base + s shift` for every `s` in
+/// `[0, 1]` (one cell, `u`-major nets of degrees `[p, q]`), admitting a zero
+/// at `singular` only. `N(u, v, s) = det(H, H_u, H_v)` is cubic in `s`; its
+/// Bernstein coefficients in `s` are planar polynomials, each certified as
+/// in `certify`; when one fails, `s` is halved (de Casteljau) up to
+/// `MAX_DEPTH` times.
+pub(crate) fn certify_family(
+    degrees: [usize; 2],
+    base: &[H],
+    shift: &[H],
+    singular: Option<Corner>,
+) -> bool {
+    let [p, q] = degrees;
+    let comp = |net: &[H], k: usize| Poly {
+        p,
+        q,
+        c: net.iter().map(|h| h[k].clone()).collect(),
+    };
+    let vec = |net: &[H]| [comp(net, 0), comp(net, 1), comp(net, 2)];
+    let (n, a) = (vec(base), vec(shift));
+    let du = |v: &[Poly; 3]| {
+        [
+            derivative(&v[0], 0),
+            derivative(&v[1], 0),
+            derivative(&v[2], 0),
+        ]
+    };
+    let dv = |v: &[Poly; 3]| {
+        [
+            derivative(&v[0], 1),
+            derivative(&v[1], 1),
+            derivative(&v[2], 1),
+        ]
+    };
+    let (nu, nv, au, av) = (du(&n), dv(&n), du(&a), dv(&a));
+    // Power coefficients in s.
+    let c0 = det3(&n, &nu, &nv);
+    let c1 = det3(&a, &nu, &nv)
+        .add(&det3(&n, &au, &nv), 1)
+        .add(&det3(&n, &nu, &av), 1);
+    let c2 = det3(&a, &au, &nv)
+        .add(&det3(&a, &nu, &av), 1)
+        .add(&det3(&n, &au, &av), 1);
+    let c3 = det3(&a, &au, &av);
+    let power = [c0, c1, c2, c3];
+    // Bernstein coefficients of degree 3: b_m = sum_k C(m, k) / C(3, k) c_k.
+    let bernstein: Vec<Poly> = (0..=3)
+        .map(|m| {
+            (0..=m).fold(scale(&power[0], &Q::zero()), |acc, k| {
+                acc.add(&scale(&power[k], &(binomial(m, k) / binomial(3, k))), 1)
+            })
+        })
+        .collect();
+    family_check(bernstein, singular, FAMILY_DEPTH)
+}
+
+/// Halvings of the offset parameter of a section family.
+const FAMILY_DEPTH: usize = 4;
+
+fn family_check(b: Vec<Poly>, singular: Option<Corner>, depth: usize) -> bool {
+    if b.iter().all(|m| check(m, singular, MAX_DEPTH)) {
+        return true;
+    }
+    if depth == 0 {
+        return false;
+    }
+    let half = Q::new(1.into(), 2.into());
+    let mid = |x: &Poly, y: &Poly| scale(&x.add(y, 1), &half);
+    let mut row = b.clone();
+    let mut left = vec![row[0].clone()];
+    let mut right = vec![row[row.len() - 1].clone()];
+    while row.len() > 1 {
+        row = row.windows(2).map(|w| mid(&w[0], &w[1])).collect();
+        left.push(row[0].clone());
+        right.push(row[row.len() - 1].clone());
+    }
+    right.reverse();
+    family_check(left, singular, depth - 1) && family_check(right, singular, depth - 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -255,6 +351,17 @@ mod tests {
             Q::from_integer(y.into()),
             Q::one(),
         ]
+    }
+
+    /// A unit square shrinking towards its centre stays positive; a shift
+    /// that folds it over (beyond its centre) is refused.
+    #[test]
+    fn section_families_are_certified_for_every_offset() {
+        let square = [h(0, 0), h(0, 4), h(4, 0), h(4, 4)];
+        let shrink = [h(1, 1), h(1, -1), h(-1, 1), h(-1, -1)];
+        assert!(certify_family([1, 1], &square, &shrink, None));
+        let fold = [h(3, 3), h(3, -3), h(-3, 3), h(-3, -3)];
+        assert!(!certify_family([1, 1], &square, &fold, None));
     }
 
     #[test]

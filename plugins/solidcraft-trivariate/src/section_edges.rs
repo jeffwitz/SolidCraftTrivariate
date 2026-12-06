@@ -6,7 +6,7 @@
 use super::*;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
-    CornerTarget, SectionHistory, TreatmentStep, is_history,
+    CapTreatment, CornerTarget, SectionHistory, TreatmentStep, is_history,
 };
 
 pub(super) struct SectionImport {
@@ -148,53 +148,60 @@ pub(super) fn apply(
         feature_id,
         mut history,
     } = import;
-    let [item] = edge_items else {
-        return Err(bad(
-            "selection",
-            "Select one vertical edge of the native body. A replacement can use either contact of the current treatment.",
-        ));
-    };
+    if edge_items.is_empty() {
+        return Err(bad("selection", "Select edges of the native body."));
+    }
     let edges = edges(body)?;
-    let index = item
-        .get("index")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| bad("selection", "the selected edge has no host index"))?;
-    let edge = find_edge(&edges, index)?;
-    let name = edge
-        .name
-        .as_deref()
-        .ok_or_else(|| bad("selection", "the selected edge has no host name"))?;
-    let sides = edge_face_sides(name);
-    let [a, b] = sides.as_slice() else {
-        return Err(bad("selection", "the selected edge must join two faces"));
-    };
-    let faces = [face_ordinal(a, feature_id)?, face_ordinal(b, feature_id)?];
-    let pick = history
-        .pick_resolver()
-        .and_then(|r| r.resolve(faces))
-        .map_err(|e| {
-            bad(
-                "selection",
-                format!("the selected edge is not a treatable corner: {e}"),
-            )
-        })?;
-    verify_corner(edge, pick.point_mm)?;
+    let resolver = history.pick_resolver().map_err(|e| bad("model", e))?;
+    // Every selected edge as (host row, two host face ordinals).
+    let picked = edge_items
+        .iter()
+        .map(|item| {
+            let index = item
+                .get("index")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| bad("selection", "a selected edge has no host index"))?;
+            let edge = find_edge(&edges, index)?;
+            let name = edge
+                .name
+                .as_deref()
+                .ok_or_else(|| bad("selection", "a selected edge has no host name"))?;
+            let sides = edge_face_sides(name);
+            let [a, b] = sides.as_slice() else {
+                return Err(bad("selection", "a selected edge must join two faces"));
+            };
+            Ok((
+                edge,
+                [face_ordinal(a, feature_id)?, face_ordinal(b, feature_id)?],
+            ))
+        })
+        .collect::<Result<Vec<_>, PluginError>>()?;
     let operation = operation(entry, amount)?;
-    let (edit, result) = match pick.target {
-        CornerTarget::Corner {
-            contour,
-            first,
-            second,
-        } => (
-            "added",
-            history.push(TreatmentStep {
-                contour,
-                first,
-                second,
-                operation,
-            }),
-        ),
-        CornerTarget::Treatment(k) => ("replaced", history.replace(k, operation)),
+    let (edit, result) = if let [(edge, faces)] = picked.as_slice() {
+        match resolver.resolve(*faces) {
+            Ok(pick) => {
+                verify_corner(edge, pick.point_mm)?;
+                match pick.target {
+                    CornerTarget::Corner {
+                        contour,
+                        first,
+                        second,
+                    } => (
+                        "added",
+                        history.push(TreatmentStep {
+                            contour,
+                            first,
+                            second,
+                            operation,
+                        }),
+                    ),
+                    CornerTarget::Treatment(k) => ("replaced", history.replace(k, operation)),
+                }
+            }
+            Err(_) => cap_edit(&mut history, &resolver, &picked, operation)?,
+        }
+    } else {
+        cap_edit(&mut history, &resolver, &picked, operation)?
     };
     result.map_err(|e| {
         bad(
@@ -211,10 +218,92 @@ pub(super) fn apply(
     Ok(json!({
         "feature_id": feature_id, "updated": true, "kernel": "trivariate",
         "operation": entry, "treatment": edit, "treatments": history.steps().len(),
+        "cap_treatments": history.caps().len(),
         "selection_cleared": selection_cleared, "planner": "rings",
         "body_status": "native", "operand_schema": solidcraft_trivariate::section_patches::HISTORY_SCHEMA
     })
     .to_string())
+}
+
+/// Horizontal edges of one cap contour: they must cover every sketch
+/// entity of the contour (a whole-contour treatment) and lie in the cap
+/// plane; the contour's cap treatment is added or replaced.
+fn cap_edit(
+    history: &mut SectionHistory,
+    resolver: &solidcraft_trivariate::section_patches::PickResolver,
+    picked: &[(&EdgeRow, [usize; 2])],
+    operation: EdgeOperation,
+) -> Result<(&'static str, Result<(), &'static str>), PluginError> {
+    let mut target: Option<(String, bool)> = None;
+    let mut covered = std::collections::BTreeSet::new();
+    for (edge, faces) in picked {
+        let pick = resolver.resolve_cap(*faces).map_err(|e| {
+            bad(
+                "selection",
+                format!("Select one vertical edge, or every edge of one contour of a top or bottom face ({e})."),
+            )
+        })?;
+        match &target {
+            None => target = Some((pick.contour.clone(), pick.upper)),
+            Some((c, u)) if *c == pick.contour && *u == pick.upper => {}
+            Some(_) => {
+                return Err(bad(
+                    "selection",
+                    "The selected edges belong to several contours or caps: treat one contour at a time.",
+                ));
+            }
+        }
+        verify_cap_edge(
+            edge,
+            if pick.upper {
+                history.height_mm().map_err(|e| bad("model", e))?
+            } else {
+                0.0
+            },
+        )?;
+        covered.insert(pick.entity);
+    }
+    let (contour, upper) = target.ok_or_else(|| bad("selection", "no edge selected"))?;
+    let required = resolver.contour_entities(&contour);
+    let missing = required.iter().filter(|e| !covered.contains(*e)).count();
+    if missing > 0 {
+        return Err(bad(
+            "selection",
+            format!(
+                "Select every edge of this contour on the cap ({missing} of {} edges are missing); partial contours are not supported yet.",
+                required.len()
+            ),
+        ));
+    }
+    let replaced = history
+        .caps()
+        .iter()
+        .any(|c| c.contour == contour && c.upper == upper);
+    let result = history.treat_cap(CapTreatment {
+        contour,
+        upper,
+        operation,
+    });
+    Ok((if replaced { "replaced" } else { "added" }, result))
+}
+
+/// A cap edge is horizontal in the cap plane, within the host match
+/// envelope.
+fn verify_cap_edge(edge: &EdgeRow, z: f64) -> Result<(), PluginError> {
+    let envelope =
+        solidcraft_trivariate::tolerance::host_match(solidcraft_trivariate::tolerance::QUANTUM)
+            .map_err(|e| bad("selection", e))?;
+    let envelope = envelope.numerator as f64 / envelope.denominator as f64;
+    let ok = [edge.start, edge.end]
+        .iter()
+        .all(|p| p.is_some_and(|p| (p[2] - z).abs() <= envelope));
+    if !ok {
+        return Err(bad(
+            "selection",
+            "a selected edge does not lie in the plane of the resolved cap",
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

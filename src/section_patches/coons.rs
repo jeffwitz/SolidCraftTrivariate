@@ -371,6 +371,7 @@ pub(crate) fn patch(face_pieces: Vec<Vec<H>>, z: [Q; 2]) -> Result<CoonsPatch, &
 
 /// Imposed side breakpoints and patch knots (conforming layouts: every
 /// chord carries one knot vector).
+#[derive(Clone, Debug)]
 pub(crate) struct Forced {
     /// Breakpoints of each side in its Coons parameter (sides 0..4).
     pub breaks: [Vec<Q>; 4],

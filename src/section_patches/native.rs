@@ -34,7 +34,7 @@ fn unit() -> [Ratio; 2] {
 }
 
 /// Elevate a `u`-major planar net from `degrees` to `target`.
-fn elevate_net(degrees: [usize; 2], net: &[H], target: [usize; 2]) -> Result<Vec<H>> {
+pub(super) fn elevate_net(degrees: [usize; 2], net: &[H], target: [usize; 2]) -> Result<Vec<H>> {
     let [pu, pv] = degrees;
     let columns: Vec<Vec<H>> = (0..=pv)
         .map(|j| {
@@ -54,7 +54,7 @@ fn elevate_net(degrees: [usize; 2], net: &[H], target: [usize; 2]) -> Result<Vec
     Ok(out)
 }
 
-fn knots(breaks: &[Q], degree: usize) -> Result<Vec<Ratio>> {
+pub(super) fn knots(breaks: &[Q], degree: usize) -> Result<Vec<Ratio>> {
     let mut out = vec![Ratio::zero(); degree + 1];
     for b in &breaks[1..breaks.len() - 1] {
         out.extend(std::iter::repeat(ratio(b)?).take(degree));
@@ -230,7 +230,7 @@ pub fn native_body(recipe: &Json) -> Result<NurbsBody> {
 /// parents build; otherwise the refusal of the best plan.
 pub fn native_body_rings(recipe: &Json) -> Result<NurbsBody> {
     let mut refusal = None;
-    for plan in super::certified_ring_plans(recipe) {
+    for plan in super::certified_ring_plans(recipe, &[]) {
         match plan.and_then(checked) {
             Ok(body) => return Ok(body),
             Err(e) => refusal = refusal.or(Some(e)),
@@ -245,16 +245,87 @@ pub fn native_body_conforming(recipe: &Json) -> Result<NurbsBody> {
 }
 
 fn checked(plan: Planned) -> Result<NurbsBody> {
+    checked_capped(plan, &[])
+}
+
+/// A treated cap layer: its levels, treatment and treated contour fields.
+type CapLayer = (
+    [Q; 2],
+    super::caps::CapTreatment,
+    Vec<(usize, super::caps::Field)>,
+);
+
+fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<NurbsBody> {
     if plan.uncertified() > 0 {
         return Err("section_patches_uncertified_patch");
     }
     if plan.sketch.operations.iter().any(|op| op.add) {
         return Err("section_patches_material_addition_unsupported");
     }
-    build(&plan)
+    let mut layers: Vec<CapLayer> = Vec::new();
+    for cap in caps {
+        let z = super::caps::layer(&plan.sketch, cap)?;
+        let c = super::caps::contour_index(&plan.sketch, &cap.contour)?;
+        let contour = if c == 0 {
+            &plan.sketch.outer
+        } else {
+            &plan.sketch.operations[c - 1].contour
+        };
+        let field = super::caps::Field::new(contour, c == 0)?;
+        if !field.admits(&super::caps::sizes(cap.operation)?[0]) {
+            return Err("cap_treatment_offset_reaches_arc_centre");
+        }
+        match layers.iter_mut().find(|(lz, _, _)| lz == &z) {
+            Some((_, existing, fields)) => {
+                if existing.operation != cap.operation || existing.upper != cap.upper {
+                    return Err("cap_treatment_mixed_operations_on_one_cap");
+                }
+                if fields.iter().any(|(k, _)| *k == c) {
+                    return Err("cap_treatment_duplicate_contour");
+                }
+                fields.push((c, field));
+            }
+            None => {
+                if layers.iter().any(|(_, other, _)| other.upper == cap.upper) {
+                    return Err("cap_treatment_mixed_operations_on_one_cap");
+                }
+                layers.push((z, cap.clone(), vec![(c, field)]));
+            }
+        }
+    }
+    if layers.len() == 2 && layers[0].0[1] > layers[1].0[0] && layers[1].0[1] > layers[0].0[0] {
+        return Err("cap_treatment_layers_overlap");
+    }
+    build(&plan, &layers)
 }
 
-fn build(plan: &Planned) -> Result<NurbsBody> {
+/// The native body of a recipe with treated cap contours: ring plans with
+/// one extra level per treated cap, in variant order.
+pub fn native_body_capped(recipe: &Json, caps: &[super::caps::CapTreatment]) -> Result<NurbsBody> {
+    if caps.is_empty() {
+        return native_body_rings(recipe);
+    }
+    let sketch = crate::curved_skeleton::parse_section(recipe)?;
+    let mut extra = Vec::new();
+    for cap in caps {
+        let z = super::caps::layer(&sketch, cap)?;
+        extra.push(if cap.upper {
+            z[0].clone()
+        } else {
+            z[1].clone()
+        });
+    }
+    let mut refusal = None;
+    for plan in super::certified_ring_plans(recipe, &extra) {
+        match plan.and_then(|p| checked_capped(p, caps)) {
+            Ok(body) => return Ok(body),
+            Err(e) => refusal = refusal.or(Some(e)),
+        }
+    }
+    Err(refusal.unwrap_or("section_patches_no_ring_plan"))
+}
+
+fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
     let sketch = &plan.sketch;
     let base = sketch.base_operation_id.as_str();
     let top = plan.layers.len() - 1;
@@ -275,7 +346,23 @@ fn build(plan: &Planned) -> Result<NurbsBody> {
     let mut parents = Vec::new();
     for (i, l, patch) in &plan.patches {
         let target = plan.degree_targets.as_ref().map_or([0, 0], |t| t[*i]);
-        parents.push(parent(parent_id(*i, *l), patch, &plan.layers[*l], target)?);
+        let z = &plan.layers[*l];
+        if let Some((_, cap, fields)) = caps.iter().find(|(cz, _, _)| cz == z) {
+            let a = super::caps::sizes(cap.operation)?[0].clone();
+            let moved = super::caps::moved_patch(plan, *i, fields, &a, z)?;
+            parents.push(super::caps::parent(
+                parent_id(*i, *l),
+                patch,
+                &moved,
+                z,
+                cap,
+                target,
+                &elevate_net,
+                &knots,
+            )?);
+        } else {
+            parents.push(parent(parent_id(*i, *l), patch, z, target)?);
+        }
     }
     let mut interfaces = Vec::new();
     let mut regions = Vec::new();
@@ -337,12 +424,23 @@ fn build(plan: &Planned) -> Result<NurbsBody> {
                     source_domain(entity, *span, interval, piece, h % 2 == 1)?
                 }
             };
+            // Walls of a treated cap layer are the treatment surface.
+            let treated = caps.iter().find(|(cz, _, fields)| {
+                cz == &plan.layers[l] && fields.iter().any(|(k, _)| k == contour)
+            });
+            let wall_role = |default: &'static str| match treated {
+                Some((_, cap, _)) => match cap.operation {
+                    crate::edge_ops::EdgeOperation::Fillet { .. } => "cap_fillet",
+                    crate::edge_ops::EdgeOperation::Chamfer { .. } => "cap_chamfer",
+                },
+                None => default,
+            };
             regions.push(with_metadata(
                 if *contour == 0 {
                     design(
                         region,
                         format!("outer/{}", sketch.outer.recipe_id),
-                        lineage(base, "lateral", Some(entity)),
+                        lineage(base, wall_role("lateral"), Some(entity)),
                     )
                 } else {
                     let op = &sketch.operations[contour - 1];
@@ -352,11 +450,11 @@ fn build(plan: &Planned) -> Result<NurbsBody> {
                         format!("feature/{}/wall", op.contour.recipe_id),
                         lineage(
                             &op.operation_id,
-                            if through {
+                            wall_role(if through {
                                 "through_wall"
                             } else {
                                 "pocket_wall"
-                            },
+                            }),
                             Some(entity),
                         ),
                     )

@@ -115,6 +115,36 @@ Validated in SolidCraft on a copy of the owner's design: extrusion
 0.02 um); fillet r 2 at (-17, -12.5): -10.300888 = (1 - pi/4) 4 x 12;
 chamfer 3 at (38.5, 17): -54. Sweep 684/684.
 
+## Cap contour treatments (2026-12-06, after owner report)
+
+Owner report: the edges of the contour of a horizontal face were refused
+("Select one vertical edge"). Now a fillet or chamfer of every edge of one
+contour on the top or bottom cap is a native construction
+(`section_patches::caps`, history field `caps`):
+
+- one extra layer of the treatment height next to the cap; in it the
+  section is the contour offset into the material by delta(t) (linear for a
+  chamfer, exact rational quarter circle for a fillet), with the plan's
+  layout and knots: straight pieces move by their exact unit normals
+  (mitered at vertices, where the treatment surfaces of two edges meet),
+  arcs concentrically (toroidal blend around a rounded vertical edge), cut
+  ends with the contour;
+- certificate: the planar Jacobian of every section N0 + s (Na - N0),
+  s in [0, 1], is proved positive by an exact Bernstein certificate in
+  (u, v, s) (zero admitted only at a D4 patch corner); the height is
+  monotone, so the layer is regular except, for a fillet, on the treated
+  cap face (order one zero of the height derivative: recorded singular
+  set, AGENTS §5; analysis admissibility not qualified);
+- refusals: spline contours (no rational offset), edges without a rational
+  unit normal, offsets reaching an arc centre, sizes beyond the height,
+  partial contours (the plugin asks for every edge of the contour).
+
+Validated: volumes against the mitered-offset oracle (sharp L outline,
+reentrant vertex, rounded vertical edge, both caps), rigid motions and
+rescaling; in SolidCraft on the owner's sketch, fillet r 2 of the top outer
+contour: 17219.697264 mm^3 = 17362.558662 - 142.861392 (oracle), closed
+body, no host repair.
+
 ## Needed from the owner
 
 Approval of the schema, of `planner: rings` as the default of

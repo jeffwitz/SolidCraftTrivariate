@@ -8,6 +8,7 @@
 //! A refused edit leaves the history unchanged (all edits are tentative
 //! until the rebuilt body is a valid ring body).
 
+use super::caps::CapTreatment;
 use super::treatments::{treat_vertex, VertexTreatment};
 use crate::edge_ops::{EdgeOperation, RationalMeasure};
 use crate::json::{object, Json};
@@ -31,6 +32,8 @@ pub struct TreatmentStep {
 pub struct SectionHistory {
     base: Json,
     steps: Vec<TreatmentStep>,
+    /// Treated cap contours, built after the vertex treatments.
+    caps: Vec<CapTreatment>,
 }
 
 impl SectionHistory {
@@ -39,6 +42,7 @@ impl SectionHistory {
         let history = Self {
             base,
             steps: Vec::new(),
+            caps: Vec::new(),
         };
         history.body()?;
         Ok(history)
@@ -46,6 +50,50 @@ impl SectionHistory {
 
     pub fn steps(&self) -> &[TreatmentStep] {
         &self.steps
+    }
+
+    pub fn caps(&self) -> &[CapTreatment] {
+        &self.caps
+    }
+
+    /// Height of the section body in millimetres (its caps lie at 0 and at
+    /// this height).
+    pub fn height_mm(&self) -> Result<f64> {
+        match self.base.field("height_mm")? {
+            Json::Number(token) => token.parse().map_err(|_| "section_history_height"),
+            _ => Err("section_history_height"),
+        }
+    }
+
+    /// Treat a whole cap contour, or replace the treatment of that contour
+    /// and cap; kept only if the rebuilt body is valid.
+    pub fn treat_cap(&mut self, cap: CapTreatment) -> Result<()> {
+        let mut next = self.clone();
+        match next
+            .caps
+            .iter_mut()
+            .find(|c| c.contour == cap.contour && c.upper == cap.upper)
+        {
+            Some(existing) => existing.operation = cap.operation,
+            None => next.caps.push(cap),
+        }
+        next.body()?;
+        *self = next;
+        Ok(())
+    }
+
+    /// Remove the treatment of a cap contour.
+    pub fn remove_cap(&mut self, contour: &str, upper: bool) -> Result<()> {
+        let mut next = self.clone();
+        let before = next.caps.len();
+        next.caps
+            .retain(|c| !(c.contour == contour && c.upper == upper));
+        if next.caps.len() == before {
+            return Err("section_history_unknown_cap");
+        }
+        next.body()?;
+        *self = next;
+        Ok(())
     }
 
     /// The treated recipe: the base with every treatment replayed in order.
@@ -65,7 +113,7 @@ impl SectionHistory {
 
     /// The native ring body of the current state.
     pub fn body(&self) -> Result<NurbsBody> {
-        let body = super::native_body(&self.recipe()?)?;
+        let body = super::native_body_capped(&self.recipe()?, &self.caps)?;
         body.validate_structure()?;
         Ok(body)
     }
@@ -114,16 +162,31 @@ impl SectionHistory {
 
     pub fn to_json(&self) -> Json {
         let steps = self.steps.iter().map(step_json).collect();
+        let caps = self
+            .caps
+            .iter()
+            .map(|c| {
+                object([
+                    ("contour", Json::String(c.contour.clone())),
+                    (
+                        "cap",
+                        Json::String(if c.upper { "end" } else { "start" }.into()),
+                    ),
+                    ("operation", operation_json(c.operation)),
+                ])
+            })
+            .collect();
         object([
             ("schema", Json::String(SCHEMA.into())),
             ("base", self.base.clone()),
             ("treatments", Json::Array(steps)),
+            ("caps", Json::Array(caps)),
         ])
     }
 
     /// Reopen a saved history; it must rebuild a valid body.
     pub fn from_json(value: &Json) -> Result<Self> {
-        value.keys(&["schema", "base", "treatments"])?;
+        value.keys(&["schema", "base", "treatments", "caps"])?;
         if !is_history(value) {
             return Err("section_history_unknown_schema");
         }
@@ -133,9 +196,27 @@ impl SectionHistory {
             .iter()
             .map(step_from_json)
             .collect::<Result<Vec<_>>>()?;
+        let caps = value
+            .field("caps")?
+            .items()?
+            .iter()
+            .map(|c| {
+                c.keys(&["contour", "cap", "operation"])?;
+                Ok(CapTreatment {
+                    contour: c.field("contour")?.text()?.to_owned(),
+                    upper: match c.field("cap")?.text()? {
+                        "end" => true,
+                        "start" => false,
+                        _ => return Err("section_history_unknown_cap_side"),
+                    },
+                    operation: operation_from_json(c.field("operation")?)?,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
         let history = Self {
             base: value.field("base")?.clone(),
             steps,
+            caps,
         };
         history.body()?;
         Ok(history)
@@ -169,8 +250,8 @@ fn measure_from_json(v: &Json) -> Result<RationalMeasure> {
     })
 }
 
-fn step_json(s: &TreatmentStep) -> Json {
-    let operation = match s.operation {
+fn operation_json(operation: EdgeOperation) -> Json {
+    match operation {
         EdgeOperation::Fillet { radius_mm } => object([
             ("kind", Json::String("fillet".into())),
             ("radius_mm", measure_json(radius_mm)),
@@ -183,7 +264,11 @@ fn step_json(s: &TreatmentStep) -> Json {
             ("setback_first_mm", measure_json(setback_first_mm)),
             ("setback_second_mm", measure_json(setback_second_mm)),
         ]),
-    };
+    }
+}
+
+fn step_json(s: &TreatmentStep) -> Json {
+    let operation = operation_json(s.operation);
     object([
         ("contour", Json::String(s.contour.clone())),
         ("first", Json::String(s.first.clone())),
@@ -192,10 +277,8 @@ fn step_json(s: &TreatmentStep) -> Json {
     ])
 }
 
-fn step_from_json(v: &Json) -> Result<TreatmentStep> {
-    v.keys(&["contour", "first", "second", "operation"])?;
-    let op = v.field("operation")?;
-    let operation = match op.field("kind")?.text()? {
+fn operation_from_json(op: &Json) -> Result<EdgeOperation> {
+    Ok(match op.field("kind")?.text()? {
         "fillet" => {
             op.keys(&["kind", "radius_mm"])?;
             EdgeOperation::Fillet {
@@ -210,7 +293,12 @@ fn step_from_json(v: &Json) -> Result<TreatmentStep> {
             }
         }
         _ => return Err("section_history_unknown_operation"),
-    };
+    })
+}
+
+fn step_from_json(v: &Json) -> Result<TreatmentStep> {
+    v.keys(&["contour", "first", "second", "operation"])?;
+    let operation = operation_from_json(v.field("operation")?)?;
     let text = |k: &str| -> Result<String> { Ok(v.field(k)?.text()?.to_owned()) };
     Ok(TreatmentStep {
         contour: text("contour")?,
@@ -317,35 +405,43 @@ fn contours(recipe: &Json) -> Result<Vec<(String, Vec<RecipeEntity>)>> {
 /// Pick resolution data of one state: the wall entity of every split-edge
 /// STEP face, the contours of the treated recipe and the treatments.
 pub struct PickResolver {
-    walls: Vec<Option<String>>,
+    /// Role and sketch entity of every split-edge STEP face.
+    faces: Vec<Option<(String, Option<String>)>>,
     contours: Vec<(String, Vec<RecipeEntity>)>,
     steps: Vec<TreatmentStep>,
 }
+
+/// A picked cap edge: the contour of its wall and the cap side.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CapPick {
+    pub contour: String,
+    pub upper: bool,
+    pub entity: String,
+}
+
+const WALLS: [&str; 3] = ["lateral", "through_wall", "pocket_wall"];
+const CAP_SURFACES: [&str; 2] = ["cap_fillet", "cap_chamfer"];
 
 impl SectionHistory {
     /// The resolver of the current state (one body build).
     pub fn pick_resolver(&self) -> Result<PickResolver> {
         let body = self.body()?;
-        let walls = body
+        let faces = body
             .split_edge_face_regions()?
             .into_iter()
             .map(|r| {
                 let lineage = &body.boundary_regions.get(r)?.lineage;
-                let role = lineage.field("role").ok()?.text().ok()?;
-                matches!(role, "lateral" | "through_wall" | "pocket_wall")
-                    .then(|| {
-                        lineage
-                            .field("sketch_entity_id")
-                            .ok()?
-                            .text()
-                            .ok()
-                            .map(str::to_owned)
-                    })
-                    .flatten()
+                let role = lineage.field("role").ok()?.text().ok()?.to_owned();
+                let entity = lineage
+                    .field("sketch_entity_id")
+                    .ok()
+                    .and_then(|e| e.text().ok())
+                    .map(str::to_owned);
+                Some((role, entity))
             })
             .collect();
         Ok(PickResolver {
-            walls,
+            faces,
             contours: contours(&self.recipe()?)?,
             steps: self.steps.clone(),
         })
@@ -358,6 +454,54 @@ impl SectionHistory {
 }
 
 impl PickResolver {
+    /// Resolve a horizontal edge between a cap face and a wall (or a cap
+    /// treatment surface) to the wall's contour and the cap side.
+    pub fn resolve_cap(&self, faces: [usize; 2]) -> Result<CapPick> {
+        let role = |f: usize| self.faces.get(f).and_then(|x| x.as_ref());
+        let (cap, wall) = match (role(faces[0]), role(faces[1])) {
+            (Some(a), Some(b))
+                if a.0.starts_with("cap_") && !CAP_SURFACES.contains(&a.0.as_str()) =>
+            {
+                (a, b)
+            }
+            (Some(a), Some(b))
+                if b.0.starts_with("cap_") && !CAP_SURFACES.contains(&b.0.as_str()) =>
+            {
+                (b, a)
+            }
+            _ => return Err("section_pick_not_a_cap_edge"),
+        };
+        let upper = match cap.0.as_str() {
+            "cap_end" => true,
+            "cap_start" => false,
+            _ => return Err("section_pick_not_a_cap_edge"),
+        };
+        let entity = match wall {
+            (r, Some(e)) if WALLS.contains(&r.as_str()) || CAP_SURFACES.contains(&r.as_str()) => e,
+            _ => return Err("section_pick_not_a_cap_edge"),
+        };
+        let contour = self
+            .contours
+            .iter()
+            .find(|(_, es)| es.iter().any(|x| &x.id == entity))
+            .map(|(c, _)| c.clone())
+            .ok_or("section_pick_unknown_entities")?;
+        Ok(CapPick {
+            contour,
+            upper,
+            entity: entity.clone(),
+        })
+    }
+
+    /// Sketch entity ids of a contour, in order.
+    pub fn contour_entities(&self, contour: &str) -> Vec<String> {
+        self.contours
+            .iter()
+            .find(|(c, _)| c == contour)
+            .map(|(_, es)| es.iter().map(|e| e.id.clone()).collect())
+            .unwrap_or_default()
+    }
+
     /// Resolve a vertical design edge picked in the host by its two incident
     /// faces, given as face ordinals of the split-edge STEP (persistent
     /// topological identity of one presentation). The walls' lineage names
@@ -365,11 +509,10 @@ impl PickResolver {
     /// entities, or a contact of a treatment profile.
     pub fn resolve(&self, faces: [usize; 2]) -> Result<CornerPick> {
         let entity = |face: usize| -> Result<&String> {
-            self.walls
-                .get(face)
-                .ok_or("section_pick_unknown_face")?
-                .as_ref()
-                .ok_or("section_pick_not_a_wall")
+            match self.faces.get(face).ok_or("section_pick_unknown_face")? {
+                Some((role, Some(entity))) if WALLS.contains(&role.as_str()) => Ok(entity),
+                _ => Err("section_pick_not_a_wall"),
+            }
         };
         let (a, b) = (entity(faces[0])?, entity(faces[1])?);
         if a == b {

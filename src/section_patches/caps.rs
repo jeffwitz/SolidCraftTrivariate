@@ -287,6 +287,13 @@ impl Field {
             let (next, current) = (&self.spans[(i + 1) % n], &self.spans[i]);
             if current.ends().1 == p && next.ends().0 == p {
                 let (n1, n2) = (current.normal_at(p)?, next.normal_at(p)?);
+                // Smooth joint: the common normal (no miter factor).
+                if n1 == n2 {
+                    return Some(n1);
+                }
+                if matches!(current, Span::Curve { .. }) || matches!(next, Span::Curve { .. }) {
+                    return super::offset_fit::rounded_miter(&n1, &n2);
+                }
                 let k = Q::one() + dot(&n1, &n2);
                 if k.is_zero() {
                     return None;
@@ -330,11 +337,14 @@ impl Field {
     /// The certified direction field of a curve part (end values from the
     /// node normals).
     fn fitted(&self, controls: &[H], left: bool) -> Result<Vec<P>> {
-        let [(a, _), (b, _)] = super::offset_fit::end_tangents(controls);
-        let (da, db) = (
-            self.displacement(&a).ok_or("cap_treatment_curve_node")?,
-            self.displacement(&b).ok_or("cap_treatment_curve_node")?,
-        );
+        let [(a, ta), (b, tb)] = super::offset_fit::end_tangents(controls);
+        // Nodes inside a span (knot splits) take the rounded normal of
+        // their tangent, identical on both sides.
+        let end = |p: &P, t: &P| match self.displacement(p) {
+            Some(d) => Ok(d),
+            None => super::offset_fit::unit_normal(t, left),
+        };
+        let (da, db) = (end(&a, &ta)?, end(&b, &tb)?);
         super::offset_fit::fit(controls, [&da, &db], left, &self.eps)
     }
 
@@ -388,11 +398,11 @@ fn face_left(parts: &[Part]) -> bool {
 fn moved_parts(
     plan: &Planned,
     item: usize,
+    parts: &[Part],
     treated: &[(usize, Field)],
     delta: &Q,
 ) -> Result<Vec<Part>> {
     let face = &plan.items[item].face;
-    let (parts, _, _) = &plan.inputs[item];
     let left = face_left(parts);
     let displacement = |p: &P| -> P {
         treated
@@ -474,9 +484,87 @@ pub(crate) fn moved_patch(
     delta: &Q,
     z: &[Q; 2],
 ) -> Result<CoonsPatch> {
-    let parts = moved_parts(plan, item, treated, delta)?;
-    let (_, corners, forced) = &plan.inputs[item];
-    coons::nets_forced(&parts, *corners, z, forced)
+    let (parts, corners, forced) = split_curves_at_knots(plan, item, treated)?;
+    let moved = moved_parts(plan, item, &parts, treated, delta)?;
+    coons::nets_forced(&moved, corners, z, &forced)
+}
+
+/// Split the treated curve parts of a face at the patch knots inside them
+/// (exact, at the source degree): each piece of the moved side is then one
+/// cell long and is never restricted at a high degree.
+fn split_curves_at_knots(
+    plan: &Planned,
+    item: usize,
+    treated: &[(usize, Field)],
+) -> Result<(Vec<Part>, [usize; 4], coons::Forced)> {
+    let face = &plan.items[item].face;
+    let (parts, corners, forced) = &plan.inputs[item];
+    let n = parts.len();
+    let mut forced = forced.clone();
+    let mut cuts: Vec<Vec<Q>> = vec![Vec::new(); n];
+    for k in 0..4 {
+        let mut idx = Vec::new();
+        let mut i = corners[k];
+        while i != corners[(k + 1) % 4] {
+            idx.push(i);
+            i = (i + 1) % n;
+        }
+        let forward = k < 2;
+        if !forward {
+            idx.reverse();
+        }
+        let knots = if k % 2 == 0 {
+            forced.u.clone()
+        } else {
+            forced.v.clone()
+        };
+        let breaks = forced.breaks[k].clone();
+        for (pos, &j) in idx.iter().enumerate() {
+            let curve = match &face.sides[parts[j].1].1 {
+                Origin::Contour { contour, .. } => {
+                    treated
+                        .iter()
+                        .any(|(c, f)| c == contour && f.approximates())
+                        && parts[j].0.len() > 2
+                }
+                Origin::Cut => false,
+            };
+            if !curve {
+                continue;
+            }
+            let (b0, b1) = (&breaks[pos], &breaks[pos + 1]);
+            for kn in knots.iter().filter(|kn| *kn > b0 && *kn < b1) {
+                let t = (kn - b0) / (b1 - b0);
+                cuts[j].push(if forward { t } else { Q::one() - t });
+                if !forced.breaks[k].contains(kn) {
+                    forced.breaks[k].push(kn.clone());
+                }
+            }
+        }
+        forced.breaks[k].sort();
+    }
+    let mut out = Vec::new();
+    let mut index = vec![0usize; n];
+    for (j, (controls, origin, interval)) in parts.iter().enumerate() {
+        index[j] = out.len();
+        let mut ts = cuts[j].clone();
+        ts.sort();
+        let (mut rest, mut start) = (controls.clone(), Q::zero());
+        let mut lo = interval[0].clone();
+        let span = &interval[1] - &interval[0];
+        for t in ts {
+            let local = (&t - &start) / (Q::one() - &start);
+            let (left, right) = crate::exact::bezier::split(&rest, &local);
+            let hi = &interval[0] + &span * &t;
+            out.push((left, *origin, [lo.clone(), hi.clone()]));
+            lo = hi;
+            rest = right;
+            start = t;
+        }
+        out.push((rest, *origin, [lo, interval[1].clone()]));
+    }
+    let corners = corners.map(|c| index[c]);
+    Ok((out, corners, forced))
 }
 
 /// The parent of a treated layer: `N0 + delta(t) D`, rational quadratic in
@@ -599,6 +687,8 @@ pub(crate) fn parent(
             // A certified spline offset of high degree can exceed the
             // native integer format: an explicit refusal (refining the
             // layout along the curve is the general remedy).
+            // A certified spline offset of high degree can still exceed the
+            // native integer format: an explicit refusal.
             controls: crate::curved_skeleton::integral_controls(&controls)
                 .map_err(|_| "cap_treatment_offset_exceeds_native_integers")?,
         };

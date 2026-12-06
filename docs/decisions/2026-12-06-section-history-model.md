@@ -157,12 +157,18 @@ The treated faces record `offset_approximation {method:
 certified_normal_fit, bound_mm: APPROX}`. Validated on a convex spline hole
 against Steiner's formula (1e-3 mm^3).
 
-Limit found on the owner's sketch: its spline hole turns about 150 degrees
-per 15 mm span; the certified direction needs degree 9, whose restrictions
-at the conforming knots exceed the native i64 parent format. Refused
-explicitly (`cap_treatment_offset_exceeds_native_integers`); the general
-remedy is to refine the ring layout along strongly curved treated contours
-(extra knots through the conforming closure).
+The owner's sketch (spline hole turning about 150 degrees per span) first
+overflowed the native i64 parent format. Following the earlier legacy
+strategy (small on-grid data, `edge_ops::offset_compact`), two sources of
+large denominators were removed: treated curve parts are split at the
+patch knots inside them before offsetting (no high-degree restriction at
+non-dyadic knots), and joints involving a curve use the miter rounded to
+the normal grid (the exact miter carried the non-dyadic factor
+1 + n1 . n2 of nearly parallel rounded normals). The owner's hole rim
+fillet r 1 then builds: removed volume 10.975142 mm^3 against 10.974998
+for SolidCraft's own fillet of its own extrusion (mean gap 0.002 um).
+Remaining explicit refusal if the format is still exceeded
+(`cap_treatment_offset_exceeds_native_integers`).
 
 ## Needed from the owner
 

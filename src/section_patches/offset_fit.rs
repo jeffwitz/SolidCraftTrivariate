@@ -122,6 +122,22 @@ fn float(q: &Q) -> f64 {
     q.to_f64().unwrap_or(f64::NAN)
 }
 
+/// A miter vector `(n1 + n2) / (1 + n1 . n2)` rounded to the normal grid
+/// (joints involving a curve: its exact form would carry the non-dyadic
+/// denominator `1 + n1 . n2`; the fitted directions are certified anyway).
+pub(crate) fn rounded_miter(n1: &P, n2: &P) -> Option<P> {
+    let f = |v: &P| [float(&v[0]), float(&v[1])];
+    let (a, b) = (f(n1), f(n2));
+    let k = 1.0 + a[0] * b[0] + a[1] * b[1];
+    if k.abs() < 1e-9 {
+        return None;
+    }
+    Some([
+        dyadic((a[0] + b[0]) / k, NORMAL_BITS),
+        dyadic((a[1] + b[1]) / k, NORMAL_BITS),
+    ])
+}
+
 /// Rounded unit normal towards the material for a tangent direction: the
 /// direction is first scaled exactly to unit max-norm, so parallel tangents
 /// give the same normal.

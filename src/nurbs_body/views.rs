@@ -516,9 +516,27 @@ impl NurbsBody {
     /// Exact boundary without conforming refinement: one face per Bézier
     /// cell of each design region's own parent, T junctions split on
     /// straight sides (see `split_shell`).
+    /// Exactly planar axis-aligned faces are written as planes bounded by
+    /// their exact edges: a cell whose corner lies on a smooth boundary point
+    /// has a flat parametrization corner, which hosts reject on a B-spline
+    /// surface but not on a plane. Face order and edges are unchanged.
     pub fn export_step_split_edges(&self) -> Result<String> {
-        let shell = self.split_edge_shell().map_err(str::to_owned)?;
-        crate::step_boundary::write_shell_in_frame(shell, false, 0)
+        let mut shell = self.split_edge_shell().map_err(str::to_owned)?;
+        let mut planes = std::collections::BTreeMap::new();
+        for (i, face) in shell.faces.iter_mut().enumerate() {
+            if let Some((axis, _, positive)) = crate::host_planar_faces::exact_axis_plane(face) {
+                let outward = positive == face.same_sense;
+                face.same_sense = true;
+                planes.insert(
+                    i,
+                    crate::host_planar_faces::PlanePresentation {
+                        normal: (axis, outward),
+                        holes: Vec::new(),
+                    },
+                );
+            }
+        }
+        crate::step_boundary::write_presentation(&shell, false, 0, &planes)
             .map_err(|e| format!("split-edge STEP export: {e}"))
     }
 

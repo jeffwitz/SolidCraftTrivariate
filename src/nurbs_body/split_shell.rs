@@ -377,3 +377,49 @@ mod orientation_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod corner_diagnostic {
+    #[test]
+    #[ignore = "diagnostic"]
+    fn print_flat_corners() {
+        let path = std::env::var("PATCH_RECIPE").unwrap();
+        let recipe = crate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let body = crate::section_patches::native_body(&recipe).unwrap();
+        let shell = body.split_edge_shell().unwrap();
+        let regions = body.split_edge_face_regions().unwrap();
+        for (i, f) in shell.faces.iter().enumerate() {
+            let [p, q] = f.degrees;
+            let at = |a: usize, b: usize| {
+                let h = f.controls[a * (q + 1) + b];
+                [
+                    h[0] as f64 / h[3] as f64,
+                    h[1] as f64 / h[3] as f64,
+                    h[2] as f64 / h[3] as f64,
+                ]
+            };
+            let sub = |x: [f64; 3], y: [f64; 3]| [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+            for (a, b, da, db) in [
+                (0, 0, 1i64, 1i64),
+                (p, 0, -1, 1),
+                (0, q, 1, -1),
+                (p, q, -1, -1),
+            ] {
+                let c = at(a, b);
+                let u = sub(at((a as i64 + da) as usize, b), c);
+                let v = sub(at(a, (b as i64 + db) as usize), c);
+                let n = [
+                    u[1] * v[2] - u[2] * v[1],
+                    u[2] * v[0] - u[0] * v[2],
+                    u[0] * v[1] - u[1] * v[0],
+                ];
+                let len = |x: [f64; 3]| (x[0] * x[0] + x[1] * x[1] + x[2] * x[2]).sqrt();
+                let s = len(n) / (len(u) * len(v)).max(1e-300);
+                if !(s > 1e-6) {
+                    let r = &body.boundary_regions[regions[i]];
+                    println!("face {i} {} {} {} corner ({a},{b}) deg {:?} sin {s:e} |u| {:e} |v| {:e} lineage {}", f.feature, f.block, f.side, f.degrees, len(u), len(v), r.lineage);
+                }
+            }
+        }
+    }
+}

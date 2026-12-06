@@ -68,6 +68,29 @@ pub(crate) fn exact_axis_plane(face: &ShellFace) -> Option<(usize, Ratio, bool)>
             }
         }
     }
+    if orientation.is_none() {
+        // Every grid corner is flat (a corner on a straight boundary): the
+        // signed area of the control boundary polygon gives the sense.
+        let ring: Vec<_> = (0..p)
+            .map(|i| at(i, 0))
+            .chain((0..q).map(|j| at(p, j)))
+            .chain((1..=p).rev().map(|i| at(i, q)))
+            .chain((1..=q).rev().map(|j| at(0, j)))
+            .collect();
+        let mut area = Ratio::new(0, 1).ok()?;
+        for k in 0..ring.len() {
+            let (s, t) = (ring[k], ring[(k + 1) % ring.len()]);
+            let term = s[a]
+                .checked_mul(t[b])
+                .ok()?
+                .checked_sub(s[b].checked_mul(t[a]).ok()?)
+                .ok()?;
+            area = area.checked_add(term).ok()?;
+        }
+        if area != Ratio::new(0, 1).ok()? {
+            orientation = Some(area.cmp_value(&Ratio::new(0, 1).ok()?).is_gt());
+        }
+    }
     Some((axis, coordinate, orientation?))
 }
 

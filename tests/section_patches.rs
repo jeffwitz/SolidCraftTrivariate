@@ -1054,3 +1054,38 @@ fn corpus_fillet_profiles_are_exact_circles() {
     }
     assert!(checked >= 50, "{checked} fillets checked");
 }
+
+/// Cap faces of every corpus ring body are exported as planes (a cap cell
+/// with a corner on a straight boundary has a flat parametrization corner,
+/// which hosts reject on a B-spline surface).
+#[test]
+fn ring_body_caps_are_exported_as_planes() {
+    for case in 0..24 {
+        let spec = corpus::spec(case, SEED);
+        let step = section_patches::native_body(&corpus::recipe(&spec))
+            .unwrap()
+            .export_step_split_edges()
+            .unwrap();
+        let entity = |id: &str| {
+            step.lines()
+                .find(|l| l.starts_with(&format!("#{id} = ")))
+                .unwrap_or_else(|| panic!("{}: entity {id}", spec.id))
+                .to_owned()
+        };
+        let mut caps = 0;
+        for line in step.lines().filter(|l| l.contains("ADVANCED_FACE('")) {
+            let label = line.split('\'').nth(1).unwrap();
+            if !(label.starts_with("start:") || label.starts_with("end:")) {
+                continue;
+            }
+            let surface = line.rsplit(",#").next().unwrap().split(',').next().unwrap();
+            assert!(
+                entity(surface).contains("PLANE("),
+                "{}: {label} is not a plane",
+                spec.id
+            );
+            caps += 1;
+        }
+        assert!(caps >= 2, "{}", spec.id);
+    }
+}

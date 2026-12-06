@@ -378,10 +378,7 @@ fn certify_sections(base: &CoonsPatch, moved: &[&CoonsPatch], elevate: &Elevate)
             Some([true, false]),
             Some([true, true]),
         ];
-        if !corners
-            .iter()
-            .any(|&c| super::jacobian::certify_families(target, &e0, &moving, c))
-        {
+        if !super::jacobian::certify_families(target, &e0, &moving, &corners) {
             return Err("cap_treatment_uncertified_cell");
         }
     }

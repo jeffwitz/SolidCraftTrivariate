@@ -2184,3 +2184,29 @@ fn mixed_cap_operations_share_one_cap_face() {
         );
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn time_history_caps() {
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let t = std::time::Instant::now();
+    section_patches::SectionHistory::from_json(&json)
+        .unwrap()
+        .body()
+        .unwrap();
+    println!("plain {:?}", t.elapsed());
+    for steps in [
+        vec![("sketch3-hole1", "fillet")],
+        vec![("sketch3-outline", "chamfer")],
+        vec![("sketch3-hole1", "fillet"), ("sketch3-outline", "chamfer")],
+    ] {
+        let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+        for (c, op) in &steps {
+            h.treat_cap(cap(c, true, op, 1, 1)).unwrap();
+        }
+        let t = std::time::Instant::now();
+        h.body().unwrap();
+        println!("{steps:?} {:?}", t.elapsed());
+    }
+}

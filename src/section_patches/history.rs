@@ -34,6 +34,35 @@ pub struct SectionHistory {
     steps: Vec<TreatmentStep>,
     /// Treated cap contours, built after the vertex treatments.
     caps: Vec<CapTreatment>,
+    /// The last built body, keyed by the state it was built from.
+    built: BuiltBody,
+}
+
+type BuiltState = (Json, Vec<TreatmentStep>, Vec<CapTreatment>);
+
+/// Cache of the body of one history state. It never changes the result:
+/// a body is returned only for the exact state it was built from.
+#[derive(Default)]
+struct BuiltBody(std::sync::Mutex<Option<(BuiltState, NurbsBody)>>);
+
+impl Clone for BuiltBody {
+    fn clone(&self) -> Self {
+        let inner = self.0.lock().map(|g| g.clone()).unwrap_or(None);
+        BuiltBody(std::sync::Mutex::new(inner))
+    }
+}
+
+impl std::fmt::Debug for BuiltBody {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("BuiltBody")
+    }
+}
+
+/// The cache is not part of the history's value.
+impl PartialEq for BuiltBody {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
 }
 
 impl SectionHistory {
@@ -43,6 +72,7 @@ impl SectionHistory {
             base,
             steps: Vec::new(),
             caps: Vec::new(),
+            built: BuiltBody::default(),
         };
         history.body()?;
         Ok(history)
@@ -113,8 +143,19 @@ impl SectionHistory {
 
     /// The native ring body of the current state.
     pub fn body(&self) -> Result<NurbsBody> {
+        let state = (self.base.clone(), self.steps.clone(), self.caps.clone());
+        if let Ok(guard) = self.built.0.lock() {
+            if let Some((key, body)) = guard.as_ref() {
+                if key == &state {
+                    return Ok(body.clone());
+                }
+            }
+        }
         let body = super::native_body_capped(&self.recipe()?, &self.caps)?;
         body.validate_structure()?;
+        if let Ok(mut guard) = self.built.0.lock() {
+            *guard = Some((state, body.clone()));
+        }
         Ok(body)
     }
 
@@ -217,6 +258,7 @@ impl SectionHistory {
             base: value.field("base")?.clone(),
             steps,
             caps,
+            built: BuiltBody::default(),
         };
         history.body()?;
         Ok(history)

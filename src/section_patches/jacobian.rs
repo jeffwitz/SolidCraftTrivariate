@@ -13,6 +13,8 @@
 
 use super::geometry::H;
 use crate::exact::bezier::Q;
+use num_bigint::BigInt;
+use num_integer::Integer;
 use num_traits::{One, Signed, Zero};
 
 const MAX_DEPTH: usize = 8;
@@ -270,12 +272,13 @@ pub(crate) fn certify_family(
     shift: &[H],
     singular: Option<Corner>,
 ) -> bool {
-    certify_families(degrees, base, &[shift], singular)
+    certify_families(degrees, base, &[shift], &[singular])
 }
 
 /// Certify the planar maps `H(s) = base + sum_k s_k shift_k` for every `s`
 /// in the box `[0, 1]^k` (one cell, `u`-major nets of degrees `[p, q]`),
-/// admitting a zero at `singular` only. `N(u, v, s) = det(H, H_u, H_v)` has
+/// admitting a zero at one of the `singular` choices only (the Bernstein
+/// coefficients are computed once, each choice is then checked). `N(u, v, s) = det(H, H_u, H_v)` has
 /// total degree 3 in `s`; its tensor Bernstein coefficients of degree 3 in
 /// each `s_k` are planar polynomials, each certified as in `certify`; when
 /// one fails, the box is halved (de Casteljau, cycling through the `s_k`)
@@ -285,32 +288,44 @@ pub(crate) fn certify_families(
     degrees: [usize; 2],
     base: &[H],
     shifts: &[&[H]],
-    singular: Option<Corner>,
+    singular: &[Option<Corner>],
 ) -> bool {
     let [p, q] = degrees;
     let k = shifts.len();
-    let comp = |net: &[H], m: usize| Poly {
-        p,
-        q,
-        c: net.iter().map(|h| h[m].clone()).collect(),
-    };
-    let vec = |net: &[H]| [comp(net, 0), comp(net, 1), comp(net, 2)];
-    let d = |v: &[Poly; 3], axis: usize| {
-        [
-            derivative(&v[0], axis),
-            derivative(&v[1], axis),
-            derivative(&v[2], axis),
-        ]
-    };
-    let rows: Vec<[Poly; 3]> = std::iter::once(base)
+    // One common positive scale makes every control integral; it scales
+    // N by a positive constant (signs unchanged).
+    let nets: Vec<&[H]> = std::iter::once(base)
         .chain(shifts.iter().copied())
-        .map(vec)
         .collect();
-    let (du, dv): (Vec<_>, Vec<_>) = rows.iter().map(|r| (d(r, 0), d(r, 1))).unzip();
-    // Power coefficients by exponent vector (index 0 is the base row).
+    let lcm = nets
+        .iter()
+        .flat_map(|n| n.iter().flatten())
+        .fold(BigInt::one(), |l, v| l.lcm(v.denom()));
+    let rows: Vec<[Scaled; 3]> = nets
+        .iter()
+        .map(|net| {
+            std::array::from_fn(|m| {
+                let ints: Vec<BigInt> = net
+                    .iter()
+                    .map(|h| (&h[m] * Q::from_integer(lcm.clone())).to_integer())
+                    .collect();
+                Scaled::from_bernstein(p, q, &ints)
+            })
+        })
+        .collect();
+    let (du, dv): (Vec<_>, Vec<_>) = rows
+        .iter()
+        .map(|r| {
+            (
+                r.clone().map(|f| f.derivative(0)),
+                r.clone().map(|f| f.derivative(1)),
+            )
+        })
+        .unzip();
+    // Power coefficients in s by exponent vector (index 0: base row).
     let radix = |e: &[usize]| e.iter().fold(0, |acc, &x| acc * 4 + x);
     let size = 4usize.pow(k as u32);
-    let mut power: Vec<Option<Poly>> = vec![None; size];
+    let mut power: Vec<Option<Scaled>> = vec![None; size];
     for a in 0..=k {
         for b in 0..=k {
             for c in 0..=k {
@@ -320,11 +335,11 @@ pub(crate) fn certify_families(
                         e[i - 1] += 1;
                     }
                 }
-                let term = det3(&rows[a], &du[b], &dv[c]);
+                let term = Scaled::det3(&rows[a], &du[b], &dv[c]);
                 let slot = &mut power[radix(&e)];
                 *slot = Some(match slot.take() {
                     None => term,
-                    Some(t) => t.add(&term, 1),
+                    Some(t) => t.add(&term),
                 });
             }
         }
@@ -337,27 +352,159 @@ pub(crate) fn certify_families(
         }
         e
     };
-    let zero = scale(power[0].as_ref().expect("base term"), &Q::zero());
-    // Tensor Bernstein coefficients of degree 3 in each s_k:
-    // b_m = sum_{e <= m} prod_k C(m_k, e_k) / C(3, e_k) c_e.
+    // Tensor Bernstein coefficients of degree 3 in each s_k, times 3^k:
+    // b_m = sum_{e <= m} prod_k C(m_k, e_k) (3 / C(3, e_k)) c_e.
     let bernstein: Vec<Poly> = (0..size)
         .map(|m| {
             let m = digits(m);
-            (0..size).fold(zero.clone(), |acc, e| {
-                let Some(c) = &power[e] else { return acc };
+            let mut acc: Option<Scaled> = None;
+            for (e, c) in power.iter().enumerate() {
+                let Some(c) = c else { continue };
                 let e = digits(e);
                 if e.iter().zip(&m).any(|(x, y)| x > y) {
-                    return acc;
+                    continue;
                 }
-                let w = e
-                    .iter()
-                    .zip(&m)
-                    .fold(Q::one(), |w, (&x, &y)| w * binomial(y, x) / binomial(3, x));
-                acc.add(&scale(c, &w), 1)
-            })
+                let w = e.iter().zip(&m).fold(BigInt::one(), |w, (&x, &y)| {
+                    w * BigInt::from(int_binomial(y, x)) * BigInt::from(3 / int_binomial(3, x))
+                });
+                let term = c.times(&w);
+                acc = Some(match acc {
+                    None => term,
+                    Some(a) => a.add(&term),
+                });
+            }
+            acc.expect("base term").to_bernstein()
         })
         .collect();
-    families_check(bernstein, k, singular, FAMILY_DEPTH * k.max(1))
+    singular
+        .iter()
+        .any(|&c| families_check(bernstein.clone(), k, c, FAMILY_DEPTH * k.max(1)))
+}
+
+fn int_binomial(n: usize, k: usize) -> u64 {
+    (0..k).fold(1u64, |r, i| r * (n - i) as u64 / (i + 1) as u64)
+}
+
+/// Integer tensor polynomial in the scaled Bernstein basis
+/// `u^i (1-u)^(p-i) v^j (1-v)^(q-j)` (coefficients `C(p,i) C(q,j)` times the
+/// Bernstein ones, same signs): products are plain convolutions.
+#[derive(Clone)]
+struct Scaled {
+    p: usize,
+    q: usize,
+    c: Vec<BigInt>,
+}
+
+impl Scaled {
+    fn from_bernstein(p: usize, q: usize, b: &[BigInt]) -> Scaled {
+        let c = (0..=p)
+            .flat_map(|i| (0..=q).map(move |j| (i, j)))
+            .map(|(i, j)| {
+                &b[i * (q + 1) + j] * BigInt::from(int_binomial(p, i) * int_binomial(q, j))
+            })
+            .collect();
+        Scaled { p, q, c }
+    }
+
+    fn bernstein(&self) -> Vec<BigInt> {
+        // Exact: every scaled coefficient of an integral Bernstein input is
+        // divisible; only used on inputs built by from_bernstein.
+        (0..=self.p)
+            .flat_map(|i| (0..=self.q).map(move |j| (i, j)))
+            .map(|(i, j)| {
+                &self.c[i * (self.q + 1) + j]
+                    / BigInt::from(int_binomial(self.p, i) * int_binomial(self.q, j))
+            })
+            .collect()
+    }
+
+    /// Partial derivative (input built by `from_bernstein`).
+    fn derivative(self, axis: usize) -> Scaled {
+        let b = self.bernstein();
+        let (p, q) = (self.p, self.q);
+        let at = |i: usize, j: usize| &b[i * (q + 1) + j];
+        let (np, nq) = if axis == 0 { (p - 1, q) } else { (p, q - 1) };
+        let n = BigInt::from(if axis == 0 { p } else { q });
+        let d: Vec<BigInt> = (0..=np)
+            .flat_map(|i| (0..=nq).map(move |j| (i, j)))
+            .map(|(i, j)| {
+                let hi = if axis == 0 {
+                    at(i + 1, j)
+                } else {
+                    at(i, j + 1)
+                };
+                (hi - at(i, j)) * &n
+            })
+            .collect();
+        Scaled::from_bernstein(np, nq, &d)
+    }
+
+    fn product(&self, other: &Scaled) -> Scaled {
+        let (p, q) = (self.p + other.p, self.q + other.q);
+        let mut c = vec![BigInt::zero(); (p + 1) * (q + 1)];
+        for i in 0..=self.p {
+            for j in 0..=self.q {
+                let a = &self.c[i * (self.q + 1) + j];
+                if a.is_zero() {
+                    continue;
+                }
+                for k in 0..=other.p {
+                    for l in 0..=other.q {
+                        c[(i + k) * (q + 1) + j + l] += a * &other.c[k * (other.q + 1) + l];
+                    }
+                }
+            }
+        }
+        Scaled { p, q, c }
+    }
+
+    fn add(&self, other: &Scaled) -> Scaled {
+        assert_eq!((self.p, self.q), (other.p, other.q), "equal degrees");
+        Scaled {
+            p: self.p,
+            q: self.q,
+            c: self.c.iter().zip(&other.c).map(|(a, b)| a + b).collect(),
+        }
+    }
+
+    fn neg(&self) -> Scaled {
+        self.times(&BigInt::from(-1))
+    }
+
+    fn times(&self, k: &BigInt) -> Scaled {
+        Scaled {
+            p: self.p,
+            q: self.q,
+            c: self.c.iter().map(|v| v * k).collect(),
+        }
+    }
+
+    /// `det(X, Y, Z)` of three homogeneous `(x, y, w)` vectors.
+    fn det3(x: &[Scaled; 3], y: &[Scaled; 3], z: &[Scaled; 3]) -> Scaled {
+        let m = |a: &Scaled, b: &Scaled| a.product(b);
+        let t1 = x[0].product(&m(&y[1], &z[2]).add(&m(&y[2], &z[1]).neg()));
+        let t2 = x[1].product(&m(&y[0], &z[2]).add(&m(&y[2], &z[0]).neg()));
+        let t3 = x[2].product(&m(&y[0], &z[1]).add(&m(&y[1], &z[0]).neg()));
+        t1.add(&t2.neg()).add(&t3)
+    }
+
+    /// The Bernstein form (rational) for the sign check and subdivision.
+    fn to_bernstein(&self) -> Poly {
+        let c = (0..=self.p)
+            .flat_map(|i| (0..=self.q).map(move |j| (i, j)))
+            .map(|(i, j)| {
+                Q::new(
+                    self.c[i * (self.q + 1) + j].clone(),
+                    BigInt::from(int_binomial(self.p, i) * int_binomial(self.q, j)),
+                )
+            })
+            .collect();
+        Poly {
+            p: self.p,
+            q: self.q,
+            c,
+        }
+    }
 }
 
 /// Halvings of each offset parameter of a section family.
@@ -427,9 +574,9 @@ mod tests {
         let square = [h(0, 0), h(0, 4), h(4, 0), h(4, 4)];
         let left = [h(1, 0), h(1, 0), h(0, 0), h(0, 0)];
         let right = [h(0, 0), h(0, 0), h(-1, 0), h(-1, 0)];
-        assert!(certify_families([1, 1], &square, &[&left, &right], None));
+        assert!(certify_families([1, 1], &square, &[&left, &right], &[None]));
         let fold = [h(0, 0), h(0, 0), h(-5, 0), h(-5, 0)];
-        assert!(!certify_families([1, 1], &square, &[&left, &fold], None));
+        assert!(!certify_families([1, 1], &square, &[&left, &fold], &[None]));
     }
 
     #[test]

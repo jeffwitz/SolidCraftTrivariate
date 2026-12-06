@@ -8,7 +8,16 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
-- `main` at `8d1e0bf` contains everything below: the planner corner
+- For the current ring-cap embedded work, the local review of `bb52166`
+  is in [the cap strategy and tested correction](../reviews/2026-12-06-embedded-cap-strategy.md).
+  Local correction `07e062c` fixes disjoint top/bottom composition and the
+  lower-fillet middle map. It is not an integration into main. The exact
+  localized-height witness works with the existing interface comparator;
+  general native-body input, localized support, complete 3D certification
+  and persistence remain to be implemented. The original P3 milestones
+  below describe the earlier general edge path, not completion of this
+  new ring-parent migration.
+- Historical P3 integration: `main` reached `8d1e0bf` with the planner corner
   supports (`0a3f30c`) and the reception fixes of the second review (exact
   capacity predicate, extended public regression, documentation, harness
   files), integrated by fast-forward on 2026-12-05.

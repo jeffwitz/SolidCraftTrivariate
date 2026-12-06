@@ -3,6 +3,26 @@
 Resuming the edge-treatment work: read the
 [resumption guide](plans/2026-12-04-hard-problems-handoff.md) first.
 
+## Local cap review, 2026-12-06
+
+Local review branch `review/embedded-cap-solution`, based on `bb52166`;
+this note does not claim integration into main or a rebuilt SolidCraft
+package. Correction `07e062c` restores disjoint upper/lower cap treatments
+within the same parent and fixes the lower fillet's change to the untouched
+height map. Independent validation: `section_patches` 24 passed (12
+diagnostics ignored), two local-map proof tests passed, and the two-hole
+locality diagnostic passed. Four new regressions failed on the base as
+expected. Full scope and commands: [cap review and implementation
+handoff](reviews/2026-12-06-embedded-cap-strategy.md).
+
+The recipe constructor still changes the height representation throughout
+the treated layer. The accompanying exact local-height witness proves an
+interface with an unchanged neighbour, but is not the general native editor.
+Next: introduce the existing-native-body cap operator, construct compatible
+localization fields, certify its actual 3D maps, then persist/reopen that
+native state in the plugin. Do not equate preserved IDs or recipe replay
+with this completed embedded contract.
+
 ## Current state
 
 The kernel edits persistent trivariate NURBS volumes directly. The public

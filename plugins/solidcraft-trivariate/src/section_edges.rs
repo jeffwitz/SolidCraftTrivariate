@@ -215,7 +215,14 @@ pub(super) fn apply(
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
     )?;
     let selection_cleared = commands::run("select.clear", "{}").is_ok();
+    // Embedded edit of the base parents, or a reported re-partition.
+    let edit_kind = match history.on_base_plan() {
+        Ok(true) => "embedded",
+        Ok(false) => "repartitioned",
+        Err(_) => "unknown",
+    };
     Ok(json!({
+        "edit_kind": edit_kind,
         "feature_id": feature_id, "updated": true, "kernel": "trivariate",
         "operation": entry, "treatment": edit, "treatments": history.steps().len(),
         "cap_treatments": history.caps().len(),

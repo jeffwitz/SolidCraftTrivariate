@@ -43,7 +43,7 @@ type BuiltState = (Json, Vec<TreatmentStep>, Vec<CapTreatment>);
 /// Cache of the body of one history state. It never changes the result:
 /// a body is returned only for the exact state it was built from.
 #[derive(Default)]
-struct BuiltBody(std::sync::Mutex<Option<(BuiltState, NurbsBody)>>);
+struct BuiltBody(std::sync::Mutex<Option<(BuiltState, NurbsBody, bool)>>);
 
 impl Clone for BuiltBody {
     fn clone(&self) -> Self {
@@ -143,20 +143,32 @@ impl SectionHistory {
 
     /// The native ring body of the current state.
     pub fn body(&self) -> Result<NurbsBody> {
+        self.built().map(|(body, _)| body)
+    }
+
+    /// Whether the cap treatments are an embedded edit of the base body's
+    /// parents (`true`: same plan as the untreated body, parents away from
+    /// the treated contours byte-identical) or needed another partition
+    /// (`false`, reported to the host as a re-partition).
+    pub fn on_base_plan(&self) -> Result<bool> {
+        self.built().map(|(_, on_base)| on_base)
+    }
+
+    fn built(&self) -> Result<(NurbsBody, bool)> {
         let state = (self.base.clone(), self.steps.clone(), self.caps.clone());
         if let Ok(guard) = self.built.0.lock() {
-            if let Some((key, body)) = guard.as_ref() {
+            if let Some((key, body, on_base)) = guard.as_ref() {
                 if key == &state {
-                    return Ok(body.clone());
+                    return Ok((body.clone(), *on_base));
                 }
             }
         }
-        let body = super::native_body_capped(&self.recipe()?, &self.caps)?;
+        let (body, on_base) = super::native_body_capped_reported(&self.recipe()?, &self.caps)?;
         body.validate_structure()?;
         if let Ok(mut guard) = self.built.0.lock() {
-            *guard = Some((state, body.clone()));
+            *guard = Some((state, body.clone(), on_base));
         }
-        Ok(body)
+        Ok((body, on_base))
     }
 
     /// Apply `edit` to a copy; keep it only if the replayed body is valid.

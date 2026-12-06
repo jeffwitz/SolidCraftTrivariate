@@ -334,17 +334,35 @@ fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<N
 /// A recipe's native body with cap treatments: the first certified ring plan
 /// with each treatment represented by spans in its existing layer parents.
 pub fn native_body_capped(recipe: &Json, caps: &[super::caps::CapTreatment]) -> Result<NurbsBody> {
+    native_body_capped_reported(recipe, caps).map(|(body, _)| body)
+}
+
+/// The treated body and whether it was built on the base body's plan (the
+/// first ring plan whose untreated body is valid): `true` is an embedded
+/// edit of the base parents; `false` means the treatments were certified
+/// only on another plan variant, so the partition changed (reported, never
+/// silent). Decision A asks for the base plan; pinning it alone still
+/// refuses valid cases (embedded cap contract, S3 open items).
+pub fn native_body_capped_reported(
+    recipe: &Json,
+    caps: &[super::caps::CapTreatment],
+) -> Result<(NurbsBody, bool)> {
     if caps.is_empty() {
-        return native_body_rings(recipe);
+        return native_body_rings(recipe).map(|b| (b, true));
     }
-    // The first certified ring plan that admits the treatments. Pinning the
-    // base body's plan (decision A) is not yet possible: on that plan some
-    // valid treatments are not certified (embedded cap contract, S3 open
-    // items), so an edit may still change the partition.
+    let base = (0..super::ring_variant_count())
+        .find(|&k| super::ring_plan(recipe, k).is_some_and(|p| p.and_then(checked).is_ok()))
+        .ok_or("section_patches_no_ring_plan")?;
     let mut refusal = None;
-    for plan in super::certified_ring_plans(recipe, &[]) {
+    let plans: Vec<usize> = std::iter::once(base)
+        .chain((0..super::ring_variant_count()).filter(|&k| k != base))
+        .collect();
+    for k in plans {
+        let Some(plan) = super::ring_plan(recipe, k) else {
+            continue;
+        };
         match plan.and_then(|p| checked_capped(p, caps)) {
-            Ok(body) => return Ok(body),
+            Ok(body) => return Ok((body, k == base)),
             Err(e) => refusal = refusal.or(Some(e)),
         }
     }

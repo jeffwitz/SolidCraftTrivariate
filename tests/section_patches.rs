@@ -2603,3 +2603,40 @@ fn cube_vertex_with_three_treated_edges() {
         );
     }
 }
+
+/// Edits report whether they stayed on the base body's plan (embedded edit
+/// of the base parents) or needed another partition (decision A asks for
+/// the base plan; a re-partition is reported, never silent).
+#[test]
+fn cap_edits_report_whether_they_stay_on_the_base_plan() {
+    let recipe = two_square_holes(0, 1, [0, 0]);
+    let ops = recipe.field("operations").unwrap().items().unwrap();
+    let id = ops[0].field("id").unwrap().text().unwrap().to_owned();
+    let mut history = section_patches::SectionHistory::new(recipe).unwrap();
+    assert!(history.on_base_plan().unwrap());
+    history.treat_cap(cap(&id, true, "fillet", 1, 1)).unwrap();
+    assert!(
+        history.on_base_plan().unwrap(),
+        "a small fillet on one hole is an embedded edit"
+    );
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_owner_edit_kind() {
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for steps in [
+        vec![("sketch3-hole1", "fillet", 2i128)],
+        vec![
+            ("sketch3-outline", "chamfer", 1),
+            ("sketch3-hole1", "fillet", 2),
+        ],
+    ] {
+        let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+        for (c, op, n) in &steps {
+            h.treat_cap(cap(c, true, op, *n, 1)).unwrap();
+        }
+        println!("{steps:?}: on base plan {:?}", h.on_base_plan());
+    }
+}

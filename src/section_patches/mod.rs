@@ -34,7 +34,10 @@ pub use history::{
     is_history, CapPick, CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep,
     SCHEMA as HISTORY_SCHEMA,
 };
-pub use native::{native_body, native_body_capped, native_body_conforming, native_body_rings};
+pub use native::{
+    native_body, native_body_capped, native_body_capped_reported, native_body_conforming,
+    native_body_rings,
+};
 pub use native_cap::{edit_cap, NativeCapEdit, NativeCapSelection};
 pub use sketch_input::section_recipe_from_spans;
 pub use treatments::{treat_vertex, VertexTreatment};
@@ -379,6 +382,18 @@ pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
 
 /// Every ring plan in variant order (for callers that must also build the
 /// parents, which can refuse a plan), with extra layer levels.
+/// Number of ring plan variants.
+pub(crate) fn ring_variant_count() -> usize {
+    ring_variants().count()
+}
+
+/// One ring plan variant (index in `ring_variants`), computed alone.
+pub(crate) fn ring_plan(recipe: &Json, k: usize) -> Option<Result<Planned, &'static str>> {
+    ring_variants()
+        .nth(k)
+        .map(|v| planned_layout(recipe, Some(v), &[]))
+}
+
 pub(crate) fn certified_ring_plans<'a>(
     recipe: &'a Json,
     extra_levels: &'a [Q],

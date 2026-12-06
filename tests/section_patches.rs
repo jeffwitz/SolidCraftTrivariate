@@ -2380,3 +2380,82 @@ fn print_owner_chamfer_then_larger_fillet() {
         );
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_owner_locality() {
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let base = section_patches::SectionHistory::from_json(&json)
+        .unwrap()
+        .body()
+        .unwrap();
+    for steps in [
+        vec![("sketch3-outline", "chamfer", 1i128)],
+        vec![("sketch3-hole1", "fillet", 1)],
+        vec![("sketch3-hole1", "fillet", 2)],
+        vec![
+            ("sketch3-outline", "chamfer", 1),
+            ("sketch3-hole1", "fillet", 2),
+        ],
+    ] {
+        let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+        for (c, op, n) in &steps {
+            h.treat_cap(cap(c, true, op, *n, 1)).unwrap();
+        }
+        let b = h.body().unwrap();
+        let same_ids = b
+            .parents
+            .iter()
+            .map(|p| &p.id)
+            .eq(base.parents.iter().map(|p| &p.id));
+        let unchanged: Vec<&String> = b
+            .parents
+            .iter()
+            .zip(&base.parents)
+            .filter(|(x, y)| x == y)
+            .map(|(x, _)| &x.id)
+            .collect();
+        println!(
+            "{steps:?}: same plan ids {same_ids}, parents {} unchanged {:?}",
+            b.parents.len(),
+            unchanged
+        );
+    }
+}
+
+/// Locality of history edits (decision A): a cap treatment of one hole
+/// leaves every parent that does not touch that hole byte-identical to the
+/// base body, on the same plan.
+#[test]
+fn history_cap_edits_keep_parents_outside_their_support() {
+    for (quarter, k, t) in [(0u8, 1i64, [0i64, 0i64]), (3, 2, [5, -2])] {
+        let recipe = two_square_holes(quarter, k, t);
+        let base = section_patches::native_body(&recipe).unwrap();
+        let ops = recipe.field("operations").unwrap().items().unwrap();
+        let id = |i: usize| ops[i].field("id").unwrap().text().unwrap().to_owned();
+        let (_, other) = wall_feature(&base, "hole1-op");
+        for op in ["fillet", "chamfer"] {
+            let treated = section_patches::native_body_capped(
+                &recipe,
+                &[cap(&id(0), true, op, k as i128, 1)],
+            )
+            .unwrap();
+            assert!(treated
+                .parents
+                .iter()
+                .map(|p| &p.id)
+                .eq(base.parents.iter().map(|p| &p.id)));
+            let unchanged: Vec<&String> = treated
+                .parents
+                .iter()
+                .zip(&base.parents)
+                .filter(|(a, b)| a == b)
+                .map(|(a, _)| &a.id)
+                .collect();
+            for p in &other {
+                assert!(unchanged.contains(&p), "q{quarter} {op}: {p} changed");
+            }
+        }
+    }
+}

@@ -337,19 +337,31 @@ pub fn native_body_capped(recipe: &Json, caps: &[super::caps::CapTreatment]) -> 
     if caps.is_empty() {
         return native_body_rings(recipe);
     }
-    let sketch = crate::curved_skeleton::parse_section(recipe)?;
-    // Embedded edit: the plan is the untreated body's plan (same parents);
-    // only the parents of the cap layer are edited.
-    let extra: Vec<Q> = Vec::new();
-    let _ = &sketch;
+    // The first certified ring plan that admits the treatments. Pinning the
+    // base body's plan (decision A) is not yet possible: on that plan some
+    // valid treatments are not certified (embedded cap contract, S3 open
+    // items), so an edit may still change the partition.
     let mut refusal = None;
-    for plan in super::certified_ring_plans(recipe, &extra) {
+    for plan in super::certified_ring_plans(recipe, &[]) {
         match plan.and_then(|p| checked_capped(p, caps)) {
             Ok(body) => return Ok(body),
             Err(e) => refusal = refusal.or(Some(e)),
         }
     }
     Err(refusal.unwrap_or("section_patches_no_ring_plan"))
+}
+
+/// Whether `other` differs from `base` as a map (cell nets compared after
+/// exact elevation to common degrees, so that a different representation of
+/// the same map does not count).
+fn moves(base: &CoonsPatch, other: &CoonsPatch) -> Result<bool> {
+    for ((d0, n0), (d1, n1)) in base.nets.iter().zip(&other.nets) {
+        let target = [d0[0].max(d1[0]), d0[1].max(d1[1])];
+        if elevate_net(*d0, n0, target)? != elevate_net(*d1, n1, target)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
@@ -405,6 +417,16 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
                 })
             })
             .collect::<Result<Vec<_>>>()?;
+        // Only the treatments that move this parent (displacement or
+        // localization nonzero): every other parent stays the base parent,
+        // byte-identical (locality).
+        let mut moving = Vec::new();
+        for t in treatments {
+            if moves(patch, &t.moved)? || moves(patch, &t.unit)? {
+                moving.push(t);
+            }
+        }
+        let treatments = moving;
         if !treatments.is_empty() {
             parents.push(super::caps::parent(
                 parent_id(*i, *l),

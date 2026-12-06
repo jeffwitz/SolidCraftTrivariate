@@ -365,6 +365,68 @@ Goal: edits act on the stored native body (principles 1-2, 6).
   input body, changed parents, unchanged parents (byte-identical),
   protected interfaces, certified cells, remaining limits.
 
+## 4b. S3 progress and open items (2026-12-06, evening)
+
+Done (commit after `21f9dc9`):
+
+- **Locality of history edits.** `native.rs::build` passes to a parent only
+  the treatments that move it (`moves`: cell nets compared after exact
+  elevation to common degrees, so a different representation of the same
+  map does not count). Parents away from the treated contours are
+  byte-identical to the base body. Test
+  `history_cap_edits_keep_parents_outside_their_support` (two square
+  holes, fillet and chamfer on one hole, two poses).
+- **SolidCraft check (owner part, plugin S1+S2).** Re-extruded body (18
+  faces, one per design region); chamfer 1 mm on the outline then fillet
+  2 mm on the spline: accepted, no horizontal edge on the spline wall.
+  Fillet 4 mm on the spline then chamfer 1 mm on the outline: accepted
+  with a test package asking 10^12 fuel; removed volume 102.667 mm3 =
+  `P c^2/2 - 4 c^3/3` for the convex outline (P = 208 mm): exact.
+
+Open items, in priority order (S3 continues with them):
+
+1. **Cost (wasm fuel).** With the shipped limit (10^11) the order
+   "fillet on the spline, then chamfer on the outline" fails: each plugin
+   command rebuilds the previous state (operand check) and the new one,
+   and the previous state already carries the expensive fillet
+   certificate. Native release timings on the owner part: about 0.6 s of
+   certificates per build, 1.2 s more when a plan variant is certified and
+   refused first, 0.4 s of spline offset fit. Levers: do not certify then
+   reject plan variants (or make refusal cheap), keep the product weight
+   only in spans where a fillet acts, check the operand without a full
+   rebuild. Test packages can ask more fuel:
+   `scripts/package_solidcraft_plugin.py STAGE DIST --guest-ms 120000 --fuel 1000000000000`,
+   then install with `plugin.install` and `approve: {fuel, command_groups:
+   ["file"], folders: [companion]}` (a reinstall without these drops the
+   `file` group and the companion folder). The shipped limit is an owner
+   decision.
+2. **Plan pinning (decision A) is not possible yet.** Applying the
+   treatments on the base body's plan only (first plan valid without
+   treatments) refuses valid cases: the owner part with chamfer 1 mm +
+   fillet 2 mm (`cap_treatment_uncertified_cell` on the base plan, a later
+   plan variant certifies) and corpus gen17
+   (`cap_treatment_weights_changed`). So an edit may still change the
+   partition. Needs a better interior extension or reparametrization
+   (see item 4) before the native replay of S3 can rely on a fixed plan.
+3. **Bodies created before S1** are refused by the operand check ("the
+   stored section history does not reproduce the selected feature"):
+   rebuild them from the sketch (no compatibility, owner rule).
+4. **Paused by the owner (2026-12-06): large treatments facing each other
+   in one block.** Example: fillet 4 mm on the spline, chamfer 6 mm on the
+   outline: refused `cap_treatment_uncertified_cell` (5 mm passes),
+   although the treated surfaces stay about 2 mm apart at the cap. The
+   embedded map extends the boundary displacements by a fixed linear
+   (Coons) blend across the whole block, which is injective only while the
+   displacements are small against the block width; between two treated
+   walls the band shrinks from about 8 mm to about 2 mm. Not diagnosed
+   (true fold or certificate depth). Owner: this needs a
+   reparametrization; to be handled after the current work is functional.
+   Leads: displacement localized in a band near each contour (exact knot
+   insertion in the support parents), interior controls optimized for the
+   minimal Jacobian, deeper certificate.
+5. Plugin selection by MCP: edges are passed as `{"type": "edge", "body":
+   ..., "index": i}` (a point alone has no host index).
+
 ## 5. Facts and pitfalls learned (do not rediscover)
 
 - Exact offsets of general curves are impossible

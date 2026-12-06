@@ -271,7 +271,11 @@ fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<N
         } else {
             &plan.sketch.operations[c - 1].contour
         };
-        let field = super::caps::Field::new(contour, c == 0)?;
+        let field = super::caps::Field::new(contour, c == 0)?.with_plan(
+            &plan,
+            c,
+            &super::caps::sizes(cap.operation)?[0],
+        )?;
         if !field.admits(&super::caps::sizes(cap.operation)?[0]) {
             return Err("cap_treatment_offset_reaches_arc_centre");
         }
@@ -418,7 +422,7 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
                 return Err("section_patches_cut_without_material");
             };
             let region = side_region(&id, piece)?;
-            let metadata = match source {
+            let mut metadata = match source {
                 None => object([]),
                 Some((span, interval)) => {
                     source_domain(entity, *span, interval, piece, h % 2 == 1)?
@@ -428,6 +432,27 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
             let treated = caps.iter().find(|(cz, _, fields)| {
                 cz == &plan.layers[l] && fields.iter().any(|(k, _)| k == contour)
             });
+            // A curve contour's treatment surface is a certified
+            // approximation: record method and bound (AGENTS §4).
+            let approximated = treated.is_some_and(|(_, _, fields)| {
+                fields.iter().any(|(k, f)| k == contour && f.approximates())
+            });
+            if let (true, Json::Object(fields)) = (approximated, &mut metadata) {
+                let bound = crate::tolerance::APPROX;
+                fields.insert(
+                    "offset_approximation".into(),
+                    object([
+                        ("method", Json::String("certified_normal_fit".into())),
+                        (
+                            "bound_mm",
+                            Json::Array(vec![
+                                Json::Number(bound.numerator.to_string()),
+                                Json::Number(bound.denominator.to_string()),
+                            ]),
+                        ),
+                    ]),
+                );
+            }
             let wall_role = |default: &'static str| match treated {
                 Some((_, cap, _)) => match cap.operation {
                     crate::edge_ops::EdgeOperation::Fillet { .. } => "cap_fillet",

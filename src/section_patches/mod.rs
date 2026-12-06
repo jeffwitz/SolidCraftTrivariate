@@ -22,6 +22,7 @@ mod geometry;
 mod history;
 mod jacobian;
 mod native;
+mod offset_fit;
 mod sketch_input;
 mod treatments;
 

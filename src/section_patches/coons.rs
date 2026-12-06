@@ -407,6 +407,27 @@ fn patch_with(
     z: &[Q; 2],
     forced: Option<&Forced>,
 ) -> Result<CoonsPatch, &'static str> {
+    patch_nets(pieces, c, z, forced, true)
+}
+
+/// The exact planar nets of a forced layout only (no integer cells, no
+/// certificate): for sections certified by the caller.
+pub(crate) fn nets_forced(
+    pieces: &[Part],
+    c: [usize; 4],
+    z: &[Q; 2],
+    forced: &Forced,
+) -> Result<CoonsPatch, &'static str> {
+    patch_nets(pieces, c, z, Some(forced), false)
+}
+
+fn patch_nets(
+    pieces: &[Part],
+    c: [usize; 4],
+    z: &[Q; 2],
+    forced: Option<&Forced>,
+    certify: bool,
+) -> Result<CoonsPatch, &'static str> {
     let n = pieces.len();
     let chain = |from: usize, to: usize| -> Vec<Part> {
         let mut out = Vec::new();
@@ -530,12 +551,14 @@ fn patch_with(
                     }
                 }
             }
-            let controls = crate::curved_skeleton::integral_controls(&net)?;
             nets.push(([pu, pv], planar));
-            cells.push(PatchCell {
-                degrees: [pu, pv, 1],
-                controls,
-            });
+            if certify {
+                let controls = crate::curved_skeleton::integral_controls(&net)?;
+                cells.push(PatchCell {
+                    degrees: [pu, pv, 1],
+                    controls,
+                });
+            }
         }
     }
     // Fast rejection by sampling (selection only); the proof is exact.

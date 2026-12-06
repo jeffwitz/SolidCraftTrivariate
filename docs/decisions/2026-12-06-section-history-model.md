@@ -145,6 +145,25 @@ rescaling; in SolidCraft on the owner's sketch, fillet r 2 of the top outer
 contour: 17219.697264 mm^3 = 17362.558662 - 142.861392 (oracle), closed
 body, no host repair.
 
+## Spline cap contours (2026-12-06)
+
+Curved contour pieces that are neither straight nor circular are offset by
+a certified approximation (`section_patches::offset_fit`, AGENTS §4): the
+unit normal along each part is replaced by a polynomial direction with
+dyadic coefficients, end values equal to the rounded node normals shared
+by neighbouring parts and cuts, and the bound |d - n| <= APPROX / a is
+proved by exact Bernstein inequalities (tangential and normal components).
+The treated faces record `offset_approximation {method:
+certified_normal_fit, bound_mm: APPROX}`. Validated on a convex spline hole
+against Steiner's formula (1e-3 mm^3).
+
+Limit found on the owner's sketch: its spline hole turns about 150 degrees
+per 15 mm span; the certified direction needs degree 9, whose restrictions
+at the conforming knots exceed the native i64 parent format. Refused
+explicitly (`cap_treatment_offset_exceeds_native_integers`); the general
+remedy is to refine the ring layout along strongly curved treated contours
+(extra knots through the conforming closure).
+
 ## Needed from the owner
 
 Approval of the schema, of `planner: rings` as the default of

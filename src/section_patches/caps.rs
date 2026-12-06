@@ -36,6 +36,12 @@ pub struct CapTreatment {
     pub operation: EdgeOperation,
 }
 
+/// Certified approximation envelope (`tolerance::APPROX`).
+pub(crate) fn approx() -> Q {
+    let a = crate::tolerance::APPROX;
+    Q::new(a.numerator.into(), a.denominator.into())
+}
+
 fn measure(m: crate::edge_ops::RationalMeasure) -> Result<Q> {
     if m.numerator <= 0 || m.denominator <= 0 {
         return Err("cap_treatment_nonpositive_size");
@@ -124,23 +130,36 @@ enum Span {
     /// Centre, radius, and `s = +1` when the material lies away from the
     /// centre (displacement `s (p - c) / rho`).
     Arc { a: P, b: P, c: P, rho: Q, s: Q },
+    /// Any other curve: rounded unit normals at nodes, certified fitted
+    /// directions inside parts (`offset_fit`).
+    Curve { a: P, b: P, start: P, end: P },
 }
 
 impl Span {
     fn ends(&self) -> (&P, &P) {
         match self {
-            Span::Line { a, b, .. } | Span::Arc { a, b, .. } => (a, b),
+            Span::Line { a, b, .. } | Span::Arc { a, b, .. } | Span::Curve { a, b, .. } => (a, b),
         }
     }
 
-    fn normal_at(&self, p: &P) -> P {
-        match self {
+    /// Unit normal at a point of the span (curves: at their ends only).
+    fn normal_at(&self, p: &P) -> Option<P> {
+        Some(match self {
             Span::Line { n, .. } => n.clone(),
+            Span::Curve { a, b, start, end } => {
+                if p == a {
+                    start.clone()
+                } else if p == b {
+                    end.clone()
+                } else {
+                    return None;
+                }
+            }
             Span::Arc { c, rho, s, .. } => {
                 let d = sub(p, c);
                 [&d[0] * s / rho, &d[1] * s / rho]
             }
-        }
+        })
     }
 
     fn contains(&self, p: &P) -> bool {
@@ -162,6 +181,7 @@ impl Span {
                 let side = cross(&chord, &sub(p, a));
                 side.is_zero() || (side.is_positive() != cross(&chord, &mid).is_positive())
             }
+            Span::Curve { a, b, .. } => p == a || p == b,
         }
     }
 }
@@ -169,6 +189,11 @@ impl Span {
 /// The exact offset field of one contour.
 pub(crate) struct Field {
     spans: Vec<Span>,
+    material_left: bool,
+    /// Rounded unit normals at interior nodes of curve spans.
+    nodes: std::collections::BTreeMap<P, P>,
+    /// Certified bound on the fitted unit directions of curve parts.
+    eps: Q,
 }
 
 impl Field {
@@ -203,8 +228,17 @@ impl Field {
                         b,
                     });
                 }
+                let curve = || -> Result<Span> {
+                    let [(_, t0), (_, t1)] = super::offset_fit::end_tangents(controls);
+                    Ok(Span::Curve {
+                        a: a.clone(),
+                        b: b.clone(),
+                        start: super::offset_fit::unit_normal(&t0, material_left)?,
+                        end: super::offset_fit::unit_normal(&t1, material_left)?,
+                    })
+                };
                 if controls.len() != 3 {
-                    return Err("cap_treatment_curve_offset_unsupported");
+                    return curve();
                 }
                 // Centre: intersection of the normals at both ends.
                 let (p0, p1, p2) = (&points[0], &points[1], &points[2]);
@@ -212,7 +246,7 @@ impl Field {
                 let t2 = sub(p1, p2);
                 let denom = cross(&t0, &t2);
                 if denom.is_zero() {
-                    return Err("cap_treatment_curve_offset_unsupported");
+                    return curve();
                 }
                 // c = p0 + alpha rot(t0), with (c - p2) . t2 = 0.
                 let rot0: P = [-t0[1].clone(), t0[0].clone()];
@@ -223,9 +257,11 @@ impl Field {
                 if dot(&sub(p2, &c), &sub(p2, &c)) != r2
                     || dot(&sub(&half, &c), &sub(&half, &c)) != r2
                 {
-                    return Err("cap_treatment_curve_offset_unsupported");
+                    return curve();
                 }
-                let rho = sqrt(&r2).ok_or("cap_treatment_irrational_arc_radius")?;
+                let Some(rho) = sqrt(&r2) else {
+                    return curve();
+                };
                 let inward = left(&t0);
                 let s = if dot(&inward, &sub(p0, &c)).is_positive() {
                     Q::one()
@@ -235,7 +271,12 @@ impl Field {
                 Ok(Span::Arc { a, b, c, rho, s })
             })
             .collect::<Result<Vec<_>>>()?;
-        Ok(Field { spans })
+        Ok(Field {
+            spans,
+            material_left,
+            nodes: Default::default(),
+            eps: approx(),
+        })
     }
 
     /// Displacement per unit offset of a contour point (mitered at span
@@ -245,7 +286,7 @@ impl Field {
         for i in 0..n {
             let (next, current) = (&self.spans[(i + 1) % n], &self.spans[i]);
             if current.ends().1 == p && next.ends().0 == p {
-                let (n1, n2) = (current.normal_at(p), next.normal_at(p));
+                let (n1, n2) = (current.normal_at(p)?, next.normal_at(p)?);
                 let k = Q::one() + dot(&n1, &n2);
                 if k.is_zero() {
                     return None;
@@ -253,10 +294,53 @@ impl Field {
                 return Some([(&n1[0] + &n2[0]) / &k, (&n1[1] + &n2[1]) / &k]);
             }
         }
+        if let Some(n) = self.nodes.get(p) {
+            return Some(n.clone());
+        }
         self.spans
             .iter()
             .find(|s| s.contains(p))
-            .map(|s| s.normal_at(p))
+            .and_then(|s| s.normal_at(p))
+    }
+
+    /// Record the rounded unit normals at the end nodes of the curve parts
+    /// of contour `c` in the plan, and the certified direction bound for an
+    /// offset of at most `a`.
+    pub(crate) fn with_plan(mut self, plan: &Planned, c: usize, a: &Q) -> Result<Self> {
+        self.eps = approx() / a;
+        if !self.approximates() {
+            return Ok(self);
+        }
+        for (item, (parts, _, _)) in plan.items.iter().zip(&plan.inputs) {
+            let left = face_left(parts);
+            for (controls, origin, _) in parts {
+                let on = matches!(&item.face.sides[*origin].1, Origin::Contour { contour, .. } if *contour == c);
+                if !on || controls.len() < 3 || self.arc_of(controls).is_some() {
+                    continue;
+                }
+                for (p, t) in super::offset_fit::end_tangents(controls) {
+                    let n = super::offset_fit::unit_normal(&t, left)?;
+                    self.nodes.entry(p).or_insert(n);
+                }
+            }
+        }
+        Ok(self)
+    }
+
+    /// The certified direction field of a curve part (end values from the
+    /// node normals).
+    fn fitted(&self, controls: &[H], left: bool) -> Result<Vec<P>> {
+        let [(a, _), (b, _)] = super::offset_fit::end_tangents(controls);
+        let (da, db) = (
+            self.displacement(&a).ok_or("cap_treatment_curve_node")?,
+            self.displacement(&b).ok_or("cap_treatment_curve_node")?,
+        );
+        super::offset_fit::fit(controls, [&da, &db], left, &self.eps)
+    }
+
+    /// The contour has curve spans offset by certified approximation.
+    pub(crate) fn approximates(&self) -> bool {
+        self.spans.iter().any(|s| matches!(s, Span::Curve { .. }))
     }
 
     /// The arc span carrying a curved part (both ends on it), if any.
@@ -274,10 +358,29 @@ impl Field {
     /// when an arc would collapse).
     pub(crate) fn admits(&self, delta: &Q) -> bool {
         self.spans.iter().all(|s| match s {
-            Span::Line { .. } => true,
+            // Curves: a fold of the offset is caught by the section
+            // Jacobian certificate.
+            Span::Line { .. } | Span::Curve { .. } => true,
             Span::Arc { rho, s, .. } => (rho + s * delta).is_positive(),
         })
     }
+}
+
+/// The face (material) lies on the left of its parts: their cycle turns
+/// counterclockwise (signed area of the control polygon).
+fn face_left(parts: &[Part]) -> bool {
+    let points: Vec<[f64; 2]> = parts
+        .iter()
+        .flat_map(|(c, _, _)| c.iter().map(|h| super::geometry::float_point(&affine(h))))
+        .collect();
+    let n = points.len();
+    (0..n)
+        .map(|i| {
+            let (a, b) = (points[i], points[(i + 1) % n]);
+            a[0] * b[1] - a[1] * b[0]
+        })
+        .sum::<f64>()
+        > 0.0
 }
 
 /// The parts of a face moved by the offset `delta` of the treated contours
@@ -290,6 +393,7 @@ fn moved_parts(
 ) -> Result<Vec<Part>> {
     let face = &plan.items[item].face;
     let (parts, _, _) = &plan.inputs[item];
+    let left = face_left(parts);
     let displacement = |p: &P| -> P {
         treated
             .iter()
@@ -311,6 +415,22 @@ fn moved_parts(
                 .iter()
                 .all(|h| cross(&chord, &sub(&affine(h), &first)).is_zero());
             let moved: Vec<H> = match (field, straight) {
+                (Some(field), false) if field.arc_of(controls).is_none() => {
+                    let d = field.fitted(controls, left)?;
+                    let degree = (d.len() - 1).max(controls.len() - 1);
+                    let base = crate::exact::bezier::elevate(controls, degree)?;
+                    let dir = crate::exact::bezier::elevate(&d, degree)?;
+                    base.iter()
+                        .zip(&dir)
+                        .map(|(h, m)| {
+                            [
+                                &h[0] + delta * &m[0] * &h[2],
+                                &h[1] + delta * &m[1] * &h[2],
+                                h[2].clone(),
+                            ]
+                        })
+                        .collect()
+                }
                 (Some(field), false) => {
                     let (c, rho, s) = field
                         .arc_of(controls)
@@ -356,7 +476,7 @@ pub(crate) fn moved_patch(
 ) -> Result<CoonsPatch> {
     let parts = moved_parts(plan, item, treated, delta)?;
     let (_, corners, forced) = &plan.inputs[item];
-    coons::patch_forced(&parts, *corners, z, forced)
+    coons::nets_forced(&parts, *corners, z, forced)
 }
 
 /// The parent of a treated layer: `N0 + delta(t) D`, rational quadratic in
@@ -476,7 +596,11 @@ pub(crate) fn parent(
                 w_knots,
             ],
             shape: [su, sv, pw + 1],
-            controls: crate::curved_skeleton::integral_controls(&controls)?,
+            // A certified spline offset of high degree can exceed the
+            // native integer format: an explicit refusal (refining the
+            // layout along the curve is the general remedy).
+            controls: crate::curved_skeleton::integral_controls(&controls)
+                .map_err(|_| "cap_treatment_offset_exceeds_native_integers")?,
         };
         volume
             .validate()

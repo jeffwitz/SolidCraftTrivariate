@@ -1484,16 +1484,66 @@ fn cap_treatments_refuse_what_they_cannot_construct() {
         ids.push("s".into());
     }
     let sketch = section_patches::section_recipe_from_spans(&spans, &ids, 8.0, "sk").unwrap();
-    assert_eq!(
-        section_patches::native_body_capped(&sketch, &[cap("sk-hole1", true, "fillet", 1, 1)])
-            .err(),
-        Some("cap_treatment_curve_offset_unsupported")
-    );
     // The straight outline of the same sketch is treatable.
     section_patches::native_body_capped(&sketch, &[cap("sk-outline", true, "fillet", 1, 1)])
         .unwrap();
 }
 
+/// A convex spline hole (three cubic spans close to a circle of radius 6):
+/// its cap fillet is a certified approximation; the removed volume matches
+/// Steiner's formula `A(d) = A + P d + pi d^2` integrated over the profile,
+/// `P r^2 (1 - pi/4) + pi r^3 (5/3 - pi/2)`, with the spline's perimeter.
+#[test]
+fn spline_cap_contours_are_certified_approximations() {
+    use std::f64::consts::PI;
+    let h = |x: f64, y: f64| [x, y, 1.0];
+    let line = |a: [f64; 2], b: [f64; 2]| vec![h(a[0], a[1]), h(b[0], b[1])];
+    let mut spans = vec![
+        line([0.0, 0.0], [30.0, 0.0]),
+        line([30.0, 0.0], [30.0, 20.0]),
+        line([30.0, 20.0], [0.0, 20.0]),
+        line([0.0, 20.0], [0.0, 0.0]),
+    ];
+    let mut ids: Vec<String> = ["l1", "l2", "l3", "l4"].map(String::from).to_vec();
+    let p = [[15.0, 16.0], [9.803847577, 7.0], [20.196152423, 7.0]];
+    let t = [[-13.856, 0.0], [6.928, -12.0], [6.928, 12.0]];
+    let mut perimeter = 0.0;
+    for k in 0..3 {
+        let (a, b) = (p[k], p[(k + 1) % 3]);
+        let (ta, tb) = (t[k], t[(k + 1) % 3]);
+        let c = [
+            a,
+            [a[0] + ta[0] / 3.0, a[1] + ta[1] / 3.0],
+            [b[0] - tb[0] / 3.0, b[1] - tb[1] / 3.0],
+            b,
+        ];
+        let point = |s: f64| {
+            let w = [
+                (1.0 - s).powi(3),
+                3.0 * s * (1.0 - s).powi(2),
+                3.0 * s * s * (1.0 - s),
+                s.powi(3),
+            ];
+            [0, 1].map(|k| (0..4).map(|i| w[i] * c[i][k]).sum::<f64>())
+        };
+        let n = 20000;
+        for i in 0..n {
+            let (u, v) = (point(i as f64 / n as f64), point((i + 1) as f64 / n as f64));
+            perimeter += (v[0] - u[0]).hypot(v[1] - u[1]);
+        }
+        spans.push(c.iter().map(|q| h(q[0], q[1])).collect());
+        ids.push("s".into());
+    }
+    let sketch = section_patches::section_recipe_from_spans(&spans, &ids, 8.0, "sk").unwrap();
+    let base = body_volume(&section_patches::native_body(&sketch).unwrap());
+    let body =
+        section_patches::native_body_capped(&sketch, &[cap("sk-hole1", true, "fillet", 1, 1)])
+            .unwrap();
+    body.validate_structure().unwrap();
+    let removed = base - body_volume(&body);
+    let expected = perimeter * (1.0 - PI / 4.0) + PI * (5.0 / 3.0 - PI / 2.0);
+    assert!((removed - expected).abs() < 1e-3, "{removed} vs {expected}");
+}
 /// Cap treatments in the history: save and reopen, replace, remove; host
 /// face pairs of a cap edge resolve to the contour and cap side.
 #[test]
@@ -1541,4 +1591,17 @@ fn histories_carry_cap_treatments() {
     assert!((removed - offset_oracle(152.0, 4.0, "chamfer", 1.0)).abs() < 1e-5);
     history.remove_cap("gen03-outline", true).unwrap();
     assert!((body_volume(&history.body().unwrap()) - plain).abs() < 1e-6);
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_history_cap() {
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut history = section_patches::SectionHistory::from_json(&json).unwrap();
+    let contour = std::env::var("PATCH_CONTOUR").unwrap();
+    println!(
+        "{:?}",
+        history.treat_cap(cap(&contour, true, "fillet", 1, 1))
+    );
 }

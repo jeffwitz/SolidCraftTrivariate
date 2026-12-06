@@ -255,6 +255,28 @@ type CapLayer = (
     Vec<(usize, super::caps::Field)>,
 );
 
+/// The plan layer that carries a cap treatment (the layer touching that
+/// cap) and the treatment's split of its w range (`None`: the whole layer).
+fn cap_layer(plan: &Planned, cap: &super::caps::CapTreatment) -> Result<([Q; 2], Option<Q>)> {
+    let treated = super::caps::layer(&plan.sketch, cap)?;
+    let z = if cap.upper {
+        plan.layers.last()
+    } else {
+        plan.layers.first()
+    }
+    .ok_or("section_patches_no_layer")?
+    .clone();
+    if &z[1] - &z[0] < &treated[1] - &treated[0] {
+        return Err("cap_treatment_crosses_layer");
+    }
+    let split = if cap.upper { &treated[0] } else { &treated[1] };
+    let w = (split - &z[0]) / (&z[1] - &z[0]);
+    Ok((
+        z,
+        (w != Q::from_integer(0.into()) && w != Q::from_integer(1.into())).then_some(w),
+    ))
+}
+
 fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<NurbsBody> {
     if plan.uncertified() > 0 {
         return Err("section_patches_uncertified_patch");
@@ -264,7 +286,7 @@ fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<N
     }
     let mut layers: Vec<CapLayer> = Vec::new();
     for cap in caps {
-        let z = super::caps::layer(&plan.sketch, cap)?;
+        let (z, _) = cap_layer(&plan, cap)?;
         let c = super::caps::contour_index(&plan.sketch, &cap.contour)?;
         let contour = if c == 0 {
             &plan.sketch.outer
@@ -310,15 +332,10 @@ pub fn native_body_capped(recipe: &Json, caps: &[super::caps::CapTreatment]) -> 
         return native_body_rings(recipe);
     }
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
-    let mut extra = Vec::new();
-    for cap in caps {
-        let z = super::caps::layer(&sketch, cap)?;
-        extra.push(if cap.upper {
-            z[0].clone()
-        } else {
-            z[1].clone()
-        });
-    }
+    // Embedded edit: the plan is the untreated body's plan (same parents);
+    // only the parents of the cap layer are edited.
+    let extra: Vec<Q> = Vec::new();
+    let _ = &sketch;
     let mut refusal = None;
     for plan in super::certified_ring_plans(recipe, &extra) {
         match plan.and_then(|p| checked_capped(p, caps)) {
@@ -460,32 +477,63 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
                 },
                 None => default,
             };
-            regions.push(with_metadata(
+            let wall = |region: BoundaryRegion, role: &'static str| {
                 if *contour == 0 {
                     design(
                         region,
                         format!("outer/{}", sketch.outer.recipe_id),
-                        lineage(base, wall_role("lateral"), Some(entity)),
+                        lineage(base, role, Some(entity)),
                     )
                 } else {
                     let op = &sketch.operations[contour - 1];
-                    let through = op.z[0] == Q::from_integer(0.into()) && op.z[1] == sketch.height;
                     design(
                         region,
                         format!("feature/{}/wall", op.contour.recipe_id),
-                        lineage(
-                            &op.operation_id,
-                            wall_role(if through {
-                                "through_wall"
-                            } else {
-                                "pocket_wall"
-                            }),
-                            Some(entity),
-                        ),
+                        lineage(&op.operation_id, role, Some(entity)),
                     )
-                },
-                metadata,
-            ));
+                }
+            };
+            let plain = if *contour == 0 {
+                "lateral"
+            } else {
+                let op = &sketch.operations[contour - 1];
+                if op.z[0] == Q::from_integer(0.into()) && op.z[1] == sketch.height {
+                    "through_wall"
+                } else {
+                    "pocket_wall"
+                }
+            };
+            // A treated wall: the wall below (above) the treatment and the
+            // treatment surface, split at the parent's w knot.
+            let split = treated.and_then(|(_, cap, _)| {
+                cap_layer(plan, cap)
+                    .ok()
+                    .and_then(|(_, w)| w.map(|w| (w, cap.upper)))
+            });
+            let pieces: Vec<(BoundaryRegion, &'static str)> = match (treated, split) {
+                (Some(_), Some((w, upper))) => {
+                    let w = ratio(&w)?;
+                    let mut lower = region.clone();
+                    lower.domain[1] = [Ratio::zero(), w.clone()];
+                    let mut higher = region.clone();
+                    higher.domain[1] = [w, Ratio::one()];
+                    if upper {
+                        vec![(lower, plain), (higher, wall_role(plain))]
+                    } else {
+                        vec![(lower, wall_role(plain)), (higher, plain)]
+                    }
+                }
+                _ => vec![(region, wall_role(plain))],
+            };
+            for (region, role) in pieces {
+                let mut m = metadata.clone();
+                if role == plain {
+                    if let Json::Object(f) = &mut m {
+                        f.remove("offset_approximation");
+                    }
+                }
+                regions.push(with_metadata(wall(region, role), m));
+            }
         }
         // Lower and upper ends of the layer.
         for upper in [false, true] {

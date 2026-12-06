@@ -587,6 +587,17 @@ pub(crate) fn parent(
         return Err("cap_treatment_layout_changed");
     }
     let [a, b] = sizes(cap.operation)?;
+    // Embedded edit of the parent of the cap layer `z`: the treatment
+    // occupies `zt` (height b next to the cap); below (upper cap) or above
+    // (lower cap) it the parent stays the extrusion, one more w span.
+    if &z[1] - &z[0] < b {
+        return Err("cap_treatment_crosses_layer");
+    }
+    let zt: [Q; 2] = if cap.upper {
+        [&z[1] - &b, z[1].clone()]
+    } else {
+        [z[0].clone(), &z[0] + &b]
+    };
     let degree_of = |k: usize| {
         base.nets
             .iter()
@@ -607,22 +618,22 @@ pub(crate) fn parent(
             (EdgeOperation::Fillet { .. }, true) => (
                 vec![one.clone(), one.clone(), two.clone()],
                 vec![Q::zero(), Q::zero(), &two * &a],
-                vec![z[0].clone(), &z[0] + &b, &two * (&z[0] + &b)],
+                vec![zt[0].clone(), &zt[0] + &b, &two * (&zt[0] + &b)],
             ),
             (EdgeOperation::Fillet { .. }, false) => (
                 vec![one.clone(), one.clone(), two.clone()],
                 vec![a.clone(), Q::zero(), Q::zero()],
-                vec![z[0].clone(), z[0].clone(), &two * (&z[0] + &b)],
+                vec![zt[0].clone(), zt[0].clone(), &two * (&zt[0] + &b)],
             ),
             (EdgeOperation::Chamfer { .. }, true) => (
                 vec![one.clone(), one.clone()],
                 vec![Q::zero(), a.clone()],
-                vec![z[0].clone(), z[1].clone()],
+                vec![zt[0].clone(), zt[1].clone()],
             ),
             (EdgeOperation::Chamfer { .. }, false) => (
                 vec![one.clone(), one.clone()],
                 vec![a.clone(), Q::zero()],
-                vec![z[0].clone(), z[1].clone()],
+                vec![zt[0].clone(), zt[1].clone()],
             ),
         }
     };
@@ -659,11 +670,52 @@ pub(crate) fn parent(
         .map(|c| c.ok_or("section_patches_incomplete_net"))
         .collect::<Result<_>>()?;
     let volume = || -> Result<NurbsVolume> {
-        let (weights, offsets, heights) = profile();
+        let (mut weights, mut offsets, mut heights) = profile();
         let pw = weights.len() - 1;
-        let mut controls: Vec<[Q; 4]> = Vec::with_capacity(su * sv * (pw + 1));
+        // The extrusion span next to the treatment (degree pw, weight 1).
+        let ratio = |q: &Q| crate::nurbs_body::geometry::stored(q);
+        let mut w_knots = vec![crate::constraint_system::Ratio::zero(); pw + 1];
+        let rest = if cap.upper {
+            [z[0].clone(), zt[0].clone()]
+        } else {
+            [zt[1].clone(), z[1].clone()]
+        };
+        if rest[0] != rest[1] {
+            let line: Vec<Q> = (0..=pw)
+                .map(|k| {
+                    &rest[0] + (&rest[1] - &rest[0]) * Q::new((k as i64).into(), (pw as i64).into())
+                })
+                .collect();
+            let w_star = (&rest[1] - &z[0]) / (&z[1] - &z[0]);
+            let w_star = if cap.upper {
+                w_star
+            } else {
+                (&zt[1] - &z[0]) / (&z[1] - &z[0])
+            };
+            w_knots.extend(std::iter::repeat_n(ratio(&w_star)?, pw));
+            let ones = vec![Q::one(); pw];
+            let zeros = vec![Q::zero(); pw];
+            if cap.upper {
+                // [line 0..pw-1] then the profile (its first control is the
+                // line's last).
+                let mut w = vec![Q::one(); pw];
+                w.extend(weights);
+                let mut o = vec![Q::zero(); pw];
+                o.extend(offsets);
+                let mut h: Vec<Q> = line[..pw].to_vec();
+                h.extend(heights);
+                (weights, offsets, heights) = (w, o, h);
+            } else {
+                weights.extend(ones);
+                offsets.extend(zeros);
+                heights.extend(line[1..].iter().cloned());
+            }
+        }
+        w_knots.extend(vec![crate::constraint_system::Ratio::one(); pw + 1]);
+        let nw = weights.len();
+        let mut controls: Vec<[Q; 4]> = Vec::with_capacity(su * sv * nw);
         for (h, d) in &grid {
-            for t in 0..=pw {
+            for t in 0..nw {
                 let (w, o) = (&weights[t], &offsets[t]);
                 controls.push([
                     &h[0] * w + o * &d[0],
@@ -673,8 +725,6 @@ pub(crate) fn parent(
                 ]);
             }
         }
-        let mut w_knots = vec![crate::constraint_system::Ratio::zero(); pw + 1];
-        w_knots.extend(vec![crate::constraint_system::Ratio::one(); pw + 1]);
         let volume = NurbsVolume {
             id: id.clone(),
             degrees: [pu, pv, pw],
@@ -683,7 +733,7 @@ pub(crate) fn parent(
                 knots(&base.v_breaks, pv)?,
                 w_knots,
             ],
-            shape: [su, sv, pw + 1],
+            shape: [su, sv, nw],
             // A certified spline offset of high degree can exceed the
             // native integer format: an explicit refusal (refining the
             // layout along the curve is the general remedy).

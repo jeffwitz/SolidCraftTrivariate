@@ -170,6 +170,26 @@ for SolidCraft's own fillet of its own extrusion (mean gap 0.002 um).
 Remaining explicit refusal if the format is still exceeded
 (`cap_treatment_offset_exceeds_native_integers`).
 
+## Embedded cap treatments, first step (2026-12-06, in progress)
+
+Cap treatments no longer add a global level: the parents of the cap layer
+keep their identities and count; each gets a w knot at the treatment
+height (degree 2 in w for a fillet), the treatment span is the deformed
+section, the treated wall region is split into wall and treatment surface.
+Measured on the owner's spline hole (parents / Bézier spans / controls):
+plain 4 / 5 / 68; fillet r 1: 4 / 10 / 380, same ids, 4 parents changed;
+radius 2: 4 / 10 / 430, same ids, 4 changed.
+
+Not yet meeting the embedded criteria of the review:
+- parents outside the treatment support are changed (w knot, and for a
+  fillet the rational w parametrization shared by the whole layer for
+  exact interfaces): geometry unchanged, representation not byte-identical;
+- the operation still rebuilds from the recipe and the plan (the stored
+  body is not the operator's input);
+- a top and a bottom treatment in the same layer are refused
+  (`cap_treatment_mixed_operations_on_one_cap`), a regression from the
+  global-layer version.
+
 ## Needed from the owner
 
 Approval of the schema, of `planner: rings` as the default of

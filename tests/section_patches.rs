@@ -1605,3 +1605,93 @@ fn print_history_cap() {
         history.treat_cap(cap(&contour, true, "fillet", 1, 1))
     );
 }
+
+/// Embedded cap treatments keep the parents of the body: same parent ids
+/// before and after; parents away from the contour keep their geometry
+/// (only refined in w), the treated wall is split into the wall and the
+/// treatment surface.
+#[test]
+fn cap_treatments_edit_the_existing_parents() {
+    let recipe = corpus::recipe(&corpus::spec(17, SEED));
+    let plain = section_patches::native_body(&recipe).unwrap();
+    for (contour, upper) in [("gen17-outline", true), ("gen17-outline", false)] {
+        let treated =
+            section_patches::native_body_capped(&recipe, &[cap(contour, upper, "fillet", 1, 1)])
+                .unwrap();
+        treated.validate_structure().unwrap();
+        let ids = |b: &solidcraft_trivariate::nurbs_body::NurbsBody| {
+            b.parents.iter().map(|p| p.id.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(ids(&treated), ids(&plain));
+        let roles: Vec<String> = treated
+            .boundary_regions
+            .iter()
+            .filter_map(|r| r.lineage.field("role").ok()?.text().ok().map(str::to_owned))
+            .collect();
+        assert!(roles.iter().any(|r| r == "cap_fillet"));
+        assert!(roles.iter().any(|r| r == "lateral"));
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_embedded_cap_steps() {
+    use section_patches::SectionHistory;
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut history = SectionHistory::from_json(&json).unwrap();
+    let stats = |b: &solidcraft_trivariate::nurbs_body::NurbsBody| {
+        let spans: usize = b
+            .parents
+            .iter()
+            .map(|p| p.extract_bezier().unwrap().len())
+            .sum();
+        let controls: usize = b.parents.iter().map(|p| p.controls.len()).sum();
+        (b.parents.len(), spans, controls)
+    };
+    let mut previous = history.body().unwrap();
+    let base_volume = body_volume(&previous);
+    println!(
+        "plain: parents/spans/controls {:?} volume {base_volume:.6}",
+        stats(&previous)
+    );
+    let steps: Vec<(&str, section_patches::CapTreatment)> = vec![
+        (
+            "fillet r1 hole top",
+            cap("sketch3-hole1", true, "fillet", 1, 1),
+        ),
+        ("replace r2", cap("sketch3-hole1", true, "fillet", 2, 1)),
+        (
+            "chamfer 1 outline bottom",
+            cap("sketch3-outline", false, "chamfer", 1, 1),
+        ),
+    ];
+    for (name, c) in steps {
+        history.treat_cap(c).unwrap();
+        let body = history.body().unwrap();
+        let changed: Vec<String> = body
+            .parents
+            .iter()
+            .zip(&previous.parents)
+            .filter(|(a, b)| a != b)
+            .map(|(a, _)| format!("{}(deg {:?} shape {:?})", a.id, a.degrees, a.shape))
+            .collect();
+        let same_ids = body
+            .parents
+            .iter()
+            .map(|p| &p.id)
+            .eq(previous.parents.iter().map(|p| &p.id));
+        println!(
+            "{name}: parents/spans/controls {:?} same ids {same_ids} changed {} {:?} volume {:.6}",
+            stats(&body),
+            changed.len(),
+            changed,
+            body_volume(&body)
+        );
+        previous = body;
+    }
+    let saved = history.to_json().to_string();
+    let reopened =
+        SectionHistory::from_json(&solidcraft_trivariate::json::parse(&saved).unwrap()).unwrap();
+    println!("reopen: same body {}", reopened.body().unwrap() == previous);
+}

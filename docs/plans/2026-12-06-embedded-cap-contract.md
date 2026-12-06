@@ -500,6 +500,19 @@ Open items, in priority order (S3 continues with them):
 7. Plugin selection by MCP: edges are passed as `{"type": "edge", "body":
    ..., "index": i}` (a point alone has no host index).
 
+## 4c. Overnight 2026-12-07 (branch `claude/overnight-s3`)
+
+See `docs/reviews/2026-12-07-overnight-handoff.md`. Done: exact sphere and
+tangency proof (lot C1), `edit_kind` (`embedded` / `repartitioned`),
+trusted replay of saved histories (plan variant recorded, one certified
+state per plugin command), full headless SolidCraft acceptance path with
+the shipped limits (both orders, replacement, undo/redo, reopen + third
+edit, refusal), reference documentation (`docs/architecture/`,
+`docs/math/`, `docs/figures/kernel/`) and tutorials (`docs/tutorials/`).
+Not done: `edit_cap` on arcs/splines, `section_history_v2` on a stored
+body, plan pinning (blocker note), cheap refusal near the admissible
+limit.
+
 ## 5. Facts and pitfalls learned (do not rediscover)
 
 - Exact offsets of general curves are impossible

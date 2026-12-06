@@ -683,6 +683,7 @@ pub(crate) fn ring_cuts(
     from_hole: bool,
     junctions: bool,
     reversed_arcs: bool,
+    dyadic: bool,
 ) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     let mut cuts = Vec::new();
     // Reentrant outline corners first: they make every face star-shaped
@@ -950,6 +951,40 @@ pub(crate) fn ring_cuts(
                     break;
                 }
             }
+            if !done && dyadic {
+                // Arrive at a short dyadic parameter of the hole piece met
+                // towards the centre (small exact denominators), when that
+                // point is seen directly from the corner.
+                if let Some((_, Hit::Piece { contour, piece, t })) =
+                    first_hit(contours, &cuts, of, [towards[0] / norm, towards[1] / norm])
+                {
+                    let lo = (t - 0.02).max(0.02);
+                    let hi = (t + 0.02).min(0.98);
+                    let dyadic = (contour == hole && lo < hi)
+                        .then(|| crate::section_patches::coons::dyadic_between(lo, hi))
+                        .flatten();
+                    if let Some(u) = dyadic {
+                        let controls = &contours[hole].pieces[piece].controls;
+                        let target = affine(&crate::exact::bezier::evaluate(controls, &u));
+                        let tf = float_point(&target);
+                        let df = [tf[0] - of[0], tf[1] - of[1]];
+                        let seen = matches!(
+                            first_hit(contours, &cuts, of, df),
+                            Some((s, Hit::Piece { contour: c, .. })) if c == hole && (s - 1.0).abs() < 1e-9
+                        );
+                        if seen {
+                            let node = split_piece(&mut contours[hole], piece, &u);
+                            designated.insert(o.clone());
+                            designated.insert(node.clone());
+                            cuts.push(Cut {
+                                from: o.clone(),
+                                to: node,
+                            });
+                            done = true;
+                        }
+                    }
+                }
+            }
             if !done {
                 // A small integer direction close to the hole centre direction.
                 let d: P = [0, 1].map(|k| {
@@ -1005,6 +1040,19 @@ fn outward_ring(
     centre: [f64; 2],
     contacts: &std::collections::BTreeSet<P>,
 ) -> Result<(), &'static str> {
+    // A hole of fewer than four pieces: halve its longest piece (exact
+    // dyadic midpoint) until four points exist.
+    while contours[hole].pieces.len() < 4 {
+        let k = (0..contours[hole].pieces.len())
+            .max_by(|&a, &b| {
+                let l = |k: usize| {
+                    crate::section_patches::coons::length(&contours[hole].pieces[k].controls)
+                };
+                l(a).partial_cmp(&l(b)).unwrap().then(b.cmp(&a))
+            })
+            .ok_or("section_patches_empty_hole")?;
+        split_piece(&mut contours[hole], k, &Q::new(1.into(), 2.into()));
+    }
     // Contact points of rounded corners are never ring cut ends (common
     // condition of every ring variant).
     let points: Vec<P> = contours[hole]

@@ -80,6 +80,41 @@ every `same_sense = false` face of all exports (also the legacy ones,
 known since 2026-11-25); the split faces point out of the material
 (`split_faces_point_out_of_the_material`).
 
+## Sketch extrusions (2026-12-06, after owner report)
+
+Owner report: a fillet on a body extruded from a sketch (rectangle with
+half-millimetre corners, periodic cubic spline hole) was refused with
+`LineageUnavailable`: the extrusion went through the legacy builder,
+whose model has no entity ids. Now:
+
+- `extrude` (new body from an origin XY sketch) and
+  `extrude-active-sketch` build a `sketch_layers_v2` recipe from the
+  sketch spans, each entity named by its SolidCraft curve id
+  (`section_patches::section_recipe_from_spans`,
+  `solidcraft_polygon::source_sketch_recipe`), then a section history;
+  the legacy builders run only when the ring planner refuses, with the
+  refusal in the reply.
+- Curved polynomial spans are a certified approximation (AGENTS §4):
+  controls on the dyadic grid 2^-10 mm, deviation at most
+  sqrt(2) 2^-11 mm = 0.69 um < APPROX (convex hull bound); straight and
+  rational spans are quantized at QUANTUM. Nanometre denominators on a
+  spline overflowed the integer parent nets once conforming knots
+  restricted the curve.
+- Vertex treatments work on off-grid corners (computed in coordinates
+  scaled by the corner denominator, weights scaled back). A per-control
+  normalization in that step turned rational arcs into parabolas; the
+  test `corpus_fillet_profiles_are_exact_circles` (exact circle through
+  five points of every corpus fillet) now holds it.
+- Ring variants: a last group with ring cuts arriving at short dyadic
+  parameters of the hole; `native_body` takes the first variant that is
+  certified and whose parents build; outward rings halve hole pieces to
+  four points.
+
+Validated in SolidCraft on a copy of the owner's design: extrusion
+17362.558662 mm^3 (host native extrusion 17362.570278, mean wall gap
+0.02 um); fillet r 2 at (-17, -12.5): -10.300888 = (1 - pi/4) 4 x 12;
+chamfer 3 at (38.5, 17): -54. Sweep 684/684.
+
 ## Needed from the owner
 
 Approval of the schema, of `planner: rings` as the default of

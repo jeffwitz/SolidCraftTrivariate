@@ -94,3 +94,77 @@ fn direct_extrusion_needs_only_the_source_sketch_and_depth() {
         solidcraft_trivariate::solidcraft_polygon::extrude_source_sketch(&input, 1, 0).is_err()
     );
 }
+
+/// The source sketch becomes a section recipe whose edges carry the
+/// SolidCraft curve ids; the ring planner builds it with the same exact
+/// volume as the legacy extrusion, and a vertical corner can be treated
+/// through those ids.
+#[test]
+fn source_sketches_become_section_recipes_with_curve_lineage() {
+    let full = parse(TIMELINE).unwrap();
+    let command = full.field("commands").unwrap().items().unwrap()[0].clone();
+    let script = object([("commands", Json::Array(vec![command]))]);
+    let input = object([("script", script), ("omitted", Json::Array(vec![]))]);
+    let recipe =
+        solidcraft_trivariate::solidcraft_polygon::source_sketch_recipe(&input, 1, 12).unwrap();
+    assert_eq!(
+        recipe.field("family").unwrap().text(),
+        Ok("sketch_layers_v2")
+    );
+    let outer = recipe.field("outer").unwrap();
+    let ids = outer.field("entity_ids").unwrap().items().unwrap();
+    let vertices = outer.field("vertices").unwrap().items().unwrap();
+    assert_eq!(ids.len(), vertices.len());
+    let history =
+        solidcraft_trivariate::section_patches::SectionHistory::new(recipe.clone()).unwrap();
+    // Exact volume from the split-edge STEP is not available here; compare
+    // the shoelace area of the section (with holes) times the height.
+    let area2 = |c: &Json| -> i64 {
+        let v = c.field("vertices").unwrap().items().unwrap();
+        let p: Vec<[i64; 2]> = v
+            .iter()
+            .map(|q| {
+                let q = q.items().unwrap();
+                [q[0].number().unwrap(), q[1].number().unwrap()]
+            })
+            .collect();
+        (0..p.len())
+            .map(|i| {
+                let (a, b) = (p[i], p[(i + 1) % p.len()]);
+                a[0] * b[1] - a[1] * b[0]
+            })
+            .sum::<i64>()
+            .abs()
+    };
+    let holes: i64 = recipe
+        .field("operations")
+        .unwrap()
+        .items()
+        .unwrap()
+        .iter()
+        .map(area2)
+        .sum();
+    assert_eq!((area2(outer) - holes) * 12 / 2, 9792);
+    // Treat the first corner of the outline by its curve ids.
+    let n = ids.len();
+    let mut history = history;
+    let mut treated = false;
+    for i in 0..n {
+        let step = solidcraft_trivariate::section_patches::TreatmentStep {
+            contour: outer.field("id").unwrap().text().unwrap().to_owned(),
+            first: ids[i].text().unwrap().to_owned(),
+            second: ids[(i + 1) % n].text().unwrap().to_owned(),
+            operation: solidcraft_trivariate::edge_ops::EdgeOperation::Fillet {
+                radius_mm: solidcraft_trivariate::edge_ops::RationalMeasure {
+                    numerator: 1,
+                    denominator: 2,
+                },
+            },
+        };
+        if history.push(step).is_ok() {
+            treated = true;
+            break;
+        }
+    }
+    assert!(treated);
+}

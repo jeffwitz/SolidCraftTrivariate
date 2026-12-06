@@ -829,3 +829,228 @@ fn host_face_pairs_resolve_corners_and_treatments() {
     }
     assert!(found);
 }
+
+/// A host sketch (off-grid rectangle, closed cubic spline hole of three
+/// spans) becomes a section recipe; the ring planner builds it and its
+/// off-grid corners take a fillet and a chamfer by curve id.
+#[test]
+fn host_sketch_spans_build_and_treat_off_grid_corners() {
+    use section_patches::{SectionHistory, TreatmentStep};
+    use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
+    let h = |x: f64, y: f64| [x, y, 1.0];
+    let line = |a: [f64; 2], b: [f64; 2]| vec![h(a[0], a[1]), h(b[0], b[1])];
+    let (lo, hi) = ([-17.0, -12.5], [38.5, 17.0]);
+    let mut spans = vec![
+        line(lo, [hi[0], lo[1]]),
+        line([hi[0], lo[1]], hi),
+        line(hi, [lo[0], hi[1]]),
+        line([lo[0], hi[1]], lo),
+    ];
+    let mut ids: Vec<String> = ["l1", "l2", "l3", "l4"].map(String::from).to_vec();
+    // Closed G1 cubic around (10, 3): three spans with collinear handles.
+    // Three cubic spans close to a circle of radius 6 around (10, 4).
+    let p = [[10.0, 10.0], [4.803847577, 1.0], [15.196152423, 1.0]];
+    let t = [[-13.856, 0.0], [6.928, -12.0], [6.928, 12.0]];
+    for k in 0..3 {
+        let (a, b) = (p[k], p[(k + 1) % 3]);
+        let (ta, tb) = (t[k], t[(k + 1) % 3]);
+        spans.push(vec![
+            h(a[0], a[1]),
+            h(a[0] + ta[0] / 3.0, a[1] + ta[1] / 3.0),
+            h(b[0] - tb[0] / 3.0, b[1] - tb[1] / 3.0),
+            h(b[0], b[1]),
+        ]);
+        ids.push("s1".into());
+    }
+    let recipe = section_patches::section_recipe_from_spans(&spans, &ids, 12.0, "sketch3").unwrap();
+    let mut history = SectionHistory::new(recipe).unwrap();
+    let half = RationalMeasure {
+        numerator: 1,
+        denominator: 1,
+    };
+    let step = |first: &str, second: &str, operation| TreatmentStep {
+        contour: "sketch3-outline".into(),
+        first: first.into(),
+        second: second.into(),
+        operation,
+    };
+    history
+        .push(step("l1", "l2", EdgeOperation::Fillet { radius_mm: half }))
+        .unwrap();
+    history
+        .push(step(
+            "l3",
+            "l4",
+            EdgeOperation::Chamfer {
+                setback_first_mm: half,
+                setback_second_mm: half,
+            },
+        ))
+        .unwrap();
+    history.body().unwrap().export_step_split_edges().unwrap();
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_host_sketch_variants() {
+    let h = |x: f64, y: f64| [x, y, 1.0];
+    let line = |a: [f64; 2], b: [f64; 2]| vec![h(a[0], a[1]), h(b[0], b[1])];
+    let (lo, hi) = ([-17.0, -12.5], [38.5, 17.0]);
+    let rect = vec![
+        line(lo, [hi[0], lo[1]]),
+        line([hi[0], lo[1]], hi),
+        line(hi, [lo[0], hi[1]]),
+        line([lo[0], hi[1]], lo),
+    ];
+    let ids4: Vec<String> = ["l1", "l2", "l3", "l4"].map(String::from).to_vec();
+    // Three cubic spans close to a circle of radius 6 around (10, 4).
+    let p = [[10.0, 10.0], [4.803847577, 1.0], [15.196152423, 1.0]];
+    let t = [[-13.856, 0.0], [6.928, -12.0], [6.928, 12.0]];
+    for (name, curved, reverse) in [
+        ("triangle", false, false),
+        ("spline", true, false),
+        ("spline reversed", true, true),
+    ] {
+        let mut spans = rect.clone();
+        let mut ids = ids4.clone();
+        for k in 0..3 {
+            let (a, b) = (p[k], p[(k + 1) % 3]);
+            let (ta, tb) = (t[k], t[(k + 1) % 3]);
+            let mut s = if curved {
+                vec![
+                    h(a[0], a[1]),
+                    h(a[0] + ta[0] / 3.0, a[1] + ta[1] / 3.0),
+                    h(b[0] - tb[0] / 3.0, b[1] - tb[1] / 3.0),
+                    h(b[0], b[1]),
+                ]
+            } else {
+                line(a, b)
+            };
+            if reverse {
+                s.reverse();
+            }
+            spans.push(s);
+            ids.push(format!("s{k}"));
+        }
+        let recipe = section_patches::section_recipe_from_spans(&spans, &ids, 12.0, "sk").unwrap();
+        println!(
+            "{name}: {:?}",
+            section_patches::native_body(&recipe).map(|b| b.parents.len())
+        );
+        if name == "spline" {
+            println!("{recipe}");
+        }
+    }
+}
+
+/// An off-grid corner (half-millimetre coordinates) takes an exact circular
+/// fillet: the profile midpoint lies on the circle of the radius around the
+/// centre (a per-control normalization of the scaled profile once turned
+/// the rational arc into a parabola).
+#[test]
+fn off_grid_fillets_stay_circular() {
+    use num_rational::BigRational as Q;
+    use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
+    let recipe = solidcraft_trivariate::json::parse(r#"{"base_operation_id":"o","family":"sketch_layers_v2","height_mm":12,"operations":[],"outer":{"id":"r","nurbs_entities":[{"controls":[[-34,-25,2],[77,-25,2]],"degree":1,"id":"l1","knots":[0,0,1,1]},{"controls":[[77,-25,2],[77,34,2]],"degree":1,"id":"l2","knots":[0,0,1,1]},{"controls":[[77,34,2],[-34,34,2]],"degree":1,"id":"l3","knots":[0,0,1,1]},{"controls":[[-34,34,2],[-34,-25,2]],"degree":1,"id":"l4","knots":[0,0,1,1]}]}}"#).unwrap();
+    let treated = section_patches::treat_vertex(
+        &recipe,
+        &section_patches::VertexTreatment {
+            contour: "r",
+            first: "l4",
+            second: "l1",
+            operation: EdgeOperation::Fillet {
+                radius_mm: RationalMeasure {
+                    numerator: 2,
+                    denominator: 1,
+                },
+            },
+        },
+    )
+    .unwrap();
+    let entities = treated
+        .field("outer")
+        .unwrap()
+        .field("nurbs_entities")
+        .unwrap()
+        .items()
+        .unwrap();
+    let profile = entities
+        .iter()
+        .find(|e| e.field("corner_treatment").is_ok())
+        .unwrap();
+    // Exact midpoint (t = 1/2) of the quadratic, distance to the centre
+    // (-15, -10.5) equals 2.
+    let p = entity_point(profile, &Q::new(1.into(), 2.into()));
+    let (dx, dy) = (
+        &p[0] + Q::from_integer(15.into()),
+        &p[1] + Q::new(21.into(), 2.into()),
+    );
+    assert_eq!(&dx * &dx + &dy * &dy, Q::from_integer(4.into()));
+}
+
+/// Every fillet profile of every polygon corner of the corpus is an exact
+/// circular arc of the requested radius: the circle through P(0), P(1/2),
+/// P(1) (exact circumcentre) also holds P(1/4) and P(3/4), and its radius
+/// is the requested one.
+#[test]
+fn corpus_fillet_profiles_are_exact_circles() {
+    use num_rational::BigRational as Q;
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    let q = |n: i64, d: i64| Q::new(n.into(), d.into());
+    let mut checked = 0;
+    for case in 0..24 {
+        let recipe = corpus::recipe(&corpus::spec(case, SEED));
+        for (contour, first, second) in polygon_corners(&recipe) {
+            let Ok(treated) = section_patches::treat_vertex(
+                &recipe,
+                &section_patches::VertexTreatment {
+                    contour: &contour,
+                    first: &first,
+                    second: &second,
+                    operation: EdgeOperation::Fillet {
+                        radius_mm: measure(1, 2),
+                    },
+                },
+            ) else {
+                continue;
+            };
+            let mut contours = vec![treated.field("outer").unwrap().clone()];
+            contours.extend(
+                treated
+                    .field("operations")
+                    .unwrap()
+                    .items()
+                    .unwrap()
+                    .iter()
+                    .cloned(),
+            );
+            let profile = contours
+                .iter()
+                .filter_map(|c| c.field("nurbs_entities").ok())
+                .flat_map(|l| l.items().unwrap().to_vec())
+                .find(|e| e.field("corner_treatment").is_ok())
+                .unwrap();
+            let p = |t: Q| entity_point(&profile, &t);
+            let (a, b, c) = (p(q(0, 1)), p(q(1, 2)), p(q(1, 1)));
+            // Circumcentre of a, b, c.
+            let d = q(2, 1)
+                * (&a[0] * (&b[1] - &c[1]) + &b[0] * (&c[1] - &a[1]) + &c[0] * (&a[1] - &b[1]));
+            let n = |v: &[Q; 2]| &v[0] * &v[0] + &v[1] * &v[1];
+            let ux =
+                (n(&a) * (&b[1] - &c[1]) + n(&b) * (&c[1] - &a[1]) + n(&c) * (&a[1] - &b[1])) / &d;
+            let uy =
+                (n(&a) * (&c[0] - &b[0]) + n(&b) * (&a[0] - &c[0]) + n(&c) * (&b[0] - &a[0])) / &d;
+            let r2 = |v: &[Q; 2]| (&v[0] - &ux) * (&v[0] - &ux) + (&v[1] - &uy) * (&v[1] - &uy);
+            assert_eq!(r2(&a), q(1, 4), "gen{case:02} {first}|{second}: radius");
+            for t in [q(1, 4), q(3, 4)] {
+                assert_eq!(
+                    r2(&p(t)),
+                    q(1, 4),
+                    "gen{case:02} {first}|{second}: not a circle"
+                );
+            }
+            checked += 1;
+        }
+    }
+    assert!(checked >= 50, "{checked} fillets checked");
+}

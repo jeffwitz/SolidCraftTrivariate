@@ -403,10 +403,7 @@ fn extrude_active_sketch(params: &Value) -> Result<String, PluginError> {
     let export = export_timeline()?;
     let input = solidcraft_trivariate::json::parse(&export.to_string())
         .map_err(|e| invalid("timeline", e))?;
-    let model =
-        solidcraft_trivariate::solidcraft_polygon::extrude_source_sketch(&input, source_id, height)
-            .map_err(|e| invalid("timeline", e))?;
-    insert_audited_model(&model)
+    extrude_sketch(&input, source_id, height)
 }
 
 fn extrude_active_timeline() -> Result<String, PluginError> {
@@ -470,18 +467,9 @@ fn build_recipe(params: &Value) -> Result<String, PluginError> {
         && source.get("family").and_then(Value::as_str) == Some("sketch_layers_v2")
         && rim == "sharp"
     {
-        match solidcraft_trivariate::section_patches::SectionHistory::new(recipe.clone()) {
-            Ok(history) => {
-                let step = ribbon::history_step(&history)
-                    .map_err(|e| invalid("ring_planner", format!("STEP export: {e:?}")))?;
-                files::write_file(GRANT, "result.step", step.as_bytes())?;
-                let inserted = insert_step_content_with_model(&step, &history.to_json())
-                    .map_err(|e| invalid("ring_planner", format!("insertion: {e:?}")))?;
-                let mut result: Value =
-                    serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;
+        match insert_section_history(&recipe)? {
+            Ok(mut result) => {
                 result["rim"] = json!(rim);
-                result["planner"] = json!("rings");
-                result["body_status"] = json!("native");
                 return Ok(result.to_string());
             }
             Err(e) => planner_refusal = Some(e),
@@ -521,6 +509,61 @@ fn build_recipe(params: &Value) -> Result<String, PluginError> {
         result["planner"] = json!("legacy");
         result["ring_planner_refusal"] = json!(refusal);
     }
+    Ok(result.to_string())
+}
+
+/// Build a `sketch_layers_v2` recipe with the ring planner and insert the
+/// body with its section history; `Ok(Err(refusal))` when the ring planner
+/// refuses (nothing inserted).
+fn insert_section_history(
+    recipe: &solidcraft_trivariate::json::Json,
+) -> Result<Result<Value, &'static str>, PluginError> {
+    let history = match solidcraft_trivariate::section_patches::SectionHistory::new(recipe.clone())
+    {
+        Ok(history) => history,
+        Err(refusal) => return Ok(Err(refusal)),
+    };
+    let step = ribbon::history_step(&history)
+        .map_err(|e| invalid("ring_planner", format!("STEP export: {e:?}")))?;
+    files::write_file(GRANT, "result.step", step.as_bytes())?;
+    let inserted = insert_step_content_with_model(&step, &history.to_json())
+        .map_err(|e| invalid("ring_planner", format!("insertion: {e:?}")))?;
+    let mut result: Value =
+        serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;
+    result["planner"] = json!("rings");
+    result["body_status"] = json!("native");
+    Ok(Ok(result))
+}
+
+/// Extrude a source sketch: ring planner with the sketch curve ids as
+/// entity lineage; the legacy polygon builder only when it refuses.
+fn extrude_sketch(
+    input: &solidcraft_trivariate::json::Json,
+    source_id: u32,
+    height: i32,
+) -> Result<String, PluginError> {
+    let mut refusal = None;
+    match solidcraft_trivariate::solidcraft_polygon::source_sketch_recipe(input, source_id, height)
+    {
+        Ok(recipe) => match insert_section_history(&recipe)? {
+            Ok(result) => return Ok(result.to_string()),
+            Err(e) => refusal = Some(e),
+        },
+        Err(e) => refusal = refusal.or(Some(e)),
+    }
+    let model =
+        solidcraft_trivariate::solidcraft_polygon::extrude_source_sketch(input, source_id, height)
+            .map_err(|e| {
+                invalid(
+                    "timeline",
+                    format!("ring planner refused ({refusal:?}); legacy builder refused ({e})"),
+                )
+            })?;
+    let inserted = insert_audited_model(&model)?;
+    let mut result: Value =
+        serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;
+    result["planner"] = json!("legacy");
+    result["ring_planner_refusal"] = json!(refusal);
     Ok(result.to_string())
 }
 

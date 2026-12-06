@@ -222,12 +222,21 @@ fn parent_id(item: usize, layer: usize) -> String {
 /// The native body of a recipe: the conforming ring plan (owner decision of
 /// 2026-12-05).
 pub fn native_body(recipe: &Json) -> Result<NurbsBody> {
-    checked(super::planned_rings(recipe)?)
+    native_body_rings(recipe)
 }
 
 /// The native body of a recipe's ring plan.
+/// The first ring plan, in variant order, that is certified and whose
+/// parents build; otherwise the refusal of the best plan.
 pub fn native_body_rings(recipe: &Json) -> Result<NurbsBody> {
-    checked(super::planned_rings(recipe)?)
+    let mut refusal = None;
+    for plan in super::certified_ring_plans(recipe) {
+        match plan.and_then(checked) {
+            Ok(body) => return Ok(body),
+            Err(e) => refusal = refusal.or(Some(e)),
+        }
+    }
+    Err(refusal.unwrap_or("section_patches_no_ring_plan"))
 }
 
 /// The native body of a recipe's conforming few-patch plan (option A).

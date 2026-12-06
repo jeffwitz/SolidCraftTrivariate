@@ -180,9 +180,10 @@ fn entity_json(id: &str, controls: &[Homogeneous], corner_treatment: Option<Json
     Ok(entity)
 }
 
-fn profile_operation(operation: EdgeOperation) -> ProfileOperation {
+/// The operation in coordinates scaled by `k`.
+fn profile_operation(operation: EdgeOperation, k: i128) -> ProfileOperation {
     let length =
-        |m: crate::edge_ops::RationalMeasure| RationalLength::new(m.numerator, m.denominator);
+        |m: crate::edge_ops::RationalMeasure| RationalLength::new(m.numerator * k, m.denominator);
     match operation {
         EdgeOperation::Fillet { radius_mm } => ProfileOperation::Fillet {
             radius: length(radius_mm),
@@ -231,10 +232,17 @@ pub fn treat_vertex(recipe: &Json, treatment: &VertexTreatment) -> Result<Json> 
     if !same_point(&corner_h, &list[j].controls[0]) {
         return Err("section_treatment_open_corner");
     }
-    let corner =
-        integer_point(&primitive(corner_h)).ok_or("section_treatment_corner_not_on_grid")?;
-    let first_dir = direction(corner, &list[i].controls[0])?;
-    let second_dir = direction(corner, list[j].controls.last().unwrap())?;
+    // The profile construction works on integer corners: compute in
+    // coordinates scaled by the corner's denominator `k` (exact similarity),
+    // then map back by multiplying the weights by `k`.
+    let k = primitive(corner_h)[2];
+    let up = |h: &Homogeneous| [h[0] * k, h[1] * k, h[2]];
+    // Back to millimetres: weights times `k`, never normalized per control
+    // (the relative weights of a rational profile carry its shape).
+    let down = |h: &Homogeneous| [h[0], h[1], h[2] * k];
+    let corner = integer_point(&primitive(up(&corner_h))).ok_or("section_treatment_corner")?;
+    let first_dir = direction(corner, &up(&list[i].controls[0]))?;
+    let second_dir = direction(corner, &up(list[j].controls.last().unwrap()))?;
     // The profile lies in the smaller wedge between the two rails: removed
     // material at a convex corner, added material at a reentrant one.
     let material = if first_dir.x * second_dir.y - first_dir.y * second_dir.x > 0 {
@@ -251,7 +259,7 @@ pub fn treat_vertex(recipe: &Json, treatment: &VertexTreatment) -> Result<Json> 
     let profile = construct_local_edge_profile(&LocalEdgeProfileRequest {
         first: rail(treatment.first, first_dir),
         second: rail(treatment.second, second_dir),
-        operation: profile_operation(treatment.operation),
+        operation: profile_operation(treatment.operation, k),
         material,
     })
     .map_err(|e| match e {
@@ -267,13 +275,16 @@ pub fn treat_vertex(recipe: &Json, treatment: &VertexTreatment) -> Result<Json> 
             .map(|r| r.endpoint)
             .ok_or("section_treatment_profile_contacts")
     };
-    let (c1, c2) = (&contact(treatment.first)?, &contact(treatment.second)?);
+    let (c1, c2) = (
+        &down(&contact(treatment.first)?),
+        &down(&contact(treatment.second)?),
+    );
     let start = list[i].controls[0];
     let end = *list[j].controls.last().unwrap();
     if !strictly_inside(&start, &corner_h, c1) || !strictly_inside(&corner_h, &end, c2) {
         return Err("section_treatment_size_exceeds_edge");
     }
-    let mut controls = profile.controls.clone();
+    let mut controls: Vec<Homogeneous> = profile.controls.iter().map(|h| down(h)).collect();
     if !same_point(&controls[0], c1) {
         controls.reverse();
     }

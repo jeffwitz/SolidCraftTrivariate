@@ -21,6 +21,7 @@ mod geometry;
 mod history;
 mod jacobian;
 mod native;
+mod sketch_input;
 mod treatments;
 
 pub use history::{
@@ -28,6 +29,7 @@ pub use history::{
     SCHEMA as HISTORY_SCHEMA,
 };
 pub use native::{native_body, native_body_conforming, native_body_rings};
+pub use sketch_input::section_recipe_from_spans;
 pub use treatments::{treat_vertex, VertexTreatment};
 
 use crate::exact::bezier::Q;
@@ -330,16 +332,27 @@ pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str>
 /// lines, then every face with a hole is cut into a ring of four patches
 /// whose corners are four face corners and four hole points; contour
 /// vertices stay C0 knots of the patch sides (embedded edges).
+/// Ring variants in a fixed order: corners at convex face corners, then
+/// also at cut junctions, then cuts cast outward from the hole; the same
+/// three with the other cut option of concave outline arcs; then all six
+/// with ring cuts arriving at short dyadic parameters of the hole (small
+/// exact denominators, for quantized host curves).
+fn ring_variants() -> impl Iterator<Item = (bool, bool, bool, bool)> {
+    [false, true].into_iter().flat_map(|dyadic| {
+        [false, true].into_iter().flat_map(move |r| {
+            [
+                (false, false, r, dyadic),
+                (false, true, r, dyadic),
+                (true, false, r, dyadic),
+            ]
+        })
+    })
+}
+
+/// The first ring plan with every patch certified, otherwise the best one.
 pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
-    // Ring variants in a fixed order: corners at convex face corners, then
-    // also at cut junctions, then cuts cast outward from the hole. The first
-    // plan with every patch certified is kept, otherwise the best one. The
-    // same three again with the other cut option of concave outline arcs.
     let mut best: Option<Result<Planned, &'static str>> = None;
-    let variants = [false, true]
-        .into_iter()
-        .flat_map(|r| [(false, false, r), (false, true, r), (true, false, r)]);
-    for variant in variants {
+    for variant in ring_variants() {
         let plan = planned_layout(recipe, Some(variant));
         if matches!(&plan, Ok(p) if p.uncertified() == 0) {
             return plan;
@@ -353,9 +366,17 @@ pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
     best.unwrap_or(Err("section_patches_no_ring_plan"))
 }
 
+/// Every certified ring plan in variant order (for callers that must also
+/// build the parents, which can refuse a plan).
+pub(crate) fn certified_ring_plans(
+    recipe: &Json,
+) -> impl Iterator<Item = Result<Planned, &'static str>> + '_ {
+    ring_variants().map(move |v| planned_layout(recipe, Some(v)))
+}
+
 fn planned_layout(
     recipe: &Json,
-    rings: Option<(bool, bool, bool)>,
+    rings: Option<(bool, bool, bool, bool)>,
 ) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
@@ -375,8 +396,8 @@ fn planned_layout(
     };
     let mut contours = vec![contour(&sketch.outer)];
     contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
-    let (mut cuts, designated) = if let Some((from_hole, junctions, arcs)) = rings {
-        cuts::ring_cuts(&mut contours, from_hole, junctions, arcs)?
+    let (mut cuts, designated) = if let Some((from_hole, junctions, arcs, dyadic)) = rings {
+        cuts::ring_cuts(&mut contours, from_hole, junctions, arcs, dyadic)?
     } else {
         (cuts::conforming_cuts(&mut contours)?, Default::default())
     };

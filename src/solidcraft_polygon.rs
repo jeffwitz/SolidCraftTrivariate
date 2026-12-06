@@ -15,6 +15,8 @@ struct Curve {
 struct ProfileLoop {
     vertices: Vec<Vertex>,
     curve_ids: BTreeSet<String>,
+    /// SolidCraft curve id of the edge from vertex `k` to vertex `k + 1`.
+    edge_ids: Vec<String>,
 }
 
 struct DisjointSet(Vec<usize>);
@@ -301,6 +303,7 @@ fn parse_loops(sketch_feature: &Json, newer: bool) -> Result<Vec<ProfileLoop>, &
             .ok_or("SolidCraft sketch cycle extraction failed")?;
         let mut cycle = Vec::new();
         let mut edge_set = BTreeSet::new();
+        let mut edge_ids = Vec::new();
         let mut previous = None;
         let mut current = start;
         loop {
@@ -313,6 +316,7 @@ fn parse_loops(sketch_feature: &Json, newer: bool) -> Result<Vec<ProfileLoop>, &
                 .ok_or("open SolidCraft sketch cycle")?;
             used_edges.insert(next.1);
             edge_set.insert(curves[next.1].id.clone());
+            edge_ids.push(curves[next.1].id.clone());
             previous = Some(next.1);
             current = next.0;
             if current == start {
@@ -341,6 +345,7 @@ fn parse_loops(sketch_feature: &Json, newer: bool) -> Result<Vec<ProfileLoop>, &
         loops.push(ProfileLoop {
             vertices,
             curve_ids: edge_set,
+            edge_ids,
         });
     }
     if loops.len() > 5 {
@@ -658,6 +663,73 @@ pub fn extrude_source_sketch(
     let source = crate::solidcraft_preview::source_feature(script, source_id)?.0;
     check_preview_coordinates(source)?;
     extrude_profiles(parse_loops(source, false)?, height)
+}
+
+fn fields_object(fields: Vec<(&str, Json)>) -> Json {
+    Json::Object(fields.into_iter().map(|(k, v)| (k.to_owned(), v)).collect())
+}
+
+/// The `sketch_layers_v2` recipe of a source sketch extruded by `height`
+/// millimetres: the outer loop and through holes, each edge named by its
+/// SolidCraft curve id (persistent host lineage for later treatments).
+pub fn source_sketch_recipe(
+    input: &Json,
+    source_id: u32,
+    height: i32,
+) -> Result<Json, &'static str> {
+    if !(1..=64).contains(&height) {
+        return Err("SolidCraft extrusion height outside native range");
+    }
+    let script = crate::solidcraft_preview::snapshot_script(input)?;
+    let source = crate::solidcraft_preview::source_feature(script, source_id)?.0;
+    check_preview_coordinates(source)?;
+    let n = |i: i32| Json::Number(i.to_string());
+    let contour = |i: usize, profile: &ProfileLoop| {
+        let text = |s: &str| Json::String(s.into());
+        vec![
+            ("id", text(&format!("sketch{source_id}-loop{i}"))),
+            (
+                "vertices",
+                Json::Array(
+                    profile
+                        .vertices
+                        .iter()
+                        .map(|v| Json::Array(v.xy_mm.map(n).to_vec()))
+                        .collect(),
+                ),
+            ),
+            (
+                "entity_ids",
+                Json::Array(profile.edge_ids.iter().map(|e| text(e)).collect()),
+            ),
+        ]
+    };
+    let profiles = parse_loops(source, false)?;
+    let (outer, holes) = profiles.split_first().ok_or("empty extrusion profile")?;
+    let operations = holes
+        .iter()
+        .enumerate()
+        .map(|(k, profile)| {
+            let mut fields = contour(k + 1, profile);
+            fields.push(("operation", Json::String("remove".into())));
+            fields.push((
+                "operation_id",
+                Json::String(format!("sketch{source_id}-hole{}", k + 1)),
+            ));
+            fields.push(("z_interval_mm", Json::Array(vec![n(0), n(height)])));
+            fields_object(fields)
+        })
+        .collect();
+    Ok(object([
+        ("family", Json::String("sketch_layers_v2".into())),
+        (
+            "base_operation_id",
+            Json::String(format!("sketch{source_id}-extrude")),
+        ),
+        ("outer", fields_object(contour(0, outer))),
+        ("operations", Json::Array(operations)),
+        ("height_mm", n(height)),
+    ]))
 }
 
 fn extrude_profiles(profiles: Vec<ProfileLoop>, height: i32) -> Result<Json, &'static str> {

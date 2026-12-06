@@ -467,12 +467,9 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     if operation == "new" && plane["name"] == "XY" && depth.fract() == 0. && depth <= 64. {
         let input = solidcraft_trivariate::json::parse(&timeline.to_string())
             .map_err(|e| invalid("timeline", e))?;
-        if let Ok(model) = solidcraft_trivariate::solidcraft_polygon::extrude_source_sketch(
-            &input,
-            u32::try_from(id).map_err(|_| invalid("sketch", "id overflow"))?,
-            depth as i32,
-        ) {
-            return insert_audited_model(&model);
+        let source = u32::try_from(id).map_err(|_| invalid("sketch", "id overflow"))?;
+        if let Ok(result) = super::extrude_sketch(&input, source, depth as i32) {
+            return Ok(result);
         }
     }
     let (mut frame, resolved_attached) = resolve_plane(plane, 0)?;
@@ -484,6 +481,26 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     }
     let (mut spans, entity_ids) =
         face_spline::spans_with_entities(&sketch["sketch"]).map_err(|e| invalid("contour", e))?;
+    // A new body from an origin XY sketch whose curves carry ids: ring
+    // planner with the curve ids as entity lineage; the general builder
+    // below only when it refuses.
+    let mut ring_refusal = None;
+    if operation == "new" && !attached && plane["name"] == "XY" {
+        if let Some(ids) = &entity_ids {
+            match solidcraft_trivariate::section_patches::section_recipe_from_spans(
+                &spans,
+                ids,
+                depth,
+                &format!("sketch{id}"),
+            ) {
+                Ok(recipe) => match super::insert_section_history(&recipe)? {
+                    Ok(result) => return Ok(result.to_string()),
+                    Err(e) => ring_refusal = Some(e),
+                },
+                Err(e) => ring_refusal = Some(e),
+            }
+        }
+    }
     let mut section = None;
     let mut support_name = None;
     let mut target = "";
@@ -675,7 +692,8 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     files::write_file(GRANT, &file, model.to_string().as_bytes())?;
     Ok(
         json!({"sketch":id,"operation":operation,"trivariate_scope":"result","body_status":"native",
-              "feature_id":imported,"model":file,"body":body,"volume_mm3":final_volume})
+              "feature_id":imported,"model":file,"body":body,"volume_mm3":final_volume,
+              "planner":"legacy","ring_planner_refusal":ring_refusal})
         .to_string(),
     )
 }

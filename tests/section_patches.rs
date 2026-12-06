@@ -1837,3 +1837,178 @@ fn cap_spans_cover_a_layer_or_meet_without_a_middle() {
         assert!((body_volume(&plain) - body_volume(&body) - expected).abs() < 1e-5);
     }
 }
+
+fn two_square_holes(quarter: u8, k: i64, t: [i64; 2]) -> Json {
+    let recipe = corpus::recipe(&corpus::Spec {
+        id: "locality-two-square-holes".into(),
+        outline: corpus::Outline::Rectangle,
+        unit: 1,
+        height: 8,
+        holes: vec![corpus::Hole::Square, corpus::Hole::Square],
+        pocket: None,
+    });
+    moved(&recipe, quarter, k, t)
+}
+
+fn wall_feature(
+    body: &solidcraft_trivariate::nurbs_body::NurbsBody,
+    operation: &str,
+) -> (String, std::collections::BTreeSet<String>) {
+    let walls: Vec<_> = body
+        .boundary_regions
+        .iter()
+        .filter(|r| r.lineage.field("operation_id").and_then(|v| v.text()).ok() == Some(operation))
+        .collect();
+    (
+        walls[0].feature.clone(),
+        walls.iter().map(|r| r.region.parent_id.clone()).collect(),
+    )
+}
+
+/// Embedded cap fillet on a native body loaded through the codec: the
+/// editor receives only the body; parents outside the support (including a
+/// pre-refined one) are returned byte-identical; the exact interface
+/// comparator accepts the body; the removed volume matches the mitered
+/// offset oracle; a refused request leaves the input unchanged; rotated,
+/// translated and rescaled poses agree.
+#[test]
+fn native_cap_edits_keep_parents_outside_the_support() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    for (quarter, k, t) in [
+        (0u8, 1i64, [0i64, 0i64]),
+        (1, 1, [7, -3]),
+        (2, 2, [0, 5]),
+        (3, 1, [-4, -4]),
+    ] {
+        let recipe = two_square_holes(quarter, k, t);
+        let built = section_patches::native_body(&recipe).unwrap();
+        let mut loaded = NurbsBody::from_json(&built.to_json()).unwrap();
+        let (feature, _) = wall_feature(&loaded, "hole0-op");
+        let (_, other_ring) = wall_feature(&loaded, "hole1-op");
+        // Exact refinement of a parent of the other hole (same geometry).
+        let refined = loaded
+            .parents
+            .iter()
+            .position(|p| other_ring.contains(&p.id))
+            .unwrap();
+        let half = solidcraft_trivariate::constraint_system::Ratio::new(1, 3).unwrap();
+        let degree = loaded.parents[refined].degrees[0];
+        loaded.parents[refined] = loaded.parents[refined]
+            .insert_knot(0, half, degree)
+            .unwrap();
+        loaded.validate_structure().unwrap();
+        let before = loaded.clone();
+        let base = body_volume(&loaded);
+        // Hole side length from the recipe polygon.
+        let hole = recipe.field("operations").unwrap().items().unwrap()[0].clone();
+        let v = hole.field("vertices").unwrap().items().unwrap();
+        let p = |i: usize| -> [f64; 2] {
+            let c = v[i].items().unwrap();
+            [c[0].number::<f64>().unwrap(), c[1].number::<f64>().unwrap()]
+        };
+        let side = ((p(1)[0] - p(0)[0]).powi(2) + (p(1)[1] - p(0)[1]).powi(2)).sqrt();
+        for (operation, upper) in [("fillet", true), ("chamfer", true), ("fillet", false)] {
+            let size = k as i128;
+            let op = cap("x", upper, operation, size, 1).operation;
+            let edit = edit_cap(
+                &loaded,
+                &NativeCapSelection {
+                    wall_feature: feature.clone(),
+                    upper,
+                },
+                op,
+            )
+            .unwrap_or_else(|e| panic!("q{quarter} {operation} {upper}: {e}"));
+            assert_eq!(loaded, before, "the input is unchanged");
+            for (a, b) in edit.body.parents.iter().zip(&loaded.parents) {
+                if !edit.changed.contains(&a.id) {
+                    assert_eq!(a, b, "{} must be untouched", a.id);
+                }
+            }
+            assert!(
+                !edit.changed.iter().any(|id| other_ring.contains(id)),
+                "other hole untouched"
+            );
+            assert_eq!(
+                edit.body.parents[refined], loaded.parents[refined],
+                "refinement survives"
+            );
+            assert!(edit.protected_interfaces > 0);
+            let r = size as f64;
+            let perimeter = 4.0 * side;
+            let expected = if operation == "chamfer" {
+                perimeter * r * r / 2.0 + 4.0 * r.powi(3) / 3.0
+            } else {
+                perimeter * r * r * (1.0 - PI / 4.0) + 4.0 * r.powi(3) * (5.0 / 3.0 - PI / 2.0)
+            };
+            let removed = base - body_volume(&edit.body);
+            assert!(
+                (removed - expected).abs() < 1e-5 * k.pow(3) as f64,
+                "q{quarter} {operation} {upper}: {removed} vs {expected}"
+            );
+        }
+        // A refused request (beyond the height) leaves the input unchanged.
+        let op = cap("x", true, "fillet", 100, 1).operation;
+        assert!(edit_cap(
+            &loaded,
+            &NativeCapSelection {
+                wall_feature: feature.clone(),
+                upper: true
+            },
+            op
+        )
+        .is_err());
+        assert_eq!(loaded, before);
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_native_cap_edit() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    let recipe = two_square_holes(0, 1, [0, 0]);
+    let loaded =
+        NurbsBody::from_json(&section_patches::native_body(&recipe).unwrap().to_json()).unwrap();
+    let stats = |b: &NurbsBody| {
+        (
+            b.parents.len(),
+            b.parents
+                .iter()
+                .map(|p| p.extract_bezier().unwrap().len())
+                .sum::<usize>(),
+            b.parents.iter().map(|p| p.controls.len()).sum::<usize>(),
+        )
+    };
+    let (feature, ring) = wall_feature(&loaded, "hole0-op");
+    let (_, other) = wall_feature(&loaded, "hole1-op");
+    println!(
+        "input: parents/spans/controls {:?}, interfaces {}",
+        stats(&loaded),
+        loaded.interfaces.len()
+    );
+    println!("hole0 wall parents {ring:?}; hole1 wall parents {other:?}");
+    let op = cap("x", true, "fillet", 1, 1).operation;
+    let edit = edit_cap(
+        &loaded,
+        &NativeCapSelection {
+            wall_feature: feature,
+            upper: true,
+        },
+        op,
+    )
+    .unwrap();
+    let unchanged: Vec<&String> = edit
+        .body
+        .parents
+        .iter()
+        .map(|p| &p.id)
+        .filter(|id| !edit.changed.contains(id))
+        .collect();
+    println!(
+        "fillet r1 top: parents/spans/controls {:?}; changed {:?}; unchanged {:?}; protected interfaces {}; certified cells {}",
+        stats(&edit.body), edit.changed, unchanged, edit.protected_interfaces, edit.certified_cells
+    );
+}

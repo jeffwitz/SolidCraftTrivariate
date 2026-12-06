@@ -22,7 +22,9 @@ mod faces;
 mod geometry;
 mod history;
 mod jacobian;
+mod jacobian3;
 mod native;
+mod native_cap;
 mod offset_fit;
 mod sketch_input;
 mod treatments;
@@ -33,6 +35,7 @@ pub use history::{
     SCHEMA as HISTORY_SCHEMA,
 };
 pub use native::{native_body, native_body_capped, native_body_conforming, native_body_rings};
+pub use native_cap::{edit_cap, NativeCapEdit, NativeCapSelection};
 pub use sketch_input::section_recipe_from_spans;
 pub use treatments::{treat_vertex, VertexTreatment};
 

@@ -190,6 +190,36 @@ Not yet meeting the embedded criteria of the review:
   (`cap_treatment_mixed_operations_on_one_cap`), a regression from the
   global-layer version.
 
+## Native embedded cap operator, first qualified class (2026-12-06)
+
+`section_patches::edit_cap(body, NativeCapSelection { wall_feature, upper },
+operation)` edits an existing `NurbsBody` without the recipe or the planner
+(`native_cap.rs`): support detected from the body (parents carrying the
+treated walls or a boundary node on the treated contour), displacement and
+height localization fixed on each support parent's sides and extended by
+Coons into the received parent, map
+`(X q + Dx p, Y q + Dy p, W q z_l + S (h - q z_l), W q)` in the treatment
+span, every Bézier cell certified by the exact 3D Bernstein certificate
+`jacobian3` (zeros only on declared rails: fillet contact rail, vertical
+rails over flat section corners), wall regions split into wall and
+treatment surface with recorded contact rails, then the body's exact
+interface validation.
+
+Acceptance (two square holes, built once, passed through the codec, a
+parent of the other hole pre-refined by an exact knot insertion), fillet r 1
+on the top of the first hole: input 8 parents / 10 spans / 72 controls;
+changed: the 4 parents of the first hole; unchanged byte-identical: the 4
+parents of the other hole (refinement kept); 2 protected interfaces; 10
+cells certified; volume equal to the mitered offset oracle. Same for a top
+chamfer and a bottom fillet, and in four poses (quarter turns,
+translations, scale 2). A refused request leaves the input unchanged.
+
+First qualified class: straight treated pieces with rational unit normals,
+support parents that are single-span linear extrusions with constant
+planar weight. Next: composition on a treated native result (the free span
+of a parent), arcs and certified spline offsets, replacement, persistence
+of the native body in the plugin.
+
 ## Needed from the owner
 
 Approval of the schema, of `planner: rings` as the default of

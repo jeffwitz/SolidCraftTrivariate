@@ -625,6 +625,8 @@ fn treated_corners_give_conforming_ring_bodies() {
         (15, None, "2", "3", fillet),
         (19, Some("hole1"), "0", "1", fillet),
         (19, Some("hole1"), "0", "1", chamfer),
+        (23, None, "0", "1", fillet),
+        (23, None, "3", "4", fillet),
     ];
     for (case, contour, first, second, operation) in cases {
         let spec = corpus::spec(case, SEED);
@@ -653,4 +655,62 @@ fn treated_corners_give_conforming_ring_bodies() {
             body.validate_structure().unwrap();
         }
     }
+}
+
+/// Edit chain on a ring body (owner decision B): a fillet, a chamfer on the
+/// adjacent corner (the two treatments share an edge), replacement of the
+/// first with replay of the second, a refused edit that leaves the state
+/// unchanged, undo and redo by states, save and reopen, then more edits.
+#[test]
+fn treatment_histories_replay_replace_undo_and_reopen() {
+    use section_patches::{SectionHistory, TreatmentStep};
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    let spec = corpus::spec(17, SEED);
+    let outline = format!("{}-outline", spec.id);
+    let step = |a: u8, b: u8, operation| TreatmentStep {
+        contour: outline.clone(),
+        first: format!("{outline}-{a}"),
+        second: format!("{outline}-{b}"),
+        operation,
+    };
+    let fillet = |n, d| EdgeOperation::Fillet {
+        radius_mm: measure(n, d),
+    };
+    let chamfer = EdgeOperation::Chamfer {
+        setback_first_mm: measure(1, 2),
+        setback_second_mm: measure(1, 1),
+    };
+    let mut history = SectionHistory::new(corpus::recipe(&spec)).unwrap();
+    let mut states = vec![history.clone()];
+    history.push(step(4, 5, fillet(1, 2))).unwrap();
+    states.push(history.clone());
+    history.push(step(5, 6, chamfer)).unwrap();
+    states.push(history.clone());
+    // Replace the first treatment; the chamfer is replayed on the edge the
+    // fillet shortened.
+    history.replace(0, fillet(1, 1)).unwrap();
+    assert_eq!(history.steps()[1], step(5, 6, chamfer));
+    states.push(history.clone());
+    let replaced = history.body().unwrap();
+    // A refusal (radius larger than the edges) leaves the history unchanged.
+    let before = history.clone();
+    assert!(history.replace(0, fillet(1000, 1)).is_err());
+    assert_eq!(history, before);
+    // Undo to every earlier state and redo: identical bodies.
+    let bodies: Vec<_> = states.iter().map(|s| s.body().unwrap()).collect();
+    for (s, b) in states.iter().zip(&bodies).rev() {
+        assert_eq!(&s.body().unwrap(), b);
+    }
+    assert_eq!(states.last().unwrap().body().unwrap(), replaced);
+    assert_ne!(bodies[1], bodies[2]);
+    // Save, reopen, continue editing.
+    let saved = history.to_json().to_string();
+    let mut reopened =
+        SectionHistory::from_json(&solidcraft_trivariate::json::parse(&saved).unwrap()).unwrap();
+    assert_eq!(reopened, history);
+    assert_eq!(reopened.body().unwrap(), replaced);
+    reopened.push(step(0, 1, fillet(1, 2))).unwrap();
+    reopened.remove(0).unwrap();
+    assert_eq!(reopened.steps().len(), 2);
+    reopened.body().unwrap().export_step_split_edges().unwrap();
 }

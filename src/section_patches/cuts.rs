@@ -165,7 +165,21 @@ fn cast(
             // End on the earlier cut, split exactly at the meeting point.
             let other = cuts[index].clone();
             let t = line_segment_parameter(anchor, d, &other.from, &other.to)?;
-            if t <= Q::zero() || t >= Q::one() {
+            // Exactly at an end of the earlier cut: end on that node.
+            if t.is_zero() || t.is_one() {
+                let to = if t.is_zero() { other.from } else { other.to };
+                if &to == anchor {
+                    return None;
+                }
+                return Some((
+                    Cut {
+                        from: anchor.clone(),
+                        to,
+                    },
+                    None,
+                ));
+            }
+            if t < Q::zero() || t > Q::one() {
                 return None;
             }
             let to: P =
@@ -581,7 +595,7 @@ fn split_rounded_hole_corners(
             let m = contours[c].pieces.len();
             let piece = &contours[c].pieces[k];
             let curved = !straight(&piece.controls);
-            let profile = super::treatments::is_corner_profile(&piece.entity);
+            let profile = piece.corner_profile;
             let rounded = (curved || profile)
                 && m >= 3
                 && straight(&contours[c].pieces[(k + m - 1) % m].controls)
@@ -783,13 +797,18 @@ pub(crate) fn ring_cuts(
             let step = 1e-3 * scale;
             l > 0.0 && inside(&outline, [p[0] + d[0] / l * step, p[1] + d[1] / l * step])
         };
+        // Preference: convex corners (and junctions); condition for every
+        // candidate, fallback included: it sees the hole from its face.
         let mut convex: Vec<usize> = (0..n)
             .filter(|&i| (turn(i) > 1e-9 || (junctions && junction(i))) && enters(i))
             .collect();
         if convex.len() < 4 {
-            let mut order: Vec<usize> = (0..n).collect();
+            let mut order: Vec<usize> = (0..n).filter(|&i| enters(i)).collect();
             order.sort_by(|&a, &b| turn(b).partial_cmp(&turn(a)).unwrap().then(a.cmp(&b)));
             convex = order.into_iter().take(4).collect();
+        }
+        if convex.len() < 4 {
+            return Err("section_patches_ring_corners_cannot_see_hole");
         }
         let angle = |i: usize| {
             let p = float_point(&node(i));
@@ -834,7 +853,14 @@ pub(crate) fn ring_cuts(
     }
     if from_hole {
         for (hole, _, centre) in plans {
-            outward_ring(contours, &mut cuts, &mut designated, hole, centre)?;
+            outward_ring(
+                contours,
+                &mut cuts,
+                &mut designated,
+                hole,
+                centre,
+                &contacts,
+            )?;
         }
         return Ok((cuts, designated));
     }
@@ -977,11 +1003,15 @@ fn outward_ring(
     designated: &mut std::collections::BTreeSet<P>,
     hole: usize,
     centre: [f64; 2],
+    contacts: &std::collections::BTreeSet<P>,
 ) -> Result<(), &'static str> {
+    // Contact points of rounded corners are never ring cut ends (common
+    // condition of every ring variant).
     let points: Vec<P> = contours[hole]
         .pieces
         .iter()
         .map(|p| affine(&p.controls[0]))
+        .filter(|p| !contacts.contains(p))
         .collect();
     let angle = |p: &P| {
         let f = float_point(p);

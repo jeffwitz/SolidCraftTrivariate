@@ -18,10 +18,12 @@ mod coons;
 mod cuts;
 mod faces;
 mod geometry;
+mod history;
 mod jacobian;
 mod native;
 mod treatments;
 
+pub use history::{SectionHistory, TreatmentStep};
 pub use native::{native_body, native_body_conforming, native_body_rings};
 pub use treatments::{treat_vertex, VertexTreatment};
 
@@ -37,6 +39,8 @@ use num_traits::Zero;
 pub(crate) struct Piece {
     pub controls: Vec<H>,
     pub entity: String,
+    /// The piece belongs to a treated vertex profile (explicit lineage).
+    pub corner_profile: bool,
     /// Source span of the entity and the parameter interval on it, oriented
     /// with the piece (`None` for polygon edges).
     pub source: Option<(usize, [Q; 2])>,
@@ -231,6 +235,7 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
             .map(|s| Piece {
                 controls: crate::exact::bezier::remove_common_factor(&s.controls),
                 entity: s.entity_id.clone(),
+                corner_profile: s.corner_profile,
                 source: s
                     .source
                     .as_ref()
@@ -357,6 +362,7 @@ fn planned_layout(
             .map(|s| Piece {
                 controls: crate::exact::bezier::remove_common_factor(&s.controls),
                 entity: s.entity_id.clone(),
+                corner_profile: s.corner_profile,
                 source: s
                     .source
                     .as_ref()

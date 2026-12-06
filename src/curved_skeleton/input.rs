@@ -29,6 +29,9 @@ pub(crate) struct Span {
     pub controls: Vec<[Q; 3]>,
     /// The span is a straight edge between exact integer-millimetre vertices.
     pub exact_line: bool,
+    /// The entity is the profile of a treated vertex (explicit lineage: the
+    /// entity carries a `corner_treatment` record).
+    pub corner_profile: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -134,8 +137,30 @@ fn int(value: i64) -> Q {
     Q::from_integer(BigInt::from(value))
 }
 
+/// Optional lineage of a treated vertex profile:
+/// `{"between": [first, second], "operation": "fillet" | "chamfer"}`.
+fn corner_treatment(value: &Json) -> Result<bool, &'static str> {
+    let Ok(record) = value.field("corner_treatment") else {
+        value.keys(&["id", "degree", "knots", "controls"])?;
+        return Ok(false);
+    };
+    value.keys(&["id", "degree", "knots", "controls", "corner_treatment"])?;
+    record.keys(&["between", "operation"])?;
+    let between = record.field("between")?.items()?;
+    if between.len() != 2 {
+        return Err("curved_sketch_invalid_corner_treatment");
+    }
+    for id in between {
+        identity(id, "curved_sketch_invalid_corner_treatment")?;
+    }
+    match record.field("operation")?.text()? {
+        "fillet" | "chamfer" => Ok(true),
+        _ => Err("curved_sketch_invalid_corner_treatment"),
+    }
+}
+
 fn nurbs_entity(value: &Json) -> Result<Vec<Span>, &'static str> {
-    value.keys(&["id", "degree", "knots", "controls"])?;
+    let corner_profile = corner_treatment(value)?;
     let entity_id = identity(value.field("id")?, "curved_sketch_invalid_entity_id")?;
     let degree: usize = value.field("degree")?.number()?;
     if !(1..=MAX_ENTITY_DEGREE).contains(&degree) {
@@ -170,6 +195,7 @@ fn nurbs_entity(value: &Json) -> Result<Vec<Span>, &'static str> {
             }),
             controls: span.controls.iter().map(|c| c.map(int)).collect(),
             exact_line: false,
+            corner_profile,
         })
         .collect())
 }
@@ -208,6 +234,7 @@ fn polygon(value: &Json) -> Result<Vec<Span>, &'static str> {
                     [int(b[0]), int(b[1]), Q::one()],
                 ],
                 exact_line: true,
+                corner_profile: false,
             }
         })
         .collect())
@@ -315,6 +342,7 @@ pub(crate) fn bisect(span: &Span) -> [Span; 2] {
         source,
         controls,
         exact_line: false,
+        corner_profile: span.corner_profile,
     };
     match sources {
         Some([a, b]) => [make(left, Some(a)), make(right, Some(b))],
@@ -390,4 +418,31 @@ pub(crate) fn parse_section(recipe: &Json) -> Result<Sketch, &'static str> {
         operations,
         height,
     })
+}
+
+#[cfg(test)]
+mod corner_treatment_tests {
+    use super::*;
+
+    fn entity(id: &str, record: &str) -> Json {
+        crate::json::parse(&format!(
+            r#"{{"id": "{id}", "degree": 1, "knots": [0, 0, 1, 1],
+                "controls": [[0, 0, 1], [2, 1, 1]]{record}}}"#
+        ))
+        .unwrap()
+    }
+
+    /// The profile lineage is the explicit record, never the identifier.
+    #[test]
+    fn corner_profiles_are_marked_by_their_record_only() {
+        let named = nurbs_entity(&entity("a|b/chamfer", "")).unwrap();
+        assert!(!named[0].corner_profile);
+        let record = r#", "corner_treatment": {"between": ["a", "b"], "operation": "chamfer"}"#;
+        let marked = nurbs_entity(&entity("edge", record)).unwrap();
+        assert!(marked[0].corner_profile);
+        let unknown = r#", "corner_treatment": {"between": ["a", "b"], "operation": "bevel"}"#;
+        assert!(nurbs_entity(&entity("edge", unknown)).is_err());
+        let short = r#", "corner_treatment": {"between": ["a"], "operation": "fillet"}"#;
+        assert!(nurbs_entity(&entity("edge", short)).is_err());
+    }
 }

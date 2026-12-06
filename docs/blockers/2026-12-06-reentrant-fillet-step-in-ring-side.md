@@ -1,4 +1,4 @@
-# Reentrant fillet step inside a ring patch side (2026-12-06)
+# Reentrant fillet step inside a ring patch side (2026-12-06) — resolved
 
 Kind: capability (ring planner, vertical edge treatments).
 
@@ -38,3 +38,12 @@ C. Accept the refusal for fillets whose radius step falls inside a ring
 ## Needed from the owner
 
 Choice between A and B (both general), or C as a documented limit.
+
+## Resolution (2026-12-06)
+
+Owner review chose A, then B. A (a cut reaching the hole kept as one of its
+ring cuts) was implemented; the sweep never used it. The real obstruction
+was a separation line passing exactly through an existing cut junction,
+refused by `cast`. Ending a cut exactly on an existing cut node fixed both
+cases (rule 8 of the plan note); the unused bridge code was removed.
+Sweep: 684/684.

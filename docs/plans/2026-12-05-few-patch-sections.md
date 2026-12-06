@@ -219,7 +219,8 @@ and a refusal is not by itself proof that the treatment is feasible.
 | `6e53221` | 634/684 | overflow 4, non-simple 20, quantization 4, reentrant 4, ring cut 2, uncertified 16 |
 | `80c6925` (compact bodies) | 641/684 | non-simple 20, uncertified 15, reentrant 4, ring cut 3, separation 1 |
 | Rules 1-4 (`089b578`) | 671/684 | uncertified 8, ring cut misses hole 4, separation 1 |
-| Rules 5-7 | 682/684 | uncertified 2 (gen23, see blocker) |
+| Rules 5-7 (`a53d14b`) | 682/684 | uncertified 2 (gen23) |
+| Rule 8, common conditions | 684/684 | none |
 
 Rules (general, from the face cycles of the refused cases):
 
@@ -250,10 +251,34 @@ Rules (general, from the face cycles of the refused cases):
    outline arcs first (it moves the radius step of a reentrant fillet from
    the ring patch to its neighbour).
 
-Remaining: two fillets of gen23 (blocker
-`docs/blockers/2026-12-06-reentrant-fillet-step-in-ring-side.md`). Test:
-`treated_corners_give_conforming_ring_bodies` (one case per rule, moved
-and rescaled). Corpus without treatment unchanged: 24/24, 8-334 controls.
+8. A cut that meets an earlier cut exactly at one of its ends stops on
+   that node (it was refused before: the gen23 separation line through a
+   cut junction). With it the two gen23 fillets build; the bridge option
+   (A in the blocker note) was implemented, never used by the sweep, and
+   removed.
+
+Common conditions of every ring variant (not preferences): contact points
+of rounded corners are never ring cut ends (inward and outward rings); a
+ring corner sees its hole from inside its face, also in the fallback (else
+the variant is refused).
+
+Treatment lineage is an explicit record on the profile entity
+(`corner_treatment: {between, operation}`), read by the parser; an entity
+id is never interpreted.
+
+Tests: `treated_corners_give_conforming_ring_bodies` (11 cases, moved and
+rescaled), `treatment_histories_replay_replace_undo_and_reopen` (edit
+chain, below). Corpus without treatment unchanged: 24/24, 8-334 controls.
+
+### Edit chain (`SectionHistory`)
+
+Base recipe plus ordered treatments named by the persistent ids of their
+two edges; every state is replayed from the base; push, replace (replays
+later treatments), remove; a refused edit leaves the history unchanged;
+`to_json`/`from_json` for save and reopen. Covered by the scenario test:
+fillet, chamfer on the adjacent corner (shared edge), replacement of the
+first, refused oversize edit, undo and redo by states, save, reopen, more
+edits, split-edge STEP.
 
 Control weights: `remove_common_factor` keeps the original net when the
 reduced net has a nonpositive control weight (a positive denominator can

@@ -28,21 +28,11 @@ pub struct VertexTreatment<'a> {
     pub operation: EdgeOperation,
 }
 
-/// Lineage of a corner profile entity written by `treat_vertex`: its id is
-/// `"{first}|{second}/{kind}"`.
-pub(crate) const PROFILE_KIND_SEPARATOR: &str = "/";
-const PROFILE_KINDS: [&str; 2] = ["fillet", "chamfer"];
-
-/// The entity replaces a treated corner (explicit lineage).
-pub(crate) fn is_corner_profile(entity: &str) -> bool {
-    entity
-        .rsplit_once(PROFILE_KIND_SEPARATOR)
-        .is_some_and(|(corner, kind)| corner.contains('|') && PROFILE_KINDS.contains(&kind))
-}
-
 struct Entity {
     id: String,
     controls: Vec<Homogeneous>,
+    /// Lineage record of a treated vertex profile, kept on rewrite.
+    corner_treatment: Option<Json>,
 }
 
 fn number(v: &Json) -> Result<i128> {
@@ -74,6 +64,7 @@ fn entities(contour: &Json) -> Result<Vec<Entity>> {
                 Ok(Entity {
                     id: e.field("id")?.text()?.to_owned(),
                     controls,
+                    corner_treatment: e.field("corner_treatment").ok().cloned(),
                 })
             })
             .collect();
@@ -90,6 +81,7 @@ fn entities(contour: &Json) -> Result<Vec<Entity>> {
             Ok(Entity {
                 id: ids[i].text()?.to_owned(),
                 controls: vec![point(i)?, point(i + 1)?],
+                corner_treatment: None,
             })
         })
         .collect()
@@ -156,7 +148,7 @@ fn segment(a: &Homogeneous, b: &Homogeneous) -> [Homogeneous; 2] {
     [a.map(|v| v * (w / a[2])), b.map(|v| v * (w / b[2]))]
 }
 
-fn entity_json(id: &str, controls: &[Homogeneous]) -> Result<Json> {
+fn entity_json(id: &str, controls: &[Homogeneous], corner_treatment: Option<Json>) -> Result<Json> {
     let degree = controls.len() - 1;
     let g = controls.iter().flatten().fold(0i128, |g, v| g.gcd(v));
     let rows = controls
@@ -176,12 +168,16 @@ fn entity_json(id: &str, controls: &[Homogeneous]) -> Result<Json> {
     let knots = (0..2 * (degree + 1))
         .map(|i| Json::Number(usize::from(i > degree).to_string()))
         .collect();
-    Ok(object([
+    let mut entity = object([
         ("id", Json::String(id.into())),
         ("degree", Json::Number(degree.to_string())),
         ("knots", Json::Array(knots)),
         ("controls", Json::Array(rows)),
-    ]))
+    ]);
+    if let (Some(record), Json::Object(fields)) = (corner_treatment, &mut entity) {
+        fields.insert("corner_treatment".into(), record);
+    }
+    Ok(entity)
 }
 
 fn profile_operation(operation: EdgeOperation) -> ProfileOperation {
@@ -282,22 +278,37 @@ pub fn treat_vertex(recipe: &Json, treatment: &VertexTreatment) -> Result<Json> 
         controls.reverse();
     }
     let kind = match treatment.operation {
-        EdgeOperation::Fillet { .. } => PROFILE_KINDS[0],
-        EdgeOperation::Chamfer { .. } => PROFILE_KINDS[1],
+        EdgeOperation::Fillet { .. } => "fillet",
+        EdgeOperation::Chamfer { .. } => "chamfer",
     };
-    let profile_id = format!(
-        "{}|{}{PROFILE_KIND_SEPARATOR}{kind}",
-        treatment.first, treatment.second
-    );
+    let profile_id = format!("{}|{}/{kind}", treatment.first, treatment.second);
+    let lineage = object([
+        (
+            "between",
+            Json::Array(vec![
+                Json::String(treatment.first.into()),
+                Json::String(treatment.second.into()),
+            ]),
+        ),
+        ("operation", Json::String(kind.into())),
+    ]);
     let mut rewritten = Vec::with_capacity(n + 1);
     for (k, e) in list.drain(..).enumerate() {
         if k == i {
-            rewritten.push(entity_json(&e.id, &segment(&start, c1))?);
-            rewritten.push(entity_json(&profile_id, &controls)?);
+            rewritten.push(entity_json(
+                &e.id,
+                &segment(&start, c1),
+                e.corner_treatment.clone(),
+            )?);
+            rewritten.push(entity_json(&profile_id, &controls, Some(lineage.clone()))?);
         } else if k == j {
-            rewritten.push(entity_json(&e.id, &segment(c2, &end))?);
+            rewritten.push(entity_json(
+                &e.id,
+                &segment(c2, &end),
+                e.corner_treatment.clone(),
+            )?);
         } else {
-            rewritten.push(entity_json(&e.id, &e.controls)?);
+            rewritten.push(entity_json(&e.id, &e.controls, e.corner_treatment.clone())?);
         }
     }
     let Json::Object(mut contour_fields) = contour else {

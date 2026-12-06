@@ -2130,11 +2130,10 @@ fn print_history_two_caps() {
     }
 }
 
-/// Different operations on contours of one cap face share its height law:
-/// a fillet on one hole and a chamfer (as high, or higher) on the other hole
-/// and on the outline, in both orders. The removed volume is the sum of the
-/// mitered oracles of each contour; the order does not change the body; a
-/// chamfer shorter than the fillet on the same cap is refused explicitly.
+/// Treatments of different contours of one cap face are independent
+/// (localized height per contour): every pair of operations and sizes on
+/// two holes of the same cap, both orders, removes the sum of the mitered
+/// oracles of each contour; the body does not depend on the order.
 #[test]
 fn mixed_cap_operations_share_one_cap_face() {
     use std::f64::consts::PI;
@@ -2151,37 +2150,39 @@ fn mixed_cap_operations_share_one_cap_face() {
             ((p(1)[0] - p(0)[0]).powi(2) + (p(1)[1] - p(0)[1]).powi(2)).sqrt()
         };
         let base = body_volume(&section_patches::native_body(&recipe).unwrap());
-        let r = k as f64;
-        let fillet =
-            |s: f64| 4.0 * s * r * r * (1.0 - PI / 4.0) + 4.0 * r.powi(3) * (5.0 / 3.0 - PI / 2.0);
-        let chamfer = |s: f64, c: f64| 4.0 * s * c * c / 2.0 + 4.0 * c.powi(3) / 3.0;
-        for c in [1i128, 2] {
+        let oracle = |op: &str, s: f64, r: f64| {
+            if op == "fillet" {
+                4.0 * s * r * r * (1.0 - PI / 4.0) + 4.0 * r.powi(3) * (5.0 / 3.0 - PI / 2.0)
+            } else {
+                4.0 * s * r * r / 2.0 + 4.0 * r.powi(3) / 3.0
+            }
+        };
+        for (first, second) in [
+            (("fillet", 1i128), ("chamfer", 1i128)),
+            (("fillet", 2), ("chamfer", 1)),
+            (("fillet", 1), ("chamfer", 2)),
+            (("fillet", 2), ("fillet", 1)),
+            (("chamfer", 1), ("chamfer", 2)),
+        ] {
             let caps = [
-                cap(&id(0), true, "fillet", k as i128, 1),
-                cap(&id(1), true, "chamfer", c * k as i128, 1),
+                cap(&id(0), true, first.0, first.1 * k as i128, 1),
+                cap(&id(1), true, second.0, second.1 * k as i128, 1),
             ];
-            let forward = section_patches::native_body_capped(&recipe, &caps).unwrap();
+            let forward = section_patches::native_body_capped(&recipe, &caps)
+                .unwrap_or_else(|e| panic!("q{quarter} {first:?} {second:?}: {e}"));
             let backward =
                 section_patches::native_body_capped(&recipe, &[caps[1].clone(), caps[0].clone()])
                     .unwrap();
             forward.validate_structure().unwrap();
             let removed = base - body_volume(&forward);
-            let expected = fillet(side(0)) + chamfer(side(1), (c * k as i128) as f64);
+            let expected = oracle(first.0, side(0), (first.1 * k as i128) as f64)
+                + oracle(second.0, side(1), (second.1 * k as i128) as f64);
             assert!(
                 (removed - expected).abs() < 1e-5 * k.pow(3) as f64,
-                "q{quarter} c{c}: {removed} vs {expected}"
+                "q{quarter} {first:?} {second:?}: {removed} vs {expected}"
             );
             assert!((body_volume(&backward) - body_volume(&forward)).abs() < 1e-9);
         }
-        // A chamfer shorter than the fillet of the same cap: refused.
-        let short = [
-            cap(&id(0), true, "fillet", 2 * k as i128, 1),
-            cap(&id(1), true, "chamfer", k as i128, 1),
-        ];
-        assert_eq!(
-            section_patches::native_body_capped(&recipe, &short).err(),
-            Some("cap_treatment_chamfer_shorter_than_fillet_on_one_cap")
-        );
     }
 }
 
@@ -2334,5 +2335,48 @@ fn write_region_face_steps() {
         )
         .unwrap();
         println!("owner volume {:.6}", body_volume(&b));
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_owner_chamfer_then_larger_fillet() {
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let base = body_volume(
+        &section_patches::SectionHistory::from_json(&json)
+            .unwrap()
+            .body()
+            .unwrap(),
+    );
+    let alone = |c: &str, op: &str, n: i128| {
+        let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+        h.treat_cap(cap(c, true, op, n, 1)).unwrap();
+        base - body_volume(&h.body().unwrap())
+    };
+    let sum = alone("sketch3-outline", "chamfer", 1) + alone("sketch3-hole1", "fillet", 2);
+    for order in [
+        [
+            ("sketch3-outline", "chamfer", 1i128),
+            ("sketch3-hole1", "fillet", 2i128),
+        ],
+        [
+            ("sketch3-hole1", "fillet", 2),
+            ("sketch3-outline", "chamfer", 1),
+        ],
+    ] {
+        let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+        let t = std::time::Instant::now();
+        for (c, op, n) in order {
+            println!(
+                "{c} {op} {n}: {:?}",
+                h.treat_cap(cap(c, true, op, n, 1)).map(|_| ())
+            );
+        }
+        let removed = base - body_volume(&h.body().unwrap());
+        println!(
+            "removed {removed:.6} vs sum alone {sum:.6}; two builds {:?}",
+            t.elapsed()
+        );
     }
 }

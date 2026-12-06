@@ -137,7 +137,7 @@ Owner part: rectangle outline + closed spline hole, extruded; top cap.
 |---|---|---|---|
 | P1 | Fillet on the spline top, then chamfer on the outline top refused (and the reverse order) | history path allowed a single operation per cap face (`cap_treatment_mixed_operations_on_one_cap`) | fixed by the shared height law (`953b2a4`), but see P3 |
 | P2 | "This plugin used all 100,000,000,000 fuel" | one command built the body 3-4 times (`from_json`, `section_import`, `treat_cap`, `history_step`); each build spent 3.6 s in rational products of degree-26 polynomials (joint certificate) | fixed in `3653647`: integer scaled-basis certificate (3.6 s -> 57 ms) and cached history bodies (4.6 s -> 1.15 s per build). Remaining cost: about 0.4 s per build in the spline offset fit |
-| P3 | Chamfer 1 mm on the outline, then fillet 2 mm on the spline: refused `cap_treatment_chamfer_shorter_than_fillet_on_one_cap` | the shared height law couples every contour of the cap face: the fillet's law would need a knot at an irrational parameter for the chamfer height. Same coupling refuses two fillets of different radii on one cap. **This violates embedded principle 3 (independence).** | open: strategy S2 |
+| P3 (fixed by S2) | Chamfer 1 mm on the outline, then fillet 2 mm on the spline: refused `cap_treatment_chamfer_shorter_than_fillet_on_one_cap` | the shared height law couples every contour of the cap face: the fillet's law would need a knot at an irrational parameter for the chamfer height. Same coupling refuses two fillets of different radii on one cap. **This violates embedded principle 3 (independence).** | open: strategy S2 |
 | P4 (fixed by S1) | The owner sees the outline chamfer "on the vertical surfaces of the spline extrusion" | a ring parent spans from the hole to the outline; the chamfer adds a w knot (here `w = 11/12`) to that whole parent, so it crosses the spline wall too; `NurbsBody::split_raw_faces` (`src/nurbs_body/split_shell.rs`) exports **one STEP face per Bézier cell**, so the knot becomes a host edge. The spline wall stays one design region and is geometrically unchanged (no crease). **Violates principle 7.** | open: strategy S1 |
 | P5 | "Une pièce doit être réparée…" after a fillet | most likely the known double reversal in the shared STEP writer (`same_sense = false` faces written reversed and with `FACE_BOUND .F.`); fixing it changes every published STEP under `docs/site/data` | awaits owner decision (recorded in STATUS) |
 | P6 | The plugin still rebuilds from the recipe on every edit | `SectionHistory::body()` replays the planner; `edit_cap` exists but is not routed | open: strategy S3 |
@@ -197,6 +197,51 @@ Goal: knots never show as host edges (principle 7, fixes P4).
   the owner).
 
 ### S2. Localized height per contour in the history path (fixes P3)
+
+**Done (2026-12-06), commits after `756f552`.** What was built and learned:
+
+- `cap_parent.rs` rewritten: each treatment group (contours sharing one
+  operation on one cap side) keeps its own exact profile on its own height
+  interval; the parent's height parameter is linear and broken at every
+  treatment height; profiles are restricted exactly per span
+  (`exact::polynomial::restrict_bernstein`), combined with the common
+  weight `Q = prod q_g` (power basis, then Bernstein at the parent's
+  w degree); consecutive spans share their joint row exactly (checked).
+- `sigma_g` = x component of (`caps::unit_patch` - base patch): the treated
+  contours translated by one (weights unchanged). On every other part
+  (cuts) only the end controls move (one if the end is on the treated
+  contour), interior controls stay (a straight part is degree-elevated
+  first): otherwise a cut with both ends on the contour carries sigma = 1
+  and the whole cap face of the patch is singular.
+- Interior bubble: on parents with a fillet, the interior controls get
+  `S - W/2` (sides unchanged): a parent between two treated walls of one
+  contour would otherwise have sigma = 1 everywhere (Coons of ones). This
+  forces degree >= 2 in u and v on such parents.
+- 3D certification of the treated spans (`jacobian3`), rails: each
+  fillet's contact rail (its walls at its cap), point rails at cell
+  corners on the treated contour at the cap (sigma = 1), vertical rails
+  over flat section corners. `jacobian3` now uses the exact face-support
+  criterion (all coefficients >= 0 and a positive coefficient on every
+  closed sub-face not contained in a rail), which admits higher-order
+  zeros where rails meet; a float sampling refutation refuses folded cells
+  early; `MAX_DEPTH` 4 (a deeper search only delays refusals; the ring
+  planner then tries its next plan variant).
+- Both refusals removed. Test `mixed_cap_operations_share_one_cap_face`:
+  fillet/chamfer pairs of all size orders and two fillets of different
+  radii on two holes of one cap, both orders, two poses: removed volume =
+  sum of the exact oracles, order independent.
+- Owner part: chamfer 1 mm on the outline + fillet 2 mm on the spline, both
+  orders: accepted, removed 128.772161 mm3 vs 128.772158 for the two
+  treatments alone. Headless SolidCraft import of the owner part (chamfer
+  + fillet 1 mm) closed, same volume.
+- Cost (native, release): about 0.6 s of certificates per build, plus
+  about 1.2 s when a plan variant is refused first, plus 0.4 s of spline
+  offset fit; a plugin edit builds twice (history load, edit). **Not yet
+  measured in the wasm plugin**: if the fuel limit is hit again, first
+  avoid trying plan variants whose cells fail, then reduce the w degree
+  (spans without fillet do not need the product weight).
+- The planar section family certificate (`certify_families`) was removed
+  (no longer used).
 
 Goal: treatments of different contours are independent.
 

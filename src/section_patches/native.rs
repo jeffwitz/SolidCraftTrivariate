@@ -379,15 +379,37 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
             .filter(|(cz, _, _)| cz == z)
             .map(|(_, cap, fields)| {
                 let a = super::caps::sizes(cap.operation)?[0].clone();
-                Ok((super::caps::moved_patch(plan, *i, fields, &a, z)?, cap))
+                // Patch sides on the treated contours (contact rails).
+                let walls = patch
+                    .layout
+                    .iter()
+                    .filter(|piece| {
+                        matches!(&plan.items[*i].face.sides[piece.origin].1,
+                            Origin::Contour { contour, .. } if fields.iter().any(|(k, _)| k == contour))
+                    })
+                    .map(|piece| {
+                        let (axis, upper) = match piece.side {
+                            0 => (1, false),
+                            1 => (0, true),
+                            2 => (1, true),
+                            _ => (0, false),
+                        };
+                        (axis, upper, piece.interval.clone())
+                    })
+                    .collect();
+                Ok(super::cap_parent::CapInput {
+                    moved: super::caps::moved_patch(plan, *i, fields, &a, z)?,
+                    unit: super::caps::unit_patch(plan, *i, fields, z)?,
+                    cap,
+                    walls,
+                })
             })
             .collect::<Result<Vec<_>>>()?;
         if !treatments.is_empty() {
-            let borrowed = treatments.iter().map(|(p, c)| (p, *c)).collect::<Vec<_>>();
             parents.push(super::caps::parent(
                 parent_id(*i, *l),
                 patch,
-                &borrowed,
+                &treatments,
                 z,
                 target,
                 &elevate_net,

@@ -409,6 +409,54 @@ fn moved_parts(
             .find_map(|(_, f)| f.displacement(p))
             .unwrap_or_else(|| [Q::zero(), Q::zero()])
     };
+    if delta.is_zero() {
+        // Unit translation of the treated contours along x (weights kept):
+        // the Coons patch of these parts minus the base patch is
+        // `(W sigma, 0, 0)`, sigma being one on the treated contours and
+        // zero on every other one.
+        let on = |p: &P| treated.iter().any(|(_, f)| f.displacement(p).is_some());
+        return parts
+            .iter()
+            .map(|(controls, origin, interval)| -> Result<Part> {
+                let contour = matches!(&face.sides[*origin].1,
+                    Origin::Contour { contour, .. } if treated.iter().any(|(c, _)| c == contour));
+                if contour {
+                    let moved = controls
+                        .iter()
+                        .map(|h| [&h[0] + &h[2], h[1].clone(), h[2].clone()])
+                        .collect();
+                    return Ok((moved, *origin, interval.clone()));
+                }
+                // Any other part: the value of each end (one on a treated
+                // contour), zero on interior controls, so that sigma < 1
+                // inside a patch whose cuts both end on the contour (a
+                // straight part is degree-elevated first, exactly).
+                let controls = if controls.len() == 2 {
+                    crate::exact::bezier::elevate(controls, 2)?
+                } else {
+                    controls.clone()
+                };
+                let last = controls.len() - 1;
+                let end = |h: &H| if on(&affine(h)) { Q::one() } else { Q::zero() };
+                let (s0, s1) = (end(&controls[0]), end(&controls[last]));
+                let moved = controls
+                    .iter()
+                    .enumerate()
+                    .map(|(k, h)| {
+                        let shift = if k == 0 {
+                            s0.clone()
+                        } else if k == last {
+                            s1.clone()
+                        } else {
+                            Q::zero()
+                        };
+                        [&h[0] + shift * &h[2], h[1].clone(), h[2].clone()]
+                    })
+                    .collect();
+                Ok((moved, *origin, interval.clone()))
+            })
+            .collect();
+    }
     parts
         .iter()
         .map(|(controls, origin, interval)| {
@@ -473,6 +521,18 @@ fn moved_parts(
             Ok((moved, *origin, interval.clone()))
         })
         .collect()
+}
+
+/// The patch of an item with the treated contours translated by one along
+/// x: minus the base patch it is `(W sigma, 0, 0)` with the localization
+/// `sigma` (one on the treated contours, zero on the others).
+pub(crate) fn unit_patch(
+    plan: &Planned,
+    item: usize,
+    treated: &[(usize, Field)],
+    z: &[Q; 2],
+) -> Result<CoonsPatch> {
+    moved_patch(plan, item, treated, &Q::zero(), z)
 }
 
 /// The patch of an item on the section offset by `delta`.

@@ -5,16 +5,18 @@
 //! `(X/W, Y/W, Z/W)` has the sign of `N = det(H_u, H_v, H_w, H)` (equal to
 //! `W^4` times it). `N` is computed exactly in the tensor Bernstein basis.
 //! The cell is certified when, after at most `MAX_DEPTH` halvings (cycling
-//! through the axes), every leaf has all coefficients positive except
-//! coefficients lying on a declared rail of that leaf, which may be zero.
-//! Every other Bernstein basis function is positive in the open cell and on
-//! the closed cell off the rails, so `N > 0` there.
+//! through the axes), every leaf has all coefficients nonnegative and, for
+//! every closed face, edge or vertex of the leaf not contained in a declared
+//! rail (and for the open leaf itself), at least one positive coefficient
+//! carried by it. The Bernstein functions carried by a face are positive in
+//! its relative interior, so `N > 0` everywhere off the rails (and `N >= 0`
+//! on them).
 
 use crate::exact::bezier::Q;
 use num_bigint::BigInt;
 use num_traits::{Signed, Zero};
 
-const MAX_DEPTH: usize = 12;
+const MAX_DEPTH: usize = 4;
 
 /// A rail: per axis, `Some(false)` (parameter 0), `Some(true)` (parameter
 /// 1) or `None` (free). An edge rail fixes two axes.
@@ -223,38 +225,115 @@ fn det4(rows: [&[Scaled; 4]; 4]) -> Scaled {
     total.expect("four columns")
 }
 
-fn on_rail(index: [usize; 3], d: [usize; 3], rails: &[Rail]) -> bool {
-    rails.iter().any(|rail| {
-        (0..3).all(|a| match rail[a] {
-            None => true,
-            Some(high) => index[a] == if high { d[a] } else { 0 },
-        })
-    })
-}
-
-fn check(n: &Poly, rails: &[Rail], depth: usize) -> bool {
-    let mut all_positive = true;
-    let mut admissible = true;
-    for i in 0..=n.d[0] {
-        for j in 0..=n.d[1] {
-            for k in 0..=n.d[2] {
-                let v = &n.c[n.index(i, j, k)];
-                if v.is_positive() {
+/// Every closed sub-face of the cell (per axis: low end, high end or free)
+/// not contained in a rail carries a positive coefficient; all
+/// coefficients are nonnegative.
+fn admissible(n: &Poly, rails: &[Rail]) -> bool {
+    if n.c.iter().any(|v| v.is_negative()) {
+        return false;
+    }
+    // Per axis: Some(false) low end, Some(true) high end, None free.
+    let choices = [Some(false), Some(true), None];
+    for a in choices {
+        for b in choices {
+            for c in choices {
+                let face = [a, b, c];
+                let inside_rail = rails
+                    .iter()
+                    .any(|rail| (0..3).all(|x| rail[x].is_none() || rail[x] == face[x]));
+                if inside_rail {
                     continue;
                 }
-                all_positive = false;
-                if !(v.is_zero() && on_rail([i, j, k], n.d, rails)) {
-                    admissible = false;
-                }
-                // A negative value at a cell corner is a negative Jacobian.
-                let corner = [i, j, k].iter().zip(n.d).all(|(&x, d)| x == 0 || x == d);
-                if corner && v.is_negative() {
+                let range = |x: usize| match face[x] {
+                    Some(false) => 0..=0,
+                    Some(true) => n.d[x]..=n.d[x],
+                    None => 0..=n.d[x],
+                };
+                let positive = range(0).any(|i| {
+                    range(1).any(|j| range(2).any(|k| n.c[n.index(i, j, k)].is_positive()))
+                });
+                if !positive {
                     return false;
                 }
             }
         }
     }
-    if all_positive || admissible {
+    true
+}
+
+/// Floating coefficients of `N` and their largest magnitude.
+fn floats(n: &Poly) -> (Vec<f64>, f64) {
+    use num_traits::ToPrimitive;
+    let c: Vec<f64> = n.c.iter().map(|v| v.to_f64().unwrap_or(0.0)).collect();
+    let scale = c.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+    (c, scale)
+}
+
+/// Floating value of `N` (coefficients `c`) at the point `t` of the cell.
+fn value_at(n: &Poly, c: &[f64], t: [f64; 3]) -> f64 {
+    let basis = |d: usize, x: f64| -> Vec<f64> {
+        let mut b = vec![1.0];
+        for _ in 0..d {
+            let mut next = vec![0.0; b.len() + 1];
+            for (i, v) in b.iter().enumerate() {
+                next[i] += v * (1.0 - x);
+                next[i + 1] += v * x;
+            }
+            b = next;
+        }
+        b
+    };
+    let (bu, bv, bw) = (
+        basis(n.d[0], t[0]),
+        basis(n.d[1], t[1]),
+        basis(n.d[2], t[2]),
+    );
+    let mut value = 0.0f64;
+    for i in 0..=n.d[0] {
+        for j in 0..=n.d[1] {
+            for k in 0..=n.d[2] {
+                value += c[n.index(i, j, k)] * bu[i] * bv[j] * bw[k];
+            }
+        }
+    }
+    value
+}
+
+/// A sampled point (9 per axis, faces included) or a Greville point of a
+/// negative coefficient with a clearly negative value: the map folds there.
+/// Used only to refuse early (a refusal never needs an exact proof).
+fn clearly_negative(n: &Poly) -> bool {
+    let (c, scale) = floats(n);
+    let negative = |t: [f64; 3]| value_at(n, &c, t) < -1e-9 * scale;
+    for i in 0..=n.d[0] {
+        for j in 0..=n.d[1] {
+            for k in 0..=n.d[2] {
+                if n.c[n.index(i, j, k)].is_negative() {
+                    let at = [i, j, k];
+                    if negative(std::array::from_fn(|a| at[a] as f64 / n.d[a].max(1) as f64)) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    (0..9).any(|a| {
+        (0..9).any(|b| (0..9).any(|e| negative([a as f64 / 8.0, b as f64 / 8.0, e as f64 / 8.0])))
+    })
+}
+
+fn check(n: &Poly, rails: &[Rail], depth: usize) -> bool {
+    // A negative value at a cell corner is a negative Jacobian.
+    for i in [0, n.d[0]] {
+        for j in [0, n.d[1]] {
+            for k in [0, n.d[2]] {
+                if n.c[n.index(i, j, k)].is_negative() {
+                    return false;
+                }
+            }
+        }
+    }
+    if admissible(n, rails) {
         return true;
     }
     if depth == 0 {
@@ -287,7 +366,7 @@ pub(crate) fn certify(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]
     // det(H_u, H_v, H_w, H) = W^4 J for W > 0 (with H first the sign
     // would be reversed: three row transpositions).
     let n = det4([&du, &dv, &dw, &h]).to_poly();
-    check(&n, rails, MAX_DEPTH)
+    !clearly_negative(&n) && check(&n, rails, MAX_DEPTH)
 }
 
 #[cfg(test)]

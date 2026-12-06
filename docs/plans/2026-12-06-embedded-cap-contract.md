@@ -286,6 +286,58 @@ Goal: treatments of different contours are independent.
 
 ### S3. Route the plugin to the native embedded operator (fixes P6)
 
+**Owner decision (2026-12-06): option A**, recorded in
+`docs/decisions/2026-12-06-native-edit-history.md`: the stored model is a
+feature history (base section feature + ordered native edits with their
+changed parents), replayed natively. Detailed design, in work order:
+
+1. **`edit_cap` on curved contours, from the body alone** (no recipe, no
+   planner):
+   - `Extrusion::read`: accept rational parents (planar weight constant
+     along w only, not across u, v).
+   - Treated pieces: every side piece of a treated wall region (one per
+     Bézier span), straight, arc (detected from its rational controls) or
+     polynomial curve.
+   - Node directions: at each node, the unit normals of the two adjacent
+     pieces (`offset_fit::unit_normal`, rounded, at the piece ends); equal
+     normals: common normal; straight-straight: exact miter; a curve on
+     either side: `offset_fit::rounded_miter`. Neighbouring parents see
+     the same adjacent pieces, so they compute the same node values.
+   - Side displacement data (homogeneous, per unit offset `a`): straight:
+     linear between nodes (as today); arc: concentric scaling of the side
+     controls (exact, `caps::Field::arc_of` logic); polynomial curve:
+     `offset_fit::fit` direction curve with the node directions at its
+     ends, degree-elevated with the side (certified, bound `APPROX`,
+     region metadata `offset_approximation`). Sides off the contour:
+     linear between node values as today (zero off the contour).
+   - Coons extension in the parent's own basis, exactly: elevate the
+     parent in u, v to the side data degrees (exact), express each side's
+     data on the parent's knot vector (common refinement), and set the
+     coefficient `(i, j)` to
+     `(1-xi_j) B_i + xi_j T_i + (1-eta_i) L_j + eta_i R_j - bilinear`,
+     with `eta_i`, `xi_j` the Greville abscissae (a linear function's
+     B-spline coefficients are its Greville values). Same for `sigma`
+     (one on treated sides; on other sides end values only, interior
+     controls zero) and the interior bubble of S2.
+   - Profiles, spans and certification: reuse `cap_parent` (the treatment
+     span map is the same formula); one localized treatment per edit, so
+     the native edit is S2 restricted to the support parents.
+2. **History v2** (`section_patches::history`): base recipe + vertex steps
+   (planner, base feature) + `Vec<NativeEdit { wall_feature, upper,
+   operation, changed }>`; `body()` = base body then `edit_cap` per edit;
+   replace/remove = replay from the base with the modified list, refused
+   atomically. Cache per prefix (the native state after each edit), so an
+   appended edit costs one native edit, not a replay.
+3. **Plugin**: `cap_edit` resolves the picked contour to its wall design
+   feature and appends or replaces a native edit; `section_import` and
+   `verify_solid` replay v2; `v1` documents are refused with a message
+   asking to rebuild from the sketch.
+4. **Acceptance**: the S2 tests replayed through v2 histories (same
+   volumes as S2 within quadrature); the reviewer's end-to-end report on
+   the owner part in SolidCraft (input body, changed parents, unchanged
+   parents byte-identical, protected interfaces, certified cells,
+   remaining limits); undo/redo; save/reopen; fuel within budget.
+
 Goal: edits act on the stored native body (principles 1-2, 6).
 
 - Persistence (owner decision needed if it changes the stored format; no

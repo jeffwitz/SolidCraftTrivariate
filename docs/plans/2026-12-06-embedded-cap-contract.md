@@ -441,6 +441,28 @@ Open items, in priority order (S3 continues with them):
      an irrational unit normal; lines are not yet routed to the certified
      approximation used for curves); only the edges at one corner
      (partial cap contours are not supported).
+   **Lot C (three equal fillets at a vertex), opened 2026-12-06** from the
+   reviewer material in `docs/reviews/2026-12-06-three-fillet-vertex/`
+   (torus to sphere limit, exact 18-control sphere octant, SymPy oracle,
+   whole-cube oracle 82.200612200851 mm3 for R = a = 2 mm).
+   - C0 done: `Field::admits` accepts a zero residual arc radius (the full
+     offset is reached only at the cap, so the arc collapses to its centre
+     on the cap boundary); a negative radius is still refused. Test
+     `cube_vertex_with_three_treated_edges` asserts the two accepted cases
+     against the analytic oracle, the refusal of `a > R`, and the current
+     refusal of the equal case.
+   - Finding for C1: with the collapse admitted, the construction runs and
+     the exact 3D certificate finds a **true fold** (negative coefficient
+     at a cell corner, so a negative Jacobian) in the corner cell. The
+     ring planner put a patch corner at the middle of the vertical
+     fillet's arc (a flat D4 corner): both halves of the arc lie on two
+     adjacent sides of one cell, both collapse to the arc centre at the
+     cap, and the Coons blend near that corner is of second order
+     (`P - c ~ u v (...)`) and folds. C1 must therefore give the corner
+     cell a single collapsed side (the arc as one side, patch corners at
+     the arc ends, as in the reviewer's octant where only `t = 1`
+     collapses), or use the exact octant map locally with exact
+     interfaces. Not started.
 7. Plugin selection by MCP: edges are passed as `{"type": "edge", "body":
    ..., "index": i}` (a point alone has no host index).
 

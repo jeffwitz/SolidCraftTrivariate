@@ -363,14 +363,17 @@ impl Field {
         })
     }
 
-    /// The minimum radius left by an offset `delta` on the arcs (refused
-    /// when an arc would collapse).
+    /// The radius left by the full offset `delta` on the arcs. The full
+    /// offset is reached only at the cap, so a zero radius collapses the arc
+    /// to its centre on the cap boundary only (three equal fillets at a
+    /// vertex: the torus of the cap treatment becomes a sphere); the map is
+    /// then certified with that collapse on the declared contact rail. A
+    /// negative radius (the offset crosses the centre) is refused.
     pub(crate) fn admits(&self, delta: &Q) -> bool {
         self.spans.iter().all(|s| match s {
-            // Curves: a fold of the offset is caught by the section
-            // Jacobian certificate.
+            // Curves: a fold of the offset is caught by the 3D certificate.
             Span::Line { .. } | Span::Curve { .. } => true,
-            Span::Arc { rho, s, .. } => (rho + s * delta).is_positive(),
+            Span::Arc { rho, s, .. } => !(rho + s * delta).is_negative(),
         })
     }
 }

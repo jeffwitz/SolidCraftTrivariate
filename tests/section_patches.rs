@@ -2509,3 +2509,63 @@ fn print_cube_three_edge_vertex() {
         }
     }
 }
+
+/// Vertex where three treated edges meet (cube corner): a vertical edge
+/// treatment then the whole top contour, against the independent analytic
+/// oracle of `docs/reviews/2026-12-06-three-fillet-vertex` (SMLib agrees on
+/// the accepted cases). Equal radii (sphere corner) are not yet certified:
+/// the arc collapses on two adjacent sides of one cell at the cap and the
+/// Coons map folds there (lot C1 of the embedded cap contract); a cap
+/// radius beyond the vertical radius is refused before construction.
+#[test]
+fn cube_vertex_with_three_treated_edges() {
+    use section_patches::{SectionHistory, TreatmentStep};
+    use solidcraft_trivariate::edge_ops::EdgeOperation;
+    use std::f64::consts::PI;
+    let recipe = solidcraft_trivariate::json::parse(r#"{"base_operation_id":"cube-op","family":"sketch_layers_v2","height_mm":20,"operations":[],"outer":{"entity_ids":["a","b","c","d"],"id":"o","vertices":[[0,0],[20,0],[20,20],[0,20]]}}"#).unwrap();
+    let (l, h) = (20.0f64, 20.0f64);
+    let fillet = |n| EdgeOperation::Fillet {
+        radius_mm: measure(n, 1),
+    };
+    let oracle = |r: f64, a: f64, cap_fillet: bool| {
+        let p = 4.0 * l - (2.0 - PI / 2.0) * r;
+        let k = 3.0 + PI / 4.0;
+        let cap = if cap_fillet {
+            p * a * a * (1.0 - PI / 4.0) - k * a.powi(3) * (5.0 / 3.0 - PI / 2.0)
+        } else {
+            p * a * a / 2.0 - k * a.powi(3) / 3.0
+        };
+        h * r * r * (1.0 - PI / 4.0) + cap
+    };
+    let run = |r: i128, op: &str, a: i128| {
+        let mut history = SectionHistory::new(recipe.clone()).unwrap();
+        let base = body_volume(&history.body().unwrap());
+        history
+            .push(TreatmentStep {
+                contour: "o".into(),
+                first: "a".into(),
+                second: "b".into(),
+                operation: fillet(r),
+            })
+            .unwrap();
+        let before = history.clone();
+        let result = history.treat_cap(cap("o", true, op, a, 1));
+        if result.is_err() {
+            assert_eq!(history, before, "a refusal leaves the history unchanged");
+        }
+        result.map(|_| base - body_volume(&history.body().unwrap()))
+    };
+    for (r, op, a) in [(2i128, "fillet", 1i128), (3, "chamfer", 1)] {
+        let removed = run(r, op, a).unwrap();
+        let expected = oracle(r as f64, a as f64, op == "fillet");
+        assert!(
+            (removed - expected).abs() < 1e-5,
+            "{r} {op} {a}: {removed} vs {expected}"
+        );
+    }
+    assert_eq!(run(2, "fillet", 2), Err("cap_treatment_uncertified_cell"));
+    assert_eq!(
+        run(1, "fillet", 2),
+        Err("cap_treatment_offset_reaches_arc_centre")
+    );
+}

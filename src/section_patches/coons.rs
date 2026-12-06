@@ -295,9 +295,35 @@ fn corner_sets(sides: &[Vec<H>]) -> Vec<[usize; 4]> {
         }
     }
     let total = |s: &[usize; 4]| -> f64 { s.iter().map(|&i| turns[i]).sum() };
-    sets.sort_by(|x, y| total(y).partial_cmp(&total(x)).unwrap().then(x.cmp(y)));
+    // At equal turning, prefer corners at junctions over corners inside a
+    // curve (both adjacent pieces curved): a cap offset may collapse a
+    // circular arc to its centre, and a corner inside the arc would put the
+    // collapse on two adjacent sides of one cell (the Coons map then folds
+    // there); a corner at the arc's end leaves a single collapsed side.
+    let straight = |p: &Vec<H>| {
+        let a = affine(&p[0]);
+        let d = crate::exact::planar::sub(&affine(p.last().unwrap()), &a);
+        p.iter().all(|h| {
+            crate::exact::planar::cross2(&d, &crate::exact::planar::sub(&affine(h), &a)).is_zero()
+        })
+    };
+    let inside = |i: usize| !straight(&sides[(i + n - 1) % n]) && !straight(&sides[i]);
+    let inner = |s: &[usize; 4]| s.iter().filter(|&&i| inside(i)).count();
+    // Turning angles are float diagnostics of the control polygons: equal
+    // within a small angle (a smooth joint inside an arc rounds to about
+    // 1e-17 rather than 0).
+    let rank = |s: &[usize; 4]| (total(s) / TURN_RESOLUTION).round() as i64;
+    sets.sort_by(|x, y| {
+        rank(y)
+            .cmp(&rank(x))
+            .then(inner(x).cmp(&inner(y)))
+            .then(x.cmp(y))
+    });
     sets
 }
+
+/// Resolution (radians) at which corner sets compare their total turning.
+const TURN_RESOLUTION: f64 = 1e-9;
 
 const BUDGET: CertificateBudget = CertificateBudget {
     max_leaves: 1 << 16,

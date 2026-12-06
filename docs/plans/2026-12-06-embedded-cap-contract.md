@@ -462,7 +462,28 @@ Open items, in priority order (S3 continues with them):
      cell a single collapsed side (the arc as one side, patch corners at
      the arc ends, as in the reviewer's octant where only `t = 1`
      collapses), or use the exact octant map locally with exact
-     interfaces. Not started.
+     interfaces.
+   - **C1 done (2026-12-06) for the whole top contour.** The ring layout
+     now prefers, at equal turning, patch corners at junctions over
+     corners inside a curve (`coons::corner_sets`: both adjacent pieces
+     curved = inside; turning compared at `TURN_RESOLUTION`, since a
+     smooth joint inside an arc rounds to about 1e-17). The vertical
+     fillet's arc is then one side of the corner cell, the cap offset
+     collapses a single side, and every cell is certified. Contours that
+     are entirely curved (circles, splines) keep their corners (all nodes
+     equally inside). Corpus and all suites unchanged.
+     Results (cube 20 mm, R = a = 2 mm, whole top contour): kernel
+     82.200612 mm3, our STEP measured by SMLib 82.20061220085, SMLib's own
+     rolling-ball fillet 82.20061220085, analytic oracle 82.200612200851;
+     import closed (only the P5 warning). Test
+     `cube_vertex_with_three_treated_edges`: equal radii 1 and 2 and the
+     unequal cases in four poses (quarter turns, translations, scale 2),
+     `a > R` refused, refusals atomic.
+   - Still open in lot C: only the three edges at one vertex (partial cap
+     contours), the equal chamfer case (cone apex), `a > R` (topology
+     change), the native edit path (S3) for this construction, and an
+     explicit check that the corner surface is the exact sphere (today
+     established by the volumes and the exact concentric offset).
 7. Plugin selection by MCP: edges are passed as `{"type": "edge", "body":
    ..., "index": i}` (a point alone has no host index).
 

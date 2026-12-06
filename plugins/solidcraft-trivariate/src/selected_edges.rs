@@ -1456,10 +1456,17 @@ fn resolve_classified_chain(
     }
     let chains =
         solidcraft_trivariate::edge_ops::request::classify_model(model).map_err(|failure| {
+            let hint = if format!("{:?}", failure.code).contains("LineageUnavailable") {
+                " This body was built by the earlier builder, which keeps no sketch \
+                 lineage: delete its import and extrude the sketch again with the \
+                 plugin to treat its edges."
+            } else {
+                ""
+            };
             bad(
                 "selection",
                 format!(
-                    "native edge classification refused ({:?}): {}",
+                    "native edge classification refused ({:?}): {}.{hint}",
                     failure.code, failure.details.explanation
                 ),
             )

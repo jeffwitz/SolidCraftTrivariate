@@ -11,6 +11,11 @@ End every session by updating `docs/STATUS.md` (what changed, what is open,
 what you need from the owner). Do not end a session with an unrecorded
 partial state on `main`.
 
+**Active contract (2026-12-06):** embedded cap treatments, read
+[`docs/plans/2026-12-06-embedded-cap-contract.md`](docs/plans/2026-12-06-embedded-cap-contract.md)
+right after STATUS (worktree `SolidCraftTrivariate-claude-p3`, branch
+`claude/few-patch-sections`).
+
 **Edge-treatment work (fillets, chamfers, preparation, section planner):**
 read `docs/plans/2026-12-04-hard-problems-handoff.md` right after STATUS. It
 is the single resumption guide: state of each lot, pending owner decisions,

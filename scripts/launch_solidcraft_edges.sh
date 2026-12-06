@@ -17,8 +17,10 @@
 # this window. The plugin and its approvals stay in the isolated profile.
 #
 # In SolidCraft: Model ribbon > Build Recipe, field "recipe", for example
-# `gen03-l-profile.recipe.json`; then select a vertical edge and use Chamfer
-# or Fillet. Select a contact edge of a treatment to replace it.
+# `gen03-l-profile.recipe.json` (planner "rings": ring-planned body with a
+# section history; "legacy": embedded operand with cap treatments and
+# cuts); then select a vertical edge and use Chamfer or Fillet. Select a
+# contact edge of a treatment to replace it.
 #
 # Environment: WASM_TOOLS (path to wasm-tools; otherwise PATH, otherwise the
 # pinned release is downloaded into build/tools with its checksum),

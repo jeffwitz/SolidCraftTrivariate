@@ -117,7 +117,7 @@ def verify_displayed_operand(body, commands, kernel):
 
 def native_guard_smoke(client, run, kernel, out):
     """Check a native success and challenge the harness with a derived body."""
-    run("build-recipe", {"recipe": "vertical-plate.recipe.json"})
+    run("build-recipe", {"recipe": "vertical-plate.recipe.json", "planner": "legacy"})
     sharp_data = current(client)["step"].split("\nDATA;\n", 1)[1]
     run("chamfer", {"selection": [select_edge(client, (0, 0))], "distance_mm": 0.25})
     assert math.isclose(measure(client), 19200 - 12 * 0.25**2 / 2, abs_tol=0.001)
@@ -316,7 +316,7 @@ def run_workflow(client, run, out, bore):
         assert client.execute("selection.get", {})["count"] == 0
         return result
 
-    run("build-recipe", {"recipe": "vertical-plate.recipe.json"})
+    run("build-recipe", {"recipe": "vertical-plate.recipe.json", "planner": "legacy"})
     # The unprepared native source must be self-contained before the first pick.
     companion = out / "profile" / "companion" / "trivariate-model-1.json"
     if companion.exists():
@@ -549,7 +549,7 @@ def run_recipe_workflow(client, run, out, recipe, plan):
         report.setdefault("seconds", []).append(round(time.monotonic() - started, 3))
         return result
 
-    run("build-recipe", {"recipe": "vertical-plate.recipe.json"})
+    run("build-recipe", {"recipe": "vertical-plate.recipe.json", "planner": "legacy"})
     report["sharp_volume_mm3"] = measure(client)
     sharp, _, _ = snapshot("sharp source", 0)
     client.execute("file.save_as", {"path": str(out / "sharp.sc")})

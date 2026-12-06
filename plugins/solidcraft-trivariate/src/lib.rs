@@ -454,9 +454,47 @@ fn build_recipe(params: &Value) -> Result<String, PluginError> {
     }
     let recipe = solidcraft_trivariate::json::parse(&source.to_string())
         .map_err(|e| invalid("recipe", e))?;
-    let model =
-        solidcraft_trivariate::interchange::build(&recipe).map_err(|e| invalid("recipe", e))?;
     let rim = params.get("rim").and_then(Value::as_str).unwrap_or("sharp");
+    // Section recipes: ring planner (conforming certified body, section
+    // history for later edge treatments); the legacy builder only when the
+    // ring planner refuses, with the refusal reported.
+    let planner = params
+        .get("planner")
+        .and_then(Value::as_str)
+        .unwrap_or("rings");
+    if !matches!(planner, "rings" | "legacy") {
+        return Err(invalid("planner", "choose rings or legacy"));
+    }
+    let mut planner_refusal = None;
+    if planner == "rings"
+        && source.get("family").and_then(Value::as_str) == Some("sketch_layers_v2")
+        && rim == "sharp"
+    {
+        match solidcraft_trivariate::section_patches::SectionHistory::new(recipe.clone()) {
+            Ok(history) => {
+                let step = ribbon::history_step(&history)
+                    .map_err(|e| invalid("ring_planner", format!("STEP export: {e:?}")))?;
+                files::write_file(GRANT, "result.step", step.as_bytes())?;
+                let inserted = insert_step_content_with_model(&step, &history.to_json())
+                    .map_err(|e| invalid("ring_planner", format!("insertion: {e:?}")))?;
+                let mut result: Value =
+                    serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;
+                result["rim"] = json!(rim);
+                result["planner"] = json!("rings");
+                result["body_status"] = json!("native");
+                return Ok(result.to_string());
+            }
+            Err(e) => planner_refusal = Some(e),
+        }
+    }
+    let model =
+        solidcraft_trivariate::interchange::build(&recipe).map_err(|e| match planner_refusal {
+            Some(refusal) => invalid(
+                "recipe",
+                format!("ring planner refused ({refusal}); legacy builder refused ({e})"),
+            ),
+            None => invalid("recipe", e),
+        })?;
     let (model, step) = match rim {
         "sharp" => {
             audit_model(&model)?;
@@ -479,6 +517,10 @@ fn build_recipe(params: &Value) -> Result<String, PluginError> {
     let mut result: Value =
         serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;
     result["rim"] = json!(rim);
+    if let Some(refusal) = planner_refusal {
+        result["planner"] = json!("legacy");
+        result["ring_planner_refusal"] = json!(refusal);
+    }
     Ok(result.to_string())
 }
 

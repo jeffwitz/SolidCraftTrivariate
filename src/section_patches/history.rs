@@ -15,6 +15,9 @@ use crate::nurbs_body::NurbsBody;
 
 type Result<T> = std::result::Result<T, &'static str>;
 
+/// Schema of a saved history (`docs/decisions/2026-12-06-section-history-model.md`).
+pub const SCHEMA: &str = "section_history_v1";
+
 /// One treated corner, by the persistent identifiers of its two edges.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TreatmentStep {
@@ -112,6 +115,7 @@ impl SectionHistory {
     pub fn to_json(&self) -> Json {
         let steps = self.steps.iter().map(step_json).collect();
         object([
+            ("schema", Json::String(SCHEMA.into())),
             ("base", self.base.clone()),
             ("treatments", Json::Array(steps)),
         ])
@@ -119,7 +123,10 @@ impl SectionHistory {
 
     /// Reopen a saved history; it must rebuild a valid body.
     pub fn from_json(value: &Json) -> Result<Self> {
-        value.keys(&["base", "treatments"])?;
+        value.keys(&["schema", "base", "treatments"])?;
+        if !is_history(value) {
+            return Err("section_history_unknown_schema");
+        }
         let steps = value
             .field("treatments")?
             .items()?
@@ -133,6 +140,11 @@ impl SectionHistory {
         history.body()?;
         Ok(history)
     }
+}
+
+/// The value is a saved section history (by its schema).
+pub fn is_history(value: &Json) -> bool {
+    value.field("schema").and_then(Json::text) == Ok(SCHEMA)
 }
 
 fn measure_json(m: RationalMeasure) -> Json {

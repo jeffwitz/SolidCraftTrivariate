@@ -8,6 +8,10 @@ use solidcraft_trivariate::{
 };
 use std::collections::{BTreeSet, HashMap};
 
+#[path = "section_edges.rs"]
+mod section_edges;
+pub(crate) use section_edges::history_step;
+
 struct NativeImport {
     feature_id: u64,
     model: KernelJson,
@@ -1862,6 +1866,19 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .and_then(Value::as_array)
         .ok_or_else(|| bad("selection", "expected a nonempty selection array"))?;
     let body = one_body(selection)?;
+    if let Some(import) = section_edges::section_import(&body)? {
+        let (face_items, edge_items): (Vec<_>, Vec<_>) = selection
+            .iter()
+            .cloned()
+            .partition(|item| item["type"] == "face");
+        if !face_items.is_empty() {
+            return Err(bad(
+                "selection",
+                "A face is selected. Pick one vertical edge of the native body.",
+            ));
+        }
+        return section_edges::apply(import, &body, entry, amount, &edge_items);
+    }
     let NativeImport {
         feature_id,
         model,

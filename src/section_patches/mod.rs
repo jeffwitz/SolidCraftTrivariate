@@ -23,7 +23,10 @@ mod jacobian;
 mod native;
 mod treatments;
 
-pub use history::{CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep};
+pub use history::{
+    is_history, CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep,
+    SCHEMA as HISTORY_SCHEMA,
+};
 pub use native::{native_body, native_body_conforming, native_body_rings};
 pub use treatments::{treat_vertex, VertexTreatment};
 

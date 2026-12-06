@@ -67,6 +67,15 @@
               "title": "Recipe file",
               "default": "recipe.json"
             },
+            "planner": {
+              "type": "string",
+              "title": "Section planner",
+              "enum": [
+                "rings",
+                "legacy"
+              ],
+              "default": "rings"
+            },
             "rim": {
               "type": "string",
               "title": "Bore rim",

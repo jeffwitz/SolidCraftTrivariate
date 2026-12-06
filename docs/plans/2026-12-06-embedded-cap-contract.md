@@ -482,8 +482,21 @@ Open items, in priority order (S3 continues with them):
    - Still open in lot C: only the three edges at one vertex (partial cap
      contours), the equal chamfer case (cone apex), `a > R` (topology
      change), the native edit path (S3) for this construction, and an
-     explicit check that the corner surface is the exact sphere (today
-     established by the volumes and the exact concentric offset).
+     explicit check that the corner surface is the exact sphere.
+   - **C1 qualified (2026-12-07, LOT 1 of the overnight mission).** Test
+     `tests/three_fillet_vertex.rs`: on the cube with three equal fillets
+     (r = 1 and 2), every Bézier face of the `cap_fillet` regions is
+     exactly the corner sphere `(X - (20-r) W)^2 + (Y - r W)^2 +
+     (Z - (20-r) W)^2 - r^2 W^2 = 0` or one of the four straight-edge
+     cylinders (identities checked coefficient by coefficient in the
+     integer scaled Bernstein basis of the real controls), and the sphere
+     meets the y=0 cylinder, the x=20 cylinder and the vertical fillet on
+     their tangency seams (`X = cx W`, `Y = cy W`, `Z = cz W` exactly on a
+     boundary curve: equal gradients). `coons::corner_sets` now applies
+     the turning resolution and the junction preference from the
+     candidate preselection (so junctions are not dropped among the 7
+     candidates). `cube_vertex_with_three_treated_edges` also checks a true
+     3D homothety (plane and height x2: removed volume x8).
 7. Plugin selection by MCP: edges are passed as `{"type": "edge", "body":
    ..., "index": i}` (a point alone has no host index).
 

@@ -2587,4 +2587,19 @@ fn cube_vertex_with_three_treated_edges() {
             Err("cap_treatment_offset_reaches_arc_centre")
         );
     }
+    // A true 3D homothety (plane and height scaled by 2, sizes by 2): every
+    // removed volume is multiplied by 8.
+    let scaled = solidcraft_trivariate::json::parse(r#"{"base_operation_id":"cube-op","family":"sketch_layers_v2","height_mm":40,"operations":[],"outer":{"entity_ids":["a","b","c","d"],"id":"o","vertices":[[0,0],[40,0],[40,40],[0,40]]}}"#).unwrap();
+    for (r, op, a) in [
+        (2i128, "fillet", 2i128),
+        (2, "fillet", 1),
+        (3, "chamfer", 1),
+    ] {
+        let small = run(&cube, r, op, a).unwrap();
+        let large = run(&scaled, 2 * r, op, 2 * a).unwrap();
+        assert!(
+            (large - 8.0 * small).abs() < 1e-4,
+            "{r} {op} {a}: {large} vs 8 x {small}"
+        );
+    }
 }

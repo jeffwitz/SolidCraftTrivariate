@@ -141,13 +141,14 @@ fn surface_entity(
         }
     }
     let [du, dv] = face.degrees;
+    let [nu, nv] = face.net_shape();
     if du > crate::exact::spline::MAX_DEGREE
         || dv > crate::exact::spline::MAX_DEGREE
-        || face.controls.len() != (du + 1) * (dv + 1)
+        || face.controls.len() != nu * nv
     {
         return Err("unsupported_boundary_surface");
     }
-    let controls = face.controls.chunks(dv + 1).collect::<Vec<_>>();
+    let controls = face.controls.chunks(nv).collect::<Vec<_>>();
     if face.controls.iter().any(|p| p[3] <= 0) {
         return Err("invalid_boundary_weight");
     }
@@ -174,8 +175,35 @@ fn surface_entity(
         rows.push(format!("({})", poles.join(",")));
         weight_rows.push(format!("({})", weights.join(",")));
     }
-    let entity = format!("(BOUNDED_SURFACE() B_SPLINE_SURFACE({du},{dv},({}),.UNSPECIFIED.,.F.,.F.,.F.) B_SPLINE_SURFACE_WITH_KNOTS(({},{}) ,({},{}) ,(0.,1.),(0.,1.),.PIECEWISE_BEZIER_KNOTS.) GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE(({})) REPRESENTATION_ITEM('') SURFACE())",
-        rows.join(","), du+1,du+1,dv+1,dv+1,weight_rows.join(","));
+    let entity = match &face.knots {
+        None => format!("(BOUNDED_SURFACE() B_SPLINE_SURFACE({du},{dv},({}),.UNSPECIFIED.,.F.,.F.,.F.) B_SPLINE_SURFACE_WITH_KNOTS(({},{}) ,({},{}) ,(0.,1.),(0.,1.),.PIECEWISE_BEZIER_KNOTS.) GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE(({})) REPRESENTATION_ITEM('') SURFACE())",
+            rows.join(","), du+1,du+1,dv+1,dv+1,weight_rows.join(",")),
+        Some(knots) => {
+            // Distinct knots and multiplicities, as written by hosts.
+            let spec = |k: &[crate::constraint_system::Ratio]| {
+                let mut values: Vec<crate::constraint_system::Ratio> = Vec::new();
+                let mut counts: Vec<usize> = Vec::new();
+                for x in k {
+                    if values.last() == Some(x) {
+                        *counts.last_mut().unwrap() += 1;
+                    } else {
+                        values.push(*x);
+                        counts.push(1);
+                    }
+                }
+                let real = |v: &crate::constraint_system::Ratio| {
+                    number(v.numerator() as f64 / v.denominator() as f64)
+                };
+                (
+                    counts.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(","),
+                    values.iter().map(real).collect::<Vec<_>>().join(","),
+                )
+            };
+            let ((mu, ku), (mv, kv)) = (spec(&knots[0]), spec(&knots[1]));
+            format!("(BOUNDED_SURFACE() B_SPLINE_SURFACE({du},{dv},({}),.UNSPECIFIED.,.F.,.F.,.F.) B_SPLINE_SURFACE_WITH_KNOTS(({mu}),({mv}),({ku}),({kv}),.UNSPECIFIED.) GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE(({})) REPRESENTATION_ITEM('') SURFACE())",
+                rows.join(","), weight_rows.join(","))
+        }
+    };
     Ok(w.entity(entity))
 }
 

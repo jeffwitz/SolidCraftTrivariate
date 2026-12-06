@@ -23,6 +23,22 @@ pub struct ShellFace {
     /// are omitted from `loop_edges` but retained here as a side-number gap.
     pub loop_sides: Vec<usize>,
     pub same_sense: bool,
+    /// Knot vectors of a multi-span face (`None`: one Bézier patch of
+    /// `degrees`). Controls are row-major in the first parameter.
+    pub knots: Option<[Vec<crate::constraint_system::Ratio>; 2]>,
+}
+
+impl ShellFace {
+    /// Number of controls along each parameter.
+    pub fn net_shape(&self) -> [usize; 2] {
+        match &self.knots {
+            None => [self.degrees[0] + 1, self.degrees[1] + 1],
+            Some(k) => [
+                k[0].len() - self.degrees[0] - 1,
+                k[1].len() - self.degrees[1] - 1,
+            ],
+        }
+    }
 }
 #[derive(Debug)]
 pub struct BoundaryShell {
@@ -331,6 +347,7 @@ fn shell_from_faces_impl(
             loop_edges,
             loop_sides,
             same_sense,
+            knots: None,
         });
     }
     if faces.is_empty() {

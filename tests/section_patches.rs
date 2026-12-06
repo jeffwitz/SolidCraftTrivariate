@@ -2217,11 +2217,122 @@ fn print_spline_wall_regions_after_outline_chamfer() {
     let path = std::env::var("PATCH_HISTORY").unwrap();
     let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
     let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
-    h.treat_cap(cap("sketch3-outline", true, "chamfer", 1, 1)).unwrap();
+    h.treat_cap(cap("sketch3-outline", true, "chamfer", 1, 1))
+        .unwrap();
     let body = h.body().unwrap();
     for r in &body.boundary_regions {
-        let role = r.lineage.field("role").ok().and_then(|v| v.text().ok()).unwrap_or("?");
-        let p = body.parents.iter().find(|p| p.id == r.region.parent_id).unwrap();
-        println!("{} {} {} axis{} w{:?} wknots {:?}", r.feature, role, r.region.parent_id, r.region.axis, r.region.domain[1], p.knots[2]);
+        let role = r
+            .lineage
+            .field("role")
+            .ok()
+            .and_then(|v| v.text().ok())
+            .unwrap_or("?");
+        let p = body
+            .parents
+            .iter()
+            .find(|p| p.id == r.region.parent_id)
+            .unwrap();
+        println!(
+            "{} {} {} axis{} w{:?} wknots {:?}",
+            r.feature, role, r.region.parent_id, r.region.axis, r.region.domain[1], p.knots[2]
+        );
+    }
+}
+
+/// Host faces are design regions: the split-edge export writes one face per
+/// boundary region (interior knots are not host edges), so exact knot
+/// refinements of the parents (here in height, the direction of the cap
+/// treatment knots) change neither the face count nor the face order nor
+/// the face-to-region map; the export still sews into a closed shell.
+#[test]
+fn host_faces_are_design_regions_under_knot_refinement() {
+    use solidcraft_trivariate::constraint_system::Ratio;
+    let mut state = 0x2026_1206u64;
+    let mut next = |n: u64| {
+        state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (state >> 33) % n
+    };
+    let mut bodies = Vec::new();
+    for case in [3, 7, 12, 17, 21] {
+        let recipe = corpus::recipe(&corpus::spec(case, SEED));
+        bodies.push(section_patches::native_body(&recipe).unwrap());
+    }
+    let holes = two_square_holes(0, 1, [0, 0]);
+    let ops = holes.field("operations").unwrap().items().unwrap();
+    let id = |i: usize| ops[i].field("id").unwrap().text().unwrap().to_owned();
+    bodies.push(
+        section_patches::native_body_capped(
+            &holes,
+            &[
+                cap(&id(0), true, "fillet", 1, 1),
+                cap(&id(1), true, "chamfer", 2, 1),
+            ],
+        )
+        .unwrap(),
+    );
+    for body in bodies {
+        let regions = body.split_edge_face_regions().unwrap();
+        assert_eq!(
+            regions,
+            (0..body.boundary_regions.len()).collect::<Vec<_>>(),
+            "one host face per design region, in region order"
+        );
+        let faces = |b: &solidcraft_trivariate::nurbs_body::NurbsBody| {
+            b.export_step_split_edges()
+                .unwrap()
+                .matches("ADVANCED_FACE")
+                .count()
+        };
+        let before = faces(&body);
+        let mut refined = body.clone();
+        for _ in 0..3 {
+            let k = next(refined.parents.len() as u64) as usize;
+            let value = Ratio::new(1 + next(30) as i128, 31).unwrap();
+            refined.parents[k] = refined.parents[k].insert_knot(2, value, 1).unwrap();
+        }
+        refined.validate_structure().unwrap();
+        assert_eq!(refined.split_edge_face_regions().unwrap(), regions);
+        assert_eq!(faces(&refined), before);
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn write_region_face_steps() {
+    let out = std::env::var("STEP_OUT").unwrap();
+    let holes = two_square_holes(0, 1, [0, 0]);
+    let ops = holes.field("operations").unwrap().items().unwrap();
+    let id = |i: usize| ops[i].field("id").unwrap().text().unwrap().to_owned();
+    let body = section_patches::native_body_capped(
+        &holes,
+        &[
+            cap(&id(0), true, "fillet", 1, 1),
+            cap(&id(1), true, "chamfer", 2, 1),
+        ],
+    )
+    .unwrap();
+    std::fs::write(
+        format!("{out}/holes.step"),
+        body.export_step_split_edges().unwrap(),
+    )
+    .unwrap();
+    println!("holes volume {:.6}", body_volume(&body));
+    if let Ok(path) = std::env::var("PATCH_HISTORY") {
+        let json =
+            solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+        h.treat_cap(cap("sketch3-outline", true, "chamfer", 1, 1))
+            .unwrap();
+        h.treat_cap(cap("sketch3-hole1", true, "fillet", 1, 1))
+            .unwrap();
+        let b = h.body().unwrap();
+        std::fs::write(
+            format!("{out}/owner.step"),
+            b.export_step_split_edges().unwrap(),
+        )
+        .unwrap();
+        println!("owner volume {:.6}", body_volume(&b));
     }
 }

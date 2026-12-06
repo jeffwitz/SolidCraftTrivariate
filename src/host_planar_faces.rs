@@ -14,7 +14,8 @@ pub(crate) struct PlanePresentation {
 /// surface normal. Rank is established from any nondegenerate control-grid
 /// rectangle, so a collapsed first corner does not hide a planar flank.
 pub(crate) fn exact_axis_plane(face: &ShellFace) -> Option<(usize, Ratio, bool)> {
-    let [p, q] = face.degrees;
+    let [nu, nv] = face.net_shape();
+    let (p, q) = (nu - 1, nv - 1);
     let points = face
         .controls
         .iter()

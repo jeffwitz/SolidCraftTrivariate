@@ -427,6 +427,7 @@ mod tests {
             loop_edges,
             loop_sides,
             same_sense,
+            knots: None,
         }
     }
 

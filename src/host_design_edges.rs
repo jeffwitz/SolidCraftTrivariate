@@ -365,6 +365,7 @@ mod tests {
             loop_edges,
             loop_sides: vec![],
             same_sense: true,
+            knots: None,
         };
         let shell = BoundaryShell {
             vertices,

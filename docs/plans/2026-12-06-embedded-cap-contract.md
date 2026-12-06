@@ -138,13 +138,35 @@ Owner part: rectangle outline + closed spline hole, extruded; top cap.
 | P1 | Fillet on the spline top, then chamfer on the outline top refused (and the reverse order) | history path allowed a single operation per cap face (`cap_treatment_mixed_operations_on_one_cap`) | fixed by the shared height law (`953b2a4`), but see P3 |
 | P2 | "This plugin used all 100,000,000,000 fuel" | one command built the body 3-4 times (`from_json`, `section_import`, `treat_cap`, `history_step`); each build spent 3.6 s in rational products of degree-26 polynomials (joint certificate) | fixed in `3653647`: integer scaled-basis certificate (3.6 s -> 57 ms) and cached history bodies (4.6 s -> 1.15 s per build). Remaining cost: about 0.4 s per build in the spline offset fit |
 | P3 | Chamfer 1 mm on the outline, then fillet 2 mm on the spline: refused `cap_treatment_chamfer_shorter_than_fillet_on_one_cap` | the shared height law couples every contour of the cap face: the fillet's law would need a knot at an irrational parameter for the chamfer height. Same coupling refuses two fillets of different radii on one cap. **This violates embedded principle 3 (independence).** | open: strategy S2 |
-| P4 | The owner sees the outline chamfer "on the vertical surfaces of the spline extrusion" | a ring parent spans from the hole to the outline; the chamfer adds a w knot (here `w = 11/12`) to that whole parent, so it crosses the spline wall too; `NurbsBody::split_raw_faces` (`src/nurbs_body/split_shell.rs`) exports **one STEP face per Bézier cell**, so the knot becomes a host edge. The spline wall stays one design region and is geometrically unchanged (no crease). **Violates principle 7.** | open: strategy S1 |
+| P4 (fixed by S1) | The owner sees the outline chamfer "on the vertical surfaces of the spline extrusion" | a ring parent spans from the hole to the outline; the chamfer adds a w knot (here `w = 11/12`) to that whole parent, so it crosses the spline wall too; `NurbsBody::split_raw_faces` (`src/nurbs_body/split_shell.rs`) exports **one STEP face per Bézier cell**, so the knot becomes a host edge. The spline wall stays one design region and is geometrically unchanged (no crease). **Violates principle 7.** | open: strategy S1 |
 | P5 | "Une pièce doit être réparée…" after a fillet | most likely the known double reversal in the shared STEP writer (`same_sense = false` faces written reversed and with `FACE_BOUND .F.`); fixing it changes every published STEP under `docs/site/data` | awaits owner decision (recorded in STATUS) |
 | P6 | The plugin still rebuilds from the recipe on every edit | `SectionHistory::body()` replays the planner; `edit_cap` exists but is not routed | open: strategy S3 |
 
 ## 4. Agreed strategy (owner request: do all three, in this order)
 
 ### S1. Host faces are design regions, not Bézier cells
+
+**Done (2026-12-06).** `NurbsBody::split_raw_faces`
+(`src/nurbs_body/split_shell.rs`) writes one face per design region: a
+region covering one cell keeps its Bézier patch (byte-identical output); a
+region covering several cells is the parent's side restricted to the
+region rectangle (`region_surface`: exact knot insertion at the bounds,
+then slicing), written as one `B_SPLINE_SURFACE_WITH_KNOTS` with its
+interior knots (`ShellFace::knots`, `None` for every other producer, so
+the shared writer's published output is unchanged). The loop is the chain
+of the cells' exact boundary pieces, so vertices and sewing are as before.
+`exact_axis_plane` handles multi-span nets (`ShellFace::net_shape`).
+Test `host_faces_are_design_regions_under_knot_refinement` (corpus bodies
+3, 7, 12, 17, 21 and a two-hole body with fillet + chamfer on one cap):
+one host face per region in region order, unchanged under random exact w
+knot insertions, closed export. Headless SolidCraft import
+(`solidcraft-cli eval part.step`): two-hole body 5759.799404 mm3 (kernel)
+vs 5759.799408 (SMLib), owner part with outline chamfer + spline fillet
+17267.916844 vs 17267.916853, both closed; only warning: the known P5
+"faces turned over". Remaining host edges on smooth walls: the vertical
+seams between ring parents at the planner's cut points (parent
+boundaries, not knots); removing them needs a face per region across
+parents (merge of G1 neighbours), not in S1.
 
 Goal: knots never show as host edges (principle 7, fixes P4).
 

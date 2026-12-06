@@ -1,7 +1,9 @@
 //! Boundary shell of a native body without conforming refinement.
 //!
-//! Every design region contributes one face per Bézier cell of its own
-//! parent; neighbours are not refined. Where the corner of a neighbouring
+//! Every design region contributes one face per parent: a single (multi
+//! span) B-spline surface whose interior knots are not host edges; its
+//! loop is made of the exact boundary pieces of its Bézier cells.
+//! Neighbours are not refined. Where the corner of a neighbouring
 //! face lies inside a cell side (a T junction between parents parameterized
 //! differently), that side is split there into several exact edges, so the
 //! face loop has more than four edges on a tensor surface. A T junction is
@@ -118,7 +120,75 @@ struct RawFace {
     degrees: [usize; 2],
     controls: Vec<[i64; 4]>,
     ring: Vec<Vec<[i64; 4]>>,
+    /// Tensor side (0-3) of each ring curve.
+    slots: Vec<usize>,
     same_sense: bool,
+    knots: Option<[Vec<crate::constraint_system::Ratio>; 2]>,
+}
+
+/// Exact net and knots of the side `axis`/`upper` of `parent` restricted to
+/// the knot-aligned rectangle `domain` of its two tangent parameters
+/// (ascending axes): bounds raised to full multiplicity by exact knot
+/// insertion, then sliced.
+fn region_surface(
+    parent: &crate::nurbs_volume::NurbsVolume,
+    axis: usize,
+    upper: bool,
+    tangents: [usize; 2],
+    domain: &[[crate::constraint_system::Ratio; 2]; 2],
+) -> Result<(
+    [usize; 2],
+    Vec<[i64; 4]>,
+    [Vec<crate::constraint_system::Ratio>; 2],
+)> {
+    use crate::nurbs_volume::rational;
+    let mut v = parent.clone();
+    for (k, &t) in tangents.iter().enumerate() {
+        for bound in &domain[k] {
+            let ends = v.domain().map_err(|_| "parent domain")?[t];
+            if *bound != ends[0] && *bound != ends[1] {
+                v = v
+                    .insert_knot(t, *bound, v.degrees[t])
+                    .map_err(|_| "region bound insertion")?;
+            }
+        }
+    }
+    let mut ranges = [[0usize; 2]; 2];
+    let mut knots: [Vec<crate::constraint_system::Ratio>; 2] = [Vec::new(), Vec::new()];
+    for (k, &t) in tangents.iter().enumerate() {
+        let p = v.degrees[t];
+        let all: Vec<Q> = v.knots[t].iter().map(|x| rational(*x)).collect();
+        let [a, b] = domain[k].map(rational);
+        let below = |x: &Q| all.iter().filter(|y| *y < x).count();
+        let start = if a == all[0] { 0 } else { below(&a) - 1 };
+        ranges[k] = [start, below(&b) - 1];
+        let mut list = vec![domain[k][0]; p + 1];
+        list.extend(
+            v.knots[t]
+                .iter()
+                .filter(|x| rational(**x) > a && rational(**x) < b)
+                .copied(),
+        );
+        list.extend(vec![domain[k][1]; p + 1]);
+        knots[k] = list;
+    }
+    let shape = v.shape;
+    let fixed = if upper { shape[axis] - 1 } else { 0 };
+    let mut controls = Vec::new();
+    for m in ranges[0][0]..=ranges[0][1] {
+        for n in ranges[1][0]..=ranges[1][1] {
+            let mut idx = [0usize; 3];
+            idx[axis] = fixed;
+            idx[tangents[0]] = m;
+            idx[tangents[1]] = n;
+            controls.push(v.controls[(idx[0] * shape[1] + idx[1]) * shape[2] + idx[2]]);
+        }
+    }
+    Ok((
+        [v.degrees[tangents[0]], v.degrees[tangents[1]]],
+        controls,
+        knots,
+    ))
 }
 
 impl NurbsBody {
@@ -136,6 +206,7 @@ impl NurbsBody {
     }
 
     fn split_raw_faces(&self) -> Result<Vec<RawFace>> {
+        use crate::nurbs_volume::rational;
         let mut raw = Vec::new();
         for parent in &self.parents {
             let cells = parent
@@ -155,42 +226,91 @@ impl NurbsBody {
                 };
                 let domain = parent.domain().map_err(|_| "parent domain")?;
                 let end = domain[r.axis][usize::from(r.upper)];
+                // Cells of the region: (cell domain in the tangent axes, net).
+                let mut members = Vec::new();
                 for (c, cell) in cells.iter().enumerate() {
-                    let value = crate::nurbs_volume::rational;
                     let inside = tangents.iter().enumerate().all(|(k, &axis)| {
-                        value(r.domain[k][0]) <= value(cell.domain[axis][0])
-                            && value(cell.domain[axis][1]) <= value(r.domain[k][1])
+                        rational(r.domain[k][0]) <= rational(cell.domain[axis][0])
+                            && rational(cell.domain[axis][1]) <= rational(r.domain[k][1])
                     });
                     if cell.domain[r.axis][usize::from(r.upper)] != end || !inside {
                         continue;
                     }
-                    let (degrees, controls) = extract(&cell.block, r.axis, r.upper);
-                    let [p, q] = degrees;
-                    let at = |i: usize, j: usize| controls[i * (q + 1) + j];
-                    let mut ring: Vec<Vec<[i64; 4]>> = vec![
-                        (0..=p).map(|i| at(i, 0)).collect(),
-                        (0..=q).map(|j| at(p, j)).collect(),
-                        (0..=p).rev().map(|i| at(i, q)).collect(),
-                        (0..=q).rev().map(|j| at(0, j)).collect(),
-                    ];
-                    let same_sense = r.upper ^ (r.axis == 1);
-                    if !same_sense {
-                        ring.reverse();
-                        for curve in &mut ring {
-                            curve.reverse();
-                        }
+                    let d = tangents.map(|a| cell.domain[a].map(rational));
+                    members.push((c, d, extract(&cell.block, r.axis, r.upper)));
+                }
+                if members.is_empty() {
+                    continue;
+                }
+                let lo = [rational(r.domain[0][0]), rational(r.domain[1][0])];
+                let hi = [rational(r.domain[0][1]), rational(r.domain[1][1])];
+                // Boundary pieces in loop order: v = lo along u, u = hi along
+                // v, v = hi backwards, u = lo backwards.
+                let mut ring = Vec::new();
+                let mut slots = Vec::new();
+                for side in 0..4 {
+                    let (k, at_hi) = [(1, false), (0, true), (1, true), (0, false)][side];
+                    let bound = if at_hi { &hi[k] } else { &lo[k] };
+                    let mut on: Vec<_> = members
+                        .iter()
+                        .filter(|(_, d, _)| &d[k][usize::from(at_hi)] == bound)
+                        .collect();
+                    on.sort_by(|a, b| a.1[1 - k][0].cmp(&b.1[1 - k][0]));
+                    if side >= 2 {
+                        on.reverse();
                     }
-                    raw.push(RawFace {
-                        region: index,
-                        feature: region.feature.clone(),
-                        block: format!("{}#{c}", parent.id),
-                        side: format!("{}{}", ["u", "v", "w"][r.axis], u8::from(r.upper)),
+                    for (_, _, (degrees, controls)) in on {
+                        let [p, q] = *degrees;
+                        let at = |i: usize, j: usize| controls[i * (q + 1) + j];
+                        let curve: Vec<[i64; 4]> = match side {
+                            0 => (0..=p).map(|i| at(i, 0)).collect(),
+                            1 => (0..=q).map(|j| at(p, j)).collect(),
+                            2 => (0..=p).rev().map(|i| at(i, q)).collect(),
+                            _ => (0..=q).rev().map(|j| at(0, j)).collect(),
+                        };
+                        ring.push(curve);
+                        slots.push(side);
+                    }
+                }
+                let same_sense = r.upper ^ (r.axis == 1);
+                if !same_sense {
+                    ring.reverse();
+                    // Same side numbering as a reversed four-sided loop.
+                    slots = slots.iter().rev().map(|s| 3 - s).collect();
+                    for curve in &mut ring {
+                        curve.reverse();
+                    }
+                }
+                let (degrees, controls, knots, block) = if members.len() == 1 {
+                    let (c, _, (degrees, controls)) = &members[0];
+                    (
+                        *degrees,
+                        controls.clone(),
+                        None,
+                        format!("{}#{c}", parent.id),
+                    )
+                } else {
+                    let (degrees, controls, knots) =
+                        region_surface(parent, r.axis, r.upper, tangents, &r.domain)?;
+                    (
                         degrees,
                         controls,
-                        ring,
-                        same_sense,
-                    });
-                }
+                        Some(knots),
+                        format!("{}#r{index}", parent.id),
+                    )
+                };
+                raw.push(RawFace {
+                    region: index,
+                    feature: region.feature.clone(),
+                    block,
+                    side: format!("{}{}", ["u", "v", "w"][r.axis], u8::from(r.upper)),
+                    degrees,
+                    controls,
+                    ring,
+                    slots,
+                    same_sense,
+                    knots,
+                });
             }
         }
         Ok(raw)
@@ -214,7 +334,7 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
     for face in raw {
         let mut loop_edges = Vec::new();
         let mut loop_sides = Vec::new();
-        for (slot, curve) in face.ring.iter().enumerate() {
+        for (curve, &slot) in face.ring.iter().zip(&face.slots) {
             let a = intern_vertex(curve[0], &mut vertices, &mut vertex_index)?;
             let b = intern_vertex(*curve.last().unwrap(), &mut vertices, &mut vertex_index)?;
             if a == b {
@@ -280,6 +400,7 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
             loop_edges,
             loop_sides,
             same_sense: face.same_sense,
+            knots: face.knots,
         });
     }
     let mut adjacent = BTreeMap::<usize, Vec<usize>>::new();
@@ -313,21 +434,62 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
 
 #[cfg(test)]
 mod orientation_tests {
-    fn eval(degrees: [usize; 2], c: &[[i64; 4]], a: f64, b: f64) -> [f64; 3] {
-        let [p, q] = degrees;
-        let bern = |n: usize, i: usize, t: f64| {
-            let mut c = 1.0;
-            for k in 0..i {
-                c = c * (n - k) as f64 / (k + 1) as f64;
+    use crate::boundary_shell::ShellFace;
+
+    /// Cox-de Boor basis values of degree `p` on `knots` at `t`.
+    fn basis(knots: &[f64], p: usize, t: f64) -> Vec<f64> {
+        let n = knots.len() - p - 1;
+        let t = t.min(knots[knots.len() - 1] - 1e-12);
+        let mut b: Vec<f64> = (0..knots.len() - 1)
+            .map(|i| f64::from(u8::from(knots[i] <= t && t < knots[i + 1])))
+            .collect();
+        for d in 1..=p {
+            for i in 0..knots.len() - 1 - d {
+                let l = knots[i + d] - knots[i];
+                let r = knots[i + d + 1] - knots[i + 1];
+                let a = if l > 0.0 {
+                    (t - knots[i]) / l * b[i]
+                } else {
+                    0.0
+                };
+                let c = if r > 0.0 {
+                    (knots[i + d + 1] - t) / r * b[i + 1]
+                } else {
+                    0.0
+                };
+                b[i] = a + c;
             }
-            c * t.powi(i as i32) * (1.0 - t).powi((n - i) as i32)
+        }
+        b.truncate(n);
+        b
+    }
+
+    /// Point at relative parameters `(a, b)` in `[0, 1]^2` of the face.
+    fn eval(f: &ShellFace, a: f64, b: f64) -> [f64; 3] {
+        let [p, q] = f.degrees;
+        let knots: [Vec<f64>; 2] = match &f.knots {
+            Some(k) => k.clone().map(|v| {
+                v.iter()
+                    .map(|x| x.numerator() as f64 / x.denominator() as f64)
+                    .collect()
+            }),
+            None => [p, q].map(|d| {
+                (0..2 * (d + 1))
+                    .map(|i| f64::from(u8::from(i > d)))
+                    .collect()
+            }),
         };
+        let at = |k: &[f64], s: f64| k[0] + s * (k[k.len() - 1] - k[0]);
+        let (bu, bv) = (
+            basis(&knots[0], p, at(&knots[0], a)),
+            basis(&knots[1], q, at(&knots[1], b)),
+        );
+        let nv = bv.len();
         let mut h = [0.0; 4];
-        for i in 0..=p {
-            for j in 0..=q {
-                let w = bern(p, i, a) * bern(q, j, b);
+        for (i, x) in bu.iter().enumerate() {
+            for (j, y) in bv.iter().enumerate() {
                 for k in 0..4 {
-                    h[k] += w * c[i * (q + 1) + j][k] as f64;
+                    h[k] += x * y * f.controls[i * nv + j][k] as f64;
                 }
             }
         }
@@ -350,9 +512,9 @@ mod orientation_tests {
                 && ((p[0] < 40.0 && p[1] < 14.0) || (p[0] < 14.0 && p[1] < 36.0))
         };
         for (i, f) in shell.faces.iter().enumerate() {
-            let s = eval(f.degrees, &f.controls, 0.5, 0.5);
-            let da = eval(f.degrees, &f.controls, 0.5001, 0.5);
-            let db = eval(f.degrees, &f.controls, 0.5, 0.5001);
+            let s = eval(f, 0.5, 0.5);
+            let da = eval(f, 0.5001, 0.5);
+            let db = eval(f, 0.5, 0.5001);
             let u = [da[0] - s[0], da[1] - s[1], da[2] - s[2]];
             let v = [db[0] - s[0], db[1] - s[1], db[2] - s[2]];
             let n = [

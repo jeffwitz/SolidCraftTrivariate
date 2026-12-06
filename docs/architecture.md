@@ -1,5 +1,9 @@
 # Architecture and contracts
 
+## Reference documentation
+
+The [technical history of the kernel](architecture/kernel-history.md) explains each step from audited Bézier partitions to persistent NURBS parents, the ring planner, cap treatments and the native edit history, with the evidence for each. The [mathematics of the constructions](math/constructions.md) states the Coons maps, offsets, cap maps, Jacobian certificates and the three-fillet vertex, each labelled exact, certified, numerical or open. Both are descriptive; `docs/STATUS.md` and the active contract remain authoritative.
+
 ## Native Rust kernel
 
 The `solidcraft-trivariate` crate exposes `RationalBezierMap::new` and `evaluate` from `src/lib.rs`. New production functionality goes through this crate. Models and Python tests from the early increments provide references for qualifying ports.

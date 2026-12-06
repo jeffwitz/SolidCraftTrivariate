@@ -85,74 +85,105 @@ fn sqrt(v: &Q) -> Option<Q> {
     (&rn * &rn == n && &rd * &rd == d).then(|| Q::new(rn, rd))
 }
 
-/// A support candidate read from its own controls.
-struct Extrusion<'a> {
-    parent: &'a NurbsVolume,
-    /// Distinct knots of u and v (C0 Bézier joints).
+/// A support candidate read from its own controls: the span of w next to
+/// the requested cap must still be a linear extrusion of a polynomial
+/// section (the free span); other spans (earlier treatments) are kept.
+struct Extrusion {
+    parent: NurbsVolume,
+    /// Distinct knots of u, v and w (C0 Bézier joints).
     breaks: [Vec<Q>; 2],
+    w_breaks: Vec<Q>,
+    /// The free span: its index, parameter range and heights.
+    span: usize,
     z: [Q; 2],
 }
 
-impl<'a> Extrusion<'a> {
-    fn read(parent: &'a NurbsVolume) -> Result<Self> {
+fn bezier_breaks(knots: &[Ratio], degree: usize) -> Option<Vec<Q>> {
+    let knots: Vec<Q> = knots.iter().map(|r| rational(r.clone())).collect();
+    let mut distinct = knots.clone();
+    distinct.dedup();
+    let ok = distinct.iter().enumerate().all(|(n, k)| {
+        let count = knots.iter().filter(|x| *x == k).count();
+        if n == 0 || n + 1 == distinct.len() {
+            count == degree + 1
+        } else {
+            count == degree
+        }
+    });
+    ok.then_some(distinct)
+}
+
+impl Extrusion {
+    fn read(parent: &NurbsVolume, upper: bool) -> Result<Self> {
         let [pu, pv, pw] = parent.degrees;
-        if pw != 1 || parent.shape[2] != 2 {
-            return Err("native_cap_parent_not_a_single_span_extrusion");
-        }
-        let breaks = [0, 1].map(|axis| {
-            let knots: Vec<Q> = parent.knots[axis]
-                .iter()
-                .map(|r| rational(r.clone()))
-                .collect();
-            let degree = [pu, pv][axis];
-            let mut distinct: Vec<Q> = knots.clone();
-            distinct.dedup();
-            let ok = distinct.iter().enumerate().all(|(n, k)| {
-                let count = knots.iter().filter(|x| *x == k).count();
-                if n == 0 || n + 1 == distinct.len() {
-                    count == degree + 1
-                } else {
-                    count == degree
-                }
-            });
-            (ok, distinct)
-        });
-        if breaks.iter().any(|(ok, _)| !ok) {
+        let (Some(bu), Some(bv), Some(bw)) = (
+            bezier_breaks(&parent.knots[0], pu),
+            bezier_breaks(&parent.knots[1], pv),
+            bezier_breaks(&parent.knots[2], pw),
+        ) else {
             return Err("native_cap_parent_knots_not_bezier_joints");
-        }
-        let breaks = breaks.map(|(_, b)| b);
-        let w0 = parent.controls[0][3];
-        let (mut z0, mut z1) = (None, None);
-        for pair in parent.controls.chunks(2) {
-            let (a, b) = (pair[0], pair[1]);
-            if a[0] != b[0] || a[1] != b[1] || a[3] != b[3] || a[3] != w0 {
+        };
+        let sw = parent.shape[2];
+        let span = if upper { bw.len() - 2 } else { 0 };
+        let k0 = span * pw;
+        let w0 = parent.controls[k0][3];
+        let (mut za, mut zb) = (None, None);
+        for (n, c) in parent.controls.chunks(sw).enumerate() {
+            let _ = n;
+            let row = &c[k0..=k0 + pw];
+            let first = row[0];
+            if first[3] != w0 {
                 return Err("native_cap_parent_not_a_polynomial_extrusion");
             }
-            let (za, zb) = (
-                Q::new(a[2].into(), a[3].into()),
-                Q::new(b[2].into(), b[3].into()),
-            );
-            if *z0.get_or_insert(za.clone()) != za || *z1.get_or_insert(zb.clone()) != zb {
-                return Err("native_cap_parent_not_a_polynomial_extrusion");
+            let z = |h: [i64; 4]| Q::new(h[2].into(), h[3].into());
+            let (a, b) = (z(row[0]), z(row[pw]));
+            for (k, h) in row.iter().enumerate() {
+                let expected = &a + (&b - &a) * Q::new((k as i64).into(), (pw as i64).into());
+                if h[0] != first[0] || h[1] != first[1] || h[3] != first[3] || z(*h) != expected {
+                    return Err("native_cap_free_span_not_a_linear_extrusion");
+                }
+            }
+            if *za.get_or_insert(a.clone()) != a || *zb.get_or_insert(b.clone()) != b {
+                return Err("native_cap_free_span_not_a_linear_extrusion");
             }
         }
         let z = [
-            z0.ok_or("native_cap_empty_parent")?,
-            z1.ok_or("native_cap_empty_parent")?,
+            za.ok_or("native_cap_empty_parent")?,
+            zb.ok_or("native_cap_empty_parent")?,
         ];
         if z[0] >= z[1] {
             return Err("native_cap_parent_not_upright");
         }
-        Ok(Self { parent, breaks, z })
+        Ok(Self {
+            parent: parent.clone(),
+            breaks: [bu, bv],
+            w_breaks: bw,
+            span,
+            z,
+        })
     }
 
     fn sv(&self) -> usize {
         self.parent.shape[1]
     }
 
-    /// Planar affine point of control (i, j).
+    fn sw(&self) -> usize {
+        self.parent.shape[2]
+    }
+
+    /// First control index of the free span along w.
+    fn k0(&self) -> usize {
+        self.span * self.parent.degrees[2]
+    }
+
+    /// Integer control (i, j, k).
+    fn control(&self, i: usize, j: usize, k: usize) -> [i64; 4] {
+        self.parent.controls[(i * self.sv() + j) * self.sw() + k]
+    }
+
+    /// Planar affine point of control (i, j) of the free span.
     fn point(&self, i: usize, j: usize) -> P {
-        let c = self.parent.controls[(i * self.sv() + j) * 2];
+        let c = self.control(i, j, self.k0());
         [
             Q::new(c[0].into(), c[3].into()),
             Q::new(c[1].into(), c[3].into()),
@@ -196,6 +227,7 @@ impl<'a> Extrusion<'a> {
 fn treated_pieces(
     body: &NurbsBody,
     feature: &str,
+    cap_upper: bool,
 ) -> Result<Vec<(String, usize, bool, [Q; 2], P, P, P)>> {
     let mut out = Vec::new();
     for region in &body.boundary_regions {
@@ -212,7 +244,7 @@ fn treated_pieces(
             .iter()
             .find(|p| p.id == r.parent_id)
             .ok_or("native_cap_unknown_parent")?;
-        let e = Extrusion::read(parent)?;
+        let e = Extrusion::read(parent, cap_upper)?;
         let free = 1 - r.axis;
         let degree = parent.degrees[free];
         let [s0, s1] = [
@@ -313,7 +345,7 @@ fn along(breaks: &[Q], values: &[(P, Q)], s: &Q) -> (P, Q) {
 }
 
 /// The treatment profile in `t` at degree `r`: (q, p, h, q z_l), Bernstein.
-fn profile(cap_upper: bool, op: EdgeOperation, zt: &[Q; 2]) -> Result<(usize, [Vec<Q>; 4])> {
+fn profile(cap_upper: bool, op: EdgeOperation, zt: &[Q; 2], target: usize) -> Result<[Vec<Q>; 4]> {
     let [a, b] = sizes(op)?;
     let elevate = |c: &[Q], r: usize| -> Vec<Q> {
         let rows: Vec<[Q; 1]> = c.iter().map(|v| [v.clone()]).collect();
@@ -364,15 +396,13 @@ fn profile(cap_upper: bool, op: EdgeOperation, zt: &[Q; 2]) -> Result<(usize, [V
         }
         qz
     };
-    Ok((
-        r,
-        [
-            elevate(&qq, r),
-            elevate(&pp, r),
-            elevate(&hh, r),
-            elevate(&qz, r),
-        ],
-    ))
+    let t = target.max(r);
+    Ok([
+        elevate(&qq, t),
+        elevate(&pp, t),
+        elevate(&hh, t),
+        elevate(&qz, t),
+    ])
 }
 
 fn binomial(n: usize, k: usize) -> Q {
@@ -389,25 +419,26 @@ pub fn edit_cap(
     selection: &NativeCapSelection,
     operation: EdgeOperation,
 ) -> Result<NativeCapEdit> {
+    let upper = selection.upper;
     let [_, b] = sizes(operation)?;
-    let pieces = treated_pieces(body, &selection.wall_feature)?;
+    let pieces = treated_pieces(body, &selection.wall_feature, upper)?;
     let nodes = node_field(&pieces)?;
     let treated: BTreeMap<String, Vec<(usize, bool)>> =
         pieces
             .iter()
-            .fold(BTreeMap::new(), |mut m, (id, axis, upper, ..)| {
+            .fold(BTreeMap::new(), |mut m, (id, axis, side, ..)| {
                 let e: &mut Vec<(usize, bool)> = m.entry(id.clone()).or_default();
-                if !e.contains(&(*axis, *upper)) {
-                    e.push((*axis, *upper));
+                if !e.contains(&(*axis, *side)) {
+                    e.push((*axis, *side));
                 }
                 m
             });
     // Support: parents with a boundary node on the treated contour.
     let mut support = Vec::new();
     for parent in &body.parents {
-        let Ok(e) = Extrusion::read(parent) else {
-            // Not a qualified extrusion: refused if it touches the contour
-            // (any control on a node), never skipped silently.
+        let Ok(e) = Extrusion::read(parent, upper) else {
+            // Not qualified: refused if it touches the contour (a control on
+            // a node), never skipped silently.
             let touches = parent.controls.iter().any(|c| {
                 c[3] != 0
                     && nodes.contains_key(&[
@@ -421,10 +452,10 @@ pub fn edit_cap(
             continue;
         };
         let touches = (0..2).any(|fixed| {
-            [false, true].iter().any(|&upper| {
+            [false, true].iter().any(|&side| {
                 let free = 1 - fixed;
                 (0..e.breaks[free].len())
-                    .any(|m| nodes.contains_key(&e.side_point(fixed, upper, e.node_index(free, m))))
+                    .any(|m| nodes.contains_key(&e.side_point(fixed, side, e.node_index(free, m))))
             })
         });
         if touches || treated.contains_key(&parent.id) {
@@ -432,61 +463,60 @@ pub fn edit_cap(
         }
     }
     let mut edited: BTreeMap<String, NurbsVolume> = BTreeMap::new();
-    let mut splits: BTreeMap<String, Q> = BTreeMap::new();
+    let mut splits: BTreeMap<String, Split> = BTreeMap::new();
     let mut certified_cells = 0;
-    for e in &support {
-        let (z0, z1) = (&e.z[0], &e.z[1]);
-        if z1 - z0 < b {
-            return Err("native_cap_treatment_exceeds_parent");
+    for e in support {
+        let r = match operation {
+            EdgeOperation::Fillet { .. } => 3,
+            EdgeOperation::Chamfer { .. } => 1,
+        };
+        let rr = r.max(e.parent.degrees[2]);
+        let e = if e.parent.degrees[2] < rr {
+            let elevated = e
+                .parent
+                .elevate_degree(2, rr)
+                .map_err(|_| "native_cap_elevation")?;
+            Extrusion::read(&elevated, upper)?
+        } else {
+            e
+        };
+        let (za, zb) = (&e.z[0], &e.z[1]);
+        if zb - za < b {
+            return Err("native_cap_treatment_exceeds_free_span");
         }
-        // The treated span and its place in w.
-        let zt: [Q; 2] = if selection.upper {
-            [z1 - &b, z1.clone()]
+        let zt: [Q; 2] = if upper {
+            [zb - &b, zb.clone()]
         } else {
-            [z0.clone(), z0 + &b]
+            [za.clone(), za + &b]
         };
-        let w_split = if selection.upper {
-            (&zt[0] - z0) / (z1 - z0)
-        } else {
-            (&zt[1] - z0) / (z1 - z0)
-        };
-        let (r, [qq, pp, hh, qz]) = profile(selection.upper, operation, &zt)?;
-        // Side data: node values along each side.
-        let side_values = |fixed: usize, upper: bool| -> Vec<(P, Q)> {
-            let free = 1 - fixed;
-            (0..e.breaks[free].len())
-                .map(|m| {
-                    let p = e.side_point(fixed, upper, e.node_index(free, m));
-                    match nodes.get(&p) {
-                        Some(d) => (d.clone(), Q::one()),
-                        None => ([Q::zero(), Q::zero()], Q::zero()),
-                    }
-                })
-                .collect()
-        };
+        let (wa, wb) = (e.w_breaks[e.span].clone(), e.w_breaks[e.span + 1].clone());
+        let z_split = if upper { &zt[0] } else { &zt[1] };
+        let w_split = &wa + (&wb - &wa) * ((z_split - za) / (zb - za));
+        let full = w_split == wa || w_split == wb;
+        let [qq, pp, hh, qz] = profile(upper, operation, &zt, rr)?;
         let sides = [
-            side_values(1, false), // v = 0, along u
-            side_values(1, true),  // v = 1
-            side_values(0, false), // u = 0, along v
-            side_values(0, true),  // u = 1
+            side_values(&e, &nodes, 1, false),
+            side_values(&e, &nodes, 1, true),
+            side_values(&e, &nodes, 0, false),
+            side_values(&e, &nodes, 0, true),
         ];
         let (us, vs) = (e.params(0), e.params(1));
         let (bu, bv) = (&e.breaks[0], &e.breaks[1]);
+        let (k0, sw) = (e.k0(), e.sw());
         let corner =
             |side: &[(P, Q)], end: bool| side[if end { side.len() - 1 } else { 0 }].clone();
-        let sv = e.sv();
-        let w2 = q(e.parent.controls[0][3]);
+        let (c00, c10, c01, c11) = (
+            corner(&sides[0], false),
+            corner(&sides[0], true),
+            corner(&sides[1], false),
+            corner(&sides[1], true),
+        );
         let mut controls: Vec<[Q; 4]> = Vec::new();
+        let hq = |c: [i64; 4]| c.map(q);
         for (i, u) in us.iter().enumerate() {
             for (j, v) in vs.iter().enumerate() {
                 let (b0, b1) = (along(bu, &sides[0], u), along(bu, &sides[1], u));
                 let (l0, l1) = (along(bv, &sides[2], v), along(bv, &sides[3], v));
-                let (c00, c10, c01, c11) = (
-                    corner(&sides[0], false),
-                    corner(&sides[0], true),
-                    corner(&sides[1], false),
-                    corner(&sides[1], true),
-                );
                 let (iu, iv) = (Q::one() - u, Q::one() - v);
                 let coons = |f: &dyn Fn(&(P, Q)) -> Q| -> Q {
                     &iv * f(&b0) + v * f(&b1) + &iu * f(&l0) + u * f(&l1)
@@ -495,15 +525,17 @@ pub fn edit_cap(
                             + &iu * v * f(&c01)
                             + u * v * f(&c11))
                 };
-                let dx = coons(&|x| x.0[0].clone());
-                let dy = coons(&|x| x.0[1].clone());
-                let sigma = coons(&|x| x.1.clone());
-                let c = e.parent.controls[(i * sv + j) * 2];
-                let (x, y) = (q(c[0]), q(c[1]));
+                let (dx, dy, sigma) = (
+                    coons(&|x| x.0[0].clone()),
+                    coons(&|x| x.0[1].clone()),
+                    coons(&|x| x.1.clone()),
+                );
+                let c = e.control(i, j, k0);
+                let (x, y, w2) = (q(c[0]), q(c[1]), q(c[3]));
                 let (hx, hy, s) = (&dx * &w2, &dy * &w2, &sigma * &w2);
-                let extrusion = |zk: &Q| [x.clone(), y.clone(), zk * &w2, w2.clone()];
+                let extrusion = |z: Q| [x.clone(), y.clone(), z * &w2, w2.clone()];
                 let line = |from: &Q, to: &Q, k: usize| -> Q {
-                    from + (to - from) * Q::new((k as i64).into(), (r as i64).into())
+                    from + (to - from) * Q::new((k as i64).into(), (rr as i64).into())
                 };
                 let treated_row = |k: usize| -> [Q; 4] {
                     [
@@ -513,40 +545,54 @@ pub fn edit_cap(
                         &w2 * &qq[k],
                     ]
                 };
-                let full = w_split.is_zero() || w_split.is_one();
-                if selection.upper {
+                let mut free: Vec<[Q; 4]> = Vec::new();
+                if upper {
                     if !full {
-                        for k in 0..r {
-                            controls.push(extrusion(&line(z0, &zt[0], k)));
+                        for k in 0..rr {
+                            free.push(extrusion(line(za, &zt[0], k)));
                         }
                     }
-                    for k in 0..=r {
-                        controls.push(treated_row(k));
+                    for k in 0..=rr {
+                        free.push(treated_row(k));
                     }
                 } else {
-                    for k in 0..=r {
-                        controls.push(treated_row(k));
+                    for k in 0..=rr {
+                        free.push(treated_row(k));
                     }
                     if !full {
-                        for k in 1..=r {
-                            controls.push(extrusion(&line(&zt[1], z1, k)));
+                        for k in 1..=rr {
+                            free.push(extrusion(line(&zt[1], zb, k)));
                         }
                     }
                 }
+                // Earlier spans kept exactly, the free span replaced.
+                for k in 0..k0 {
+                    controls.push(hq(e.control(i, j, k)));
+                }
+                controls.extend(free);
+                for k in k0 + rr + 1..sw {
+                    controls.push(hq(e.control(i, j, k)));
+                }
             }
         }
-        let full = w_split.is_zero() || w_split.is_one();
-        let mut w_knots = vec![Ratio::zero(); r + 1];
+        let mut w_breaks = e.w_breaks.clone();
         if !full {
-            let w = crate::nurbs_body::geometry::stored(&w_split)?;
-            w_knots.extend(std::iter::repeat_n(w, r));
-            splits.insert(e.parent.id.clone(), w_split.clone());
+            w_breaks.insert(e.span + 1, w_split.clone());
         }
-        w_knots.extend(vec![Ratio::one(); r + 1]);
-        let nw = if full { r + 1 } else { 2 * r + 1 };
+        let mut w_knots = Vec::new();
+        for (n, kn) in w_breaks.iter().enumerate() {
+            let times = if n == 0 || n + 1 == w_breaks.len() {
+                rr + 1
+            } else {
+                rr
+            };
+            let k = crate::nurbs_body::geometry::stored(kn)?;
+            w_knots.extend(std::iter::repeat_n(k, times));
+        }
+        let nw = rr * (w_breaks.len() - 1) + 1;
         let volume = NurbsVolume {
             id: e.parent.id.clone(),
-            degrees: [e.parent.degrees[0], e.parent.degrees[1], r],
+            degrees: [e.parent.degrees[0], e.parent.degrees[1], rr],
             knots: [
                 e.parent.knots[0].clone(),
                 e.parent.knots[1].clone(),
@@ -557,7 +603,14 @@ pub fn edit_cap(
                 .map_err(|_| "native_cap_exceeds_native_integers")?,
         };
         volume.validate().map_err(|_| "native_cap_invalid_parent")?;
-        certified_cells += certify_parent(e, &volume, &treated, selection.upper, operation)?;
+        certified_cells += certify_parent(&e, &volume, &treated, upper, operation, [&wa, &wb])?;
+        splits.insert(
+            e.parent.id.clone(),
+            Split {
+                w: (!full).then_some(w_split),
+                range: [wa, wb],
+            },
+        );
         edited.insert(e.parent.id.clone(), volume);
     }
     // The candidate body: edited parents replaced in place.
@@ -567,13 +620,7 @@ pub fn edit_cap(
             *parent = v;
         }
     }
-    out.boundary_regions = regions(
-        body,
-        &selection.wall_feature,
-        &splits,
-        selection.upper,
-        operation,
-    )?;
+    out.boundary_regions = regions(body, &selection.wall_feature, &splits, upper, operation)?;
     out.validate_structure()?;
     let changed: Vec<String> = out
         .parents
@@ -598,13 +645,37 @@ pub fn edit_cap(
     })
 }
 
-/// Certify every Bézier cell of an edited parent.
+/// Where a treatment cut the free span of a parent.
+struct Split {
+    /// The new w knot (None: the treatment fills the free span).
+    w: Option<Q>,
+    /// The free span's w range.
+    range: [Q; 2],
+}
+
+/// Node values (displacement, localization) along one side of a parent.
+fn side_values(e: &Extrusion, nodes: &BTreeMap<P, P>, fixed: usize, upper: bool) -> Vec<(P, Q)> {
+    let free = 1 - fixed;
+    (0..e.breaks[free].len())
+        .map(|m| {
+            let p = e.side_point(fixed, upper, e.node_index(free, m));
+            match nodes.get(&p) {
+                Some(d) => (d.clone(), Q::one()),
+                None => ([Q::zero(), Q::zero()], Q::zero()),
+            }
+        })
+        .collect()
+}
+
+/// Certify the Bézier cells of the new free span range of an edited parent
+/// (earlier spans are copied exactly and keep their certificates).
 fn certify_parent(
     e: &Extrusion,
     volume: &NurbsVolume,
     treated: &BTreeMap<String, Vec<(usize, bool)>>,
     upper: bool,
     operation: EdgeOperation,
+    range: [&Q; 2],
 ) -> Result<usize> {
     let cells = volume
         .extract_bezier()
@@ -612,14 +683,18 @@ fn certify_parent(
     let sides = treated.get(&volume.id).cloned().unwrap_or_default();
     let fillet = matches!(operation, EdgeOperation::Fillet { .. });
     let last = [e.parent.shape[0] - 1, e.parent.shape[1] - 1];
+    let mut count = 0;
     for cell in &cells {
         let dom: [[Q; 2]; 3] = cell.domain.clone().map(|[a, b]| [rational(a), rational(b)]);
+        if &dom[2][0] < range[0] || &dom[2][1] > range[1] {
+            continue;
+        }
         let mut rails: Vec<Rail> = Vec::new();
         // Fillet contact rail: a treated wall at the cap.
         let cap_end = if upper {
-            dom[2][1].is_one()
+            &dom[2][1] == range[1]
         } else {
-            dom[2][0].is_zero()
+            &dom[2][0] == range[0]
         };
         if fillet && cap_end {
             for &(axis, side_upper) in &sides {
@@ -667,16 +742,17 @@ fn certify_parent(
         if !jacobian3::certify(cell.block.degrees, &cell.block.controls, &rails) {
             return Err("native_cap_uncertified_cell");
         }
+        count += 1;
     }
-    Ok(cells.len())
+    Ok(count)
 }
 
-/// Treated wall regions split at the treatment height: wall and treatment
-/// surface (with its contact rails recorded).
+/// Treated wall regions split at the treatment height inside the free span:
+/// wall and treatment surface (with its contact rails recorded).
 fn regions(
     body: &NurbsBody,
     feature: &str,
-    splits: &BTreeMap<String, Q>,
+    splits: &BTreeMap<String, Split>,
     upper: bool,
     operation: EdgeOperation,
 ) -> Result<Vec<DesignBoundaryRegion>> {
@@ -692,7 +768,14 @@ fn regions(
             .and_then(Json::text)
             .ok()
             .is_some_and(|r| WALLS.contains(&r));
-        if region.feature != feature || !wall {
+        let split = splits.get(&region.region.parent_id);
+        let (Some(split), true) = (split, region.feature == feature && wall) else {
+            out.push(region.clone());
+            continue;
+        };
+        let [a, b] = region.region.domain[1].clone().map(rational);
+        // Only the part of the region inside the free span is treated.
+        if b <= split.range[0] || a >= split.range[1] {
             out.push(region.clone());
             continue;
         }
@@ -713,23 +796,23 @@ fn regions(
         if let Json::Object(f) = &mut treatment.metadata {
             f.insert("contact_rails".into(), rails);
         }
-        match splits.get(&region.region.parent_id) {
-            Some(w) => {
+        match &split.w {
+            Some(w) if &a < w && w < &b => {
                 let w = crate::nurbs_body::geometry::stored(w)?;
                 let mut plain = region.clone();
                 if upper {
-                    plain.region.domain[1] = [Ratio::zero(), w.clone()];
-                    treatment.region.domain[1] = [w, Ratio::one()];
+                    plain.region.domain[1][1] = w.clone();
+                    treatment.region.domain[1][0] = w;
                     out.push(plain);
                     out.push(treatment);
                 } else {
-                    treatment.region.domain[1] = [Ratio::zero(), w.clone()];
-                    plain.region.domain[1] = [w, Ratio::one()];
+                    treatment.region.domain[1][1] = w.clone();
+                    plain.region.domain[1][0] = w;
                     out.push(treatment);
                     out.push(plain);
                 }
             }
-            None => out.push(treatment),
+            _ => out.push(treatment),
         }
     }
     Ok(out)

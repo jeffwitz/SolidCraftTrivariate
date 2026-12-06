@@ -214,11 +214,20 @@ cells certified; volume equal to the mitered offset oracle. Same for a top
 chamfer and a bottom fillet, and in four poses (quarter turns,
 translations, scale 2). A refused request leaves the input unchanged.
 
+Composition on native results: the operator edits the free span of each
+support parent (the w span next to the requested cap, still a linear
+extrusion after exact degree elevation); earlier spans are copied exactly,
+only the new span's cells are certified, wall regions are split inside the
+free span. Test: top fillet, then (after the codec) bottom chamfer of the
+same hole on the first result: volume equal to the sum of both oracles,
+parents outside the support byte-identical, both treatment surfaces
+declared; a second treatment of the same cap is refused (no free span).
+
 First qualified class: straight treated pieces with rational unit normals,
-support parents that are single-span linear extrusions with constant
-planar weight. Next: composition on a treated native result (the free span
-of a parent), arcs and certified spline offsets, replacement, persistence
-of the native body in the plugin.
+support parents whose free span is a linear extrusion with constant planar
+weight. Next: replacement (restore the native state before the treatment,
+replay later native edits), arcs and certified spline offsets, persistence
+of the native body in the plugin and its routing.
 
 ## Needed from the owner
 

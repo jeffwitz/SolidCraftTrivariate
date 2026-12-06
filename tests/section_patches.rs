@@ -2012,3 +2012,84 @@ fn print_native_cap_edit() {
         stats(&edit.body), edit.changed, unchanged, edit.protected_interfaces, edit.certified_cells
     );
 }
+
+/// Composition on native results: a top fillet, then a bottom chamfer of the
+/// same hole applied to the native result of the first edit (no planner).
+/// The first treatment is kept exactly, parents outside the support stay
+/// byte-identical, the removed volume is the sum of both oracles.
+#[test]
+fn native_cap_edits_compose_on_native_results() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    for (quarter, k, t) in [(0u8, 1i64, [0i64, 0i64]), (3, 2, [5, -2])] {
+        let recipe = two_square_holes(quarter, k, t);
+        let loaded =
+            NurbsBody::from_json(&section_patches::native_body(&recipe).unwrap().to_json())
+                .unwrap();
+        let (feature, _) = wall_feature(&loaded, "hole0-op");
+        let (_, other_ring) = wall_feature(&loaded, "hole1-op");
+        let base = body_volume(&loaded);
+        let hole = recipe.field("operations").unwrap().items().unwrap()[0].clone();
+        let v = hole.field("vertices").unwrap().items().unwrap();
+        let p = |i: usize| -> [f64; 2] {
+            let c = v[i].items().unwrap();
+            [c[0].number::<f64>().unwrap(), c[1].number::<f64>().unwrap()]
+        };
+        let perimeter = 4.0 * ((p(1)[0] - p(0)[0]).powi(2) + (p(1)[1] - p(0)[1]).powi(2)).sqrt();
+        let r = k as f64;
+        let fillet =
+            perimeter * r * r * (1.0 - PI / 4.0) + 4.0 * r.powi(3) * (5.0 / 3.0 - PI / 2.0);
+        let chamfer = perimeter * r * r / 2.0 + 4.0 * r.powi(3) / 3.0;
+        let first = edit_cap(
+            &loaded,
+            &NativeCapSelection {
+                wall_feature: feature.clone(),
+                upper: true,
+            },
+            cap("x", true, "fillet", k as i128, 1).operation,
+        )
+        .unwrap();
+        // Through the codec again: the second edit receives a loaded body.
+        let stored = NurbsBody::from_json(&first.body.to_json()).unwrap();
+        let second = edit_cap(
+            &stored,
+            &NativeCapSelection {
+                wall_feature: feature.clone(),
+                upper: false,
+            },
+            cap("x", false, "chamfer", k as i128, 1).operation,
+        )
+        .unwrap_or_else(|e| panic!("q{quarter}: {e}"));
+        for (a, b) in second.body.parents.iter().zip(&loaded.parents) {
+            if other_ring.contains(&a.id) || !first.changed.contains(&a.id) {
+                assert_eq!(a, b, "{} untouched", a.id);
+            }
+        }
+        let removed = base - body_volume(&second.body);
+        assert!(
+            (removed - fillet - chamfer).abs() < 1e-5 * k.pow(3) as f64,
+            "q{quarter}: {removed} vs {}",
+            fillet + chamfer
+        );
+        let roles: Vec<String> = second
+            .body
+            .boundary_regions
+            .iter()
+            .filter_map(|r| r.lineage.field("role").ok()?.text().ok().map(str::to_owned))
+            .collect();
+        assert!(
+            roles.iter().any(|r| r == "cap_fillet") && roles.iter().any(|r| r == "cap_chamfer")
+        );
+        // The same cap again is refused (its span is no longer free).
+        assert!(edit_cap(
+            &second.body,
+            &NativeCapSelection {
+                wall_feature: feature,
+                upper: true
+            },
+            cap("x", true, "fillet", 1, 2).operation,
+        )
+        .is_err());
+    }
+}

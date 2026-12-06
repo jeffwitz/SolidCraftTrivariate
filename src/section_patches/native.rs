@@ -301,29 +301,26 @@ fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<N
         if !field.admits(&super::caps::sizes(cap.operation)?[0]) {
             return Err("cap_treatment_offset_reaches_arc_centre");
         }
-        match layers
-            .iter_mut()
-            .find(|(lz, existing, _)| lz == &z && existing.upper == cap.upper)
-        {
-            Some((_, existing, fields)) => {
-                if existing.operation != cap.operation || existing.upper != cap.upper {
-                    return Err("cap_treatment_mixed_operations_on_one_cap");
-                }
-                if fields.iter().any(|(k, _)| *k == c) {
-                    return Err("cap_treatment_duplicate_contour");
-                }
-                fields.push((c, field));
-            }
-            None => {
-                if layers.iter().any(|(_, other, _)| other.upper == cap.upper) {
-                    return Err("cap_treatment_mixed_operations_on_one_cap");
-                }
-                layers.push((z, cap.clone(), vec![(c, field)]));
-            }
+        // One entry per (layer, side, operation): contours sharing an
+        // operation share one displacement field; different operations on
+        // one cap share its height law (cap_parent).
+        if layers.iter().any(|(lz, other, fields)| {
+            lz == &z && other.upper == cap.upper && fields.iter().any(|(k, _)| *k == c)
+        }) {
+            return Err("cap_treatment_duplicate_contour");
+        }
+        match layers.iter_mut().find(|(lz, existing, _)| {
+            lz == &z && existing.upper == cap.upper && existing.operation == cap.operation
+        }) {
+            Some((_, _, fields)) => fields.push((c, field)),
+            None => layers.push((z, cap.clone(), vec![(c, field)])),
         }
     }
     for i in 0..layers.len() {
         for j in i + 1..layers.len() {
+            if layers[i].1.upper == layers[j].1.upper {
+                continue; // one side: shared height law (cap_parent)
+            }
             let first = super::cap_parent::interval(&layers[i].0, &layers[i].1)?;
             let second = super::cap_parent::interval(&layers[j].0, &layers[j].1)?;
             if first[1] > second[0] && second[1] > first[0] {

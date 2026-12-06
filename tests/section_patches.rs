@@ -2093,3 +2093,94 @@ fn native_cap_edits_compose_on_native_results() {
         .is_err());
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_history_two_caps() {
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for order in [
+        [("sketch3-hole1", "fillet"), ("sketch3-outline", "chamfer")],
+        [("sketch3-outline", "chamfer"), ("sketch3-hole1", "fillet")],
+    ] {
+        let mut history = section_patches::SectionHistory::from_json(&json).unwrap();
+        for (contour, op) in order {
+            println!(
+                "{contour} {op}: {:?}",
+                history.treat_cap(cap(contour, true, op, 1, 1)).map(|_| ())
+            );
+        }
+        let alone = |contour: &str, op: &str| {
+            let mut h = section_patches::SectionHistory::from_json(&json).unwrap();
+            h.treat_cap(cap(contour, true, op, 1, 1)).unwrap();
+            body_volume(&h.body().unwrap())
+        };
+        let base = body_volume(
+            &section_patches::SectionHistory::from_json(&json)
+                .unwrap()
+                .body()
+                .unwrap(),
+        );
+        let both = body_volume(&history.body().unwrap());
+        let sum = (base - alone(order[0].0, order[0].1)) + (base - alone(order[1].0, order[1].1));
+        println!(
+            "removed together {:.6} mm3, sum alone {sum:.6} mm3",
+            base - both
+        );
+    }
+}
+
+/// Different operations on contours of one cap face share its height law:
+/// a fillet on one hole and a chamfer (as high, or higher) on the other hole
+/// and on the outline, in both orders. The removed volume is the sum of the
+/// mitered oracles of each contour; the order does not change the body; a
+/// chamfer shorter than the fillet on the same cap is refused explicitly.
+#[test]
+fn mixed_cap_operations_share_one_cap_face() {
+    use std::f64::consts::PI;
+    for (quarter, k, t) in [(0u8, 1i64, [0i64, 0i64]), (1, 2, [3, -5])] {
+        let recipe = two_square_holes(quarter, k, t);
+        let ops = recipe.field("operations").unwrap().items().unwrap();
+        let id = |i: usize| ops[i].field("id").unwrap().text().unwrap().to_owned();
+        let side = |i: usize| {
+            let v = ops[i].field("vertices").unwrap().items().unwrap();
+            let p = |j: usize| -> [f64; 2] {
+                let c = v[j].items().unwrap();
+                [c[0].number::<f64>().unwrap(), c[1].number::<f64>().unwrap()]
+            };
+            ((p(1)[0] - p(0)[0]).powi(2) + (p(1)[1] - p(0)[1]).powi(2)).sqrt()
+        };
+        let base = body_volume(&section_patches::native_body(&recipe).unwrap());
+        let r = k as f64;
+        let fillet =
+            |s: f64| 4.0 * s * r * r * (1.0 - PI / 4.0) + 4.0 * r.powi(3) * (5.0 / 3.0 - PI / 2.0);
+        let chamfer = |s: f64, c: f64| 4.0 * s * c * c / 2.0 + 4.0 * c.powi(3) / 3.0;
+        for c in [1i128, 2] {
+            let caps = [
+                cap(&id(0), true, "fillet", k as i128, 1),
+                cap(&id(1), true, "chamfer", c * k as i128, 1),
+            ];
+            let forward = section_patches::native_body_capped(&recipe, &caps).unwrap();
+            let backward =
+                section_patches::native_body_capped(&recipe, &[caps[1].clone(), caps[0].clone()])
+                    .unwrap();
+            forward.validate_structure().unwrap();
+            let removed = base - body_volume(&forward);
+            let expected = fillet(side(0)) + chamfer(side(1), (c * k as i128) as f64);
+            assert!(
+                (removed - expected).abs() < 1e-5 * k.pow(3) as f64,
+                "q{quarter} c{c}: {removed} vs {expected}"
+            );
+            assert!((body_volume(&backward) - body_volume(&forward)).abs() < 1e-9);
+        }
+        // A chamfer shorter than the fillet of the same cap: refused.
+        let short = [
+            cap(&id(0), true, "fillet", 2 * k as i128, 1),
+            cap(&id(1), true, "chamfer", k as i128, 1),
+        ];
+        assert_eq!(
+            section_patches::native_body_capped(&recipe, &short).err(),
+            Some("cap_treatment_chamfer_shorter_than_fillet_on_one_cap")
+        );
+    }
+}

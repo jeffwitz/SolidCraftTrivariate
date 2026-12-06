@@ -263,82 +263,137 @@ fn scale(p: &Poly, k: &Q) -> Poly {
 
 /// Certify the planar maps `H(s) = base + s shift` for every `s` in
 /// `[0, 1]` (one cell, `u`-major nets of degrees `[p, q]`), admitting a zero
-/// at `singular` only. `N(u, v, s) = det(H, H_u, H_v)` is cubic in `s`; its
-/// Bernstein coefficients in `s` are planar polynomials, each certified as
-/// in `certify`; when one fails, `s` is halved (de Casteljau) up to
-/// `MAX_DEPTH` times.
+/// at `singular` only.
 pub(crate) fn certify_family(
     degrees: [usize; 2],
     base: &[H],
     shift: &[H],
     singular: Option<Corner>,
 ) -> bool {
+    certify_families(degrees, base, &[shift], singular)
+}
+
+/// Certify the planar maps `H(s) = base + sum_k s_k shift_k` for every `s`
+/// in the box `[0, 1]^k` (one cell, `u`-major nets of degrees `[p, q]`),
+/// admitting a zero at `singular` only. `N(u, v, s) = det(H, H_u, H_v)` has
+/// total degree 3 in `s`; its tensor Bernstein coefficients of degree 3 in
+/// each `s_k` are planar polynomials, each certified as in `certify`; when
+/// one fails, the box is halved (de Casteljau, cycling through the `s_k`)
+/// up to `FAMILY_DEPTH` times per parameter. The box contains every actual
+/// combination of the offsets, so the certificate is conservative.
+pub(crate) fn certify_families(
+    degrees: [usize; 2],
+    base: &[H],
+    shifts: &[&[H]],
+    singular: Option<Corner>,
+) -> bool {
     let [p, q] = degrees;
-    let comp = |net: &[H], k: usize| Poly {
+    let k = shifts.len();
+    let comp = |net: &[H], m: usize| Poly {
         p,
         q,
-        c: net.iter().map(|h| h[k].clone()).collect(),
+        c: net.iter().map(|h| h[m].clone()).collect(),
     };
     let vec = |net: &[H]| [comp(net, 0), comp(net, 1), comp(net, 2)];
-    let (n, a) = (vec(base), vec(shift));
-    let du = |v: &[Poly; 3]| {
+    let d = |v: &[Poly; 3], axis: usize| {
         [
-            derivative(&v[0], 0),
-            derivative(&v[1], 0),
-            derivative(&v[2], 0),
+            derivative(&v[0], axis),
+            derivative(&v[1], axis),
+            derivative(&v[2], axis),
         ]
     };
-    let dv = |v: &[Poly; 3]| {
-        [
-            derivative(&v[0], 1),
-            derivative(&v[1], 1),
-            derivative(&v[2], 1),
-        ]
+    let rows: Vec<[Poly; 3]> = std::iter::once(base)
+        .chain(shifts.iter().copied())
+        .map(vec)
+        .collect();
+    let (du, dv): (Vec<_>, Vec<_>) = rows.iter().map(|r| (d(r, 0), d(r, 1))).unzip();
+    // Power coefficients by exponent vector (index 0 is the base row).
+    let radix = |e: &[usize]| e.iter().fold(0, |acc, &x| acc * 4 + x);
+    let size = 4usize.pow(k as u32);
+    let mut power: Vec<Option<Poly>> = vec![None; size];
+    for a in 0..=k {
+        for b in 0..=k {
+            for c in 0..=k {
+                let mut e = vec![0; k];
+                for i in [a, b, c] {
+                    if i > 0 {
+                        e[i - 1] += 1;
+                    }
+                }
+                let term = det3(&rows[a], &du[b], &dv[c]);
+                let slot = &mut power[radix(&e)];
+                *slot = Some(match slot.take() {
+                    None => term,
+                    Some(t) => t.add(&term, 1),
+                });
+            }
+        }
+    }
+    let digits = |mut n: usize| {
+        let mut e = vec![0; k];
+        for x in e.iter_mut().rev() {
+            *x = n % 4;
+            n /= 4;
+        }
+        e
     };
-    let (nu, nv, au, av) = (du(&n), dv(&n), du(&a), dv(&a));
-    // Power coefficients in s.
-    let c0 = det3(&n, &nu, &nv);
-    let c1 = det3(&a, &nu, &nv)
-        .add(&det3(&n, &au, &nv), 1)
-        .add(&det3(&n, &nu, &av), 1);
-    let c2 = det3(&a, &au, &nv)
-        .add(&det3(&a, &nu, &av), 1)
-        .add(&det3(&n, &au, &av), 1);
-    let c3 = det3(&a, &au, &av);
-    let power = [c0, c1, c2, c3];
-    // Bernstein coefficients of degree 3: b_m = sum_k C(m, k) / C(3, k) c_k.
-    let bernstein: Vec<Poly> = (0..=3)
+    let zero = scale(power[0].as_ref().expect("base term"), &Q::zero());
+    // Tensor Bernstein coefficients of degree 3 in each s_k:
+    // b_m = sum_{e <= m} prod_k C(m_k, e_k) / C(3, e_k) c_e.
+    let bernstein: Vec<Poly> = (0..size)
         .map(|m| {
-            (0..=m).fold(scale(&power[0], &Q::zero()), |acc, k| {
-                acc.add(&scale(&power[k], &(binomial(m, k) / binomial(3, k))), 1)
+            let m = digits(m);
+            (0..size).fold(zero.clone(), |acc, e| {
+                let Some(c) = &power[e] else { return acc };
+                let e = digits(e);
+                if e.iter().zip(&m).any(|(x, y)| x > y) {
+                    return acc;
+                }
+                let w = e
+                    .iter()
+                    .zip(&m)
+                    .fold(Q::one(), |w, (&x, &y)| w * binomial(y, x) / binomial(3, x));
+                acc.add(&scale(c, &w), 1)
             })
         })
         .collect();
-    family_check(bernstein, singular, FAMILY_DEPTH)
+    families_check(bernstein, k, singular, FAMILY_DEPTH * k.max(1))
 }
 
-/// Halvings of the offset parameter of a section family.
+/// Halvings of each offset parameter of a section family.
 const FAMILY_DEPTH: usize = 4;
 
-fn family_check(b: Vec<Poly>, singular: Option<Corner>, depth: usize) -> bool {
+fn families_check(b: Vec<Poly>, k: usize, singular: Option<Corner>, depth: usize) -> bool {
     if b.iter().all(|m| check(m, singular, MAX_DEPTH)) {
         return true;
     }
-    if depth == 0 {
+    if depth == 0 || k == 0 {
         return false;
     }
+    let axis = depth % k;
+    let stride = 4usize.pow((k - 1 - axis) as u32);
     let half = Q::new(1.into(), 2.into());
     let mid = |x: &Poly, y: &Poly| scale(&x.add(y, 1), &half);
-    let mut row = b.clone();
-    let mut left = vec![row[0].clone()];
-    let mut right = vec![row[row.len() - 1].clone()];
-    while row.len() > 1 {
-        row = row.windows(2).map(|w| mid(&w[0], &w[1])).collect();
-        left.push(row[0].clone());
-        right.push(row[row.len() - 1].clone());
+    let (mut left, mut right) = (b.clone(), b.clone());
+    for start in 0..b.len() {
+        if (start / stride) % 4 != 0 {
+            continue;
+        }
+        let mut row: Vec<Poly> = (0..4).map(|l| b[start + l * stride].clone()).collect();
+        let mut l = vec![row[0].clone()];
+        let mut r = vec![row[3].clone()];
+        while row.len() > 1 {
+            row = row.windows(2).map(|w| mid(&w[0], &w[1])).collect();
+            l.push(row[0].clone());
+            r.push(row[row.len() - 1].clone());
+        }
+        r.reverse();
+        for n in 0..4 {
+            left[start + n * stride] = l[n].clone();
+            right[start + n * stride] = r[n].clone();
+        }
     }
-    right.reverse();
-    family_check(left, singular, depth - 1) && family_check(right, singular, depth - 1)
+    families_check(left, k, singular, depth - 1) && families_check(right, k, singular, depth - 1)
 }
 
 #[cfg(test)]
@@ -362,6 +417,19 @@ mod tests {
         assert!(certify_family([1, 1], &square, &shrink, None));
         let fold = [h(3, 3), h(3, -3), h(-3, 3), h(-3, -3)];
         assert!(!certify_family([1, 1], &square, &fold, None));
+    }
+
+    /// Two independent offsets: the left half and the right half of a
+    /// square each move inwards by a quarter; every combination is
+    /// positive. Together with a fold of one side the box is refused.
+    #[test]
+    fn independent_offsets_are_certified_on_their_box() {
+        let square = [h(0, 0), h(0, 4), h(4, 0), h(4, 4)];
+        let left = [h(1, 0), h(1, 0), h(0, 0), h(0, 0)];
+        let right = [h(0, 0), h(0, 0), h(-1, 0), h(-1, 0)];
+        assert!(certify_families([1, 1], &square, &[&left, &right], None));
+        let fold = [h(0, 0), h(0, 0), h(-5, 0), h(-5, 0)];
+        assert!(!certify_families([1, 1], &square, &[&left, &fold], None));
     }
 
     #[test]

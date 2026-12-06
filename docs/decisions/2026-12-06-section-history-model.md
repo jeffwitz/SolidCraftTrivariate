@@ -229,6 +229,22 @@ weight. Next: replacement (restore the native state before the treatment,
 replay later native edits), arcs and certified spline offsets, persistence
 of the native body in the plugin and its routing.
 
+## Several operations on one cap face (2026-12-06)
+
+Contours of one cap face may carry different treatments (for example a
+fillet on a hole and a chamfer on the outline). The treatments of one cap
+side share a height law (`cap_parent::side_spans`): the fillet's rational
+law where a fillet acts, linear elsewhere, with spans broken at each
+treatment's height. A chamfer is linear in height, so in the fillet's law
+its displacement numerator is `a (h - z_s q) / b`: exact. The planar
+sections of one side are certified jointly over the box of offset
+fractions (`jacobian::certify_families`, conservative). Refused
+explicitly: fillets of different sizes on one cap
+(`cap_treatment_unequal_fillets_on_one_cap`) and a chamfer shorter than
+the fillet of its cap (`cap_treatment_chamfer_shorter_than_fillet_on_one_cap`):
+both need a knot at an irrational parameter of the fillet's law, or the
+localized height map of the native operator.
+
 ## Needed from the owner
 
 Approval of the schema, of `planner: rings` as the default of

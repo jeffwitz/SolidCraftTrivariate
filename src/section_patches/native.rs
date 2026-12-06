@@ -301,7 +301,10 @@ fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<N
         if !field.admits(&super::caps::sizes(cap.operation)?[0]) {
             return Err("cap_treatment_offset_reaches_arc_centre");
         }
-        match layers.iter_mut().find(|(lz, _, _)| lz == &z) {
+        match layers
+            .iter_mut()
+            .find(|(lz, existing, _)| lz == &z && existing.upper == cap.upper)
+        {
             Some((_, existing, fields)) => {
                 if existing.operation != cap.operation || existing.upper != cap.upper {
                     return Err("cap_treatment_mixed_operations_on_one_cap");
@@ -319,14 +322,20 @@ fn checked_capped(plan: Planned, caps: &[super::caps::CapTreatment]) -> Result<N
             }
         }
     }
-    if layers.len() == 2 && layers[0].0[1] > layers[1].0[0] && layers[1].0[1] > layers[0].0[0] {
-        return Err("cap_treatment_layers_overlap");
+    for i in 0..layers.len() {
+        for j in i + 1..layers.len() {
+            let first = super::cap_parent::interval(&layers[i].0, &layers[i].1)?;
+            let second = super::cap_parent::interval(&layers[j].0, &layers[j].1)?;
+            if first[1] > second[0] && second[1] > first[0] {
+                return Err("cap_treatment_layers_overlap");
+            }
+        }
     }
     build(&plan, &layers)
 }
 
-/// The native body of a recipe with treated cap contours: ring plans with
-/// one extra level per treated cap, in variant order.
+/// A recipe's native body with cap treatments: the first certified ring plan
+/// with each treatment represented by spans in its existing layer parents.
 pub fn native_body_capped(recipe: &Json, caps: &[super::caps::CapTreatment]) -> Result<NurbsBody> {
     if caps.is_empty() {
         return native_body_rings(recipe);
@@ -368,15 +377,21 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
     for (i, l, patch) in &plan.patches {
         let target = plan.degree_targets.as_ref().map_or([0, 0], |t| t[*i]);
         let z = &plan.layers[*l];
-        if let Some((_, cap, fields)) = caps.iter().find(|(cz, _, _)| cz == z) {
-            let a = super::caps::sizes(cap.operation)?[0].clone();
-            let moved = super::caps::moved_patch(plan, *i, fields, &a, z)?;
+        let treatments = caps
+            .iter()
+            .filter(|(cz, _, _)| cz == z)
+            .map(|(_, cap, fields)| {
+                let a = super::caps::sizes(cap.operation)?[0].clone();
+                Ok((super::caps::moved_patch(plan, *i, fields, &a, z)?, cap))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        if !treatments.is_empty() {
+            let borrowed = treatments.iter().map(|(p, c)| (p, *c)).collect::<Vec<_>>();
             parents.push(super::caps::parent(
                 parent_id(*i, *l),
                 patch,
-                &moved,
+                &borrowed,
                 z,
-                cap,
                 target,
                 &elevate_net,
                 &knots,
@@ -446,14 +461,17 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
                 }
             };
             // Walls of a treated cap layer are the treatment surface.
-            let treated = caps.iter().find(|(cz, _, fields)| {
-                cz == &plan.layers[l] && fields.iter().any(|(k, _)| k == contour)
-            });
+            let treated = caps
+                .iter()
+                .filter(|(cz, _, fields)| {
+                    cz == &plan.layers[l] && fields.iter().any(|(k, _)| k == contour)
+                })
+                .collect::<Vec<_>>();
             // A curve contour's treatment surface is a certified
             // approximation: record method and bound (AGENTS §4).
-            let approximated = treated.is_some_and(|(_, _, fields)| {
-                fields.iter().any(|(k, f)| k == contour && f.approximates())
-            });
+            let approximated = treated
+                .iter()
+                .any(|(_, _, fields)| fields.iter().any(|(k, f)| k == contour && f.approximates()));
             if let (true, Json::Object(fields)) = (approximated, &mut metadata) {
                 let bound = crate::tolerance::APPROX;
                 fields.insert(
@@ -470,12 +488,9 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
                     ]),
                 );
             }
-            let wall_role = |default: &'static str| match treated {
-                Some((_, cap, _)) => match cap.operation {
-                    crate::edge_ops::EdgeOperation::Fillet { .. } => "cap_fillet",
-                    crate::edge_ops::EdgeOperation::Chamfer { .. } => "cap_chamfer",
-                },
-                None => default,
+            let wall_role = |cap: &super::caps::CapTreatment| match cap.operation {
+                crate::edge_ops::EdgeOperation::Fillet { .. } => "cap_fillet",
+                crate::edge_ops::EdgeOperation::Chamfer { .. } => "cap_chamfer",
             };
             let wall = |region: BoundaryRegion, role: &'static str| {
                 if *contour == 0 {
@@ -503,28 +518,29 @@ fn build(plan: &Planned, caps: &[CapLayer]) -> Result<NurbsBody> {
                     "pocket_wall"
                 }
             };
-            // A treated wall: the wall below (above) the treatment and the
-            // treatment surface, split at the parent's w knot.
-            let split = treated.and_then(|(_, cap, _)| {
-                cap_layer(plan, cap)
-                    .ok()
-                    .and_then(|(_, w)| w.map(|w| (w, cap.upper)))
-            });
-            let pieces: Vec<(BoundaryRegion, &'static str)> = match (treated, split) {
-                (Some(_), Some((w, upper))) => {
-                    let w = ratio(&w)?;
-                    let mut lower = region.clone();
-                    lower.domain[1] = [Ratio::zero(), w.clone()];
-                    let mut higher = region.clone();
-                    higher.domain[1] = [w, Ratio::one()];
-                    if upper {
-                        vec![(lower, plain), (higher, wall_role(plain))]
-                    } else {
-                        vec![(lower, wall_role(plain)), (higher, plain)]
-                    }
-                }
-                _ => vec![(region, wall_role(plain))],
-            };
+            // Both cap surfaces and the remaining wall belong to regions
+            // of the same parent side; split only its design-domain cover.
+            let z = &plan.layers[l];
+            let mut intervals = Vec::new();
+            let mut breaks = vec![Q::from_integer(0.into()), Q::from_integer(1.into())];
+            for (_, cap, _) in &treated {
+                let range = super::cap_parent::interval(z, cap)?;
+                let [lo, hi] = range.map(|v| (v - &z[0]) / (&z[1] - &z[0]));
+                breaks.extend([lo.clone(), hi.clone()]);
+                intervals.push((lo, hi, cap));
+            }
+            breaks.sort();
+            breaks.dedup();
+            let mut pieces = Vec::new();
+            for interval in breaks.windows(2) {
+                let mut part = region.clone();
+                part.domain[1] = [ratio(&interval[0])?, ratio(&interval[1])?];
+                let role = intervals
+                    .iter()
+                    .find(|(lo, hi, _)| lo <= &interval[0] && &interval[1] <= hi)
+                    .map_or(plain, |(_, _, cap)| wall_role(cap));
+                pieces.push((part, role));
+            }
             for (region, role) in pieces {
                 let mut m = metadata.clone();
                 if role == plain {

@@ -13,6 +13,7 @@
 //! arrangement (selection uses floating tangents) and is not yet certified;
 //! serialization as `native_nurbs_body_v1` parents is phase 2.
 
+mod cap_parent;
 mod caps;
 mod conforming;
 mod coons;

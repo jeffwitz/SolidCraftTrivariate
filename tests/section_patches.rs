@@ -1543,6 +1543,14 @@ fn spline_cap_contours_are_certified_approximations() {
     let removed = base - body_volume(&body);
     let expected = perimeter * (1.0 - PI / 4.0) + PI * (5.0 / 3.0 - PI / 2.0);
     assert!((removed - expected).abs() < 1e-3, "{removed} vs {expected}");
+    let mut approximate_regions = 0;
+    for region in &body.boundary_regions {
+        let role = region.lineage.field("role").unwrap().text().unwrap();
+        let approximated = region.metadata.field("offset_approximation").is_ok();
+        assert_eq!(approximated, role == "cap_fillet");
+        approximate_regions += usize::from(approximated);
+    }
+    assert!(approximate_regions > 0);
 }
 /// Cap treatments in the history: save and reopen, replace, remove; host
 /// face pairs of a cap edge resolve to the contour and cap side.
@@ -1694,4 +1702,138 @@ fn print_embedded_cap_steps() {
     let reopened =
         SectionHistory::from_json(&solidcraft_trivariate::json::parse(&saved).unwrap()).unwrap();
     println!("reopen: same body {}", reopened.body().unwrap() == previous);
+}
+
+/// Disjoint treatments of the two ends of one layer share its parents.
+/// The middle retains the original map, including its parametrization.
+#[test]
+fn opposite_cap_treatments_keep_parents_and_the_middle_map() {
+    use solidcraft_trivariate::constraint_system::Ratio;
+    let recipe = corpus::recipe(&corpus::spec(3, SEED));
+    for (quarter, scale, shift) in [(0, 1, [0, 0]), (1, 2, [7, -5])] {
+        let height = recipe.field("height_mm").unwrap().number::<i64>().unwrap();
+        let mut recipe = moved(&recipe, quarter, scale, shift);
+        if let Json::Object(fields) = &mut recipe {
+            fields.insert(
+                "height_mm".into(),
+                Json::Number((height * scale).to_string()),
+            );
+        }
+        let plain = section_patches::native_body(&recipe).unwrap();
+        let original_volume = body_volume(&plain);
+        for (lower, upper) in [
+            ("chamfer", "fillet"),
+            ("fillet", "chamfer"),
+            ("fillet", "fillet"),
+        ] {
+            let caps = [
+                cap("gen03-outline", false, lower, scale as i128, 1),
+                cap("gen03-outline", true, upper, scale as i128, 1),
+            ];
+            let body = section_patches::native_body_capped(&recipe, &caps).unwrap();
+            body.validate_structure().unwrap();
+            assert_eq!(body.parents.len(), plain.parents.len());
+            for (original, edited) in plain.parents.iter().zip(&body.parents) {
+                assert_eq!(original.id, edited.id);
+                for (u, v, w) in [(1, 2, 2), (2, 3, 3), (3, 1, 4)] {
+                    let at = [
+                        Ratio::new(u, 4).unwrap(),
+                        Ratio::new(v, 4).unwrap(),
+                        Ratio::new(w, 6).unwrap(),
+                    ];
+                    assert_eq!(original.evaluate(at).unwrap(), edited.evaluate(at).unwrap());
+                }
+            }
+            let expected = (offset_oracle(152.0, 4.0, lower, 1.0)
+                + offset_oracle(152.0, 4.0, upper, 1.0))
+                * (scale as f64).powi(3);
+            assert!((original_volume - body_volume(&body) - expected).abs() < 1e-4);
+            let reversed = [caps[1].clone(), caps[0].clone()];
+            assert_eq!(
+                body,
+                section_patches::native_body_capped(&recipe, &reversed).unwrap()
+            );
+        }
+    }
+}
+
+/// A lower fillet must not reparameterize the untouched extrusion above it.
+#[test]
+fn lower_cap_fillet_keeps_the_untreated_height_map() {
+    use solidcraft_trivariate::constraint_system::Ratio;
+    let recipe = corpus::recipe(&corpus::spec(3, SEED));
+    let plain = section_patches::native_body(&recipe).unwrap();
+    let body = section_patches::native_body_capped(
+        &recipe,
+        &[cap("gen03-outline", false, "fillet", 1, 1)],
+    )
+    .unwrap();
+    for (original, edited) in plain.parents.iter().zip(&body.parents) {
+        let at = [
+            Ratio::new(1, 3).unwrap(),
+            Ratio::new(2, 5).unwrap(),
+            Ratio::new(1, 2).unwrap(),
+        ];
+        assert_eq!(original.evaluate(at).unwrap(), edited.evaluate(at).unwrap());
+    }
+}
+
+#[test]
+fn opposite_cap_history_replays_and_refuses_overlap_atomically() {
+    use section_patches::SectionHistory;
+    let mut history = SectionHistory::new(corpus::recipe(&corpus::spec(3, SEED))).unwrap();
+    history
+        .treat_cap(cap("gen03-outline", true, "fillet", 1, 1))
+        .unwrap();
+    history
+        .treat_cap(cap("gen03-outline", false, "chamfer", 1, 1))
+        .unwrap();
+    history
+        .treat_cap(cap("gen03-outline", true, "fillet", 2, 1))
+        .unwrap();
+    let saved = history.to_json();
+    let reopened = SectionHistory::from_json(&saved).unwrap();
+    assert_eq!(history.body().unwrap(), reopened.body().unwrap());
+    assert_eq!(
+        history.treat_cap(cap("gen03-outline", false, "chamfer", 5, 1)),
+        Err("cap_treatment_layers_overlap")
+    );
+    assert_eq!(history.to_json(), saved);
+    history.remove_cap("gen03-outline", false).unwrap();
+    assert_eq!(history.caps().len(), 1);
+}
+
+#[test]
+fn cap_spans_cover_a_layer_or_meet_without_a_middle() {
+    use solidcraft_trivariate::constraint_system::Ratio;
+    let mut spec = corpus::spec(3, SEED);
+    for touching in [false, true] {
+        spec.height = if touching { 2 } else { 6 };
+        spec.pocket = (!touching).then_some(1);
+        let recipe = corpus::recipe(&spec);
+        let plain = section_patches::native_body(&recipe).unwrap();
+        let mut caps = vec![cap("gen03-outline", true, "fillet", 1, 1)];
+        if touching {
+            caps.push(cap("gen03-outline", false, "fillet", 1, 1));
+        }
+        let body = section_patches::native_body_capped(&recipe, &caps).unwrap();
+        body.validate_structure().unwrap();
+        assert_eq!(body.parents.len(), plain.parents.len());
+        for (original, edited) in plain.parents.iter().zip(&body.parents) {
+            assert_eq!(original.id, edited.id);
+            if touching {
+                let at = [
+                    Ratio::new(1, 3).unwrap(),
+                    Ratio::new(2, 5).unwrap(),
+                    Ratio::new(1, 2).unwrap(),
+                ];
+                assert_eq!(
+                    original.evaluate(at).unwrap().point,
+                    edited.evaluate(at).unwrap().point
+                );
+            }
+        }
+        let expected = caps.len() as f64 * offset_oracle(152.0, 4.0, "fillet", 1.0);
+        assert!((body_volume(&plain) - body_volume(&body) - expected).abs() < 1e-5);
+    }
 }

@@ -11,7 +11,8 @@
 //! the closed cell off the rails, so `N > 0` there.
 
 use crate::exact::bezier::Q;
-use num_traits::{One, Signed, Zero};
+use num_bigint::BigInt;
+use num_traits::{Signed, Zero};
 
 const MAX_DEPTH: usize = 12;
 
@@ -25,14 +26,6 @@ struct Poly {
     c: Vec<Q>,
 }
 
-fn binomial(n: usize, k: usize) -> Q {
-    let mut r = Q::one();
-    for i in 0..k {
-        r = r * Q::from_integer((n - i).into()) / Q::from_integer((i + 1).into());
-    }
-    r
-}
-
 impl Poly {
     fn index(&self, i: usize, j: usize, k: usize) -> usize {
         (i * (self.d[1] + 1) + j) * (self.d[2] + 1) + k
@@ -43,117 +36,6 @@ impl Poly {
             d,
             c: vec![Q::zero(); (d[0] + 1) * (d[1] + 1) * (d[2] + 1)],
         }
-    }
-
-    fn elevated(&self, d: [usize; 3]) -> Poly {
-        let mut out = self.clone();
-        for axis in 0..3 {
-            while out.d[axis] < d[axis] {
-                let n = out.d[axis] + 1;
-                let mut nd = out.d;
-                nd[axis] = n;
-                let mut next = Poly::zero(nd);
-                for i in 0..=nd[0] {
-                    for j in 0..=nd[1] {
-                        for k in 0..=nd[2] {
-                            let idx = [i, j, k];
-                            let m = idx[axis];
-                            let a = Q::new((m as i64).into(), (n as i64).into());
-                            let mut v = Q::zero();
-                            let mut from = idx;
-                            if m > 0 {
-                                from[axis] = m - 1;
-                                v += &a * &out.c[out.index(from[0], from[1], from[2])];
-                            }
-                            if m < n {
-                                from[axis] = m;
-                                v += (Q::one() - &a) * &out.c[out.index(from[0], from[1], from[2])];
-                            }
-                            let slot = next.index(i, j, k);
-                            next.c[slot] = v;
-                        }
-                    }
-                }
-                out = next;
-            }
-        }
-        out
-    }
-
-    fn add(&self, other: &Poly, sign: i32) -> Poly {
-        let d = [0, 1, 2].map(|a| self.d[a].max(other.d[a]));
-        let (a, b) = (self.elevated(d), other.elevated(d));
-        let s = Q::from_integer(sign.into());
-        Poly {
-            d,
-            c: a.c.iter().zip(&b.c).map(|(x, y)| x + &s * y).collect(),
-        }
-    }
-
-    fn product(&self, other: &Poly) -> Poly {
-        let d = [0, 1, 2].map(|a| self.d[a] + other.d[a]);
-        let mut out = Poly::zero(d);
-        for i in 0..=self.d[0] {
-            for j in 0..=self.d[1] {
-                for k in 0..=self.d[2] {
-                    let a = &self.c[self.index(i, j, k)];
-                    if a.is_zero() {
-                        continue;
-                    }
-                    let a = a
-                        * binomial(self.d[0], i)
-                        * binomial(self.d[1], j)
-                        * binomial(self.d[2], k);
-                    for l in 0..=other.d[0] {
-                        for m in 0..=other.d[1] {
-                            for n in 0..=other.d[2] {
-                                let b = &other.c[other.index(l, m, n)];
-                                if b.is_zero() {
-                                    continue;
-                                }
-                                let b = b
-                                    * binomial(other.d[0], l)
-                                    * binomial(other.d[1], m)
-                                    * binomial(other.d[2], n);
-                                let slot = out.index(i + l, j + m, k + n);
-                                out.c[slot] += &a * b;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        for i in 0..=d[0] {
-            for j in 0..=d[1] {
-                for k in 0..=d[2] {
-                    let slot = out.index(i, j, k);
-                    out.c[slot] /= binomial(d[0], i) * binomial(d[1], j) * binomial(d[2], k);
-                }
-            }
-        }
-        out
-    }
-
-    fn derivative(&self, axis: usize) -> Poly {
-        let n = self.d[axis];
-        let mut d = self.d;
-        d[axis] = n - 1;
-        let mut out = Poly::zero(d);
-        let k = Q::from_integer((n as i64).into());
-        for i in 0..=d[0] {
-            for j in 0..=d[1] {
-                for l in 0..=d[2] {
-                    let mut hi = [i, j, l];
-                    hi[axis] += 1;
-                    let v = (&self.c[self.index(hi[0], hi[1], hi[2])]
-                        - &self.c[self.index(i, j, l)])
-                        * &k;
-                    let slot = out.index(i, j, l);
-                    out.c[slot] = v;
-                }
-            }
-        }
-        out
     }
 
     /// Exact halves along `axis`.
@@ -197,8 +79,124 @@ impl Poly {
     }
 }
 
-fn det3(a: [&Poly; 3], b: [&Poly; 3], c: [&Poly; 3]) -> Poly {
-    let m = |x: &Poly, y: &Poly| x.product(y);
+fn int_binomial(n: usize, k: usize) -> u64 {
+    (0..k).fold(1u64, |r, i| r * (n - i) as u64 / (i + 1) as u64)
+}
+
+/// Integer tensor polynomial in the scaled Bernstein basis (coefficients
+/// times `C(d0,i) C(d1,j) C(d2,k)`, same signs): products are plain
+/// convolutions, so the determinant is computed without rationals.
+#[derive(Clone)]
+struct Scaled {
+    d: [usize; 3],
+    c: Vec<BigInt>,
+}
+
+impl Scaled {
+    fn index(d: [usize; 3], i: usize, j: usize, k: usize) -> usize {
+        (i * (d[1] + 1) + j) * (d[2] + 1) + k
+    }
+
+    fn weight(d: [usize; 3], i: usize, j: usize, k: usize) -> BigInt {
+        BigInt::from(int_binomial(d[0], i))
+            * BigInt::from(int_binomial(d[1], j))
+            * BigInt::from(int_binomial(d[2], k))
+    }
+
+    /// From Bernstein coefficients (integers) of degrees `d`.
+    fn from_bernstein(d: [usize; 3], b: &[BigInt]) -> Scaled {
+        let mut c = Vec::with_capacity(b.len());
+        for i in 0..=d[0] {
+            for j in 0..=d[1] {
+                for k in 0..=d[2] {
+                    c.push(&b[Self::index(d, i, j, k)] * Self::weight(d, i, j, k));
+                }
+            }
+        }
+        Scaled { d, c }
+    }
+
+    /// Partial derivative of a Bernstein polynomial with integer
+    /// coefficients `b` of degrees `d`, in the scaled basis.
+    fn derivative(d: [usize; 3], b: &[BigInt], axis: usize) -> Scaled {
+        let mut nd = d;
+        nd[axis] -= 1;
+        let n = BigInt::from(d[axis]);
+        let mut out = Vec::with_capacity((nd[0] + 1) * (nd[1] + 1) * (nd[2] + 1));
+        for i in 0..=nd[0] {
+            for j in 0..=nd[1] {
+                for k in 0..=nd[2] {
+                    let mut hi = [i, j, k];
+                    hi[axis] += 1;
+                    out.push(
+                        (&b[Self::index(d, hi[0], hi[1], hi[2])] - &b[Self::index(d, i, j, k)])
+                            * &n,
+                    );
+                }
+            }
+        }
+        Self::from_bernstein(nd, &out)
+    }
+
+    fn product(&self, other: &Scaled) -> Scaled {
+        let d = [0, 1, 2].map(|a| self.d[a] + other.d[a]);
+        let mut c = vec![BigInt::zero(); (d[0] + 1) * (d[1] + 1) * (d[2] + 1)];
+        for i in 0..=self.d[0] {
+            for j in 0..=self.d[1] {
+                for k in 0..=self.d[2] {
+                    let a = &self.c[Self::index(self.d, i, j, k)];
+                    if a.is_zero() {
+                        continue;
+                    }
+                    for l in 0..=other.d[0] {
+                        for m in 0..=other.d[1] {
+                            for n in 0..=other.d[2] {
+                                let b = &other.c[Self::index(other.d, l, m, n)];
+                                if !b.is_zero() {
+                                    c[Self::index(d, i + l, j + m, k + n)] += a * b;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Scaled { d, c }
+    }
+
+    fn add(&self, other: &Scaled, sign: i32) -> Scaled {
+        assert_eq!(self.d, other.d, "terms of equal degrees");
+        Scaled {
+            d: self.d,
+            c: self
+                .c
+                .iter()
+                .zip(&other.c)
+                .map(|(a, b)| if sign > 0 { a + b } else { a - b })
+                .collect(),
+        }
+    }
+
+    /// The rational Bernstein form, for the sign checks and subdivision.
+    fn to_poly(&self) -> Poly {
+        let d = self.d;
+        let mut c = Vec::with_capacity(self.c.len());
+        for i in 0..=d[0] {
+            for j in 0..=d[1] {
+                for k in 0..=d[2] {
+                    c.push(Q::new(
+                        self.c[Self::index(d, i, j, k)].clone(),
+                        Self::weight(d, i, j, k),
+                    ));
+                }
+            }
+        }
+        Poly { d, c }
+    }
+}
+
+fn det3(a: [&Scaled; 3], b: [&Scaled; 3], c: [&Scaled; 3]) -> Scaled {
+    let m = |x: &Scaled, y: &Scaled| x.product(y);
     let t1 = m(a[0], &m(b[1], c[2]).add(&m(b[2], c[1]), -1));
     let t2 = m(a[1], &m(b[0], c[2]).add(&m(b[2], c[0]), -1));
     let t3 = m(a[2], &m(b[0], c[1]).add(&m(b[1], c[0]), -1));
@@ -206,12 +204,11 @@ fn det3(a: [&Poly; 3], b: [&Poly; 3], c: [&Poly; 3]) -> Poly {
 }
 
 /// `det` of four homogeneous 4-vectors (rows), by expansion along the
-/// homogeneous column.
-fn det4(rows: [&[Poly; 4]; 4]) -> Poly {
-    let mut total: Option<Poly> = None;
+/// first row.
+fn det4(rows: [&[Scaled; 4]; 4]) -> Scaled {
+    let mut total: Option<Scaled> = None;
     for col in 0..4 {
         let keep: Vec<usize> = (0..4).filter(|&c| c != col).collect();
-        // Expand along row 0.
         let minor = det3(
             [&rows[1][keep[0]], &rows[1][keep[1]], &rows[1][keep[2]]],
             [&rows[2][keep[0]], &rows[2][keep[1]], &rows[2][keep[2]]],
@@ -281,20 +278,15 @@ pub(crate) fn certify(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]
     if controls.iter().any(|c| c[3] <= 0) {
         return false;
     }
-    let comp = |m: usize| Poly {
-        d: degrees,
-        c: controls
-            .iter()
-            .map(|c| Q::from_integer(c[m].into()))
-            .collect(),
-    };
-    let h: [Poly; 4] = std::array::from_fn(comp);
-    let du: [Poly; 4] = std::array::from_fn(|m| h[m].derivative(0));
-    let dv: [Poly; 4] = std::array::from_fn(|m| h[m].derivative(1));
-    let dw: [Poly; 4] = std::array::from_fn(|m| h[m].derivative(2));
+    let comp: [Vec<BigInt>; 4] =
+        std::array::from_fn(|m| controls.iter().map(|c| BigInt::from(c[m])).collect());
+    let h: [Scaled; 4] = std::array::from_fn(|m| Scaled::from_bernstein(degrees, &comp[m]));
+    let du: [Scaled; 4] = std::array::from_fn(|m| Scaled::derivative(degrees, &comp[m], 0));
+    let dv: [Scaled; 4] = std::array::from_fn(|m| Scaled::derivative(degrees, &comp[m], 1));
+    let dw: [Scaled; 4] = std::array::from_fn(|m| Scaled::derivative(degrees, &comp[m], 2));
     // det(H_u, H_v, H_w, H) = W^4 J for W > 0 (with H first the sign
     // would be reversed: three row transpositions).
-    let n = det4([&du, &dv, &dw, &h]);
+    let n = det4([&du, &dv, &dw, &h]).to_poly();
     check(&n, rails, MAX_DEPTH)
 }
 

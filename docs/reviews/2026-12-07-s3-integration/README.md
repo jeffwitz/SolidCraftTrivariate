@@ -9,7 +9,7 @@ Brief: owner's S3 integration brief (lots 1-6), decisions D-S3.1 to D-S3.3
 
 - `072cfb8` persistent native features with immutable sidecar revisions
   (LOT 1; intrinsic side data; S2 regions record their cap side).
-- the following commit: plugin routed to the native editor, early layer
+- `6bc38d7` plugin routed to the native editor, early layer
   check, fit memo, headless build/fallback scripts, these logs, S4
   specification, documentation (LOTS 2-6).
 

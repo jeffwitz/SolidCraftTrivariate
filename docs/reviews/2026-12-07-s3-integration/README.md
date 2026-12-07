@@ -43,7 +43,7 @@ Payload fields: `edit_engine`, `partition_change`, `fallback_reason`,
   variant and reason for rebuilds, changed parents), `body` (materialized
   `NurbsBody`), `body_digest` (SHA-256), `context` (kernel version,
   certificate method and depth, `APPROX`, `QUANTUM`).
-- Stored at `companion/native/<uuid>/<sha256 of the revision>.json`,
+- Stored at `companion/native-<uuid>-<sha256 of the revision>.json`,
   written once and read back before it is referenced; never overwritten.
 - Host STEP: the body's split-edge STEP with the embedded reference
   `native_feature_ref_v1 {uuid, revision, host_feature}`.

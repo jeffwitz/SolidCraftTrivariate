@@ -80,7 +80,8 @@ already exists), the paused items (large facing treatments, P5).
 materialized `NurbsBody` of the current revision (a certified cache of the
 state the definition defines, never a second definition). Revisions are
 **immutable and addressed by their SHA-256 digest**
-(`native/<uuid>/<digest>.json` in the companion directory), so an older
+(`native/<uuid>/<digest>.json` in the companion directory; implemented
+flat as `native-<uuid>-<digest>.json`, see below), so an older
 timeline state (undo/redo, a reopened older document) still finds its
 revision. Publication is transactional: write the new revision, validate,
 then publish the new reference in the host; a failure never destroys the
@@ -115,6 +116,13 @@ implemented in `src/section_patches/native_feature.rs`.
 
 ### Implementation of D-S3.3 (2026-12-07, for owner review)
 
+- **Flat sidecar names.** The desktop host writes a plugin file only into
+  an existing folder ("its folder does not exist"; the headless CLI creates
+  it) and the plugin's file interface cannot create folders, so the
+  revisions are `native-<uuid>-<digest>.json` and the claims
+  `native-<uuid>-identity.json` at the companion root (found by the GUI
+  reception; the nested layout of D-S3.1 failed there on the first write).
+
 - **No host entropy.** The plugin world imports only `commands` and `files`;
   no granted command returns a document identity or random data. The host
   has a `clock` permission, not granted to this plugin (changing the
@@ -122,7 +130,7 @@ implemented in `src/section_patches/native_feature.rs`.
 - **Uniqueness by claim.** A UUID is allocated by `allocate_uuid`: the
   sequence derived from the seed (`seed`, `seed|1`, ...) is probed in the
   companion directory and the first UUID without an identity claim
-  (`native/<uuid>/identity.json`, schema `native_feature_identity_v1`) is
+  (`native-<uuid>-identity.json`, schema `native_feature_identity_v1`) is
   claimed (written and read back). UUIDs are unique among the features
   allocated in one companion directory; they are not claimed to be
   globally unique.

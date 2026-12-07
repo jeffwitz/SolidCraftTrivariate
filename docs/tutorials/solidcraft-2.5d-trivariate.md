@@ -86,7 +86,7 @@ fillet 2 mm replaced by 1.5 mm, embedded, 27083.424 mm3.
 
 The import stores only a reference (`native_feature_ref_v1`) to an
 immutable revision in the plugin's companion folder
-(`native/<uuid>/<digest>.json`: the definition, the current NURBS body,
+(`native-<uuid>-<digest>.json`: the definition, the current NURBS body,
 digests and certificate context). Undo and
 Redo restore the stored states exactly (measured volumes 27083.424 ->
 27061.442 -> 27083.424). Reopening a saved document reads the revision (digests and context

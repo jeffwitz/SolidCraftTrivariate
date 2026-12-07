@@ -2,7 +2,7 @@
 //! planner). The import STEP embeds only a reference
 //! (`native_feature_ref_v1`: UUID, revision digest, host feature) to an
 //! immutable sidecar revision in the companion directory
-//! (`native/<uuid>/<digest>.json`, decision
+//! (`native-<uuid>-<digest>.json`, decision
 //! `docs/decisions/2026-12-07-native-history-storage.md`). A cap treatment
 //! is a native edit of the stored parents (`edit_cap` through
 //! `NativeFeature`); a vertical-edge treatment changes the section (the base

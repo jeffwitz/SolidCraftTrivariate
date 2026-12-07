@@ -2813,7 +2813,7 @@ fn native_features_persist_and_resume_native_edits() {
     let reference = reference_from_json(&reference_json("u-1", &rev1, Some(7))).unwrap();
     assert_eq!(
         revision_path("u-1", &rev1),
-        format!("native/u-1/{}.json", &rev1[7..])
+        format!("native-u-1-{}.json", &rev1[7..])
     );
     // Reopen: the stored state is reused (no planner, no replay).
     let reopened = verified_revision(&text1, &reference).unwrap();

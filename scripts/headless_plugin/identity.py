@@ -39,7 +39,7 @@ def refs(doc):
     return sorted(set(out), key=str)
 
 def store():
-    return {p[len(NW) + 1:]: hashlib.sha256(open(p, "rb").read()).hexdigest() for p in glob.glob(NW + "/companion/native/*/*.json")}
+    return {p[len(NW) + 1:]: hashlib.sha256(open(p, "rb").read()).hexdigest() for p in glob.glob(NW + "/companion/native-*.json")}
 
 def unchanged(before, after):
     return all(after.get(k) == v for k, v in before.items())
@@ -103,5 +103,5 @@ shutil.copy(d("a1"), d("a1_copy"))
 s6 = store(); ra1 = refs(d("a1"))
 r = op(d("a1_copy"), d("a1c"), "chamfer", "outline", 0.75, "Ia1c"); note("3' edited copy of an edited document", r[0], r[1], {k: r[2].get(k) for k in ("edit_engine", "identity", "uuid", "revision")} if r[0] == 0 else r[2])
 note("3' original reference and revisions untouched", refs(d("a1")) == ra1, unchanged(s6, store()), "original still edits:", op(d("a1"), d("a1b"), "chamfer", "outline", 1.25, "Ia1b")[2].get("revision"))
-note("final store", len(store()), "identity claims", len(glob.glob(NW + "/companion/native/*/identity.json")))
+note("final store", len(store()), "identity claims", len(glob.glob(NW + "/companion/native-*-identity.json")))
 json.dump(log, open(f"{NW}/Ilog.json", "w"), default=str)

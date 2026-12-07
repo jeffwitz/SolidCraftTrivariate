@@ -467,10 +467,12 @@ pub fn reference_from_json(value: &Json) -> Result<FeatureReference> {
     })
 }
 
-/// Sidecar path of a revision (immutable, content addressed).
+/// Sidecar path of a revision (immutable, content addressed). Flat at the
+/// companion root: the host writes files only into existing folders and the
+/// plugin cannot create one.
 pub fn revision_path(uuid: &str, revision: &str) -> String {
     format!(
-        "native/{uuid}/{}.json",
+        "native-{uuid}-{}.json",
         revision.trim_start_matches("sha256:")
     )
 }
@@ -489,9 +491,9 @@ pub fn verified_revision(text: &str, reference: &FeatureReference) -> Result<Nat
 }
 
 /// Sidecar path of the identity claim of a UUID (written once, when the
-/// UUID is allocated).
+/// UUID is allocated; flat, as `revision_path`).
 pub fn identity_path(uuid: &str) -> String {
-    format!("native/{uuid}/identity.json")
+    format!("native-{uuid}-identity.json")
 }
 
 /// The identity claim written at `identity_path(uuid)`.

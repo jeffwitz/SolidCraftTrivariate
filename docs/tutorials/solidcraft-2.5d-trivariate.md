@@ -96,7 +96,7 @@ body is unchanged; measured: fillet 20 mm on the spline of a 12 mm part ->
 | Three equal fillets at a vertex (vertical edge + whole top contour) | works in the kernel (exact sphere, tests); not exercised in the plugin run |
 | Replacement, Undo/Redo, save/reopen | works (headless run above) |
 | Partial cap contours (only the edges at one corner) | refused |
-| Large treatments facing each other in one block | refused (`cap_treatment_uncertified_cell`); paused, needs reparametrization |
+| Large treatments facing each other in one block | refused (`cap_treatment_cell_folds`: an exact negative Jacobian on the fixed partition); paused, needs reparametrization |
 | Native edits from a stored body without its recipe (`edit_cap`) | library only, straight contours |
 
 ## Limits observed in the plugin

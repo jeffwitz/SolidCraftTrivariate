@@ -2058,8 +2058,15 @@ fn native_cap_edits_offset_circular_arcs_exactly() {
                     .filter(|r| r.feature == feature)
                 {
                     let id = &region.region.parent_id;
-                    let old = loaded.parents.iter().find(|p| &p.id == id).unwrap();
                     let new = edit.body.parents.iter().find(|p| &p.id == id).unwrap();
+                    // The edit may elevate u, v exactly: compare on the same
+                    // representation.
+                    let mut old = loaded.parents.iter().find(|p| &p.id == id).unwrap().clone();
+                    for axis in 0..2 {
+                        if old.degrees[axis] < new.degrees[axis] {
+                            old = old.elevate_degree(axis, new.degrees[axis]).unwrap();
+                        }
+                    }
                     let axis = region.region.axis;
                     let fixed = if region.region.upper {
                         old.shape[axis] - 1
@@ -2646,6 +2653,115 @@ fn native_histories_compose_replace_and_remove_edits() {
     history.undo().unwrap();
     assert!(history.undo().is_none());
     assert_eq!(history.body(), &base);
+}
+
+/// Two contours of one cap edited natively in sequence on parents that
+/// touch both (a ring between the outline and a hole): the second edit
+/// composes its localized profile on the first one's treated spans
+/// (`X = q2 X1 + p2 Q W D2`, ...), in either order and with different
+/// sizes; the removed volume is the sum of the independent oracles (outline:
+/// `P d - 4 d^2` integrated, hole: Pappus), both orders give the same body,
+/// and the history path (S2) removes the same volume.
+#[test]
+fn native_cap_edits_compose_on_one_cap() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    let recipe = corpus::recipe(&corpus::Spec {
+        id: "one-cap".into(),
+        outline: corpus::Outline::Rectangle,
+        unit: 1,
+        height: 8,
+        holes: vec![corpus::Hole::Circle],
+        pocket: None,
+    });
+    let loaded =
+        NurbsBody::from_json(&section_patches::native_body(&recipe).unwrap().to_json()).unwrap();
+    let base = body_volume(&loaded);
+    let (hole, ring) = wall_feature(&loaded, "hole0-op");
+    let (outline, outer) = wall_feature(&loaded, "one-cap-op");
+    assert!(
+        ring.intersection(&outer).count() > 0,
+        "parents touch both contours"
+    );
+    let outline_cut = |kind: &str, d: f64| {
+        let (i1, i2) = if kind == "chamfer" {
+            (d * d / 2.0, d.powi(3) / 3.0)
+        } else {
+            (d * d * (1.0 - PI / 4.0), d.powi(3) * (5.0 / 3.0 - PI / 2.0))
+        };
+        120.0 * i1 - 4.0 * i2
+    };
+    let hole_cut = |kind: &str, r: f64| {
+        let (area, moment) = if kind == "chamfer" {
+            (r * r / 2.0, r.powi(3) / 6.0)
+        } else {
+            (r * r * (1.0 - PI / 4.0), r.powi(3) * (5.0 / 6.0 - PI / 4.0))
+        };
+        2.0 * PI * (3.0 * area + moment)
+    };
+    for (outline_op, outline_n, hole_op, hole_n, d) in [
+        ("chamfer", 1, "fillet", 2, 1),
+        ("fillet", 1, "chamfer", 1, 2),
+        ("fillet", 3, "fillet", 1, 2),
+    ] {
+        let mut bodies = Vec::new();
+        for outline_first in [true, false] {
+            let first = |b: &NurbsBody, feature: &String, kind: &str, n: i128| {
+                edit_cap(
+                    b,
+                    &NativeCapSelection {
+                        wall_feature: feature.clone(),
+                        upper: true,
+                    },
+                    cap("x", true, kind, n, d).operation,
+                )
+            };
+            let steps = if outline_first {
+                [(&outline, outline_op, outline_n), (&hole, hole_op, hole_n)]
+            } else {
+                [(&hole, hole_op, hole_n), (&outline, outline_op, outline_n)]
+            };
+            let one = first(&loaded, steps[0].0, steps[0].1, steps[0].2)
+                .unwrap_or_else(|e| panic!("{outline_op}/{hole_op} first: {e}"));
+            let two = first(
+                &NurbsBody::from_json(&one.body.to_json()).unwrap(),
+                steps[1].0,
+                steps[1].1,
+                steps[1].2,
+            )
+            .unwrap_or_else(|e| {
+                panic!("{outline_op}/{hole_op} outline first {outline_first}: {e}")
+            });
+            let expected = outline_cut(outline_op, outline_n as f64 / d as f64)
+                + hole_cut(hole_op, hole_n as f64 / d as f64);
+            let removed = base - body_volume(&two.body);
+            assert!(
+                (removed - expected).abs() < 1e-6 * expected,
+                "{outline_op}/{hole_op} outline first {outline_first}: {removed} vs {expected}"
+            );
+            bodies.push(two.body);
+        }
+        assert_eq!(
+            bodies[0].parents, bodies[1].parents,
+            "{outline_op}/{hole_op}: both orders give the same parents"
+        );
+        let history = section_patches::native_body_capped(
+            &recipe,
+            &[
+                cap("one-cap-outline", true, outline_op, outline_n, d),
+                cap("hole0", true, hole_op, hole_n, d),
+            ],
+        );
+        if let Ok(h) = history {
+            let other = base - body_volume(&h);
+            let removed = base - body_volume(&bodies[0]);
+            assert!(
+                (removed - other).abs() < 1e-6 * removed,
+                "{removed} vs history {other}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -3448,5 +3564,138 @@ fn print_native_cap_spline() {
                 r.map(|e| (e.changed, e.certified_cells))
             );
         }
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_native_two_fillets_one_cap() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    let recipe = corpus::recipe(&corpus::Spec {
+        id: "one-cap".into(),
+        outline: corpus::Outline::Rectangle,
+        unit: 1,
+        height: 8,
+        holes: vec![corpus::Hole::Circle],
+        pocket: None,
+    });
+    let loaded =
+        NurbsBody::from_json(&section_patches::native_body(&recipe).unwrap().to_json()).unwrap();
+    let (hole, _) = wall_feature(&loaded, "hole0-op");
+    let (outline, _) = wall_feature(&loaded, "one-cap-op");
+    for (no, nh) in [(3, 1), (1, 1), (2, 2), (1, 3), (2, 1)] {
+        let h = section_patches::native_body_capped_reported(
+            &recipe,
+            &[
+                cap("one-cap-outline", true, "fillet", no, 2),
+                cap("hole0", true, "fillet", nh, 2),
+            ],
+        )
+        .map(|c| (c.variant, c.on_base_plan));
+        let sel = |f: &String| NativeCapSelection {
+            wall_feature: f.clone(),
+            upper: true,
+        };
+        let a = edit_cap(
+            &loaded,
+            &sel(&outline),
+            cap("x", true, "fillet", no, 2).operation,
+        )
+        .and_then(|e| {
+            edit_cap(
+                &e.body,
+                &sel(&hole),
+                cap("x", true, "fillet", nh, 2).operation,
+            )
+        })
+        .map(|_| ());
+        let b = edit_cap(
+            &loaded,
+            &sel(&hole),
+            cap("x", true, "fillet", nh, 2).operation,
+        )
+        .and_then(|e| {
+            edit_cap(
+                &e.body,
+                &sel(&outline),
+                cap("x", true, "fillet", no, 2).operation,
+            )
+        })
+        .map(|_| ());
+        println!("outline {no}/2 hole {nh}/2: history {h:?}; native outline-first {a:?} hole-first {b:?}");
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_owner_native_edits() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let h = section_patches::SectionHistory::from_json(&json).unwrap();
+    let base = h.body().unwrap();
+    let ops: std::collections::BTreeSet<String> = base
+        .boundary_regions
+        .iter()
+        .filter_map(|r| {
+            r.lineage
+                .field("operation_id")
+                .ok()?
+                .text()
+                .ok()
+                .map(str::to_owned)
+        })
+        .collect();
+    println!("operations {ops:?}; parents {}", base.parents.len());
+    let (outline, _) = wall_feature(&base, "sketch3-op");
+    let (hole, _) = wall_feature(&base, "sketch3-hole1-op");
+    let sel = |f: &String| NativeCapSelection {
+        wall_feature: f.clone(),
+        upper: true,
+    };
+    let v0 = body_volume(&base);
+    for (first, second, label) in [
+        (
+            (&hole, "fillet", 2),
+            (&outline, "chamfer", 1),
+            "fillet 2 spline, chamfer 1 outline",
+        ),
+        (
+            (&outline, "chamfer", 1),
+            (&hole, "fillet", 2),
+            "chamfer 1 outline, fillet 2 spline",
+        ),
+        (
+            (&hole, "fillet", 2),
+            (&outline, "chamfer", 6),
+            "fillet 2 spline, chamfer 6 outline",
+        ),
+        (
+            (&outline, "chamfer", 3),
+            (&hole, "fillet", 1),
+            "chamfer 3 outline, fillet 1 spline",
+        ),
+    ] {
+        let t = std::time::Instant::now();
+        let a = edit_cap(
+            &base,
+            &sel(first.0),
+            cap("x", true, first.1, first.2, 1).operation,
+        );
+        let t1 = t.elapsed();
+        let b = a.as_ref().map_err(|e| *e).and_then(|e| {
+            edit_cap(
+                &e.body,
+                &sel(second.0),
+                cap("x", true, second.1, second.2, 1).operation,
+            )
+        });
+        println!(
+            "{label}: first {:?} ({t1:?}), second {:?} ({:?})",
+            a.as_ref().map(|e| v0 - body_volume(&e.body)),
+            b.as_ref().map(|e| v0 - body_volume(&e.body)),
+            t.elapsed() - t1
+        );
     }
 }

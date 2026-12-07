@@ -578,10 +578,35 @@ Progress:
    circle chamfer + square fillet, replacement (equals a fresh history of
    the new list), removal, atomic refusal, an exactly refined witness
    parent byte-identical throughout, oracles (Pappus, mitered offset).
-4. History v2 + D3 sidecar in the plugin; separate `edit_engine` /
+4. **Treatments of several contours of one cap, done natively.**
+   `edit_cap` no longer needs a free span at the cap: it reads the section
+   and the affine height map `z(w)` from any plain span, inserts the
+   treatment height as a w knot (exact), and composes on every span of
+   the interval with the parent's current map: `X = q X1 + p Q (W Dx)`,
+   `Z = q Z1 + Q S (h - q z_l)`, `W = q W1` (`W1 = W Q` checked
+   separable), which is the S2 product map built one edit at a time
+   (`native_cap/spans.rs`). S2's localization rule is reused: off the
+   contour, sigma keeps only its end values (degree >= 2 in u, v, exact
+   elevation), so two treatments across a cut never sum to one (without
+   it, two fillets of one cap gave a singular cap face); the S2 interior
+   bubble is not needed. Earlier fillets of the same cap keep their rails
+   (from the regions' `contact_rails`). One treatment per contour and cap
+   (`native_cap_contour_already_treated`; replacement is a history
+   transaction); opposite-cap overlaps refused. Test
+   `native_cap_edits_compose_on_one_cap`: outline + circular hole on
+   shared ring parents, chamfer/fillet, fillet/chamfer, fillet/fillet,
+   different sizes, both orders give byte-identical parents, volumes =
+   sum of oracles, equal to S2's.
+5. **Fold vs inconclusive.** `jacobian3::verdict` returns `Certified`,
+   `Negative(point)` (exact value, from the floating refutation, a corner
+   during subdivision, or a 33^3 dense search on the refusal path) or
+   `Inconclusive`; codes `native_cap_cell_folds` / `_inconclusive` and
+   `cap_treatment_cell_folds` / `_inconclusive`. The owner's mixed case
+   on the base plan is a proven fold (blocker note updated).
+6. History v2 + D3 sidecar in the plugin; separate `edit_engine` /
    `partition_change` reporting; certificate reuse bound to the checked
    state: next.
-5. Cost.
+7. Cost.
 
 ## 5. Facts and pitfalls learned (do not rediscover)
 

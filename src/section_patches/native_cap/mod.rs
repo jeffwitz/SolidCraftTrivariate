@@ -36,6 +36,7 @@
 //! curves (splines) are the next class (certified approximation).
 
 mod contour;
+mod spans;
 
 use super::caps::sizes;
 use super::jacobian3::{self, Rail};
@@ -44,7 +45,7 @@ use crate::exact::bezier::Q;
 use crate::json::{object, Json};
 use crate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
 use crate::nurbs_volume::{rational, NurbsVolume};
-use contour::{cross, fit_curves, node_field, q, side_row, sub, treated_pieces, Extrusion, P};
+use contour::{cross, fit_curves, node_field, side_row, sub, treated_pieces, Extrusion, P};
 use num_traits::{One, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -71,75 +72,6 @@ pub struct NativeCapEdit {
 
 pub(super) const WALLS: [&str; 3] = ["lateral", "through_wall", "pocket_wall"];
 
-/// The treatment profile in `t` at degree `r`: (q, p, h, q z_l), Bernstein.
-fn profile(cap_upper: bool, op: EdgeOperation, zt: &[Q; 2], target: usize) -> Result<[Vec<Q>; 4]> {
-    let [a, b] = sizes(op)?;
-    let elevate = |c: &[Q], r: usize| -> Vec<Q> {
-        let rows: Vec<[Q; 1]> = c.iter().map(|v| [v.clone()]).collect();
-        crate::exact::bezier::elevate(&rows, r)
-            .expect("elevation")
-            .into_iter()
-            .map(|[v]| v)
-            .collect()
-    };
-    let two = q(2);
-    let zl = [zt[0].clone(), &zt[0] + &b];
-    let (r, qq, pp, hh) = match (op, cap_upper) {
-        (EdgeOperation::Chamfer { .. }, upper) => (
-            1,
-            vec![Q::one(), Q::one()],
-            if upper {
-                vec![Q::zero(), a.clone()]
-            } else {
-                vec![a.clone(), Q::zero()]
-            },
-            zl.to_vec(),
-        ),
-        (EdgeOperation::Fillet { .. }, true) => (
-            3,
-            vec![Q::one(), Q::one(), two.clone()],
-            vec![Q::zero(), Q::zero(), &two * &a],
-            vec![zt[0].clone(), &zt[0] + &b, &two * (&zt[0] + &b)],
-        ),
-        (EdgeOperation::Fillet { .. }, false) => (
-            3,
-            vec![two.clone(), Q::one(), Q::one()],
-            vec![&two * &a, Q::zero(), Q::zero()],
-            vec![&two * &zt[0], zt[0].clone(), &zt[0] + &b],
-        ),
-    };
-    // q z_l: product of Bernstein polynomials of degrees deg(q) and 1 (a
-    // chamfer has q = 1, so q z_l = z_l).
-    let qz = if matches!(op, EdgeOperation::Chamfer { .. }) {
-        zl.to_vec()
-    } else {
-        let n = qq.len() - 1;
-        let mut qz = vec![Q::zero(); n + 2];
-        for i in 0..=n {
-            for j in 0..=1 {
-                let c = binomial(n, i) * binomial(1, j) / binomial(n + 1, i + j);
-                qz[i + j] += &qq[i] * &zl[j] * c;
-            }
-        }
-        qz
-    };
-    let t = target.max(r);
-    Ok([
-        elevate(&qq, t),
-        elevate(&pp, t),
-        elevate(&hh, t),
-        elevate(&qz, t),
-    ])
-}
-
-fn binomial(n: usize, k: usize) -> Q {
-    let mut r = Q::one();
-    for i in 0..k {
-        r = r * q((n - i) as i64) / q((i + 1) as i64);
-    }
-    r
-}
-
 /// Edit the support parents of a cap treatment of one contour.
 pub fn edit_cap(
     body: &NurbsBody,
@@ -150,6 +82,24 @@ pub fn edit_cap(
     let [a, b] = sizes(operation)?;
     // Certified direction bound of curve pieces for an offset of `a`.
     let eps = super::caps::approx() / &a;
+    // One treatment per contour and cap (a replacement is a history
+    // transaction: replay from the state before it).
+    let tag = if upper { "end" } else { "start" };
+    let already = body.boundary_regions.iter().any(|r| {
+        let role = r.lineage.field("role").and_then(Json::text).ok();
+        let cap = r
+            .metadata
+            .field("contact_rails")
+            .and_then(|c| c.field("cap"))
+            .and_then(Json::text)
+            .ok();
+        r.feature == selection.wall_feature
+            && matches!(role, Some("cap_fillet" | "cap_chamfer"))
+            && cap == Some(tag)
+    });
+    if already {
+        return Err("native_cap_contour_already_treated");
+    }
     let pieces = treated_pieces(body, &selection.wall_feature, upper)?;
     let nodes = node_field(&pieces)?;
     let fits = fit_curves(&pieces, &nodes, &eps)?;
@@ -166,7 +116,7 @@ pub fn edit_cap(
     let cap_z = pieces[0].cap.clone();
     let mut support = Vec::new();
     for parent in &body.parents {
-        let Ok(e) = Extrusion::read(parent, upper) else {
+        let Ok(e) = Extrusion::read(parent) else {
             // Not qualified: refused if it touches the contour at the cap (a
             // control on a node), never skipped silently.
             let touches = parent.controls.iter().any(|c| {
@@ -196,19 +146,19 @@ pub fn edit_cap(
             support.push(e);
         }
     }
+    let earlier = earlier_fillets(body, upper);
     let mut edited: BTreeMap<String, NurbsVolume> = BTreeMap::new();
     let mut splits: BTreeMap<String, Split> = BTreeMap::new();
     let mut certified_cells = 0;
     for e in support {
-        let r = match operation {
-            EdgeOperation::Fillet { .. } => 3,
-            EdgeOperation::Chamfer { .. } => 1,
-        };
-        let rr = r.max(e.parent.degrees[2]);
-        // Exact degree elevation: along a side carrying fitted directions
-        // to their degree, along w to the profile's degree (interfaces with
-        // unchanged neighbours are compared on common elevations).
-        let mut target = [e.parent.degrees[0], e.parent.degrees[1], rr];
+        // Exact degree elevation along a side carrying fitted directions to
+        // their degree (interfaces with unchanged neighbours are compared
+        // on common elevations).
+        // Degree two at least in u and v: interior controls for the
+        // localization (cuts keep only their end values, fillet bubble).
+        let mut target = e.parent.degrees;
+        target[0] = target[0].max(2);
+        target[1] = target[1].max(2);
         for ((parent, axis, _, _), d) in &fits {
             if parent == &e.parent.id {
                 target[1 - axis] = target[1 - axis].max(d.len() - 1);
@@ -223,132 +173,53 @@ pub fn edit_cap(
                         .map_err(|_| "native_cap_elevation")?;
                 }
             }
-            Extrusion::read(&elevated, upper)?
+            Extrusion::read(&elevated)?
         } else {
             e
         };
-        let (za, zb) = (&e.z[0], &e.z[1]);
-        if zb - za < b {
-            return Err("native_cap_treatment_exceeds_free_span");
+        let z_cap = &e.z[usize::from(upper)];
+        let z_split = if upper { z_cap - &b } else { z_cap + &b };
+        if (upper && z_split < e.z[0]) || (!upper && z_split > e.z[1]) {
+            return Err("native_cap_treatment_exceeds_layer");
         }
-        let zt: [Q; 2] = if upper {
-            [zb - &b, zb.clone()]
+        let w_split = e.w_of(&z_split);
+        // Treatments from the opposite cap: the run of treated spans at the
+        // other end must stay outside the new interval.
+        let spans = e.w_breaks.len() - 1;
+        let opposite = if upper {
+            let run = e.plain_spans.iter().take_while(|p| !**p).count();
+            e.w_breaks[run] > w_split
         } else {
-            [za.clone(), za + &b]
+            let run = e.plain_spans.iter().rev().take_while(|p| !**p).count();
+            e.w_breaks[spans - run] < w_split
         };
-        let (wa, wb) = (e.w_breaks[e.span].clone(), e.w_breaks[e.span + 1].clone());
-        let z_split = if upper { &zt[0] } else { &zt[1] };
-        let w_split = &wa + (&wb - &wa) * ((z_split - za) / (zb - za));
-        let full = w_split == wa || w_split == wb;
-        let [qq, pp, hh, qz] = profile(upper, operation, &zt, rr)?;
-        let rows = [
-            side_row(&e, &nodes, &pieces, 1, false, &fits)?,
-            side_row(&e, &nodes, &pieces, 1, true, &fits)?,
-            side_row(&e, &nodes, &pieces, 0, false, &fits)?,
-            side_row(&e, &nodes, &pieces, 0, true, &fits)?,
-        ];
-        let (us, vs) = (e.params(0), e.params(1));
-        let (k0, sw) = (e.k0(), e.sw());
-        let ni = us.len() - 1;
-        let (c00, c10, c01, c11) = (&rows[0][0], &rows[0][ni], &rows[1][0], &rows[1][ni]);
-        let mut controls: Vec<[Q; 4]> = Vec::new();
-        let hq = |c: [i64; 4]| c.map(q);
-        for (i, u) in us.iter().enumerate() {
-            for (j, v) in vs.iter().enumerate() {
-                // Bilinearly blended Coons extension of the homogeneous side
-                // data (exact on control nets at the Greville parameters).
-                let (b0, b1, l0, l1) = (&rows[0][i], &rows[1][i], &rows[2][j], &rows[3][j]);
-                let (iu, iv) = (Q::one() - u, Q::one() - v);
-                let coons = |k: usize| -> Q {
-                    &iv * &b0[k] + v * &b1[k] + &iu * &l0[k] + u * &l1[k]
-                        - (&iu * &iv * &c00[k]
-                            + u * &iv * &c10[k]
-                            + &iu * v * &c01[k]
-                            + u * v * &c11[k])
-                };
-                let (hx, hy, s) = (coons(0), coons(1), coons(2));
-                let c = e.control(i, j, k0);
-                let (x, y, w2) = (q(c[0]), q(c[1]), q(c[3]));
-                let extrusion = |z: Q| [x.clone(), y.clone(), z * &w2, w2.clone()];
-                let line = |from: &Q, to: &Q, k: usize| -> Q {
-                    from + (to - from) * Q::new((k as i64).into(), (rr as i64).into())
-                };
-                let treated_row = |k: usize| -> [Q; 4] {
-                    [
-                        &x * &qq[k] + &hx * &pp[k],
-                        &y * &qq[k] + &hy * &pp[k],
-                        &w2 * &qz[k] + &s * (&hh[k] - &qz[k]),
-                        &w2 * &qq[k],
-                    ]
-                };
-                let mut free: Vec<[Q; 4]> = Vec::new();
-                if upper {
-                    if !full {
-                        for k in 0..rr {
-                            free.push(extrusion(line(za, &zt[0], k)));
-                        }
-                    }
-                    for k in 0..=rr {
-                        free.push(treated_row(k));
-                    }
-                } else {
-                    for k in 0..=rr {
-                        free.push(treated_row(k));
-                    }
-                    if !full {
-                        for k in 1..=rr {
-                            free.push(extrusion(line(&zt[1], zb, k)));
-                        }
-                    }
-                }
-                // Earlier spans kept exactly, the free span replaced.
-                for k in 0..k0 {
-                    controls.push(hq(e.control(i, j, k)));
-                }
-                controls.extend(free);
-                for k in k0 + rr + 1..sw {
-                    controls.push(hq(e.control(i, j, k)));
-                }
-            }
+        if opposite {
+            return Err("native_cap_treatments_overlap");
         }
-        let mut w_breaks = e.w_breaks.clone();
-        if !full {
-            w_breaks.insert(e.span + 1, w_split.clone());
-        }
-        let mut w_knots = Vec::new();
-        for (n, kn) in w_breaks.iter().enumerate() {
-            let times = if n == 0 || n + 1 == w_breaks.len() {
-                rr + 1
-            } else {
-                rr
-            };
-            let k = crate::nurbs_body::geometry::stored(kn)?;
-            w_knots.extend(std::iter::repeat_n(k, times));
-        }
-        let nw = rr * (w_breaks.len() - 1) + 1;
-        let volume = NurbsVolume {
-            id: e.parent.id.clone(),
-            degrees: [e.parent.degrees[0], e.parent.degrees[1], rr],
-            knots: [
-                e.parent.knots[0].clone(),
-                e.parent.knots[1].clone(),
-                w_knots,
-            ],
-            shape: [e.parent.shape[0], e.parent.shape[1], nw],
-            controls: crate::curved_skeleton::integral_controls(&controls)
-                .map_err(|_| "native_cap_exceeds_native_integers")?,
+        let e = spans::split_at(e, &w_split)?;
+        let field = coons_field(&e, &nodes, &pieces, &fits)?;
+        let composed = spans::compose(&e, &field, upper, operation, &w_split)?;
+        let fillet_sides = treated.get(&e.parent.id).cloned().unwrap_or_default();
+        let rails = Rails {
+            fillet: matches!(operation, EdgeOperation::Fillet { .. }),
+            sides: &fillet_sides,
+            nodes: &nodes,
+            earlier_sides: earlier
+                .sides
+                .get(&e.parent.id)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]),
+            earlier_nodes: &earlier.nodes,
         };
-        volume.validate().map_err(|_| "native_cap_invalid_parent")?;
-        certified_cells +=
-            certify_parent(&e, &volume, &treated, &nodes, upper, operation, [&wa, &wb])?;
+        certified_cells += certify_parent(&e, &composed.volume, &rails, upper, &composed.range)?;
         splits.insert(
             e.parent.id.clone(),
             Split {
-                w: (!full).then_some(w_split),
-                range: [wa, wb],
+                w: Some(composed.w_split),
+                range: composed.range,
             },
         );
-        edited.insert(e.parent.id.clone(), volume);
+        edited.insert(e.parent.id.clone(), composed.volume);
     }
     // The candidate body: edited parents replaced in place.
     let mut out = body.clone();
@@ -402,74 +273,188 @@ struct Split {
     range: [Q; 2],
 }
 
-/// Certify the Bézier cells of the new free span range of an edited parent
-/// (earlier spans are copied exactly and keep their certificates).
+/// Zero sets admitted by the certificate of an edited parent at the cap.
+struct Rails<'a> {
+    /// The new treatment is a fillet.
+    fillet: bool,
+    /// Sides of this parent on the new treated contour.
+    sides: &'a [(usize, bool)],
+    /// Nodes of the new treated contour (planar section points).
+    nodes: &'a BTreeMap<P, P>,
+    /// Sides of this parent carrying an earlier fillet of this cap, with
+    /// their range along the side.
+    earlier_sides: &'a [(usize, bool, [Q; 2])],
+    /// Ends of earlier fillet contact curves of this cap (section points).
+    earlier_nodes: &'a BTreeSet<P>,
+}
+
+/// Earlier fillets of the cap: their sides per parent and contact ends.
+struct Earlier {
+    sides: BTreeMap<String, Vec<(usize, bool, [Q; 2])>>,
+    nodes: BTreeSet<P>,
+}
+
+fn earlier_fillets(body: &NurbsBody, upper: bool) -> Earlier {
+    let tag = if upper { "end" } else { "start" };
+    let mut out = Earlier {
+        sides: BTreeMap::new(),
+        nodes: BTreeSet::new(),
+    };
+    for region in &body.boundary_regions {
+        let role = region.lineage.field("role").and_then(Json::text).ok();
+        let cap = region
+            .metadata
+            .field("contact_rails")
+            .and_then(|r| r.field("cap"))
+            .and_then(Json::text)
+            .ok();
+        if role != Some("cap_fillet") || cap != Some(tag) {
+            continue;
+        }
+        let r = &region.region;
+        if r.axis > 1 {
+            continue;
+        }
+        let range = r.domain[0].clone().map(rational);
+        out.sides
+            .entry(r.parent_id.clone())
+            .or_default()
+            .push((r.axis, r.upper, range.clone()));
+        let Some(Ok(e)) = body
+            .parents
+            .iter()
+            .find(|p| p.id == r.parent_id)
+            .map(Extrusion::read)
+        else {
+            continue;
+        };
+        let free = 1 - r.axis;
+        for (m, t) in e.breaks[free].iter().enumerate() {
+            if &range[0] <= t && t <= &range[1] {
+                out.nodes
+                    .insert(e.side_point(r.axis, r.upper, e.node_index(free, m)));
+            }
+        }
+    }
+    out
+}
+
+/// `(W Dx, W Dy, W sigma)` at every planar control: the bilinearly blended
+/// Coons extension of the homogeneous side data (exact on control nets at
+/// the Greville parameters).
+fn coons_field(
+    e: &Extrusion,
+    nodes: &BTreeMap<P, P>,
+    pieces: &[contour::Piece],
+    fits: &contour::Fits,
+) -> Result<Vec<[Q; 3]>> {
+    let rows = [
+        side_row(e, nodes, pieces, 1, false, fits)?,
+        side_row(e, nodes, pieces, 1, true, fits)?,
+        side_row(e, nodes, pieces, 0, false, fits)?,
+        side_row(e, nodes, pieces, 0, true, fits)?,
+    ];
+    let (us, vs) = (e.params(0), e.params(1));
+    let ni = us.len() - 1;
+    let (c00, c10, c01, c11) = (&rows[0][0], &rows[0][ni], &rows[1][0], &rows[1][ni]);
+    let mut out = Vec::with_capacity(us.len() * vs.len());
+    for (i, u) in us.iter().enumerate() {
+        for (j, v) in vs.iter().enumerate() {
+            let (b0, b1, l0, l1) = (&rows[0][i], &rows[1][i], &rows[2][j], &rows[3][j]);
+            let (iu, iv) = (Q::one() - u, Q::one() - v);
+            out.push(std::array::from_fn(|k| {
+                &iv * &b0[k] + v * &b1[k] + &iu * &l0[k] + u * &l1[k]
+                    - (&iu * &iv * &c00[k]
+                        + u * &iv * &c10[k]
+                        + &iu * v * &c01[k]
+                        + u * v * &c11[k])
+            }));
+        }
+    }
+    Ok(out)
+}
+
+/// Certify the Bézier cells of the treatment interval of an edited parent
+/// (spans outside it are copied exactly and keep their certificates).
 fn certify_parent(
     e: &Extrusion,
     volume: &NurbsVolume,
-    treated: &BTreeMap<String, Vec<(usize, bool)>>,
-    nodes: &BTreeMap<P, P>,
+    rails: &Rails<'_>,
     upper: bool,
-    operation: EdgeOperation,
-    range: [&Q; 2],
+    range: &[Q; 2],
 ) -> Result<usize> {
     let cells = volume
         .extract_bezier()
         .map_err(|_| "native_cap_cell_extraction")?;
-    let sides = treated.get(&volume.id).cloned().unwrap_or_default();
-    let fillet = matches!(operation, EdgeOperation::Fillet { .. });
     let last = [e.parent.shape[0] - 1, e.parent.shape[1] - 1];
+    let (us, vs) = (e.params(0), e.params(1));
     let mut count = 0;
     for cell in &cells {
         let dom: [[Q; 2]; 3] = cell.domain.clone().map(|[a, b]| [rational(a), rational(b)]);
-        if &dom[2][0] < range[0] || &dom[2][1] > range[1] {
+        if dom[2][0] < range[0] || dom[2][1] > range[1] {
             continue;
         }
-        let mut rails: Vec<Rail> = Vec::new();
-        // Fillet contact rail: a treated wall at the cap.
-        let cap_end = if upper {
-            &dom[2][1] == range[1]
-        } else {
-            &dom[2][0] == range[0]
+        let mut admitted: Vec<Rail> = Vec::new();
+        let corner = |hu: bool, hv: bool| -> Option<(usize, usize)> {
+            let (su, sv) = (&dom[0][usize::from(hu)], &dom[1][usize::from(hv)]);
+            Some((
+                us.iter().position(|x| x == su)?,
+                vs.iter().position(|x| x == sv)?,
+            ))
         };
-        if fillet && cap_end {
-            // Cell corners on the treated contour (sigma = 1): points of the
-            // contact curve, ends of a neighbour's rail.
-            for hu in [false, true] {
-                for hv in [false, true] {
-                    let (su, sv) = (&dom[0][usize::from(hu)], &dom[1][usize::from(hv)]);
-                    let (Some(i), Some(j)) = (
-                        e.params(0).iter().position(|x| x == su),
-                        e.params(1).iter().position(|x| x == sv),
-                    ) else {
-                        continue;
-                    };
-                    if nodes.contains_key(&e.point(i, j)) {
-                        rails.push([Some(hu), Some(hv), Some(upper)]);
-                    }
-                }
+        let cap_end = if upper {
+            dom[2][1] == range[1]
+        } else {
+            dom[2][0] == range[0]
+        };
+        if cap_end {
+            // Fillet contact rails at the cap: treated walls, and cell
+            // corners on a fillet contour (ends of a neighbour's rail).
+            let mut sides: Vec<(usize, bool, Option<&[Q; 2]>)> = Vec::new();
+            if rails.fillet {
+                sides.extend(rails.sides.iter().map(|&(a, u)| (a, u, None)));
             }
-            for &(axis, side_upper) in &sides {
+            sides.extend(
+                rails
+                    .earlier_sides
+                    .iter()
+                    .map(|(a, u, r)| (*a, *u, Some(r))),
+            );
+            for (axis, side_upper, along) in sides {
                 let at = if side_upper {
                     dom[axis][1].is_one()
                 } else {
                     dom[axis][0].is_zero()
                 };
-                if at {
+                let inside = along.is_none_or(|r| {
+                    let free = &dom[1 - axis];
+                    r[0] <= free[0] && free[1] <= r[1]
+                });
+                if at && inside {
                     let mut rail: Rail = [None; 3];
                     rail[axis] = Some(side_upper);
                     rail[2] = Some(upper);
-                    rails.push(rail);
+                    admitted.push(rail);
+                }
+            }
+            for hu in [false, true] {
+                for hv in [false, true] {
+                    let Some((i, j)) = corner(hu, hv) else {
+                        continue;
+                    };
+                    let p = e.point(i, j);
+                    if (rails.fillet && rails.nodes.contains_key(&p))
+                        || rails.earlier_nodes.contains(&p)
+                    {
+                        admitted.push([Some(hu), Some(hv), Some(upper)]);
+                    }
                 }
             }
         }
         // Vertical rails above flat section corners (planar Jacobian zero).
-        let iu = |s: &Q| e.params(0).iter().position(|x| x == s);
-        let iv = |s: &Q| e.params(1).iter().position(|x| x == s);
         for hu in [false, true] {
             for hv in [false, true] {
-                let (su, sv) = (&dom[0][usize::from(hu)], &dom[1][usize::from(hv)]);
-                let (Some(i), Some(j)) = (iu(su), iv(sv)) else {
+                let Some((i, j)) = corner(hu, hv) else {
                     continue;
                 };
                 let ni = if hu {
@@ -487,12 +472,16 @@ fn certify_parent(
                 };
                 let c = e.point(i, j);
                 if cross(&sub(&e.point(ni, j), &c), &sub(&e.point(i, nj), &c)).is_zero() {
-                    rails.push([Some(hu), Some(hv), None]);
+                    admitted.push([Some(hu), Some(hv), None]);
                 }
             }
         }
-        if !jacobian3::certify(cell.block.degrees, &cell.block.controls, &rails) {
-            return Err("native_cap_uncertified_cell");
+        match jacobian3::verdict(cell.block.degrees, &cell.block.controls, &admitted) {
+            jacobian3::Verdict::Certified => {}
+            // An exact negative Jacobian: the map folds (a fixed partition
+            // cannot carry this treatment with this extension).
+            jacobian3::Verdict::Negative(_) => return Err("native_cap_cell_folds"),
+            jacobian3::Verdict::Inconclusive => return Err("native_cap_cell_inconclusive"),
         }
         count += 1;
     }

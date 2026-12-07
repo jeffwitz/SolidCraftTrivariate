@@ -56,7 +56,7 @@ pub(super) fn interval(z: &[Q; 2], cap: &CapTreatment) -> Result<[Q; 2]> {
 
 /// Exact profile of a treatment over its own height interval `[z0, z1]`, as
 /// Bernstein rows `(q, p, h)` in the interval's linear parameter.
-fn profile(cap: &CapTreatment, range: &[Q; 2]) -> Result<[Vec<Q>; 3]> {
+pub(super) fn profile(cap: &CapTreatment, range: &[Q; 2]) -> Result<[Vec<Q>; 3]> {
     let a = sizes(cap.operation)?[0].clone();
     let (one, zero, two) = (Q::one(), Q::zero(), Q::from_integer(2.into()));
     let [z0, z1] = range.clone();
@@ -381,7 +381,7 @@ fn certify(
     z: &[Q; 2],
     treated: &[[Q; 2]],
 ) -> Result<()> {
-    use super::jacobian3::{certify, Rail};
+    use super::jacobian3::Rail;
     use crate::nurbs_volume::rational;
     let cells = volume
         .extract_bezier()
@@ -467,8 +467,12 @@ fn certify(
                 }
             }
         }
-        if !certify(cell.block.degrees, &cell.block.controls, &rails) {
-            return Err("cap_treatment_uncertified_cell");
+        match super::jacobian3::verdict(cell.block.degrees, &cell.block.controls, &rails) {
+            super::jacobian3::Verdict::Certified => {}
+            super::jacobian3::Verdict::Negative(_) => return Err("cap_treatment_cell_folds"),
+            super::jacobian3::Verdict::Inconclusive => {
+                return Err("cap_treatment_cell_inconclusive")
+            }
         }
     }
     Ok(())

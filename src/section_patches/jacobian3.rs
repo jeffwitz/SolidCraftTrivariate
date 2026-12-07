@@ -302,7 +302,10 @@ fn value_at(n: &Poly, c: &[f64], t: [f64; 3]) -> f64 {
 /// A sampled point (9 per axis, faces included) or a Greville point of a
 /// negative coefficient with a clearly negative value: the map folds there.
 /// Used only to refuse early (a refusal never needs an exact proof).
-fn clearly_negative(n: &Poly) -> bool {
+/// A sample point where `N` is clearly negative in floating point (the
+/// control points' Greville positions, then a 9^3 grid), as exact
+/// rationals: a refutation candidate, confirmed exactly by the caller.
+fn negative_sample(n: &Poly) -> Option<[Q; 3]> {
     let (c, scale) = floats(n);
     let negative = |t: [f64; 3]| value_at(n, &c, t) < -1e-9 * scale;
     for i in 0..=n.d[0] {
@@ -310,34 +313,91 @@ fn clearly_negative(n: &Poly) -> bool {
             for k in 0..=n.d[2] {
                 if n.c[n.index(i, j, k)].is_negative() {
                     let at = [i, j, k];
+                    let t: [Q; 3] = std::array::from_fn(|a| {
+                        Q::new((at[a] as i64).into(), (n.d[a].max(1) as i64).into())
+                    });
                     if negative(std::array::from_fn(|a| at[a] as f64 / n.d[a].max(1) as f64)) {
-                        return true;
+                        return Some(t);
                     }
                 }
             }
         }
     }
-    (0..9).any(|a| {
-        (0..9).any(|b| (0..9).any(|e| negative([a as f64 / 8.0, b as f64 / 8.0, e as f64 / 8.0])))
-    })
+    for a in 0..9i64 {
+        for b in 0..9i64 {
+            for e in 0..9i64 {
+                if negative([a as f64 / 8.0, b as f64 / 8.0, e as f64 / 8.0]) {
+                    let q8 = |v: i64| Q::new(v.into(), 8.into());
+                    return Some([q8(a), q8(b), q8(e)]);
+                }
+            }
+        }
+    }
+    None
 }
 
-fn check(n: &Poly, rails: &[Rail], depth: usize) -> bool {
-    // A negative value at a cell corner is a negative Jacobian.
+/// Exact value of `N` at a rational point of the cell (Bernstein basis).
+fn exact_at(n: &Poly, t: &[Q; 3]) -> Q {
+    let basis = |d: usize, x: &Q| -> Vec<Q> {
+        let mut b = vec![Q::from_integer(1.into())];
+        let one_x = Q::from_integer(1.into()) - x;
+        for _ in 0..d {
+            let mut next = vec![Q::zero(); b.len() + 1];
+            for (i, v) in b.iter().enumerate() {
+                next[i] += v * &one_x;
+                next[i + 1] += v * x;
+            }
+            b = next;
+        }
+        b
+    };
+    let (bu, bv, bw) = (
+        basis(n.d[0], &t[0]),
+        basis(n.d[1], &t[1]),
+        basis(n.d[2], &t[2]),
+    );
+    let mut value = Q::zero();
+    for i in 0..=n.d[0] {
+        for j in 0..=n.d[1] {
+            for k in 0..=n.d[2] {
+                value += &n.c[n.index(i, j, k)] * &bu[i] * &bv[j] * &bw[k];
+            }
+        }
+    }
+    value
+}
+
+/// Outcome of a cell certificate.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Verdict {
+    /// `N > 0` off the declared rails, `N >= 0` on them.
+    Certified,
+    /// The Jacobian is negative at this point of the cell (exact value).
+    Negative([Q; 3]),
+    /// Neither proved within `MAX_DEPTH` halvings nor refuted.
+    Inconclusive,
+}
+
+fn check(n: &Poly, rails: &[Rail], depth: usize, domain: &[[Q; 2]; 3]) -> Verdict {
+    // A negative value at a cell corner is a negative Jacobian (exact: the
+    // corner coefficient is the value there).
     for i in [0, n.d[0]] {
         for j in [0, n.d[1]] {
             for k in [0, n.d[2]] {
                 if n.c[n.index(i, j, k)].is_negative() {
-                    return false;
+                    let at = [i, j, k];
+                    return Verdict::Negative(std::array::from_fn(|a| {
+                        domain[a][usize::from(at[a] > 0)].clone()
+                    }));
                 }
             }
         }
     }
     if admissible(n, rails) {
-        return true;
+        return Verdict::Certified;
     }
     if depth == 0 {
-        return false;
+        return Verdict::Inconclusive;
     }
     let axis = depth % 3;
     let (a, b) = n.halves(axis);
@@ -348,14 +408,28 @@ fn check(n: &Poly, rails: &[Rail], depth: usize) -> bool {
             .copied()
             .collect()
     };
-    check(&a, &side(false), depth - 1) && check(&b, &side(true), depth - 1)
+    let mid = (&domain[axis][0] + &domain[axis][1]) / Q::from_integer(2.into());
+    let (mut low, mut high) = (domain.clone(), domain.clone());
+    low[axis][1] = mid.clone();
+    high[axis][0] = mid;
+    match check(&a, &side(false), depth - 1, &low) {
+        Verdict::Certified => check(&b, &side(true), depth - 1, &high),
+        other => other,
+    }
 }
 
 /// Certify one Bézier cell (`[X, Y, Z, W]` integer controls, last parameter
 /// fastest) with zeros admitted only on `rails`.
 pub(crate) fn certify(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]) -> bool {
+    verdict(degrees, controls, rails) == Verdict::Certified
+}
+
+/// The certificate of one cell, distinguishing a proven fold (an exact
+/// negative value of the Jacobian, with its point) from an incomplete
+/// proof.
+pub(crate) fn verdict(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]) -> Verdict {
     if controls.iter().any(|c| c[3] <= 0) {
-        return false;
+        return Verdict::Inconclusive;
     }
     let comp: [Vec<BigInt>; 4] =
         std::array::from_fn(|m| controls.iter().map(|c| BigInt::from(c[m])).collect());
@@ -366,7 +440,44 @@ pub(crate) fn certify(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]
     // det(H_u, H_v, H_w, H) = W^4 J for W > 0 (with H first the sign
     // would be reversed: three row transpositions).
     let n = det4([&du, &dv, &dw, &h]).to_poly();
-    !clearly_negative(&n) && check(&n, rails, MAX_DEPTH)
+    // Floating refutation first (cheap), confirmed exactly; a floating
+    // negative that is not exact is reported inconclusive (refused).
+    if let Some(t) = negative_sample(&n) {
+        return if exact_at(&n, &t).is_negative() {
+            Verdict::Negative(t)
+        } else {
+            Verdict::Inconclusive
+        };
+    }
+    let unit: [[Q; 2]; 3] = std::array::from_fn(|_| [Q::zero(), Q::from_integer(1.into())]);
+    match check(&n, rails, MAX_DEPTH, &unit) {
+        // Refusal path only: a denser search for an exact negative witness
+        // (a thin fold next to a rail escapes the coarse grid).
+        Verdict::Inconclusive => {
+            dense_negative(&n).map_or(Verdict::Inconclusive, Verdict::Negative)
+        }
+        other => other,
+    }
+}
+
+/// An exact negative value of `N` on a 33^3 grid, if any.
+fn dense_negative(n: &Poly) -> Option<[Q; 3]> {
+    const STEPS: i64 = 32;
+    let (c, scale) = floats(n);
+    for a in 0..=STEPS {
+        for b in 0..=STEPS {
+            for e in 0..=STEPS {
+                let t = [a, b, e].map(|v| v as f64 / STEPS as f64);
+                if value_at(n, &c, t) < -1e-12 * scale {
+                    let exact = [a, b, e].map(|v| Q::new(v.into(), STEPS.into()));
+                    if exact_at(n, &exact).is_negative() {
+                        return Some(exact);
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 #[cfg(test)]

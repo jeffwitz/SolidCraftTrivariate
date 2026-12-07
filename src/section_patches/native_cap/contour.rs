@@ -34,17 +34,24 @@ pub(super) fn cross(a: &P, b: &P) -> Q {
     &a[0] * &b[1] - &a[1] * &b[0]
 }
 
-/// A support candidate read from its own controls: the span of w next to
-/// the requested cap must still be a linear extrusion of a polynomial
-/// section (the free span); other spans (earlier treatments) are kept.
+/// A support candidate read from its own controls: a layer parent whose
+/// plain spans (linear extrusions of one planar section, each vertical
+/// column with its own weight) give the section and the affine height map
+/// `z(w)`; the other spans are earlier cap treatments.
 pub(super) struct Extrusion {
     pub(super) parent: NurbsVolume,
     /// Distinct knots of u, v and w (C0 Bézier joints).
     pub(super) breaks: [Vec<Q>; 2],
     pub(super) w_breaks: Vec<Q>,
-    /// The free span: its index, parameter range and heights.
-    pub(super) span: usize,
+    /// A plain span (the section's controls are read there).
+    pub(super) plain: usize,
+    /// Which spans are plain.
+    pub(super) plain_spans: Vec<bool>,
+    /// Heights of the layer at its two ends.
     pub(super) z: [Q; 2],
+    /// `z(w) = origin + slope w`.
+    slope: Q,
+    origin: Q,
 }
 
 fn bezier_breaks(knots: &[Ratio], degree: usize) -> Option<Vec<Q>> {
@@ -62,8 +69,35 @@ fn bezier_breaks(knots: &[Ratio], degree: usize) -> Option<Vec<Q>> {
     ok.then_some(distinct)
 }
 
+/// Heights `[z_a, z_b]` of span `s` when it is a linear extrusion of a
+/// section (every column constant in x, y, W, linear in z, same heights).
+fn plain_heights(parent: &NurbsVolume, s: usize) -> Option<[Q; 2]> {
+    let (sw, pw) = (parent.shape[2], parent.degrees[2]);
+    let k0 = s * pw;
+    let mut heights: Option<[Q; 2]> = None;
+    for c in parent.controls.chunks(sw) {
+        let row = &c[k0..=k0 + pw];
+        let first = row[0];
+        if first[3] <= 0 {
+            return None;
+        }
+        let z = |h: [i64; 4]| Q::new(h[2].into(), h[3].into());
+        let (a, b) = (z(row[0]), z(row[pw]));
+        for (k, h) in row.iter().enumerate() {
+            let expected = &a + (&b - &a) * Q::new((k as i64).into(), (pw as i64).into());
+            if h[0] != first[0] || h[1] != first[1] || h[3] != first[3] || z(*h) != expected {
+                return None;
+            }
+        }
+        if heights.get_or_insert([a.clone(), b.clone()]) != &[a, b] {
+            return None;
+        }
+    }
+    heights
+}
+
 impl Extrusion {
-    pub(super) fn read(parent: &NurbsVolume, upper: bool) -> Result<Self> {
+    pub(super) fn read(parent: &NurbsVolume) -> Result<Self> {
         let [pu, pv, pw] = parent.degrees;
         let (Some(bu), Some(bv), Some(bw)) = (
             bezier_breaks(&parent.knots[0], pu),
@@ -72,43 +106,53 @@ impl Extrusion {
         ) else {
             return Err("native_cap_parent_knots_not_bezier_joints");
         };
-        let sw = parent.shape[2];
-        let span = if upper { bw.len() - 2 } else { 0 };
-        let k0 = span * pw;
-        let (mut za, mut zb) = (None, None);
-        for c in parent.controls.chunks(sw) {
-            let row = &c[k0..=k0 + pw];
-            // Each vertical column keeps its own planar weight.
-            let first = row[0];
-            if first[3] <= 0 {
-                return Err("native_cap_parent_weight");
-            }
-            let z = |h: [i64; 4]| Q::new(h[2].into(), h[3].into());
-            let (a, b) = (z(row[0]), z(row[pw]));
-            for (k, h) in row.iter().enumerate() {
-                let expected = &a + (&b - &a) * Q::new((k as i64).into(), (pw as i64).into());
-                if h[0] != first[0] || h[1] != first[1] || h[3] != first[3] || z(*h) != expected {
-                    return Err("native_cap_free_span_not_a_linear_extrusion");
-                }
-            }
-            if *za.get_or_insert(a.clone()) != a || *zb.get_or_insert(b.clone()) != b {
-                return Err("native_cap_free_span_not_a_linear_extrusion");
-            }
-        }
-        let z = [
-            za.ok_or("native_cap_empty_parent")?,
-            zb.ok_or("native_cap_empty_parent")?,
-        ];
-        if z[0] >= z[1] {
+        let spans = bw.len() - 1;
+        let heights: Vec<Option<[Q; 2]>> = (0..spans).map(|s| plain_heights(parent, s)).collect();
+        let plain = heights
+            .iter()
+            .position(Option::is_some)
+            .ok_or("native_cap_no_plain_span")?;
+        let [za, zb] = heights[plain].clone().expect("plain span");
+        let slope = (&zb - &za) / (&bw[plain + 1] - &bw[plain]);
+        if !slope.is_positive() {
             return Err("native_cap_parent_not_upright");
         }
+        let origin = &za - &slope * &bw[plain];
+        let sw = parent.shape[2];
+        for (s, h) in heights.iter().enumerate() {
+            let Some([a, b]) = h else { continue };
+            // One section and one height map on every plain span.
+            let consistent = a == &(&origin + &slope * &bw[s])
+                && b == &(&origin + &slope * &bw[s + 1])
+                && parent.controls.chunks(sw).all(|c| {
+                    let (x, y) = (c[s * pw], c[plain * pw]);
+                    x[0] == y[0] && x[1] == y[1] && x[3] == y[3]
+                });
+            if !consistent {
+                return Err("native_cap_plain_spans_disagree");
+            }
+        }
+        let z = [&origin + &slope * &bw[0], &origin + &slope * &bw[spans]];
         Ok(Self {
             parent: parent.clone(),
             breaks: [bu, bv],
             w_breaks: bw,
-            span,
+            plain,
+            plain_spans: heights.iter().map(Option::is_some).collect(),
             z,
+            slope,
+            origin,
         })
+    }
+
+    /// Linear height of parameter `w`.
+    pub(super) fn z_of(&self, w: &Q) -> Q {
+        &self.origin + &self.slope * w
+    }
+
+    /// Parameter of height `z`.
+    pub(super) fn w_of(&self, z: &Q) -> Q {
+        (z - &self.origin) / &self.slope
     }
 
     pub(super) fn sv(&self) -> usize {
@@ -119,9 +163,9 @@ impl Extrusion {
         self.parent.shape[2]
     }
 
-    /// First control index of the free span along w.
+    /// First control index of the plain span along w.
     pub(super) fn k0(&self) -> usize {
-        self.span * self.parent.degrees[2]
+        self.plain * self.parent.degrees[2]
     }
 
     /// Integer control (i, j, k).
@@ -254,7 +298,7 @@ pub(super) fn treated_pieces(
             .iter()
             .find(|p| p.id == r.parent_id)
             .ok_or("native_cap_unknown_parent")?;
-        let e = Extrusion::read(parent, cap_upper)?;
+        let e = Extrusion::read(parent)?;
         let free = 1 - r.axis;
         let degree = parent.degrees[free];
         let [s0, s1] = [
@@ -466,17 +510,27 @@ pub(super) fn side_row(
                     .map(|(d, h)| [&d[0] * &h[2], &d[1] * &h[2], h[2].clone()])
                     .collect()
             }
-            _ => controls
+            kind => controls
                 .iter()
                 .enumerate()
                 .map(|(l, h)| {
                     let t = Q::new((l as i64).into(), (degree as i64).into());
                     let one_t = Q::one() - &t;
                     let lerp = |a: &Q, b: &Q| a * &one_t + b * &t;
+                    // Off the contour sigma keeps only its end values (zero
+                    // on interior controls, degree >= 2), so that two
+                    // treatments meeting across a cut never sum to one
+                    // along it (as in S2).
+                    let sigma = match kind {
+                        Some(_) => lerp(&start.1, &end.1),
+                        None if l == 0 => start.1.clone(),
+                        None if l == degree => end.1.clone(),
+                        None => Q::zero(),
+                    };
                     [
                         lerp(&start.0[0], &end.0[0]) * &h[2],
                         lerp(&start.0[1], &end.0[1]) * &h[2],
-                        lerp(&start.1, &end.1) * &h[2],
+                        sigma * &h[2],
                     ]
                 })
                 .collect(),

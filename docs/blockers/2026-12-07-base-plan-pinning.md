@@ -23,6 +23,29 @@ boundary displacements + localized height). This is the same family as
 the paused "large facing treatments in one block" item: the block width is
 fixed by the base plan and the linear blend folds or cannot be certified.
 
+### Exact status (2026-12-07, after the native operator generalization)
+
+The certificate now distinguishes a proven fold from an incomplete proof
+(`jacobian3::Verdict`: an exact negative value of the Jacobian at a
+rational point, or `Inconclusive`; refusal codes `*_cell_folds` and
+`*_cell_inconclusive`). The native operator (`edit_cap`, which composes
+treatments of one cap on the parents' current maps) gives, on the owner's
+base plan:
+
+| Request | Verdict |
+|---|---|
+| fillet 2 mm spline alone | certified (embedded) |
+| chamfer 1 mm outline alone | certified (embedded) |
+| fillet 2 mm spline + chamfer 1 mm outline, either order | **fold proven** (`native_cap_cell_folds`): parent `patch1`, cell w in [11/12, 1], floating minimum -0.049 at (0.4, 0.975, 1), i.e. at the cap just inside the spline's fillet contact rail |
+| fillet 2 mm spline + chamfer 6 mm outline | fold proven |
+| chamfer 3 mm outline alone | fold proven |
+
+So the base partition's interior extension really folds (it is not a
+certificate weakness, deeper subdivision does not change it): the first
+option below (change the interior field: local knots and a displacement
+field with a narrower support) is the one that can help; a stronger
+certificate cannot.
+
 ## What is done instead (no silent re-partition)
 
 `native_body_capped_reported` tries the base plan first and reports whether

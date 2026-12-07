@@ -1964,6 +1964,232 @@ fn native_cap_edits_keep_parents_outside_the_support() {
     }
 }
 
+/// Embedded cap treatments of a rational circular hole (non-uniform planar
+/// weights) on a native body: the editor reads the arcs from the parents'
+/// own controls, offsets them concentrically (exact, same degree and
+/// weights), leaves the square hole's parents byte-identical, and removes
+/// the Pappus volume `2 pi (R A + M)` of the profile (area `A`, first
+/// moment `M` about the wall). Quarter turns, translations and a rescaling.
+#[test]
+fn native_cap_edits_offset_circular_arcs_exactly() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    let recipe = corpus::recipe(&corpus::Spec {
+        id: "native-circle".into(),
+        outline: corpus::Outline::Rectangle,
+        unit: 1,
+        height: 8,
+        holes: vec![corpus::Hole::Circle, corpus::Hole::Square],
+        pocket: None,
+    });
+    for (quarter, k, t) in [
+        (0u8, 1i64, [0i64, 0i64]),
+        (1, 1, [7, -3]),
+        (2, 2, [0, 5]),
+        (3, 1, [-4, -4]),
+    ] {
+        let recipe = moved(&recipe, quarter, k, t);
+        let loaded =
+            NurbsBody::from_json(&section_patches::native_body(&recipe).unwrap().to_json())
+                .unwrap();
+        let before = loaded.clone();
+        let (feature, ring) = wall_feature(&loaded, "hole0-op");
+        let (_, other_ring) = wall_feature(&loaded, "hole1-op");
+        let weights: std::collections::BTreeSet<i64> = loaded
+            .parents
+            .iter()
+            .filter(|p| ring.contains(&p.id))
+            .flat_map(|p| p.controls.iter().map(|c| c[3]))
+            .collect();
+        assert!(weights.len() > 1, "the arcs carry non-uniform weights");
+        let base = body_volume(&loaded);
+        let radius = 3.0 * k as f64;
+        for (operation, upper) in [("fillet", true), ("chamfer", true), ("fillet", false)] {
+            let op = cap("x", upper, operation, k as i128, 1).operation;
+            let edit = edit_cap(
+                &loaded,
+                &NativeCapSelection {
+                    wall_feature: feature.clone(),
+                    upper,
+                },
+                op,
+            )
+            .unwrap_or_else(|e| panic!("q{quarter} {operation} {upper}: {e}"));
+            assert_eq!(loaded, before, "the input is unchanged");
+            for (a, b) in edit.body.parents.iter().zip(&loaded.parents) {
+                if !edit.changed.contains(&a.id) {
+                    assert_eq!(a, b, "{} must be untouched", a.id);
+                }
+            }
+            assert!(!edit.changed.iter().any(|id| other_ring.contains(id)));
+            assert!(edit.changed.iter().any(|id| ring.contains(id)));
+            assert!(edit.protected_interfaces > 0 && edit.certified_cells > 0);
+            let r = k as f64;
+            let (area, moment) = if operation == "chamfer" {
+                (r * r / 2.0, r.powi(3) / 6.0)
+            } else {
+                (r * r * (1.0 - PI / 4.0), r.powi(3) * (5.0 / 6.0 - PI / 4.0))
+            };
+            let expected = 2.0 * PI * (radius * area + moment);
+            let removed = base - body_volume(&edit.body);
+            assert!(
+                (removed - expected).abs() < 1e-6 * k.pow(3) as f64 * expected.max(1.0),
+                "q{quarter} {operation} {upper}: {removed} vs {expected}"
+            );
+            // Exact concentric offset: at the cap, every control of a wall
+            // side is the original control scaled by (R + r) / R about the
+            // centre (same weights up to the profile gauge).
+            if operation == "fillet" && upper {
+                let (a, b) = [(1, 0), (0, 1), (-1, 0), (0, -1)][quarter as usize];
+                let centre = [k * (9 * a - 10 * b + t[0]), k * (9 * b + 10 * a + t[1])];
+                let (ratio_n, ratio_d) = (3 + 1, 3);
+                let mut checked = 0;
+                for region in loaded
+                    .boundary_regions
+                    .iter()
+                    .filter(|r| r.feature == feature)
+                {
+                    let id = &region.region.parent_id;
+                    let old = loaded.parents.iter().find(|p| &p.id == id).unwrap();
+                    let new = edit.body.parents.iter().find(|p| &p.id == id).unwrap();
+                    let axis = region.region.axis;
+                    let fixed = if region.region.upper {
+                        old.shape[axis] - 1
+                    } else {
+                        0
+                    };
+                    for m in 0..old.shape[1 - axis] {
+                        let (i, j) = if axis == 0 { (fixed, m) } else { (m, fixed) };
+                        let o =
+                            old.controls[(i * old.shape[1] + j) * old.shape[2] + old.shape[2] - 1];
+                        let n =
+                            new.controls[(i * new.shape[1] + j) * new.shape[2] + new.shape[2] - 1];
+                        for c in 0..2 {
+                            // n/nw = centre + ratio (o/ow - centre), cross-multiplied.
+                            let lhs = (n[c] as i128 - centre[c] as i128 * n[3] as i128)
+                                * ratio_d as i128
+                                * o[3] as i128;
+                            let rhs = (o[c] as i128 - centre[c] as i128 * o[3] as i128)
+                                * ratio_n as i128
+                                * n[3] as i128;
+                            assert_eq!(lhs, rhs, "q{quarter}: control ({i},{j}) not concentric");
+                        }
+                        checked += 1;
+                    }
+                }
+                assert!(checked > 0);
+            }
+            // Composition: a second edit on the native result (other cap).
+            if operation == "fillet" && upper {
+                let stored = NurbsBody::from_json(&edit.body.to_json()).unwrap();
+                let second = edit_cap(
+                    &stored,
+                    &NativeCapSelection {
+                        wall_feature: feature.clone(),
+                        upper: false,
+                    },
+                    cap("x", false, "chamfer", k as i128, 1).operation,
+                )
+                .unwrap_or_else(|e| panic!("q{quarter} composed: {e}"));
+                let chamfer = 2.0 * PI * (radius * r * r / 2.0 + r.powi(3) / 6.0);
+                let both = base - body_volume(&second.body);
+                assert!(
+                    (both - expected - chamfer).abs() < 1e-6 * k.pow(3) as f64 * both,
+                    "q{quarter} composed: {both} vs {}",
+                    expected + chamfer
+                );
+                for (a, b) in second.body.parents.iter().zip(&loaded.parents) {
+                    if other_ring.contains(&a.id) {
+                        assert_eq!(a, b);
+                    }
+                }
+            }
+        }
+        // Near miss: a fillet beyond the height is refused, input kept.
+        let op = cap("x", true, "fillet", 8 * k as i128, 1).operation;
+        assert!(edit_cap(
+            &loaded,
+            &NativeCapSelection {
+                wall_feature: feature.clone(),
+                upper: true,
+            },
+            op,
+        )
+        .is_err());
+        assert_eq!(loaded, before);
+    }
+}
+
+/// Generated instances (AGENTS 2.4): every circular hole of the seeded
+/// corpus (outlines, units, heights, pockets, neighbouring holes), top
+/// fillet, top chamfer and bottom fillet of size one unit applied by
+/// `edit_cap` to the native body alone; removed volume against Pappus.
+#[test]
+fn native_cap_edits_of_generated_circular_holes() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    let (mut passed, mut failures) = (0, Vec::new());
+    for case in 0..400 {
+        if passed >= 60 {
+            break;
+        }
+        let spec = corpus::spec(case, SEED);
+        let circles: Vec<usize> = spec
+            .holes
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| matches!(h, corpus::Hole::Circle))
+            .map(|(i, _)| i)
+            .collect();
+        if circles.is_empty() {
+            continue;
+        }
+        let recipe = corpus::recipe(&spec);
+        let Ok(built) = section_patches::native_body(&recipe) else {
+            continue;
+        };
+        let loaded = NurbsBody::from_json(&built.to_json()).unwrap();
+        let base = body_volume(&loaded);
+        let u = spec.unit as f64;
+        for i in circles {
+            let (feature, _) = wall_feature(&loaded, &format!("hole{i}-op"));
+            for (operation, upper) in [("fillet", true), ("chamfer", true), ("fillet", false)] {
+                let op = cap("x", upper, operation, spec.unit as i128, 1).operation;
+                let selection = NativeCapSelection {
+                    wall_feature: feature.clone(),
+                    upper,
+                };
+                let edit = match edit_cap(&loaded, &selection, op) {
+                    Ok(edit) => edit,
+                    Err(e) => {
+                        failures.push(format!("{} hole{i} {operation} {upper}: {e}", spec.id));
+                        continue;
+                    }
+                };
+                let (area, moment) = if operation == "chamfer" {
+                    (u * u / 2.0, u.powi(3) / 6.0)
+                } else {
+                    (u * u * (1.0 - PI / 4.0), u.powi(3) * (5.0 / 6.0 - PI / 4.0))
+                };
+                let expected = 2.0 * PI * (3.0 * u * area + moment);
+                let removed = base - body_volume(&edit.body);
+                if (removed - expected).abs() > 1e-6 * expected.max(1.0) {
+                    failures.push(format!(
+                        "{} hole{i} {operation} {upper}: removed {removed} vs {expected}",
+                        spec.id
+                    ));
+                    continue;
+                }
+                passed += 1;
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+    assert!(passed >= 50, "only {passed} generated instances");
+}
+
 #[test]
 #[ignore = "diagnostic"]
 fn print_native_cap_edit() {
@@ -2678,4 +2904,53 @@ fn print_owner_plan_variant() {
     h.treat_cap(cap("sketch3-hole1", true, "fillet", 2, 1))
         .unwrap();
     println!("replay {}", h.to_json().field("replay").unwrap());
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_native_cap_circle() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    let recipe = corpus::recipe(&corpus::Spec {
+        id: "native-circle".into(),
+        outline: corpus::Outline::Rectangle,
+        unit: 1,
+        height: 8,
+        holes: vec![corpus::Hole::Circle, corpus::Hole::Square],
+        pocket: None,
+    });
+    let loaded =
+        NurbsBody::from_json(&section_patches::native_body(&recipe).unwrap().to_json()).unwrap();
+    let (feature, ring) = wall_feature(&loaded, "hole0-op");
+    for p in loaded.parents.iter().filter(|p| ring.contains(&p.id)) {
+        println!(
+            "{} deg {:?} shape {:?} knots {:?}",
+            p.id, p.degrees, p.shape, p.knots
+        );
+        for (n, c) in p
+            .controls
+            .iter()
+            .enumerate()
+            .filter(|(n, _)| n % p.shape[2] == 0)
+        {
+            println!("  {n}: {c:?}");
+        }
+    }
+    for (operation, upper) in [("chamfer", true), ("fillet", true), ("fillet", false)] {
+        for size in [1, 2] {
+            let op = cap("x", upper, operation, size, 2).operation;
+            let r = edit_cap(
+                &loaded,
+                &NativeCapSelection {
+                    wall_feature: feature.clone(),
+                    upper,
+                },
+                op,
+            );
+            println!(
+                "{operation} {upper} {size}/2: {:?}",
+                r.map(|e| (e.changed, e.certified_cells))
+            );
+        }
+    }
 }

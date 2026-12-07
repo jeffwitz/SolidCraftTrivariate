@@ -513,6 +513,43 @@ Not done: `edit_cap` on arcs/splines, `section_history_v2` on a stored
 body, plan pinning (blocker note), cheap refusal near the admissible
 limit.
 
+## 4d. Lot 2 resumed (2026-12-07, branch `claude/overnight-s3`)
+
+Owner review of the overnight handoff: lot 2 (native `edit_cap` on curves)
+comes first; no parallel work before a first native curve is qualified.
+Report separately the edit engine (`native_parent_edit` /
+`section_rebuild`) and the partition change (`unchanged` /
+`repartitioned`). A reused certificate must be bound to the checked
+geometric state and validation context, never to a JSON plan flag alone.
+D3 (sidecar) holds the storage location; history v2 stays the parametric
+model (documentary amendment to prepare, not blocking lot 2).
+
+Progress:
+
+1. **Arcs, done.** `edit_cap` (now `section_patches/native_cap/`, split
+   into `mod.rs` and `contour.rs`) reads rational parents (each vertical
+   column with its own planar weight), classifies each treated side piece
+   exactly (`geometry::exact_circle`: centre from the end normals, the
+   identity `(X - cx W)^2 + (Y - cy W)^2 = rho^2 W^2` checked on the
+   power-basis polynomials, rational radius), and offsets arcs
+   concentrically on the homogeneous controls (`W D = s (X - c W) / rho`,
+   same degree and weights). Side data and the Coons extension are
+   homogeneous (`W D`, `W sigma`). Material side: along the cut from a
+   piece end (the off-curve middle control gave the wrong sign on curved
+   rings). Point rails at cell corners on the contour at the cap. Layered
+   bodies: only wall pieces and support parents at the body's cap.
+   Refused: an arc meeting another piece at a non-tangent corner
+   (`native_cap_arc_corner_not_tangent`). Tests:
+   `native_cap_edits_offset_circular_arcs_exactly` (four poses incl.
+   x2, exact control-by-control concentric check at the cap, Pappus
+   volume, composition with a bottom chamfer, square hole parents
+   byte-identical, near-miss refusal with input unchanged) and
+   `native_cap_edits_of_generated_circular_holes` (60 seeded corpus
+   instances).
+2. Polynomial splines (certified, `offset_fit`): next.
+3. Native composition with replacement/removal; 4. history v2 + D3
+   sidecar in the plugin; 5. cost.
+
 ## 5. Facts and pitfalls learned (do not rediscover)
 
 - Exact offsets of general curves are impossible

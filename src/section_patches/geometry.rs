@@ -101,3 +101,40 @@ pub(crate) fn inside(polyline: &[[f64; 2]], p: [f64; 2]) -> bool {
     }
     result
 }
+
+/// The circle carrying a rational Bézier piece, as `(centre, radius)`, when
+/// the piece lies exactly on a circle with a rational radius. The centre is
+/// the intersection of the end normals; the identity
+/// `(X - cx W)^2 + (Y - cy W)^2 - rho^2 W^2 = 0` is checked exactly on the
+/// power-basis polynomials of the homogeneous controls (any degree).
+pub(crate) fn exact_circle(controls: &[H]) -> Option<(P, Q)> {
+    use crate::exact::polynomial as poly;
+    let n = controls.len().checked_sub(1).filter(|n| *n >= 2)?;
+    let points: Vec<P> = controls.iter().map(affine).collect();
+    let cross = |a: &P, b: &P| &a[0] * &b[1] - &a[1] * &b[0];
+    let dot = |a: &P, b: &P| &a[0] * &b[0] + &a[1] * &b[1];
+    let sub = |a: &P, b: &P| -> P { [&a[0] - &b[0], &a[1] - &b[1]] };
+    let (p0, pn) = (&points[0], &points[n]);
+    let t0 = sub(&points[1], p0);
+    let tn = sub(pn, &points[n - 1]);
+    if cross(&t0, &tn).is_zero() {
+        return None;
+    }
+    // c = p0 + alpha rot(t0) with (c - pn) . tn = 0.
+    let rot0: P = [-t0[1].clone(), t0[0].clone()];
+    let alpha = dot(&sub(pn, p0), &tn) / dot(&rot0, &tn);
+    let c: P = [&p0[0] + &alpha * &rot0[0], &p0[1] + &alpha * &rot0[1]];
+    let r2 = dot(&sub(p0, &c), &sub(p0, &c));
+    let rho = poly::rational_sqrt(&r2)?;
+    let row = |k: usize| -> poly::Polynomial {
+        poly::bernstein_to_power(&controls.iter().map(|h| h[k].clone()).collect::<Vec<_>>())
+    };
+    let (x, y, w) = (row(0), row(1), row(2));
+    let dx = poly::sub(&x, &poly::scale(&w, &c[0]));
+    let dy = poly::sub(&y, &poly::scale(&w, &c[1]));
+    let identity = poly::sub(
+        &poly::add(&poly::mul(&dx, &dx), &poly::mul(&dy, &dy)),
+        &poly::scale(&poly::mul(&w, &w), &r2),
+    );
+    (poly::is_zero(&identity) && !rho.is_zero()).then_some((c, rho))
+}

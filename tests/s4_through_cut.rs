@@ -441,3 +441,102 @@ fn replacing_the_fillet_replays_the_cut_and_its_chamfer() {
         assert!(!c2.created.contains(id) && !ch2.changed.contains(id));
     }
 }
+
+/// Audit of one cut against the owner's acceptance list: the outer side of
+/// each new parent equals the replaced parent's side exactly (exact
+/// evaluation at `2p + 2` rational points per span on both caps, enough to
+/// identify rational curves of degree `p`); every face of every new parent
+/// is covered by design regions or interfaces; the replaced parent no
+/// longer appears anywhere; the wall regions carry the cut's lineage.
+#[test]
+fn through_cut_results_reproduce_the_parent_outline_and_cover_every_face() {
+    let (_, body, changed) = filleted(1.0, 0, [0.0, 0.0]);
+    for parent in body.parents.iter().filter(|p| !changed.contains(&p.id)) {
+        let (cut, d) = cut_at(parent, [0.5, 0.5], 0.5, &format!("audit-{}", parent.id));
+        if d < 1.0 {
+            continue;
+        }
+        let edit = through_cut(&body, &cut).unwrap();
+        let out = &edit.body;
+        let zero = Ratio::new(0, 1).unwrap();
+        let one = Ratio::new(1, 1).unwrap();
+        for (k, id) in edit.created.iter().enumerate() {
+            let patch = out.parents.iter().find(|p| &p.id == id).unwrap();
+            let along = k % 2;
+            let p = patch.degrees[along].max(parent.degrees[along]);
+            let mut breaks: Vec<Ratio> = parent.knots[along].clone();
+            breaks.extend(patch.knots[along].iter().copied());
+            breaks.sort_by(|a, b| a.cmp_value(b));
+            breaks.dedup_by(|a, b| a.cmp_value(b).is_eq());
+            let fixed = |outer: bool| if outer { one } else { zero };
+            // Side k: 0 v=0, 1 u=1, 2 v=1, 3 u=0 (outer side at the same place).
+            let at_one = k == 1 || k == 2;
+            for w in [zero, one] {
+                for s in breaks.windows(2) {
+                    let n = 2 * p + 2;
+                    for i in 0..=n {
+                        let t = Ratio::new(
+                            s[0].numerator() * s[1].denominator() * (n - i) as i128
+                                + s[1].numerator() * s[0].denominator() * i as i128,
+                            s[0].denominator() * s[1].denominator() * n as i128,
+                        )
+                        .unwrap();
+                        let uv = if along == 0 {
+                            [t, fixed(at_one)]
+                        } else {
+                            [fixed(at_one), t]
+                        };
+                        let a = parent.evaluate([uv[0], uv[1], w]).unwrap().point;
+                        let b = patch.evaluate([uv[0], uv[1], w]).unwrap().point;
+                        assert_eq!(a, b, "{id}: outer side differs at {t:?}");
+                    }
+                }
+            }
+            // Face coverage: each of the six faces by regions or interfaces.
+            for (axis, upper) in [
+                (0, false),
+                (0, true),
+                (1, false),
+                (1, true),
+                (2, false),
+                (2, true),
+            ] {
+                let on = |r: &solidcraft_trivariate::nurbs_interface::BoundaryRegion| {
+                    &r.parent_id == id && r.axis == axis && r.upper == upper
+                };
+                let covered = out.boundary_regions.iter().any(|r| on(&r.region))
+                    || out.interfaces.iter().any(|i| on(&i.first) || on(&i.second));
+                assert!(covered, "{id}: face ({axis}, {upper}) uncovered");
+            }
+        }
+        assert!(out.parents.iter().all(|p| p.id != edit.replaced));
+        assert!(out
+            .boundary_regions
+            .iter()
+            .all(|r| r.region.parent_id != edit.replaced));
+        assert!(out
+            .interfaces
+            .iter()
+            .all(|i| i.first.parent_id != edit.replaced && i.second.parent_id != edit.replaced));
+        let walls: Vec<_> = out
+            .boundary_regions
+            .iter()
+            .filter(|r| r.feature == format!("feature/{}/wall", cut.contour))
+            .collect();
+        assert_eq!(walls.len(), 4);
+        for w in walls {
+            assert_eq!(
+                w.lineage.field("operation_id").unwrap().text().unwrap(),
+                cut.operation_id
+            );
+            assert_eq!(
+                w.lineage.field("sketch_entity_id").unwrap().text().unwrap(),
+                cut.entity
+            );
+            assert_eq!(
+                w.lineage.field("role").unwrap().text().unwrap(),
+                "through_wall"
+            );
+        }
+    }
+}

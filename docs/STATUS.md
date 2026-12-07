@@ -48,9 +48,25 @@ implementation](decisions/2026-12-07-native-history-storage.md).
   cleanup tool (deferred), `bench_poly_seeded_convex_20` failure of
   `make check-published-geometry` (pre-existing on `d470934`).
 
-**Next: S4, features after treatments** (owner brief 2026-12-07): a through
-hole after a native fillet, on a new branch;
-[plan](plans/2026-12-07-s4-features-after-treatments.md).
+**S4 started (2026-12-07, branch `claude/s4-through-cut`, not merged).**
+Corrected plan [plans/2026-12-07-s4-features-after-treatments.md](plans/2026-12-07-s4-features-after-treatments.md).
+Isolation witness (`tests/s4_isolation_witness.rs`): after a native cap
+fillet, every Bézier cell of the treatment span of every edited parent is
+moved (exact evaluation), so knot insertion cannot isolate an undeformed
+extrusion inside an edited parent; the earlier draft's isolation step is
+withdrawn. First operator `section_patches::through_cut`
+([capability](capabilities/through-cut-untreated-parent.md)): circular
+through hole inside one untreated parent, containment proven exactly, the
+parent replaced by four exact ruled patches (own sides unchanged, exact
+circle), every other parent byte-identical, new wall treatable by
+`edit_cap`; 72 generated cuts after a fillet or chamfer pass (T3), chamfer
+of the new hole native (71/72, one explicit integer-capacity refusal),
+replay with a replaced fillet keeps the cut and its chamfer
+byte-identical. Not yet in `NativeHistory`, the sidecar or the plugin.
+Needed from the owner: a decision record for the typed history request
+(`native_feature_v1` gains a `through_cut` kind), and the choice to pursue
+option A (compact parametric support of cap edits) for cuts inside treated
+parents.
 
 ## Local cap review, 2026-12-06
 

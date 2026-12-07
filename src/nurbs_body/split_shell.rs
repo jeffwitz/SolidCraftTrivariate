@@ -205,11 +205,12 @@ impl NurbsBody {
         sew(self.split_raw_faces()?)
     }
 
-    /// Design boundary region (index in `boundary_regions`) of every face of
-    /// the split-edge shell, in STEP face order: the host's face ordinals of
-    /// an ungrouped import of `export_step_split_edges`.
-    pub fn split_edge_face_regions(&self) -> Result<Vec<usize>> {
-        Ok(self.split_raw_faces()?.iter().map(|f| f.region).collect())
+    /// The split-edge shell (before cap faces are grouped) and the design
+    /// boundary region of each of its faces.
+    pub(crate) fn split_edge_shell_regions(&self) -> Result<(BoundaryShell, Vec<usize>)> {
+        let raw = self.split_raw_faces()?;
+        let regions = raw.iter().map(|f| f.region).collect();
+        Ok((sew(raw)?, regions))
     }
 
     fn split_raw_faces(&self) -> Result<Vec<RawFace>> {

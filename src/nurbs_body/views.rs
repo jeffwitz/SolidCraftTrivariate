@@ -515,15 +515,54 @@ impl NurbsBody {
 
     /// Exact boundary without conforming refinement: one face per Bézier
     /// cell of each design region's own parent, T junctions split on
-    /// straight sides (see `split_shell`).
-    /// Exactly planar axis-aligned faces are written as planes bounded by
-    /// their exact edges: a cell whose corner lies on a smooth boundary point
-    /// has a flat parametrization corner, which hosts reject on a B-spline
-    /// surface but not on a plane. Face order and edges are unchanged.
+    /// straight sides (see `split_shell`), then every connected set of
+    /// coplanar faces of one planar cap design feature (regions normal to
+    /// the extrusion axis: `cap_end`, `cap_start`, pocket floors) merged
+    /// into one host face bounded by the exact outer and inner loops of the
+    /// set (`host_planar_faces::group`): interfaces between parents are not
+    /// host edges on a flat cap. Exactly planar axis-aligned faces are
+    /// written as planes bounded by their exact edges: a cell whose corner
+    /// lies on a smooth boundary point has a flat parametrization corner,
+    /// which hosts reject on a B-spline surface but not on a plane.
     pub fn export_step_split_edges(&self) -> Result<String> {
-        let mut shell = self.split_edge_shell().map_err(str::to_owned)?;
-        let mut planes = std::collections::BTreeMap::new();
+        let (shell, planes, _) = self.split_edge_presentation().map_err(str::to_owned)?;
+        crate::step_boundary::write_presentation(&shell, false, 0, &planes)
+            .map_err(|e| format!("split-edge STEP export: {e}"))
+    }
+
+    /// Design boundary region (index in `boundary_regions`) of every face of
+    /// `export_step_split_edges`, in STEP face order (the host's face
+    /// ordinals of the import); a merged cap face reports the region of its
+    /// first member (all members share the design feature and its role).
+    pub fn split_edge_face_regions(&self) -> std::result::Result<Vec<usize>, &'static str> {
+        Ok(self.split_edge_presentation()?.2)
+    }
+
+    /// The exported shell, its plane presentations and the region of each
+    /// face.
+    fn split_edge_presentation(
+        &self,
+    ) -> std::result::Result<
+        (
+            crate::boundary_shell::BoundaryShell,
+            std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
+            Vec<usize>,
+        ),
+        &'static str,
+    > {
+        let (mut shell, regions) = self.split_edge_shell_regions()?;
+        let owners: Vec<Option<String>> = regions
+            .iter()
+            .map(|&r| {
+                let region = &self.boundary_regions[r];
+                (region.region.axis == 2).then(|| region.feature.clone())
+            })
+            .collect();
+        let (mut planes, kept) = crate::host_planar_faces::group_indexed(&mut shell, &owners)?;
         for (i, face) in shell.faces.iter_mut().enumerate() {
+            if planes.contains_key(&i) {
+                continue;
+            }
             if let Some((axis, _, positive)) = crate::host_planar_faces::exact_axis_plane(face) {
                 let outward = positive == face.same_sense;
                 face.same_sense = true;
@@ -536,8 +575,8 @@ impl NurbsBody {
                 );
             }
         }
-        crate::step_boundary::write_presentation(&shell, false, 0, &planes)
-            .map_err(|e| format!("split-edge STEP export: {e}"))
+        let regions = kept.into_iter().map(|i| regions[i]).collect();
+        Ok((shell, planes, regions))
     }
 
     /// Exact stored boundary in world coordinates; parents remain byte-identical.

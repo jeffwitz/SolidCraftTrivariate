@@ -114,6 +114,20 @@ subfaces when design semantics require them. Either representation must retain
 the same physical boundary and semantic ownership; STEP export alone does not
 prove volumetric coverage.
 
+Host presentation of the split-edge export
+(`NurbsBody::export_step_split_edges`, the STEP of a native SolidCraft
+import): one face per wall design region and per Bézier cell where a region
+spans several cells; every connected set of coplanar faces of one planar
+cap design feature (regions normal to the extrusion axis: `cap_end`,
+`cap_start`, pocket floors) is written as **one planar face** bounded by
+the exact outer and inner loops of the set (`host_planar_faces::group`), so
+interfaces between parents are not host edges on a flat cap. Treated caps
+(the planar remainder of a cap after a fillet or chamfer) and the cap of a
+through-cut body follow the same rule. `split_edge_face_regions` maps every
+exported face (host face ordinal) to its design region; a merged cap face
+reports its first member, whose feature and role it shares. Wall faces are
+not merged (one per parent side). Tests: `tests/cap_face_export.rs`.
+
 ### N4 — Reuse placement, change its target
 
 Separate the existing plan into three kinds of requests:

@@ -3251,7 +3251,8 @@ fn print_spline_wall_regions_after_outline_chamfer() {
 }
 
 /// Host faces are design regions: the split-edge export writes one face per
-/// boundary region (interior knots are not host edges), so exact knot
+/// wall region and one per planar cap feature (interior knots and parent
+/// interfaces are not host edges), so exact knot
 /// refinements of the parents (here in height, the direction of the cap
 /// treatment knots) change neither the face count nor the face order nor
 /// the face-to-region map; the export still sews into a closed shell.
@@ -3285,11 +3286,29 @@ fn host_faces_are_design_regions_under_knot_refinement() {
     );
     for body in bodies {
         let regions = body.split_edge_face_regions().unwrap();
+        // One host face per wall region, in region order; the planar cap
+        // regions of one feature are merged into one host face each.
+        let walls: Vec<usize> = (0..body.boundary_regions.len())
+            .filter(|&r| body.boundary_regions[r].region.axis != 2)
+            .collect();
         assert_eq!(
-            regions,
-            (0..body.boundary_regions.len()).collect::<Vec<_>>(),
-            "one host face per design region, in region order"
+            regions
+                .iter()
+                .copied()
+                .filter(|&r| body.boundary_regions[r].region.axis != 2)
+                .collect::<Vec<_>>(),
+            walls,
+            "one host face per wall region, in region order"
         );
+        let mut caps: Vec<&str> = regions
+            .iter()
+            .filter(|&&r| body.boundary_regions[r].region.axis == 2)
+            .map(|&r| body.boundary_regions[r].feature.as_str())
+            .collect();
+        let count = caps.len();
+        caps.sort();
+        caps.dedup();
+        assert_eq!(caps.len(), count, "one host face per cap feature");
         let faces = |b: &solidcraft_trivariate::nurbs_body::NurbsBody| {
             b.export_step_split_edges()
                 .unwrap()

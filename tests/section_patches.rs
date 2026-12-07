@@ -4056,3 +4056,39 @@ fn time_owner_fallback() {
         break;
     }
 }
+
+#[test]
+fn native_feature_uuids_are_unique_in_one_companion_directory() {
+    use std::collections::HashSet;
+    // Independent features with the same seed (same definition and host
+    // timeline) get different UUIDs once the first one is claimed; the
+    // allocation is deterministic for a given set of claims.
+    let mut claims: HashSet<String> = HashSet::new();
+    let mut uuids = Vec::new();
+    for _ in 0..5 {
+        let uuid = section_patches::allocate_uuid(b"recipe|timeline", |p| claims.contains(p));
+        assert!(claims.insert(section_patches::identity_path(&uuid)));
+        uuids.push(uuid);
+    }
+    assert_eq!(uuids.iter().collect::<HashSet<_>>().len(), 5);
+    assert_eq!(uuids[0], section_patches::derived_uuid(b"recipe|timeline"));
+    for uuid in &uuids {
+        // RFC 9562 version 8 layout, variant 10.
+        assert_eq!(uuid.len(), 36);
+        assert_eq!(&uuid[14..15], "8");
+        assert!(matches!(&uuid[19..20], "8" | "9" | "a" | "b"));
+    }
+    let again: Vec<String> = {
+        let mut seen: HashSet<String> = HashSet::new();
+        (0..5)
+            .map(|_| {
+                let u = section_patches::allocate_uuid(b"recipe|timeline", |p| seen.contains(p));
+                seen.insert(section_patches::identity_path(&u));
+                u
+            })
+            .collect()
+    };
+    assert_eq!(again, uuids);
+    let claim = section_patches::identity_json(&uuids[1]);
+    assert!(claim.contains(section_patches::IDENTITY_SCHEMA) && claim.contains(&uuids[1]));
+}

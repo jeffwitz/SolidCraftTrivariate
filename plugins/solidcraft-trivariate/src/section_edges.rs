@@ -13,7 +13,7 @@ use super::*;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
     CornerTarget, EditEngine, FeatureReference, NativeFeature, REFERENCE_SCHEMA, TreatmentStep,
-    derived_uuid, is_history, is_reference, reference_from_json, reference_json, revision_path,
+    allocate_uuid, identity_json, identity_path, is_history, is_reference, reference_from_json, reference_json, revision_path,
     verified_revision,
 };
 
@@ -48,16 +48,34 @@ fn publish(
     Ok((embed_model_in_step(&step, &reference)?, revision, reference))
 }
 
+/// A UUID derived from `seed` that no feature of the companion directory
+/// has claimed; its claim is written and read back before use.
+fn claim_uuid(seed: &str) -> Result<String, PluginError> {
+    let uuid = allocate_uuid(seed.as_bytes(), |path| {
+        crate::files::read_file(crate::GRANT, path).is_ok()
+    });
+    let path = identity_path(&uuid);
+    let text = identity_json(&uuid);
+    crate::files::write_file(crate::GRANT, &path, text.as_bytes())?;
+    if crate::files::read_file(crate::GRANT, &path)? != text.as_bytes() {
+        return Err(bad(
+            "model",
+            "the native feature identity claim did not read back identically",
+        ));
+    }
+    Ok(uuid)
+}
+
 /// A new native feature for a section recipe: its first revision and the
 /// STEP to insert (`Ok(Err(refusal))` when the ring planner refuses).
 pub(crate) fn new_feature_step(
     recipe: &solidcraft_trivariate::json::Json,
 ) -> Result<Result<(String, solidcraft_trivariate::json::Json), &'static str>, PluginError> {
-    // Identity: a digest of the definition and of the host timeline at
-    // insertion (two extrusions of one sketch get distinct identities).
+    // Identity: derived from the definition and the host timeline at
+    // insertion, then made unique in the companion directory by its claim.
     let timeline = export_timeline()?;
     let seed = format!("{recipe}|{timeline}");
-    let feature = match NativeFeature::new(derived_uuid(seed.as_bytes()), recipe.clone()) {
+    let feature = match NativeFeature::new(claim_uuid(&seed)?, recipe.clone()) {
         Ok(feature) => feature,
         Err(refusal) => return Ok(Err(refusal)),
     };
@@ -229,12 +247,19 @@ pub(super) fn apply(
     if edge_items.is_empty() {
         return Err(bad("selection", "Select edges of the native body."));
     }
-    // A reference bound to another host feature (duplicated feature or
-    // copied document) is never edited in place: controlled duplication.
-    let duplicated = reference.host_feature.is_some_and(|h| h != feature_id);
-    if duplicated {
+    // Identity (D-S3.3). A reference not yet bound to a host feature (the
+    // feature is inserted after its first revision) is bound on its first
+    // edit under a newly claimed UUID, so a feature pasted or a document
+    // copied before any edit gets its own identity; a reference bound to
+    // another host feature (duplicated feature) is never edited in place.
+    let identity = match reference.host_feature {
+        Some(h) if h == feature_id => "kept",
+        Some(_) => "duplicated",
+        None => "bound",
+    };
+    if identity != "kept" {
         let seed = format!("{}|{feature_id}", reference.uuid);
-        feature = feature.duplicate(derived_uuid(seed.as_bytes()));
+        feature = feature.duplicate(claim_uuid(&seed)?);
     }
     let edges = edges(body)?;
     let resolver = feature.pick_resolver().map_err(|e| bad("model", e))?;
@@ -362,7 +387,7 @@ pub(super) fn apply(
     report["section_steps"] = json!(feature.section().steps().len());
     report["uuid"] = json!(feature.uuid());
     report["revision"] = json!(revision);
-    report["identity"] = json!(if duplicated { "duplicated" } else { "kept" });
+    report["identity"] = json!(identity);
     report["feature_id"] = json!(feature_id);
     report["updated"] = json!(true);
     report["kernel"] = json!("trivariate");

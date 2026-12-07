@@ -110,4 +110,39 @@ host_feature}`. No backward compatibility (D7): imports with
 `section_history_v1` are re-extruded.
 
 Schemas: `native_feature_v1` (sidecar revision), `native_feature_ref_v1`
-(host reference), implemented in `src/section_patches/native_feature.rs`.
+(host reference), `native_feature_identity_v1` (identity claim, below),
+implemented in `src/section_patches/native_feature.rs`.
+
+### Implementation of D-S3.3 (2026-12-07, for owner review)
+
+- **No host entropy.** The plugin world imports only `commands` and `files`;
+  no granted command returns a document identity or random data. The host
+  has a `clock` permission, not granted to this plugin (changing the
+  permissions needs the owner's approval).
+- **Uniqueness by claim.** A UUID is allocated by `allocate_uuid`: the
+  sequence derived from the seed (`seed`, `seed|1`, ...) is probed in the
+  companion directory and the first UUID without an identity claim
+  (`native/<uuid>/identity.json`, schema `native_feature_identity_v1`) is
+  claimed (written and read back). UUIDs are unique among the features
+  allocated in one companion directory; they are not claimed to be
+  globally unique.
+- **Binding on first edit.** The first revision is written before the host
+  inserts the feature, so its reference has `host_feature = null`. The
+  first edit binds it under a newly claimed UUID derived from (UUID, host
+  feature id) (`identity = bound`). A feature pasted, or a document copied,
+  before any edit therefore gets its own identity at its first edit; a
+  reference bound to another feature id is duplicated (`identity =
+  duplicated`); otherwise `kept`.
+- **Copies of an edited document** keep the same UUID (same lineage: the
+  host gives no way to tell the copy from the original). Their revisions
+  stay content addressed and immutable and no file is ever rewritten, so an
+  edit of one copy cannot change the definition, the reference or the
+  revisions of the other (tested in SolidCraft:
+  `scripts/headless_plugin/identity.py`).
+- **Orphan cleanup policy (future host tool).** A revision or claim may be
+  deleted only when no saved document, no open session and no undo/redo
+  state references its UUID and digest: scan the documents of the profile
+  (embedded `native_feature_ref_v1` references), keep every revision
+  reachable from them, keep every claim with a kept revision, and delete
+  the rest only on explicit user request. The plugin itself never deletes
+  (its grant cannot list or delete).

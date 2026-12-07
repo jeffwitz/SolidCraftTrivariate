@@ -42,9 +42,9 @@ pub use native::{
 };
 pub use native_cap::{edit_cap, NativeCapEdit, NativeCapSelection};
 pub use native_feature::{
-    derived_uuid, is_reference, reference_from_json, reference_json, revision_path,
-    verified_revision, CapReport, FeatureReference, NativeFeature, FEATURE_SCHEMA,
-    REFERENCE_SCHEMA,
+    allocate_uuid, derived_uuid, identity_json, identity_path, is_reference, reference_from_json,
+    reference_json, revision_path, verified_revision, CapReport, FeatureReference, NativeFeature,
+    FEATURE_SCHEMA, IDENTITY_SCHEMA, REFERENCE_SCHEMA,
 };
 pub use native_history::{EditEngine, NativeEdit, NativeHistory, NativeRequest, Rebuilt, Source};
 pub use sketch_input::section_recipe_from_spans;

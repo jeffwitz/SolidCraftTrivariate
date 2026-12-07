@@ -37,6 +37,8 @@ type Result<T> = std::result::Result<T, &'static str>;
 pub const FEATURE_SCHEMA: &str = "native_feature_v1";
 /// Schema of the reference embedded in the host document.
 pub const REFERENCE_SCHEMA: &str = "native_feature_ref_v1";
+/// Schema of an identity claim (one per allocated UUID).
+pub const IDENTITY_SCHEMA: &str = "native_feature_identity_v1";
 
 /// What a cap request did.
 #[derive(Clone, Debug, PartialEq)]
@@ -484,6 +486,41 @@ pub fn verified_revision(text: &str, reference: &FeatureReference) -> Result<Nat
         return Err("native_feature_uuid_mismatch");
     }
     Ok(feature)
+}
+
+/// Sidecar path of the identity claim of a UUID (written once, when the
+/// UUID is allocated).
+pub fn identity_path(uuid: &str) -> String {
+    format!("native/{uuid}/identity.json")
+}
+
+/// The identity claim written at `identity_path(uuid)`.
+pub fn identity_json(uuid: &str) -> String {
+    object([
+        ("schema", Json::String(IDENTITY_SCHEMA.into())),
+        ("uuid", Json::String(uuid.into())),
+    ])
+    .to_string()
+}
+
+/// The first UUID of the sequence derived from `seed` (`seed`, then
+/// `seed|1`, `seed|2`, ...) whose identity claim is not already present
+/// (`claimed(path)`). The host gives the plugin no entropy source, so
+/// uniqueness holds among the features allocated in one companion
+/// directory: two independent features with the same definition and the
+/// same host timeline get different UUIDs. A copied document carries the
+/// same reference (same lineage); its revisions stay content addressed.
+pub fn allocate_uuid(seed: &[u8], mut claimed: impl FnMut(&str) -> bool) -> String {
+    (0u64..)
+        .map(|k| {
+            let mut s = seed.to_vec();
+            if k > 0 {
+                s.extend_from_slice(format!("|{k}").as_bytes());
+            }
+            derived_uuid(&s)
+        })
+        .find(|uuid| !claimed(&identity_path(uuid)))
+        .expect("an unbounded sequence has an unclaimed UUID")
 }
 
 /// A UUID (RFC 9562 version 8 layout) derived from a digest of `seed`.

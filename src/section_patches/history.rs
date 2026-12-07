@@ -302,6 +302,14 @@ impl SectionHistory {
 
     /// Reopen a saved history; it must rebuild a valid body.
     pub fn from_json(value: &Json) -> Result<Self> {
+        let history = Self::parse(value)?;
+        history.body()?;
+        Ok(history)
+    }
+
+    /// Read a saved history without building its body (the native feature
+    /// builds its base only when a replay needs it).
+    pub(crate) fn parse(value: &Json) -> Result<Self> {
         value.keys(&["schema", "base", "treatments", "caps", "replay"])?;
         if !is_history(value) {
             return Err("section_history_unknown_schema");
@@ -351,7 +359,6 @@ impl SectionHistory {
                 }
             },
         };
-        history.body()?;
         Ok(history)
     }
 }
@@ -383,7 +390,7 @@ fn measure_from_json(v: &Json) -> Result<RationalMeasure> {
     })
 }
 
-fn operation_json(operation: EdgeOperation) -> Json {
+pub(crate) fn operation_json(operation: EdgeOperation) -> Json {
     match operation {
         EdgeOperation::Fillet { radius_mm } => object([
             ("kind", Json::String("fillet".into())),
@@ -410,7 +417,7 @@ fn step_json(s: &TreatmentStep) -> Json {
     ])
 }
 
-fn operation_from_json(op: &Json) -> Result<EdgeOperation> {
+pub(crate) fn operation_from_json(op: &Json) -> Result<EdgeOperation> {
     Ok(match op.field("kind")?.text()? {
         "fillet" => {
             op.keys(&["kind", "radius_mm"])?;
@@ -558,7 +565,12 @@ const CAP_SURFACES: [&str; 2] = ["cap_fillet", "cap_chamfer"];
 impl SectionHistory {
     /// The resolver of the current state (one body build).
     pub fn pick_resolver(&self) -> Result<PickResolver> {
-        let body = self.body()?;
+        self.resolver_for(&self.body()?)
+    }
+
+    /// The resolver of another body of this definition (a native state):
+    /// its split-edge faces, this history's contours and vertical steps.
+    pub fn resolver_for(&self, body: &NurbsBody) -> Result<PickResolver> {
         let faces = body
             .split_edge_face_regions()?
             .into_iter()

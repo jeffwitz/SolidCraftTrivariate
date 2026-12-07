@@ -436,6 +436,7 @@ fn check(n: &Poly, rails: &[Rail], depth: usize, domain: &[[Q; 2]; 3]) -> Verdic
 
 /// Certify one Bézier cell (`[X, Y, Z, W]` integer controls, last parameter
 /// fastest) with zeros admitted only on `rails`.
+#[cfg(test)]
 pub(crate) fn certify(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]) -> bool {
     verdict(degrees, controls, rails) == Verdict::Certified
 }

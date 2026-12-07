@@ -154,11 +154,15 @@ pub fn edit_cap(
         // Exact degree elevation along a side carrying fitted directions to
         // their degree (interfaces with unchanged neighbours are compared
         // on common elevations).
-        // Degree two at least in u and v: interior controls for the
-        // localization (cuts keep only their end values, fillet bubble).
+        // Degrees in u, v high enough for the intrinsic side data (weight
+        // degree + 2 on every side).
         let mut target = e.parent.degrees;
-        target[0] = target[0].max(2);
-        target[1] = target[1].max(2);
+        for fixed in 0..2 {
+            for side in [false, true] {
+                let need = contour::side_degree_needed(&e, fixed, side);
+                target[1 - fixed] = target[1 - fixed].max(need);
+            }
+        }
         for ((parent, axis, _, _), d) in &fits {
             if parent == &e.parent.id {
                 target[1 - axis] = target[1 - axis].max(d.len() - 1);

@@ -1,7 +1,9 @@
 # Proposal: storage of native edit histories (amends decision A, applies D3)
 
-Date: 2026-12-07. Status: **proposed, awaits the owner**. Nothing in the
-plugin depends on it yet.
+Date: 2026-12-07. Status: **approved by the owner** (S3 integration brief,
+2026-12-07: D-S3.1 sidecar with immutable revisions, D-S3.2 reported
+rebuild fallback, D-S3.3 plugin UUID), with the precisions recorded in
+"Approved decisions" below.
 Amends: `docs/decisions/2026-12-06-native-edit-history.md` (option A,
 approved). Applies: D3 in `docs/STATUS.md` (native operand in a sidecar of
 the document companion directory, keyed by host feature identity and
@@ -71,3 +73,41 @@ Context: embedded cap contract §4d; owner review of the overnight handoff.
 
 Tolerances, WASM fuel and deadline, plugin permissions (the companion grant
 already exists), the paused items (large facing treatments, P5).
+
+## Approved decisions (owner, 2026-12-07)
+
+**D-S3.1 Storage.** The sidecar holds the parametric definition and one
+materialized `NurbsBody` of the current revision (a certified cache of the
+state the definition defines, never a second definition). Revisions are
+**immutable and addressed by their SHA-256 digest**
+(`native/<uuid>/<digest>.json` in the companion directory), so an older
+timeline state (undo/redo, a reopened older document) still finds its
+revision. Publication is transactional: write the new revision, validate,
+then publish the new reference in the host; a failure never destroys the
+previous revision. Orphaned revisions are removed only once no document or
+undo state can reference them (the plugin's file grant can read and write
+but not list or delete: cleanup is a later host-side tool; orphans are
+harmless). The model stays extensible to material addition and removal
+(S4).
+
+**D-S3.2 Fallback.** When the native edit is refused because the map folds
+or cannot be certified on the existing partition
+(`native_cap_cell_folds` / `native_cap_cell_inconclusive`), the whole
+definition up to and including this edit is rebuilt by the section path on
+another plan variant, only if that rebuild keeps every earlier edit; it is
+reported `edit_engine = section_rebuild`, `partition_change`, and
+`fallback_reason`; never presented as native. Otherwise the edit is
+refused atomically.
+
+**D-S3.3 Identity.** A stable UUID assigned by the plugin to each native
+feature (derived from a digest of the first revision and the host context,
+RFC 9562 version 8 layout); the host feature id is kept in the reference to
+check the association. A reference bound to another host feature (a
+duplicated feature or a copied document) is never edited in place: the
+first edit gives the copy its own UUID (controlled duplication). Reference
+in the host document: `native_feature_ref_v1` `{uuid, revision,
+host_feature}`. No backward compatibility (D7): imports with
+`section_history_v1` are re-extruded.
+
+Schemas: `native_feature_v1` (sidecar revision), `native_feature_ref_v1`
+(host reference), implemented in `src/section_patches/native_feature.rs`.

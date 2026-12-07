@@ -625,17 +625,37 @@ fn build(plan: &Planned, caps: &[CapLayer], certified: bool) -> Result<NurbsBody
             for interval in breaks.windows(2) {
                 let mut part = region.clone();
                 part.domain[1] = [ratio(&interval[0])?, ratio(&interval[1])?];
-                let role = intervals
+                let cap = intervals
                     .iter()
                     .find(|(lo, hi, _)| lo <= &interval[0] && &interval[1] <= hi)
-                    .map_or(plain, |(_, _, cap)| wall_role(cap));
-                pieces.push((part, role));
+                    .map(|(_, _, cap)| *cap);
+                let role = cap.map_or(plain, wall_role);
+                pieces.push((part, role, cap.map(|c| c.upper)));
             }
-            for (region, role) in pieces {
+            for (region, role, cap_upper) in pieces {
                 let mut m = metadata.clone();
-                if role == plain {
-                    if let Json::Object(f) = &mut m {
-                        f.remove("offset_approximation");
+                if let Json::Object(f) = &mut m {
+                    match cap_upper {
+                        None => {
+                            f.remove("offset_approximation");
+                        }
+                        // The treated cap side, as recorded by the native
+                        // editor (its rails and treated-contour checks).
+                        Some(upper) => {
+                            f.insert(
+                                "contact_rails".into(),
+                                crate::json::object([
+                                    (
+                                        "cap",
+                                        Json::String(if upper { "end" } else { "start" }.into()),
+                                    ),
+                                    (
+                                        "wall",
+                                        Json::String(if upper { "below" } else { "above" }.into()),
+                                    ),
+                                ]),
+                            );
+                        }
                     }
                 }
                 regions.push(with_metadata(wall(region, role), m));

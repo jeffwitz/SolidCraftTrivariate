@@ -2371,19 +2371,9 @@ fn native_cap_edits_offset_spline_holes_within_approx() {
     }
 }
 
-/// Generated spline holes (AGENTS 2.4): seeded convex closed G1 cubic
-/// contours (3 to 5 spans, jittered node angles and radii) in a rectangle;
-/// top fillet, top chamfer and bottom fillet (sizes 1/2 or 1) applied by
-/// `edit_cap` to the native body alone; removed volume against Steiner's
-/// formula within the certified bound (treated wall area x APPROX). A
-/// native refusal is accepted only when the history path could not certify
-/// the treatment on the base plan either (it needed another plan variant:
-/// the base partition folds, see the plan-pinning blocker); such refusals
-/// are counted and reported, never silently skipped.
-#[test]
-fn native_cap_edits_of_generated_spline_holes() {
-    use section_patches::{edit_cap, NativeCapSelection};
-    use solidcraft_trivariate::nurbs_body::NurbsBody;
+/// Seeded convex closed G1 cubic spline holes in a 30 x 20 rectangle,
+/// height 8: `(case, sketch, spline perimeter, size denominator)`.
+fn generated_spline_holes() -> Vec<(usize, usize, Json, f64, i128)> {
     use std::f64::consts::PI;
     let mut state = SEED;
     let mut next = || {
@@ -2392,7 +2382,7 @@ fn native_cap_edits_of_generated_spline_holes() {
             .wrapping_add(1442695040888963407);
         ((state >> 33) as f64) / ((1u64 << 31) as f64)
     };
-    let (mut passed, mut failures, mut base_plan_refusals) = (0, Vec::new(), Vec::new());
+    let mut out = Vec::new();
     for case in 0..24 {
         let n = 3 + (next() * 3.0) as usize;
         let (cx, cy, radius) = (
@@ -2450,6 +2440,28 @@ fn native_cap_edits_of_generated_spline_holes() {
             ids.push("s".into());
         }
         let sketch = section_patches::section_recipe_from_spans(&spans, &ids, 8.0, "sk").unwrap();
+        let d = 1 + (next() * 2.0) as i128;
+        out.push((case, n, sketch, perimeter, d));
+    }
+    out
+}
+
+/// Generated spline holes (AGENTS 2.4): seeded convex closed G1 cubic
+/// contours (3 to 5 spans, jittered node angles and radii) in a rectangle;
+/// top fillet, top chamfer and bottom fillet (sizes 1/2 or 1) applied by
+/// `edit_cap` to the native body alone; removed volume against Steiner's
+/// formula within the certified bound (treated wall area x APPROX). A
+/// native refusal is accepted only when the history path could not certify
+/// the treatment on the base plan either (it needed another plan variant:
+/// the base partition folds, see the plan-pinning blocker); such refusals
+/// are counted and reported, never silently skipped.
+#[test]
+fn native_cap_edits_of_generated_spline_holes() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    let (mut passed, mut failures, mut base_plan_refusals) = (0, Vec::new(), Vec::new());
+    for (case, n, sketch, perimeter, d) in generated_spline_holes() {
         let built = match section_patches::native_body(&sketch) {
             Ok(b) => b,
             Err(e) => {
@@ -2460,7 +2472,6 @@ fn native_cap_edits_of_generated_spline_holes() {
         let loaded = NurbsBody::from_json(&built.to_json()).unwrap();
         let base = body_volume(&loaded);
         let (feature, _) = wall_feature(&loaded, "sk-hole1-op");
-        let d = 1 + (next() * 2.0) as i128;
         let r = 1.0 / d as f64;
         for (operation, upper) in [("fillet", true), ("chamfer", true), ("fillet", false)] {
             let op = cap("x", upper, operation, 1, d).operation;
@@ -2649,9 +2660,9 @@ fn native_histories_compose_replace_and_remove_edits() {
     assert!(history.replace(0, op("fillet", true, 100)).is_err());
     assert_eq!(history, kept);
     // Undo, then the base again.
-    history.undo().unwrap();
-    history.undo().unwrap();
-    assert!(history.undo().is_none());
+    history.undo(None).unwrap().unwrap();
+    history.undo(None).unwrap().unwrap();
+    assert!(history.undo(None).unwrap().is_none());
     assert_eq!(history.body(), &base);
 }
 
@@ -2762,6 +2773,205 @@ fn native_cap_edits_compose_on_one_cap() {
             );
         }
     }
+}
+
+/// Persistent native feature (LOT 1 of the S3 integration): two native
+/// edits written to a sidecar revision and read back without the planner
+/// (the reopened feature has no section body built), same body, a further
+/// native edit and a replacement on the reopened feature, the older
+/// revision still readable (undo), digest/UUID/context tampering refused or
+/// recertified, controlled duplication.
+#[test]
+fn native_features_persist_and_resume_native_edits() {
+    use section_patches::{
+        reference_from_json, reference_json, revision_path, verified_revision, EditEngine,
+        NativeFeature,
+    };
+    use std::f64::consts::PI;
+    let recipe = corpus::recipe(&corpus::Spec {
+        id: "persist".into(),
+        outline: corpus::Outline::Rectangle,
+        unit: 1,
+        height: 8,
+        holes: vec![corpus::Hole::Circle, corpus::Hole::Square],
+        pocket: None,
+    });
+    let op = |kind: &str, upper: bool, n: i128, d: i128| cap("x", upper, kind, n, d).operation;
+    let mut feature = NativeFeature::new("u-1".into(), recipe.clone()).unwrap();
+    let base = body_volume(feature.body());
+    let first = feature
+        .cap_edit("hole0", true, op("fillet", true, 1, 1))
+        .unwrap();
+    let second = feature
+        .cap_edit("persist-outline", true, op("chamfer", true, 1, 1))
+        .unwrap();
+    assert_eq!((first.treatment, second.treatment), ("added", "added"));
+    for e in feature.edits() {
+        assert_eq!(e.engine, EditEngine::NativeParentEdit);
+    }
+    let (text1, rev1) = feature.revision();
+    let reference = reference_from_json(&reference_json("u-1", &rev1, Some(7))).unwrap();
+    assert_eq!(
+        revision_path("u-1", &rev1),
+        format!("native/u-1/{}.json", &rev1[7..])
+    );
+    // Reopen: the stored state is reused (no planner, no replay).
+    let reopened = verified_revision(&text1, &reference).unwrap();
+    assert_eq!(reopened.body(), feature.body());
+    assert_eq!(reopened.edits(), feature.edits());
+    // A further native edit and a replacement on the reopened feature.
+    let mut resumed = reopened.clone();
+    let third = resumed
+        .cap_edit("hole0", false, op("chamfer", false, 1, 2))
+        .unwrap();
+    assert_eq!(third.edit.engine, EditEngine::NativeParentEdit);
+    let replaced = resumed
+        .cap_edit("hole0", true, op("fillet", true, 3, 2))
+        .unwrap();
+    assert_eq!((replaced.treatment, replaced.index), ("replaced", 0));
+    let r = 1.5f64;
+    let fillet = 2.0 * PI * (3.0 * r * r * (1.0 - PI / 4.0) + r.powi(3) * (5.0 / 6.0 - PI / 4.0));
+    let chamfer_hole = 2.0 * PI * (3.0 * 0.125 + 0.125 / 6.0);
+    let outline = 120.0 * 0.5 - 4.0 / 3.0;
+    let removed = base - body_volume(resumed.body());
+    let expected = fillet + chamfer_hole + outline;
+    assert!(
+        (removed - expected).abs() < 1e-6 * expected,
+        "{removed} vs {expected}"
+    );
+    // The same definition built from scratch gives the same body.
+    let mut fresh = NativeFeature::new("u-1".into(), recipe.clone()).unwrap();
+    fresh
+        .cap_edit("hole0", true, op("fillet", true, 3, 2))
+        .unwrap();
+    fresh
+        .cap_edit("persist-outline", true, op("chamfer", true, 1, 1))
+        .unwrap();
+    fresh
+        .cap_edit("hole0", false, op("chamfer", false, 1, 2))
+        .unwrap();
+    assert_eq!(fresh.body(), resumed.body());
+    // The older revision is still readable (undo after save).
+    let (text2, rev2) = resumed.revision();
+    assert_ne!(rev1, rev2);
+    assert_eq!(
+        verified_revision(&text1, &reference).unwrap().body(),
+        feature.body()
+    );
+    // Tampering: wrong digest, wrong UUID, stale context.
+    let mut wrong = reference.clone();
+    wrong.revision = rev2.clone();
+    assert!(verified_revision(&text1, &wrong).is_err());
+    let mut other = reference.clone();
+    other.uuid = "u-2".into();
+    other.revision = rev1.clone();
+    assert!(verified_revision(&text1, &other).is_err());
+    let digest = |t: &str| solidcraft_trivariate::digest::sha256_hex(t.as_bytes());
+    let corrupt = text2.replacen("\"chamfer\"", "\"fillet\"", 1);
+    let mut corrupted = reference.clone();
+    corrupted.uuid = "u-1".into();
+    corrupted.revision = digest(&corrupt);
+    assert!(
+        verified_revision(&corrupt, &corrupted).is_err(),
+        "edited definition"
+    );
+    let context = solidcraft_trivariate::json::parse(&text2)
+        .unwrap()
+        .field("context")
+        .unwrap()
+        .text()
+        .unwrap()
+        .to_owned();
+    let stale = text2.replace(&context, "an older kernel");
+    let mut stale_ref = reference.clone();
+    stale_ref.revision = digest(&stale);
+    let rebuilt = verified_revision(&stale, &stale_ref).unwrap();
+    assert_eq!(
+        rebuilt.body(),
+        resumed.body(),
+        "recertified from the definition"
+    );
+    // Controlled duplication: a new identity, same state, own revisions.
+    let copy = resumed.duplicate("u-3".into());
+    assert_eq!(copy.body(), resumed.body());
+    assert_ne!(copy.revision().1, rev2);
+    // Atomic refusal: an impossible edit leaves the feature unchanged.
+    let kept = resumed.revision();
+    assert!(resumed
+        .cap_edit("persist-outline", false, op("fillet", false, 100, 1))
+        .is_err());
+    assert_eq!(resumed.revision(), kept);
+}
+
+/// D-S3.2: a native edit that folds on the existing partition (generated
+/// spline holes where the base plan cannot carry the treatment) is rebuilt
+/// by the section path on another plan variant, reported with its reason,
+/// and keeps every earlier edit (the outline chamfer done natively before
+/// it); the next edit is native again on the rebuilt state; the revision
+/// round trip keeps the engines.
+#[test]
+fn native_features_report_section_rebuilds_after_folds() {
+    use section_patches::{
+        reference_from_json, reference_json, verified_revision, EditEngine, NativeFeature,
+    };
+    use std::f64::consts::PI;
+    let mut checked = 0;
+    for (case, n, sketch, perimeter, _) in generated_spline_holes() {
+        if ![5, 17, 23].contains(&case) {
+            continue;
+        }
+        let op = |kind: &str, upper: bool, n: i128, d: i128| cap("x", upper, kind, n, d).operation;
+        let mut feature = NativeFeature::new(format!("case-{case}"), sketch.clone()).unwrap();
+        let base = body_volume(feature.body());
+        feature
+            .cap_edit("sk-outline", true, op("chamfer", true, 1, 2))
+            .unwrap();
+        let Ok(_) = feature.cap_edit("sk-hole1", true, op("fillet", true, 1, 1)) else {
+            // Neither path admits it: refused atomically.
+            assert_eq!(feature.edits().len(), 1);
+            continue;
+        };
+        let rebuilt = feature
+            .edits()
+            .iter()
+            .filter(|e| matches!(&e.engine, EditEngine::SectionRebuild { .. }))
+            .count();
+        for e in feature.edits() {
+            if let EditEngine::SectionRebuild { reason, .. } = &e.engine {
+                assert!(
+                    reason.starts_with("native_cap_cell_"),
+                    "case {case}: {reason}"
+                );
+            }
+        }
+        if rebuilt == 0 {
+            continue;
+        }
+        let a: f64 = 0.5;
+        let expected = 100.0 * a * a / 2.0 - 4.0 * a.powi(3) / 3.0
+            + perimeter * (1.0 - PI / 4.0)
+            + PI * (5.0 / 3.0 - PI / 2.0);
+        let removed = base - body_volume(feature.body());
+        assert!(
+            (removed - expected).abs() < perimeter * 1e-3 + 1e-6,
+            "case {case} n{n}: earlier edit kept: {removed} vs {expected}"
+        );
+        let next = feature
+            .cap_edit("sk-outline", false, op("chamfer", false, 1, 2))
+            .unwrap();
+        assert_eq!(
+            next.edit.engine,
+            EditEngine::NativeParentEdit,
+            "case {case}"
+        );
+        let (text, rev) = feature.revision();
+        let reference = reference_from_json(&reference_json(feature.uuid(), &rev, None)).unwrap();
+        let reopened = verified_revision(&text, &reference).unwrap();
+        assert_eq!(reopened.edits(), feature.edits());
+        assert_eq!(reopened.body(), feature.body());
+        checked += 1;
+    }
+    assert!(checked > 0, "no fold was exercised");
 }
 
 #[test]
@@ -3729,5 +3939,69 @@ fn print_owner_native_edits() {
             b.as_ref().map(|e| v0 - body_volume(&e.body)),
             t.elapsed() - t1
         );
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_interface_mismatch() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    let recipe = corpus::recipe(&corpus::Spec {
+        id: "persist".into(),
+        outline: corpus::Outline::Rectangle,
+        unit: 1,
+        height: 8,
+        holes: vec![corpus::Hole::Circle, corpus::Hole::Square],
+        pocket: None,
+    });
+    let base = section_patches::native_body(&recipe).unwrap();
+    let sel = |f: &str| NativeCapSelection {
+        wall_feature: f.into(),
+        upper: true,
+    };
+    for p in base
+        .parents
+        .iter()
+        .filter(|p| p.id == "patch6_layer0" || p.id == "patch7_layer0")
+    {
+        println!("{} deg {:?} shape {:?}", p.id, p.degrees, p.shape);
+        let (nu, nv, nw) = (p.shape[0], p.shape[1], p.shape[2]);
+        if p.id == "patch6_layer0" {
+            for j in 0..nv {
+                println!(
+                    "  side u=1 j{j}: {:?}",
+                    p.controls[((nu - 1) * nv + j) * nw]
+                );
+            }
+        } else {
+            for i in 0..nu {
+                println!("  side v=1 i{i}: {:?}", p.controls[(i * nv + nv - 1) * nw]);
+            }
+        }
+    }
+    for (a, b) in [
+        ("feature/hole0/wall", "outer/persist-outline"),
+        ("outer/persist-outline", "feature/hole0/wall"),
+        ("feature/hole1/wall", "outer/persist-outline"),
+    ] {
+        for kind in ["fillet", "chamfer"] {
+            println!(
+                "{a} alone {kind}: {:?}",
+                edit_cap(&base, &sel(a), cap("x", true, kind, 1, 1).operation).map(|e| e.changed)
+            );
+        }
+        let Ok(one) = edit_cap(&base, &sel(a), cap("x", true, "fillet", 1, 1).operation) else {
+            continue;
+        };
+        let two = edit_cap(
+            &one.body,
+            &sel(b),
+            cap("x", true, "chamfer", 1, 1).operation,
+        );
+        println!("{a} then {b}: {:?}", two.as_ref().map(|_| ()));
+        if two.is_err() {
+            // Rebuild without validation to find the interface.
+            println!("first changed {:?}", one.changed);
+        }
     }
 }

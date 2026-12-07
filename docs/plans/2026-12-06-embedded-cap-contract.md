@@ -615,9 +615,35 @@ Progress:
    the body is certified again (tampered variant, digest or context
    tested).
 7. Routing the plugin's cap edits to `edit_cap` + `NativeHistory` with the
-   D3 sidecar: needs the owner decisions listed in
-   `docs/decisions/2026-12-07-native-history-storage.md` (proposed).
+   D3 sidecar: decisions approved (D-S3.1 to D-S3.3, see
+   `docs/decisions/2026-12-07-native-history-storage.md`); S3 integration
+   brief, §4e.
 8. Cost.
+
+## 4e. S3 integration (owner brief 2026-12-07, lots 1-6)
+
+LOT 1 (library), done:
+- `NativeHistory` records the engine of every edit (`NativeParentEdit`, or
+  `SectionRebuild {variant, on_base_plan, reason}` after a fold or an
+  inconclusive certificate, through a `Source`); intermediate states are
+  optional (rebuilt from the base on demand), `rebase` replays the edits
+  on a new base (section change).
+- `NativeFeature` (`native_feature.rs`): UUID, base `SectionHistory`
+  (recipe + vertical steps, planner), `NativeHistory`, revision codec
+  `native_feature_v1` with body digest and certificate context; reading a
+  revision reuses the stored state when digests and context match (no
+  planner), rebuilds and certifies from the definition when the context
+  differs, refuses any other inconsistency (digest, UUID, an edit missing
+  from the state). Reference `native_feature_ref_v1`, revision paths,
+  derived UUIDs, controlled duplication.
+- Side data of `edit_cap` made intrinsic (the same segment may carry
+  different homogeneous weights in two parents, e.g. a common factor):
+  `D(t)` linear, `sigma(t) = s0 (1-t)^2 + s1 t^2` off the contour, times
+  the segment weight `W(t)`, with exact elevation to `deg W + 2`. Found on
+  an outline treatment of a two-hole part (interface mismatch).
+- S2 treatment regions now record `contact_rails` like native ones.
+- Tests: `native_features_persist_and_resume_native_edits`,
+  `native_features_report_section_rebuilds_after_folds`.
 
 ## 5. Facts and pitfalls learned (do not rediscover)
 

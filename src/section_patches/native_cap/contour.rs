@@ -425,6 +425,63 @@ pub(super) fn node_field(pieces: &[Piece]) -> Result<BTreeMap<P, P>> {
         .collect()
 }
 
+/// Side data of a straight treated piece or of a side off the contour,
+/// defined intrinsically on the shared parametrization `t` of the segment
+/// (two parents may represent the same segment with different homogeneous
+/// weights, e.g. with a common factor): `D(t)` linear between the node
+/// values, `sigma(t)` equal to one on a treated piece and to
+/// `s0 (1-t)^2 + s1 t^2` off the contour (only its end values, as in S2, so
+/// that two treatments meeting across a cut never sum to one along it),
+/// both multiplied by the segment's weight `W(t)`.
+fn intrinsic_row(
+    controls: &[H],
+    start: &(P, Q),
+    end: &(P, Q),
+    treated: bool,
+    degree: usize,
+) -> Result<Vec<H>> {
+    use crate::exact::polynomial as poly;
+    let w = poly::bernstein_to_power(&controls.iter().map(|h| h[2].clone()).collect::<Vec<_>>());
+    let linear = |a: &Q, b: &Q| -> poly::Polynomial { vec![a.clone(), b - a] };
+    let sigma = if treated {
+        vec![Q::one()]
+    } else {
+        // s0 (1 - t)^2 + s1 t^2.
+        let (s0, s1) = (&start.1, &end.1);
+        vec![s0.clone(), -(s0 * Q::from_integer(2.into())), s0 + s1]
+    };
+    let rows = [
+        poly::mul(&linear(&start.0[0], &end.0[0]), &w),
+        poly::mul(&linear(&start.0[1], &end.0[1]), &w),
+        poly::mul(&sigma, &w),
+    ]
+    .map(|p| poly::power_to_bernstein(&p, degree).map_err(|_| "native_cap_side_degree"));
+    let [x, y, z] = rows;
+    let (x, y, z) = (x?, y?, z?);
+    Ok((0..=degree)
+        .map(|k| [x[k].clone(), y[k].clone(), z[k].clone()])
+        .collect())
+}
+
+/// Degree needed along the free axis of a side for intrinsic side data:
+/// the degree of its weight function plus two.
+pub(super) fn side_degree_needed(e: &Extrusion, fixed: usize, upper: bool) -> usize {
+    use crate::exact::polynomial as poly;
+    let free = 1 - fixed;
+    let degree = e.parent.degrees[free];
+    (0..e.breaks[free].len() - 1)
+        .map(|m| {
+            let idx: Vec<usize> = (0..=degree).map(|l| m * degree + l).collect();
+            let w: Vec<Q> = side_controls(e, fixed, upper, &idx)
+                .into_iter()
+                .map(|h| h[2].clone())
+                .collect();
+            poly::degree(&poly::bernstein_to_power(&w)) + 2
+        })
+        .max()
+        .unwrap_or(2)
+}
+
 /// Fitted direction controls of each curve piece, by (parent, side axis,
 /// side, break interval).
 pub(super) type Fits = BTreeMap<(String, usize, bool, [Q; 2]), Vec<P>>;
@@ -510,30 +567,7 @@ pub(super) fn side_row(
                     .map(|(d, h)| [&d[0] * &h[2], &d[1] * &h[2], h[2].clone()])
                     .collect()
             }
-            kind => controls
-                .iter()
-                .enumerate()
-                .map(|(l, h)| {
-                    let t = Q::new((l as i64).into(), (degree as i64).into());
-                    let one_t = Q::one() - &t;
-                    let lerp = |a: &Q, b: &Q| a * &one_t + b * &t;
-                    // Off the contour sigma keeps only its end values (zero
-                    // on interior controls, degree >= 2), so that two
-                    // treatments meeting across a cut never sum to one
-                    // along it (as in S2).
-                    let sigma = match kind {
-                        Some(_) => lerp(&start.1, &end.1),
-                        None if l == 0 => start.1.clone(),
-                        None if l == degree => end.1.clone(),
-                        None => Q::zero(),
-                    };
-                    [
-                        lerp(&start.0[0], &end.0[0]) * &h[2],
-                        lerp(&start.0[1], &end.0[1]) * &h[2],
-                        sigma * &h[2],
-                    ]
-                })
-                .collect(),
+            kind => intrinsic_row(&controls, &start, &end, kind.is_some(), degree)?,
         };
         row.extend(values.into_iter().skip(usize::from(m > 0)));
     }

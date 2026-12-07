@@ -105,4 +105,3 @@ test generated_through_cuts_after_treatments_full has been running for over 60 s
 test generated_through_cuts_after_treatments_full ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 68.09s
-

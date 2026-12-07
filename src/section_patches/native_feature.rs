@@ -24,8 +24,9 @@
 use super::caps::CapTreatment;
 use super::history::{PickResolver, SectionHistory, TreatmentStep};
 use super::native_cap::NativeCapSelection;
+use super::native_edit_json::{edit_from_json, edit_json};
 use super::native_history::{
-    EditEngine, NativeEdit, NativeHistory, NativeRequest, Rebuilt, Source,
+    NativeEdit, NativeHistory, NativeOperation, NativeRequest, Rebuilt, Source, ThroughCutRequest,
 };
 use crate::edge_ops::EdgeOperation;
 use crate::json::{object, Json};
@@ -39,6 +40,14 @@ pub const FEATURE_SCHEMA: &str = "native_feature_v1";
 pub const REFERENCE_SCHEMA: &str = "native_feature_ref_v1";
 /// Schema of an identity claim (one per allocated UUID).
 pub const IDENTITY_SCHEMA: &str = "native_feature_identity_v1";
+
+/// What a through cut request did.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CutReport {
+    /// Index of the edit in the native history.
+    pub index: usize,
+    pub edit: NativeEdit,
+}
 
 /// What a cap request did.
 #[derive(Clone, Debug, PartialEq)]
@@ -96,13 +105,19 @@ impl Source for SectionSource<'_> {
     }
 
     fn rebuild(&self, requests: &[NativeRequest]) -> Result<Rebuilt> {
+        // The section path rebuilds cap treatments only: a definition with a
+        // topological operation is not rebuilt here (D10 fallback for cuts
+        // is not implemented; the edit is refused).
         let caps = requests
             .iter()
-            .map(|(selection, operation)| {
+            .map(|request| {
+                let (selection, operation) = request
+                    .cap()
+                    .ok_or("native_feature_rebuild_with_topology_edit")?;
                 Ok(CapTreatment {
                     contour: contour_of(&selection.wall_feature)?.to_owned(),
                     upper: selection.upper,
-                    operation: *operation,
+                    operation,
                 })
             })
             .collect::<Result<Vec<_>>>()?;
@@ -160,8 +175,45 @@ impl NativeFeature {
     /// The cap edit of a contour and cap side, if any.
     pub fn cap_index(&self, contour: &str, upper: bool) -> Option<usize> {
         self.edits().iter().position(|e| {
-            contour_of(&e.selection.wall_feature) == Ok(contour) && e.selection.upper == upper
+            e.cap().is_some_and(|(s, _)| {
+                contour_of(&s.wall_feature) == Ok(contour) && s.upper == upper
+            })
         })
+    }
+
+    /// The through cut that created a contour, if any.
+    pub fn cut_index(&self, contour: &str) -> Option<usize> {
+        self.edits()
+            .iter()
+            .position(|e| e.operation.cut().is_some_and(|r| r.cut.contour == contour))
+    }
+
+    /// The design feature of a contour's walls: a recipe contour, or a hole
+    /// created by a through cut.
+    fn wall_feature_of(&self, contour: &str) -> Result<String> {
+        if self.cut_index(contour).is_some() {
+            return Ok(format!("feature/{contour}/wall"));
+        }
+        wall_feature(&self.section.recipe()?, contour)
+    }
+
+    /// A local through cut (a new typed edit at the end of the history),
+    /// all or nothing. A contour id already used by the recipe or by
+    /// another cut is refused.
+    pub fn through_cut(&mut self, request: ThroughCutRequest) -> Result<CutReport> {
+        let contour = request.cut.contour.as_str();
+        if self.cut_index(contour).is_some()
+            || wall_feature(&self.section.recipe()?, contour).is_ok()
+        {
+            return Err("native_feature_duplicate_contour");
+        }
+        let source = SectionSource(&self.section);
+        let mut next = self.history.clone();
+        next.push_operation(NativeOperation::ThroughCut { request }, Some(&source))?;
+        let index = next.edits().len() - 1;
+        let edit = next.edits()[index].clone();
+        self.history = next;
+        Ok(CutReport { index, edit })
     }
 
     /// Treat a whole cap contour: a new native edit, or the replacement of
@@ -182,7 +234,7 @@ impl NativeFeature {
             }
             None => {
                 let selection = NativeCapSelection {
-                    wall_feature: wall_feature(&self.section.recipe()?, contour)?,
+                    wall_feature: self.wall_feature_of(contour)?,
                     upper,
                 };
                 next.push_with(selection, operation, Some(&source))?;
@@ -233,50 +285,21 @@ impl NativeFeature {
         self.section_change(|s| s.replace(index, operation))
     }
 
-    /// Pick resolution on the current native state.
+    /// Pick resolution on the current native state: the recipe contours
+    /// and the holes created by through cuts.
     pub fn pick_resolver(&self) -> Result<PickResolver> {
-        self.section.resolver_for(self.body())
+        let mut resolver = self.section.resolver_for(self.body())?;
+        for e in self.edits() {
+            if let Some(r) = e.operation.cut() {
+                resolver.add_closed_contour(&r.cut.contour, &[r.cut.entity.clone()]);
+            }
+        }
+        Ok(resolver)
     }
 
     /// The sidecar revision: definition, materialized state, digests.
     pub fn to_json(&self) -> Json {
-        let edits = self
-            .edits()
-            .iter()
-            .map(|e| {
-                let engine = match &e.engine {
-                    EditEngine::NativeParentEdit => {
-                        object([("kind", Json::String("native_parent_edit".into()))])
-                    }
-                    EditEngine::SectionRebuild {
-                        variant,
-                        on_base_plan,
-                        reason,
-                    } => object([
-                        ("kind", Json::String("section_rebuild".into())),
-                        ("plan_variant", Json::Number(variant.to_string())),
-                        ("on_base_plan", Json::Bool(*on_base_plan)),
-                        ("reason", Json::String(reason.clone())),
-                    ]),
-                };
-                object([
-                    (
-                        "wall_feature",
-                        Json::String(e.selection.wall_feature.clone()),
-                    ),
-                    (
-                        "cap",
-                        Json::String(if e.selection.upper { "end" } else { "start" }.into()),
-                    ),
-                    ("operation", super::history::operation_json(e.operation)),
-                    ("engine", engine),
-                    (
-                        "changed",
-                        Json::Array(e.changed.iter().cloned().map(Json::String).collect()),
-                    ),
-                ])
-            })
-            .collect();
+        let edits = self.edits().iter().map(edit_json).collect();
         object([
             ("schema", Json::String(FEATURE_SCHEMA.into())),
             ("uuid", Json::String(self.uuid.clone())),
@@ -361,71 +384,45 @@ fn replayed(section: &SectionHistory, edits: &[NativeEdit]) -> Result<NativeHist
     let mut history = NativeHistory::new(section.body()?)?;
     let source = SectionSource(section);
     for e in edits {
-        history.push_with(e.selection.clone(), e.operation, Some(&source))?;
+        history.push_operation(e.operation.clone(), Some(&source))?;
     }
     Ok(history)
 }
 
-/// Every recorded edit has its treatment region on the stored body.
+/// Every recorded edit has its regions on the stored body: the treatment
+/// surface of a cap edit, the wall of a cut's hole.
 fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
     for e in edits {
-        let role = match e.operation {
-            EdgeOperation::Fillet { .. } => "cap_fillet",
-            EdgeOperation::Chamfer { .. } => "cap_chamfer",
+        let present = match &e.operation {
+            NativeOperation::CapTreatment {
+                selection,
+                operation,
+            } => {
+                let role = match operation {
+                    EdgeOperation::Fillet { .. } => "cap_fillet",
+                    EdgeOperation::Chamfer { .. } => "cap_chamfer",
+                };
+                let cap = if selection.upper { "end" } else { "start" };
+                body.boundary_regions.iter().any(|r| {
+                    r.feature == selection.wall_feature
+                        && r.lineage.field("role").and_then(Json::text) == Ok(role)
+                        && r.metadata
+                            .field("contact_rails")
+                            .and_then(|c| c.field("cap"))
+                            .and_then(Json::text)
+                            == Ok(cap)
+                })
+            }
+            NativeOperation::ThroughCut { request } => {
+                let feature = format!("feature/{}/wall", request.cut.contour);
+                body.boundary_regions.iter().any(|r| r.feature == feature)
+            }
         };
-        let cap = if e.selection.upper { "end" } else { "start" };
-        let present = body.boundary_regions.iter().any(|r| {
-            r.feature == e.selection.wall_feature
-                && r.lineage.field("role").and_then(Json::text) == Ok(role)
-                && r.metadata
-                    .field("contact_rails")
-                    .and_then(|c| c.field("cap"))
-                    .and_then(Json::text)
-                    == Ok(cap)
-        });
         if !present {
             return Err("native_feature_state_misses_an_edit");
         }
     }
     Ok(())
-}
-
-fn edit_from_json(v: &Json) -> Result<NativeEdit> {
-    v.keys(&["wall_feature", "cap", "operation", "engine", "changed"])?;
-    let engine = v.field("engine")?;
-    let engine = match engine.field("kind")?.text()? {
-        "native_parent_edit" => {
-            engine.keys(&["kind"])?;
-            EditEngine::NativeParentEdit
-        }
-        "section_rebuild" => {
-            engine.keys(&["kind", "plan_variant", "on_base_plan", "reason"])?;
-            EditEngine::SectionRebuild {
-                variant: engine.field("plan_variant")?.number()?,
-                on_base_plan: matches!(engine.field("on_base_plan")?, Json::Bool(true)),
-                reason: engine.field("reason")?.text()?.to_owned(),
-            }
-        }
-        _ => return Err("native_feature_unknown_engine"),
-    };
-    Ok(NativeEdit {
-        selection: NativeCapSelection {
-            wall_feature: v.field("wall_feature")?.text()?.to_owned(),
-            upper: match v.field("cap")?.text()? {
-                "end" => true,
-                "start" => false,
-                _ => return Err("native_feature_unknown_cap_side"),
-            },
-        },
-        operation: super::history::operation_from_json(v.field("operation")?)?,
-        engine,
-        changed: v
-            .field("changed")?
-            .items()?
-            .iter()
-            .map(|c| c.text().map(str::to_owned))
-            .collect::<std::result::Result<Vec<_>, _>>()?,
-    })
 }
 
 /// The reference embedded in the host document.

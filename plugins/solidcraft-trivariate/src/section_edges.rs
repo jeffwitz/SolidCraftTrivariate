@@ -12,9 +12,9 @@
 use super::*;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
-    CornerTarget, EditEngine, FeatureReference, NativeFeature, REFERENCE_SCHEMA, TreatmentStep,
-    allocate_uuid, identity_json, identity_path, is_history, is_reference, reference_from_json, reference_json, revision_path,
-    verified_revision,
+    CornerTarget, EditEngine, FeatureReference, NativeFeature, REFERENCE_SCHEMA, ThroughCut,
+    ThroughCutRequest, TreatmentStep, allocate_uuid, identity_json, identity_path, is_history,
+    is_reference, reference_from_json, reference_json, revision_path, verified_revision,
 };
 
 pub(super) struct SectionImport {
@@ -335,6 +335,9 @@ pub(super) fn apply(
                 .map_err(|e| refused(e))?;
             let (engine, partition, reason) = match &r.edit.engine {
                 EditEngine::NativeParentEdit => ("native_parent_edit", "unchanged", None),
+                EditEngine::NativeTopologyEdit => {
+                    ("native_topology_edit", "local_replacement", None)
+                }
                 EditEngine::SectionRebuild {
                     on_base_plan,
                     reason,
@@ -397,6 +400,180 @@ pub(super) fn apply(
     report["body_status"] = json!("native");
     report["operand_schema"] = json!(REFERENCE_SCHEMA);
     Ok(report.to_string())
+}
+
+/// The one authored circle of a sketch: its curve id, centre (sketch
+/// coordinates) and radius. Anything else is not a native through cut.
+fn sketch_circle(sketch: &Value) -> Result<(String, [f64; 2], f64), PluginError> {
+    let root = sketch.get("sketch").unwrap_or(sketch);
+    let curves: Vec<&Value> = root["curves"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["construction"] != true && c.get("link").and_then(Value::as_str).is_none())
+        .collect();
+    let [circle] = curves.as_slice() else {
+        return Err(bad(
+            "contour",
+            "a native through cut takes a sketch with exactly one circle",
+        ));
+    };
+    if circle["type"] != "circle" {
+        return Err(bad(
+            "contour",
+            "a native through cut takes a sketch with exactly one circle",
+        ));
+    }
+    let id = circle["id"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| bad("contour", "the circle has no stable sketch id"))?;
+    let points = root["points"]
+        .as_array()
+        .ok_or_else(|| bad("contour", "sketch points are missing"))?;
+    let centre = match &circle["c"] {
+        Value::String(s) => points.iter().find(|p| p["id"] == s.as_str()),
+        v => v.as_u64().and_then(|i| points.get(i as usize)),
+    }
+    .ok_or_else(|| bad("contour", "the circle centre is not a sketch point"))?;
+    let pos = centre.get("pos").unwrap_or(centre);
+    let xy = [pos[0].as_f64(), pos[1].as_f64()];
+    let (Some(x), Some(y), Some(r)) = (xy[0], xy[1], circle["r"].as_f64()) else {
+        return Err(bad("contour", "the circle has no numeric centre or radius"));
+    };
+    Ok((id.to_owned(), [x, y], r))
+}
+
+/// A host coordinate as an exact multiple of the quantum.
+fn quantized_q(
+    value: f64,
+    field: &str,
+) -> Result<solidcraft_trivariate::exact::bezier::Q, PluginError> {
+    let scale = solidcraft_trivariate::tolerance::QUANTUM.denominator;
+    let n = (value * scale as f64).round();
+    if !n.is_finite() || (n / scale as f64 - value).abs() > 5e-10 {
+        return Err(bad(
+            field,
+            "a native through cut accepts at most six decimal places in millimetres",
+        ));
+    }
+    Ok(solidcraft_trivariate::exact::bezier::Q::new(
+        (n as i64).into(),
+        (scale as i64).into(),
+    ))
+}
+
+/// A circular through cut drawn on a cap of a native feature (S4.2): the
+/// circle and its plane are read from the sketch and the host frame, checked
+/// against the native body (plane of one cap, through the whole height),
+/// quantized, and cut by `NativeFeature::through_cut` (a native topology
+/// edit: one untreated parent replaced locally). Returns the STEP of the new
+/// revision (reference not yet bound to a host feature: the caller inserts
+/// it as a new import) and the report; `None` when the body is not a native
+/// feature. No host Boolean.
+pub(crate) fn native_through_cut(
+    body: &str,
+    sketch: &Value,
+    sketch_id: u64,
+    frame: [[f64; 3]; 4],
+    depth: f64,
+) -> Result<Option<(String, Value)>, PluginError> {
+    let Some(SectionImport {
+        feature_id,
+        mut feature,
+        reference,
+    }) = section_import(body)?
+    else {
+        return Ok(None);
+    };
+    let (curve, centre, radius) = sketch_circle(sketch)?;
+    let envelope =
+        solidcraft_trivariate::tolerance::host_match(solidcraft_trivariate::tolerance::QUANTUM)
+            .map_err(|e| bad("plane", e))?;
+    let envelope = envelope.numerator as f64 / envelope.denominator as f64;
+    let [origin, x, y, normal] = frame;
+    if (normal[2].abs() - 1.0).abs() > 1e-9 || normal[0].abs() > 1e-9 || normal[1].abs() > 1e-9 {
+        return Err(bad(
+            "plane",
+            "a native through cut is drawn on a top or bottom face of the native body",
+        ));
+    }
+    let height = feature.section().height_mm().map_err(|e| bad("model", e))?;
+    let upper = if (origin[2] - height).abs() <= envelope {
+        true
+    } else if origin[2].abs() <= envelope {
+        false
+    } else {
+        return Err(bad(
+            "plane",
+            "the sketch plane is not a top or bottom face of the native body",
+        ));
+    };
+    if depth < height - envelope {
+        return Err(bad(
+            "height_mm",
+            format!(
+                "a native cut goes through the whole body ({height} mm); blind cuts are not supported yet"
+            ),
+        ));
+    }
+    let world = |k: usize| origin[k] + centre[0] * x[k] + centre[1] * y[k];
+    let contour = format!("F{sketch_id}-{curve}");
+    let request = ThroughCutRequest {
+        cut: ThroughCut {
+            contour: contour.clone(),
+            operation_id: format!("{contour}-op"),
+            entity: format!("F{sketch_id}:{curve}"),
+            centre: [
+                quantized_q(world(0), "contour")?,
+                quantized_q(world(1), "contour")?,
+            ],
+            radius: quantized_q(radius, "contour")?,
+        },
+        sketch_feature: sketch_id.to_string(),
+        entities: vec![curve],
+        upper,
+    };
+    // Identity (D-S3.3): a reference bound to another host feature is never
+    // edited in place.
+    let identity = match reference.host_feature {
+        Some(h) if h == feature_id => "kept",
+        Some(_) => "duplicated",
+        None => "bound",
+    };
+    if identity == "duplicated" {
+        let seed = format!("{}|{feature_id}", reference.uuid);
+        feature = feature.duplicate(claim_uuid(&seed)?);
+    }
+    let r = feature.through_cut(request).map_err(|e| {
+        bad(
+            "contour",
+            format!("the trivariate kernel refused the through cut ({e}); the body is unchanged"),
+        )
+    })?;
+    let (step, revision, _) = publish(&feature, None)?;
+    let report = json!({
+        "treatment": "added",
+        "operation": "through_cut",
+        "edit_engine": "native_topology_edit",
+        "partition_change": r.edit.partition_change.name(),
+        "fallback_reason": null,
+        "contour": contour,
+        "cap": if upper { "end" } else { "start" },
+        "deleted_parents": r.edit.deleted,
+        "created_parents": r.edit.changed,
+        "parents": feature.body().parents.len(),
+        "native_edits": feature.edits().len(),
+        "uuid": feature.uuid(),
+        "revision": revision,
+        "identity": identity,
+        "source_feature_id": feature_id,
+        "kernel": "trivariate",
+        "planner": "rings",
+        "body_status": "native",
+        "operand_schema": REFERENCE_SCHEMA,
+    });
+    Ok(Some((step, report)))
 }
 
 /// Horizontal edges of one cap contour: they must cover every sketch

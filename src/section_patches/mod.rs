@@ -25,6 +25,7 @@ mod jacobian;
 mod jacobian3;
 mod native;
 mod native_cap;
+mod native_edit_json;
 mod native_feature;
 mod native_history;
 mod offset_fit;
@@ -44,10 +45,13 @@ pub use native::{
 pub use native_cap::{edit_cap, NativeCapEdit, NativeCapSelection};
 pub use native_feature::{
     allocate_uuid, derived_uuid, identity_json, identity_path, is_reference, reference_from_json,
-    reference_json, revision_path, verified_revision, CapReport, FeatureReference, NativeFeature,
-    FEATURE_SCHEMA, IDENTITY_SCHEMA, REFERENCE_SCHEMA,
+    reference_json, revision_path, verified_revision, CapReport, CutReport, FeatureReference,
+    NativeFeature, FEATURE_SCHEMA, IDENTITY_SCHEMA, REFERENCE_SCHEMA,
 };
-pub use native_history::{EditEngine, NativeEdit, NativeHistory, NativeRequest, Rebuilt, Source};
+pub use native_history::{
+    EditEngine, NativeEdit, NativeHistory, NativeOperation, NativeRequest, PartitionChange,
+    Rebuilt, Source, ThroughCutRequest,
+};
 pub use sketch_input::section_recipe_from_spans;
 pub use through_cut::{through_cut, ThroughCut, ThroughCutEdit};
 pub use treatments::{treat_vertex, VertexTreatment};

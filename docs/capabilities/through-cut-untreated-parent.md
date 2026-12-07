@@ -1,8 +1,9 @@
 # Capability: local through hole in an untreated parent (S4.1, first operator)
 
-Kind: Capability. Branch `claude/s4-through-cut`. Library operator
-`section_patches::through_cut` (`src/section_patches/through_cut/`); not
-yet routed in the plugin or in `NativeHistory`.
+Kind: Capability. S4.1 (library): branch `claude/s4-through-cut`,
+operator `section_patches::through_cut` (`src/section_patches/through_cut/`).
+S4.2 (typed history, persistence, plugin route): branch
+`claude/s42-typed-history`, section "S4.2" below.
 
 ## Admitted class
 
@@ -124,11 +125,41 @@ treatment span, so a local cut needs a parent the treatment did not move.
   replaced by 2, cut and chamfer replayed from their semantic requests: the
   cut's parents and its chamfer are byte-identical across the replacement.
 
+## S4.2: typed history, persistence and SolidCraft route
+
+Decision: [typed native operations](../decisions/2026-12-07-typed-native-operations.md).
+
+- `NativeOperation::{CapTreatment, ThroughCut}` in `NativeHistory`; a cut
+  is recorded as `native_topology_edit`, `partition_change =
+  local_replacement`, with its deleted and created parents; replay
+  re-resolves the cut on each state (`push_operation`,
+  `replace_operation`; `replace` of a cap edit replays later cuts).
+- `NativeFeature::through_cut(ThroughCutRequest)`: the persisted request
+  holds the exact quantized circle, the cap plane, `into_material`,
+  `through_all`, the host sketch id and entity ids, and the semantic
+  identity of the hole (`feature/<contour>/wall`); the new hole's cap edges
+  resolve for `edit_cap` (pick resolver contours of cuts).
+- Sidecar `native_feature_v1`, additive `kind` discriminant; S3 cap edits
+  without `kind` are read unchanged (local read adaptation).
+- Plugin: a cut (`extrude`, operation `cut`) whose sketch holds one circle
+  on a top or bottom face of a native feature goes to
+  `NativeFeature::through_cut`: the circle centre and radius come from the
+  sketch and its plane frame, quantized to `QUANTUM`; the plane must be a
+  cap plane within `HOST_MATCH`, the depth the whole height (blind cuts
+  refused). The new revision is inserted as a new import after the sketch
+  and the previous body removed (the host cannot edit an import that a
+  sketch is attached to); no host Boolean. Report: `edit_engine =
+  native_topology_edit`, `partition_change = local_replacement`,
+  `deleted_parents`, `created_parents`.
+- Tests: `tests/s4_typed_history.rs` (persist, reopen, replace the first
+  fillet with the cut and chamfer replayed byte-identically, definition
+  reproduces the body; atomic refusal when the replay cannot place the cut;
+  S3 revisions read). Headless SolidCraft: `scripts/headless_plugin/s4.py`.
+
 ## Open
 
-Typed history kind and sidecar persistence (`NativeHistory`, a format
-change of `native_feature_v1` to be recorded), plugin route (face-profile
-cut on a `section_import`), cuts in a parent moved by a treatment (options
+D10 fallback for cuts (a cap edit that folds after a cut is refused, not
+rebuilt), cuts in a parent moved by a treatment (options
 A and B of the S4 plan), cuts spanning several parents, several layers,
 blind holes, non-circular profiles, the integer capacity of the stored
 controls (i64) for small circles at small scales.

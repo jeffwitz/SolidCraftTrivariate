@@ -35,12 +35,27 @@ fn audit_native_feature(path: &str, target: &str) -> Result<Json, String> {
         .map(|e| {
             Json::String(match &e.engine {
                 EditEngine::NativeParentEdit => "native_parent_edit".into(),
+                EditEngine::NativeTopologyEdit => "native_topology_edit".into(),
                 EditEngine::SectionRebuild { reason, .. } => format!("section_rebuild ({reason})"),
             })
         })
         .collect();
+    // Typed operations (S4.2): kind and partition change of every edit.
+    let operations = feature
+        .edits()
+        .iter()
+        .map(|e| {
+            let kind = if e.cap().is_some() {
+                "cap_treatment"
+            } else {
+                "through_cut"
+            };
+            Json::String(format!("{kind} ({})", e.partition_change.name()))
+        })
+        .collect();
     Ok(object([
         ("uuid", Json::String(reference.uuid)),
+        ("operations", Json::Array(operations)),
         ("revision", Json::String(revision)),
         ("body_digest", value.field("body_digest")?.clone()),
         ("context", value.field("context")?.clone()),

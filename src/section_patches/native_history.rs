@@ -1,15 +1,19 @@
-//! History of native edits on a base body (decision
+//! History of native operations on a base body (decision
 //! `docs/decisions/2026-12-06-native-edit-history.md`, option A, amended by
-//! `docs/decisions/2026-12-07-native-history-storage.md`): an ordered list
-//! of cap edits, each applied by `edit_cap` to the native result of the
-//! previous one.
+//! `docs/decisions/2026-12-07-native-history-storage.md` and typed by
+//! `docs/decisions/2026-12-07-typed-native-operations.md`): an ordered list
+//! of typed operations (cap treatments by `edit_cap`, local through cuts by
+//! `through_cut`), each applied to the native result of the previous one.
 //!
-//! Every edit records the engine that built its state:
-//! `NativeParentEdit` (the parents of the previous state edited in place) or
-//! `SectionRebuild` (D-S3.2: the native edit folds or cannot be certified on
-//! the existing partition, and a `Source` rebuilt the whole definition up to
-//! this edit on another plan variant; reported, with its reason). Nothing
-//! else falls back: any other refusal refuses the transaction.
+//! Every edit records the engine that built its state, and separately the
+//! change of partition: `NativeParentEdit` (the parents of the previous
+//! state edited in place, partition unchanged), `NativeTopologyEdit` (a
+//! local replacement of parents required by a topological change; the
+//! deleted and created parents are recorded) or `SectionRebuild` (D-S3.2:
+//! the cap edit folds or cannot be certified on the existing partition, and
+//! a `Source` rebuilt the whole definition up to this edit on another plan
+//! variant; reported, with its reason). Nothing else falls back: any other
+//! refusal refuses the transaction.
 //!
 //! States are kept per prefix when known (`None` when the history was read
 //! back from a stored current state); a missing state is rebuilt from the
@@ -20,19 +24,104 @@
 //! the cap side), so the support of a replayed edit is re-derived.
 
 use super::native_cap::{edit_cap, NativeCapSelection};
+use super::through_cut::{through_cut, ThroughCut};
 use crate::edge_ops::EdgeOperation;
 use crate::nurbs_body::NurbsBody;
 
 type Result<T> = std::result::Result<T, &'static str>;
 
-/// A requested cap edit.
-pub type NativeRequest = (NativeCapSelection, EdgeOperation);
+/// The persisted definition of a local through cut: its exact quantized
+/// geometry and semantic identity (`cut`: centre and radius in the section
+/// frame, contour, operation and entity ids of the new hole), the host
+/// sketch it comes from (dependencies and provenance only), the cap plane it
+/// is drawn on, cut into the material through the whole body. The parents it
+/// creates or deletes are results, never inputs.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ThroughCutRequest {
+    pub cut: ThroughCut,
+    /// Host sketch feature id.
+    pub sketch_feature: String,
+    /// Host sketch entity ids of the profile.
+    pub entities: Vec<String>,
+    /// The sketch plane is the upper cap (`end`) or the lower one (`start`).
+    pub upper: bool,
+}
+
+/// A typed native operation (owner contract of 2026-12-07).
+#[derive(Clone, Debug, PartialEq)]
+pub enum NativeOperation {
+    CapTreatment {
+        selection: NativeCapSelection,
+        operation: EdgeOperation,
+    },
+    ThroughCut {
+        request: ThroughCutRequest,
+    },
+}
+
+/// A requested operation (the typed definition of one edit).
+pub type NativeRequest = NativeOperation;
+
+impl NativeOperation {
+    /// The cap selection and operation of a cap treatment.
+    pub fn cap(&self) -> Option<(&NativeCapSelection, EdgeOperation)> {
+        match self {
+            Self::CapTreatment {
+                selection,
+                operation,
+            } => Some((selection, *operation)),
+            Self::ThroughCut { .. } => None,
+        }
+    }
+
+    /// The request of a through cut.
+    pub fn cut(&self) -> Option<&ThroughCutRequest> {
+        match self {
+            Self::ThroughCut { request } => Some(request),
+            Self::CapTreatment { .. } => None,
+        }
+    }
+}
+
+/// How an edit changed the partition into parents (recorded independently
+/// of the engine).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PartitionChange {
+    /// Same parents (some edited in place).
+    Unchanged,
+    /// Some parents deleted and replaced locally by new ones.
+    LocalReplacement,
+    /// The whole body planned again on another plan variant.
+    Repartitioned,
+}
+
+impl PartitionChange {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Unchanged => "unchanged",
+            Self::LocalReplacement => "local_replacement",
+            Self::Repartitioned => "repartitioned",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Result<Self> {
+        match name {
+            "unchanged" => Ok(Self::Unchanged),
+            "local_replacement" => Ok(Self::LocalReplacement),
+            "repartitioned" => Ok(Self::Repartitioned),
+            _ => Err("native_history_unknown_partition_change"),
+        }
+    }
+}
 
 /// The engine that built the state after an edit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EditEngine {
     /// `edit_cap` on the previous state (same partition).
     NativeParentEdit,
+    /// A local replacement of parents required by a topological change
+    /// (`through_cut`), the other parents unchanged.
+    NativeTopologyEdit,
     /// The definition rebuilt by the section path after a native refusal.
     SectionRebuild {
         variant: usize,
@@ -45,13 +134,40 @@ pub enum EditEngine {
 /// folds on the existing partition, or its certificate is incomplete.
 const FALLBACK: [&str; 2] = ["native_cap_cell_folds", "native_cap_cell_inconclusive"];
 
-/// One edit with the engine and the parents it changed on its operand.
+impl EditEngine {
+    /// The partition change an engine implies when none was recorded.
+    pub fn default_partition_change(&self) -> PartitionChange {
+        match self {
+            Self::NativeParentEdit => PartitionChange::Unchanged,
+            Self::NativeTopologyEdit => PartitionChange::LocalReplacement,
+            Self::SectionRebuild { on_base_plan, .. } => {
+                if *on_base_plan {
+                    PartitionChange::Unchanged
+                } else {
+                    PartitionChange::Repartitioned
+                }
+            }
+        }
+    }
+}
+
+/// One edit: the typed operation, the engine, the partition change and the
+/// provenance of parents on its operand (`changed`: new or edited parents,
+/// `deleted`: parents of the operand that no longer exist).
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeEdit {
-    pub selection: NativeCapSelection,
-    pub operation: EdgeOperation,
+    pub operation: NativeOperation,
     pub engine: EditEngine,
+    pub partition_change: PartitionChange,
     pub changed: Vec<String>,
+    pub deleted: Vec<String>,
+}
+
+impl NativeEdit {
+    /// The cap selection and operation of a cap treatment edit.
+    pub fn cap(&self) -> Option<(&NativeCapSelection, EdgeOperation)> {
+        self.operation.cap()
+    }
 }
 
 /// A body rebuilt by another path, with its plan.
@@ -85,23 +201,44 @@ fn changed(before: &NurbsBody, after: &NurbsBody) -> Vec<String> {
         .collect()
 }
 
+/// Ids of parents of `before` that no longer exist in `after`.
+fn deleted(before: &NurbsBody, after: &NurbsBody) -> Vec<String> {
+    before
+        .parents
+        .iter()
+        .filter(|p| !after.parents.iter().any(|q| q.id == p.id))
+        .map(|p| p.id.clone())
+        .collect()
+}
+
 /// Apply the last request of `requests` to `state`.
 fn apply(
     state: &NurbsBody,
     requests: &[NativeRequest],
     source: Option<&dyn Source>,
 ) -> Result<(NurbsBody, NativeEdit)> {
-    let (selection, operation) = requests.last().ok_or("native_history_empty_request")?;
+    let request = requests.last().ok_or("native_history_empty_request")?;
     let edit = |body: NurbsBody, engine: EditEngine, changed: Vec<String>| {
         let edit = NativeEdit {
-            selection: selection.clone(),
-            operation: *operation,
+            operation: request.clone(),
+            partition_change: engine.default_partition_change(),
             engine,
             changed,
+            deleted: deleted(state, &body),
         };
         (body, edit)
     };
-    match edit_cap(state, selection, *operation) {
+    let (selection, operation) = match request {
+        NativeOperation::CapTreatment {
+            selection,
+            operation,
+        } => (selection, *operation),
+        NativeOperation::ThroughCut { request } => {
+            let e = through_cut(state, &request.cut)?;
+            return Ok(edit(e.body, EditEngine::NativeTopologyEdit, e.created));
+        }
+    };
+    match edit_cap(state, selection, operation) {
         Ok(e) => Ok(edit(e.body, EditEngine::NativeParentEdit, e.changed)),
         Err(reason) if FALLBACK.contains(&reason) => {
             let source = source.ok_or(reason)?;
@@ -154,10 +291,7 @@ impl NativeHistory {
     }
 
     fn requests(&self) -> Vec<NativeRequest> {
-        self.edits
-            .iter()
-            .map(|e| (e.selection.clone(), e.operation))
-            .collect()
+        self.edits.iter().map(|e| e.operation.clone()).collect()
     }
 
     /// The state after the first `k` edits (replayed when not kept).
@@ -179,20 +313,35 @@ impl NativeHistory {
         Ok(body)
     }
 
-    /// Apply a new edit to the current body (no fallback).
+    /// Apply a new cap edit to the current body (no fallback).
     pub fn push(&mut self, selection: NativeCapSelection, operation: EdgeOperation) -> Result<()> {
         self.push_with(selection, operation, None)
     }
 
-    /// Apply a new edit; a fold may be rebuilt by `source` (reported).
+    /// Apply a new cap edit; a fold may be rebuilt by `source` (reported).
     pub fn push_with(
         &mut self,
         selection: NativeCapSelection,
         operation: EdgeOperation,
         source: Option<&dyn Source>,
     ) -> Result<()> {
+        self.push_operation(
+            NativeOperation::CapTreatment {
+                selection,
+                operation,
+            },
+            source,
+        )
+    }
+
+    /// Apply a new typed operation to the current body; all or nothing.
+    pub fn push_operation(
+        &mut self,
+        operation: NativeOperation,
+        source: Option<&dyn Source>,
+    ) -> Result<()> {
         let mut requests = self.requests();
-        requests.push((selection, operation));
+        requests.push(operation);
         let (body, edit) = apply(self.body(), &requests, source)?;
         self.edits.push(edit);
         self.states.push(Some(body));
@@ -224,7 +373,23 @@ impl NativeHistory {
         source: Option<&dyn Source>,
     ) -> Result<()> {
         let mut list = self.requests();
-        list.get_mut(k).ok_or("native_history_unknown_edit")?.1 = operation;
+        match list.get_mut(k).ok_or("native_history_unknown_edit")? {
+            NativeOperation::CapTreatment { operation: o, .. } => *o = operation,
+            NativeOperation::ThroughCut { .. } => return Err("native_history_not_a_cap_edit"),
+        }
+        self.replay(k, list, source)
+    }
+
+    /// Replace edit `k` by another typed operation and replay the later
+    /// edits; all or nothing.
+    pub fn replace_operation(
+        &mut self,
+        k: usize,
+        operation: NativeOperation,
+        source: Option<&dyn Source>,
+    ) -> Result<()> {
+        let mut list = self.requests();
+        *list.get_mut(k).ok_or("native_history_unknown_edit")? = operation;
         self.replay(k, list, source)
     }
 

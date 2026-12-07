@@ -70,7 +70,8 @@ def audit_body(body, features, companion, kernel):
             raise AssertionError(f"{path.name}: stored body STEP differs from the displayed import")
     return {"body": body["body"], "feature": source["id"], "uuid": reference["uuid"],
             "revision": reference["revision"], "host_feature": reference["host_feature"],
-            "edits": audit["edits"], "engines": audit["engines"], "body_digest": audit["body_digest"],
+            "edits": audit["edits"], "engines": audit["engines"], "operations": audit["operations"],
+            "body_digest": audit["body_digest"],
             "context": audit["context"]}
 
 
@@ -95,7 +96,8 @@ def main():
         args.json.write_text(json.dumps(report, indent=1))
     print(f"{document.name}: {len(rows)} native bodies audited, sha256={report['sha256']}")
     for row in rows:
-        print(f"  {row['body']}: uuid {row['uuid']} revision {row['revision'][:19]} edits {row['edits']} engines {row['engines']}")
+        print(f"  {row['body']}: uuid {row['uuid']} revision {row['revision'][:19]} edits {row['edits']} "
+              f"engines {row['engines']} operations {row['operations']}")
 
 
 if __name__ == "__main__":

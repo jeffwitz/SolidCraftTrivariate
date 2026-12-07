@@ -479,6 +479,33 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             "sketch attachment could not be resolved from its plane reference",
         ));
     }
+    // A cut of a native feature (S4.2): the kernel's local through cut, a
+    // native topology edit committed as a new import (no host Boolean).
+    if operation == "cut" {
+        let cut_target = if attached {
+            face_reference(plane, 0)
+                .and_then(|r| r["anchor"].pointer("/target/body"))
+                .and_then(Value::as_str)
+        } else {
+            params.get("target_body").and_then(one_selected_body)
+        };
+        if let Some(target) = cut_target {
+            let initial_volume = volume(target)?;
+            if let Some((step, report)) =
+                ribbon::native_through_cut(target, &sketch["sketch"], id, frame, depth)?
+            {
+                let reference = ribbon::step_embedded_model(&step)?
+                    .ok_or_else(|| invalid("native cut", "the new revision has no reference"))?;
+                let published = publish_cut_step(target, initial_volume, id, &step, &reference)?;
+                let mut out: Value =
+                    serde_json::from_str(&published).map_err(|e| invalid("native cut", e))?;
+                if let (Value::Object(out), Value::Object(report)) = (&mut out, report) {
+                    out.extend(report);
+                }
+                return Ok(out.to_string());
+            }
+        }
+    }
     let (mut spans, entity_ids) =
         face_spline::spans_with_entities(&sketch["sketch"]).map_err(|e| invalid("contour", e))?;
     // A new body from an origin XY sketch whose curves carry ids: ring

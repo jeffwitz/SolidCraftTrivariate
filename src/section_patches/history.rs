@@ -638,6 +638,24 @@ impl PickResolver {
         })
     }
 
+    /// A closed contour created by a native topological operation (a hole
+    /// of a through cut): its id and its sketch entities, so its cap edges
+    /// resolve like a recipe contour's.
+    pub fn add_closed_contour(&mut self, id: &str, entities: &[String]) {
+        let zero = || std::array::from_fn(|_| crate::exact::bezier::Q::from_integer(0.into()));
+        self.contours.push((
+            id.to_owned(),
+            entities
+                .iter()
+                .map(|e| RecipeEntity {
+                    id: e.clone(),
+                    ends: [zero(), zero()],
+                    between: None,
+                })
+                .collect(),
+        ));
+    }
+
     /// Sketch entity ids of a contour, in order.
     pub fn contour_entities(&self, contour: &str) -> Vec<String> {
         self.contours

@@ -48,7 +48,7 @@ implementation](decisions/2026-12-07-native-history-storage.md).
   cleanup tool (deferred), `bench_poly_seeded_convex_20` failure of
   `make check-published-geometry` (pre-existing on `d470934`).
 
-**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route) and S4.3 (compact-support field pilot) are in progress on separate branches and are not available.
+**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) is on its branch, not merged; S4.3 (compact-support field pilot) is in progress.
 Corrected plan [plans/2026-12-07-s4-features-after-treatments.md](plans/2026-12-07-s4-features-after-treatments.md).
 Isolation witness (`tests/s4_isolation_witness.rs`): after a native cap
 fillet, every Bézier cell of the treatment span of every edited parent is

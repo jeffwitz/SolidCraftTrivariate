@@ -1,0 +1,5 @@
+rev bc0a32f9a4131884cf39698e31880f29125dd7a4 dirty=0
+make check rc=0 1796658141-1796657784=357s
+CHECK_PLUGIN=1 make check-integration rc=0 1796658198-1796658141=57s
+make check-native-plugin-policy rc=0 1796658198-1796658198=0s
+make check-published-geometry rc=2 1796658297-1796658198=99s

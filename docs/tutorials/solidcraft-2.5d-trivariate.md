@@ -29,6 +29,8 @@ Plugin command **Extrude** (`solidcraft-trivariate.extrude`), operation
 a spline hole): one closed body, 27213.579 mm3, 12 host faces (one per
 design region: knots are never host edges).
 
+![Native extrusion in SolidCraft](../figures/s3-gui/02-extrude.png)
+
 *Extrude active sketch* (`extrude-active-sketch`) accepts polygons with
 integral millimetre vertices only; use **Extrude** for splines.
 
@@ -43,12 +45,17 @@ the section history (this is a section change: the planner runs again).
 Select **every** top (or bottom) edge of one contour, then **Fillet** or
 **Chamfer**. Partial contours are refused with an explicit message.
 
+![The six top edges of the spline hole selected](../figures/s3-gui/03-a-selection.png)
+![Native fillet 2 mm on the spline hole](../figures/s3-gui/03-b-result.png)
+
 Measured (fillet first):
 
 | Step | Result | Edit | Volume (mm3) |
 |---|---|---|---|
 | Fillet 2 mm on the spline top | accepted | embedded | 27164.109 |
 | Chamfer 1 mm on the outline top (reopened document) | accepted | embedded | 27061.442 (removed 102.667 = exact `P c^2/2 - 4 c^3/3`) |
+
+![Chamfer 1 mm on the outline after the fillet](../figures/s3-gui/04-b-result.png)
 
 Measured (chamfer first, other sizes): chamfer 1.5 mm on the outline then
 fillet 1 mm on the spline: both accepted, embedded.
@@ -82,6 +89,13 @@ Select the same contour's cap edges again and apply a new size: the
 treatment is **replaced** (payload `"treatment": "replaced"`). Measured:
 fillet 2 mm replaced by 1.5 mm, embedded, 27083.424 mm3.
 
+![Fillet replaced by 1.5 mm](../figures/s3-gui/05-replace-b-result.png)
+
+The treated faces are ordinary host faces: selecting the fillet band gives
+its faces (one per parent region), with no knot line inside the band.
+
+![Fillet faces selected after reopening](../figures/s3-gui/15-fillet-faces-selected.png)
+
 ## 6. History, Undo/Redo, save and reopen
 
 The import stores only a reference (`native_feature_ref_v1`) to an
@@ -100,7 +114,10 @@ embedded, 27076.440 mm3.
 
 A request the kernel cannot construct is refused with its reason and the
 body is unchanged; measured: fillet 20 mm on the spline of a 12 mm part ->
-`cap_treatment_exceeds_height`, nothing saved, body unchanged.
+`native_cap_treatment_exceeds_layer` (shown by SolidCraft as a
+notification), nothing saved, body unchanged.
+
+![Refusal notification](../figures/s3-gui/12-refusal-b-result.png)
 
 ## What works, what rebuilds, what is experimental
 
@@ -111,27 +128,38 @@ body is unchanged; measured: fillet 20 mm on the spline of a 12 mm part ->
 | Whole top/bottom contour fillet/chamfer | works natively (`native_parent_edit`: lines, exact arcs, certified splines, several contours of one cap); a proven fold is rebuilt and reported (`section_rebuild`) |
 | Several contours of one cap, any sizes and order | works (localized height, 3D certificates) |
 | Three equal fillets at a vertex (vertical edge + whole top contour) | works in the kernel (exact sphere, tests); not exercised in the plugin run |
-| Replacement, Undo/Redo, save/reopen | works (headless run above) |
+| Replacement, Undo/Redo, save/reopen | works (headless and desktop runs, 2026-12-07) |
 | Partial cap contours (only the edges at one corner) | refused |
 | Large treatments facing each other in one block | refused (`cap_treatment_cell_folds`: an exact negative Jacobian on the fixed partition); paused, needs reparametrization |
 | Persistence | sidecar revisions, reopen without the planner, undo/redo across saves |
 
 ## Limits observed in the plugin
 
-- **Cost.** Each command rebuilds the stored state (operand check) and the
-  new one. With the trusted replay only the new state is certified; the
-  measured commands took 15-31 s wall time including load and install
-  (guest limit 30 s). A request near the admissible limit (chamfer 6 mm
-  against a 2 mm spline fillet) reached the 30 s guest limit instead of a
-  kernel refusal; the body stayed unchanged.
+- **Cost.** Measured 2026-12-07 with the shipped limits (10^11 fuel, 30 s):
+  2-9 s per native command headless and 4-5 s in the desktop window; the
+  reported section rebuild after a proven fold (user design: chamfer 1 mm
+  then spline fillet 2 mm) 10.8 s.
+- **Engine indicator.** `edit_engine`, `partition_change` and
+  `fallback_reason` are in the command result (MCP, scripts); the desktop
+  window does not display them for a successful command (only refusals
+  appear, as notifications).
+- **Parent interfaces on flat caps.** Knot lines never appear as host
+  edges, but the interfaces between the parents of the ring plan are host
+  edges on the planar cap faces (lines from the hole to the outline), since
+  each parent region is one design face.
+
+  ![Zoom: no knot line on the fillet band, parent interfaces on the cap](../figures/s3-gui/10c-zoom-fillet.png)
 - Host warning "faces turned over": known writer issue P5 (awaits the
-  owner), repaired by SolidCraft.
-- Bodies created by an older plugin build are refused ("the stored section
-  history does not reproduce the selected feature"): delete the import and
-  extrude again.
+  owner), repaired by SolidCraft (warning sign on the body).
+- Imports created by an older plugin build (`section_history_v1`) are
+  refused ("no longer supported: delete the import and extrude again").
 
 ## Reproducing the runs
 
-`scripts/headless_plugin/acceptance.py WORKSPACE PREFIX fillet-first`
-(see its docstring: copy a document into the workspace first, never use the
-owner's original).
+`scripts/headless_plugin/build.sh WORKSPACE`, then
+`scripts/headless_plugin/acceptance.py WORKSPACE PREFIX fillet-first`,
+`fallback.py` and `identity.py` (see their docstrings: copy a document into
+the workspace first, never use the owner's original). The screenshots come
+from an isolated desktop instance
+(`scripts/solidcraft_compact_desktop.py PACKAGE DOCUMENT --profile DIR`)
+driven through its control channel.

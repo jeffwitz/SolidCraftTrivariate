@@ -331,15 +331,7 @@ impl NativeFeature {
         let uuid = value.field("uuid")?.text()?.to_owned();
         if value.field("context")?.text()? != super::jacobian3::context() {
             // Stale certificates: rebuild the state from the definition.
-            let requests: Vec<NativeRequest> = edits
-                .iter()
-                .map(|e| (e.selection.clone(), e.operation))
-                .collect();
-            let mut history = NativeHistory::new(section.body()?)?;
-            let source = SectionSource(&section);
-            for (selection, operation) in requests {
-                history.push_with(selection, operation, Some(&source))?;
-            }
+            let history = replayed(&section, &edits)?;
             return Ok(Self {
                 uuid,
                 section,
@@ -353,6 +345,25 @@ impl NativeFeature {
             history: NativeHistory::restore(edits, body)?,
         })
     }
+}
+
+impl NativeFeature {
+    /// The body the definition defines, rebuilt from scratch (planner base,
+    /// then every native edit with the same fallback rules), for audits of
+    /// the stored state.
+    pub fn definition_body(&self) -> Result<NurbsBody> {
+        Ok(replayed(&self.section, self.edits())?.body().clone())
+    }
+}
+
+/// The history of `edits` replayed on the planner base of `section`.
+fn replayed(section: &SectionHistory, edits: &[NativeEdit]) -> Result<NativeHistory> {
+    let mut history = NativeHistory::new(section.body()?)?;
+    let source = SectionSource(section);
+    for e in edits {
+        history.push_with(e.selection.clone(), e.operation, Some(&source))?;
+    }
+    Ok(history)
 }
 
 /// Every recorded edit has its treatment region on the stored body.

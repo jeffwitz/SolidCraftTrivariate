@@ -10,6 +10,49 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+/// Audit of a stored native feature revision (S3 sidecar): digests and
+/// certificate context checked on load, the state rebuilt from its
+/// definition and compared with the stored body, the split-edge STEP of the
+/// stored body written to `target` (compared with the host import by
+/// `scripts/check_native_feature_document.py`).
+fn audit_native_feature(path: &str, target: &str) -> Result<Json, String> {
+    use solidcraft_trivariate::section_patches::{verified_revision, EditEngine, FeatureReference};
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let revision = solidcraft_trivariate::digest::sha256_hex(text.as_bytes());
+    let value = solidcraft_trivariate::json::parse(&text).map_err(|e| format!("{e:?}"))?;
+    let reference = FeatureReference {
+        uuid: value.field("uuid")?.text()?.to_owned(),
+        revision: revision.clone(),
+        host_feature: None,
+    };
+    let feature = verified_revision(&text, &reference)?;
+    let rebuilt = feature.definition_body()?;
+    let step = feature.body().export_step_split_edges()?;
+    publish(Path::new(target), &step).map_err(|e| e.to_string())?;
+    let engines = feature
+        .edits()
+        .iter()
+        .map(|e| {
+            Json::String(match &e.engine {
+                EditEngine::NativeParentEdit => "native_parent_edit".into(),
+                EditEngine::SectionRebuild { reason, .. } => format!("section_rebuild ({reason})"),
+            })
+        })
+        .collect();
+    Ok(object([
+        ("uuid", Json::String(reference.uuid)),
+        ("revision", Json::String(revision)),
+        ("body_digest", value.field("body_digest")?.clone()),
+        ("context", value.field("context")?.clone()),
+        ("edits", Json::Number(feature.edits().len().to_string())),
+        ("engines", Json::Array(engines)),
+        (
+            "definition_reproduces_body",
+            Json::Bool(&rebuilt == feature.body()),
+        ),
+    ]))
+}
+
 fn read(path: &str) -> Result<Json, String> {
     parse(&fs::read_to_string(path).map_err(|e| e.to_string())?).map_err(str::to_owned)
 }
@@ -51,7 +94,7 @@ fn publish(target: &Path, contents: &str) -> std::io::Result<()> {
     }
 }
 
-const COMMANDS_AND_EVALUATORS: &str = r#"{"commands":["build","audit","classify-transverse-transitions","crossed-bending","conforming-bending","cover-cylinder","compose-axial","annulus-edges","assemble-patches","plan-patches","reduce-axial-knots","recover-spline-parent","recover-pair-parents","refine-thb-strip","export-thb-extraction","solve-thb-strip","check-thb-galerkin","export-parent-field","audit-parent-field","check-parent-galerkin","export-parent-stiffness","solve-parent-field","spline-eligibility","recover-translation-columns","solve-inherited","export-inherited-space","audit-inherited-space","solve-inherited-space","plan-sketch","crossed-boolean","evaluate","capabilities","export-step","export-host-step","certify-map","export-analysis","export-sketch-analysis","export-nurbs-space","export-adaptive","inspect-travel","solve-job","differentiate-job","import-solidcraft","import-solidcraft-sketch","sketch-preview","extrude-sketch","export-field-vtu","export-geometry-vtu","edit-bore-intervals","edit-s3-stock-rim","edit-fieldcraft-bore-rims"],"evaluators":{"rational_bezier_tensor":{"degrees":[[1,1,1],[1,1,2],[1,1,3],[1,2,1],[1,2,2],[1,2,3],[1,3,1],[1,3,2],[1,3,3],[2,1,1],[2,1,2],[2,1,3],[2,2,1],[2,2,2],[2,2,3],[2,3,1],[2,3,2],[2,3,3],[3,1,1],[3,1,2],[3,1,3],[3,2,1],[3,2,2],[3,2,3],[3,3,1],[3,3,2],[3,3,3]],"domain":[[0,1],[0,1],[0,1]]}}}"#;
+const COMMANDS_AND_EVALUATORS: &str = r#"{"commands":["build","audit","classify-transverse-transitions","crossed-bending","conforming-bending","cover-cylinder","compose-axial","annulus-edges","assemble-patches","plan-patches","reduce-axial-knots","recover-spline-parent","recover-pair-parents","refine-thb-strip","export-thb-extraction","solve-thb-strip","check-thb-galerkin","export-parent-field","audit-parent-field","check-parent-galerkin","export-parent-stiffness","solve-parent-field","spline-eligibility","recover-translation-columns","solve-inherited","export-inherited-space","audit-inherited-space","solve-inherited-space","plan-sketch","crossed-boolean","evaluate","capabilities","export-step","export-host-step","certify-map","export-analysis","export-sketch-analysis","export-nurbs-space","export-adaptive","inspect-travel","solve-job","differentiate-job","import-solidcraft","import-solidcraft-sketch","sketch-preview","extrude-sketch","export-field-vtu","export-geometry-vtu","edit-bore-intervals","edit-s3-stock-rim","edit-fieldcraft-bore-rims","audit-native-feature"],"evaluators":{"rational_bezier_tensor":{"degrees":[[1,1,1],[1,1,2],[1,1,3],[1,2,1],[1,2,2],[1,2,3],[1,3,1],[1,3,2],[1,3,3],[2,1,1],[2,1,2],[2,1,3],[2,2,1],[2,2,2],[2,2,3],[2,3,1],[2,3,2],[2,3,3],[3,1,1],[3,1,2],[3,1,3],[3,2,1],[3,2,2],[3,2,3],[3,3,1],[3,3,2],[3,3,3]],"domain":[[0,1],[0,1],[0,1]]}}}"#;
 
 fn capabilities() -> Result<Json, String> {
     let mut result = parse(COMMANDS_AND_EVALUATORS)?;
@@ -620,6 +663,7 @@ fn run(args: &[String]) -> Result<Json, String> {
                 ("scalar_ndof", package.field("scalar_ndof")?.clone()),
             ]))
         }
+        [cmd, path, target] if cmd == "audit-native-feature" => audit_native_feature(path, target),
         [cmd, path] if cmd == "audit" => Ok(audit(&read(path)?).unwrap_or_else(|reason| {
             diagnostic(
                 if reason.ends_with("_indeterminate_bernstein") {

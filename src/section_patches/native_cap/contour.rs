@@ -11,6 +11,7 @@ use crate::json::Json;
 use crate::nurbs_body::NurbsBody;
 use crate::nurbs_volume::{rational, NurbsVolume};
 use crate::section_patches::geometry::{affine, exact_circle, H};
+use crate::section_patches::offset_fit;
 use num_traits::{One, Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -178,6 +179,10 @@ pub(super) enum Kind {
     /// Circular arc: centre, radius, and `s = +1` when the material lies
     /// away from the centre (displacement `s (p - c) / rho`, concentric).
     Arc { c: P, rho: Q, s: Q },
+    /// Any other polynomial curve: offset along a fitted direction curve
+    /// certified within `APPROX / a` of the unit normal (`offset_fit`);
+    /// `left`: the material lies on the left of the piece's direction.
+    Curve { controls: Vec<H>, left: bool },
 }
 
 /// One Bézier piece of a parent side lying on the treated contour.
@@ -197,14 +202,19 @@ pub(super) struct Piece {
 
 impl Piece {
     /// Unit normal into the material at an end of the piece.
-    pub(super) fn normal_at(&self, p: &P) -> P {
-        match &self.kind {
+    /// Curves: the rounded unit normal of the end tangent.
+    pub(super) fn normal_at(&self, p: &P) -> Result<P> {
+        Ok(match &self.kind {
             Kind::Line(n) => n.clone(),
             Kind::Arc { c, rho, s } => {
                 let d = sub(p, c);
                 [&d[0] * s / rho, &d[1] * s / rho]
             }
-        }
+            Kind::Curve { controls, left } => {
+                let [(a, ta), (_, tb)] = offset_fit::end_tangents(controls);
+                offset_fit::unit_normal(if p == &a { &ta } else { &tb }, *left)?
+            }
+        })
     }
 }
 
@@ -222,8 +232,8 @@ fn side_controls(e: &Extrusion, fixed: usize, upper: bool, idx: &[usize]) -> Vec
 }
 
 /// The treated pieces of a contour's walls, classified exactly: straight
-/// (rational unit normal) or circular arc (rational centre and radius);
-/// any other curve is refused here (certified approximation: next class).
+/// (rational unit normal), circular arc (rational centre and radius), or
+/// any other curve (certified approximation).
 pub(super) fn treated_pieces(
     body: &NurbsBody,
     feature: &str,
@@ -292,15 +302,21 @@ pub(super) fn treated_pieces(
                 } else {
                     Kind::Line([-n[0].clone(), -n[1].clone()])
                 }
-            } else {
-                let (c, rho) =
-                    exact_circle(&controls).ok_or("native_cap_curved_contour_unsupported")?;
+            } else if let Some((c, rho)) = exact_circle(&controls) {
                 let s = if side(&|p| sub(p, &c))? {
                     Q::one()
                 } else {
                     -Q::one()
                 };
                 Kind::Arc { c, rho, s }
+            } else {
+                // Left normals of the forward end tangents.
+                let [(pa, ta), (_, tb)] = offset_fit::end_tangents(&controls);
+                let left = side(&|p| {
+                    let t = if p == &pa { &ta } else { &tb };
+                    [-t[1].clone(), t[0].clone()]
+                })?;
+                Kind::Curve { controls, left }
             };
             out.push(Piece {
                 parent: parent.id.clone(),
@@ -327,26 +343,30 @@ pub(super) fn treated_pieces(
 }
 
 /// Displacement per unit offset at the nodes of the treated contour: the
-/// common normal at smooth joints, the miter at corners between straight
-/// pieces. A corner involving an arc is refused (its concentric offset
-/// would not meet the miter).
+/// common normal at smooth joints, the exact miter at corners between
+/// straight pieces, the rounded miter when a curve is involved (as in the
+/// history path). A corner involving an arc is refused (its concentric
+/// offset would not meet the miter).
 pub(super) fn node_field(pieces: &[Piece]) -> Result<BTreeMap<P, P>> {
-    let mut normals: BTreeMap<P, (BTreeSet<P>, bool)> = BTreeMap::new();
+    let mut normals: BTreeMap<P, (BTreeSet<P>, bool, bool)> = BTreeMap::new();
     for piece in pieces {
         let arc = matches!(piece.kind, Kind::Arc { .. });
+        let curve = matches!(piece.kind, Kind::Curve { .. });
         for p in [&piece.a, &piece.b] {
             let entry = normals.entry(p.clone()).or_default();
-            entry.0.insert(piece.normal_at(p));
+            entry.0.insert(piece.normal_at(p)?);
             entry.1 |= arc;
+            entry.2 |= curve;
         }
     }
     normals
         .into_iter()
-        .map(|(p, (ns, arc))| {
+        .map(|(p, (ns, arc, curve))| {
             let ns: Vec<P> = ns.into_iter().collect();
             let m = match ns.as_slice() {
                 [n] => n.clone(),
                 [_, _] if arc => return Err("native_cap_arc_corner_not_tangent"),
+                [n1, n2] if curve => offset_fit::rounded_miter(n1, n2).ok_or("native_cap_cusp")?,
                 [n1, n2] => {
                     let k = Q::one() + dot(n1, n2);
                     if k.is_zero() {
@@ -361,19 +381,48 @@ pub(super) fn node_field(pieces: &[Piece]) -> Result<BTreeMap<P, P>> {
         .collect()
 }
 
+/// Fitted direction controls of each curve piece, by (parent, side axis,
+/// side, break interval).
+pub(super) type Fits = BTreeMap<(String, usize, bool, [Q; 2]), Vec<P>>;
+
+/// The certified direction curve of every curve piece (within `eps` of the
+/// unit normal, the node values at its ends).
+pub(super) fn fit_curves(pieces: &[Piece], nodes: &BTreeMap<P, P>, eps: &Q) -> Result<Fits> {
+    let mut out = Fits::new();
+    for piece in pieces {
+        if let Kind::Curve { controls, left } = &piece.kind {
+            let ends = [&nodes[&piece.a], &nodes[&piece.b]];
+            let d = offset_fit::fit(controls, ends, *left, eps)?;
+            out.insert(
+                (
+                    piece.parent.clone(),
+                    piece.axis,
+                    piece.upper,
+                    piece.range.clone(),
+                ),
+                d,
+            );
+        }
+    }
+    Ok(out)
+}
+
 /// Homogeneous side data `(W Dx, W Dy, W sigma)` at every control of one
 /// side of a parent. On a treated piece: the exact offset direction of its
 /// controls (straight: the node miters interpolated linearly, which keeps
 /// their normal component equal to one; arc: `s (X - c W) / rho`, the
-/// concentric offset). Elsewhere: the node values interpolated linearly
-/// between the nodes (zero at nodes off the contour).
+/// concentric offset; other curves: the certified fitted directions within
+/// `eps` of the unit normal, with the node values at their ends).
+/// Elsewhere: the node values interpolated linearly between the nodes (zero
+/// at nodes off the contour).
 pub(super) fn side_row(
     e: &Extrusion,
     nodes: &BTreeMap<P, P>,
     pieces: &[Piece],
     fixed: usize,
     upper: bool,
-) -> Vec<H> {
+    fits: &Fits,
+) -> Result<Vec<H>> {
     let free = 1 - fixed;
     let degree = e.parent.degrees[free];
     let breaks = &e.breaks[free];
@@ -406,6 +455,17 @@ pub(super) fn side_row(
                     })
                     .collect()
             }
+            Some(Kind::Curve { .. }) => {
+                let d = &fits[&(e.parent.id.clone(), fixed, upper, range.clone())];
+                if d.len() > controls.len() {
+                    return Err("native_cap_curve_offset_degree");
+                }
+                crate::exact::bezier::elevate(d, degree)?
+                    .iter()
+                    .zip(&controls)
+                    .map(|(d, h)| [&d[0] * &h[2], &d[1] * &h[2], h[2].clone()])
+                    .collect()
+            }
             _ => controls
                 .iter()
                 .enumerate()
@@ -423,5 +483,5 @@ pub(super) fn side_row(
         };
         row.extend(values.into_iter().skip(usize::from(m > 0)));
     }
-    row
+    Ok(row)
 }

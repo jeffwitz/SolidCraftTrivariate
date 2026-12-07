@@ -44,7 +44,7 @@ use crate::exact::bezier::Q;
 use crate::json::{object, Json};
 use crate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
 use crate::nurbs_volume::{rational, NurbsVolume};
-use contour::{cross, node_field, q, side_row, sub, treated_pieces, Extrusion, P};
+use contour::{cross, fit_curves, node_field, q, side_row, sub, treated_pieces, Extrusion, P};
 use num_traits::{One, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -147,9 +147,12 @@ pub fn edit_cap(
     operation: EdgeOperation,
 ) -> Result<NativeCapEdit> {
     let upper = selection.upper;
-    let [_, b] = sizes(operation)?;
+    let [a, b] = sizes(operation)?;
+    // Certified direction bound of curve pieces for an offset of `a`.
+    let eps = super::caps::approx() / &a;
     let pieces = treated_pieces(body, &selection.wall_feature, upper)?;
     let nodes = node_field(&pieces)?;
+    let fits = fit_curves(&pieces, &nodes, &eps)?;
     let treated: BTreeMap<String, Vec<(usize, bool)>> =
         pieces.iter().fold(BTreeMap::new(), |mut m, piece| {
             let e: &mut Vec<(usize, bool)> = m.entry(piece.parent.clone()).or_default();
@@ -202,11 +205,24 @@ pub fn edit_cap(
             EdgeOperation::Chamfer { .. } => 1,
         };
         let rr = r.max(e.parent.degrees[2]);
-        let e = if e.parent.degrees[2] < rr {
-            let elevated = e
-                .parent
-                .elevate_degree(2, rr)
-                .map_err(|_| "native_cap_elevation")?;
+        // Exact degree elevation: along a side carrying fitted directions
+        // to their degree, along w to the profile's degree (interfaces with
+        // unchanged neighbours are compared on common elevations).
+        let mut target = [e.parent.degrees[0], e.parent.degrees[1], rr];
+        for ((parent, axis, _, _), d) in &fits {
+            if parent == &e.parent.id {
+                target[1 - axis] = target[1 - axis].max(d.len() - 1);
+            }
+        }
+        let e = if target != e.parent.degrees {
+            let mut elevated = e.parent.clone();
+            for (axis, &degree) in target.iter().enumerate() {
+                if elevated.degrees[axis] < degree {
+                    elevated = elevated
+                        .elevate_degree(axis, degree)
+                        .map_err(|_| "native_cap_elevation")?;
+                }
+            }
             Extrusion::read(&elevated, upper)?
         } else {
             e
@@ -226,10 +242,10 @@ pub fn edit_cap(
         let full = w_split == wa || w_split == wb;
         let [qq, pp, hh, qz] = profile(upper, operation, &zt, rr)?;
         let rows = [
-            side_row(&e, &nodes, &pieces, 1, false),
-            side_row(&e, &nodes, &pieces, 1, true),
-            side_row(&e, &nodes, &pieces, 0, false),
-            side_row(&e, &nodes, &pieces, 0, true),
+            side_row(&e, &nodes, &pieces, 1, false, &fits)?,
+            side_row(&e, &nodes, &pieces, 1, true, &fits)?,
+            side_row(&e, &nodes, &pieces, 0, false, &fits)?,
+            side_row(&e, &nodes, &pieces, 0, true, &fits)?,
         ];
         let (us, vs) = (e.params(0), e.params(1));
         let (k0, sw) = (e.k0(), e.sw());
@@ -341,7 +357,19 @@ pub fn edit_cap(
             *parent = v;
         }
     }
-    out.boundary_regions = regions(body, &selection.wall_feature, &splits, upper, operation)?;
+    let approximated: BTreeSet<(String, usize, bool)> = pieces
+        .iter()
+        .filter(|p| matches!(p.kind, contour::Kind::Curve { .. }))
+        .map(|p| (p.parent.clone(), p.axis, p.upper))
+        .collect();
+    out.boundary_regions = regions(
+        body,
+        &selection.wall_feature,
+        &splits,
+        &approximated,
+        upper,
+        operation,
+    )?;
     out.validate_structure()?;
     let changed: Vec<String> = out
         .parents
@@ -477,6 +505,7 @@ fn regions(
     body: &NurbsBody,
     feature: &str,
     splits: &BTreeMap<String, Split>,
+    approximated: &BTreeSet<(String, usize, bool)>,
     upper: bool,
     operation: EdgeOperation,
 ) -> Result<Vec<DesignBoundaryRegion>> {
@@ -519,6 +548,25 @@ fn regions(
         ]);
         if let Json::Object(f) = &mut treatment.metadata {
             f.insert("contact_rails".into(), rails);
+            // A curve's treatment surface is a certified approximation:
+            // method and bound (AGENTS 4), as in the history path.
+            let r = &region.region;
+            if approximated.contains(&(r.parent_id.clone(), r.axis, r.upper)) {
+                let bound = crate::tolerance::APPROX;
+                f.insert(
+                    "offset_approximation".into(),
+                    object([
+                        ("method", Json::String("certified_normal_fit".into())),
+                        (
+                            "bound_mm",
+                            Json::Array(vec![
+                                Json::Number(bound.numerator.to_string()),
+                                Json::Number(bound.denominator.to_string()),
+                            ]),
+                        ),
+                    ]),
+                );
+            }
         }
         match &split.w {
             Some(w) if &a < w && w < &b => {

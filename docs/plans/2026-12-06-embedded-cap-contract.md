@@ -546,7 +546,29 @@ Progress:
    byte-identical, near-miss refusal with input unchanged) and
    `native_cap_edits_of_generated_circular_holes` (60 seeded corpus
    instances).
-2. Polynomial splines (certified, `offset_fit`): next.
+2. **Polynomial splines, done.** Any other polynomial side piece is a
+   `Curve`: its node normals are the rounded unit normals of its end
+   tangents (rounded miter where a curve meets another piece, as in the
+   history path); each curve piece is fitted once (`offset_fit::fit`,
+   bound `APPROX / a` on the direction, so the surface deviates by at most
+   `APPROX`), and the support parent is degree-elevated exactly along that
+   side to the fit's degree (the interface comparator compares unchanged
+   neighbours on common elevations). Treatment regions carry
+   `offset_approximation` (method, bound). Tests:
+   `native_cap_edits_offset_spline_holes_within_approx` (four poses incl.
+   x2, a square hole byte-identical, Steiner volume within wall area x
+   APPROX, agreement with the history path, composition, atomic refusal)
+   and `native_cap_edits_of_generated_spline_holes` (seeded convex G1
+   cubic contours, 3-5 spans: 63 edits pass; 9 refused, all on 3
+   contours where the history path also failed on the base plan and
+   succeeded only on plan variant 2: the base partition's ruled parent
+   between a straight outline and a strongly curved spline folds once the
+   spline side moves (float Jacobian -4.9 for a 1 mm chamfer), the
+   plan-pinning limit, not a native defect).
+   Still open in this class: rational non-circular curves
+   (`offset_fit` needs constant weights; tangent numerator
+   `X'W - XW'`), and the untreated cells of the free span are re-certified
+   (stricter than the history path, which inherits their certificate).
 3. Native composition with replacement/removal; 4. history v2 + D3
    sidecar in the plugin; 5. cost.
 

@@ -1493,9 +1493,9 @@ fn cap_treatments_refuse_what_they_cannot_construct() {
 /// its cap fillet is a certified approximation; the removed volume matches
 /// Steiner's formula `A(d) = A + P d + pi d^2` integrated over the profile,
 /// `P r^2 (1 - pi/4) + pi r^3 (5/3 - pi/2)`, with the spline's perimeter.
-#[test]
-fn spline_cap_contours_are_certified_approximations() {
-    use std::f64::consts::PI;
+/// Rectangle 30 x 20 with a convex spline hole (three cubic spans close to
+/// a circle of radius 6), height 8; the spline's perimeter (sampled).
+fn spline_hole_sketch() -> (Json, f64) {
     let h = |x: f64, y: f64| [x, y, 1.0];
     let line = |a: [f64; 2], b: [f64; 2]| vec![h(a[0], a[1]), h(b[0], b[1])];
     let mut spans = vec![
@@ -1535,6 +1535,13 @@ fn spline_cap_contours_are_certified_approximations() {
         ids.push("s".into());
     }
     let sketch = section_patches::section_recipe_from_spans(&spans, &ids, 8.0, "sk").unwrap();
+    (sketch, perimeter)
+}
+
+#[test]
+fn spline_cap_contours_are_certified_approximations() {
+    use std::f64::consts::PI;
+    let (sketch, perimeter) = spline_hole_sketch();
     let base = body_volume(&section_patches::native_body(&sketch).unwrap());
     let body =
         section_patches::native_body_capped(&sketch, &[cap("sk-hole1", true, "fillet", 1, 1)])
@@ -2188,6 +2195,313 @@ fn native_cap_edits_of_generated_circular_holes() {
     }
     assert!(failures.is_empty(), "{failures:#?}");
     assert!(passed >= 50, "only {passed} generated instances");
+}
+
+/// Embedded cap treatments of a polynomial spline hole (three cubic spans)
+/// on a native body alone: the treated sides move along certified fitted
+/// directions (`APPROX`, recorded on the treatment regions), the support
+/// parents are elevated exactly where the fit needs it, a square hole's
+/// parents stay byte-identical, the removed volume matches Steiner's formula
+/// `P r^2 (1 - pi/4) + pi r^3 (5/3 - pi/2)` (fillet) or `P a^2/2 + pi a^3/3`
+/// (chamfer) and the history path's body, a second edit composes on the
+/// native result, and a refusal leaves the input unchanged. Quarter turns,
+/// translations and a rescaling (the dyadic grid is preserved).
+#[test]
+fn native_cap_edits_offset_spline_holes_within_approx() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    let p = [[15.0, 16.0], [9.803847577, 7.0], [20.196152423, 7.0]];
+    let tangents = [[-13.856, 0.0], [6.928, -12.0], [6.928, 12.0]];
+    for (quarter, k, t) in [
+        (0usize, 1.0, [0.0, 0.0]),
+        (1, 1.0, [7.0, -3.0]),
+        (2, 2.0, [0.0, 5.0]),
+        (3, 1.0, [-4.0, -4.0]),
+    ] {
+        let (a, b) = [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)][quarter];
+        let map = |q: [f64; 2]| {
+            [
+                k * (a * q[0] - b * q[1] + t[0]),
+                k * (b * q[0] + a * q[1] + t[1]),
+            ]
+        };
+        let h = |q: [f64; 2]| {
+            let m = map(q);
+            [m[0], m[1], 1.0]
+        };
+        let line = |x: [f64; 2], y: [f64; 2]| vec![h(x), h(y)];
+        let polygon = |v: &[[f64; 2]]| -> Vec<Vec<[f64; 3]>> {
+            (0..v.len())
+                .map(|i| line(v[i], v[(i + 1) % v.len()]))
+                .collect()
+        };
+        let mut spans = polygon(&[[0.0, 0.0], [50.0, 0.0], [50.0, 20.0], [0.0, 20.0]]);
+        let mut ids: Vec<String> = ["l1", "l2", "l3", "l4"].map(String::from).to_vec();
+        let mut perimeter = 0.0;
+        for i in 0..3 {
+            let (x, y) = (p[i], p[(i + 1) % 3]);
+            let (tx, ty) = (tangents[i], tangents[(i + 1) % 3]);
+            let c = [
+                x,
+                [x[0] + tx[0] / 3.0, x[1] + tx[1] / 3.0],
+                [y[0] - ty[0] / 3.0, y[1] - ty[1] / 3.0],
+                y,
+            ];
+            let point = |s: f64| {
+                let w = [
+                    (1.0 - s).powi(3),
+                    3.0 * s * (1.0 - s).powi(2),
+                    3.0 * s * s * (1.0 - s),
+                    s.powi(3),
+                ];
+                [0, 1].map(|m| (0..4).map(|j| w[j] * c[j][m]).sum::<f64>())
+            };
+            let n = 20000;
+            for j in 0..n {
+                let (u, v) = (point(j as f64 / n as f64), point((j + 1) as f64 / n as f64));
+                perimeter += k * (v[0] - u[0]).hypot(v[1] - u[1]);
+            }
+            spans.push(c.iter().map(|q| h(*q)).collect());
+            ids.push("s".into());
+        }
+        for side in polygon(&[[30.0, 6.0], [30.0, 14.0], [40.0, 14.0], [40.0, 6.0]]) {
+            spans.push(side);
+            ids.push("q".into());
+        }
+        let sketch =
+            section_patches::section_recipe_from_spans(&spans, &ids, 8.0 * k, "sk").unwrap();
+        let loaded =
+            NurbsBody::from_json(&section_patches::native_body(&sketch).unwrap().to_json())
+                .unwrap();
+        let before = loaded.clone();
+        let base = body_volume(&loaded);
+        let (feature, _) = wall_feature(&loaded, "sk-hole1-op");
+        let (_, square) = wall_feature(&loaded, "sk-hole2-op");
+        let r = k;
+        for (operation, upper) in [("fillet", true), ("chamfer", true), ("fillet", false)] {
+            let n = (k as i128) * 1;
+            let op = cap("x", upper, operation, n, 1).operation;
+            let selection = NativeCapSelection {
+                wall_feature: feature.clone(),
+                upper,
+            };
+            let edit = edit_cap(&loaded, &selection, op)
+                .unwrap_or_else(|e| panic!("q{quarter} {operation} {upper}: {e}"));
+            assert_eq!(loaded, before);
+            assert!(
+                !edit.changed.iter().any(|id| square.contains(id)),
+                "q{quarter}"
+            );
+            for (x, y) in edit.body.parents.iter().zip(&loaded.parents) {
+                if !edit.changed.contains(&x.id) {
+                    assert_eq!(x, y);
+                }
+            }
+            let approximated = edit
+                .body
+                .boundary_regions
+                .iter()
+                .filter(|reg| reg.metadata.field("offset_approximation").is_ok())
+                .count();
+            assert!(approximated > 0, "q{quarter}: approximation not recorded");
+            let expected = if operation == "chamfer" {
+                perimeter * r * r / 2.0 + PI * r.powi(3) / 3.0
+            } else {
+                perimeter * r * r * (1.0 - PI / 4.0) + PI * r.powi(3) * (5.0 / 3.0 - PI / 2.0)
+            };
+            // Certified bound: the treatment surface deviates from the ideal
+            // offset by at most APPROX = 1e-3 mm over the treated wall area
+            // (perimeter x height r).
+            let bound = perimeter * r * 1e-3;
+            let removed = base - body_volume(&edit.body);
+            assert!(
+                (removed - expected).abs() < bound,
+                "q{quarter} {operation} {upper}: {removed} vs {expected}"
+            );
+            // The history path (planner) builds the same treatment.
+            let history = section_patches::native_body_capped(
+                &sketch,
+                &[cap("sk-hole1", upper, operation, n, 1)],
+            )
+            .unwrap();
+            let other = base - body_volume(&history);
+            assert!(
+                (removed - other).abs() < 2.0 * bound,
+                "q{quarter} {operation} {upper}: native {removed} vs history {other}"
+            );
+            if operation == "fillet" && upper {
+                let stored = NurbsBody::from_json(&edit.body.to_json()).unwrap();
+                let second = edit_cap(
+                    &stored,
+                    &NativeCapSelection {
+                        wall_feature: feature.clone(),
+                        upper: false,
+                    },
+                    cap("x", false, "chamfer", n, 1).operation,
+                )
+                .unwrap_or_else(|e| panic!("q{quarter} composed: {e}"));
+                let chamfer = perimeter * r * r / 2.0 + PI * r.powi(3) / 3.0;
+                let both = base - body_volume(&second.body);
+                assert!(
+                    (both - expected - chamfer).abs() < 2.0 * bound,
+                    "q{quarter} composed: {both} vs {}",
+                    expected + chamfer
+                );
+            }
+        }
+        let op = cap("x", true, "fillet", 9 * k as i128, 1).operation;
+        assert!(edit_cap(
+            &loaded,
+            &NativeCapSelection {
+                wall_feature: feature.clone(),
+                upper: true,
+            },
+            op,
+        )
+        .is_err());
+        assert_eq!(loaded, before);
+    }
+}
+
+/// Generated spline holes (AGENTS 2.4): seeded convex closed G1 cubic
+/// contours (3 to 5 spans, jittered node angles and radii) in a rectangle;
+/// top fillet, top chamfer and bottom fillet (sizes 1/2 or 1) applied by
+/// `edit_cap` to the native body alone; removed volume against Steiner's
+/// formula within the certified bound (treated wall area x APPROX). A
+/// native refusal is accepted only when the history path could not certify
+/// the treatment on the base plan either (it needed another plan variant:
+/// the base partition folds, see the plan-pinning blocker); such refusals
+/// are counted and reported, never silently skipped.
+#[test]
+fn native_cap_edits_of_generated_spline_holes() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    let mut state = SEED;
+    let mut next = || {
+        state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((state >> 33) as f64) / ((1u64 << 31) as f64)
+    };
+    let (mut passed, mut failures, mut base_plan_refusals) = (0, Vec::new(), Vec::new());
+    for case in 0..24 {
+        let n = 3 + (next() * 3.0) as usize;
+        let (cx, cy, radius) = (
+            15.0 + 2.0 * next() - 1.0,
+            10.0 + 2.0 * next() - 1.0,
+            4.5 + next(),
+        );
+        let mut nodes = Vec::new();
+        for i in 0..n {
+            let angle = 2.0 * PI * (i as f64 + 0.2 * (next() - 0.5)) / n as f64;
+            let rho = radius * (1.0 + 0.06 * (next() - 0.5));
+            nodes.push((angle, [cx + rho * angle.cos(), cy + rho * angle.sin()], rho));
+        }
+        let h = |q: [f64; 2]| [q[0], q[1], 1.0];
+        let line = |a: [f64; 2], b: [f64; 2]| vec![h(a), h(b)];
+        let mut spans = vec![
+            line([0.0, 0.0], [30.0, 0.0]),
+            line([30.0, 0.0], [30.0, 20.0]),
+            line([30.0, 20.0], [0.0, 20.0]),
+            line([0.0, 20.0], [0.0, 0.0]),
+        ];
+        let mut ids: Vec<String> = ["l1", "l2", "l3", "l4"].map(String::from).to_vec();
+        let mut perimeter = 0.0;
+        for i in 0..n {
+            let (a0, pa, ra) = nodes[i];
+            let (a1, pb, rb) = nodes[(i + 1) % n];
+            let sweep = (a1 - a0).rem_euclid(2.0 * PI);
+            let l = 4.0 / 3.0 * (sweep / 4.0).tan();
+            let ta = [-a0.sin() * ra * l, a0.cos() * ra * l];
+            let tb = [-a1.sin() * rb * l, a1.cos() * rb * l];
+            let c = [
+                pa,
+                [pa[0] + ta[0], pa[1] + ta[1]],
+                [pb[0] - tb[0], pb[1] - tb[1]],
+                pb,
+            ];
+            let point = |s: f64| {
+                let w = [
+                    (1.0 - s).powi(3),
+                    3.0 * s * (1.0 - s).powi(2),
+                    3.0 * s * s * (1.0 - s),
+                    s.powi(3),
+                ];
+                [0, 1].map(|m| (0..4).map(|j| w[j] * c[j][m]).sum::<f64>())
+            };
+            let steps = 4000;
+            for j in 0..steps {
+                let (u, v) = (
+                    point(j as f64 / steps as f64),
+                    point((j + 1) as f64 / steps as f64),
+                );
+                perimeter += (v[0] - u[0]).hypot(v[1] - u[1]);
+            }
+            spans.push(c.iter().map(|q| h(*q)).collect());
+            ids.push("s".into());
+        }
+        let sketch = section_patches::section_recipe_from_spans(&spans, &ids, 8.0, "sk").unwrap();
+        let built = match section_patches::native_body(&sketch) {
+            Ok(b) => b,
+            Err(e) => {
+                failures.push(format!("case {case}: base {e}"));
+                continue;
+            }
+        };
+        let loaded = NurbsBody::from_json(&built.to_json()).unwrap();
+        let base = body_volume(&loaded);
+        let (feature, _) = wall_feature(&loaded, "sk-hole1-op");
+        let d = 1 + (next() * 2.0) as i128;
+        let r = 1.0 / d as f64;
+        for (operation, upper) in [("fillet", true), ("chamfer", true), ("fillet", false)] {
+            let op = cap("x", upper, operation, 1, d).operation;
+            let selection = NativeCapSelection {
+                wall_feature: feature.clone(),
+                upper,
+            };
+            match edit_cap(&loaded, &selection, op) {
+                Ok(edit) => {
+                    let expected = if operation == "chamfer" {
+                        perimeter * r * r / 2.0 + PI * r.powi(3) / 3.0
+                    } else {
+                        perimeter * r * r * (1.0 - PI / 4.0)
+                            + PI * r.powi(3) * (5.0 / 3.0 - PI / 2.0)
+                    };
+                    let removed = base - body_volume(&edit.body);
+                    if (removed - expected).abs() < perimeter * r * 1e-3 {
+                        passed += 1;
+                    } else {
+                        failures.push(format!(
+                            "case {case} n{n} {operation} {upper}: {removed} vs {expected}"
+                        ));
+                    }
+                }
+                Err(e) => {
+                    let history = section_patches::native_body_capped_reported(
+                        &sketch,
+                        &[cap("sk-hole1", upper, operation, 1, d)],
+                    )
+                    .map(|c| (c.variant, c.on_base_plan));
+                    let message = format!(
+                        "case {case} n{n} {operation} {upper} r{r}: {e} (history: {history:?})"
+                    );
+                    if matches!(history, Ok((_, false)) | Err(_)) {
+                        base_plan_refusals.push(message);
+                    } else {
+                        failures.push(message);
+                    }
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{passed} passed; {failures:#?}");
+    assert!(passed >= 50, "only {passed}");
+    println!(
+        "{passed} generated spline edits passed; {} refused where the history path also left the base plan: {base_plan_refusals:#?}",
+        base_plan_refusals.len()
+    );
 }
 
 #[test]
@@ -2949,6 +3263,44 @@ fn print_native_cap_circle() {
             );
             println!(
                 "{operation} {upper} {size}/2: {:?}",
+                r.map(|e| (e.changed, e.certified_cells))
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "diagnostic"]
+fn print_native_cap_spline() {
+    use section_patches::{edit_cap, NativeCapSelection};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    let (sketch, _) = spline_hole_sketch();
+    let loaded =
+        NurbsBody::from_json(&section_patches::native_body(&sketch).unwrap().to_json()).unwrap();
+    for r in &loaded.boundary_regions {
+        println!(
+            "{} {} {:?} {}",
+            r.feature, r.region.parent_id, r.region.axis, r.lineage
+        );
+    }
+    for p in &loaded.parents {
+        println!("{} deg {:?} shape {:?}", p.id, p.degrees, p.shape);
+    }
+    let feature = Some(wall_feature(&loaded, "sk-hole1-op").0);
+    println!("feature {feature:?}");
+    if let Some(feature) = feature {
+        for (operation, upper) in [("chamfer", true), ("fillet", true)] {
+            let op = cap("x", upper, operation, 1, 1).operation;
+            let r = edit_cap(
+                &loaded,
+                &NativeCapSelection {
+                    wall_feature: feature.clone(),
+                    upper,
+                },
+                op,
+            );
+            println!(
+                "{operation} {upper}: {:?}",
                 r.map(|e| (e.changed, e.certified_cells))
             );
         }

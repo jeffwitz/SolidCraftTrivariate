@@ -1,0 +1,104 @@
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 15 warnings
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/section_patches.rs (target/release/deps/section_patches-7e0a234f4d31dd6d)
+
+running 1 test
+test every_corpus_body_exports_a_closed_native_step ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 4.13s
+

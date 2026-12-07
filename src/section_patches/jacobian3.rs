@@ -18,6 +18,22 @@ use num_traits::{Signed, Zero};
 
 const MAX_DEPTH: usize = 4;
 
+/// The validation context of a certificate: method, its parameters and
+/// the tolerances it relies on. A reused certificate is valid only in the
+/// same context (bump `METHOD` whenever the criterion changes).
+pub(crate) fn context() -> String {
+    const METHOD: &str = "jacobian3/face-support/exact-refutation/1";
+    let (a, q) = (crate::tolerance::APPROX, crate::tolerance::QUANTUM);
+    format!(
+        "solidcraft-trivariate {} {METHOD} depth {MAX_DEPTH} approx {}/{} quantum {}/{}",
+        env!("CARGO_PKG_VERSION"),
+        a.numerator,
+        a.denominator,
+        q.numerator,
+        q.denominator
+    )
+}
+
 /// A rail: per axis, `Some(false)` (parameter 0), `Some(true)` (parameter
 /// 1) or `None` (free). An edge rail fixes two axes.
 pub(crate) type Rail = [Option<bool>; 3];

@@ -33,6 +33,7 @@ pub mod crescent_pocket;
 mod curved_skeleton;
 mod curved_sketch;
 mod curved_sketch_audit;
+pub mod digest;
 pub mod edge_ops;
 pub mod edge_selection;
 pub mod edge_treatment;

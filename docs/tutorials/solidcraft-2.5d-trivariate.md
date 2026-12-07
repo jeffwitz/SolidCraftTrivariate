@@ -53,14 +53,22 @@ Measured (fillet first):
 Measured (chamfer first, other sizes): chamfer 1.5 mm on the outline then
 fillet 1 mm on the spline: both accepted, embedded.
 
-The result payload of the plugin says **`edit_kind`**:
+The result payload of the plugin reports two separate facts:
 
-- `embedded`: the treatment edited the base body's parents (same plan as
-  the untreated body; parents away from the treated contour are
-  byte-identical);
-- `repartitioned`: the treatments could only be certified on another plan
-  variant, so the partition changed (it is reported, never silent; see
+- **`edit_engine`**: `section_rebuild` (the body is rebuilt from the
+  section history: base recipe, then the cap treatments) today; the native
+  parent editor (`native_parent_edit`, `section_patches::edit_cap`, which
+  edits the stored parents directly) exists in the library and is not yet
+  routed in the plugin;
+- **`partition_change`**: `unchanged` (same plan as the untreated body;
+  parents away from the treated contour are byte-identical) or
+  `repartitioned` (the treatments could only be certified on another plan
+  variant; reported, never silent; see
   `docs/blockers/2026-12-07-base-plan-pinning.md`).
+
+The runs above were recorded before this split, with the former single
+field `edit_kind = embedded`, which meant `section_rebuild` +
+`unchanged`.
 
 ## 5. Modify an earlier operation
 
@@ -91,13 +99,13 @@ body is unchanged; measured: fillet 20 mm on the spline of a 12 mm part ->
 |---|---|
 | Extrusion of lines/arcs/splines | works (planner, native) |
 | Vertical edge fillet/chamfer | works, by section rebuild (planner) |
-| Whole top/bottom contour fillet/chamfer | works, embedded on the base plan when certified, otherwise reported `repartitioned` |
+| Whole top/bottom contour fillet/chamfer | works (plugin: section rebuild), partition `unchanged` when certified on the base plan, otherwise reported `repartitioned` |
 | Several contours of one cap, any sizes and order | works (localized height, 3D certificates) |
 | Three equal fillets at a vertex (vertical edge + whole top contour) | works in the kernel (exact sphere, tests); not exercised in the plugin run |
 | Replacement, Undo/Redo, save/reopen | works (headless run above) |
 | Partial cap contours (only the edges at one corner) | refused |
 | Large treatments facing each other in one block | refused (`cap_treatment_cell_folds`: an exact negative Jacobian on the fixed partition); paused, needs reparametrization |
-| Native edits from a stored body without its recipe (`edit_cap`) | library only, straight contours |
+| Native edits from a stored body without its recipe (`edit_cap`, `NativeHistory`) | library only: lines, exact arcs, certified splines, several contours of one cap, replacement/removal by native replay |
 
 ## Limits observed in the plugin
 

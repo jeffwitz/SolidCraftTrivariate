@@ -36,9 +36,26 @@ pub struct SectionHistory {
     caps: Vec<CapTreatment>,
     /// The last built body, keyed by the state it was built from.
     built: BuiltBody,
-    /// Recorded plan variant and base-plan flag of an accepted history read
-    /// back from a document (trusted replay); cleared by every edit.
-    replay: Option<(usize, bool)>,
+    /// Certificate record of an accepted history read back from a document
+    /// (trusted replay); cleared by every edit.
+    replay: Option<Replay>,
+}
+
+/// What a saved history records about its certified body: the plan
+/// variant, the base-plan flag, the digest of the certified body and the
+/// validation context. A replay without certification is accepted only
+/// when the context is the current one and the rebuilt body has exactly
+/// that digest; otherwise the body is certified again.
+#[derive(Clone, Debug)]
+struct Replay {
+    variant: usize,
+    on_base: bool,
+    digest: String,
+    context: String,
+}
+
+fn body_digest(body: &NurbsBody) -> String {
+    crate::digest::sha256_hex(body.to_json().to_string().as_bytes())
 }
 
 /// The value of a history is its base, steps and caps (the cache and the
@@ -182,13 +199,17 @@ impl SectionHistory {
                 }
             }
         }
-        let (body, variant, on_base) = match self.replay {
-            Some((variant, on_base)) if !self.caps.is_empty() => (
-                super::native::native_body_replayed(&self.recipe()?, &self.caps, variant)?,
-                variant,
-                on_base,
-            ),
-            _ => {
+        let trusted = match &self.replay {
+            Some(r) if !self.caps.is_empty() && r.context == super::jacobian3::context() => {
+                let body =
+                    super::native::native_body_replayed(&self.recipe()?, &self.caps, r.variant)?;
+                (body_digest(&body) == r.digest).then_some((body, r.variant, r.on_base))
+            }
+            _ => None,
+        };
+        let (body, variant, on_base) = match trusted {
+            Some(t) => t,
+            None => {
                 let r = super::native_body_capped_reported(&self.recipe()?, &self.caps)?;
                 (r.body, r.variant, r.on_base_plan)
             }
@@ -245,10 +266,14 @@ impl SectionHistory {
 
     pub fn to_json(&self) -> Json {
         let steps = self.steps.iter().map(step_json).collect();
+        // The built body is certified, or verified against a certified
+        // digest in the same context.
         let replay = match self.built() {
-            Ok((_, variant, on_base)) => object([
+            Ok((body, variant, on_base)) => object([
                 ("plan_variant", Json::Number(variant.to_string())),
                 ("on_base_plan", Json::Bool(on_base)),
+                ("body_digest", Json::String(body_digest(&body))),
+                ("context", Json::String(super::jacobian3::context())),
             ]),
             Err(_) => Json::Null,
         };
@@ -312,12 +337,17 @@ impl SectionHistory {
             replay: match value.field("replay")? {
                 Json::Null => None,
                 r => {
-                    r.keys(&["plan_variant", "on_base_plan"])?;
+                    r.keys(&["plan_variant", "on_base_plan", "body_digest", "context"])?;
                     let on_base = match r.field("on_base_plan")? {
-                        Json::Bool(b) => b,
+                        Json::Bool(b) => *b,
                         _ => return Err("section_history_replay"),
                     };
-                    Some((r.field("plan_variant")?.number()?, *on_base))
+                    Some(Replay {
+                        variant: r.field("plan_variant")?.number()?,
+                        on_base,
+                        digest: r.field("body_digest")?.text()?.to_owned(),
+                        context: r.field("context")?.text()?.to_owned(),
+                    })
                 }
             },
         };

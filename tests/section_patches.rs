@@ -3441,9 +3441,12 @@ fn print_owner_edit_kind() {
     }
 }
 
-/// A saved history records its plan variant; reading it back replays that
-/// variant without certifying the cap cells again and reproduces the
-/// certified body exactly (the host operand check compares the boundary).
+/// A saved history records its plan variant, the digest of its certified
+/// body and the validation context; reading it back replays that variant
+/// without certifying the cap cells again only when the rebuilt body has
+/// exactly that digest in the same context. A tampered variant, digest or
+/// context is never trusted: the body is certified again and equals the
+/// certified one.
 #[test]
 fn reopened_histories_replay_the_certified_body_exactly() {
     let recipe = two_square_holes(0, 1, [0, 0]);
@@ -3465,6 +3468,35 @@ fn reopened_histories_replay_the_certified_body_exactly() {
         reopened.on_base_plan().unwrap(),
         history.on_base_plan().unwrap()
     );
+    let replay = saved.field("replay").unwrap();
+    assert_eq!(
+        reopened.to_json().field("replay").unwrap(),
+        replay,
+        "the certificate record is stable"
+    );
+    let digest = replay
+        .field("body_digest")
+        .unwrap()
+        .text()
+        .unwrap()
+        .to_owned();
+    let context = replay.field("context").unwrap().text().unwrap().to_owned();
+    let variant: usize = replay.field("plan_variant").unwrap().number().unwrap();
+    let text = saved.to_string();
+    let other_variant = usize::from(variant == 0);
+    for tampered in [
+        text.replace(&digest, "sha256:00"),
+        text.replace(&context, "another kernel"),
+        text.replace(
+            &format!("\"plan_variant\":{variant}"),
+            &format!("\"plan_variant\":{other_variant}"),
+        ),
+    ] {
+        assert_ne!(tampered, text);
+        let json = solidcraft_trivariate::json::parse(&tampered).unwrap();
+        let reopened = section_patches::SectionHistory::from_json(&json).unwrap();
+        assert_eq!(reopened.body().unwrap(), history.body().unwrap());
+    }
 }
 
 #[test]

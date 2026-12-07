@@ -603,10 +603,21 @@ Progress:
    `Inconclusive`; codes `native_cap_cell_folds` / `_inconclusive` and
    `cap_treatment_cell_folds` / `_inconclusive`. The owner's mixed case
    on the base plan is a proven fold (blocker note updated).
-6. History v2 + D3 sidecar in the plugin; separate `edit_engine` /
-   `partition_change` reporting; certificate reuse bound to the checked
-   state: next.
-7. Cost.
+6. **Reporting and certificate reuse, done.** The plugin payload reports
+   `edit_engine` (`section_rebuild` today; `native_parent_edit` once
+   routed) and `partition_change` (`unchanged` / `repartitioned`) instead
+   of `edit_kind`. The trusted replay of a saved history is bound to the
+   checked state: the replay record carries `body_digest` (SHA-256 of the
+   certified body's JSON, `src/digest.rs`, FIPS 180-4 vectors tested) and
+   `context` (kernel version, certificate method and depth, `APPROX`,
+   `QUANTUM`); the uncertified replay is used only when the context is the
+   current one and the rebuilt body has exactly that digest, otherwise
+   the body is certified again (tampered variant, digest or context
+   tested).
+7. Routing the plugin's cap edits to `edit_cap` + `NativeHistory` with the
+   D3 sidecar: needs the owner decisions listed in
+   `docs/decisions/2026-12-07-native-history-storage.md` (proposed).
+8. Cost.
 
 ## 5. Facts and pitfalls learned (do not rediscover)
 

@@ -215,14 +215,18 @@ pub(super) fn apply(
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
     )?;
     let selection_cleared = commands::run("select.clear", "{}").is_ok();
-    // Embedded edit of the base parents, or a reported re-partition.
-    let edit_kind = match history.on_base_plan() {
-        Ok(true) => "embedded",
+    // Two separate facts (owner review 2026-12-07): the engine that built
+    // the body (this path rebuilds the section from its history; the native
+    // parent editor `edit_cap` is not routed yet) and whether the partition
+    // is still the base plan's.
+    let partition_change = match history.on_base_plan() {
+        Ok(true) => "unchanged",
         Ok(false) => "repartitioned",
         Err(_) => "unknown",
     };
     Ok(json!({
-        "edit_kind": edit_kind,
+        "edit_engine": "section_rebuild",
+        "partition_change": partition_change,
         "feature_id": feature_id, "updated": true, "kernel": "trivariate",
         "operation": entry, "treatment": edit, "treatments": history.steps().len(),
         "cap_treatments": history.caps().len(),

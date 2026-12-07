@@ -42,7 +42,9 @@ implementation](decisions/2026-12-07-native-history-storage.md).
   (case 10). Correction: the overnight handoff reported 63 / 9; that count
   was stale (`fef4957` gives the same 61 / 11), no outcome changed.
 - **Open, not blocking S3:** P5, rational non-circular curves, partial
-  contours, parent interfaces shown as host edges on planar caps, engine
+  contours, parent interfaces shown as host edges on planar caps (not
+  reproduced with the current host; the split-edge export now writes one
+  face per cap feature, branch `claude/cap-face-export`), engine
   not shown by the desktop window after a success, the 6 inconclusive
   certificates, UUID uniqueness limited to one companion folder, orphan
   cleanup tool (deferred), `bench_poly_seeded_convex_20` failure of

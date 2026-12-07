@@ -170,4 +170,3 @@ fn treated_and_cut_caps_export_as_one_face_each() {
         assert_one_face_per_cap(&cut.body, "cut");
     }
 }
-

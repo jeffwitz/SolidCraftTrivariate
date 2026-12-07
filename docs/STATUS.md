@@ -68,6 +68,21 @@ Needed from the owner: a decision record for the typed history request
 option A (compact parametric support of cap edits) for cuts inside treated
 parents.
 
+**S4.2 typed history, persistence and SolidCraft route (2026-12-07,
+branch `claude/s42-typed-history`, not merged).** Scope: the S4.1 class
+only (circular through hole in a parent no treatment moved). Typed
+operations in `NativeHistory` and the sidecar (decision
+[typed native operations](decisions/2026-12-07-typed-native-operations.md):
+`native_topology_edit`, partition change and provenance recorded; additive
+`kind` in `native_feature_v1`, S3 revisions readable). In SolidCraft
+(headless and desktop GUI, shipped limits): plate extrusion, spline fillet,
+circle sketched on the top face and cut natively (no host Boolean), undo
+and redo, chamfer of the new hole, save and reopen, replacement of the
+first fillet with the cut and chamfer replayed, atomic refusals; volume
+oracles exact; saved documents audited. Report
+[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Open: D10
+fallback for cuts, cuts in treated parents (S4.3), blind holes.
+
 ## Local cap review, 2026-12-06
 
 Local review branch `review/embedded-cap-solution`, based on `bb52166`;

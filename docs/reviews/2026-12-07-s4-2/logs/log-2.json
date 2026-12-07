@@ -1,0 +1,59 @@
+[
+ {
+  "step": "10 reopened",
+  "measure": [
+   [
+    "SolidCraft boundary (2)",
+    6918.900748720394,
+    31
+   ]
+  ]
+ },
+ {
+  "step": "11-replace-fillet fillet 0.75 (8 edges)",
+  "error": false,
+  "seconds": 4.3,
+  "data": {
+   "edit_engine": "native_parent_edit",
+   "partition_change": "unchanged",
+   "treatment": "replaced",
+   "identity": "kept",
+   "native_edits": 3,
+   "changed_parents": [
+    "patch2_layer0",
+    "patch3_layer0",
+    "patch4_layer0",
+    "patch6_layer0"
+   ],
+   "body_status": "native",
+   "operation": "fillet",
+   "contour": "sketch1-hole1"
+  },
+  "measure": [
+   [
+    "SolidCraft boundary (2)",
+    6921.721266809939,
+    31
+   ]
+  ]
+ },
+ {
+  "step": "12-refusal-treated-parent through cut r=1.0 at [15.0, 17.5]",
+  "error": true,
+  "seconds": 2.2,
+  "data": "SolidCraft Trivariate: the trivariate kernel refused the through cut (through_cut_parent_treated); the body is unchanged",
+  "measure": [
+   [
+    "SolidCraft boundary (2)",
+    6921.721266809939,
+    31
+   ]
+  ]
+ },
+ {
+  "step": "13 save",
+  "error": false,
+  "seconds": 0.1,
+  "data": "{'bytes': 146687, 'name': 's4-2', 'path': '/tmp/claude-1000/-home-jeff-Code-SolidCraftTrivariate/3f0b83e9-38a1-4c53-8265-79bf4ee6427d/scratchpad/s42/gui/s4-gui.sc'}"
+ }
+]

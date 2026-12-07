@@ -1,0 +1,103 @@
+[
+ {
+  "step": "00 opened",
+  "measure": [
+   [
+    "SolidCraft boundary",
+    6975.760303258022,
+    26
+   ]
+  ]
+ },
+ {
+  "step": "01-cut through cut r=1.5 at [46.5, 10.0]",
+  "error": false,
+  "seconds": 6.0,
+  "data": {
+   "edit_engine": "native_topology_edit",
+   "partition_change": "local_replacement",
+   "deleted_parents": [
+    "patch0_layer0"
+   ],
+   "created_parents": [
+    "patch0_layer0.F3-c1.s0",
+    "patch0_layer0.F3-c1.s1",
+    "patch0_layer0.F3-c1.s2",
+    "patch0_layer0.F3-c1.s3"
+   ],
+   "treatment": "added",
+   "identity": "kept",
+   "native_edits": 2,
+   "body_status": "native",
+   "operation": "through_cut",
+   "contour": "F3-c1"
+  },
+  "measure": [
+   [
+    "SolidCraft boundary (2)",
+    6919.211635493406,
+    27
+   ]
+  ]
+ },
+ {
+  "step": "02 undo",
+  "error": false,
+  "seconds": 0.0,
+  "data": "{'undone': 'Run Plugin'}",
+  "measure": [
+   [
+    "SolidCraft boundary",
+    6975.760303258022,
+    26
+   ]
+  ]
+ },
+ {
+  "step": "03 redo",
+  "error": false,
+  "seconds": 0.0,
+  "data": "{'redone': 'Run Plugin'}",
+  "measure": [
+   [
+    "SolidCraft boundary (2)",
+    6919.211635493406,
+    27
+   ]
+  ]
+ },
+ {
+  "step": "04-chamfer-hole chamfer 0.25 (5 edges)",
+  "error": false,
+  "seconds": 5.4,
+  "data": {
+   "edit_engine": "native_parent_edit",
+   "partition_change": "unchanged",
+   "treatment": "added",
+   "identity": "bound",
+   "native_edits": 3,
+   "changed_parents": [
+    "patch0_layer0.F3-c1.s0",
+    "patch0_layer0.F3-c1.s1",
+    "patch0_layer0.F3-c1.s2",
+    "patch0_layer0.F3-c1.s3"
+   ],
+   "body_status": "native",
+   "operation": "chamfer",
+   "contour": "F3-c1"
+  },
+  "measure": [
+   [
+    "SolidCraft boundary (2)",
+    6918.900748720394,
+    31
+   ]
+  ]
+ },
+ {
+  "step": "05 save",
+  "error": false,
+  "seconds": 0.1,
+  "data": "{'bytes': 147537, 'name': 's4-2', 'path': '/tmp/claude-1000/-home-jeff-Code-SolidCraftTrivariate/3f0b83e9-38a1-4c53-8265-79bf4ee6427d/scratchpad/s42/gui/s4-gui.sc'}"
+ }
+]

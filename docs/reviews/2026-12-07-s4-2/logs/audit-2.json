@@ -1,0 +1,22 @@
+{
+ "document": "s4-2.sc",
+ "sha256": "0b0e4cb1f5256180f880540e4ead7bf5bb420cb07ea7d56ec1bbceb96f14ad5b",
+ "bodies": [
+  {
+   "body": "SolidCraft boundary",
+   "feature": 2,
+   "uuid": "7b273d03-1d9d-8c9a-abc2-c2a0025880b6",
+   "revision": "sha256:6a47ebc5421be954e667ff9588ef282dc73beaef8a36b47d46279907c0cb6392",
+   "host_feature": 2,
+   "edits": 1,
+   "engines": [
+    "native_parent_edit"
+   ],
+   "operations": [
+    "cap_treatment (unchanged)"
+   ],
+   "body_digest": "sha256:594a9aee2337e71d4e559f69eebb05e6cf67748a8decef28127ca7dd85c9636e",
+   "context": "solidcraft-trivariate 0.1.0 jacobian3/face-support/exact-refutation/1 depth 4 approx 1/1000 quantum 1/1000000"
+  }
+ ]
+}

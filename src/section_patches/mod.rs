@@ -25,6 +25,7 @@ mod jacobian;
 mod jacobian3;
 mod native;
 mod native_cap;
+mod native_history;
 mod offset_fit;
 mod sketch_input;
 mod treatments;
@@ -39,6 +40,7 @@ pub use native::{
     native_body_rings, CappedBody,
 };
 pub use native_cap::{edit_cap, NativeCapEdit, NativeCapSelection};
+pub use native_history::{NativeEdit, NativeHistory};
 pub use sketch_input::section_recipe_from_spans;
 pub use treatments::{treat_vertex, VertexTreatment};
 

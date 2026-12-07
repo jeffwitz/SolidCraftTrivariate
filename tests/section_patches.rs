@@ -2504,6 +2504,150 @@ fn native_cap_edits_of_generated_spline_holes() {
     );
 }
 
+/// Native composition (decision A): a top fillet and a bottom chamfer of a
+/// circular hole and a top fillet of a square hole, each applied by
+/// `edit_cap` to the previous native result; replacement and removal of an
+/// earlier edit replay the later ones from the native state before it
+/// (never the planner) and equal a fresh history of the resulting list; an
+/// impossible replacement is refused atomically. Witness: a parent of a
+/// third, untreated hole, exactly refined beforehand, stays byte-identical
+/// through every transaction.
+#[test]
+fn native_histories_compose_replace_and_remove_edits() {
+    use section_patches::{NativeCapSelection, NativeHistory};
+    use solidcraft_trivariate::nurbs_body::NurbsBody;
+    use std::f64::consts::PI;
+    let recipe = corpus::recipe(&corpus::Spec {
+        id: "native-history".into(),
+        outline: corpus::Outline::Rectangle,
+        unit: 1,
+        height: 8,
+        holes: vec![
+            corpus::Hole::Circle,
+            corpus::Hole::Square,
+            corpus::Hole::Square,
+        ],
+        pocket: None,
+    });
+    let mut base =
+        NurbsBody::from_json(&section_patches::native_body(&recipe).unwrap().to_json()).unwrap();
+    let (circle, _) = wall_feature(&base, "hole0-op");
+    let (square, square_ring) = wall_feature(&base, "hole1-op");
+    let (_, witness_ring) = wall_feature(&base, "hole2-op");
+    let witness = base
+        .parents
+        .iter()
+        .position(|p| witness_ring.contains(&p.id) && !square_ring.contains(&p.id))
+        .unwrap();
+    let third = solidcraft_trivariate::constraint_system::Ratio::new(1, 3).unwrap();
+    let degree = base.parents[witness].degrees[0];
+    base.parents[witness] = base.parents[witness].insert_knot(0, third, degree).unwrap();
+    let refined = base.parents[witness].clone();
+    let volume0 = body_volume(&base);
+    let select = |feature: &String, upper: bool| NativeCapSelection {
+        wall_feature: feature.clone(),
+        upper,
+    };
+    let op = |kind: &str, upper: bool, n: i128| cap("x", upper, kind, n, 1).operation;
+    // Oracles: circle radius 3 (Pappus), square hole side 6 (mitered offset).
+    let circle_cut = |kind: &str, r: f64| {
+        let (area, moment) = if kind == "chamfer" {
+            (r * r / 2.0, r.powi(3) / 6.0)
+        } else {
+            (r * r * (1.0 - PI / 4.0), r.powi(3) * (5.0 / 6.0 - PI / 4.0))
+        };
+        2.0 * PI * (3.0 * area + moment)
+    };
+    let square_fillet =
+        |r: f64| 24.0 * r * r * (1.0 - PI / 4.0) + 4.0 * r.powi(3) * (5.0 / 3.0 - PI / 2.0);
+    let check = |h: &NativeHistory, expected: f64, label: &str| {
+        let removed = volume0 - body_volume(h.body());
+        assert!(
+            (removed - expected).abs() < 1e-6 * expected,
+            "{label}: {removed} vs {expected}"
+        );
+        let w = h
+            .body()
+            .parents
+            .iter()
+            .find(|p| p.id == refined.id)
+            .unwrap();
+        assert_eq!(w, &refined, "{label}: witness parent changed");
+        h.body().validate_structure().unwrap();
+    };
+    let mut history = NativeHistory::new(base.clone()).unwrap();
+    history
+        .push(select(&circle, true), op("fillet", true, 1))
+        .unwrap();
+    history
+        .push(select(&circle, false), op("chamfer", false, 1))
+        .unwrap();
+    history
+        .push(select(&square, true), op("fillet", true, 1))
+        .unwrap();
+    check(
+        &history,
+        circle_cut("fillet", 1.0) + circle_cut("chamfer", 1.0) + square_fillet(1.0),
+        "three edits",
+    );
+    // The circle's edits never touch the square hole's parents.
+    for edit in &history.edits()[..2] {
+        assert!(!edit.changed.iter().any(|id| square_ring.contains(id)));
+    }
+    // Replace the first edit (fillet 1 -> 2): later edits replayed natively.
+    let before = history.clone();
+    history.replace(0, op("fillet", true, 2)).unwrap();
+    check(
+        &history,
+        circle_cut("fillet", 2.0) + circle_cut("chamfer", 1.0) + square_fillet(1.0),
+        "replaced",
+    );
+    let mut fresh = NativeHistory::new(base.clone()).unwrap();
+    fresh
+        .push(select(&circle, true), op("fillet", true, 2))
+        .unwrap();
+    fresh
+        .push(select(&circle, false), op("chamfer", false, 1))
+        .unwrap();
+    fresh
+        .push(select(&square, true), op("fillet", true, 1))
+        .unwrap();
+    assert_eq!(
+        fresh.body(),
+        history.body(),
+        "replay equals a fresh history"
+    );
+    // The square hole's edit is replayed on a new operand but its parents
+    // are the same as before the replacement (outside the circle's support).
+    for (a, b) in history
+        .body()
+        .parents
+        .iter()
+        .zip(before.body().parents.iter())
+    {
+        if square_ring.contains(&a.id) && !history.edits()[0].changed.contains(&a.id) {
+            assert_eq!(a, b);
+        }
+    }
+    // Remove the middle edit.
+    history.remove(1).unwrap();
+    check(
+        &history,
+        circle_cut("fillet", 2.0) + square_fillet(1.0),
+        "removed",
+    );
+    assert_eq!(history.edits().len(), 2);
+    // An impossible replacement (beyond the height) is refused atomically.
+    let kept = history.clone();
+    assert!(history.replace(0, op("fillet", true, 100)).is_err());
+    assert_eq!(history, kept);
+    // Undo, then the base again.
+    history.undo().unwrap();
+    history.undo().unwrap();
+    assert!(history.undo().is_none());
+    assert_eq!(history.body(), &base);
+}
+
 #[test]
 #[ignore = "diagnostic"]
 fn print_native_cap_edit() {

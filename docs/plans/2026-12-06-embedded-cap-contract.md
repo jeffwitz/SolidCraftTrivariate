@@ -569,8 +569,19 @@ Progress:
    (`offset_fit` needs constant weights; tangent numerator
    `X'W - XW'`), and the untreated cells of the free span are re-certified
    (stricter than the history path, which inherits their certificate).
-3. Native composition with replacement/removal; 4. history v2 + D3
-   sidecar in the plugin; 5. cost.
+3. **Native composition, done.** `section_patches::NativeHistory`
+   (in memory): base body + ordered `NativeEdit { selection, operation,
+   changed }`, native state kept per prefix (append = one `edit_cap`),
+   `replace(k)` / `remove(k)` replay the later edits from the state before
+   `k` (never the planner), all or nothing; `undo`. Test
+   `native_histories_compose_replace_and_remove_edits`: circle fillet +
+   circle chamfer + square fillet, replacement (equals a fresh history of
+   the new list), removal, atomic refusal, an exactly refined witness
+   parent byte-identical throughout, oracles (Pappus, mitered offset).
+4. History v2 + D3 sidecar in the plugin; separate `edit_engine` /
+   `partition_change` reporting; certificate reuse bound to the checked
+   state: next.
+5. Cost.
 
 ## 5. Facts and pitfalls learned (do not rediscover)
 

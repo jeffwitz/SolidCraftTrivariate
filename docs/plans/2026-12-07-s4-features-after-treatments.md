@@ -1,143 +1,138 @@
 # S4: features after treatments (specification)
 
-Kind: Capability (plan). Status: specification for the owner, revised
-2026-12-07 after the S3 qualification; no S4 code before S3 is merged.
+Kind: Capability (plan). Status: corrected 2026-12-07 after the owner's S4
+brief (S3 integrated in `main` at `9ce6c21`); branch `claude/s4-through-cut`.
 First milestone: **a through hole cut after an existing native fillet,
-without losing it.**
+without losing it**, then a chamfer of the new hole and the replacement of
+the first fillet.
 
 ## Goal
 
 Edge treatments need not come last. After a native fillet or chamfer, the
-designer can add a through hole (then a blind hole, a fill, a boss, a new
-extrusion from a design face), treat again, save, reopen and edit an earlier
-operation, without losing the earlier treatments. S4 changes the topology of
-the stored body **locally**: parents away from the new feature keep their
-data byte-identical. No general 3D Boolean engine.
+designer adds a through hole (later a blind hole, a fill, a boss), treats
+it, saves, reopens and edits an earlier operation, without losing the
+earlier treatments. The order of operations stays explicit. Parents away
+from the new feature keep their data byte-identical. No general 3D Boolean
+engine; the reference test never builds the "native" body with a SolidCraft
+Boolean.
 
-## Reference scenario (first witness)
+## Owner decisions (2026-12-07, D10 in STATUS)
 
-1. A plate with a spline hole (sketch 1), extruded natively (ring planner).
-2. A native fillet on the top edge of the spline hole (S3 `edit_cap`).
-3. A circular sketch on the flat part of the top cap, **far from the
-   fillet** (its disk and a clearance band do not meet the fillet support).
-4. A subtractive through extrusion of that circle: a second hole.
-5. A native chamfer on the top edge of the new hole.
-6. Save, reopen, and change the fillet radius of step 2 (replacement of an
-   earlier operation, later operations replayed natively).
+- **Fallback.** When the cut cannot be built locally, a section rebuild is
+  allowed, reported `section_rebuild` (never `native_parent_edit`), only if
+  every earlier operation is kept and replayed, the final geometry follows
+  the requested parametric order, semantic selections and design identities
+  stay coherent, the result is certified, and a failed replay refuses the
+  transaction atomically. Rebuilding "hole first, treatments after" is not
+  a proof of equivalence when the hole meets a treated surface, so for the
+  first milestone the fallback is reserved to configurations whose
+  geometric independence is proven; cuts meeting a fillet surface are
+  excluded.
+- **Clearance.** No fixed width (no fillet radius, no multiple of
+  `APPROX`). The condition is a certified positive separation between the
+  new operation's volume, with its quantization and approximation
+  uncertainty, and the regions that must be preserved.
 
-Acceptance: every step reports its engine; steps 4 and 5 are local (see
-below); the step 6 replay keeps the cut and the chamfer; volumes match
-independent oracles; the GUI and headless paths both pass with the shipped
-limits.
+## Four supports that must not be confused
 
-## First operator: `NativeFeature::through_cut`
+1. **Physical support of a treatment**: the material removed or reshaped,
+   a band of the treated contour of width the setback (plus `APPROX` for a
+   certified spline offset).
+2. **Parametric support of the parent edit**: the parents and parameter
+   boxes whose map `edit_cap` changed. It is much larger (below).
+3. **Volume swept by the new extrusion**: the cylinder of the cut, exact
+   for a circle with rational centre and radius (quantized host input).
+4. **Uncertainty zone**: zero for exact constructions; the `APPROX` band of
+   a certified approximation (spline offsets of earlier treatments).
 
-Input (semantic, never parent ids): the host sketch feature id and the
-circle's entity id (lineage), the cap it starts from (`upper` of the base
-feature), "through all". Steps:
+A physical separation (1 vs 3, with 4) does not prove that a sub-region of
+a parent still carries the original extrusion map (2).
 
-1. **Locate.** Find the stored parents whose section footprint contains the
-   quantized profile (exact containment of the circle's rational arcs in the
-   footprint bounded by the parent's section sides). In the scenario the
-   profile lies in one parent region of the ring plan (each of the four
-   parents around the spline hole runs from the hole to the outline).
-2. **Isolate by exact refinement.** Choose a parameter line of that parent
-   (`u = c` or `v = c`, dyadic `c`) separating the profile and a clearance
-   band from (a) the sides shared with the treated contour, (b) the support
-   of every earlier cap edit on that parent (the treatment strip of `edit_cap`
-   is bounded in the section parameter, known from the edit's side data), and
-   (c) any other contour. Insert the knot to full multiplicity: the parent
-   splits into two parents, exactly (knot insertion; the union is the same
-   map). The part carrying the fillet is kept as is (exact restriction of
-   the edited parent); only the isolated part is replaced. If no separating
-   line exists, refuse `through_cut_not_isolated` (or fall back, below).
-3. **Re-plan the isolated part locally.** The isolated part is a plain
-   extrusion (separable map, `Extrusion::read` succeeds; it may carry the
-   w knots inserted by earlier cap edits). Its section is a four-sided
-   region with prescribed boundary curves (its exact sides, with their
-   parametrization). Build the ring plan of "this region minus the disk":
-   at most four patches around the new hole through the region corners,
-   Coons interiors, outer sides = the prescribed curves unchanged (same
-   controls, knots and weights, so the interfaces with the neighbours stay
-   conforming), inner sides = the exact rational arcs of the circle. Extrude
-   with the same `z(w)` and the same w knot vector as the replaced part.
-4. **Certify.** Jacobian certificate (`jacobian3::verdict`) of every new
-   cell; a proven fold or an inconclusive proof refuses (atomic).
-5. **Record.** A new `NativeEdit` kind `through_cut` with its semantic
-   request, its engine, and its provenance: parents **deleted** (the
-   isolated part), **created** (the ring patches), **modified** (the split
-   parent: exact restriction only), **unchanged** (all others,
-   byte-identical). New boundary regions: `feature/<cut>/wall` (through
-   wall of the new contour, lineage of the circle entity) and the cap
-   regions of the cut patches, so `edit_cap` finds the new hole's contour.
+## Isolation by knot insertion: answered, negative
 
-Fallback (D-S3.2 rules, reported, never presented as native): when step 2
-or 4 refuses, rebuild the section with the hole added to the recipe and
-replay the native edits on that base (`NativeHistory::rebase`), reported
-`edit_engine = section_rebuild`, `partition_change = section_changed`,
-`fallback_reason`. This path is also the comparison reference of the tests
-(same volume, same treated contours), not the target.
+The earlier draft proposed to separate the hole from a fillet by inserting
+a knot line in the shared parent. Checked on the real parents
+(`tests/s4_isolation_witness.rs`, plate with a spline hole and a square
+hole, native fillet of the spline hole's top edge, radius 1 and 2): every
+Bézier cell of the treatment span of every edited parent has its centre
+moved (exact evaluation of edited and original maps; up to 0.43 mm,
+including a parent that touches the treated contour only at a corner
+node); cells below the treatment span keep the original map; the other
+contour's parents are byte-identical. On a cell the difference of the two
+rational maps is non-zero at a point, so it vanishes on no open set: **no
+knot insertion can isolate a sub-box with the undeformed extrusion inside
+an edited parent's treatment span**. Reason: `edit_cap` extends the contour
+displacement over the whole section of each support parent by Coons
+interpolation (linear blending to the opposite side), so the parametric
+support (2) is the whole section of every support parent in the treatment
+span, while the physical support (1) is a band. A through hole crosses the
+treatment span.
 
-## Identities
+## Options for a cut inside a treated parent (to be compared next)
 
-- Request: `{kind: through_cut, sketch_feature, entities: [circle id],
-  cap: {feature, upper}, extent: through}`; never coordinates or parent
-  names. Replay after an earlier replacement re-resolves the request on the
-  new state (the isolation line is recomputed, so the cut follows an
-  earlier change as long as it stays isolated, else it is refused or falls
-  back, reported).
-- Parents created by the cut are named from the cut's lineage
-  (`cut/<feature>/<entity>/patch<k>_layer<l>`); the split parent keeps its
-  name with a split suffix; names of untouched parents never change.
-- Host selection after the cut: the new hole's edges resolve through
-  `pick_resolver` from the new regions, as for any contour.
+- **A. Compact parametric support.** Build the cap edit's displacement and
+  localization fields with a knot line inside each support parent beyond
+  which they vanish exactly (C0 joint; Coons extension on the band only).
+  Then a later cut beyond that line finds an exact plain sub-box (knot
+  insertion is an identity) and the S4.1 operator applies to it. Cost: the
+  S3 editor changes (new edits only; stored revisions keep their maps, D7),
+  a steeper field may fold where the global one does not (certificate), and
+  the band width must be chosen from data (the clearance needed by the
+  treatment's own certificate, not a fixed width). Simplest witness: one
+  straight treated side, compare the certificate pass rate of the band
+  field with the global field on the existing corpora.
+- **B. New partition inside the deformed map.** Ring patches built in the
+  parameter domain of the edited parent and composed with its map. The
+  hole wall must be the exact circle in space; its preimage under a
+  rational map of high degree is not rational in general, so the wall would
+  become a certified approximation, and composition multiplies degrees.
+  Only exact where the map is the original extrusion (spans below the
+  treatment), which a through hole does not satisfy.
+- Recommendation: A, starting with the simplest witness; meanwhile the
+  reported fallback of D10 for cuts proven independent of the treated
+  surfaces. After two general approaches fail, write the blocker note
+  (AGENTS §7) and continue with the qualified fallback.
 
-## Certificates and tests
+## S4.1, implemented: through hole in an untreated parent
 
-- Untouched parents byte-identical (per-parent digest before/after).
-- Split parent: the two parts reproduce the original map exactly
-  (evaluate both at shared rational points; knot-insertion identity).
-- Exact interface conformity: every shared side has identical controls,
-  knots and weights (existing interface audit).
-- New cells: Jacobian certified; closed boundary shell; region coverage.
-- Volume oracle: base volume minus the exact disk area times the height
-  (circle area from the rational arcs, independent of the planner), minus
-  the fillet volume measured before the cut (the fillet is not touched).
-- Earlier treatments preserved: the fillet's parents byte-identical except
-  for the exact split; its volume contribution unchanged.
-- Refusals, atomic: profile crossing the fillet support or another contour,
-  profile leaving the parent footprint, no isolating line, fold.
-- Seeded generator (AGENTS §2.4): plates with a spline or circular hole and
-  a treatment, random circles placed in admissible parent regions (at least
-  50 instances), plus near misses (circle touching the clearance band);
-  invariance under translation, axis permutation and scaling.
-- Plugin: the existing face-profile cut route (`face_extrude.rs`) targets
-  the native feature (`section_import`) instead of the prepared operand;
-  headless script extending `scripts/headless_plugin/acceptance.py`; GUI
-  reception as in S3.
+Specification: [through-cut-untreated-parent](../capabilities/through-cut-untreated-parent.md).
+`section_patches::through_cut`: exact containment proof (interior point in
+the open disk, every side piece strictly outside the closed disk), the
+parent replaced by four ruled patches between its own sides (unchanged
+parametrization and controls) and the exact circle (rational quadratic
+arcs with rational weights), planar Jacobian certificate of every new
+cell, interfaces and regions moved, new wall region `feature/<id>/wall`
+treatable by `edit_cap`. Tests: chamfer of the new hole after a fillet
+(only the new parents change, Pappus oracle), near misses, 72 generated
+cuts (T3) and 24 (T2), invariance, STEP export, replay with a replaced
+fillet (cut and chamfer byte-identical across the replacement).
+
+Scope of the witness: the cut parent was not moved by the fillet. On the
+spline-hole plate this is the square hole's ring (the spline hole's ring
+parents are all moved: each runs from the hole to the outline). Extending
+to the spline-hole region needs option A or the fallback.
+
+## Next steps (in order)
+
+1. **Typed history.** `NativeHistory` requests become a typed list (cap
+   edit, through cut); replay re-resolves the cut on the new state (the
+   parent containing the circle is found again; if it was moved by a
+   replaced edit, the cut is refused or falls back, reported). The sidecar
+   schema `native_feature_v1` changes (a new request kind): decision record
+   for the owner before implementation (AGENTS §3.2).
+2. **Plugin route.** The face-profile cut (`face_extrude.rs`) on a
+   `section_import` calls `through_cut` on the stored native state; headless
+   acceptance script and GUI reception as in S3.
+3. **Fallback of D10** for cuts proven independent of the treated surfaces:
+   the independence proof is the exact clearance of the cut circle from the
+   treatment's physical support (offset band of each treated contour,
+   including the `APPROX` band of spline offsets).
+4. **Option A witness** (above), then cuts in the spline-hole region.
+5. After S4.1: blind holes, material addition, filling a hole.
 
 ## Reusable code
 
-- `section_patches::edit_cap` and `native_cap::contour::Extrusion` (plain
-  span reading, `z(w)`, treated pieces), `spans::split_at` (exact splits).
-- The ring planner (`section_patches::mod`, `cuts.rs`, `coons.rs`) and its
-  variants; `geometry::exact_circle`; `jacobian3::verdict`.
-- `NativeHistory` (push/replace/remove, `rebase`), `NativeFeature` and the
-  sidecar revisions (S3).
-- `src/embedded_edge_edit/profile_cut.rs` (`cut_through_cap`,
-  `CapThroughCut`) and `docs/capabilities/cap-through-cut.md`: profile
-  quantization and tangency restoration (today with a full section rebuild).
-
-## New work and open questions
-
-- A ring plan of a region with **prescribed** curved outer sides (today the
-  planner builds its own outer sides from a sketch). Needed for step 3.
-- The isolation search (step 2) needs the section-parameter extent of each
-  earlier edit's support, to be recorded by `edit_cap` (today implicit in
-  the side data).
-- Owner decisions: whether a cut that cannot be isolated may fall back to
-  the reported section rebuild (recommended during development, as
-  D-S3.2), and the clearance band (a multiple of `APPROX`, or the treatment
-  size).
-- Not in the first milestone: blind holes (floor parents), material
-  addition, cuts crossing a treatment surface (refused).
+`section_patches::edit_cap`, `native_cap::contour::Extrusion` (plain span
+reading), `through_cut` (`ring.rs`: exact circle pieces, ruled patches),
+`jacobian::{certify, circle_clearance}`, `NativeHistory`, `NativeFeature`
+and the sidecar revisions (S3), `exact::simplest_rational_between`.

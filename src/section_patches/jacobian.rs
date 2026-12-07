@@ -245,6 +245,62 @@ pub(crate) fn certify(degrees: [usize; 2], net: &[H], singular: Option<Corner>) 
     check(&n, singular, MAX_DEPTH)
 }
 
+/// Position of a rational planar Bézier piece relative to a closed disk.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Clearance {
+    /// Every point of the piece is strictly outside the disk (proven).
+    Outside,
+    /// A point of the piece lies in the closed disk (exact witness).
+    Meets,
+    /// Neither proven within `CLEARANCE_DEPTH` subdivisions.
+    Inconclusive,
+}
+
+/// Subdivision budget of the clearance proof (an exhausted budget is an
+/// indeterminate result, never a pass).
+const CLEARANCE_DEPTH: usize = 24;
+
+/// Exact clearance of a homogeneous piece `(X, Y, W)` from the closed disk
+/// of `centre` and `radius`: the sign of
+/// `f = (X - cx W)^2 + (Y - cy W)^2 - r^2 W^2` in the Bernstein basis, with
+/// binary subdivision. All coefficients positive proves `f > 0`; a
+/// nonpositive end coefficient of a subdivided piece is an exact value
+/// `f <= 0` at that parameter.
+pub(crate) fn circle_clearance(piece: &[H], centre: &[Q; 2], radius: &Q) -> Clearance {
+    let p = piece.len() - 1;
+    let comp = |f: &dyn Fn(&H) -> Q| Poly {
+        p,
+        q: 0,
+        c: piece.iter().map(f).collect(),
+    };
+    let dx = comp(&|h| &h[0] - &centre[0] * &h[2]);
+    let dy = comp(&|h| &h[1] - &centre[1] * &h[2]);
+    let rw = comp(&|h| radius * &h[2]);
+    let f = dx
+        .product(&dx)
+        .add(&dy.product(&dy), 1)
+        .add(&rw.product(&rw), -1);
+    clearance(&f, CLEARANCE_DEPTH)
+}
+
+fn clearance(f: &Poly, depth: usize) -> Clearance {
+    if f.c.iter().all(|v| v.is_positive()) {
+        return Clearance::Outside;
+    }
+    if !f.c[0].is_positive() || !f.c[f.p].is_positive() {
+        return Clearance::Meets;
+    }
+    if depth == 0 {
+        return Clearance::Inconclusive;
+    }
+    let (a, b) = f.halves(0);
+    match (clearance(&a, depth - 1), clearance(&b, depth - 1)) {
+        (Clearance::Meets, _) | (_, Clearance::Meets) => Clearance::Meets,
+        (Clearance::Outside, Clearance::Outside) => Clearance::Outside,
+        _ => Clearance::Inconclusive,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

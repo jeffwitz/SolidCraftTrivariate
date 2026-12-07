@@ -1,0 +1,134 @@
+# Capability: local through hole in an untreated parent (S4.1, first operator)
+
+Kind: Capability. Branch `claude/s4-through-cut`. Library operator
+`section_patches::through_cut` (`src/section_patches/through_cut/`); not
+yet routed in the plugin or in `NativeHistory`.
+
+## Admitted class
+
+- Input: a native body (`NurbsBody`, read through the codec, no recipe, no
+  planner) and a circle with rational centre and radius (exact on the
+  quantized host input), cut through the whole body height.
+- The closed disk lies inside the section of **one parent** that is a plain
+  extrusion of one planar section on every `w` span (no earlier treatment
+  moved its map), occupies the body's only layer (both cap faces are design
+  regions, not interfaces) and carries no embedded edge.
+- Containment is proven exactly, never sampled: an interior parameter of
+  the parent maps into the open disk (exact evaluation), and every Bézier
+  piece of the parent's four sides is strictly outside the closed disk
+  (Bernstein sign of `(X - cx W)^2 + (Y - cy W)^2 - r^2 W^2` with binary
+  subdivision: all coefficients positive proves the separation; a
+  nonpositive end coefficient is an exact contact witness). This is the
+  certified positive separation of owner decision D10: the circle is exact
+  (no approximation band) and the parent's sides are its own exact maps.
+- The parent's corners are seen from the centre in counterclockwise order,
+  and each side is seen in one monotone sweep of directions
+  (`through_cut_side_not_visible` otherwise).
+
+## Construction (exact)
+
+The parent is replaced by four ruled patches, one per side:
+
+- the outer side of patch `k` is side `k` of the parent with the same
+  parameter, controls and weights (exact degree elevation to at least 2
+  only); the interfaces and design regions of that side move to patch `k`
+  unchanged (same axis, side, domain and orientation);
+- the inner side is an arc of the exact circle: one rational quadratic
+  piece `(1, cos(a/2), 1)` per span of the outer side, split at directions
+  of the side's joints (spans covering more than 120 degrees are halved
+  exactly). Split points are circle points of doubled rational angles
+  (rational half-angle vectors from Stern-Brocot quarter-angle tangents in
+  disjoint intervals around the wanted directions), so every arc weight is
+  rational, joints have weight 1 and the corner lines shared by
+  neighbouring patches are identical. The circle is scaled by the parent's
+  mean corner weight (uniform radial parametrization);
+- radial degree 1; extrusion with the parent's own `w` degree, knots and
+  heights.
+
+New parents are named `<parent>.<contour>.s<k>`. New interfaces: the four
+corner lines. New design regions: the hole wall (`feature/<contour>/wall`,
+role `through_wall`, lineage `{operation_id, sketch_entity_id}`); the
+parent's cap regions are copied to the four patches. So `edit_cap` treats
+the new hole's edges like any contour.
+
+## Certificates
+
+- Planar Jacobian of every Bézier cell of the new patches, exactly
+  (`jacobian::certify`), strictly positive on the closed cell.
+- `NurbsBody::validate_structure` (exact interface comparison on common
+  refinement and elevation, region coverage).
+- Every parent other than the replaced one is returned byte-identical.
+
+Tolerance: none (exact on the quantized input). Regularity mode: geometric
+validity and a strict planar Jacobian certificate on every cell (no
+singular set). Analysis admissibility: not qualified.
+
+## Refusals (atomic)
+
+`through_cut_radius`, `through_cut_centre_not_in_material`,
+`through_cut_parent_treated` (see the isolation witness below),
+`through_cut_parent_not_plain`, `through_cut_crosses_parent_boundary`,
+`through_cut_clearance_inconclusive`, `through_cut_spans_layers`,
+`through_cut_embedded_edge`, `through_cut_corners_not_around_hole`,
+`through_cut_side_not_visible`, `through_cut_arc_split`,
+`through_cut_cell_not_certified`, `through_cut_split_cap_region`,
+`through_cut_parent_name_taken`, `through_cut_coefficients_exceed_storage`.
+
+## Why the parent must be untreated (isolation witness)
+
+`tests/s4_isolation_witness.rs`: on the real parents of a plate with a
+spline hole and a square hole, after a native fillet of the spline hole's
+top edge (radius 1 and 2), the edited map `F` and the original map `O` are
+evaluated exactly at the centre of every Bézier cell. In every edited
+parent, **every cell of the treatment span moves** (up to 0.43 mm at a cell
+centre, including a parent that touches the treated contour only at a
+corner node); every cell below the treatment span keeps the original map;
+the square hole's parents are byte-identical. On a cell, `F - O` is a
+rational map with positive denominators: non-zero at one point, its zero
+set has empty interior, so **no knot insertion isolates a sub-box with the
+original extrusion map inside an edited parent's treatment span**. The
+displacement of `edit_cap` is a Coons extension of the contour data over
+the whole parent section (linear blending to the opposite side), so its
+parametric support is the whole section of every support parent, while the
+physical change is limited to the fillet band. A through hole crosses the
+treatment span, so a local cut needs a parent the treatment did not move.
+
+## Tests
+
+`tests/s4_through_cut.rs`:
+
+- `through_cuts_after_a_fillet_replace_one_untouched_parent`: after a
+  native fillet of the spline hole, a hole in each untouched parent; volume
+  `pi r^2 h` (independent Gauss quadrature of the replaced and created
+  parents; the others are asserted byte-identical); a native chamfer of the
+  new hole edits only the new parents and removes the Pappus volume
+  `2 pi (r + a/3) a^2 / 2`.
+- `through_cuts_refuse_what_they_cannot_isolate`: circle crossing the
+  parent boundary (radius 1.02 times the sampled clearance), centre in a
+  parent moved by the fillet, centre in the spline hole; input unchanged.
+- `generated_through_cuts_after_treatments` (24 cuts) and
+  `generated_through_cuts_after_treatments_full` (ignored, T3: 72 cuts):
+  seeded plates at scales 1/2, 1, 2, quarter turns and translations, a
+  fillet or chamfer on either cap, random circles (position 0.25-0.75 of
+  the parent parameters, radius 0.2-0.8 of the sampled clearance). Result
+  of the full campaign: 72 cuts accepted, 0 refused, 72 volume oracles
+  passed; 71 chamfers of the new holes pass their oracle, 1 is refused by
+  the editor's explicit integer capacity (`native_cap_exceeds_native_integers`,
+  radius 0.65 mm at scale 1/2, setback 1/32 mm), which the test admits only
+  under that exact code.
+- `through_cuts_follow_rigid_motions_and_rescaling`: the same quantized
+  circle moved exactly with the plate (quarter turns, translations, scale 2)
+  is accepted with the scaled volume; split-edge STEP export and the JSON
+  round trip of the cut body.
+- `replacing_the_fillet_replays_the_cut_and_its_chamfer`: fillet 1 then
+  replaced by 2, cut and chamfer replayed from their semantic requests: the
+  cut's parents and its chamfer are byte-identical across the replacement.
+
+## Open
+
+Typed history kind and sidecar persistence (`NativeHistory`, a format
+change of `native_feature_v1` to be recorded), plugin route (face-profile
+cut on a `section_import`), cuts in a parent moved by a treatment (options
+A and B of the S4 plan), cuts spanning several parents, several layers,
+blind holes, non-circular profiles, the integer capacity of the stored
+controls (i64) for small circles at small scales.

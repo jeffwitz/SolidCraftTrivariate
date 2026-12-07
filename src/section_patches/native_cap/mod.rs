@@ -282,6 +282,17 @@ pub fn edit_cap(
     })
 }
 
+/// Bézier breaks in `u` and `v` of a parent that is a plain extrusion of one
+/// section on every `w` span (untouched by any cap treatment).
+pub(in crate::section_patches) fn untreated_breaks(parent: &NurbsVolume) -> Result<[Vec<Q>; 2]> {
+    let e = Extrusion::read(parent)?;
+    if e.plain_spans.iter().all(|&p| p) {
+        Ok(e.breaks)
+    } else {
+        Err("through_cut_parent_treated")
+    }
+}
+
 /// Where a treatment cut the free span of a parent.
 struct Split {
     /// The new w knot (None: the treatment fills the free span).

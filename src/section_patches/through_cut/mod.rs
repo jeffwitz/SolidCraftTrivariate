@@ -1,0 +1,375 @@
+//! Local through hole in one untreated parent of a native body (S4, first
+//! operator; no recipe, no planner, no Boolean).
+//!
+//! Admitted class: a circle (rational centre and radius, exact on the
+//! quantized host input) whose closed disk lies inside the section of one
+//! parent that is a plain extrusion on every span (no earlier treatment
+//! moved its map), spanning the body's whole height in one layer. The
+//! containment is proven exactly: an interior point of the parent's section
+//! lies in the open disk, and every side piece of the section is strictly
+//! outside the closed disk (Bernstein sign certificate). Only that parent
+//! is replaced, by four ruled patches between its own sides (same
+//! parametrization, exact) and the circle; every other parent is returned
+//! unchanged. The new hole wall is a design region of its own feature, so
+//! `edit_cap` treats its edges like any contour.
+//!
+//! Refusals (atomic, the input is not modified): `through_cut_radius`,
+//! `through_cut_centre_not_in_material`, `through_cut_parent_treated` (the
+//! map of the parent was moved by a treatment: no sub-box keeps the
+//! original extrusion map there, see `tests/s4_isolation_witness.rs`),
+//! `through_cut_parent_not_plain`, `through_cut_crosses_parent_boundary`
+//! (exact witness), `through_cut_clearance_inconclusive`,
+//! `through_cut_spans_layers`, `through_cut_embedded_edge`,
+//! `through_cut_corners_not_around_hole`, `through_cut_side_not_visible`
+//! (a side of the parent is not seen from the centre in one sweep),
+//! `through_cut_arc_split`, `through_cut_cell_not_certified`,
+//! `through_cut_split_cap_region`, `through_cut_parent_name_taken`,
+//! `through_cut_coefficients_exceed_storage`.
+//!
+//! Specification: `docs/capabilities/through-cut-untreated-parent.md`.
+
+mod ring;
+
+use super::jacobian::{circle_clearance, Clearance};
+use crate::constraint_system::Ratio;
+use crate::exact::bezier::Q;
+use crate::incidence::Orientation;
+use crate::json::{object, Json};
+use crate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
+use crate::nurbs_interface::{BoundaryRegion, VolumeInterface};
+use crate::nurbs_volume::{rational, NurbsVolume};
+use num_traits::{Signed, ToPrimitive};
+use ring::{RingPatch, Section};
+
+type Result<T> = std::result::Result<T, &'static str>;
+
+/// A circular through hole requested on a native body.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ThroughCut {
+    /// Recipe id of the new contour (design feature `feature/<id>/wall`).
+    pub contour: String,
+    /// Operation id and sketch entity id (lineage of the new wall).
+    pub operation_id: String,
+    pub entity: String,
+    pub centre: [Q; 2],
+    pub radius: Q,
+}
+
+/// An accepted local through cut.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ThroughCutEdit {
+    pub body: NurbsBody,
+    /// The parent replaced (deleted).
+    pub replaced: String,
+    /// The parents created in its place, in body order.
+    pub created: Vec<String>,
+    /// Bézier cells of the new parents certified exactly (planar Jacobian).
+    pub certified_cells: usize,
+}
+
+/// Cut a circular through hole inside one untreated parent.
+pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit> {
+    if !cut.radius.is_positive() {
+        return Err("through_cut_radius");
+    }
+    let index = locate(body, cut)?;
+    let parent = &body.parents[index];
+    let breaks = super::native_cap::untreated_breaks(parent).map_err(|e| {
+        if e == "through_cut_parent_treated" {
+            e
+        } else {
+            "through_cut_parent_not_plain"
+        }
+    })?;
+    let (section, heights) = section(parent, breaks)?;
+    for piece in section.boundary() {
+        match circle_clearance(&piece, &cut.centre, &cut.radius) {
+            Clearance::Outside => {}
+            Clearance::Meets => return Err("through_cut_crosses_parent_boundary"),
+            Clearance::Inconclusive => return Err("through_cut_clearance_inconclusive"),
+        }
+    }
+    let on_parent = |r: &BoundaryRegion| r.parent_id == parent.id;
+    if body.interfaces.iter().any(|i| {
+        (on_parent(&i.first) && i.first.axis == 2) || (on_parent(&i.second) && i.second.axis == 2)
+    }) {
+        return Err("through_cut_spans_layers");
+    }
+    if body
+        .embedded_edges
+        .iter()
+        .any(|e| e.segments.iter().any(|s| s.parent_id == parent.id))
+    {
+        return Err("through_cut_embedded_edge");
+    }
+    let patches = ring::ring(&section, &cut.centre, &cut.radius)?;
+    let ids: Vec<String> = (0..4)
+        .map(|k| format!("{}.{}.s{k}", parent.id, cut.contour))
+        .collect();
+    if body.parents.iter().any(|p| ids.contains(&p.id)) {
+        return Err("through_cut_parent_name_taken");
+    }
+    let volumes = patches
+        .iter()
+        .zip(&ids)
+        .map(|(p, id)| volume(id, p, parent, &heights))
+        .collect::<Result<Vec<_>>>()?;
+    let mut out = body.clone();
+    out.parents.splice(index..=index, volumes);
+    out.interfaces = interfaces(body, &parent.id, &ids);
+    out.boundary_regions = regions(body, &parent.id, &ids, cut)?;
+    out.validate_structure()?;
+    Ok(ThroughCutEdit {
+        body: out,
+        replaced: parent.id.clone(),
+        created: ids,
+        certified_cells: patches.iter().map(|p| p.cells).sum(),
+    })
+}
+
+fn ratio(x: f64) -> Ratio {
+    let scale = 1i128 << 40;
+    Ratio::new((x * scale as f64).round() as i128, scale).expect("nonzero denominator")
+}
+
+fn f(q: &Q) -> f64 {
+    q.to_f64().unwrap_or(f64::NAN)
+}
+
+/// Floating Newton inversion of the section map at `w = 0` from the centre
+/// of every Bézier cell (selection only); returns a parameter whose exact
+/// image lies in the open disk.
+fn interior_point(parent: &NurbsVolume, cut: &ThroughCut) -> Option<[Ratio; 2]> {
+    let mut seeds = Vec::new();
+    let distinct = |axis: usize| {
+        let mut k: Vec<f64> = parent.knots[axis]
+            .iter()
+            .map(|r| f(&rational(*r)))
+            .collect();
+        k.dedup();
+        k
+    };
+    let (ku, kv) = (distinct(0), distinct(1));
+    for u in ku.windows(2) {
+        for v in kv.windows(2) {
+            seeds.push([(u[0] + u[1]) / 2.0, (v[0] + v[1]) / 2.0]);
+        }
+    }
+    let [cx, cy] = [f(&cut.centre[0]), f(&cut.centre[1])];
+    let inside = |q: [Ratio; 2]| -> Option<bool> {
+        let e = parent.evaluate([q[0], q[1], Ratio::zero()]).ok()?;
+        let d = [&e.point[0] - &cut.centre[0], &e.point[1] - &cut.centre[1]];
+        Some(&d[0] * &d[0] + &d[1] * &d[1] < &cut.radius * &cut.radius)
+    };
+    for mut at in seeds {
+        for _ in 0..40 {
+            let q = at.map(|x| ratio(x.clamp(0.0, 1.0)));
+            let Ok(e) = parent.evaluate([q[0], q[1], Ratio::zero()]) else {
+                break;
+            };
+            let r = [f(&e.point[0]) - cx, f(&e.point[1]) - cy];
+            let j = [
+                [f(&e.derivatives[0][0]), f(&e.derivatives[1][0])],
+                [f(&e.derivatives[0][1]), f(&e.derivatives[1][1])],
+            ];
+            let det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
+            if det == 0.0 || !det.is_finite() {
+                break;
+            }
+            let du = (r[0] * j[1][1] - r[1] * j[0][1]) / det;
+            let dv = (j[0][0] * r[1] - j[1][0] * r[0]) / det;
+            at = [at[0] - du, at[1] - dv];
+            if at.iter().any(|x| !(-0.5..=1.5).contains(x)) {
+                break;
+            }
+            if du.abs() + dv.abs() < 1e-13 {
+                break;
+            }
+        }
+        let eps = 1e-9;
+        if at.iter().all(|x| *x > eps && *x < 1.0 - eps) {
+            let q = at.map(ratio);
+            if inside(q) == Some(true) {
+                return Some(q);
+            }
+        }
+    }
+    None
+}
+
+/// The parent whose section has an interior point in the open disk.
+fn locate(body: &NurbsBody, cut: &ThroughCut) -> Result<usize> {
+    body.parents
+        .iter()
+        .position(|p| interior_point(p, cut).is_some())
+        .ok_or("through_cut_centre_not_in_material")
+}
+
+/// The planar section of a plain parent and the heights of its `w` controls.
+fn section(parent: &NurbsVolume, breaks: [Vec<Q>; 2]) -> Result<(Section, Vec<Q>)> {
+    let [su, sv, sw] = parent.shape;
+    let at = |i: usize, j: usize, l: usize| parent.controls[(i * sv + j) * sw + l];
+    let q = |v: i64| Q::from_integer(v.into());
+    let net = (0..su)
+        .flat_map(|i| (0..sv).map(move |j| (i, j)))
+        .map(|(i, j)| {
+            let h = at(i, j, 0);
+            [q(h[0]), q(h[1]), q(h[3])]
+        })
+        .collect();
+    let heights = (0..sw)
+        .map(|l| {
+            let h = at(0, 0, l);
+            Q::new(h[2].into(), h[3].into())
+        })
+        .collect();
+    Ok((
+        Section {
+            degrees: [parent.degrees[0], parent.degrees[1]],
+            breaks,
+            shape: [su, sv],
+            net,
+        },
+        heights,
+    ))
+}
+
+/// The extruded parent of a ring patch: same `w` degree, knots and heights
+/// as the replaced parent.
+fn volume(id: &str, patch: &RingPatch, parent: &NurbsVolume, heights: &[Q]) -> Result<NurbsVolume> {
+    let [su, sv] = patch.shape;
+    let sw = parent.shape[2];
+    let mut controls = Vec::with_capacity(su * sv * sw);
+    for h in &patch.net {
+        for z in heights {
+            controls.push([h[0].clone(), h[1].clone(), &h[2] * z, h[2].clone()]);
+        }
+    }
+    let knots = [
+        super::native::knots(&patch.breaks[0], patch.degrees[0])?,
+        super::native::knots(&patch.breaks[1], patch.degrees[1])?,
+        parent.knots[2].clone(),
+    ];
+    NurbsVolume::from_exact(
+        id.to_owned(),
+        [patch.degrees[0], patch.degrees[1], parent.degrees[2]],
+        knots,
+        [su, sv, sw],
+        &controls,
+    )
+    .map_err(|_| "through_cut_coefficients_exceed_storage")
+}
+
+/// Side index of a parent side region: 0 `v = 0`, 1 `u = 1`, 2 `v = 1`,
+/// 3 `u = 0`.
+fn side_of(r: &BoundaryRegion) -> usize {
+    match (r.axis, r.upper) {
+        (1, false) => 0,
+        (0, true) => 1,
+        (1, true) => 2,
+        _ => 3,
+    }
+}
+
+fn unit() -> [Ratio; 2] {
+    [Ratio::zero(), Ratio::one()]
+}
+
+fn side(id: &str, axis: usize, upper: bool) -> BoundaryRegion {
+    BoundaryRegion {
+        parent_id: id.to_owned(),
+        axis,
+        upper,
+        domain: [unit(), unit()],
+    }
+}
+
+/// Interfaces of the replaced parent moved to the patch owning that side
+/// (same side, domain and orientation), plus the four corner lines.
+fn interfaces(body: &NurbsBody, replaced: &str, ids: &[String]) -> Vec<VolumeInterface> {
+    let moved = |r: &BoundaryRegion| {
+        let mut r = r.clone();
+        if r.parent_id == replaced {
+            r.parent_id = ids[side_of(&r)].clone();
+        }
+        r
+    };
+    let mut out: Vec<VolumeInterface> = body
+        .interfaces
+        .iter()
+        .map(|i| VolumeInterface {
+            first: moved(&i.first),
+            second: moved(&i.second),
+            orientation: i.orientation.clone(),
+        })
+        .collect();
+    // Corner line k between patch k-1 and patch k; both run from the corner
+    // to the circle, or opposite (flip).
+    let lines = [
+        ((0, 0, false), (3, 1, false), false),
+        ((0, 0, true), (1, 1, false), true),
+        ((1, 1, true), (2, 0, true), false),
+        ((2, 0, false), (3, 1, true), true),
+    ];
+    for ((a, axis_a, upper_a), (b, axis_b, upper_b), flip) in lines {
+        out.push(VolumeInterface {
+            first: side(&ids[a], axis_a, upper_a),
+            second: side(&ids[b], axis_b, upper_b),
+            orientation: Orientation {
+                swap: false,
+                flip_first: flip,
+                flip_second: false,
+            },
+        });
+    }
+    out
+}
+
+/// Regions of the replaced parent moved to the patches (a cap region to
+/// every patch), plus the wall of the new hole.
+fn regions(
+    body: &NurbsBody,
+    replaced: &str,
+    ids: &[String],
+    cut: &ThroughCut,
+) -> Result<Vec<DesignBoundaryRegion>> {
+    let mut out = Vec::new();
+    for region in &body.boundary_regions {
+        if region.region.parent_id != replaced {
+            out.push(region.clone());
+            continue;
+        }
+        if region.region.axis == 2 {
+            if region.region.domain != [unit(), unit()] {
+                return Err("through_cut_split_cap_region");
+            }
+            for id in ids {
+                let mut r = region.clone();
+                r.region.parent_id = id.clone();
+                out.push(r);
+            }
+        } else {
+            let mut r = region.clone();
+            r.region.parent_id = ids[side_of(&region.region)].clone();
+            out.push(r);
+        }
+    }
+    let lineage = object([
+        ("operation_id", Json::String(cut.operation_id.clone())),
+        ("role", Json::String("through_wall".into())),
+        ("sketch_entity_id", Json::String(cut.entity.clone())),
+    ]);
+    // Inner sides: opposite the outer side of each patch.
+    for (k, (axis, upper)) in [(1, true), (0, false), (1, false), (0, true)]
+        .into_iter()
+        .enumerate()
+    {
+        out.push(DesignBoundaryRegion {
+            region: side(&ids[k], axis, upper),
+            feature: format!("feature/{}/wall", cut.contour),
+            lineage: lineage.clone(),
+            metadata: object([]),
+        });
+    }
+    Ok(out)
+}

@@ -29,6 +29,7 @@ mod native_feature;
 mod native_history;
 mod offset_fit;
 mod sketch_input;
+mod through_cut;
 mod treatments;
 
 pub use caps::CapTreatment;
@@ -48,6 +49,7 @@ pub use native_feature::{
 };
 pub use native_history::{EditEngine, NativeEdit, NativeHistory, NativeRequest, Rebuilt, Source};
 pub use sketch_input::section_recipe_from_spans;
+pub use through_cut::{through_cut, ThroughCut, ThroughCutEdit};
 pub use treatments::{treat_vertex, VertexTreatment};
 
 use crate::exact::bezier::Q;

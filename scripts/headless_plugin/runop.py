@@ -30,8 +30,12 @@ def run(doc_in, doc_out, steps, name, install=True):
     cmd = ["solidcraft-cli", "run", script, "--in", doc_in, "--results", "--quiet", "--json-out", NW + "/" + name + ".out.json"]
     if doc_out:
         cmd += ["--save", doc_out]
-    t = time.time()
     import os
+    # Diagnostic runs only (never qualification): RUNOP_LIMITS names a
+    # --plugin-limits file raising the host ceilings.
+    if os.environ.get("RUNOP_LIMITS"):
+        cmd += ["--plugin-limits", os.environ["RUNOP_LIMITS"]]
+    t = time.time()
     env = dict(os.environ, XDG_DATA_HOME=NW + "/xdg", SOLIDCRAFT_SETTINGS_DIR=NW + "/settings")
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
     dt = time.time() - t

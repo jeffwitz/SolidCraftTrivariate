@@ -65,10 +65,10 @@ fn to_integers(points: &[[Q; 4]]) -> Result<Vec<[i64; 4]>> {
         .collect()
 }
 
-/// Parameter of `point` on a straight curve with linear parameter, if it is
-/// strictly inside; `None` when the curve is not straight-linear or the point
-/// is not on it.
-fn linear_parameter(curve: &[[i64; 4]], point: &[Q; 3]) -> Option<Q> {
+/// The straight-linear form of a curve (first point, direction, squared
+/// length) when its controls are equally spaced collinear points with one
+/// weight; `None` otherwise.
+fn linear_form(curve: &[[i64; 4]]) -> Option<([Q; 3], [Q; 3], Q)> {
     let q: Vec<[Q; 4]> = to_q(curve);
     if q.iter().any(|p| p[3] != q[0][3]) {
         return None;
@@ -90,8 +90,15 @@ fn linear_parameter(curve: &[[i64; 4]], point: &[Q; 3]) -> Option<Q> {
     if length2.is_zero() {
         return None;
     }
-    let t = (0..3).map(|k| (&point[k] - &a[0][k]) * &d[k]).sum::<Q>() / length2;
-    let on = (0..3).all(|k| point[k] == &a[0][k] + &t * &d[k]);
+    Some((a[0].clone(), d, length2))
+}
+
+/// Parameter of `point` on a straight-linear curve (`linear_form`), if it
+/// is strictly inside.
+fn linear_parameter(form: &([Q; 3], [Q; 3], Q), point: &[Q; 3]) -> Option<Q> {
+    let (a0, d, length2) = form;
+    let t = (0..3).map(|k| (&point[k] - &a0[k]) * &d[k]).sum::<Q>() / length2;
+    let on = (0..3).all(|k| point[k] == &a0[k] + &t * &d[k]);
     (on && t > Q::zero() && t < Q::one()).then_some(t)
 }
 
@@ -340,10 +347,14 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
             if a == b {
                 continue; // collapsed side
             }
-            let mut interior: Vec<(Q, usize)> = (0..points.len())
-                .filter(|&v| v != a && v != b)
-                .filter_map(|v| linear_parameter(curve, &points[v]).map(|t| (t, v)))
-                .collect();
+            let form = linear_form(curve);
+            let mut interior: Vec<(Q, usize)> = match &form {
+                Some(form) => (0..points.len())
+                    .filter(|&v| v != a && v != b)
+                    .filter_map(|v| linear_parameter(form, &points[v]).map(|t| (t, v)))
+                    .collect(),
+                None => Vec::new(),
+            };
             interior.sort();
             let cuts: Vec<Q> = interior.iter().map(|(t, _)| t.clone()).collect();
             let chain: Vec<usize> = std::iter::once(a)

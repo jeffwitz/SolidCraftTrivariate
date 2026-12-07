@@ -233,9 +233,18 @@ fn fit_uncached(controls: &[H], ends: [&P; 2], material_left: bool, eps: &Q) -> 
 fn least_squares(degree: usize, ends: [&P; 2], normal: &dyn Fn(f64) -> [f64; 2]) -> Result<Vec<P>> {
     let m = degree - 1; // unknown interior controls
     let samples = 8 * (degree + 1);
-    let basis = |i: usize, s: f64| {
-        float(&binomial(degree, i)) * s.powi(i as i32) * (1.0 - s).powi((degree - i) as i32)
-    };
+    // Basis values and normals per sample, computed once (the same floats
+    // as evaluating them in the accumulation loops).
+    let binomials: Vec<f64> = (0..=degree).map(|i| float(&binomial(degree, i))).collect();
+    let rows: Vec<(Vec<f64>, [f64; 2])> = (0..=samples)
+        .map(|j| {
+            let s = j as f64 / samples as f64;
+            let basis = (0..=degree)
+                .map(|i| binomials[i] * s.powi(i as i32) * (1.0 - s).powi((degree - i) as i32))
+                .collect();
+            (basis, normal(s))
+        })
+        .collect();
     let (e0, e1) = (
         [float(&ends[0][0]), float(&ends[0][1])],
         [float(&ends[1][0]), float(&ends[1][1])],
@@ -246,13 +255,12 @@ fn least_squares(degree: usize, ends: [&P; 2], normal: &dyn Fn(f64) -> [f64; 2])
     for k in 0..2 {
         let mut a = vec![vec![0.0f64; m]; m];
         let mut b = vec![0.0f64; m];
-        for j in 0..=samples {
-            let s = j as f64 / samples as f64;
-            let target = normal(s)[k] - basis(0, s) * e0[k] - basis(degree, s) * e1[k];
+        for (basis, normal) in &rows {
+            let target = normal[k] - basis[0] * e0[k] - basis[degree] * e1[k];
             for p in 0..m {
-                b[p] += basis(p + 1, s) * target;
+                b[p] += basis[p + 1] * target;
                 for q in 0..m {
-                    a[p][q] += basis(p + 1, s) * basis(q + 1, s);
+                    a[p][q] += basis[p + 1] * basis[q + 1];
                 }
             }
         }

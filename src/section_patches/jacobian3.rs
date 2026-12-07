@@ -38,10 +38,13 @@ pub(crate) fn context() -> String {
 /// 1) or `None` (free). An edge rail fixes two axes.
 pub(crate) type Rail = [Option<bool>; 3];
 
+/// `N` in the tensor Bernstein basis, up to a positive constant factor
+/// (integer coefficients: every check is a sign test, so a common positive
+/// factor changes no verdict and no subdivision needs a rational).
 #[derive(Clone)]
 struct Poly {
     d: [usize; 3],
-    c: Vec<Q>,
+    c: Vec<BigInt>,
 }
 
 impl Poly {
@@ -52,13 +55,14 @@ impl Poly {
     fn zero(d: [usize; 3]) -> Poly {
         Poly {
             d,
-            c: vec![Q::zero(); (d[0] + 1) * (d[1] + 1) * (d[2] + 1)],
+            c: vec![BigInt::zero(); (d[0] + 1) * (d[1] + 1) * (d[2] + 1)],
         }
     }
 
-    /// Exact halves along `axis`.
+    /// Exact halves along `axis`, both scaled by `2^n` (`n` the degree
+    /// along `axis`): de Casteljau with sums instead of means, each level
+    /// brought to the common factor by a shift.
     fn halves(&self, axis: usize) -> (Poly, Poly) {
-        let half = Q::new(1.into(), 2.into());
         let n = self.d[axis];
         let (mut left, mut right) = (Poly::zero(self.d), Poly::zero(self.d));
         let others: Vec<usize> = (0..3).filter(|&a| a != axis).collect();
@@ -71,25 +75,25 @@ impl Poly {
                     idx[others[1]] = y;
                     idx
                 };
-                let mut row: Vec<Q> = (0..=n)
+                let mut row: Vec<BigInt> = (0..=n)
                     .map(|m| {
                         let i = at(m);
                         self.c[self.index(i[0], i[1], i[2])].clone()
                     })
                     .collect();
+                // Level s holds 2^s times the de Casteljau values.
                 let mut l = vec![row[0].clone()];
                 let mut r = vec![row[n].clone()];
                 while row.len() > 1 {
-                    row = row.windows(2).map(|w| (&w[0] + &w[1]) * &half).collect();
+                    row = row.windows(2).map(|w| &w[0] + &w[1]).collect();
                     l.push(row[0].clone());
                     r.push(row[row.len() - 1].clone());
                 }
-                r.reverse();
                 for m in 0..=n {
                     let i = at(m);
                     let slot = left.index(i[0], i[1], i[2]);
-                    left.c[slot] = l[m].clone();
-                    right.c[slot] = r[m].clone();
+                    left.c[slot] = &l[m] << (n - m);
+                    right.c[slot] = &r[n - m] << m;
                 }
             }
         }
@@ -195,20 +199,28 @@ impl Scaled {
         }
     }
 
-    /// The rational Bernstein form, for the sign checks and subdivision.
+    /// The Bernstein form times the least common multiple of the binomial
+    /// weights (a positive integer), for the sign checks and subdivision.
     fn to_poly(&self) -> Poly {
+        use num_integer::Integer;
         let d = self.d;
-        let mut c = Vec::with_capacity(self.c.len());
+        let mut weights = Vec::with_capacity(self.c.len());
+        let mut lcm = BigInt::from(1);
         for i in 0..=d[0] {
             for j in 0..=d[1] {
                 for k in 0..=d[2] {
-                    c.push(Q::new(
-                        self.c[Self::index(d, i, j, k)].clone(),
-                        Self::weight(d, i, j, k),
-                    ));
+                    let w = Self::weight(d, i, j, k);
+                    lcm = lcm.lcm(&w);
+                    weights.push(w);
                 }
             }
         }
+        let c = self
+            .c
+            .iter()
+            .zip(&weights)
+            .map(|(v, w)| v * (&lcm / w))
+            .collect();
         Poly { d, c }
     }
 }
@@ -278,9 +290,17 @@ fn admissible(n: &Poly, rails: &[Rail]) -> bool {
 }
 
 /// Floating coefficients of `N` and their largest magnitude.
+
+/// Floating coefficients of `N` and their largest magnitude.
 fn floats(n: &Poly) -> (Vec<f64>, f64) {
     use num_traits::ToPrimitive;
-    let c: Vec<f64> = n.c.iter().map(|v| v.to_f64().unwrap_or(0.0)).collect();
+    // Shifted to the floating range (a common positive factor).
+    let bits = n.c.iter().map(BigInt::bits).max().unwrap_or(0);
+    let shift = bits.saturating_sub(960);
+    let c: Vec<f64> =
+        n.c.iter()
+            .map(|v| (v >> shift).to_f64().unwrap_or(0.0))
+            .collect();
     let scale = c.iter().fold(0.0f64, |m, v| m.max(v.abs()));
     (c, scale)
 }
@@ -376,7 +396,7 @@ fn exact_at(n: &Poly, t: &[Q; 3]) -> Q {
     for i in 0..=n.d[0] {
         for j in 0..=n.d[1] {
             for k in 0..=n.d[2] {
-                value += &n.c[n.index(i, j, k)] * &bu[i] * &bv[j] * &bw[k];
+                value += Q::from_integer(n.c[n.index(i, j, k)].clone()) * &bu[i] * &bv[j] * &bw[k];
             }
         }
     }

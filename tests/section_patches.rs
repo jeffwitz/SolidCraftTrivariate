@@ -4092,3 +4092,39 @@ fn native_feature_uuids_are_unique_in_one_companion_directory() {
     let claim = section_patches::identity_json(&uuids[1]);
     assert!(claim.contains(section_patches::IDENTITY_SCHEMA) && claim.contains(&uuids[1]));
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn time_sidecar_and_step() {
+    // PATCH_REVISION = a stored native feature revision.
+    let path = std::env::var("PATCH_REVISION").unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    let digest = solidcraft_trivariate::digest::sha256_hex(text.as_bytes());
+    let t = std::time::Instant::now();
+    let json = solidcraft_trivariate::json::parse(&text).unwrap();
+    let uuid = json.field("uuid").unwrap().text().unwrap().to_string();
+    let reference = section_patches::FeatureReference {
+        uuid,
+        revision: digest,
+        host_feature: None,
+    };
+    let feature = section_patches::verified_revision(&text, &reference).unwrap();
+    println!(
+        "load + verify revision ({} bytes): {:?}",
+        text.len(),
+        t.elapsed()
+    );
+    let t = std::time::Instant::now();
+    let step = feature.body().export_step_split_edges().unwrap();
+    println!("STEP export ({} bytes): {:?}", step.len(), t.elapsed());
+    let t = std::time::Instant::now();
+    let (again, _) = feature.revision();
+    println!(
+        "revision serialization + digest ({} bytes): {:?}",
+        again.len(),
+        t.elapsed()
+    );
+    let t = std::time::Instant::now();
+    let _ = feature.pick_resolver().unwrap();
+    println!("pick resolver: {:?}", t.elapsed());
+}

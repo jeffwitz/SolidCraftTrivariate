@@ -709,3 +709,76 @@ fn build(plan: &Planned, caps: &[CapLayer], certified: bool) -> Result<NurbsBody
     body.validate_structure()?;
     Ok(body)
 }
+
+#[cfg(test)]
+mod stage_profile {
+    //! Diagnostic: cost of each stage of a reported section rebuild
+    //! (`PATCH_HISTORY` = a section history JSON with a `base` recipe;
+    //! `PATCH_CAPS` = `contour:upper:fillet|chamfer:n:d;...`).
+    use super::*;
+    use crate::edge_ops::{EdgeOperation, RationalMeasure};
+    use std::time::Instant;
+
+    fn caps() -> Vec<super::super::caps::CapTreatment> {
+        std::env::var("PATCH_CAPS")
+            .unwrap()
+            .split(';')
+            .map(|c| {
+                let f: Vec<&str> = c.split(':').collect();
+                let m = RationalMeasure {
+                    numerator: f[3].parse().unwrap(),
+                    denominator: f[4].parse().unwrap(),
+                };
+                super::super::caps::CapTreatment {
+                    contour: f[0].into(),
+                    upper: f[1] == "true",
+                    operation: if f[2] == "chamfer" {
+                        EdgeOperation::Chamfer {
+                            setback_first_mm: m,
+                            setback_second_mm: m,
+                        }
+                    } else {
+                        EdgeOperation::Fillet { radius_mm: m }
+                    },
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    #[ignore = "diagnostic"]
+    fn section_rebuild_stage_times() {
+        let text = std::fs::read_to_string(std::env::var("PATCH_HISTORY").unwrap()).unwrap();
+        let recipe = crate::json::parse(&text)
+            .unwrap()
+            .field("base")
+            .unwrap()
+            .clone();
+        let caps = caps();
+        for k in 0..super::super::ring_variant_count() {
+            let t = Instant::now();
+            let plan = super::super::ring_plan(&recipe, k);
+            let tp = t.elapsed();
+            let Some(Ok(_)) = plan else {
+                println!("variant {k}: plan {tp:?} refused or absent");
+                continue;
+            };
+            let fresh = || super::super::ring_plan(&recipe, k).unwrap().unwrap();
+            let t = Instant::now();
+            let base = checked_capped(fresh(), &[], true).map(|_| ());
+            let tb = t.elapsed();
+            let t = Instant::now();
+            let cold = checked_capped(fresh(), &caps, true).map(|_| ());
+            let tc = t.elapsed();
+            let t = Instant::now();
+            let warm = checked_capped(fresh(), &caps, true).map(|_| ());
+            let tw = t.elapsed();
+            let t = Instant::now();
+            let uncert = checked_capped(fresh(), &caps, false).map(|_| ());
+            let tu = t.elapsed();
+            println!(
+                "variant {k}: plan {tp:?}; untreated+cert {tb:?} {base:?}; treated cold {tc:?} {cold:?}; warm (fits memoized) {tw:?} {warm:?}; uncertified {tu:?} {uncert:?}"
+            );
+        }
+    }
+}

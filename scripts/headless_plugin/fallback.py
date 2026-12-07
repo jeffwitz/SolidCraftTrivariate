@@ -7,7 +7,7 @@ rectangle + spline-hole sketch (feature SKETCH) and an earlier import
 extrude 12 mm, chamfer 1 mm on the outline top (native), fillet 2 mm on the
 spline top (folds on the base partition: rebuilt by the section path and
 reported), reopen + bottom chamfer 0.5 mm on the spline (native on the
-rebuilt state), undo/redo. Build the package first (build.sh WORKSPACE).
+rebuilt state), the same edit then undo/redo in one session. Build the package first (build.sh WORKSPACE).
 """
 import sys, json, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -41,7 +41,7 @@ for e in edges(d(3)):
 rc, dt, res, err = run(d(3), d(4), [plugin("chamfer", {"selection": sel, "distance_mm": 0.5})], "F4")
 res4 = res[-1].get("result") if rc == 0 else err
 note("4 reopen + bottom chamfer 0.5 spline", round(dt, 1), {k: res4[k] for k in keys} if rc == 0 else err, measure(d(4)) if rc == 0 else None)
-rc, dt, res, err = run(d(4), None, [{"command": "inspect.measure", "params": {}}, {"command": "edit.undo", "params": {}},
+rc, dt, res, err = run(d(3), None, [plugin("chamfer", {"selection": sel, "distance_mm": 0.5}), {"command": "inspect.measure", "params": {}}, {"command": "edit.undo", "params": {}},
     {"command": "inspect.measure", "params": {}}, {"command": "edit.redo", "params": {}}, {"command": "inspect.measure", "params": {}}], "F5")
-note("5 undo/redo volumes", rc, [x["bodies"][0]["volume_mm3"] for x in res if isinstance(x, dict) and "bodies" in x] if rc == 0 else err)
+note("5 edit, undo, redo volumes", rc, round(dt, 1), [x["bodies"][0]["volume_mm3"] for x in res if isinstance(x, dict) and "bodies" in x] if rc == 0 else err)
 json.dump(log, open(f"{NW}/Flog.json", "w"), default=str)

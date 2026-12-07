@@ -76,17 +76,9 @@ fn verify_solid(step: &str) -> Result<(), PluginError> {
     let valid = if embedded_edge_edit::is_operand(&model) {
         let expected = verified_embedded_step(&model)?;
         matches(&expected)
-    } else if solidcraft_trivariate::section_patches::is_history(&model) {
-        // Ring-planned body: rebuilt from the section history.
-        let history = solidcraft_trivariate::section_patches::SectionHistory::from_json(&model)
-            .map_err(|e| invalid("native operand", e))?;
-        matches(
-            &history
-                .body()
-                .map_err(|e| invalid("native operand", e))?
-                .export_step_split_edges()
-                .map_err(|e| invalid("native operand", e))?,
-        )
+    } else if solidcraft_trivariate::section_patches::is_reference(&model) {
+        // Native feature: the state of its verified sidecar revision.
+        matches(&ribbon::referenced_step(&model)?)
     } else if model.field("schema").and_then(|s| s.text()) == Ok("fieldcraft_bore_rim_spans_v1") {
         matches(
             &fieldcraft_rims::export_stored_step(&model)

@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashMap};
 
 #[path = "section_edges.rs"]
 mod section_edges;
-pub(crate) use section_edges::history_step;
+pub(crate) use section_edges::{new_feature_step, referenced_step};
 
 struct NativeImport {
     feature_id: u64,

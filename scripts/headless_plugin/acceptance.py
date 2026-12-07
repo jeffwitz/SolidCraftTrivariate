@@ -4,8 +4,10 @@ Usage: python3 acceptance.py WORKSPACE PREFIX fillet-first|chamfer-first
 WORKSPACE holds doc0.sc (a copy of a document with a spline-hole sketch,
 feature 1 = sketch, feature 2 = an earlier import to replace), stage/ (the
 staged plugin folder) and dist/ (the packaged .zip). Steps: extrude, two cap
-treatments, replacement, undo/redo, reopen + new edit, a request beyond the
-admissible range; each step reloads the document saved by the previous one.
+treatments, replacement, undo/redo, reopen + new edit, a large outline
+chamfer, a request beyond the admissible range (refused); each step reloads
+the document saved by the previous one. Build the package first with
+scripts/headless_plugin/build.sh WORKSPACE.
 """
 import sys, json
 import os
@@ -51,5 +53,7 @@ note("6 reopen + bottom chamfer 0.5", rc, round(dt,1), res[-1].get("result") if 
 last = d(6) if rc == 0 else d(5)
 before = measure(last)
 r = op(last, d(7), "chamfer", "outline", 6.0, prefix+"7")
-note("7 invalid outline chamfer 6", r[0], r[1], r[2] if r[0] else "accepted", "before", before)
+note("7 outline chamfer 6 (replaces the outline treatment)", r[0], r[1], r[2], measure(d(7)) if r[0] == 0 else None, "before", before)
+r = op(last, None, "fillet", "spline", 20.0, prefix+"8")
+note("8 fillet 20 mm on a 12 mm part (must be refused)", r[0], r[1], r[2], "after", measure(last))
 json.dump(log, open(f"{NW}/{prefix}log.json", "w"), default=str)

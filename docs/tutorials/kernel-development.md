@@ -15,14 +15,14 @@
 
 | Path | Role |
 |---|---|
-| `src/section_patches/` | ring planner (`mod.rs`, `cuts.rs`, `faces.rs`, `conforming.rs`, `coons.rs`), native bodies (`native.rs`), vertical treatments (`treatments.rs`), cap treatments (`caps.rs`, `cap_parent.rs`, `offset_fit.rs`), certificates (`jacobian.rs` planar, `jacobian3.rs` 3D), histories (`history.rs`), native body operator (`native_cap.rs`) |
+| `src/section_patches/` | ring planner (`mod.rs`, `cuts.rs`, `faces.rs`, `conforming.rs`, `coons.rs`), native bodies (`native.rs`), vertical treatments (`treatments.rs`), cap treatments (`caps.rs`, `cap_parent.rs`, `offset_fit.rs`), certificates (`jacobian.rs` planar, `jacobian3.rs` 3D), histories (`history.rs`), native body operator (`native_cap/`), native histories and persistent features (`native_history.rs`, `native_feature.rs`) |
 | `src/nurbs_body/` | native body format, interfaces, split-edge STEP export (`split_shell.rs`, `views.rs`) |
 | `src/nurbs_volume.rs` | NURBS volume, knot insertion, degree elevation, Bézier extraction |
 | `src/exact/` | shared exact arithmetic (Bézier, polynomials, planar predicates): never add local copies |
 | `src/tolerance.rs` | the only tolerances (`QUANTUM`, `APPROX`, `HOST_MATCH`) |
 | `plugins/solidcraft-trivariate/` | SolidCraft adapter (selection, operand checks, no geometry) |
 | `tests/section_patches.rs`, `tests/three_fillet_vertex.rs` | capability tests (corpus, locality, oracles, invariance) |
-| `scripts/headless_plugin/` | headless SolidCraft acceptance runs |
+| `scripts/headless_plugin/` | headless SolidCraft acceptance runs (`build.sh`, `acceptance.py`, `fallback.py`) |
 
 ## Useful commands
 

@@ -4005,3 +4005,54 @@ fn print_interface_mismatch() {
         }
     }
 }
+
+#[test]
+#[ignore = "diagnostic"]
+fn time_owner_fallback() {
+    use section_patches::NativeFeature;
+    let path = std::env::var("PATCH_HISTORY").unwrap();
+    let json = solidcraft_trivariate::json::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let recipe = json.field("base").unwrap().clone();
+    let t = std::time::Instant::now();
+    let mut f = NativeFeature::new("t".into(), recipe.clone()).unwrap();
+    println!("base {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    f.cap_edit(
+        "sketch3-outline",
+        true,
+        cap("x", true, "chamfer", 1, 1).operation,
+    )
+    .unwrap();
+    println!("chamfer native {:?}", t.elapsed());
+    let t = std::time::Instant::now();
+    let r = section_patches::edit_cap(
+        f.body(),
+        &section_patches::NativeCapSelection {
+            wall_feature: "feature/sketch3-hole1/wall".into(),
+            upper: true,
+        },
+        cap("x", true, "fillet", 2, 1).operation,
+    );
+    println!(
+        "native fillet attempt {:?}: {:?}",
+        t.elapsed(),
+        r.map(|_| ())
+    );
+    for v in 0..4 {
+        let t = std::time::Instant::now();
+        let r = section_patches::native_body_capped_reported(
+            &recipe,
+            &[
+                cap("sketch3-outline", true, "chamfer", 1, 1),
+                cap("sketch3-hole1", true, "fillet", 2, 1),
+            ],
+        );
+        println!(
+            "rebuild (all variants) {:?}: {:?}",
+            t.elapsed(),
+            r.map(|c| (c.variant, c.on_base_plan))
+        );
+        let _ = v;
+        break;
+    }
+}

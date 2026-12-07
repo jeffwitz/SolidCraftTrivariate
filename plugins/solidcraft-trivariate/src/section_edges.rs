@@ -1,31 +1,102 @@
-//! Vertical edge treatments on bodies built by the ring planner: the import
-//! embeds a section history (`section_history_v1`); a treatment adds or
-//! replaces one history step and the body is replanned by the kernel.
-//! Host adapter only: no geometric construction here.
+//! Edge treatments on native 2.5D features (bodies built by the ring
+//! planner). The import STEP embeds only a reference
+//! (`native_feature_ref_v1`: UUID, revision digest, host feature) to an
+//! immutable sidecar revision in the companion directory
+//! (`native/<uuid>/<digest>.json`, decision
+//! `docs/decisions/2026-12-07-native-history-storage.md`). A cap treatment
+//! is a native edit of the stored parents (`edit_cap` through
+//! `NativeFeature`); a vertical-edge treatment changes the section (the base
+//! is replanned and the native edits replayed). Host adapter only: no
+//! geometric construction here.
 
 use super::*;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
-    CapTreatment, CornerTarget, SectionHistory, TreatmentStep, is_history,
+    CornerTarget, EditEngine, FeatureReference, NativeFeature, REFERENCE_SCHEMA, TreatmentStep,
+    derived_uuid, is_history, is_reference, reference_from_json, reference_json, revision_path,
+    verified_revision,
 };
 
 pub(super) struct SectionImport {
     feature_id: u64,
-    history: SectionHistory,
+    feature: NativeFeature,
+    reference: FeatureReference,
 }
 
-/// STEP of a history with the history embedded for later edits.
-pub(crate) fn history_step(history: &SectionHistory) -> Result<String, PluginError> {
-    let step = history
+/// Write the feature's current revision (immutable, content addressed;
+/// read back and compared before it is referenced) and return the STEP of
+/// its body with the reference embedded, and the revision digest.
+fn publish(
+    feature: &NativeFeature,
+    host_feature: Option<u64>,
+) -> Result<(String, String, solidcraft_trivariate::json::Json), PluginError> {
+    let (text, revision) = feature.revision();
+    let path = revision_path(feature.uuid(), &revision);
+    crate::files::write_file(crate::GRANT, &path, text.as_bytes())?;
+    let back = crate::files::read_file(crate::GRANT, &path)?;
+    if back != text.as_bytes() {
+        return Err(bad(
+            "model",
+            "the native sidecar revision did not read back identically",
+        ));
+    }
+    let reference = reference_json(feature.uuid(), &revision, host_feature);
+    let step = feature
         .body()
-        .map_err(|e| bad("model", e))?
         .export_step_split_edges()
         .map_err(|e| bad("model", e))?;
-    embed_model_in_step(&step, &history.to_json())
+    Ok((embed_model_in_step(&step, &reference)?, revision, reference))
 }
 
-/// The selected body's import when it embeds a section history whose body
-/// reproduces the import's STEP data (operand check before any edit).
+/// A new native feature for a section recipe: its first revision and the
+/// STEP to insert (`Ok(Err(refusal))` when the ring planner refuses).
+pub(crate) fn new_feature_step(
+    recipe: &solidcraft_trivariate::json::Json,
+) -> Result<Result<(String, solidcraft_trivariate::json::Json), &'static str>, PluginError> {
+    // Identity: a digest of the definition and of the host timeline at
+    // insertion (two extrusions of one sketch get distinct identities).
+    let timeline = export_timeline()?;
+    let seed = format!("{recipe}|{timeline}");
+    let feature = match NativeFeature::new(derived_uuid(seed.as_bytes()), recipe.clone()) {
+        Ok(feature) => feature,
+        Err(refusal) => return Ok(Err(refusal)),
+    };
+    let (step, _, reference) = publish(&feature, None)?;
+    Ok(Ok((step, reference)))
+}
+
+/// The feature referenced by an embedded model, read from its verified
+/// sidecar revision.
+fn load(
+    model: &solidcraft_trivariate::json::Json,
+) -> Result<(NativeFeature, FeatureReference), PluginError> {
+    let reference = reference_from_json(model).map_err(|e| bad("model", e))?;
+    let path = revision_path(&reference.uuid, &reference.revision);
+    let bytes = crate::files::read_file(crate::GRANT, &path).map_err(|_| {
+        bad(
+            "model",
+            format!("the native sidecar revision `{path}` is unavailable in the companion folder; the body is unchanged"),
+        )
+    })?;
+    let text = std::str::from_utf8(&bytes).map_err(|e| bad("model", e))?;
+    let feature = verified_revision(text, &reference).map_err(|e| bad("model", e))?;
+    Ok((feature, reference))
+}
+
+/// The STEP a referenced native feature defines (operand checks).
+pub(crate) fn referenced_step(
+    model: &solidcraft_trivariate::json::Json,
+) -> Result<String, PluginError> {
+    let (feature, _) = load(model)?;
+    feature
+        .body()
+        .export_step_split_edges()
+        .map_err(|e| bad("model", e))
+}
+
+/// The selected body's import when it references a native feature whose
+/// stored state reproduces the import's STEP data (operand check before
+/// any edit).
 pub(super) fn section_import(body: &str) -> Result<Option<SectionImport>, PluginError> {
     let raw = commands::run("model.body_features", "{}")?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
@@ -46,24 +117,30 @@ pub(super) fn section_import(body: &str) -> Result<Option<SectionImport>, Plugin
     let Some(model) = step_embedded_model(step)? else {
         return Ok(None);
     };
-    if !is_history(&model) {
+    if is_history(&model) {
+        return Err(bad(
+            "model",
+            "this import stores a section_history_v1 model (no longer supported): delete the import and extrude again",
+        ));
+    }
+    if !is_reference(&model) {
         return Ok(None);
     }
-    let history = SectionHistory::from_json(&model).map_err(|e| bad("model", e))?;
-    let expected = history
+    let (native, reference) = load(&model)?;
+    let expected = native
         .body()
-        .map_err(|e| bad("model", e))?
         .export_step_split_edges()
         .map_err(|e| bad("model", e))?;
     if step_data(step).is_none() || step_data(step) != step_data(&expected) {
         return Err(bad(
             "model",
-            "the stored section history does not reproduce the selected feature",
+            "the native sidecar revision does not reproduce the selected feature",
         ));
     }
     Ok(Some(SectionImport {
         feature_id: id,
-        history,
+        feature: native,
+        reference,
     }))
 }
 
@@ -146,13 +223,21 @@ pub(super) fn apply(
 ) -> Result<String, PluginError> {
     let SectionImport {
         feature_id,
-        mut history,
+        mut feature,
+        reference,
     } = import;
     if edge_items.is_empty() {
         return Err(bad("selection", "Select edges of the native body."));
     }
+    // A reference bound to another host feature (duplicated feature or
+    // copied document) is never edited in place: controlled duplication.
+    let duplicated = reference.host_feature.is_some_and(|h| h != feature_id);
+    if duplicated {
+        let seed = format!("{}|{feature_id}", reference.uuid);
+        feature = feature.duplicate(derived_uuid(seed.as_bytes()));
+    }
     let edges = edges(body)?;
-    let resolver = history.pick_resolver().map_err(|e| bad("model", e))?;
+    let resolver = feature.pick_resolver().map_err(|e| bad("model", e))?;
     // Every selected edge as (host row, two host face ordinals).
     let picked = edge_items
         .iter()
@@ -177,74 +262,126 @@ pub(super) fn apply(
         })
         .collect::<Result<Vec<_>, PluginError>>()?;
     let operation = operation(entry, amount)?;
-    let (edit, result) = if let [(edge, faces)] = picked.as_slice() {
-        match resolver.resolve(*faces) {
-            Ok(pick) => {
-                verify_corner(edge, pick.point_mm)?;
-                match pick.target {
-                    CornerTarget::Corner {
-                        contour,
-                        first,
-                        second,
-                    } => (
-                        "added",
-                        history.push(TreatmentStep {
-                            contour,
-                            first,
-                            second,
-                            operation,
-                        }),
-                    ),
-                    CornerTarget::Treatment(k) => ("replaced", history.replace(k, operation)),
-                }
-            }
-            Err(_) => cap_edit(&mut history, &resolver, &picked, operation)?,
-        }
-    } else {
-        cap_edit(&mut history, &resolver, &picked, operation)?
-    };
-    result.map_err(|e| {
+    let parents_before = feature.body().parents.clone();
+    let refused = |e: &str| {
         bad(
             "selection",
             format!("the trivariate kernel refused the {entry} ({e}); the body is unchanged"),
         )
-    })?;
-    let step = history_step(&history)?;
+    };
+    let vertical = match picked.as_slice() {
+        [(edge, faces)] => resolver.resolve(*faces).ok().map(|pick| (edge, pick)),
+        _ => None,
+    };
+    let mut report = match vertical {
+        Some((edge, pick)) => {
+            verify_corner(edge, pick.point_mm)?;
+            let (treatment, result) = match pick.target {
+                CornerTarget::Corner {
+                    contour,
+                    first,
+                    second,
+                } => (
+                    "added",
+                    feature.push_step(TreatmentStep {
+                        contour,
+                        first,
+                        second,
+                        operation,
+                    }),
+                ),
+                CornerTarget::Treatment(k) => ("replaced", feature.replace_step(k, operation)),
+            };
+            result.map_err(|e| refused(e))?;
+            // A section change: the base is replanned, the native edits are
+            // replayed on it natively.
+            json!({
+                "treatment": treatment,
+                "edit_engine": "section_rebuild",
+                "partition_change": "section_changed",
+                "fallback_reason": null,
+                "native_edits_replayed": feature.edits().len(),
+            })
+        }
+        None => {
+            let (contour, upper) = cap_target(&feature, &resolver, &picked)?;
+            let r = feature
+                .cap_edit(&contour, upper, operation)
+                .map_err(|e| refused(e))?;
+            let (engine, partition, reason) = match &r.edit.engine {
+                EditEngine::NativeParentEdit => ("native_parent_edit", "unchanged", None),
+                EditEngine::SectionRebuild {
+                    on_base_plan,
+                    reason,
+                    ..
+                } => (
+                    "section_rebuild",
+                    if *on_base_plan {
+                        "unchanged"
+                    } else {
+                        "repartitioned"
+                    },
+                    Some(reason.clone()),
+                ),
+            };
+            json!({
+                "treatment": r.treatment,
+                "edit_engine": engine,
+                "partition_change": partition,
+                "fallback_reason": reason,
+                "contour": contour,
+                "cap": if upper { "end" } else { "start" },
+            })
+        }
+    };
+    let (step, revision, _) = publish(&feature, Some(feature_id))?;
     commands::run(
         "timeline.edit",
         &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
     )?;
     let selection_cleared = commands::run("select.clear", "{}").is_ok();
-    // Two separate facts (owner review 2026-12-07): the engine that built
-    // the body (this path rebuilds the section from its history; the native
-    // parent editor `edit_cap` is not routed yet) and whether the partition
-    // is still the base plan's.
-    let partition_change = match history.on_base_plan() {
-        Ok(true) => "unchanged",
-        Ok(false) => "repartitioned",
-        Err(_) => "unknown",
-    };
-    Ok(json!({
-        "edit_engine": "section_rebuild",
-        "partition_change": partition_change,
-        "feature_id": feature_id, "updated": true, "kernel": "trivariate",
-        "operation": entry, "treatment": edit, "treatments": history.steps().len(),
-        "cap_treatments": history.caps().len(),
-        "selection_cleared": selection_cleared, "planner": "rings",
-        "body_status": "native", "operand_schema": solidcraft_trivariate::section_patches::HISTORY_SCHEMA
-    })
-    .to_string())
+    let after = &feature.body().parents;
+    let changed: Vec<&String> = after
+        .iter()
+        .filter(|p| !parents_before.contains(p))
+        .map(|p| &p.id)
+        .collect();
+    let approximated = feature.body().boundary_regions.iter().find_map(|r| {
+        r.metadata
+            .field("offset_approximation")
+            .ok()
+            .map(|m| m.to_string())
+    });
+    report["changed_parents"] = json!(changed);
+    report["parents"] = json!(after.len());
+    report["unchanged_parents"] = json!(after.len() - changed.len());
+    report["approximation"] = approximated
+        .and_then(|m| serde_json::from_str::<Value>(&m).ok())
+        .unwrap_or(Value::Null);
+    report["native_edits"] = json!(feature.edits().len());
+    report["section_steps"] = json!(feature.section().steps().len());
+    report["uuid"] = json!(feature.uuid());
+    report["revision"] = json!(revision);
+    report["identity"] = json!(if duplicated { "duplicated" } else { "kept" });
+    report["feature_id"] = json!(feature_id);
+    report["updated"] = json!(true);
+    report["kernel"] = json!("trivariate");
+    report["operation"] = json!(entry);
+    report["selection_cleared"] = json!(selection_cleared);
+    report["planner"] = json!("rings");
+    report["body_status"] = json!("native");
+    report["operand_schema"] = json!(REFERENCE_SCHEMA);
+    Ok(report.to_string())
 }
 
 /// Horizontal edges of one cap contour: they must cover every sketch
 /// entity of the contour (a whole-contour treatment) and lie in the cap
-/// plane; the contour's cap treatment is added or replaced.
-fn cap_edit(
-    history: &mut SectionHistory,
+/// plane; returns the contour and the cap side.
+fn cap_target(
+    feature: &NativeFeature,
     resolver: &solidcraft_trivariate::section_patches::PickResolver,
     picked: &[(&EdgeRow, [usize; 2])],
-    operation: EdgeOperation,
-) -> Result<(&'static str, Result<(), &'static str>), PluginError> {
+) -> Result<(String, bool), PluginError> {
     let mut target: Option<(String, bool)> = None;
     let mut covered = std::collections::BTreeSet::new();
     for (edge, faces) in picked {
@@ -267,7 +404,7 @@ fn cap_edit(
         verify_cap_edge(
             edge,
             if pick.upper {
-                history.height_mm().map_err(|e| bad("model", e))?
+                feature.section().height_mm().map_err(|e| bad("model", e))?
             } else {
                 0.0
             },
@@ -286,16 +423,7 @@ fn cap_edit(
             ),
         ));
     }
-    let replaced = history
-        .caps()
-        .iter()
-        .any(|c| c.contour == contour && c.upper == upper);
-    let result = history.treat_cap(CapTreatment {
-        contour,
-        upper,
-        operation,
-    });
-    Ok((if replaced { "replaced" } else { "added" }, result))
+    Ok((contour, upper))
 }
 
 /// A cap edge is horizontal in the cap plane, within the host match

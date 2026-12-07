@@ -513,20 +513,17 @@ fn build_recipe(params: &Value) -> Result<String, PluginError> {
 }
 
 /// Build a `sketch_layers_v2` recipe with the ring planner and insert the
-/// body with its section history; `Ok(Err(refusal))` when the ring planner
+/// body of a new native feature (sidecar revision, reference in the STEP); `Ok(Err(refusal))` when the ring planner
 /// refuses (nothing inserted).
 fn insert_section_history(
     recipe: &solidcraft_trivariate::json::Json,
 ) -> Result<Result<Value, &'static str>, PluginError> {
-    let history = match solidcraft_trivariate::section_patches::SectionHistory::new(recipe.clone())
-    {
-        Ok(history) => history,
+    let (step, model) = match ribbon::new_feature_step(recipe)? {
+        Ok(published) => published,
         Err(refusal) => return Ok(Err(refusal)),
     };
-    let step = ribbon::history_step(&history)
-        .map_err(|e| invalid("ring_planner", format!("STEP export: {e:?}")))?;
     files::write_file(GRANT, "result.step", step.as_bytes())?;
-    let inserted = insert_step_content_with_model(&step, &history.to_json())
+    let inserted = insert_step_content_with_model(&step, &model)
         .map_err(|e| invalid("ring_planner", format!("insertion: {e:?}")))?;
     let mut result: Value =
         serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;

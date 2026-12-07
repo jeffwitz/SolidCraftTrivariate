@@ -1,4 +1,4 @@
-# Proposal: storage of native edit histories (amends decision A, applies D3)
+# Decision: storage of native edit histories (amends decision A, applies D3)
 
 Date: 2026-12-07. Status: **approved by the owner** (S3 integration brief,
 2026-12-07: D-S3.1 sidecar with immutable revisions, D-S3.2 reported

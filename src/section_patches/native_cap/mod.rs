@@ -101,6 +101,19 @@ pub fn edit_cap(
         return Err("native_cap_contour_already_treated");
     }
     let pieces = treated_pieces(body, &selection.wall_feature, upper)?;
+    // The treatment must fit in the layer of every treated wall (checked
+    // before any curve fit: the geometric reason, cheaply).
+    for piece in &pieces {
+        let parent = body
+            .parents
+            .iter()
+            .find(|p| p.id == piece.parent)
+            .ok_or("native_cap_unknown_parent")?;
+        let e = Extrusion::read(parent)?;
+        if &e.z[1] - &e.z[0] <= b {
+            return Err("native_cap_treatment_exceeds_layer");
+        }
+    }
     let nodes = node_field(&pieces)?;
     let fits = fit_curves(&pieces, &nodes, &eps)?;
     let treated: BTreeMap<String, Vec<(usize, bool)>> =

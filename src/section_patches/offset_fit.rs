@@ -168,6 +168,35 @@ fn polynomial(controls: &[H]) -> Option<[Poly; 2]> {
 /// Offset directions `d` (Bézier controls) of a polynomial part, with the
 /// given end values, certified within `eps` of the unit normal.
 pub(crate) fn fit(controls: &[H], ends: [&P; 2], material_left: bool, eps: &Q) -> Result<Vec<P>> {
+    // A pure function of exact inputs: memoized per thread (the native
+    // editor, its reported rebuild and every plan variant fit the same
+    // curve parts; the result is identical by construction).
+    type Key = (Vec<H>, [P; 2], bool, Q);
+    thread_local! {
+        static MEMO: std::cell::RefCell<std::collections::HashMap<Key, Result<Vec<P>>>> =
+            Default::default();
+    }
+    let key: Key = (
+        controls.to_vec(),
+        [ends[0].clone(), ends[1].clone()],
+        material_left,
+        eps.clone(),
+    );
+    if let Some(hit) = MEMO.with(|m| m.borrow().get(&key).cloned()) {
+        return hit;
+    }
+    let result = fit_uncached(controls, ends, material_left, eps);
+    MEMO.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.len() > 4096 {
+            m.clear();
+        }
+        m.insert(key, result.clone());
+    });
+    result
+}
+
+fn fit_uncached(controls: &[H], ends: [&P; 2], material_left: bool, eps: &Q) -> Result<Vec<P>> {
     let c = polynomial(controls).ok_or("cap_treatment_rational_curve_offset_unsupported")?;
     let dc = [c[0].derivative(), c[1].derivative()];
     let eta = eps * Q::new(7.into(), 10.into());

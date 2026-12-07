@@ -53,22 +53,28 @@ Measured (fillet first):
 Measured (chamfer first, other sizes): chamfer 1.5 mm on the outline then
 fillet 1 mm on the spline: both accepted, embedded.
 
-The result payload of the plugin reports two separate facts:
+The result payload says how the body was obtained:
 
-- **`edit_engine`**: `section_rebuild` (the body is rebuilt from the
-  section history: base recipe, then the cap treatments) today; the native
-  parent editor (`native_parent_edit`, `section_patches::edit_cap`, which
-  edits the stored parents directly) exists in the library and is not yet
-  routed in the plugin;
-- **`partition_change`**: `unchanged` (same plan as the untreated body;
-  parents away from the treated contour are byte-identical) or
-  `repartitioned` (the treatments could only be certified on another plan
-  variant; reported, never silent; see
-  `docs/blockers/2026-12-07-base-plan-pinning.md`).
+- **`edit_engine = native_parent_edit`**: a *native operation*. The
+  kernel edited the stored NURBS parents of the previous state
+  (`section_patches::edit_cap`): same partition, the parents' maps
+  composed with the treatment, every new cell certified; the payload lists
+  `changed_parents` and `unchanged_parents`.
+- **`edit_engine = section_rebuild`** with a `fallback_reason`: the native
+  edit was proven to fold (`native_cap_cell_folds`) or could not be
+  certified on the existing partition, so the whole definition (every
+  earlier treatment included) was rebuilt on another plan variant;
+  `partition_change = repartitioned` when the partition differs. Never
+  presented as native.
+- **`partition_change = section_changed`**: a vertical-edge treatment
+  changed the section itself; the base is replanned and the native edits
+  replayed on it (a *section reconstruction*).
+- A *topological modification* (a new hole or boss after treatments) is
+  not available yet (S4 plan).
 
-The runs above were recorded before this split, with the former single
-field `edit_kind = embedded`, which meant `section_rebuild` +
-`unchanged`.
+Measured (2026-12-07, `docs/reviews/2026-12-07-s3-integration/`): every
+cap step of both scenarios was `native_parent_edit`, with the same
+volumes as the earlier section rebuilds.
 
 ## 5. Modify an earlier operation
 
@@ -78,12 +84,15 @@ fillet 2 mm replaced by 1.5 mm, embedded, 27083.424 mm3.
 
 ## 6. History, Undo/Redo, save and reopen
 
-The import feature stores a section history (`section_history_v1`: base
-recipe, vertical steps, cap treatments, and the plan variant used). Undo and
+The import stores only a reference (`native_feature_ref_v1`) to an
+immutable revision in the plugin's companion folder
+(`native/<uuid>/<digest>.json`: the definition, the current NURBS body,
+digests and certificate context). Undo and
 Redo restore the stored states exactly (measured volumes 27083.424 ->
-27061.442 -> 27083.424). Reopening a saved document replays the recorded
-plan variant (trusted replay, no re-certification) and checks that the
-rebuilt boundary equals the import before any edit; a third treatment on
+27061.442 -> 27083.424). Reopening a saved document reads the revision (digests and context
+checked, no planner, no replay) and checks that the stored body's boundary
+equals the import before any edit; an older timeline state (undo) still
+finds its own revision; a third treatment on
 the reopened document (bottom chamfer 0.5 mm on the spline) was accepted,
 embedded, 27076.440 mm3.
 
@@ -99,13 +108,13 @@ body is unchanged; measured: fillet 20 mm on the spline of a 12 mm part ->
 |---|---|
 | Extrusion of lines/arcs/splines | works (planner, native) |
 | Vertical edge fillet/chamfer | works, by section rebuild (planner) |
-| Whole top/bottom contour fillet/chamfer | works (plugin: section rebuild), partition `unchanged` when certified on the base plan, otherwise reported `repartitioned` |
+| Whole top/bottom contour fillet/chamfer | works natively (`native_parent_edit`: lines, exact arcs, certified splines, several contours of one cap); a proven fold is rebuilt and reported (`section_rebuild`) |
 | Several contours of one cap, any sizes and order | works (localized height, 3D certificates) |
 | Three equal fillets at a vertex (vertical edge + whole top contour) | works in the kernel (exact sphere, tests); not exercised in the plugin run |
 | Replacement, Undo/Redo, save/reopen | works (headless run above) |
 | Partial cap contours (only the edges at one corner) | refused |
 | Large treatments facing each other in one block | refused (`cap_treatment_cell_folds`: an exact negative Jacobian on the fixed partition); paused, needs reparametrization |
-| Native edits from a stored body without its recipe (`edit_cap`, `NativeHistory`) | library only: lines, exact arcs, certified splines, several contours of one cap, replacement/removal by native replay |
+| Persistence | sidecar revisions, reopen without the planner, undo/redo across saves |
 
 ## Limits observed in the plugin
 

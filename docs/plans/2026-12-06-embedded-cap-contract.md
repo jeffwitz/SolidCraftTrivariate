@@ -645,6 +645,26 @@ LOT 1 (library), done:
 - Tests: `native_features_persist_and_resume_native_edits`,
   `native_features_report_section_rebuilds_after_folds`.
 
+LOTS 2-6, done:
+- Plugin (`section_edges.rs`): extrusion creates a `NativeFeature` and its
+  first revision; cap edits call `NativeFeature::cap_edit` (native or
+  reported rebuild), vertical edges `push_step` / `replace_step`; every
+  command writes a new immutable revision, read back, then edits the
+  timeline; payload `edit_engine`, `partition_change`, `fallback_reason`,
+  `changed_parents`, `uuid`, `revision`, `identity`. `section_history_v1`
+  imports are refused with a re-extrude message (D7). Operand checks of
+  solid publication read the referenced revision.
+- `edit_cap` refuses a treatment taller than the layer before any curve
+  fit (`native_cap_treatment_exceeds_layer`); `offset_fit::fit` is
+  memoized (pure function of exact inputs).
+- Headless scripts: `build.sh` (package with shipped limits),
+  `acceptance.py` (scenarios A/B), `fallback.py` (D-S3.2 on a design).
+- Reception report `docs/reviews/2026-12-07-s3-integration/README.md`;
+  S4 draft `docs/plans/2026-12-07-s4-features-after-treatments.md`.
+- Open: the reported rebuild after a fold exceeds the guest limit on the
+  user design (native attempt ~3 s + rebuild ~6 s native code); GUI not
+  exercised; `make check` / T3 at integration.
+
 ## 5. Facts and pitfalls learned (do not rediscover)
 
 - Exact offsets of general curves are impossible

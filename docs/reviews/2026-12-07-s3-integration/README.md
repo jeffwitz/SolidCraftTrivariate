@@ -216,7 +216,7 @@ Not run: the other T3 campaigns of `make check-full` (cylinder IGA,
 crossed bending, inherited corpus, THB, continuity, curved pocket fields,
 `rational_through_stock`), which do not use the code changed by S3.
 
-## 9. Integration in `main` (LOT 5, prepared, not executed)
+## 9. Integration in `main` (LOT 5)
 
 - Ancestry: `origin/main` = `d470934` (fetched 2026-12-07), ancestor of
   the branch; the branch is a fast forward, nothing on `main` is
@@ -250,6 +250,23 @@ crossed bending, inherited corpus, THB, continuity, curved pocket fields,
   warning; UUIDs unique per companion folder only, copies of an edited
   document share a lineage; rational non-circular curves; partial
   contours; 6 inconclusive certificates in the spline corpus.
-- Merge (owner): `git checkout main && git merge --ff-only
-  claude/overnight-s3 && git push origin main`; documents with
-  `section_history_v1` imports are re-extruded.
+- Merge, executed 2026-12-07 on the owner's authorization (integration
+  brief "Intégration de S3 et lancement de S4"): after `git fetch`,
+  `origin/main` = `d470934` and `origin/claude/overnight-s3` = `9ce6c21`,
+  ancestry checked, worktree clean; `git push origin
+  9ce6c21b9e825570898dedf296f4570b4437f1ab:refs/heads/main` (fast
+  forward, no force, no history rewrite); afterwards `origin/main` =
+  `9ce6c21`, the qualified revision itself (code `54ad9b0`, last commit
+  documentation only), so the T3 campaigns were not rerun.
+- **PR size exception (owner decision).** The production diff (net about
+  2240 lines) exceeds the 800-line guideline of AGENTS §7. The owner
+  authorized one fast-forward integration instead of the 3-PR split above,
+  because the integrated result was qualified as one revision and a
+  retroactive split would lose that identity and need new validations.
+- `git diff --check d470934..9ce6c21`: source, tests, scripts, Makefile and
+  Markdown are clean. It reports trailing whitespace only inside the
+  matplotlib-generated SVG path data of the five `docs/figures/kernel/`
+  figures and a blank last line in two verbatim test logs
+  (`final/edge-generality-full.txt`, `final/spline-corpus-refusals.txt`);
+  generator output and logs are kept as produced.
+- Documents with `section_history_v1` imports are re-extruded (D7).

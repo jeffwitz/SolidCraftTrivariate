@@ -3,7 +3,9 @@
 Date: 2026-12-07. Status: **approved by the owner** (S3 integration brief,
 2026-12-07: D-S3.1 sidecar with immutable revisions, D-S3.2 reported
 rebuild fallback, D-S3.3 plugin UUID), with the precisions recorded in
-"Approved decisions" below.
+"Approved decisions" below. The implementation of D-S3.3 (flat names,
+claims, binding on first edit) was **validated by the owner** at the S3
+integration (2026-12-07, `main` `9ce6c21`).
 Amends: `docs/decisions/2026-12-06-native-edit-history.md` (option A,
 approved). Applies: D3 in `docs/STATUS.md` (native operand in a sidecar of
 the document companion directory, keyed by host feature identity and
@@ -114,7 +116,7 @@ Schemas: `native_feature_v1` (sidecar revision), `native_feature_ref_v1`
 (host reference), `native_feature_identity_v1` (identity claim, below),
 implemented in `src/section_patches/native_feature.rs`.
 
-### Implementation of D-S3.3 (2026-12-07, for owner review)
+### Implementation of D-S3.3 (2026-12-07, validated by the owner, integrated in `main` `9ce6c21`)
 
 - **Flat sidecar names.** The desktop host writes a plugin file only into
   an existing folder ("its folder does not exist"; the headless CLI creates
@@ -147,7 +149,20 @@ implemented in `src/section_patches/native_feature.rs`.
   edit of one copy cannot change the definition, the reference or the
   revisions of the other (tested in SolidCraft:
   `scripts/headless_plugin/identity.py`).
-- **Orphan cleanup policy (future host tool).** A revision or claim may be
+- **Scope of uniqueness.** Exactly what is demonstrated: unique within one
+  companion directory; no global uniqueness is claimed. Two copies of an
+  edited document may share an identity lineage; their revisions stay
+  independent and immutable (accepted limitation of this version).
+- **Permissions unchanged.** The plugin gets neither the clock nor a random
+  source; adding one needs a new owner decision.
+- **Verification on read.** Every edit and reopen checks the revision's
+  SHA-256 digest, the certificate validation context, the reference UUID
+  and host feature; the audit (`audit-native-feature`,
+  `scripts/check_native_feature_document.py`) also rebuilds the state from
+  the definition and compares the stored body's STEP with the displayed
+  import byte for byte. Earlier revisions are kept for undo/redo.
+- **Orphan cleanup policy (future host tool, deferred).** No automatic
+  deletion while a document or a history state may reference a revision. A revision or claim may be
   deleted only when no saved document, no open session and no undo/redo
   state references its UUID and digest: scan the documents of the profile
   (embedded `native_feature_ref_v1` references), keep every revision

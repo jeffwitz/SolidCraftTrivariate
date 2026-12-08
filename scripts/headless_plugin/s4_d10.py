@@ -1,7 +1,8 @@
 """D10 acceptance path in SolidCraft (headless, shipped plugin limits): a
 through hole in a parent moved by a native fillet, proven independent of
 the fillet band, rebuilt by the section path and reported; then a chamfer
-of the new hole, save/reopen, the replacement of the fillet with replay,
+of the new hole, save/reopen, the replacement of the fillet with replay and
+undo/redo,
 and a near miss in the fillet band refused with the document unchanged.
 
 Usage: python3 s4_d10.py WORKSPACE KERNEL_CLI
@@ -27,6 +28,7 @@ on the plate without the hole (step 2b, independent run). Every saved
 document is audited by scripts/check_native_feature_document.py.
 """
 import hashlib, json, math, os, subprocess, sys
+import shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import runop
 runop.NW = sys.argv[1]
@@ -114,6 +116,10 @@ def audit(doc, k):
     p = subprocess.run([sys.executable, f"{ROOT}/scripts/check_native_feature_document.py", doc, "--companion",
                         NW + "/companion", "--kernel", KERNEL, "--json", out], capture_output=True, text=True)
     note(f"audit {k}", p.returncode, (p.stdout or p.stderr).strip()[-400:])
+    snapshot = f"{NW}/companion-after-{k}"
+    if os.path.isdir(NW + "/companion"):
+        shutil.copytree(NW + "/companion", snapshot, dirs_exist_ok=True)
+    note(f"document {k} sha256", sha(doc))
     return p.returncode
 
 
@@ -126,13 +132,19 @@ plate = [
     {"command": "sketch.finish", "params": {}},
     plugin("extrude", {"height_mm": H, "source_feature_id": 1, "operation": "new"}),
 ]
+fails = 0
 rc, dt, res, err = run(NW + "/empty.sc", d(1), plate, "d10-1")
 note("1 extrude", rc, round(dt, 1), err if rc else measure(d(1)))
+if rc == 0:
+    fails += audit(d(1), 1) != 0
 r = treat(d(1), d(2), "fillet", on_spline, 1.0, "d10-2")
 note("2 fillet 1 spline", r[:2], r[2] if r[0] else {k: r[2].get(k) for k in ("edit_engine", "partition_change")}, measure(d(2)))
+if r[0] == 0:
+    fails += audit(d(2), 2) != 0
 r = treat(d(1), d("2b"), "fillet", on_spline, 0.75, "d10-2b")
 note("2b fillet 0.75 spline (oracle run)", r[:2], measure(d("2b")) if r[0] == 0 else None)
-fails = 0
+if r[0] == 0:
+    fails += audit(d("2b"), "2b") != 0
 r = circle_cut(d(2), d(3), CUT, R, "d10-3")
 keys = ("edit_engine", "partition_change", "fallback_reason", "deleted_parents", "created_parents", "parents")
 note("3 through cut", r[:2], r[2] if r[0] else {k: r[2].get(k) for k in keys})
@@ -161,9 +173,23 @@ if r[0] == 0:
     unchanged = volume(base) == vb and sha(base) == before
     note("5 near miss in the fillet band (refused)", r[:2], str(r[2])[-300:], "refused", refused, "unchanged", unchanged)
     fails += not (refused and unchanged)
-    r = treat(base, d(6), "fillet", on_spline, 0.75, "d10-6")
-    note("6 replace first fillet 1 -> 0.75", r[:2], r[2] if r[0] else {k: r[2].get(k) for k in ("treatment", "edit_engine", "partition_change", "fallback_reason")})
-    if r[0] == 0:
+    selection = top_edges(base, on_spline)
+    replace_steps = [
+        plugin("fillet", {"selection": selection, "radius_mm": 0.75}),
+        {"command": "inspect.measure", "params": {}},
+        {"command": "edit.undo", "params": {}},
+        {"command": "inspect.measure", "params": {}},
+        {"command": "edit.redo", "params": {}},
+        {"command": "inspect.measure", "params": {}},
+    ]
+    rc, dt, res, err = run(base, d(6), replace_steps, "d10-6")
+    replace_result = res[1].get("result") if rc == 0 and len(res) > 1 else err
+    note("6 replace first fillet 1 -> 0.75 with undo/redo", rc, round(dt, 1), replace_result)
+    volume_steps = [r["bodies"][0]["volume_mm3"] for r in res if isinstance(r, dict) and r.get("bodies")]
+    undo_redo_ok = len(volume_steps) == 3 and abs(volume_steps[0] - volume_steps[1]) > 1e-9 and abs(volume_steps[0] - volume_steps[2]) < 1e-9
+    note("6 undo/redo volume snapshots", volume_steps, "valid", undo_redo_ok)
+    fails += not undo_redo_ok
+    if rc == 0:
         note("6 oracle", round(vb - volume(d(6)), 6), round(volume(d(2)) - volume(d("2b")), 6))
         fails += audit(d(6), 6) != 0
     else:

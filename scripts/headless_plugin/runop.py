@@ -6,7 +6,7 @@ headless CLI keeps grants only for one session, so every script installs
 first), runs steps and saves to a new document. Never point it at the
 owner's documents: copy them into the workspace first.
 """
-import json, subprocess, sys, time
+import json, os, signal, subprocess, sys, time
 NW = sys.argv[1]  # workspace: dist/, stage/, xdg/, settings/, companion/
 APPROVAL = None  # set by acceptance.py from plugin.inspect of stage/
 PLUGIN = NW + "/xdg/solidcraft/plugins/solidcraft-trivariate"
@@ -30,14 +30,38 @@ def run(doc_in, doc_out, steps, name, install=True):
     cmd = ["solidcraft-cli", "run", script, "--in", doc_in, "--results", "--quiet", "--json-out", NW + "/" + name + ".out.json"]
     if doc_out:
         cmd += ["--save", doc_out]
-    import os
     # Diagnostic runs only (never qualification): RUNOP_LIMITS names a
     # --plugin-limits file raising the host ceilings.
     if os.environ.get("RUNOP_LIMITS"):
         cmd += ["--plugin-limits", os.environ["RUNOP_LIMITS"]]
     t = time.time()
+    timeout_seconds = float(os.environ.get("SOLIDCRAFT_RUNOP_TIMEOUT_SECONDS", "900"))
     env = dict(os.environ, XDG_DATA_HOME=NW + "/xdg", SOLIDCRAFT_SETTINGS_DIR=NW + "/settings")
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
+    p = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        start_new_session=True,
+    )
+    timed_out = False
+    try:
+        stdout, stderr = p.communicate(timeout=timeout_seconds)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        try:
+            os.killpg(p.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            stdout, stderr = p.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            stdout, stderr = p.communicate()
     dt = time.time() - t
     try:
         out = json.load(open(NW + "/" + name + ".out.json"))
@@ -45,7 +69,9 @@ def run(doc_in, doc_out, steps, name, install=True):
         out = None
     results = out if isinstance(out, list) else (out or {}).get("results", [])
     error = None if isinstance(out, list) else (out or {}).get("error")
-    return p.returncode, dt, results, error or (p.stderr or "")[-600:]
+    if timed_out:
+        error = f"solidcraft-cli command exceeded external wall limit ({timeout_seconds:g}s); process group terminated"
+    return 124 if timed_out else p.returncode, dt, results, error or (stderr or "")[-600:]
 
 BODY = "SolidCraft boundary"
 OUT = [-18.5, 48.5, -17.5, 19.5]  # outline x min/max, y min/max

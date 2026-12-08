@@ -123,7 +123,7 @@ pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit>
     let patches = match ring::ring(&section, &cut.centre, &cut.radius) {
         Ok(patches) => patches,
         Err(e) if RING_REFUSALS.contains(&e) => {
-            return in_subregion(body, index, cut, &ring_ids).map_err(|other| other.unwrap_or(e));
+            return in_subregion(body, index, cut, &ring_ids, split).map_err(|other| other.unwrap_or(e));
         }
         Err(e) => return Err(e),
     };
@@ -169,6 +169,7 @@ fn in_subregion(
     index: usize,
     cut: &ThroughCut,
     ring_ids: &[String],
+    split: Option<SlabSplit>,
 ) -> std::result::Result<ThroughCutEdit, Option<&'static str>> {
     use subregion::{candidates, restrict, ring_in, surrounding, ParamBox, Piece};
     let parent = &body.parents[index];
@@ -241,6 +242,7 @@ fn in_subregion(
                 replaced: parent.id.clone(),
                 created,
                 restricted: restricted.clone(),
+                split: split.clone(),
                 certified_cells: patches.iter().map(|p| p.cells).sum(),
             })
         })();

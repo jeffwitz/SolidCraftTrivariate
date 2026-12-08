@@ -81,3 +81,11 @@ On `261ce03` (clean tree, private target directory):
 
 Not run: `make check-published-geometry` and T3 campaigns (no published
 geometry or sweep code changed).
+
+## Integration in `main` (2026-12-08)
+
+Rebased on `main` `a2d5788` (S4.1 integrated); T2 rerun on the rebased
+revision `b22e9cd` (clean tree, receipts not cached): `make check` pass
+(435 s), `CHECK_PLUGIN=1 make check-integration` pass (65 s); `s4_through_cut`
+and `s4_typed_history` pass. Fast-forward into `main` on the owner's
+authorization (2026-12-08).

@@ -48,7 +48,7 @@ implementation](decisions/2026-12-07-native-history-storage.md).
   cleanup tool (deferred), `bench_poly_seeded_convex_20` failure of
   `make check-published-geometry` (pre-existing on `d470934`).
 
-**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) is on its branch, not merged; S4.3 (compact-support field pilot) is in progress.
+**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) integrated in `main` 2026-12-08; S4.3 (compact-support field pilot) and the D10 cut fallback are in progress on their branches.
 Corrected plan [plans/2026-12-07-s4-features-after-treatments.md](plans/2026-12-07-s4-features-after-treatments.md).
 Isolation witness (`tests/s4_isolation_witness.rs`): after a native cap
 fillet, every Bézier cell of the treatment span of every edited parent is
@@ -69,7 +69,7 @@ option A (compact parametric support of cap edits) for cuts inside treated
 parents.
 
 **S4.2 typed history, persistence and SolidCraft route (2026-12-07,
-branch `claude/s42-typed-history`, not merged).** Scope: the S4.1 class
+branch `claude/s42-typed-history`, integrated in `main` 2026-12-08).** Scope: the S4.1 class
 only (circular through hole in a parent no treatment moved). Typed
 operations in `NativeHistory` and the sidecar (decision
 [typed native operations](decisions/2026-12-07-typed-native-operations.md):

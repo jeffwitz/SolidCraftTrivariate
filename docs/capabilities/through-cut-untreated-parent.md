@@ -185,8 +185,12 @@ reopen, definition audit, replacement of the fillet; near misses refused
 atomically (`through_cut_meets_treatment` for a disk 1.05 mm from the
 spline contour with radius 0.6 and fillet 1, `through_cut_meets_contour`
 for a disk crossing the square hole); a seeded generator classifying
-circles by sampled distances with a margin. Section-path refusals of the
-rebuild are counted separately (see the report in STATUS).
+circles by sampled distances with a margin, counting every classified
+attempt (83: 29 local, 13 rebuilt, 23 planner refusals, 18 interaction
+refusals); planner capacity refusals are reported separately from
+geometric refusals. Headless SolidCraft: `scripts/headless_plugin/s4_d10.py`.
+Known defect: the split-edge export of a chamfered rebuilt hole
+(`rebuilt_hole_chamfer_exports_a_closed_split_edge_step`, ignored).
 
 Also fixed in S4.1's locate: Newton from one seed per cell diverged on
 strongly curved single-cell parents and refused a circle in the material

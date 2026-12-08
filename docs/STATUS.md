@@ -94,12 +94,19 @@ and from every contour; otherwise `through_cut_meets_treatment` or
 `through_cut_meets_contour`, atomic. The hole keeps its design feature
 (later chamfer, persistence, replacement of the fillet replay it). Not a
 local cut in a treated parent (that remains S4.3). Section-path capacity
-limits are refused with their own codes and counted: full campaign 42
-accepted (29 local, 13 rebuilt), 2 band and 16 wall refusals, 23 rebuilds
-the section path could not build (16 `section_patches_no_ring_plan`, 5
-`cap_treatment_cell_folds`, 2 `cap_treatment_weights_changed`); report
+limits are refused with their own codes and counted: 83 classified
+attempts (the first report's "60" excluded the planner refusals), 65
+independent (29 local, 13 rebuilt, 23 rebuilds refused by the planner: 16
+`section_patches_no_ring_plan`, 5 `cap_treatment_cell_folds`, 2
+`cap_treatment_weights_changed`), 18 justified interaction refusals.
+Headless SolidCraft (shipped limits): reported rebuild of a cut in a
+fillet-moved parent (18.7 s), near miss refused with the document
+unchanged, fillet replacement replaying the rebuilt cut, audits pass; the
+chamfer of the rebuilt hole is refused by a split-edge exporter defect
+(straight edges with non-affine parametrization), and several rebuilds
+exceed the shipped runtime limit; report
 [reviews/2026-12-08-s4-d10](reviews/2026-12-08-s4-d10/README.md).
-Not checked in SolidCraft headless or GUI. Spec section "D10" in
+GUI not checked. Spec section "D10" in
 [capabilities/through-cut-untreated-parent.md](capabilities/through-cut-untreated-parent.md).
 
 ## Local cap review, 2026-12-06

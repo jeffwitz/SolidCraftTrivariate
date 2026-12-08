@@ -1,0 +1,254 @@
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+   Compiling solidcraft-trivariate v0.1.0 (/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback)
+    Finished `release` profile [optimized] target(s) in 17.65s
+     Running tests/s4_cut_fallback.rs (target/release/deps/s4_cut_fallback-2c958cbf1f5358d3)
+
+running 4 tests
+test cuts_meeting_a_treatment_band_or_a_wall_are_refused ... ok
+test generated_cuts_after_a_fillet_fall_back_only_when_independent_full ... ignored, full campaign
+test independent_cuts_in_treated_parents_fall_back_to_a_reported_rebuild ... ok
+test generated_cuts_after_a_fillet_fall_back_only_when_independent has been running for over 60 seconds
+7 accepted (3 by reported rebuild), 0 band refusals, 5 wall refusals, section-path refusals [
+    "g2 [27.75476195660937, 11.272774669027605] r 0.643: cap_treatment_weights_changed",
+    "g4 [12.874398991385755, 1.5116468192656116] r 1.096: section_patches_no_ring_plan",
+    "g8 [6.334755223286766, 15.6235132234294] r 0.390: section_patches_no_ring_plan",
+    "g10 [42.865307354058274, 15.536466057180109] r 1.427: section_patches_no_ring_plan",
+]
+test generated_cuts_after_a_fillet_fall_back_only_when_independent ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 75.67s
+
+     Running tests/s4_isolation_witness.rs (target/release/deps/s4_isolation_witness-c65fef149e057ee2)
+
+running 1 test
+k=1: 8 parents, spline ring ["patch3_layer0", "patch4_layer0", "patch6_layer0"], square ring ["patch0_layer0", "patch1_layer0", "patch5_layer0", "patch7_layer0"], edited ["patch2_layer0", "patch3_layer0", "patch4_layer0", "patch6_layer0"]
+  patch2_layer0 degrees [2, 2, 3]: per w span (cells, moved, max |F-O|) [(1, 0, 0.0), (1, 1, 0.1)]
+  patch3_layer0 degrees [6, 2, 3]: per w span (cells, moved, max |F-O|) [(1, 0, 0.0), (1, 1, 0.2136221807497211)]
+  patch4_layer0 degrees [6, 2, 3]: per w span (cells, moved, max |F-O|) [(1, 0, 0.0), (1, 1, 0.21360437981380967)]
+  patch6_layer0 degrees [4, 2, 3]: per w span (cells, moved, max |F-O|) [(2, 0, 0.0), (2, 2, 0.21360709544435422)]
+k=2: 8 parents, spline ring ["patch3_layer0", "patch4_layer0", "patch6_layer0"], square ring ["patch0_layer0", "patch1_layer0", "patch5_layer0", "patch7_layer0"], edited ["patch2_layer0", "patch3_layer0", "patch4_layer0", "patch6_layer0"]
+  patch2_layer0 degrees [2, 2, 3]: per w span (cells, moved, max |F-O|) [(1, 0, 0.0), (1, 1, 0.2)]
+  patch3_layer0 degrees [7, 2, 3]: per w span (cells, moved, max |F-O|) [(1, 0, 0.0), (1, 1, 0.4272287783087784)]
+  patch4_layer0 degrees [7, 2, 3]: per w span (cells, moved, max |F-O|) [(1, 0, 0.0), (1, 1, 0.427224475686969)]
+  patch6_layer0 degrees [4, 2, 3]: per w span (cells, moved, max |F-O|) [(2, 0, 0.0), (2, 2, 0.4272145899138534)]
+test cap_fillet_moves_every_cell_of_the_treatment_span ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running tests/s4_through_cut.rs (target/release/deps/s4_through_cut-fbf17670d5fba490)
+
+running 7 tests
+test generated_through_cuts_after_treatments_full ... ignored, full campaign
+test replacing_the_fillet_replays_the_cut_and_its_chamfer ... ok
+test through_cut_results_reproduce_the_parent_outline_and_cover_every_face ... ok
+test through_cuts_after_a_fillet_replace_one_untouched_parent ... ok
+test through_cuts_follow_rigid_motions_and_rescaling ... ok
+test generated_through_cuts_after_treatments has been running for over 60 seconds
+test through_cuts_refuse_what_they_cannot_isolate ... ok
+24 accepted; refused: []; chamfers refused: []
+test generated_through_cuts_after_treatments ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 372.73s
+
+     Running tests/s4_typed_history.rs (target/release/deps/s4_typed_history-b1962f0ff5671ee0)
+
+running 3 tests
+test s3_cap_edits_without_a_kind_are_read_as_cap_treatments ... ok
+test a_replay_that_cannot_place_the_cut_is_refused_atomically ... ok
+test typed_histories_persist_and_replay_a_cut_after_a_fillet ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+
+     Running tests/section_patches.rs (target/release/deps/section_patches-7e0a234f4d31dd6d)
+
+running 70 tests
+test cap_edits_report_whether_they_stay_on_the_base_plan ... ok
+test cap_spans_cover_a_layer_or_meet_without_a_middle ... ok
+test cap_treatments_edit_the_existing_parents ... ok
+test cap_treatments_refuse_what_they_cannot_construct ... ok
+test cap_treatments_follow_rigid_motions_and_rescaling ... ok
+test corpus_fillet_profiles_are_exact_circles ... ok
+test cap_treatments_remove_the_offset_volume ... ok
+test cube_vertex_with_three_treated_edges ... ok
+test curved_walls_carry_exact_source_domains ... ok
+test every_corpus_body_exports_a_closed_native_step ... ok
+test every_corpus_body_has_a_conforming_ring_body ... ok
+test few_patch_plans_are_valid_native_bodies ... ok
+test histories_carry_cap_treatments ... ok
+test history_cap_edits_keep_parents_outside_their_support ... ok
+test host_face_pairs_resolve_corners_and_treatments ... ok
+test host_faces_are_design_regions_under_knot_refinement ... ok
+test host_sketch_spans_build_and_treat_off_grid_corners ... ok
+test lower_cap_fillet_keeps_the_untreated_height_map ... ok
+test mixed_cap_operations_share_one_cap_face ... ok
+test native_cap_edits_compose_on_native_results ... ok
+test native_cap_edits_compose_on_one_cap ... ok
+test native_cap_edits_keep_parents_outside_the_support ... ok
+test corpus_sections_have_few_certified_patches has been running for over 60 seconds
+test corpus_sections_have_few_certified_patches ... ok
+test native_cap_edits_of_generated_circular_holes ... ok
+test native_cap_edits_offset_circular_arcs_exactly ... ok
+test native_cap_edits_offset_spline_holes_within_approx ... ok
+test native_feature_uuids_are_unique_in_one_companion_directory ... ok
+test native_features_persist_and_resume_native_edits ... ok
+test native_features_report_section_rebuilds_after_folds ... ok
+test native_histories_compose_replace_and_remove_edits ... ok
+test off_grid_fillets_stay_circular ... ok
+test opposite_cap_history_replays_and_refuses_overlap_atomically ... ok
+test opposite_cap_treatments_keep_parents_and_the_middle_map ... ok
+61 generated spline edits passed; 11 refused where the history path also left the base plan: [
+    "case 5 n4 fillet true r1: native_cap_cell_inconclusive (history: Ok((2, false)))",
+    "case 5 n4 chamfer true r1: native_cap_cell_folds (history: Ok((2, false)))",
+    "case 5 n4 fillet false r1: native_cap_cell_inconclusive (history: Ok((2, false)))",
+    "case 10 n5 fillet true r1: native_cap_exceeds_native_integers (history: Ok((6, false)))",
+    "case 10 n5 fillet false r1: native_cap_exceeds_native_integers (history: Ok((6, false)))",
+    "case 17 n5 fillet true r1: native_cap_cell_inconclusive (history: Ok((2, false)))",
+    "case 17 n5 chamfer true r1: native_cap_cell_folds (history: Ok((2, false)))",
+    "case 17 n5 fillet false r1: native_cap_cell_inconclusive (history: Ok((2, false)))",
+    "case 23 n4 fillet true r0.5: native_cap_cell_inconclusive (history: Ok((2, false)))",
+    "case 23 n4 chamfer true r0.5: native_cap_cell_folds (history: Ok((2, false)))",
+    "case 23 n4 fillet false r0.5: native_cap_cell_inconclusive (history: Ok((2, false)))",
+]
+test native_cap_edits_of_generated_spline_holes ... ok
+test print_cap_treatment_volumes ... ignored, diagnostic
+test print_corpus_conforming ... ignored, diagnostic
+test print_corpus_native_bodies ... ignored, diagnostic
+test print_corpus_section_patches ... ignored, diagnostic
+test print_corpus_vertex_treatments ... ignored, diagnostic
+test print_cube_three_edge_vertex ... ignored, diagnostic
+test print_embedded_cap_steps ... ignored, diagnostic
+test print_history_cap ... ignored, diagnostic
+test print_history_two_caps ... ignored, diagnostic
+test print_host_sketch_variants ... ignored, diagnostic
+test print_interface_mismatch ... ignored, diagnostic
+test print_legacy_cap_bridge ... ignored, diagnostic
+test print_native_cap_circle ... ignored, diagnostic
+test print_native_cap_edit ... ignored, diagnostic
+test print_native_cap_spline ... ignored, diagnostic
+test print_native_two_fillets_one_cap ... ignored, diagnostic
+test print_one_vertex_treatment ... ignored, diagnostic
+test print_owner_chamfer_then_larger_fillet ... ignored, diagnostic
+test print_owner_edit_kind ... ignored, diagnostic
+test print_owner_locality ... ignored, diagnostic
+test print_owner_native_edits ... ignored, diagnostic
+test print_owner_plan_variant ... ignored, diagnostic
+test print_recipe ... ignored, diagnostic
+test print_spline_wall_regions_after_outline_chamfer ... ignored, diagnostic
+test reopened_histories_replay_the_certified_body_exactly ... ok
+test ring_body_caps_are_exported_as_planes ... ok
+test ring_plans_follow_rigid_motions_and_rescaling ... ok
+test spline_cap_contours_are_certified_approximations ... ok
+test time_history_caps ... ignored, diagnostic
+test time_owner_fallback ... ignored, diagnostic
+test time_sidecar_and_step ... ignored, diagnostic
+test treated_corners_give_conforming_ring_bodies ... ok
+test treatment_histories_replay_replace_undo_and_reopen ... ok
+test write_region_face_steps ... ignored, diagnostic
+test write_ring_step ... ignored, diagnostic
+test plans_follow_rigid_motions_and_rescaling has been running for over 60 seconds
+test plans_follow_rigid_motions_and_rescaling ... ok
+
+test result: ok. 41 passed; 0 failed; 29 ignored; 0 measured; 0 filtered out; finished in 194.26s

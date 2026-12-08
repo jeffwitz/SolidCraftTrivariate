@@ -83,8 +83,7 @@ oracles exact; saved documents audited. Report
 [reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Open: D10
 fallback for cuts, cuts in treated parents (S4.3), blind holes.
 
-**D10 cut fallback (2026-12-08, branch `claude/s4-d10-fallback`, not
-merged; library, plugin report only).** A through cut that cannot be built
+**D10 cut fallback (2026-12-08, library and headless plugin).** A through cut that cannot be built
 locally (circle in a parent moved by a treatment, crossing its parent's
 boundary) is rebuilt by the section path with the cut as a recipe hole,
 reported `section_rebuild` / `repartitioned` with its reason, only after
@@ -108,6 +107,23 @@ exceed the shipped runtime limit; report
 [reviews/2026-12-08-s4-d10](reviews/2026-12-08-s4-d10/README.md).
 GUI not checked. Spec section "D10" in
 [capabilities/through-cut-untreated-parent.md](capabilities/through-cut-untreated-parent.md).
+
+**S4.3 pilot, compact-support cap field (experimental,
+opt-in).** Opt-in
+`section_patches::edit_cap_compact` (the qualified `edit_cap` is unchanged):
+band knots and hat blending make the cap edit's fields vanish exactly
+outside a parametric band; the treated surfaces are the qualified ones
+(exact map identity of every design face), and outside the band the map is
+proven to be the original extrusion. Straight sides, exact arcs and
+certified splines all certify for a band of about twice the setback (narrower
+bands: proven folds, or inconclusive for splines). `through_cut` then
+isolates a proven-plain slab of a treated parent (persistent split,
+recorded) and cuts there: all four moved parents of a filleted square hole
+take a local cut, refused on the globally filleted body. Limits: the S4.1
+ring refuses non-star-shaped parents (the spline hole's ring), the band is
+an input (not yet chosen or persisted), bodies stored with the global field
+need a replay or the D10 fallback. Plan:
+[plans/2026-12-07-s43-compact-cap-field.md](plans/2026-12-07-s43-compact-cap-field.md).
 
 ## Local cap review, 2026-12-06
 

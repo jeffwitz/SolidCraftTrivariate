@@ -28,7 +28,10 @@
 //!
 //! Specification: `docs/capabilities/through-cut-untreated-parent.md`.
 
+mod isolate;
 mod ring;
+
+pub use isolate::SlabSplit;
 
 use super::jacobian::{circle_clearance, Clearance};
 use crate::constraint_system::Ratio;
@@ -65,6 +68,10 @@ pub struct ThroughCutEdit {
     pub created: Vec<String>,
     /// Bézier cells of the new parents certified exactly (planar Jacobian).
     pub certified_cells: usize,
+    /// When the circle lies in a treated parent: the persistent split that
+    /// isolated a slab proven to carry the original extrusion map
+    /// (experimental, S4.3 pilot; the slab is then `replaced`).
+    pub split: Option<SlabSplit>,
 }
 
 /// Cut a circular through hole inside one untreated parent.
@@ -72,15 +79,18 @@ pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit>
     if !cut.radius.is_positive() {
         return Err("through_cut_radius");
     }
-    let index = locate(body, cut)?;
-    let parent = &body.parents[index];
-    let breaks = super::native_cap::untreated_breaks(parent).map_err(|e| {
-        if e == "through_cut_parent_treated" {
-            e
-        } else {
-            "through_cut_parent_not_plain"
+    let (index, inside) = locate(body, cut)?;
+    let (isolated, index, split) = match super::native_cap::untreated_breaks(&body.parents[index]) {
+        Ok(_) => (None, index, None),
+        Err("through_cut_parent_treated") => {
+            let (b, i, s) = isolate::isolate(body, index, cut, inside)?;
+            (Some(b), i, Some(s))
         }
-    })?;
+        Err(_) => return Err("through_cut_parent_not_plain"),
+    };
+    let body = isolated.as_ref().unwrap_or(body);
+    let parent = &body.parents[index];
+    let breaks = super::native_cap::untreated_breaks(parent)?;
     let (section, heights) = section(parent, breaks)?;
     for piece in section.boundary() {
         match circle_clearance(&piece, &cut.centre, &cut.radius) {
@@ -124,6 +134,7 @@ pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit>
         replaced: parent.id.clone(),
         created: ids,
         certified_cells: patches.iter().map(|p| p.cells).sum(),
+        split,
     })
 }
 
@@ -226,10 +237,11 @@ fn interior_point(parent: &NurbsVolume, cut: &ThroughCut) -> Option<[Ratio; 2]> 
 }
 
 /// The parent whose section has an interior point in the open disk.
-fn locate(body: &NurbsBody, cut: &ThroughCut) -> Result<usize> {
+fn locate(body: &NurbsBody, cut: &ThroughCut) -> Result<(usize, [Ratio; 2])> {
     body.parents
         .iter()
-        .position(|p| interior_point(p, cut).is_some())
+        .enumerate()
+        .find_map(|(i, p)| interior_point(p, cut).map(|q| (i, q)))
         .ok_or("through_cut_centre_not_in_material")
 }
 

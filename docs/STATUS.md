@@ -83,6 +83,23 @@ oracles exact; saved documents audited. Report
 [reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Open: D10
 fallback for cuts, cuts in treated parents (S4.3), blind holes.
 
+**S4.3 pilot, compact-support cap field (experimental, branch
+`claude/s43-compact-field`, not merged).** Opt-in
+`section_patches::edit_cap_compact` (the qualified `edit_cap` is unchanged):
+band knots and hat blending make the cap edit's fields vanish exactly
+outside a parametric band; the treated surfaces are the qualified ones
+(exact map identity of every design face), and outside the band the map is
+proven to be the original extrusion. Straight sides, exact arcs and
+certified splines all certify for a band of about twice the setback (narrower
+bands: proven folds, or inconclusive for splines). `through_cut` then
+isolates a proven-plain slab of a treated parent (persistent split,
+recorded) and cuts there: all four moved parents of a filleted square hole
+take a local cut, refused on the globally filleted body. Limits: the S4.1
+ring refuses non-star-shaped parents (the spline hole's ring), the band is
+an input (not yet chosen or persisted), bodies stored with the global field
+need a replay or the D10 fallback. Plan:
+[plans/2026-12-07-s43-compact-cap-field.md](plans/2026-12-07-s43-compact-cap-field.md).
+
 ## Local cap review, 2026-12-06
 
 Local review branch `review/embedded-cap-solution`, based on `bb52166`;

@@ -46,7 +46,7 @@ use crate::json::{object, Json};
 use crate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
 use crate::nurbs_volume::{rational, NurbsVolume};
 use contour::{cross, fit_curves, node_field, side_row, sub, treated_pieces, Extrusion, P};
-use num_traits::{One, Zero};
+use num_traits::{One, Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -77,6 +77,117 @@ pub fn edit_cap(
     body: &NurbsBody,
     selection: &NativeCapSelection,
     operation: EdgeOperation,
+) -> Result<NativeCapEdit> {
+    edit_cap_with(body, selection, operation, None)
+}
+
+/// An accepted compact-support edit (S4.3 pilot) and, per edited parent,
+/// the parameter axes along which its fields are banded.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CompactCapEdit {
+    pub edit: NativeCapEdit,
+    pub banded: BTreeMap<String, [bool; 2]>,
+}
+
+/// Experimental (S4.3 pilot, opt-in; the default `edit_cap` is unchanged):
+/// the same cap edit with displacement and localization fields of compact
+/// parametric support.
+///
+/// Along an axis of a support parent that no treated side runs along, the
+/// parent is first refined exactly (C0 knots at `band` and `1 - band`), so
+/// the side data of the sides crossing that axis vanish on every span that
+/// does not end on the treated contour, and the Coons blending along that
+/// axis uses the hats `max(0, 1 - s / band)` from each end instead of
+/// `1 - s`. Treated sides are never split, so the treated surfaces keep the
+/// qualified parametrization. Outside the bands the fields are exactly
+/// zero, and there the edited map is the original extrusion (up to the
+/// height gauge `q(w)` of the treatment span).
+pub fn edit_cap_compact(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+    operation: EdgeOperation,
+    band: &Q,
+) -> Result<CompactCapEdit> {
+    let half = Q::new(1.into(), 2.into());
+    if !band.is_positive() || band >= &half {
+        return Err("native_cap_band_outside_open_half");
+    }
+    let support = support_axes(body, selection)?;
+    let mut refined = body.clone();
+    for parent in refined.parents.iter_mut() {
+        let Some(axes) = support.get(&parent.id) else {
+            continue;
+        };
+        for axis in (0..2).filter(|&a| axes[a]) {
+            for value in [band.clone(), Q::one() - band] {
+                let knot = crate::nurbs_body::geometry::stored(&value)
+                    .map_err(|_| "native_cap_band_not_storable")?;
+                *parent = parent
+                    .insert_knot(axis, knot, parent.degrees[axis])
+                    .map_err(|_| "native_cap_band_refinement")?;
+            }
+        }
+    }
+    refined.validate_structure()?;
+    let mut edit = edit_cap_with(&refined, selection, operation, Some((band, &support)))?;
+    // Every parent that differs from the input (refined ones included).
+    edit.changed = edit
+        .body
+        .parents
+        .iter()
+        .zip(&body.parents)
+        .filter(|(a, b)| a != b)
+        .map(|(a, _)| a.id.clone())
+        .collect();
+    Ok(CompactCapEdit {
+        edit,
+        banded: support,
+    })
+}
+
+/// Support parents of a cap edit (at the cap, with a boundary node on the
+/// treated contour) and their banded axes (no treated side along them).
+fn support_axes(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+) -> Result<BTreeMap<String, [bool; 2]>> {
+    let pieces = treated_pieces(body, &selection.wall_feature, selection.upper)?;
+    let nodes = node_field(&pieces)?;
+    let cap_z = pieces[0].cap.clone();
+    let mut out = BTreeMap::new();
+    for parent in &body.parents {
+        let Ok(e) = Extrusion::read(parent) else {
+            continue;
+        };
+        if e.z[usize::from(selection.upper)] != cap_z {
+            continue;
+        }
+        let touches = (0..2).any(|fixed| {
+            [false, true].iter().any(|&side| {
+                (0..e.breaks[1 - fixed].len()).any(|m| {
+                    nodes.contains_key(&e.side_point(fixed, side, e.node_index(1 - fixed, m)))
+                })
+            })
+        });
+        let treated: Vec<usize> = pieces
+            .iter()
+            .filter(|p| p.parent == parent.id)
+            .map(|p| p.axis)
+            .collect();
+        if touches || !treated.is_empty() {
+            // A treated side at fixed axis f runs along 1 - f.
+            let axes = std::array::from_fn(|a| !treated.contains(&(1 - a)));
+            out.insert(parent.id.clone(), axes);
+        }
+    }
+    Ok(out)
+}
+
+fn edit_cap_with(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+    operation: EdgeOperation,
+    band: Option<(&Q, &BTreeMap<String, [bool; 2]>)>,
 ) -> Result<NativeCapEdit> {
     let upper = selection.upper;
     let [a, b] = sizes(operation)?;
@@ -214,7 +325,8 @@ pub fn edit_cap(
             return Err("native_cap_treatments_overlap");
         }
         let e = spans::split_at(e, &w_split)?;
-        let field = coons_field(&e, &nodes, &pieces, &fits)?;
+        let banded = band.and_then(|(b, axes)| axes.get(&e.parent.id).map(|a| (b, *a)));
+        let field = coons_field(&e, &nodes, &pieces, &fits, banded)?;
         let composed = spans::compose(&e, &field, upper, operation, &w_split)?;
         let fillet_sides = treated.get(&e.parent.id).cloned().unwrap_or_default();
         let rails = Rails {
@@ -291,6 +403,25 @@ pub(in crate::section_patches) fn untreated_breaks(parent: &NurbsVolume) -> Resu
     } else {
         Err("through_cut_parent_treated")
     }
+}
+
+/// The plain reading of a layer parent: Bézier breaks in `u` and `v`, the
+/// first control index along `w` of a plain span (a linear extrusion of one
+/// section), and the extrusion heights `z(0)`, `z(1)` of its affine height
+/// map.
+pub(in crate::section_patches) struct PlainReading {
+    pub(in crate::section_patches) breaks: [Vec<Q>; 2],
+    pub(in crate::section_patches) plain_control: usize,
+    pub(in crate::section_patches) heights: [Q; 2],
+}
+
+pub(in crate::section_patches) fn plain_reading(parent: &NurbsVolume) -> Result<PlainReading> {
+    let e = Extrusion::read(parent)?;
+    Ok(PlainReading {
+        plain_control: e.plain * parent.degrees[2],
+        heights: [e.z_of(&Q::zero()), e.z_of(&Q::one())],
+        breaks: e.breaks,
+    })
 }
 
 /// Where a treatment cut the free span of a parent.
@@ -375,6 +506,7 @@ fn coons_field(
     nodes: &BTreeMap<P, P>,
     pieces: &[contour::Piece],
     fits: &contour::Fits,
+    band: Option<(&Q, [bool; 2])>,
 ) -> Result<Vec<[Q; 3]>> {
     let rows = [
         side_row(e, nodes, pieces, 1, false, fits)?,
@@ -386,16 +518,33 @@ fn coons_field(
     let ni = us.len() - 1;
     let (c00, c10, c01, c11) = (&rows[0][0], &rows[0][ni], &rows[1][0], &rows[1][ni]);
     let mut out = Vec::with_capacity(us.len() * vs.len());
+    // Blending from each side: `1 - s` (global) or the hat
+    // `max(0, 1 - s / band)` (compact; exact on the control nets because the
+    // parent has C0 knots at `band` and `1 - band`).
+    let hat = |axis: usize, s: Q| -> Q {
+        match band {
+            Some((b, axes)) if axes[axis] => {
+                let h = Q::one() - s / b;
+                if h.is_positive() {
+                    h
+                } else {
+                    Q::zero()
+                }
+            }
+            _ => Q::one() - s,
+        }
+    };
     for (i, u) in us.iter().enumerate() {
         for (j, v) in vs.iter().enumerate() {
             let (b0, b1, l0, l1) = (&rows[0][i], &rows[1][i], &rows[2][j], &rows[3][j]);
-            let (iu, iv) = (Q::one() - u, Q::one() - v);
+            let (iu, u1) = (hat(0, u.clone()), hat(0, Q::one() - u));
+            let (iv, v1) = (hat(1, v.clone()), hat(1, Q::one() - v));
             out.push(std::array::from_fn(|k| {
-                &iv * &b0[k] + v * &b1[k] + &iu * &l0[k] + u * &l1[k]
+                &iv * &b0[k] + &v1 * &b1[k] + &iu * &l0[k] + &u1 * &l1[k]
                     - (&iu * &iv * &c00[k]
-                        + u * &iv * &c10[k]
-                        + &iu * v * &c01[k]
-                        + u * v * &c11[k])
+                        + &u1 * &iv * &c10[k]
+                        + &iu * &v1 * &c01[k]
+                        + &u1 * &v1 * &c11[k])
             }));
         }
     }

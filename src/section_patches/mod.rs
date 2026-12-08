@@ -17,6 +17,7 @@ mod cap_parent;
 mod caps;
 mod conforming;
 mod coons;
+mod cut_rebuild;
 mod cuts;
 mod faces;
 mod geometry;

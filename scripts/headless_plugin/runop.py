@@ -17,7 +17,8 @@ def plugin(entry, params):
 def install_steps():
     import glob
     z = glob.glob(NW + "/dist/*.zip")[0]
-    d = json.load(open(NW + "/dry.out.json"))
+    with open(NW + "/dry.out.json") as dry_output:
+        d = json.load(dry_output)
     r = d[0] if isinstance(d, list) else d["results"][0]
     return [{"command": "plugin.install", "params": {"path": z, "replace": True, "approval": r["approval"], "archive": r["archive"],
              "approve": {"command_groups": ["file"], "folders": [{"name": "companion", "path": NW + "/companion", "read": True, "write": True}]}}}]
@@ -26,10 +27,15 @@ def run(doc_in, doc_out, steps, name, install=True):
     if install:
         steps = install_steps() + steps
     script = NW + "/" + name + ".json"
-    json.dump(steps, open(script, "w"))
+    with open(script, "w") as script_output:
+        json.dump(steps, script_output)
     cmd = ["solidcraft-cli", "run", script, "--in", doc_in, "--results", "--quiet", "--json-out", NW + "/" + name + ".out.json"]
     if doc_out:
         cmd += ["--save", doc_out]
+    profile_path = None
+    if os.environ.get("RUNOP_PROFILE_COMMAND") == name:
+        profile_path = NW + "/" + name + "-profile.json"
+        cmd += ["--timings", "--profile", "--profile-out", profile_path]
     # Diagnostic runs only (never qualification): RUNOP_LIMITS names a
     # --plugin-limits file raising the host ceilings.
     if os.environ.get("RUNOP_LIMITS"):
@@ -64,9 +70,15 @@ def run(doc_in, doc_out, steps, name, install=True):
             stdout, stderr = p.communicate()
     dt = time.monotonic() - t
     try:
-        out = json.load(open(NW + "/" + name + ".out.json"))
+        with open(NW + "/" + name + ".out.json") as command_output:
+            out = json.load(command_output)
     except Exception:
         out = None
+    if profile_path:
+        with open(NW + "/" + name + "-profile.stdout.log", "w") as profile_stdout:
+            profile_stdout.write(stdout or "")
+        with open(NW + "/" + name + "-profile.stderr.log", "w") as profile_stderr:
+            profile_stderr.write(stderr or "")
     results = out if isinstance(out, list) else (out or {}).get("results", [])
     error = None if isinstance(out, list) else (out or {}).get("error")
     if timed_out:

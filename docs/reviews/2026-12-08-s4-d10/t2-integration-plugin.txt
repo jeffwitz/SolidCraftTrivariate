@@ -1,0 +1,1595 @@
+python3 scripts/check_native_plugin_policy.py
+python3 scripts/validation_receipt.py --no-cache --label check-dev-format -- cargo fmt --all -- --check
+[validation run] check-dev-format: ['cargo', 'fmt', '--all', '--', '--check']
+[validation receipt saved] check-dev-format: 4cdf4f16ae7c65ad (4.89s)
+python3 scripts/validation_receipt.py --no-cache --label check-dev-library -- cargo test --locked --offline --release --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --lib "edge_ops::local_edge_span"
+[validation run] check-dev-library: ['cargo', 'test', '--locked', '--offline', '--release', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--lib', 'edge_ops::local_edge_span']
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib test) generated 3 warnings (run `cargo fix --lib -p solidcraft-trivariate --tests` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running unittests src/lib.rs (target/release/deps/solidcraft_trivariate-96f4fb26133d8c0a)
+
+running 20 tests
+test edge_ops::local_edge_span::metric_frame::tests::pythagorean_frame_remains_exact ... ok
+test edge_ops::local_edge_span::metric_frame::tests::contact_at_or_beyond_the_axis_limit_is_refused ... ok
+test edge_ops::local_edge_span::corner::tests::rejects_concave_crossed_collinear_and_zero_height_inputs ... ok
+test edge_ops::local_edge_span::corner::tests::rejects_orientation_arithmetic_overflow ... ok
+test edge_ops::local_edge_span::corner::tests::orientation_and_layer_direction_choose_the_collapsed_u_end ... ok
+test edge_ops::local_edge_span::metric_frame::tests::irrational_frame_uses_minimal_dyadic_parameter_with_coordinate_bound ... ok
+test edge_ops::local_edge_span::corner::tests::prepared_corner_has_two_collapses_one_diagonal_and_eight_exterior_sides ... ok
+test edge_ops::local_edge_span::selection::tests::resolves_three_fragmented_block_edges_from_face_lineage ... ok
+test edge_ops::local_edge_span::selection::tests::refuses_disconnected_chains_with_same_face_pair ... ok
+test edge_ops::local_edge_span::terminal_tile::tests::refuses_degenerate_or_inconsistent_radial_restrictions ... ok
+test edge_ops::local_edge_span::terminal_tile::tests::stored_fold_or_missing_template_identity_is_not_qualified ... ok
+test edge_ops::local_edge_span::tile::tests::rejects_malformed_weights_zero_sweep_and_storage_overflow ... ok
+test edge_ops::local_edge_span::terminal_tile::tests::rejects_parallel_projection_and_planes_not_meeting_the_contact ... ok
+test edge_ops::local_edge_span::terminal_tile::tests::preserves_the_shared_net_and_declares_both_boundary_singularities ... ok
+test edge_ops::local_edge_span::tile::tests::chamfer_tile_has_two_theta_controls_and_the_same_collapsed_axis_contract ... ok
+test edge_ops::local_edge_span::tile::tests::fillet_tile_preserves_profile_coefficients_and_declares_axis_collapse ... ok
+test edge_ops::local_edge_span::tile::tests::reversed_translation_sweep_preserves_exact_endpoints_and_collapse ... ok
+test edge_ops::local_edge_span::terminal_tile::tests::qualifies_exact_radial_children_with_only_the_contact_edge_singular ... ok
+test edge_ops::local_edge_span::selection::tests::resolves_after_every_axis_permutation_and_parameter_flip ... ok
+test edge_ops::local_edge_span::terminal_tile::tests::exact_proof_survives_seeded_rigid_changes_scale_and_gauge ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 438 filtered out; finished in 0.05s
+
+[validation receipt saved] check-dev-library: 9caaf2153e1d6fd8 (0.09s)
+python3 scripts/validation_receipt.py --no-cache --label check-fast-native-plugin-boundary -- cargo test --locked --offline --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --manifest-path plugins/solidcraft-trivariate/Cargo.toml commands::tests
+[validation run] check-fast-native-plugin-boundary: ['cargo', 'test', '--locked', '--offline', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--manifest-path', 'plugins/solidcraft-trivariate/Cargo.toml', 'commands::tests']
+warning: unused import: `super::caps::CapTreatment`
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/solidcraft_trivariate_plugin-e8ff701b19d8d939)
+
+running 3 tests
+test commands::tests::native_only_policy_blocks_host_operations_and_disguised_imports ... ok
+test commands::tests::manifest_grants_exactly_the_reviewed_commands ... ok
+test commands::tests::native_operand_must_reproduce_the_actual_display_boundary ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 1.97s
+
+[validation receipt saved] check-fast-native-plugin-boundary: 9fcbe6441d669061 (2.06s)
+python3 scripts/validation_receipt.py --no-cache --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --manifest tests/validation/fast-rust.json
+[validation run] check-fast-rust-subset: ['python3', 'scripts/run_test_subset.py', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--manifest', 'tests/validation/fast-rust.json']
+[T1 1/6] nurbs_volume::curve_adapter_preserves_preexisting_discontinuities_when_refining_elsewhere
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/nurbs_volume.rs (target/release/deps/nurbs_volume-07d20e84c3fd7cce)
+
+running 1 test
+test curve_adapter_preserves_preexisting_discontinuities_when_refining_elsewhere ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+[T1 2/6] nurbs_parent_interfaces::one_parent_receives_knots_and_neighbor_remains_byte_identical
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/nurbs_parent_interfaces.rs (target/release/deps/nurbs_parent_interfaces-9f5f09b65f871b30)
+
+running 1 test
+test one_parent_receives_knots_and_neighbor_remains_byte_identical ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+[T1 3/6] native_nurbs_body_views::partial_interface_restrictions_cut_only_the_temporary_view
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running tests/native_nurbs_body_views.rs (target/release/deps/native_nurbs_body_views-29fb2e327ac17b93)
+
+running 1 test
+test partial_interface_restrictions_cut_only_the_temporary_view ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+
+[T1 4/6] edge_request_preflight::edge_request_builds_and_replays_one_audited_cap_edge_treatment
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/edge_request_preflight.rs (target/release/deps/edge_request_preflight-c48258834830a345)
+
+running 1 test
+test edge_request_builds_and_replays_one_audited_cap_edge_treatment ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.05s
+
+[T1 5/6] edge_request_preflight::over_limit_request_reports_chain_and_measured_size_without_mutation
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/edge_request_preflight.rs (target/release/deps/edge_request_preflight-c48258834830a345)
+
+running 1 test
+test over_limit_request_reports_chain_and_measured_size_without_mutation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.02s
+
+[T1 6/6] embedded_edge_operations::nonorthogonal_rational_corner_has_a_certified_physical_volume_change
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running tests/embedded_edge_operations.rs (target/release/deps/embedded_edge_operations-f0d7103b440f2c62)
+
+running 1 test
+test nonorthogonal_rational_corner_has_a_certified_physical_volume_change ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.49s
+
+[validation receipt saved] check-fast-rust-subset: 8937973e5fab4f0f (0.97s)
+python3 scripts/validation_receipt.py --no-cache --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
+[validation run] check-integration-vertical-edge-sweep: ['cargo', 'test', '--locked', '--offline', '--release', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--test', 'embedded_edge_operations', 'vertical_edge_operation_sweep_t2', '--', '--exact']
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/embedded_edge_operations.rs (target/release/deps/embedded_edge_operations-f0d7103b440f2c62)
+
+running 1 test
+test vertical_edge_operation_sweep_t2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 9.08s
+
+[validation receipt saved] check-integration-vertical-edge-sweep: 63d0fa08f65a33f5 (9.13s)
+python3 scripts/validation_receipt.py --no-cache --label check-integration-edge-generality-sweep -- cargo test --locked --offline --release --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --test edge_generality_sweep edge_generality_sweep_t2 -- --exact
+[validation run] check-integration-edge-generality-sweep: ['cargo', 'test', '--locked', '--offline', '--release', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--test', 'edge_generality_sweep', 'edge_generality_sweep_t2', '--', '--exact']
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/edge_generality_sweep.rs (target/release/deps/edge_generality_sweep-4ee28bf5eb4e39c0)
+
+running 1 test
+test edge_generality_sweep_t2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 10.27s
+
+[validation receipt saved] check-integration-edge-generality-sweep: c7c9dffdca0128c4 (10.32s)
+python3 scripts/validation_receipt.py --no-cache --label check-integration-spline-stock-edge-sweep -- cargo test --locked --offline --release --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --test spline_stock_edge_sweep spline_stock_edge_sweep_t2 -- --exact
+[validation run] check-integration-spline-stock-edge-sweep: ['cargo', 'test', '--locked', '--offline', '--release', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--test', 'spline_stock_edge_sweep', 'spline_stock_edge_sweep_t2', '--', '--exact']
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/spline_stock_edge_sweep.rs (target/release/deps/spline_stock_edge_sweep-1842bb32f8e8d4f8)
+
+running 1 test
+test spline_stock_edge_sweep_t2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 9.59s
+
+[validation receipt saved] check-integration-spline-stock-edge-sweep: dfd1edddb8e9b7b2 (9.64s)
+python3 scripts/validation_receipt.py --no-cache --label check-integration-replacement -- cargo test --locked --offline --release --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --test embedded_edge_operations asymmetric_chamfer_uses_the_requested_face_order -- --exact
+[validation run] check-integration-replacement: ['cargo', 'test', '--locked', '--offline', '--release', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--test', 'embedded_edge_operations', 'asymmetric_chamfer_uses_the_requested_face_order', '--', '--exact']
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running tests/embedded_edge_operations.rs (target/release/deps/embedded_edge_operations-f0d7103b440f2c62)
+
+running 1 test
+test asymmetric_chamfer_uses_the_requested_face_order ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.24s
+
+[validation receipt saved] check-integration-replacement: f1951717f9faaec1 (0.29s)
+python3 scripts/validation_receipt.py --no-cache --label check-integration-atomicity -- cargo test --locked --offline --release --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --test embedded_edge_operations altered_parent_controls_knots_history_and_invalid_requests_refuse_atomically -- --exact
+[validation run] check-integration-atomicity: ['cargo', 'test', '--locked', '--offline', '--release', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--test', 'embedded_edge_operations', 'altered_parent_controls_knots_history_and_invalid_requests_refuse_atomically', '--', '--exact']
+warning: unused import: `super::caps::CapTreatment`
+  --> src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/embedded_edge_operations.rs (target/release/deps/embedded_edge_operations-f0d7103b440f2c62)
+
+running 1 test
+test altered_parent_controls_knots_history_and_invalid_requests_refuse_atomically ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.85s
+
+[validation receipt saved] check-integration-atomicity: 5bacd3c955ee153e (0.90s)
+python3 scripts/validation_receipt.py --no-cache --label check-integration-plugin -- cargo test --locked --offline --target-dir "/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target" --manifest-path plugins/solidcraft-trivariate/Cargo.toml
+[validation run] check-integration-plugin: ['cargo', 'test', '--locked', '--offline', '--target-dir', '/home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/target', '--manifest-path', 'plugins/solidcraft-trivariate/Cargo.toml']
+warning: unused import: `super::caps::CapTreatment`
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/section_patches/native_feature.rs:24:5
+   |
+24 | use super::caps::CapTreatment;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: enum `LoopRef` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:10:6
+   |
+10 | enum LoopRef {
+   |      ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Use` is never constructed
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:16:8
+   |
+16 | struct Use {
+   |        ^^^
+
+warning: function `each_loop` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:20:4
+   |
+20 | fn each_loop<'a>(
+   |    ^^^^^^^^^
+
+warning: function `edge_uses` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:36:4
+   |
+36 | fn edge_uses(
+   |    ^^^^^^^^^
+
+warning: function `directed_vertices` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:49:4
+   |
+49 | fn directed_vertices(edge: &ShellEdge, forward: bool) -> (usize, usize) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `directed_controls` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:57:4
+   |
+57 | fn directed_controls(edge: &ShellEdge, forward: bool) -> Vec<[i64; 4]> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `coordinate` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:65:4
+   |
+65 | fn coordinate(point: [i64; 4]) -> Result<[Ratio; 3], &'static str> {
+   |    ^^^^^^^^^^
+
+warning: function `is_monotone_line` is never used
+  --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:76:4
+   |
+76 | fn is_monotone_line(controls: &[[i64; 4]]) -> Result<bool, &'static str> {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `loop_mut` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:126:4
+    |
+126 | fn loop_mut<'a>(
+    |    ^^^^^^^^
+
+warning: function `replace_pair` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:137:4
+    |
+137 | fn replace_pair(
+    |    ^^^^^^^^^^^^
+
+warning: function `reindex_after_remove` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:163:4
+    |
+163 | fn reindex_after_remove(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `merge_pair` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:187:4
+    |
+187 | fn merge_pair(
+    |    ^^^^^^^^^^
+
+warning: function `merge` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/host_design_edges.rs:262:15
+    |
+262 | pub(crate) fn merge(
+    |               ^^^^^
+
+warning: field `material_left` is never read
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/section_patches/caps.rs:191:5
+    |
+189 | pub(crate) struct Field {
+    |                   ----- field in this struct
+190 |     spans: Vec<Span>,
+191 |     material_left: bool,
+    |     ^^^^^^^^^^^^^
+
+warning: function `graph` is never used
+   --> /home/jeff/Code/SolidCraftTrivariate-claude-s4-d10-fallback/src/sketch_layers.rs:295:4
+    |
+295 | fn graph(
+    |    ^^^^^
+
+warning: `solidcraft-trivariate` (lib) generated 16 warnings (run `cargo fix --lib -p solidcraft-trivariate` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/solidcraft_trivariate_plugin-e8ff701b19d8d939)
+
+running 48 tests
+test face_extrude::tests::print_sketch_spans ... ignored, diagnostic
+test commands::tests::native_only_policy_blocks_host_operations_and_disguised_imports ... ok
+test face_extrude::tests::edited_parents_route_cuts_to_the_kernel_and_refuse_bosses ... ok
+test face_extrude::tests::historical_stock_always_uses_the_current_geometry_cut_constructor ... ok
+test face_extrude::tests::partial_add_and_cut_require_a_complete_native_stock_result ... ok
+test commands::tests::manifest_grants_exactly_the_reviewed_commands ... ok
+test face_extrude::tests::rejected_profile_keeps_the_native_construction_reason ... ok
+test face_extrude::tests::treated_stock_bounds_come_from_the_root_in_the_sketch_frame ... ok
+test face_spline::tests::a_periodic_sketch_curve_keeps_its_identity_on_every_extracted_span ... ok
+test face_spline::tests::extracts_line_and_host_fit_spans ... ok
+test face_spline::tests::extracts_closed_degree_five_periodic_control_spline ... ok
+test face_spline::tests::extracts_native_closed_fit_control_and_ignores_projected_reference ... ok
+test face_spline::tests::extracts_open_degree_five_host_control_spline ... ok
+test face_spline::tests::extracts_rational_control_bezier_and_uniform_curve ... ok
+test face_spline::tests::rational_internal_knot_spans_match_independent_deboor_points ... ok
+test ribbon::selected_edges::section_edges::tests::amounts_are_exact_multiples_of_the_quantum ... ok
+test ribbon::selected_edges::section_edges::tests::face_names_resolve_only_for_the_import_feature ... ok
+test ribbon::selected_edges::section_edges::tests::only_the_vertical_edge_over_the_corner_is_accepted ... ok
+test face_spline::tests::rejects_bad_weight ... ok
+test ribbon::selected_edges::tests::curved_blend_intersection_accepts_pick_off_its_reported_chord ... ok
+test ribbon::selected_edges::tests::embedded_operand_survives_step_roundtrip_and_is_inside_data_independent_history ... ok
+test ribbon::selected_edges::tests::embedded_operand_uses_bounded_independent_step_comments ... ok
+test ribbon::selected_edges::tests::external_sketch_geometry_is_not_a_solid_edge ... ok
+test ribbon::selected_edges::tests::exact_import_handles_are_scoped_to_the_selected_feature ... ok
+test ribbon::selected_edges::tests::face_pair_names_keep_duplicate_sides_and_numbered_pieces ... ok
+test ribbon::selected_edges::tests::empty_groups_and_duplicate_partition_selections_are_refused ... ok
+test ribbon::selected_edges::tests::accepted_kernel_model_exports_with_embedded_operand ... ok
+test ribbon::selected_edges::tests::ambiguous_classified_chain_match_is_refused ... ok
+test ribbon::selected_edges::tests::imported_curved_edge_verifies_tessellated_witness_within_its_face_pair ... ok
+test ribbon::selected_edges::tests::invalid_embedded_operand_is_rejected ... ok
+test ribbon::selected_edges::tests::legacy_operand_authenticates_the_complete_data_before_trying_a_second_export ... ok
+test ribbon::selected_edges::tests::host_edge_spanning_curved_design_spans_uses_length_and_midpoint_witnesses ... ok
+test ribbon::selected_edges::tests::only_the_sole_active_import_can_supply_a_native_operand ... ok
+test ribbon::selected_edges::tests::host_edge_spanning_three_design_segments_resolves_as_one_chain ... ok
+test ribbon::selected_edges::tests::point_witness_must_match_sparse_edge_index ... ok
+test ribbon::selected_edges::tests::rejects_empty_body_mixed_owner_and_malformed_selections ... ok
+test ribbon::selected_edges::tests::one_partition_edge_can_be_selected_as_a_single_edge_reference ... ok
+test ribbon::selected_edges::tests::selected_partition_references_resolve_only_to_their_exact_classified_chain ... ok
+test ribbon::selected_edges::tests::real_matched_bracket_edges_resolve_to_unique_design_chains ... ok
+test ribbon::selected_edges::tests::typed_kernel_refusal_does_not_produce_a_publishable_model ... ok
+test ribbon::tests::default_drill_and_boolean_inputs_refuse_downstream_host_features ... ok
+test ribbon::selected_edges::tests::tessellated_edge_matching_rejects_duplicate_design_candidates_with_host_index ... ok
+test ribbon::selected_edges::tests::four_verified_perimeter_handles_resolve_the_same_cap ... ok
+test commands::tests::native_operand_must_reproduce_the_actual_display_boundary ... ok
+test face_extrude::tests::native_stock_enclosure_rejects_a_pocket_with_the_same_outer_bounds ... ok
+test face_extrude::tests::supported_partial_cut_and_boss_replay_as_complete_native_results ... ok
+test ribbon::selected_edges::tests::grouped_picks_must_cover_the_same_complete_design_edge ... ok
+test ribbon::selected_edges::tests::split_outer_loop_selection_excludes_the_through_hole ... ok
+
+test result: ok. 47 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 14.92s
+
+[validation receipt saved] check-integration-plugin: ed7a61a3c034e5a6 (14.99s)

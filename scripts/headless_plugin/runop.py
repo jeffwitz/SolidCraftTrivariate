@@ -34,7 +34,7 @@ def run(doc_in, doc_out, steps, name, install=True):
     # --plugin-limits file raising the host ceilings.
     if os.environ.get("RUNOP_LIMITS"):
         cmd += ["--plugin-limits", os.environ["RUNOP_LIMITS"]]
-    t = time.time()
+    t = time.monotonic()
     timeout_seconds = float(os.environ.get("SOLIDCRAFT_RUNOP_TIMEOUT_SECONDS", "900"))
     env = dict(os.environ, XDG_DATA_HOME=NW + "/xdg", SOLIDCRAFT_SETTINGS_DIR=NW + "/settings")
     p = subprocess.Popen(
@@ -62,7 +62,7 @@ def run(doc_in, doc_out, steps, name, install=True):
             except ProcessLookupError:
                 pass
             stdout, stderr = p.communicate()
-    dt = time.time() - t
+    dt = time.monotonic() - t
     try:
         out = json.load(open(NW + "/" + name + ".out.json"))
     except Exception:

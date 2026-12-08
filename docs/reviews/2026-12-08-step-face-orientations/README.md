@@ -180,16 +180,17 @@ default-entry cases.
 
 The requested graphical D10 reception was not completed. The available
 SolidCraft bridge remained headless, and the interactive desktop was already
-in use; no GUI result is claimed. Consequently this candidate has not been
-advanced to `main`. The remaining integration gate is an isolated graphical
-reception with the recompiled package, followed by verification that `main`
-still points to the reviewed base before a fast-forward.
+in use; no GUI result is claimed. On 2026-12-08, the owner explicitly waived
+this gate for the STEP serialization change and authorized fast-forward
+integration from the reviewed `main` base. Graphical reception is deferred to
+the next functional milestone; this waiver does not claim a GUI result.
 
 ## Recommendation
 
 The four-level diagnosis localizes the repair to the kernel STEP writer. The
 native NURBS body remains unchanged, the direct D10 STEP no longer needs
 SolidCraft orientation repairs, and Open CASCADE confirms valid closed solids
-for the D10, box and cavity cases. The serialization change and active STEP
-references are ready for review; do not merge until the graphical D10 gate is
-completed or explicitly waived by the owner.
+for the D10, box and cavity cases. The owner accepted the qualification and
+explicitly waived the graphical gate for this serialization-only change; the
+candidate is authorized for fast-forward integration. The STEP work is closed
+unless a new exporter defect is demonstrated.

@@ -10,6 +10,7 @@
 //! admitted on a straight side with linear parameter only (the cuts and
 //! layer seams of planner sections); elsewhere it is refused.
 
+use super::straight_segment::canonical_straight_segment;
 use super::NurbsBody;
 use crate::boundary_shell::{
     canonical_edge, extract, intern_vertex, reachable, BoundaryShell, ShellEdge, ShellFace,
@@ -63,43 +64,6 @@ fn to_integers(points: &[[Q; 4]]) -> Result<Vec<[i64; 4]>> {
             Ok(out)
         })
         .collect()
-}
-
-/// The straight-linear form of a curve (first point, direction, squared
-/// length) when its controls are equally spaced collinear points with one
-/// weight; `None` otherwise.
-fn linear_form(curve: &[[i64; 4]]) -> Option<([Q; 3], [Q; 3], Q)> {
-    let q: Vec<[Q; 4]> = to_q(curve);
-    if q.iter().any(|p| p[3] != q[0][3]) {
-        return None;
-    }
-    let a: Vec<[Q; 3]> = q
-        .iter()
-        .map(|p| std::array::from_fn(|k| &p[k] / &p[3]))
-        .collect();
-    let n = a.len() - 1;
-    let d: [Q; 3] = std::array::from_fn(|k| &a[n][k] - &a[0][k]);
-    // Equally spaced collinear controls: linear parameter.
-    for (i, p) in a.iter().enumerate() {
-        let t = Q::new(i.into(), n.max(1).into());
-        if (0..3).any(|k| p[k] != &a[0][k] + &t * &d[k]) {
-            return None;
-        }
-    }
-    let length2: Q = (0..3).map(|k| &d[k] * &d[k]).sum();
-    if length2.is_zero() {
-        return None;
-    }
-    Some((a[0].clone(), d, length2))
-}
-
-/// Parameter of `point` on a straight-linear curve (`linear_form`), if it
-/// is strictly inside.
-fn linear_parameter(form: &([Q; 3], [Q; 3], Q), point: &[Q; 3]) -> Option<Q> {
-    let (a0, d, length2) = form;
-    let t = (0..3).map(|k| (&point[k] - &a0[k]) * &d[k]).sum::<Q>() / length2;
-    let on = (0..3).all(|k| point[k] == &a0[k] + &t * &d[k]);
-    (on && t > Q::zero() && t < Q::one()).then_some(t)
 }
 
 /// Split a curve at increasing interior parameters.
@@ -343,16 +307,26 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
         let mut loop_edges = Vec::new();
         let mut loop_sides = Vec::new();
         for (curve, &slot) in face.ring.iter().zip(&face.slots) {
-            let a = intern_vertex(curve[0], &mut vertices, &mut vertex_index)?;
-            let b = intern_vertex(*curve.last().unwrap(), &mut vertices, &mut vertex_index)?;
-            if a == b {
+            let original_a = intern_vertex(curve[0], &mut vertices, &mut vertex_index)?;
+            let original_b =
+                intern_vertex(*curve.last().unwrap(), &mut vertices, &mut vertex_index)?;
+            if original_a == original_b {
                 continue; // collapsed side
             }
-            let form = linear_form(curve);
-            let mut interior: Vec<(Q, usize)> = match &form {
-                Some(form) => (0..points.len())
+            let straight = canonical_straight_segment(curve)?;
+            let sewing_curve = straight
+                .as_ref()
+                .map_or_else(|| curve.clone(), |segment| segment.controls.to_vec());
+            let a = intern_vertex(sewing_curve[0], &mut vertices, &mut vertex_index)?;
+            let b = intern_vertex(
+                *sewing_curve.last().ok_or("empty boundary edge")?,
+                &mut vertices,
+                &mut vertex_index,
+            )?;
+            let mut interior: Vec<(Q, usize)> = match &straight {
+                Some(segment) => (0..points.len())
                     .filter(|&v| v != a && v != b)
-                    .filter_map(|v| linear_parameter(form, &points[v]).map(|t| (t, v)))
+                    .filter_map(|v| segment.parameter_of(&points[v]).map(|t| (t, v)))
                     .collect(),
                 None => Vec::new(),
             };
@@ -362,7 +336,7 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
                 .chain(interior.iter().map(|(_, v)| *v))
                 .chain(std::iter::once(b))
                 .collect();
-            for (k, piece) in pieces(curve, &cuts)?.into_iter().enumerate() {
+            for (k, piece) in pieces(&sewing_curve, &cuts)?.into_iter().enumerate() {
                 let ends = [chain[k], chain[k + 1]];
                 let key = [ends[0].min(ends[1]), ends[0].max(ends[1])];
                 let candidates = by_ends.entry(key).or_default();

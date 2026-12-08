@@ -1,0 +1,196 @@
+use solidcraft_trivariate::constraint_system::Ratio;
+use solidcraft_trivariate::exact::bezier::Q;
+use solidcraft_trivariate::json::Json;
+use solidcraft_trivariate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
+use solidcraft_trivariate::nurbs_interface::BoundaryRegion;
+use solidcraft_trivariate::nurbs_volume::NurbsVolume;
+use solidcraft_trivariate::section_patches::{
+    blind_pocket, CircularBlindPocket, PocketEntry, PocketFrame,
+};
+
+fn q(n: i64, d: i64) -> Q {
+    Q::new(n.into(), d.into())
+}
+
+fn rectangle_prism(
+    width: i64,
+    height: i64,
+    depth: i64,
+    axes: [[i64; 3]; 3],
+    origin: [i64; 3],
+) -> NurbsBody {
+    let knots = vec![Ratio::zero(), Ratio::zero(), Ratio::one(), Ratio::one()];
+    let mut controls = Vec::new();
+    for i in 0..2 {
+        for j in 0..2 {
+            for k in 0..2 {
+                let local = [i as i64 * width, j as i64 * height, k as i64 * depth];
+                let world: [i64; 3] = std::array::from_fn(|a| {
+                    origin[a]
+                        + axes[0][a] * local[0]
+                        + axes[1][a] * local[1]
+                        + axes[2][a] * local[2]
+                });
+                controls.push([world[0], world[1], world[2], 1]);
+            }
+        }
+    }
+    let parent = NurbsVolume {
+        id: "stock".into(),
+        degrees: [1, 1, 1],
+        knots: [knots.clone(), knots.clone(), knots],
+        shape: [2, 2, 2],
+        controls,
+    };
+    let boundary_regions = (0..3)
+        .flat_map(|axis| [false, true].map(move |upper| (axis, upper)))
+        .map(|(axis, upper)| DesignBoundaryRegion {
+            region: BoundaryRegion {
+                parent_id: "stock".into(),
+                axis,
+                upper,
+                domain: [[Ratio::zero(), Ratio::one()]; 2],
+            },
+            feature: format!("stock/face/{axis}/{upper}"),
+            lineage: Json::Null,
+            metadata: Json::Object(Default::default()),
+        })
+        .collect();
+    NurbsBody {
+        parents: vec![parent],
+        interfaces: Vec::new(),
+        boundary_regions,
+        embedded_edges: Vec::new(),
+    }
+}
+
+fn frame(origin: [i64; 3], axes: [[i64; 3]; 3]) -> PocketFrame {
+    PocketFrame {
+        origin: origin.map(|value| q(value, 1)),
+        x_axis: axes[0].map(|value| q(value, 1)),
+        y_axis: axes[1].map(|value| q(value, 1)),
+        normal: axes[2].map(|value| q(value, 1)),
+    }
+}
+
+#[test]
+fn circular_blind_pocket_accepts_fifty_seeded_prisms_with_invariances() {
+    let frames = [
+        [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+        [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
+        [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+        [[1, 0, 0], [0, -1, 0], [0, 0, -1]],
+        [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+    ];
+    let mut seed = 0x5eed_cafe_u64;
+    let mut accepted = 0;
+    for case in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let scale = if case % 2 == 0 { 1 } else { 2 };
+        let width = (4 + ((seed >> 8) % 5) as i64) * scale;
+        let height = (5 + ((seed >> 16) % 5) as i64) * scale;
+        let depth = (4 + ((seed >> 24) % 4) as i64) * scale;
+        let radius = q(width.min(height), 4);
+        let axes = frames[case % frames.len()];
+        let origin = [case as i64 * 3 - 60, 17 - case as i64, 5 + case as i64 % 7];
+        let source = rectangle_prism(width, height, depth, axes, origin);
+        source.validate_structure().unwrap();
+        let baseline = source.clone();
+        let request = CircularBlindPocket {
+            contour: format!("pocket-{case}"),
+            operation_id: format!("op-pocket-{case}"),
+            entity: format!("circle-{case}"),
+            centre: [q(width, 2), q(height, 2)],
+            radius: radius.clone(),
+            depth: q(depth, 3),
+            entry: if case % 2 == 0 {
+                PocketEntry::Upper
+            } else {
+                PocketEntry::Lower
+            },
+        };
+        let result = blind_pocket(&source, &request, &frame(origin, axes))
+            .unwrap_or_else(|error| panic!("seeded case {case} refused: {error}"));
+        assert_eq!(source, baseline, "source mutated for case {case}");
+        assert_eq!(result.body.parents.len(), 9, "case {case}");
+        assert_eq!(result.created.len(), 9, "case {case}");
+        assert!(result.body.validate_structure().is_ok(), "case {case}");
+        assert!(
+            result.body.validate_interface_orientation().is_ok(),
+            "case {case}"
+        );
+        if case < 3 {
+            let step = result
+                .body
+                .export_step_split_edges()
+                .unwrap_or_else(|error| panic!("STEP export failed for case {case}: {error}"));
+            assert!(
+                step.contains("CLOSED_SHELL"),
+                "STEP shell missing for case {case}"
+            );
+        }
+        accepted += 1;
+    }
+    assert_eq!(accepted, 50);
+}
+
+#[test]
+fn blind_pocket_refusals_are_atomic_and_typed() {
+    let axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let origin = [0, 0, 0];
+    let source = rectangle_prism(4, 4, 3, axes, origin);
+    let baseline = source.clone();
+    let mut request = CircularBlindPocket {
+        contour: "pocket-invalid".into(),
+        operation_id: "op-invalid".into(),
+        entity: "circle-invalid".into(),
+        centre: [q(2, 1), q(2, 1)],
+        radius: q(1, 2),
+        depth: q(3, 1),
+        entry: PocketEntry::Upper,
+    };
+    assert_eq!(
+        blind_pocket(&source, &request, &frame(origin, axes)),
+        Err("blind_pocket_depth_outside_parent")
+    );
+    assert_eq!(source, baseline);
+
+    request.depth = q(1, 1);
+    request.centre[0] = q(1, 10);
+    assert_eq!(
+        blind_pocket(&source, &request, &frame(origin, axes)),
+        Err("through_cut_crosses_parent_boundary")
+    );
+    assert_eq!(source, baseline);
+
+    let mut invalid_frame = frame(origin, axes);
+    invalid_frame.x_axis[0] = q(2, 1);
+    assert_eq!(
+        blind_pocket(&source, &request, &invalid_frame),
+        Err("blind_pocket_frame_not_orthonormal")
+    );
+    assert_eq!(source, baseline);
+}
+
+#[test]
+#[ignore = "external OCCT witness; set SCT_BLIND_POCKET_STEP_PATH and run explicitly"]
+fn circular_blind_pocket_exports_step_for_external_volume_audit() {
+    let axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let origin = [0, 0, 0];
+    let source = rectangle_prism(8, 8, 5, axes, origin);
+    let request = CircularBlindPocket {
+        contour: "pocket-oracle".into(),
+        operation_id: "op-oracle".into(),
+        entity: "circle-oracle".into(),
+        centre: [q(4, 1), q(4, 1)],
+        radius: q(2, 1),
+        depth: q(5, 3),
+        entry: PocketEntry::Upper,
+    };
+    let result = blind_pocket(&source, &request, &frame(origin, axes)).unwrap();
+    let step = result.body.export_step_split_edges().unwrap();
+    let output = std::env::var_os("SCT_BLIND_POCKET_STEP_PATH")
+        .expect("set SCT_BLIND_POCKET_STEP_PATH for the external OCCT audit");
+    std::fs::write(output, step).expect("write STEP oracle witness");
+}

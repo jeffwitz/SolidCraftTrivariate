@@ -28,10 +28,12 @@
 //!
 //! Specification: `docs/capabilities/through-cut-untreated-parent.md`.
 
+mod blind;
 mod isolate;
 mod ring;
 mod subregion;
 
+pub use blind::{blind_pocket, BlindPocketEdit, CircularBlindPocket, PocketEntry, PocketFrame};
 pub use isolate::SlabSplit;
 
 use super::jacobian::{circle_clearance, Clearance};

@@ -82,7 +82,24 @@ circle sketched on the top face and cut natively (no host Boolean), undo
 and redo, chamfer of the new hole, save and reopen, replacement of the
 first fillet with the cut and chamfer replayed, atomic refusals; volume
 oracles exact; saved documents audited. Report
-[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Blind holes remain open.
+[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). General blind
+holes remain open.
+
+**Circular blind pocket prototype (2026-12-08, branch
+`codex/native-blind-pocket`, based on `4b18dac`).** A standalone library
+operator constructs a circular blind pocket in one untreated, single-span
+quadrilateral prism. It replaces that parent with four annular parents and
+five regular floor-fill parents; insertion of the floor knot refines the four
+existing parents without adding more. The focused test covers 50 seeded
+dimensions, translations, exact axis permutations/sign changes, uniform
+scales, upper/lower entry and atomic refusals. All 50 passed the exact body
+and interface audits; three representative STEP exports were closed. An
+independent FreeCAD/Open CASCADE read of one STEP produced one valid closed
+solid, with volume `299.0560877 mm^3` versus the analytic
+`299.0560490 mm^3`. This is a branch prototype only: no `NativeHistory`,
+sidecar, plugin route, connected-parent support or full qualification is
+claimed. The test and capability contract are on the branch, not yet in
+`main`.
 
 **D10 cut fallback (2026-12-08, library and headless plugin).** A through cut that cannot be built
 locally (circle in a parent moved by a treatment, crossing its parent's
@@ -174,7 +191,9 @@ The kernel edits persistent trivariate NURBS volumes directly. The public
 edge operator is `edge_ops::treat_edges`. SolidCraft supplies a semantic
 selection and commits the resulting native operand as one reversible edit.
 The development priority is generated coverage and transaction latency for
-the three recently added classes below. The side-pocket work is suspended.
+the three recently added classes below. The general side-pocket integration
+remains suspended; the separate circular one-parent prototype above is not a
+qualified user-facing feature.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|

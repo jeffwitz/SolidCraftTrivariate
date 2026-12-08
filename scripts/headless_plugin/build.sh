@@ -7,7 +7,17 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 NW=$(cd "$1" && pwd)
-WT=$(ls "$ROOT"/build/tools/wasm-tools-*/wasm-tools | head -n 1)
+if [[ -n "${WASM_TOOLS:-}" ]]; then
+  WT=$WASM_TOOLS
+else
+  shopt -s nullglob
+  candidates=("$ROOT"/build/tools/wasm-tools-*/wasm-tools)
+  WT=${candidates[0]:-}
+fi
+if [[ -z "$WT" || ! -x "$WT" ]]; then
+  echo "wasm-tools executable not found; set WASM_TOOLS or install it under $ROOT/build/tools/wasm-tools-*/" >&2
+  exit 2
+fi
 CARGO_TARGET_DIR="$ROOT/target-wasm" \
   cargo build --locked --offline --release --target wasm32-unknown-unknown \
   --manifest-path "$ROOT/plugins/solidcraft-trivariate/Cargo.toml"

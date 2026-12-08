@@ -44,13 +44,13 @@ implementation](decisions/2026-12-07-native-history-storage.md).
 - **Open, not blocking S3:** P5, rational non-circular curves, partial
   contours, parent interfaces shown as host edges on planar caps (not
   reproduced with the current host; the split-edge export now writes one
-  face per cap feature, branch `claude/cap-face-export`), engine
+  face per cap feature; existing documents need a refreshed import for byte-for-byte export audits), engine
   not shown by the desktop window after a success, the 6 inconclusive
   certificates, UUID uniqueness limited to one companion folder, orphan
   cleanup tool (deferred).
 - `bench_poly_seeded_convex_20` (2026-12-08, owner option 3): kept as a historical publication of `172a6d7`, verified against its digests and frozen study instead of current-kernel parity (`tests/references/gallery_historical_references.json`); `make check-published-geometry` passes ([note](reviews/2026-12-07-published-geometry-bench/README.md)).
 
-**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) integrated in `main` 2026-12-08; S4.3 (compact-support field pilot) in progress; D10 cut fallback on its branch (below).
+**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) integrated in `main` 2026-12-08; D10 and the opt-in S4.3 field are integrated below.
 Corrected plan [plans/2026-12-07-s4-features-after-treatments.md](plans/2026-12-07-s4-features-after-treatments.md).
 Isolation witness (`tests/s4_isolation_witness.rs`): after a native cap
 fillet, every Bézier cell of the treatment span of every edited parent is
@@ -82,8 +82,7 @@ circle sketched on the top face and cut natively (no host Boolean), undo
 and redo, chamfer of the new hole, save and reopen, replacement of the
 first fillet with the cut and chamfer replayed, atomic refusals; volume
 oracles exact; saved documents audited. Report
-[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Open: D10
-fallback for cuts, cuts in treated parents (S4.3), blind holes.
+[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Blind holes remain open.
 
 **D10 cut fallback (2026-12-08, library and headless plugin).** A through cut that cannot be built
 locally (circle in a parent moved by a treatment, crossing its parent's
@@ -111,7 +110,7 @@ GUI not checked. Spec section "D10" in
 [capabilities/through-cut-untreated-parent.md](capabilities/through-cut-untreated-parent.md).
 
 **S4.3 pilot, compact-support cap field (experimental,
-opt-in).** Opt-in
+opt-in).**
 `section_patches::edit_cap_compact` (the qualified `edit_cap` is unchanged):
 band knots and hat blending make the cap edit's fields vanish exactly
 outside a parametric band; the treated surfaces are the qualified ones

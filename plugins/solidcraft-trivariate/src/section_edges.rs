@@ -333,25 +333,8 @@ pub(super) fn apply(
             let r = feature
                 .cap_edit(&contour, upper, operation)
                 .map_err(|e| refused(e))?;
-            let (engine, partition, reason) = match &r.edit.engine {
-                EditEngine::NativeParentEdit => ("native_parent_edit", "unchanged", None),
-                EditEngine::NativeTopologyEdit => {
-                    ("native_topology_edit", "local_replacement", None)
-                }
-                EditEngine::SectionRebuild {
-                    on_base_plan,
-                    reason,
-                    ..
-                } => (
-                    "section_rebuild",
-                    if *on_base_plan {
-                        "unchanged"
-                    } else {
-                        "repartitioned"
-                    },
-                    Some(reason.clone()),
-                ),
-            };
+            let (engine, reason) = engine_report(&r.edit.engine);
+            let partition = r.edit.partition_change.name();
             json!({
                 "treatment": r.treatment,
                 "edit_engine": engine,
@@ -552,12 +535,13 @@ pub(crate) fn native_through_cut(
         )
     })?;
     let (step, revision, _) = publish(&feature, None)?;
+    let (engine, reason) = engine_report(&r.edit.engine);
     let report = json!({
         "treatment": "added",
         "operation": "through_cut",
-        "edit_engine": "native_topology_edit",
+        "edit_engine": engine,
         "partition_change": r.edit.partition_change.name(),
-        "fallback_reason": null,
+        "fallback_reason": reason,
         "contour": contour,
         "cap": if upper { "end" } else { "start" },
         "deleted_parents": r.edit.deleted,
@@ -574,6 +558,15 @@ pub(crate) fn native_through_cut(
         "operand_schema": REFERENCE_SCHEMA,
     });
     Ok(Some((step, report)))
+}
+
+/// The reported engine of an edit and the reason of a fallback.
+fn engine_report(engine: &EditEngine) -> (&'static str, Option<String>) {
+    match engine {
+        EditEngine::NativeParentEdit => ("native_parent_edit", None),
+        EditEngine::NativeTopologyEdit => ("native_topology_edit", None),
+        EditEngine::SectionRebuild { reason, .. } => ("section_rebuild", Some(reason.clone())),
+    }
 }
 
 /// Horizontal edges of one cap contour: they must cover every sketch

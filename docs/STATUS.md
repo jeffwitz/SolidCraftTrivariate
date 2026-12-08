@@ -48,7 +48,7 @@ implementation](decisions/2026-12-07-native-history-storage.md).
   cleanup tool (deferred), `bench_poly_seeded_convex_20` failure of
   `make check-published-geometry` (pre-existing on `d470934`).
 
-**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) integrated in `main` 2026-12-08; S4.3 (compact-support field pilot) and the D10 cut fallback are in progress on their branches.
+**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) integrated in `main` 2026-12-08; S4.3 (compact-support field pilot) in progress; D10 cut fallback on its branch (below).
 Corrected plan [plans/2026-12-07-s4-features-after-treatments.md](plans/2026-12-07-s4-features-after-treatments.md).
 Isolation witness (`tests/s4_isolation_witness.rs`): after a native cap
 fillet, every Bézier cell of the treatment span of every edited parent is
@@ -82,6 +82,22 @@ first fillet with the cut and chamfer replayed, atomic refusals; volume
 oracles exact; saved documents audited. Report
 [reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Open: D10
 fallback for cuts, cuts in treated parents (S4.3), blind holes.
+
+**D10 cut fallback (2026-12-08, branch `claude/s4-d10-fallback`, not
+merged; library, plugin report only).** A through cut that cannot be built
+locally (circle in a parent moved by a treatment, crossing its parent's
+boundary) is rebuilt by the section path with the cut as a recipe hole,
+reported `section_rebuild` / `repartitioned` with its reason, only after
+the exact proof that the cut disk is at positive distance from every
+earlier treatment band (setback, plus `APPROX` for approximated surfaces)
+and from every contour; otherwise `through_cut_meets_treatment` or
+`through_cut_meets_contour`, atomic. The hole keeps its design feature
+(later chamfer, persistence, replacement of the fillet replay it). Not a
+local cut in a treated parent (that remains S4.3). Section-path capacity
+limits are refused with their own codes (`section_patches_no_ring_plan`,
+`cap_treatment_weights_changed`) and counted in the generated campaign.
+Not checked in SolidCraft headless or GUI. Spec section "D10" in
+[capabilities/through-cut-untreated-parent.md](capabilities/through-cut-untreated-parent.md).
 
 ## Local cap review, 2026-12-06
 

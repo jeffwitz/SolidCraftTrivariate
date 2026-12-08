@@ -1,0 +1,30 @@
+"""Import one STEP file with FreeCAD/OCCT and write a compact topology receipt."""
+
+import json
+import os
+
+import Part
+
+step_path = os.environ["SCT_STEP_AUDIT_INPUT"]
+out_path = os.environ["SCT_STEP_AUDIT_OUTPUT"]
+shape = Part.read(step_path)
+solids = shape.Solids
+result = {
+    "reader": "FreeCAD Part / Open CASCADE",
+    "solids": len(solids),
+    "shells": len(shape.Shells),
+    "is_valid": bool(shape.isValid()),
+    "is_closed": bool(len(solids) == 1 and solids[0].isClosed()),
+    "volume_mm3": float(shape.Volume),
+    "bbox_mm": [
+        float(shape.BoundBox.XMin),
+        float(shape.BoundBox.YMin),
+        float(shape.BoundBox.ZMin),
+        float(shape.BoundBox.XMax),
+        float(shape.BoundBox.YMax),
+        float(shape.BoundBox.ZMax),
+    ],
+}
+with open(out_path, "w", encoding="utf-8") as report:
+    json.dump(result, report, indent=2)
+print(json.dumps(result, sort_keys=True), flush=True)

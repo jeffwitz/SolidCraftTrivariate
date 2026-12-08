@@ -123,6 +123,73 @@ def audit(doc, k):
     return p.returncode
 
 
+def step_roundtrip(doc):
+    """Export the final state, import it in SolidCraft and independently via OCCT."""
+    step_path = f"{NW}/d10-final.step"
+    export_steps = [{"command": "file.export", "params": {"path": step_path, "format": "step"}}]
+    rc, export_seconds, export_results, error = run(doc, None, export_steps, "d10-step-export", install=False)
+    if rc != 0:
+        note("7 STEP export failed", rc, error)
+        return False
+    result = export_results[-1] if export_results else {}
+    note("7 STEP export", round(export_seconds, 1), result, "sha256", sha(step_path))
+
+    imported_path = f"{NW}/d10-step-import.sc"
+    rc, import_seconds, import_results, error = run(
+        step_path, imported_path, [{"command": "inspect.measure", "params": {}}],
+        "d10-step-import", install=False)
+    if rc != 0 or not import_results:
+        note("7 SolidCraft STEP readback failed", rc, error)
+        return False
+    bodies = import_results[-1].get("bodies", [])
+    source_volume = volume(doc)
+    host_volume = bodies[0]["volume_mm3"] if len(bodies) == 1 else float("nan")
+    host_closed = len(bodies) == 1 and bodies[0].get("closed") is True
+    host_error = abs(host_volume - source_volume)
+    volume_bound = 1e-6 * max(1.0, abs(source_volume))
+    host_ok = host_closed and host_error <= volume_bound
+    note("7 SolidCraft STEP readback", round(import_seconds, 1),
+         {"body_count": len(bodies), "closed": host_closed, "source_volume_mm3": source_volume,
+          "import_volume_mm3": host_volume, "absolute_error_mm3": host_error,
+          "qualified_relative_envelope_mm3": volume_bound, "passed": host_ok})
+
+    freecadcmd = shutil.which("freecadcmd")
+    if not freecadcmd:
+        note("7 independent OCCT STEP readback unavailable", "freecadcmd not installed")
+        return False
+    profile = f"{NW}/freecad-profile"
+    os.makedirs(profile, exist_ok=True)
+    occt_path = f"{NW}/occt-audit.json"
+    macro = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audit_step_occt.FCMacro")
+    env = dict(os.environ, SCT_STEP_AUDIT_INPUT=step_path, SCT_STEP_AUDIT_OUTPUT=occt_path)
+    try:
+        proc = subprocess.run(
+            [freecadcmd, "--console", "--user-cfg", profile + "/user.cfg", "--system-cfg",
+             profile + "/system.cfg", macro], capture_output=True, text=True, timeout=120, env=env)
+    except subprocess.TimeoutExpired:
+        note("7 independent OCCT STEP readback failed", "freecadcmd exceeded 120 s")
+        return False
+    if proc.returncode != 0 or not os.path.isfile(occt_path):
+        note("7 independent OCCT STEP readback failed", proc.returncode,
+             (proc.stdout + proc.stderr)[-1000:])
+        return False
+    occt = json.load(open(occt_path))
+    occt_volume = occt["volume_mm3"]
+    occt_error = abs(occt_volume - source_volume)
+    occt_ok = occt["solids"] == 1 and occt["shells"] == 1 and occt["is_valid"] and occt["is_closed"] \
+        and occt_error <= volume_bound
+    note("7 independent OCCT STEP readback", {**occt, "source_volume_mm3": source_volume,
+         "absolute_error_mm3": occt_error, "qualified_relative_envelope_mm3": volume_bound,
+         "passed": occt_ok}, "stderr", proc.stderr[-400:])
+    receipt = {"export": result, "step_sha256": sha(step_path), "solidcraft_readback": {
+        "body_count": len(bodies), "closed": host_closed, "volume_mm3": host_volume,
+        "absolute_error_mm3": host_error}, "occt_readback": occt,
+        "source_volume_mm3": source_volume, "volume_bound_mm3": volume_bound,
+        "passed": host_ok and occt_ok}
+    json.dump(receipt, open(f"{NW}/step-roundtrip.json", "w"), indent=2)
+    return host_ok and occt_ok
+
+
 sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
 plate = [
     {"command": "sketch.create", "params": {"plane": "XY", "name": "Plate"}},
@@ -192,6 +259,7 @@ if r[0] == 0:
     if rc == 0:
         note("6 oracle", round(vb - volume(d(6)), 6), round(volume(d(2)) - volume(d("2b")), 6))
         fails += audit(d(6), 6) != 0
+        fails += not step_roundtrip(d(6))
     else:
         fails += 1
 else:

@@ -105,23 +105,13 @@ impl Source for SectionSource<'_> {
     }
 
     fn rebuild(&self, requests: &[NativeRequest]) -> Result<Rebuilt> {
-        // The section path rebuilds cap treatments only: a definition with a
-        // topological operation is not rebuilt here (D10 fallback for cuts
-        // is not implemented; the edit is refused).
-        let caps = requests
-            .iter()
-            .map(|request| {
-                let (selection, operation) = request
-                    .cap()
-                    .ok_or("native_feature_rebuild_with_topology_edit")?;
-                Ok(CapTreatment {
-                    contour: contour_of(&selection.wall_feature)?.to_owned(),
-                    upper: selection.upper,
-                    operation,
-                })
-            })
-            .collect::<Result<Vec<_>>>()?;
-        let r = super::native_body_capped_reported(&self.0.recipe()?, &caps)?;
+        // Cap treatments in request order; through cuts become recipe holes,
+        // each proven independent of the treatments before it (D10).
+        let (recipe, caps) =
+            super::cut_rebuild::section_inputs(&self.0.recipe()?, requests, |feature| {
+                contour_of(feature).map(str::to_owned)
+            })?;
+        let r = super::native_body_capped_reported(&recipe, &caps)?;
         Ok(Rebuilt {
             body: r.body,
             variant: r.variant,

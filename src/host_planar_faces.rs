@@ -246,6 +246,15 @@ pub(crate) fn group(
     shell: &mut BoundaryShell,
     owners: &[Option<String>],
 ) -> Result<BTreeMap<usize, PlanePresentation>, &'static str> {
+    group_indexed(shell, owners).map(|(planes, _)| planes)
+}
+
+/// `group`, also returning the original index of every remaining face (a
+/// merged face keeps the index of its first member).
+pub(crate) fn group_indexed(
+    shell: &mut BoundaryShell,
+    owners: &[Option<String>],
+) -> Result<(BTreeMap<usize, PlanePresentation>, Vec<usize>), &'static str> {
     let mut replacements = BTreeMap::new();
     let mut drop = BTreeSet::new();
     for group in design_face_groups(shell, owners)? {
@@ -271,8 +280,12 @@ pub(crate) fn group(
         i += 1;
         !drop.contains(&(i - 1))
     });
-    Ok(replacements
-        .into_iter()
-        .map(|(i, n)| (indices[&i], n))
-        .collect())
+    let kept = indices.keys().copied().collect();
+    Ok((
+        replacements
+            .into_iter()
+            .map(|(i, n)| (indices[&i], n))
+            .collect(),
+        kept,
+    ))
 }

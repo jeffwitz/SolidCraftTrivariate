@@ -17,6 +17,7 @@ mod cap_parent;
 mod caps;
 mod conforming;
 mod coons;
+mod cut_rebuild;
 mod cuts;
 mod faces;
 mod geometry;
@@ -42,7 +43,9 @@ pub use native::{
     native_body, native_body_capped, native_body_capped_reported, native_body_conforming,
     native_body_rings, CappedBody,
 };
-pub use native_cap::{edit_cap, NativeCapEdit, NativeCapSelection};
+pub use native_cap::{
+    edit_cap, edit_cap_compact, CompactCapEdit, NativeCapEdit, NativeCapSelection,
+};
 pub use native_feature::{
     allocate_uuid, derived_uuid, identity_json, identity_path, is_reference, reference_from_json,
     reference_json, revision_path, verified_revision, CapReport, CutReport, FeatureReference,
@@ -53,7 +56,7 @@ pub use native_history::{
     Rebuilt, Source, ThroughCutRequest,
 };
 pub use sketch_input::section_recipe_from_spans;
-pub use through_cut::{through_cut, ThroughCut, ThroughCutEdit};
+pub use through_cut::{through_cut, SlabSplit, ThroughCut, ThroughCutEdit};
 pub use treatments::{treat_vertex, VertexTreatment};
 
 use crate::exact::bezier::Q;

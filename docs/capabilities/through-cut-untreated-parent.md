@@ -156,10 +156,53 @@ Decision: [typed native operations](../decisions/2026-12-07-typed-native-operati
   reproduces the body; atomic refusal when the replay cannot place the cut;
   S3 revisions read). Headless SolidCraft: `scripts/headless_plugin/s4.py`.
 
+## D10: reported rebuild of a cut in a treated parent
+
+Branch `claude/s4-d10-fallback`. When the local cut is refused for a
+reason other than the circle itself (`through_cut_parent_treated`, a circle
+crossing its parent's boundary, a local ring that cannot be built or
+certified), `NativeHistory` asks the section path to rebuild the definition
+with the cut as a recipe hole (`section_patches::cut_rebuild`), only after
+the exact independence proof of the decision record
+`2026-12-07-typed-native-operations.md` (cut disk at positive certified
+distance from every earlier treatment band, setback plus `APPROX` for
+approximated surfaces, and from every contour). Reported
+`edit_engine = section_rebuild`, `partition_change = repartitioned`,
+`fallback_reason` = the local refusal. The new hole keeps its design
+feature, so a later chamfer resolves; the revision persists, reopens, and
+its definition reproduces the body; replacing an earlier fillet replays the
+rebuilt cut. The plugin reports the engine of the edit as recorded.
+
+The circle of a rebuilt cut is written with symmetric weights
+`(1, cos(a/2), 1)` at doubled Pythagorean angles (all joint weights 1): the
+planner gauges every patch around its corners, and unequal joint weights
+made its cap treatment refuse (`cap_treatment_weights_changed`).
+
+Tests `tests/s4_cut_fallback.rs`: a cut in a fillet-moved parent rebuilt
+with the disk volume (bound: two certified approximations of the same
+fillet on different partitions), a chamfer of the new hole (Pappus), save,
+reopen, definition audit, replacement of the fillet; near misses refused
+atomically (`through_cut_meets_treatment` for a disk 1.05 mm from the
+spline contour with radius 0.6 and fillet 1, `through_cut_meets_contour`
+for a disk crossing the square hole); a seeded generator classifying
+circles by sampled distances with a margin, counting every classified
+attempt (83: 29 local, 13 rebuilt, 23 planner refusals, 18 interaction
+refusals); planner capacity refusals are reported separately from
+geometric refusals. Headless SolidCraft: `scripts/headless_plugin/s4_d10.py`.
+Known defect: the split-edge export of a chamfered rebuilt hole
+(`rebuilt_hole_chamfer_exports_a_closed_split_edge_step`, ignored).
+
+Also fixed in S4.1's locate: Newton from one seed per cell diverged on
+strongly curved single-cell parents and refused a circle in the material
+(`through_cut_centre_not_in_material`); it now uses a 5 x 5 seed grid per
+cell, a damped step and an exact check of every iterate within half a
+radius of the centre (selection only; the containment proof is unchanged).
+
 ## Open
 
-D10 fallback for cuts (a cap edit that folds after a cut is refused, not
-rebuilt), cuts in a parent moved by a treatment (options
-A and B of the S4 plan), cuts spanning several parents, several layers,
+Section-path capacity of D10 rebuilds (`section_patches_no_ring_plan`,
+`cap_treatment_weights_changed` when a rebuilt patch carries a treated
+contour and a planner-split circle side), local cuts in a parent moved by a
+treatment (S4.3), cuts spanning several parents, several layers,
 blind holes, non-circular profiles, the integer capacity of the stored
 controls (i64) for small circles at small scales.

@@ -134,6 +134,26 @@ pub enum EditEngine {
 /// folds on the existing partition, or its certificate is incomplete.
 const FALLBACK: [&str; 2] = ["native_cap_cell_folds", "native_cap_cell_inconclusive"];
 
+/// Refusals of the local through cut that admit a reported rebuild (D10):
+/// the circle was located in the material, but it cannot be cut inside one
+/// untreated parent (the parent was moved by a treatment, the circle
+/// crosses its boundary, or the local ring cannot be built or certified).
+/// The rebuild itself requires the proof of independence from every
+/// earlier treatment (`cut_rebuild`).
+const CUT_FALLBACK: [&str; 11] = [
+    "through_cut_parent_treated",
+    "through_cut_parent_not_plain",
+    "through_cut_crosses_parent_boundary",
+    "through_cut_clearance_inconclusive",
+    "through_cut_spans_layers",
+    "through_cut_corners_not_around_hole",
+    "through_cut_side_not_visible",
+    "through_cut_arc_split",
+    "through_cut_cell_not_certified",
+    "through_cut_split_cap_region",
+    "through_cut_coefficients_exceed_storage",
+];
+
 impl EditEngine {
     /// The partition change an engine implies when none was recorded.
     pub fn default_partition_change(&self) -> PartitionChange {
@@ -211,6 +231,16 @@ fn deleted(before: &NurbsBody, after: &NurbsBody) -> Vec<String> {
         .collect()
 }
 
+/// Ids of parents of `before` that do not exist byte-identical in `after`.
+fn replaced(before: &NurbsBody, after: &NurbsBody) -> Vec<String> {
+    before
+        .parents
+        .iter()
+        .filter(|p| !after.parents.iter().any(|q| q == *p))
+        .map(|p| p.id.clone())
+        .collect()
+}
+
 /// Apply the last request of `requests` to `state`.
 fn apply(
     state: &NurbsBody,
@@ -218,13 +248,30 @@ fn apply(
     source: Option<&dyn Source>,
 ) -> Result<(NurbsBody, NativeEdit)> {
     let request = requests.last().ok_or("native_history_empty_request")?;
+    // A rebuilt definition with a through cut plans a section with more
+    // holes than the state: the partition changed, whatever the plan variant.
+    let cut_in_definition = super::cut_rebuild::has_cut(requests);
     let edit = |body: NurbsBody, engine: EditEngine, changed: Vec<String>| {
+        let partition_change = match engine {
+            EditEngine::SectionRebuild { .. } if cut_in_definition => {
+                PartitionChange::Repartitioned
+            }
+            _ => engine.default_partition_change(),
+        };
+        // A repartitioned state replaces every parent of the operand that
+        // does not survive byte-identical, even when a new parent reuses its
+        // id (the planner names parents by plan position).
+        let deleted = if partition_change == PartitionChange::Repartitioned {
+            replaced(state, &body)
+        } else {
+            deleted(state, &body)
+        };
         let edit = NativeEdit {
             operation: request.clone(),
-            partition_change: engine.default_partition_change(),
+            partition_change,
             engine,
             changed,
-            deleted: deleted(state, &body),
+            deleted,
         };
         (body, edit)
     };
@@ -234,8 +281,27 @@ fn apply(
             operation,
         } => (selection, *operation),
         NativeOperation::ThroughCut { request } => {
-            let e = through_cut(state, &request.cut)?;
-            return Ok(edit(e.body, EditEngine::NativeTopologyEdit, e.created));
+            return match through_cut(state, &request.cut) {
+                Ok(e) => Ok(edit(e.body, EditEngine::NativeTopologyEdit, e.created)),
+                Err(reason) if CUT_FALLBACK.contains(&reason) => {
+                    let source = source.ok_or(reason)?;
+                    // The rebuild's own refusal is reported: an independence
+                    // refusal names the interaction, a section-path refusal
+                    // names what the rebuild could not build.
+                    let r = source.rebuild(requests)?;
+                    let changed = changed(state, &r.body);
+                    Ok(edit(
+                        r.body,
+                        EditEngine::SectionRebuild {
+                            variant: r.variant,
+                            on_base_plan: r.on_base_plan,
+                            reason: reason.into(),
+                        },
+                        changed,
+                    ))
+                }
+                Err(reason) => Err(reason),
+            };
         }
     };
     match edit_cap(state, selection, operation) {

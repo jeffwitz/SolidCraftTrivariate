@@ -192,47 +192,79 @@ const MAX_PIECE_ANGLE: f64 = 2.0 * std::f64::consts::FRAC_PI_3;
 /// A side of the parent in its parameter order, split so that each span
 /// faces an arc piece below `MAX_PIECE_ANGLE`: pieces, breaks and the
 /// direction angles of its joints (monotone from one corner to the other).
+#[derive(Clone)]
 struct Layout {
     outer: Vec<Vec<H>>,
     breaks: Vec<Q>,
     angles: Vec<f64>,
+    ends: [f64; 2],
+}
+
+fn joint_angles(outer: &[Vec<H>], centre: &[Q; 2], ends: [f64; 2]) -> Result<Vec<f64>> {
+    let [pa, pb] = ends;
+    let sign = (pb - pa).signum();
+    let mut out = vec![pa];
+    for (s, piece) in outer.iter().enumerate().skip(1) {
+        // Unwrapped next to the previous joint (consecutive joints are
+        // close; a large sweep may be very uneven along the side).
+        let a = unwrap_near(angle(centre, &piece[0]), out[s - 1]);
+        if (a - out[s - 1]) * sign <= 0.0 || (pb - a) * sign <= 0.0 {
+            return Err("through_cut_side_not_visible");
+        }
+        out.push(a);
+    }
+    out.push(pb);
+    Ok(out)
+}
+
+impl Layout {
+    /// Exact halving of span `s` of the side (its arc piece is split at
+    /// the direction of the new joint).
+    fn halve(&mut self, s: usize, centre: &[Q; 2]) -> Result<()> {
+        let half = Q::new(1.into(), 2.into());
+        let (l, r) = crate::exact::bezier::split(&self.outer[s], &half);
+        self.outer.splice(s..=s, [l, r]);
+        let middle = (&self.breaks[s] + &self.breaks[s + 1]) * &half;
+        self.breaks.insert(s + 1, middle);
+        self.angles = joint_angles(&self.outer, centre, self.ends)?;
+        Ok(())
+    }
 }
 
 fn layout(section: &Section, k: usize, centre: &[Q; 2], ends: [f64; 2]) -> Result<Layout> {
     let along = along_axis(k);
-    let mut outer = section.side(k);
-    let mut breaks = section.breaks[along].clone();
-    let [pa, pb] = ends;
-    let sign = (pb - pa).signum();
-    let joint_angles = |outer: &[Vec<H>]| -> Result<Vec<f64>> {
-        let mut out = vec![pa];
-        for (s, piece) in outer.iter().enumerate().skip(1) {
-            let t = (s as f64) / (outer.len() as f64);
-            let a = unwrap_near(angle(centre, &piece[0]), pa + (pb - pa) * t);
-            if (a - out[s - 1]) * sign <= 0.0 || (pb - a) * sign <= 0.0 {
-                return Err("through_cut_side_not_visible");
-            }
-            out.push(a);
-        }
-        out.push(pb);
-        Ok(out)
-    };
-    let mut angles = joint_angles(&outer)?;
-    while let Some(s) =
-        (0..outer.len()).find(|&s| (angles[s + 1] - angles[s]).abs() > MAX_PIECE_ANGLE)
-    {
-        let half = Q::new(1.into(), 2.into());
-        let (l, r) = crate::exact::bezier::split(&outer[s], &half);
-        outer.splice(s..=s, [l, r]);
-        let middle = (&breaks[s] + &breaks[s + 1]) * &half;
-        breaks.insert(s + 1, middle);
-        angles = joint_angles(&outer)?;
-    }
-    Ok(Layout {
+    let outer = section.side(k);
+    let mut layout = Layout {
+        angles: joint_angles(&outer, centre, ends)?,
         outer,
-        breaks,
-        angles,
-    })
+        breaks: section.breaks[along].clone(),
+        ends,
+    };
+    while let Some(s) = (0..layout.outer.len())
+        .find(|&s| (layout.angles[s + 1] - layout.angles[s]).abs() > MAX_PIECE_ANGLE)
+    {
+        layout.halve(s, centre)?;
+    }
+    Ok(layout)
+}
+
+/// Budget of exact span halvings after a cell certificate fails (rulings
+/// of a curved side and its arc piece may cross; halving the span brings
+/// the arc split closer to the side's own parametrization). An exhausted
+/// budget refuses (`through_cut_cell_not_certified`).
+const CERTIFICATE_REFINEMENTS: usize = 32;
+
+/// Why a ring patch was not built.
+enum Failure {
+    /// The planar certificate of this span's cell failed.
+    Cell(usize),
+    Other(&'static str),
+}
+
+impl From<&'static str> for Failure {
+    fn from(e: &'static str) -> Self {
+        Failure::Other(e)
+    }
 }
 
 /// The four ring patches (sides 0..4).
@@ -263,28 +295,31 @@ pub(super) fn ring(section: &Section, centre: &[Q; 2], radius: &Q) -> Result<Vec
             layout(section, k, centre, [phi[pa], phi[pb]])
         })
         .collect::<Result<Vec<_>>>()?;
-    // Gap of each corner to the nearest joint of its two sides (the same
-    // share on both sides keeps every interval inside its neighbours').
-    let mut corner_gap = [f64::INFINITY; 4];
-    for (k, l) in layouts.iter().enumerate() {
-        let ((ca, _), (cb, _)) = ends[k];
-        let n = l.angles.len();
-        corner_gap[ca] = corner_gap[ca].min((l.angles[1] - l.angles[0]).abs());
-        corner_gap[cb] = corner_gap[cb].min((l.angles[n - 1] - l.angles[n - 2]).abs());
-    }
-    let halves: Vec<Half> = (0..4)
-        .map(|c| split_half(phi[c], [corner_gap[c]; 2]))
-        .collect();
+    let mut layouts = layouts;
     // One homogeneous scale for the circle (shared by every corner line):
     // the mean corner weight of the parent, so that the radial
     // parametrization stays close to uniform.
     let scale = corners.iter().map(|h| h[2].clone()).sum::<Q>() / Q::from_integer(4.into());
-    layouts
-        .into_iter()
-        .enumerate()
-        .map(|(k, l)| {
+    let mut refinements = 0;
+    loop {
+        // Gap of each corner to the nearest joint of its two sides (the
+        // same share on both sides keeps every interval inside its
+        // neighbours').
+        let mut corner_gap = [f64::INFINITY; 4];
+        for (k, l) in layouts.iter().enumerate() {
             let ((ca, _), (cb, _)) = ends[k];
-            patch(
+            let n = l.angles.len();
+            corner_gap[ca] = corner_gap[ca].min((l.angles[1] - l.angles[0]).abs());
+            corner_gap[cb] = corner_gap[cb].min((l.angles[n - 1] - l.angles[n - 2]).abs());
+        }
+        let halves: Vec<Half> = (0..4)
+            .map(|c| split_half(phi[c], [corner_gap[c]; 2]))
+            .collect();
+        let mut patches = Vec::with_capacity(4);
+        let mut failed = None;
+        for (k, l) in layouts.iter().enumerate() {
+            let ((ca, _), (cb, _)) = ends[k];
+            match patch(
                 section,
                 k,
                 centre,
@@ -292,9 +327,24 @@ pub(super) fn ring(section: &Section, centre: &[Q; 2], radius: &Q) -> Result<Vec
                 &scale,
                 l,
                 [&halves[ca], &halves[cb]],
-            )
-        })
-        .collect()
+            ) {
+                Ok(p) => patches.push(p),
+                Err(Failure::Cell(s)) => {
+                    failed = Some((k, s));
+                    break;
+                }
+                Err(Failure::Other(e)) => return Err(e),
+            }
+        }
+        let Some((k, s)) = failed else {
+            return Ok(patches);
+        };
+        if refinements == CERTIFICATE_REFINEMENTS {
+            return Err("through_cut_cell_not_certified");
+        }
+        layouts[k].halve(s, centre)?;
+        refinements += 1;
+    }
 }
 
 /// Ruled patch between side `k` of the section and the arc facing it: one
@@ -305,15 +355,16 @@ fn patch(
     centre: &[Q; 2],
     radius: &Q,
     scale: &Q,
-    layout: Layout,
+    layout: &Layout,
     ends: [&Half; 2],
-) -> Result<RingPatch> {
+) -> std::result::Result<RingPatch, Failure> {
     let along = along_axis(k);
     let Layout {
         outer,
         breaks,
         angles,
-    } = layout;
+        ..
+    } = layout.clone();
     let sign = (angles[angles.len() - 1] - angles[0]).signum();
     let mut halves: Vec<Half> = vec![ends[0].clone()];
     for j in 1..angles.len() - 1 {
@@ -367,7 +418,7 @@ fn patch(
         };
         let degrees = if along == 0 { [p, 1] } else { [1, p] };
         if !jacobian::certify(degrees, &net, None) {
-            return Err("through_cut_cell_not_certified");
+            return Err(Failure::Cell(s));
         }
         cells += 1;
         let first = if s == 0 { 0 } else { 1 };

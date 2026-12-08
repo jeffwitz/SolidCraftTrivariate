@@ -42,13 +42,15 @@ implementation](decisions/2026-12-07-native-history-storage.md).
   (case 10). Correction: the overnight handoff reported 63 / 9; that count
   was stale (`fef4957` gives the same 61 / 11), no outcome changed.
 - **Open, not blocking S3:** P5, rational non-circular curves, partial
-  contours, parent interfaces shown as host edges on planar caps, engine
+  contours, parent interfaces shown as host edges on planar caps (not
+  reproduced with the current host; the split-edge export now writes one
+  face per cap feature; existing documents need a refreshed import for byte-for-byte export audits), engine
   not shown by the desktop window after a success, the 6 inconclusive
   certificates, UUID uniqueness limited to one companion folder, orphan
   cleanup tool (deferred).
 - `bench_poly_seeded_convex_20` (2026-12-08, owner option 3): kept as a historical publication of `172a6d7`, verified against its digests and frozen study instead of current-kernel parity (`tests/references/gallery_historical_references.json`); `make check-published-geometry` passes ([note](reviews/2026-12-07-published-geometry-bench/README.md)).
 
-**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) integrated in `main` 2026-12-08; S4.3 (compact-support field pilot) and the D10 cut fallback are in progress on their branches.
+**S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) integrated in `main` 2026-12-08; D10 and the opt-in S4.3 field are integrated below.
 Corrected plan [plans/2026-12-07-s4-features-after-treatments.md](plans/2026-12-07-s4-features-after-treatments.md).
 Isolation witness (`tests/s4_isolation_witness.rs`): after a native cap
 fillet, every Bézier cell of the treatment span of every edited parent is
@@ -80,8 +82,49 @@ circle sketched on the top face and cut natively (no host Boolean), undo
 and redo, chamfer of the new hole, save and reopen, replacement of the
 first fillet with the cut and chamfer replayed, atomic refusals; volume
 oracles exact; saved documents audited. Report
-[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Open: D10
-fallback for cuts, cuts in treated parents (S4.3), blind holes.
+[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Blind holes remain open.
+
+**D10 cut fallback (2026-12-08, library and headless plugin).** A through cut that cannot be built
+locally (circle in a parent moved by a treatment, crossing its parent's
+boundary) is rebuilt by the section path with the cut as a recipe hole,
+reported `section_rebuild` / `repartitioned` with its reason, only after
+the exact proof that the cut disk is at positive distance from every
+earlier treatment band (setback, plus `APPROX` for approximated surfaces)
+and from every contour; otherwise `through_cut_meets_treatment` or
+`through_cut_meets_contour`, atomic. The hole keeps its design feature
+(later chamfer, persistence, replacement of the fillet replay it). Not a
+local cut in a treated parent (that remains S4.3). Section-path capacity
+limits are refused with their own codes and counted: 83 classified
+attempts (the first report's "60" excluded the planner refusals), 65
+independent (29 local, 13 rebuilt, 23 rebuilds refused by the planner: 16
+`section_patches_no_ring_plan`, 5 `cap_treatment_cell_folds`, 2
+`cap_treatment_weights_changed`), 18 justified interaction refusals.
+Headless SolidCraft (shipped limits): reported rebuild of a cut in a
+fillet-moved parent (18.7 s), near miss refused with the document
+unchanged, fillet replacement replaying the rebuilt cut, audits pass; the
+chamfer of the rebuilt hole is refused by a split-edge exporter defect
+(straight edges with non-affine parametrization), and several rebuilds
+exceed the shipped runtime limit; report
+[reviews/2026-12-08-s4-d10](reviews/2026-12-08-s4-d10/README.md).
+GUI not checked. Spec section "D10" in
+[capabilities/through-cut-untreated-parent.md](capabilities/through-cut-untreated-parent.md).
+
+**S4.3 pilot, compact-support cap field (experimental,
+opt-in).**
+`section_patches::edit_cap_compact` (the qualified `edit_cap` is unchanged):
+band knots and hat blending make the cap edit's fields vanish exactly
+outside a parametric band; the treated surfaces are the qualified ones
+(exact map identity of every design face), and outside the band the map is
+proven to be the original extrusion. Straight sides, exact arcs and
+certified splines all certify for a band of about twice the setback (narrower
+bands: proven folds, or inconclusive for splines). `through_cut` then
+isolates a proven-plain slab of a treated parent (persistent split,
+recorded) and cuts there: all four moved parents of a filleted square hole
+take a local cut, refused on the globally filleted body. Limits: the S4.1
+ring refuses non-star-shaped parents (the spline hole's ring), the band is
+an input (not yet chosen or persisted), bodies stored with the global field
+need a replay or the D10 fallback. Plan:
+[plans/2026-12-07-s43-compact-cap-field.md](plans/2026-12-07-s43-compact-cap-field.md).
 
 ## Local cap review, 2026-12-06
 

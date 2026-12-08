@@ -28,7 +28,10 @@
 //!
 //! Specification: `docs/capabilities/through-cut-untreated-parent.md`.
 
+mod isolate;
 mod ring;
+
+pub use isolate::SlabSplit;
 
 use super::jacobian::{circle_clearance, Clearance};
 use crate::constraint_system::Ratio;
@@ -65,6 +68,10 @@ pub struct ThroughCutEdit {
     pub created: Vec<String>,
     /// Bézier cells of the new parents certified exactly (planar Jacobian).
     pub certified_cells: usize,
+    /// When the circle lies in a treated parent: the persistent split that
+    /// isolated a slab proven to carry the original extrusion map
+    /// (experimental, S4.3 pilot; the slab is then `replaced`).
+    pub split: Option<SlabSplit>,
 }
 
 /// Cut a circular through hole inside one untreated parent.
@@ -72,15 +79,18 @@ pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit>
     if !cut.radius.is_positive() {
         return Err("through_cut_radius");
     }
-    let index = locate(body, cut)?;
-    let parent = &body.parents[index];
-    let breaks = super::native_cap::untreated_breaks(parent).map_err(|e| {
-        if e == "through_cut_parent_treated" {
-            e
-        } else {
-            "through_cut_parent_not_plain"
+    let (index, inside) = locate(body, cut)?;
+    let (isolated, index, split) = match super::native_cap::untreated_breaks(&body.parents[index]) {
+        Ok(_) => (None, index, None),
+        Err("through_cut_parent_treated") => {
+            let (b, i, s) = isolate::isolate(body, index, cut, inside)?;
+            (Some(b), i, Some(s))
         }
-    })?;
+        Err(_) => return Err("through_cut_parent_not_plain"),
+    };
+    let body = isolated.as_ref().unwrap_or(body);
+    let parent = &body.parents[index];
+    let breaks = super::native_cap::untreated_breaks(parent)?;
     let (section, heights) = section(parent, breaks)?;
     for piece in section.boundary() {
         match circle_clearance(&piece, &cut.centre, &cut.radius) {
@@ -124,6 +134,7 @@ pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit>
         replaced: parent.id.clone(),
         created: ids,
         certified_cells: patches.iter().map(|p| p.cells).sum(),
+        split,
     })
 }
 
@@ -136,11 +147,10 @@ fn f(q: &Q) -> f64 {
     q.to_f64().unwrap_or(f64::NAN)
 }
 
-/// Floating Newton inversion of the section map at `w = 0` from the centre
-/// of every Bézier cell (selection only); returns a parameter whose exact
-/// image lies in the open disk.
+/// Floating damped Newton inversion of the section map at `w = 0` from a
+/// grid of seeds in every Bézier cell (selection only); returns a parameter
+/// whose exact image lies in the open disk.
 fn interior_point(parent: &NurbsVolume, cut: &ThroughCut) -> Option<[Ratio; 2]> {
-    let mut seeds = Vec::new();
     let distinct = |axis: usize| {
         let mut k: Vec<f64> = parent.knots[axis]
             .iter()
@@ -150,58 +160,88 @@ fn interior_point(parent: &NurbsVolume, cut: &ThroughCut) -> Option<[Ratio; 2]> 
         k
     };
     let (ku, kv) = (distinct(0), distinct(1));
+    let fractions = [0.1, 0.3, 0.5, 0.7, 0.9];
+    let mut seeds = Vec::new();
     for u in ku.windows(2) {
         for v in kv.windows(2) {
-            seeds.push([(u[0] + u[1]) / 2.0, (v[0] + v[1]) / 2.0]);
+            for a in fractions {
+                for b in fractions {
+                    seeds.push([u[0] + a * (u[1] - u[0]), v[0] + b * (v[1] - v[0])]);
+                }
+            }
         }
     }
     let [cx, cy] = [f(&cut.centre[0]), f(&cut.centre[1])];
+    let radius = f(&cut.radius);
+    let eps = 1e-9;
     let inside = |q: [Ratio; 2]| -> Option<bool> {
         let e = parent.evaluate([q[0], q[1], Ratio::zero()]).ok()?;
         let d = [&e.point[0] - &cut.centre[0], &e.point[1] - &cut.centre[1]];
         Some(&d[0] * &d[0] + &d[1] * &d[1] < &cut.radius * &cut.radius)
     };
-    for mut at in seeds {
-        for _ in 0..40 {
-            let q = at.map(|x| ratio(x.clamp(0.0, 1.0)));
-            let Ok(e) = parent.evaluate([q[0], q[1], Ratio::zero()]) else {
-                break;
-            };
-            let r = [f(&e.point[0]) - cx, f(&e.point[1]) - cy];
-            let j = [
+    // Residual and Jacobian at a parameter (clamped to the domain).
+    let eval = |at: [f64; 2]| -> Option<([f64; 2], [[f64; 2]; 2])> {
+        let q = at.map(|x| ratio(x.clamp(0.0, 1.0)));
+        let e = parent.evaluate([q[0], q[1], Ratio::zero()]).ok()?;
+        Some((
+            [f(&e.point[0]) - cx, f(&e.point[1]) - cy],
+            [
                 [f(&e.derivatives[0][0]), f(&e.derivatives[1][0])],
                 [f(&e.derivatives[0][1]), f(&e.derivatives[1][1])],
-            ];
+            ],
+        ))
+    };
+    let norm = |r: [f64; 2]| r[0].hypot(r[1]);
+    for mut at in seeds {
+        let Some((mut r, mut j)) = eval(at) else {
+            continue;
+        };
+        for _ in 0..40 {
+            if norm(r) < radius / 2.0 && at.iter().all(|x| *x > eps && *x < 1.0 - eps) {
+                let q = at.map(ratio);
+                if inside(q) == Some(true) {
+                    return Some(q);
+                }
+            }
             let det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
             if det == 0.0 || !det.is_finite() {
                 break;
             }
-            let du = (r[0] * j[1][1] - r[1] * j[0][1]) / det;
-            let dv = (j[0][0] * r[1] - j[1][0] * r[0]) / det;
-            at = [at[0] - du, at[1] - dv];
-            if at.iter().any(|x| !(-0.5..=1.5).contains(x)) {
+            let step = [
+                (r[0] * j[1][1] - r[1] * j[0][1]) / det,
+                (j[0][0] * r[1] - j[1][0] * r[0]) / det,
+            ];
+            // Backtracking: halve the step until the residual decreases.
+            let mut t = 1.0;
+            let mut next = None;
+            while t > 1e-4 {
+                let cand = [
+                    (at[0] - t * step[0]).clamp(0.0, 1.0),
+                    (at[1] - t * step[1]).clamp(0.0, 1.0),
+                ];
+                if let Some((rc, jc)) = eval(cand) {
+                    if norm(rc) < norm(r) {
+                        next = Some((cand, rc, jc));
+                        break;
+                    }
+                }
+                t /= 2.0;
+            }
+            let Some((cand, rc, jc)) = next else {
                 break;
-            }
-            if du.abs() + dv.abs() < 1e-13 {
-                break;
-            }
-        }
-        let eps = 1e-9;
-        if at.iter().all(|x| *x > eps && *x < 1.0 - eps) {
-            let q = at.map(ratio);
-            if inside(q) == Some(true) {
-                return Some(q);
-            }
+            };
+            (at, r, j) = (cand, rc, jc);
         }
     }
     None
 }
 
 /// The parent whose section has an interior point in the open disk.
-fn locate(body: &NurbsBody, cut: &ThroughCut) -> Result<usize> {
+fn locate(body: &NurbsBody, cut: &ThroughCut) -> Result<(usize, [Ratio; 2])> {
     body.parents
         .iter()
-        .position(|p| interior_point(p, cut).is_some())
+        .enumerate()
+        .find_map(|(i, p)| interior_point(p, cut).map(|q| (i, q)))
         .ok_or("through_cut_centre_not_in_material")
 }
 

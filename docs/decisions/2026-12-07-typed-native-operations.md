@@ -69,10 +69,36 @@ extent values are refused.
 
 ## Rebuild and fallback
 
-The section path rebuilds cap treatments only. A definition containing a
-through cut is not rebuilt by it: a later cap edit that folds on the native
-partition is refused (not rebuilt), and the D10 fallback for cuts is not
-implemented yet. Both are reported refusals, never silent.
+The section path rebuilds a definition with cap treatments and through
+cuts (`section_patches::cut_rebuild`): every cut becomes a full-height
+recipe hole (its exact circle as one rational quadratic entity with the
+cut's contour, operation and entity ids, so its wall keeps the cut's
+design feature), every cap treatment a `CapTreatment` in request order.
+It serves two fallbacks, both reported `section_rebuild` with their reason:
+
+- D-S3.2: a cap edit that folds or cannot be certified natively (now also
+  in a definition that contains cuts);
+- D10 (2026-12-08, branch `claude/s4-d10-fallback`): a through cut that
+  cannot be built locally (`through_cut_parent_treated`, a circle crossing
+  its parent's boundary, a local ring that cannot be built or certified),
+  only after the exact proof that the cut is independent of every earlier
+  treatment (below). Partition change `repartitioned`.
+
+The section path builds recipe holes before cap treatments. For a cut that
+follows treatments this is the same solid only when they do not interact:
+a cap treatment of contour `G` with setback `s` changes material only
+within distance `s` of `G` (plus `APPROX` when its surface is a certified
+approximation), and the cut removes its full-height cylinder; with the
+closed disk at positive distance from that band, both orders remove the
+same material. The proof is exact: every Bézier piece of a treated contour
+is strictly outside the disk of radius `r + s (+ APPROX)`, and every
+contour strictly outside the disk of radius `r` (Bernstein sign
+certificate). Otherwise the cut is refused, `through_cut_meets_treatment`
+or `through_cut_meets_contour` (`through_cut_independence_inconclusive`
+when the certificate is incomplete). Treatments after the cut keep their
+order. A rebuild that the section path cannot build is refused with its own
+code (for example `section_patches_no_ring_plan`); nothing is silent and a
+failed rebuild leaves the definition unchanged.
 
 ## Host
 

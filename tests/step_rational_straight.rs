@@ -1,8 +1,10 @@
 //! Minimal body whose exterior contains one rational straight edge and two
 //! neighboring subedges with different parameterizations.
 
+use num_bigint::BigInt;
+use num_integer::Integer;
 use num_rational::BigRational as Q;
-use num_traits::Zero;
+use num_traits::{ToPrimitive, Zero};
 use solidcraft_trivariate::{
     constraint_system::Ratio,
     incidence::Orientation,
@@ -60,80 +62,127 @@ fn slab(id: &str, x: [i64; 2], y: [(i64, i64); 3]) -> NurbsVolume {
     }
 }
 
-fn edge_points(parent: &NurbsVolume, x_index: usize) -> Vec<[Q; 3]> {
-    (0..3)
-        .map(|j| {
-            let h = parent.controls[(x_index * parent.shape[1] + j) * parent.shape[2]];
-            assert!(h[3] > 0);
-            std::array::from_fn(|axis| Q::new(h[axis].into(), h[3].into()))
-        })
-        .collect()
+fn slab_rational(id: &str, x: [i64; 2], y: [[Q; 2]; 3]) -> NurbsVolume {
+    let scale = y
+        .iter()
+        .flat_map(|point| point.iter())
+        .fold(1.into(), |scale: BigInt, value| scale.lcm(value.denom()));
+    let mut controls = Vec::new();
+    for i in 0..2 {
+        for point in &y {
+            let weight = (&scale / point[1].denom()) * point[1].numer();
+            let yh = (&scale / point[0].denom()) * point[0].numer();
+            let weight = weight.to_i64().unwrap();
+            let yh = yh.to_i64().unwrap();
+            for k in 0..2 {
+                controls.push([x[i] * weight, yh, k as i64 * weight, weight]);
+            }
+        }
+    }
+    NurbsVolume {
+        id: id.into(),
+        degrees: [1, 2, 1],
+        knots: [
+            vec![r(0, 1), r(0, 1), r(1, 1), r(1, 1)],
+            vec![r(0, 1), r(0, 1), r(0, 1), r(1, 1), r(1, 1), r(1, 1)],
+            vec![r(0, 1), r(0, 1), r(1, 1), r(1, 1)],
+        ],
+        shape: [2, 3, 2],
+        controls,
+    }
 }
 
-fn assert_vertical_line(points: &[[Q; 3]], y0: i64, y1: i64) {
-    assert_eq!(points.first().unwrap()[0], Q::from_integer(1.into()));
-    assert_eq!(points.last().unwrap()[0], Q::from_integer(1.into()));
-    assert!(points.iter().all(|p| p[2].is_zero()));
-    let ys: Vec<_> = points.iter().map(|p| p[1].clone()).collect();
-    assert_eq!(ys.first(), Some(&Q::from_integer(y0.into())));
-    assert_eq!(ys.last(), Some(&Q::from_integer(y1.into())));
-    assert!(ys.windows(2).all(|pair| pair[0] <= pair[1]));
+fn split_curve_half(curve: [[Q; 2]; 3]) -> ([[Q; 2]; 3], [[Q; 2]; 3]) {
+    let midpoint = |a: &[Q; 2], b: &[Q; 2]| {
+        [
+            (&a[0] + &b[0]) / BigInt::from(2),
+            (&a[1] + &b[1]) / BigInt::from(2),
+        ]
+    };
+    let first = midpoint(&curve[0], &curve[1]);
+    let second = midpoint(&curve[1], &curve[2]);
+    let center = midpoint(&first, &second);
+    (
+        [curve[0].clone(), first, center.clone()],
+        [center, second, curve[2].clone()],
+    )
 }
 
-fn body_with_rational_t_junction() -> NurbsBody {
+fn rational_line_subspans(count: usize) -> Vec<(Q, Q, [[Q; 2]; 3])> {
+    assert!(count > 0);
+    let mut remaining = [
+        [Q::zero(), Q::from_integer(1.into())],
+        [Q::from_integer(2.into()), Q::from_integer(2.into())],
+        [Q::from_integer(2.into()), Q::from_integer(1.into())],
+    ];
+    let mut start = Q::zero();
+    let end = Q::from_integer(1.into());
+    let mut spans = Vec::with_capacity(count);
+    while spans.len() + 1 < count {
+        let (first, rest) = split_curve_half(remaining);
+        let midpoint = (&start + &end) / BigInt::from(2);
+        spans.push((start, midpoint.clone(), first));
+        start = midpoint;
+        remaining = rest;
+    }
+    spans.push((start, end, remaining));
+    spans
+}
+
+fn body_with_foreign_vertices(segment_count: usize) -> NurbsBody {
     // The full y curve has geometric controls at 0, 1, 2 with weights 1, 2,
     // 1. Its midpoint is exactly y=1, but its parameterization is nonlinear.
     let left = slab("left", [0, 1], [(0, 1), (2, 2), (2, 1)]);
-
-    // Exact de Casteljau restrictions of the left curve to [0, 1/2] and
-    // [1/2, 1], represented independently on [0, 1].
-    let lower = slab("lower", [1, 2], [(0, 2), (2, 3), (3, 3)]);
-    let upper = slab("upper", [1, 2], [(3, 3), (4, 3), (4, 2)]);
-    let left_edge = edge_points(&left, 1);
-    let lower_edge = edge_points(&lower, 0);
-    let upper_edge = edge_points(&upper, 0);
-    assert_vertical_line(&left_edge, 0, 2);
-    assert_vertical_line(&lower_edge, 0, 1);
-    assert_vertical_line(&upper_edge, 1, 2);
-    assert_eq!(lower_edge.last().unwrap(), upper_edge.first().unwrap());
+    let spans = rational_line_subspans(segment_count);
+    let right: Vec<_> = spans
+        .iter()
+        .enumerate()
+        .map(|(index, (_, _, controls))| {
+            slab_rational(&format!("right-{index}"), [1, 2], controls.clone())
+        })
+        .collect();
     assert_ne!(left.controls[6][3], left.controls[8][3]);
-    let parents = vec![left.clone(), lower.clone(), upper.clone()];
+    let parents: Vec<_> = std::iter::once(left.clone())
+        .chain(right.iter().cloned())
+        .collect();
 
     let identity = Orientation {
         swap: false,
         flip_first: false,
         flip_second: false,
     };
-    let interfaces = vec![
-        VolumeInterface {
-            first: region(&left, 0, true, [[r(0, 1), r(1, 2)], [r(0, 1), r(1, 1)]]),
-            second: whole(&lower, 0, false),
+    let mut interfaces = Vec::new();
+    for (index, ((start, end, _), segment)) in spans.iter().zip(&right).enumerate() {
+        interfaces.push(VolumeInterface {
+            first: region(
+                &left,
+                0,
+                true,
+                [[ratio(start), ratio(end)], [r(0, 1), r(1, 1)]],
+            ),
+            second: whole(segment, 0, false),
             orientation: identity,
-        },
-        VolumeInterface {
-            first: region(&left, 0, true, [[r(1, 2), r(1, 1)], [r(0, 1), r(1, 1)]]),
-            second: whole(&upper, 0, false),
-            orientation: identity,
-        },
-        VolumeInterface {
-            first: whole(&lower, 1, true),
-            second: whole(&upper, 1, false),
-            orientation: identity,
-        },
-    ];
+        });
+        if let Some(next) = right.get(index + 1) {
+            interfaces.push(VolumeInterface {
+                first: whole(segment, 1, true),
+                second: whole(next, 1, false),
+                orientation: identity,
+            });
+        }
+    }
 
     let mut boundary_regions = Vec::new();
-    for parent in &parents {
+    for (parent_index, parent) in parents.iter().enumerate() {
         for axis in 0..3 {
             for upper_side in [false, true] {
-                let is_interface = match (parent.id.as_str(), axis, upper_side) {
-                    ("left", 0, true)
-                    | ("lower", 0, false)
-                    | ("upper", 0, false)
-                    | ("lower", 1, true)
-                    | ("upper", 1, false) => true,
-                    _ => false,
-                };
+                let is_left_interface = parent_index == 0 && axis == 0 && upper_side;
+                let is_right_interface = parent_index > 0 && axis == 0 && !upper_side;
+                let is_segment_interface = axis == 1
+                    && parent_index > 0
+                    && ((parent_index > 1 && !upper_side)
+                        || (parent_index < parents.len() - 1 && upper_side));
+                let is_interface = is_left_interface || is_right_interface || is_segment_interface;
                 if is_interface {
                     continue;
                 }
@@ -160,6 +209,18 @@ fn body_with_rational_t_junction() -> NurbsBody {
     }
 }
 
+fn ratio(value: &Q) -> Ratio {
+    Ratio::new(
+        value.numer().to_i128().unwrap(),
+        value.denom().to_i128().unwrap(),
+    )
+    .unwrap()
+}
+
+fn body_with_rational_t_junction() -> NurbsBody {
+    body_with_foreign_vertices(2)
+}
+
 #[test]
 #[ignore = "reproduced defect until the STEP sewing correction is integrated"]
 fn rational_non_affine_straight_t_junction_exports_closed_shell() {
@@ -174,6 +235,65 @@ fn rational_non_affine_straight_t_junction_exports_closed_shell() {
         body, source,
         "export must not edit persistent NURBS parents"
     );
+}
+
+#[test]
+fn rational_straight_sewing_is_independent_of_parent_and_face_order() {
+    let body = body_with_foreign_vertices(1);
+    body.validate_structure().unwrap();
+    let source = body.clone();
+    let step = body.export_step_split_edges().unwrap();
+    assert_eq!(body, source, "export changed the source body");
+    let mut permuted = body;
+    permuted.parents.reverse();
+    permuted.interfaces.reverse();
+    permuted.boundary_regions.reverse();
+    permuted.validate_structure().unwrap();
+    let permuted_source = permuted.clone();
+    let permuted_step = permuted.export_step_split_edges().unwrap();
+    assert_eq!(
+        permuted, permuted_source,
+        "export changed the permuted body"
+    );
+
+    for candidate in [&step, &permuted_step] {
+        assert!(candidate.contains("CLOSED_SHELL("));
+        assert!(candidate.contains("MANIFOLD_SOLID_BREP"));
+    }
+    assert_eq!(
+        step.matches("ADVANCED_FACE(").count(),
+        permuted_step.matches("ADVANCED_FACE(").count(),
+        "face traversal order changed the shell face count"
+    );
+    assert_eq!(
+        step.matches("EDGE_CURVE(").count(),
+        permuted_step.matches("EDGE_CURVE(").count(),
+        "parent traversal order changed the sewn edge count"
+    );
+}
+
+#[test]
+#[ignore = "reproduced defect until the STEP sewing correction is integrated"]
+fn rational_straight_edge_sews_with_two_or_three_foreign_vertices() {
+    for segment_count in [3, 4] {
+        let body = body_with_foreign_vertices(segment_count);
+        body.validate_structure().unwrap();
+        let source = body.clone();
+
+        let step = body.export_step_split_edges().unwrap();
+
+        assert!(step.contains("MANIFOLD_SOLID_BREP"));
+        assert_eq!(body, source, "export must preserve persistent parents");
+    }
+}
+
+#[test]
+fn rational_t_junction_fixtures_with_multiple_vertices_are_valid_bodies() {
+    for segment_count in [3, 4] {
+        body_with_foreign_vertices(segment_count)
+            .validate_structure()
+            .unwrap();
+    }
 }
 
 fn one_parent_body(parent: NurbsVolume) -> NurbsBody {
@@ -257,7 +377,7 @@ fn collinear_backtracking_boundary_is_not_linearized() {
 #[test]
 fn one_quantum_off_interface_vertex_is_refused_exactly() {
     let mut body = body_with_rational_t_junction();
-    let lower = body.parents.iter_mut().find(|p| p.id == "lower").unwrap();
+    let lower = body.parents.iter_mut().find(|p| p.id == "right-0").unwrap();
     for h in &mut lower.controls {
         for component in h {
             *component *= 1_000_000;

@@ -385,14 +385,31 @@ fn generated_cuts_after_a_fillet_fall_back_only_when_independent_full() {
 /// (or write straight edges as lines). Planner circles of the corpus chamfer
 /// and export, and the cut body exports.
 #[test]
-#[ignore = "known split-edge exporter defect: straight edges with non-affine parametrization are not cut at foreign vertices"]
+#[ignore = "known split-edge exporter defect: rational straight T-junction is not sewn"]
 fn rebuilt_hole_chamfer_exports_a_closed_split_edge_step() {
     let (mut feature, _) = filleted();
     let cut = feature
         .through_cut(request("hole-b", [3.0, 3.0], 1.0))
         .unwrap();
     assert!(matches!(cut.edit.engine, EditEngine::SectionRebuild { .. }));
-    feature.body().export_step_split_edges().unwrap();
+    feature.body().validate_structure().unwrap();
+    let after_cut = feature.body().clone();
+    let cut_step = feature.body().export_step_split_edges().unwrap();
+    assert!(cut_step.contains("MANIFOLD_SOLID_BREP"));
+    assert_eq!(
+        feature.body(),
+        &after_cut,
+        "cut export mutated the NURBS body"
+    );
+
     feature.cap_edit("hole-b", true, chamfer(1, 4)).unwrap();
-    feature.body().export_step_split_edges().unwrap();
+    feature.body().validate_structure().unwrap();
+    let after_chamfer = feature.body().clone();
+    let chamfer_step = feature.body().export_step_split_edges().unwrap();
+    assert!(chamfer_step.contains("MANIFOLD_SOLID_BREP"));
+    assert_eq!(
+        feature.body(),
+        &after_chamfer,
+        "STEP sewing mutated the NURBS body"
+    );
 }

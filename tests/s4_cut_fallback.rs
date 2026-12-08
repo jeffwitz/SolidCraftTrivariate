@@ -385,7 +385,6 @@ fn generated_cuts_after_a_fillet_fall_back_only_when_independent_full() {
 /// (or write straight edges as lines). Planner circles of the corpus chamfer
 /// and export, and the cut body exports.
 #[test]
-#[ignore = "known split-edge exporter defect: rational straight T-junction is not sewn"]
 fn rebuilt_hole_chamfer_exports_a_closed_split_edge_step() {
     let (mut feature, _) = filleted();
     let cut = feature

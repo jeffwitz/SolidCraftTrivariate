@@ -222,7 +222,6 @@ fn body_with_rational_t_junction() -> NurbsBody {
 }
 
 #[test]
-#[ignore = "reproduced defect until the STEP sewing correction is integrated"]
 fn rational_non_affine_straight_t_junction_exports_closed_shell() {
     let body = body_with_rational_t_junction();
     body.validate_structure().unwrap();
@@ -273,7 +272,6 @@ fn rational_straight_sewing_is_independent_of_parent_and_face_order() {
 }
 
 #[test]
-#[ignore = "reproduced defect until the STEP sewing correction is integrated"]
 fn rational_straight_edge_sews_with_two_or_three_foreign_vertices() {
     for segment_count in [3, 4] {
         let body = body_with_foreign_vertices(segment_count);

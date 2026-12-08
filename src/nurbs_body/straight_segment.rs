@@ -4,6 +4,13 @@
 //! recognition. The returned canonical controls describe the same physical
 //! segment with an affine parameter and are intended for boundary topology.
 //! They must not be used to replace or modify the source NURBS parent.
+//!
+//! For positive weights, the rational Bernstein basis is variation diminishing.
+//! Thus nondecreasing scalar control coordinates along the endpoint direction
+//! cannot trace a segment backward. The endpoint controls fix the closed
+//! interval, and exact collinearity fixes the physical support. These
+//! predicates prove that the canonical endpoint line has the same physical
+//! locus, even though its parameterization differs.
 
 use crate::exact::bezier::Q;
 use num_traits::{One, Zero};
@@ -155,6 +162,13 @@ mod tests {
         assert_eq!(
             endpoints(&line(&[[0, 0, 0], [1, 0, 0], [3, 0, 0]], &[1, 2, 3])),
             [[0, 0, 0, 1], [3, 0, 0, 1]]
+        );
+        assert_eq!(
+            endpoints(&line(
+                &[[0, 0, 0], [0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 0, 0]],
+                &[1, 2, 3, 2, 1],
+            )),
+            [[0, 0, 0, 1], [2, 0, 0, 1]]
         );
     }
 

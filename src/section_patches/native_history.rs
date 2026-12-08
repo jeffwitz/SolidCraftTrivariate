@@ -231,6 +231,16 @@ fn deleted(before: &NurbsBody, after: &NurbsBody) -> Vec<String> {
         .collect()
 }
 
+/// Ids of parents of `before` that do not exist byte-identical in `after`.
+fn replaced(before: &NurbsBody, after: &NurbsBody) -> Vec<String> {
+    before
+        .parents
+        .iter()
+        .filter(|p| !after.parents.iter().any(|q| q == *p))
+        .map(|p| p.id.clone())
+        .collect()
+}
+
 /// Apply the last request of `requests` to `state`.
 fn apply(
     state: &NurbsBody,
@@ -248,12 +258,20 @@ fn apply(
             }
             _ => engine.default_partition_change(),
         };
+        // A repartitioned state replaces every parent of the operand that
+        // does not survive byte-identical, even when a new parent reuses its
+        // id (the planner names parents by plan position).
+        let deleted = if partition_change == PartitionChange::Repartitioned {
+            replaced(state, &body)
+        } else {
+            deleted(state, &body)
+        };
         let edit = NativeEdit {
             operation: request.clone(),
             partition_change,
             engine,
             changed,
-            deleted: deleted(state, &body),
+            deleted,
         };
         (body, edit)
     };

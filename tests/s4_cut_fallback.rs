@@ -150,6 +150,8 @@ fn independent_cuts_in_treated_parents_fall_back_to_a_reported_rebuild() {
         other => panic!("expected a reported rebuild, got {other:?}"),
     }
     assert_eq!(report.edit.partition_change, PartitionChange::Repartitioned);
+    // Provenance: the rebuild replaced parents (ids may be reused).
+    assert!(!report.edit.deleted.is_empty() && !report.edit.changed.is_empty());
     let rr = to_f(&quantized(r));
     let removed = filleted_volume - body_volume(feature.body());
     let expected = PI * rr * rr * 8.0;
@@ -234,19 +236,45 @@ impl Lcg {
     }
 }
 
+/// Outcome counts of a generated campaign (every classified attempt).
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Campaign {
+    /// Independent of the fillet band and of every wall: built locally,
+    local: usize,
+    /// rebuilt by the section path (reported), or
+    rebuilt: usize,
+    /// refused by the section path (planner capacity, its own code).
+    planner_refused: usize,
+    /// In the fillet band: refused `through_cut_meets_treatment`.
+    band: usize,
+    /// Crossing a wall: refused `through_cut_meets_contour` (or the centre
+    /// is not in the material).
+    wall: usize,
+}
+
+impl Campaign {
+    fn classified(&self) -> usize {
+        self.local + self.rebuilt + self.planner_refused + self.band + self.wall
+    }
+}
+
 /// Seeded circles over the filleted plate, classified by sampled distances
-/// with a margin (inputs only): far from every wall and from the fillet
-/// band, accepted (local or reported rebuild) with the disk volume; in the
-/// band, refused `through_cut_meets_treatment`; crossing a wall, refused
-/// `through_cut_meets_contour` or by the local editor; inputs in the
-/// ambiguous margins are skipped.
-fn generated(count: usize) {
+/// with a margin (inputs only; ambiguous inputs are skipped, not counted).
+/// Every classified attempt counts: independent circles are accepted
+/// (locally or by a reported rebuild, with the disk volume) or refused by
+/// the section path with its own capacity code, never with an interaction
+/// code; circles in the fillet band are refused
+/// `through_cut_meets_treatment`; circles crossing a wall are refused
+/// `through_cut_meets_contour` (or `through_cut_centre_not_in_material`).
+/// Refusals leave the feature unchanged. Planner capacity refusals are
+/// reported separately from geometric refusals.
+fn generated(count: usize) -> Campaign {
     let (feature, filleted_volume) = filleted();
     let mut rng = Lcg(0xd10_2026_1207);
-    let (mut accepted, mut rebuilt, mut band, mut wall) = (0, 0, 0, 0);
-    let mut section_refusals: Vec<String> = Vec::new();
+    let mut n = Campaign::default();
+    let mut planner: Vec<String> = Vec::new();
     let margin = 0.05;
-    while accepted + band + wall < count {
+    while n.classified() < count {
         let c = [0.5 + 49.0 * rng.next(), 0.5 + 19.0 * rng.next()];
         let r = 0.3 + 1.2 * rng.next();
         let ([o, s, sp], inside) = distances(c);
@@ -256,64 +284,115 @@ fn generated(count: usize) {
         }
         let near_wall = o.min(s).min(sp);
         let mut f = feature.clone();
-        let name = format!("g{}", accepted + band + wall);
+        let name = format!("g{}", n.classified());
         if near_wall > r + margin && sp > r + 1.0 + margin {
-            let report = match f.through_cut(request(&name, c, r)) {
-                Ok(report) => report,
-                // The independence proof passed but the section path could
-                // not build the rebuilt definition: an atomic refusal of the
-                // rebuild, counted and reported (never a geometric
-                // interaction code).
-                Err(e) => {
+            match f.through_cut(request(&name, c, r)) {
+                Ok(report) => {
+                    let rr = to_f(&quantized(r));
+                    let removed = filleted_volume - body_volume(f.body());
                     assert!(
-                        !e.starts_with("through_cut_meets"),
-                        "{name} {c:?} r {r}: {e}"
+                        (removed - PI * rr * rr * 8.0).abs() < TWO_APPROXIMATIONS,
+                        "{name}: {removed}"
                     );
-                    assert_eq!(f.revision(), feature.revision());
-                    section_refusals.push(format!("{name} {c:?} r {r:.3}: {e}"));
-                    continue;
+                    match report.edit.engine {
+                        EditEngine::SectionRebuild { ref reason, .. } => {
+                            assert_eq!(
+                                report.edit.partition_change,
+                                PartitionChange::Repartitioned
+                            );
+                            assert!(reason.starts_with("through_cut_"), "{name}: {reason}");
+                            n.rebuilt += 1;
+                        }
+                        EditEngine::NativeTopologyEdit => n.local += 1,
+                        ref other => panic!("{name}: {other:?}"),
+                    }
                 }
-            };
-            let rr = to_f(&quantized(r));
-            let removed = filleted_volume - body_volume(f.body());
-            assert!(
-                (removed - PI * rr * rr * 8.0).abs() < TWO_APPROXIMATIONS,
-                "{name}: {removed}"
-            );
-            if matches!(report.edit.engine, EditEngine::SectionRebuild { .. }) {
-                rebuilt += 1;
+                Err(e) => {
+                    assert!(!e.starts_with("through_cut_"), "{name} {c:?} r {r}: {e}");
+                    assert_eq!(f.revision(), feature.revision());
+                    planner.push(format!("{name} {c:?} r {r:.3}: {e}"));
+                    n.planner_refused += 1;
+                }
             }
-            accepted += 1;
         } else if near_wall > r + margin && sp < r + 1.0 - margin {
             assert_eq!(
                 f.through_cut(request(&name, c, r)).unwrap_err(),
                 "through_cut_meets_treatment",
                 "{name} {c:?} r {r}"
             );
-            band += 1;
+            assert_eq!(f.revision(), feature.revision());
+            n.band += 1;
         } else if near_wall < r - margin && o > margin && s > margin {
             let e = f.through_cut(request(&name, c, r)).unwrap_err();
             assert!(
                 e == "through_cut_meets_contour" || e == "through_cut_centre_not_in_material",
                 "{name} {c:?} r {r}: {e}"
             );
-            wall += 1;
+            assert_eq!(f.revision(), feature.revision());
+            n.wall += 1;
         }
     }
     println!(
-        "{accepted} accepted ({rebuilt} by reported rebuild), {band} band refusals, {wall} wall refusals, section-path refusals {section_refusals:#?}"
+        "{} classified attempts: {} independent ({} local, {} rebuilt, {} refused by the planner), {} interaction refusals ({} band, {} wall); planner refusals {planner:#?}",
+        n.classified(),
+        n.local + n.rebuilt + n.planner_refused,
+        n.local,
+        n.rebuilt,
+        n.planner_refused,
+        n.band + n.wall,
+        n.band,
+        n.wall
     );
-    assert!(rebuilt > 0);
+    n
 }
 
 #[test]
 fn generated_cuts_after_a_fillet_fall_back_only_when_independent() {
-    generated(12);
+    let n = generated(12);
+    assert!(n.rebuilt > 0, "{n:?}");
 }
 
 /// The full generated campaign (T3).
 #[test]
 #[ignore = "full campaign"]
 fn generated_cuts_after_a_fillet_fall_back_only_when_independent_full() {
-    generated(60);
+    // Reference breakdown of the seeded campaign (83 classified attempts).
+    // The planner capacity counts change when the section planner improves;
+    // update them then, the interaction counts must not change.
+    let n = generated(83);
+    assert_eq!(
+        n,
+        Campaign {
+            local: 29,
+            rebuilt: 13,
+            planner_refused: 23,
+            band: 2,
+            wall: 16,
+        }
+    );
+}
+
+/// Reproduced defect (2026-12-08): after a reported rebuild of a cut at
+/// (3, 3) and a native chamfer of the new hole, the split-edge STEP export
+/// refuses `nonmanifold split boundary edge`. The chamfer splits the `w`
+/// span of a parent next to the outline at 7.75 mm; its neighbour across
+/// the interface ending on the outline keeps one treatment span 7..8 whose
+/// straight vertical boundary edge has a non-affine rational
+/// parametrization, and the exporter cuts straight edges at foreign
+/// vertices only when their parametrization is affine (`linear_form`), so
+/// the two faces do not share their edge pieces. The body itself validates;
+/// the exporter needs to cut a straight edge at any rational vertex on it
+/// (or write straight edges as lines). Planner circles of the corpus chamfer
+/// and export, and the cut body exports.
+#[test]
+#[ignore = "known split-edge exporter defect: straight edges with non-affine parametrization are not cut at foreign vertices"]
+fn rebuilt_hole_chamfer_exports_a_closed_split_edge_step() {
+    let (mut feature, _) = filleted();
+    let cut = feature
+        .through_cut(request("hole-b", [3.0, 3.0], 1.0))
+        .unwrap();
+    assert!(matches!(cut.edit.engine, EditEngine::SectionRebuild { .. }));
+    feature.body().export_step_split_edges().unwrap();
+    feature.cap_edit("hole-b", true, chamfer(1, 4)).unwrap();
+    feature.body().export_step_split_edges().unwrap();
 }

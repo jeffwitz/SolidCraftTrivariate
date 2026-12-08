@@ -206,3 +206,14 @@ contour and a planner-split circle side), local cuts in a parent moved by a
 treatment (S4.3), cuts spanning several parents, several layers,
 blind holes, non-circular profiles, the integer capacity of the stored
 controls (i64) for small circles at small scales.
+
+## Ring in a restricted sub-box
+
+When a whole-parent ring fails its visibility or cell certificate, the
+operator may restrict the parent to a parameter box around the disk.
+The candidate must prove clearance, containment and cell orientation.
+Surrounding pieces are exact restrictions and their parent IDs are listed
+in `ThroughCutEdit::restricted`. If a compact treatment first required
+slab isolation, the edit also records that split. Coefficients exceeding
+storage can still cause refusal. See `tests/s4_nonstar_ring.rs` for the
+seeded cut campaign and its separate follow-on chamfer counts.

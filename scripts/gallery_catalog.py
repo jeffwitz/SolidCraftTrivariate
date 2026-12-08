@@ -11,7 +11,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from fractions import Fraction
 from pathlib import Path
-from check_gallery_geometry import step_content
+from check_gallery_geometry import historical_references, step_content
 from evaluate_polygon_extrusion_quality import summarize_model
 
 
@@ -315,8 +315,11 @@ def rebuild(entries: list[dict], cli: Path, kernel_revision: str | None = None) 
     original_recipes = {case["id"]: case["recipe"] for case in frozen["cases"]}
     bracket_records, bracket_report = bracket_latest()
 
+    historical = historical_references()
     for entry in entries:
         case_id = entry["id"]
+        if case_id in historical:
+            continue  # historical publication of its reference revision: never rebuilt
         recipe, model, audit, step = (site_path(entry[key]) for key in ("source", "model", "audit", "step"))
         for path in (recipe, model, audit, step):
             if not path.is_file():

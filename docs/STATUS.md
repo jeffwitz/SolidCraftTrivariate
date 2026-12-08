@@ -45,8 +45,8 @@ implementation](decisions/2026-12-07-native-history-storage.md).
   contours, parent interfaces shown as host edges on planar caps, engine
   not shown by the desktop window after a success, the 6 inconclusive
   certificates, UUID uniqueness limited to one companion folder, orphan
-  cleanup tool (deferred), `bench_poly_seeded_convex_20` failure of
-  `make check-published-geometry` (pre-existing on `d470934`).
+  cleanup tool (deferred).
+- `bench_poly_seeded_convex_20` (2026-12-08, owner option 3): kept as a historical publication of `172a6d7`, verified against its digests and frozen study instead of current-kernel parity (`tests/references/gallery_historical_references.json`); `make check-published-geometry` passes ([note](reviews/2026-12-07-published-geometry-bench/README.md)).
 
 **S4.1 integrated in `main` (2026-12-07, library only; report [reviews/2026-12-07-s4-1-integration](reviews/2026-12-07-s4-1-integration/README.md)).** S4.2 (typed history, persistence, plugin route; below) integrated in `main` 2026-12-08; S4.3 (compact-support field pilot) and the D10 cut fallback are in progress on their branches.
 Corrected plan [plans/2026-12-07-s4-features-after-treatments.md](plans/2026-12-07-s4-features-after-treatments.md).

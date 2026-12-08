@@ -1,0 +1,4 @@
+after option 3 (owner, 2026-12-08), revision 785b04b + working tree
+make check-published-geometry rc=0 191s
+check_reference_geometry rc=0 30s
+replay_geometry_recipes rc=0 45s

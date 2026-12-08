@@ -22,6 +22,7 @@ from check_gallery_patch_maps import verify_patch_samples, verify_patch_topology
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs/site"
 POLYGON_COMPARISON = ROOT / "docs/results/sketch-nurbs-comparison.json"
+HISTORICAL = ROOT / "tests/references/gallery_historical_references.json"
 TIMESTAMP = re.compile(rb"(?m)^(FILE_NAME\('SolidCraft boundary',')\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ(')")
 
 def load(data):
@@ -52,8 +53,66 @@ def asset(url):
         raise ValueError(f"stale download hash: {url}")
     return path
 
-def check(cli, entry, patch_catalog):
+def historical_references():
+    """Entries kept as historical publications of a reference revision (owner
+    decisions), keyed by id."""
+    data = json.loads(HISTORICAL.read_bytes())
+    if data.get("schema") != "gallery_historical_references_v1":
+        raise SystemExit(f"unexpected schema in {HISTORICAL}")
+    rows = {row["id"]: row for row in data["entries"]}
+    if len(rows) != len(data["entries"]):
+        raise SystemExit("duplicate historical reference")
+    return rows
+
+def frozen_selection(study, case_id):
+    """The selected mode of a frozen two-mode study row (smallest patches,
+    then cells, then `assemble`)."""
+    comparison = json.loads((ROOT / study).read_bytes())
+    row = next((item for item in comparison["cases"] if item["case"] == case_id), None)
+    if row is None:
+        raise ValueError(f"case is absent from the frozen study {study}")
+    mode = min(row["modes"], key=lambda m: (
+        int(row["modes"][m]["patches"]), int(row["modes"][m]["cells"]), m != "assemble"))
+    return mode, row["modes"][mode], row
+
+def check_historical(entry, record, links):
+    """A historical publication: its bundle must still be exactly the one
+    recorded at its reference revision and agree with its frozen study; it
+    is not compared with the current kernel."""
+    model_bytes = links["model"].read_bytes()
+    if hashlib.sha256(model_bytes).hexdigest() != record["model_sha256"]:
+        raise ValueError("historical model differs from its recorded digest")
+    evidence = load(links["audit"].read_bytes())
+    for key, field in (("model", "model_sha256"), ("step", "step_sha256"), ("source", "recipe_sha256")):
+        if evidence.get("kernel_rebuild", {}).get(field) != hashlib.sha256(links[key].read_bytes()).hexdigest():
+            raise ValueError(f"{key} digest differs from the published rebuild record")
+    audit = evidence.get("model_audit", evidence)
+    model = load(model_bytes)
+    mode, selected, row = frozen_selection(record["frozen_study"], entry["id"])
+    recipe = load(links["source"].read_bytes())
+    if (audit.get("status") != "valid"
+            or int(audit["blocks"]) != int(selected["cells"]) or len(model["blocks"]) != int(selected["cells"])
+            or int(audit["shared_faces"]) != int(selected["interfaces_verified"])
+            or int(audit["nurbs_patch_count"]) != int(selected["patches"])
+            or model.get("partition_plan", {}).get("method") != record["partition_method"]
+            or selected.get("method") != record["partition_method"]
+            or recipe.get("nurbs_partition") != mode
+            or evidence.get("partition_selection", {}).get("selected_mode") != mode):
+        raise ValueError("historical bundle differs from its frozen study")
+    volume = audit["volume_exact_mm3"]
+    if Decimal(volume[0]) / Decimal(volume[1]) != Decimal(row["volume_mm3"]):
+        raise ValueError("historical volume differs from its frozen study")
+    print(f"{entry['id']}: historical publication of {record['reference_revision']} "
+          f"(not current-kernel geometry): digests, {selected['patches']} patches, "
+          f"{selected['cells']} cells and volume match {record['frozen_study']}")
+
+def check(cli, entry, patch_catalog, historical=None):
     links = {k: asset(entry[k]) for k in ("source", "model", "audit", "step")}
+    if historical is not None:
+        if "representation" in entry:
+            raise ValueError("historical entries carry no exact patch map")
+        check_historical(entry, historical, links)
+        return links.values()
     if "representation" in entry:
         links["representation"] = asset(entry["representation"])
     with tempfile.TemporaryDirectory(prefix="sct-gallery-replay-") as tmp:
@@ -154,7 +213,12 @@ def main():
     patch_catalog = {row["id"]: (row, "curved") for row in patch_report["entries"]}
     patch_catalog.update({row["id"]: (row, "singleton_linear") for row in patch_report["linear_patch_assemblies"]})
     with ThreadPoolExecutor(max_workers=2) as pool:
-        tasks = [(e["id"], pool.submit(check, args.cli.resolve(), e, patch_catalog)) for e in entries]
+        historical = historical_references()
+        unknown = sorted(set(historical) - set(ids))
+        if unknown:
+            raise SystemExit(f"historical references without a gallery entry: {unknown}")
+        tasks = [(e["id"], pool.submit(check, args.cli.resolve(), e, patch_catalog, historical.get(e["id"])))
+                 for e in entries]
         for name, future in tasks:
             try:
                 referenced.update(future.result())
@@ -174,7 +238,9 @@ def main():
                     or not shape.isValid() or not all(shell.isClosed() for shell in shape.Shells)):
                 raise SystemExit(f"{entry['id']}: invalid or open STEP solid")
         print(f"{len(entries)} valid closed solids reread by FreeCAD {'.'.join(FreeCAD.Version()[:3])}.")
-    print(f"{len(entries)} fresh builds, audits and STEP exports matched; {len(referenced)} downloads checked.")
+    print(f"{len(entries) - len(historical)} fresh builds, audits and STEP exports matched; "
+          f"{len(historical)} historical publications verified against their records; "
+          f"{len(referenced)} downloads checked.")
 
 if __name__ == "__main__":
     main()

@@ -69,3 +69,33 @@ were reverted; no published asset changed.
 | `python3 scripts/check_reference_geometry.py --cli target/release/solidcraft-trivariate` | pass | 156 s |
 | `python3 tests/references/replay_geometry_recipes.py --cli target/release/solidcraft-trivariate --work build/reference-recipe-replay --output build/reference-recipe-replay.json` | pass, 243/243 | 32 s |
 | `git bisect run` (probe above) between `172a6d7` and `a2d5788` | first bad `a6e9017` | ~10 builds |
+
+## Owner decision (2026-12-08): option 3, implemented
+
+The entry is kept as a **historical publication of its reference revision
+`172a6d7`**, distinguished from current-kernel geometry, without changing
+D8, the planner, the frozen study or any published data.
+
+- Data, not logic: `tests/references/gallery_historical_references.json`
+  (schema `gallery_historical_references_v1`) lists the entry with its
+  reference revision, decision, reason, frozen study, partition method and
+  model digest. No case name appears in the scripts.
+- `scripts/check_gallery_geometry.py`: a listed entry is not rebuilt; it is
+  verified instead: asset `?v=` digests, the recorded model digest, the
+  published rebuild record (model, STEP, recipe digests), audit `valid`,
+  cells, shared faces and NURBS patches equal to the frozen study's selected
+  mode (14 patches, 30 cells, 40 interfaces), partition method, recipe and
+  recorded selected mode, exact volume. It prints that the entry is a
+  historical publication. A tampered digest or partition method is refused
+  (checked by hand). References without a gallery entry are refused.
+- `scripts/gallery_catalog.py`: listed entries are never regenerated.
+- The gallery page itself is unchanged (no published data regenerated);
+  the distinction lives in the reference list and the check output.
+
+Results after option 3: `summary-option3.txt` and the `*-option3.txt` logs.
+
+| Command (after option 3) | Result | Time |
+|---|---|---|
+| `make check-published-geometry` | **pass**: 67 fresh builds, audits and STEP exports matched; 1 historical publication verified; 301 downloads checked; 243/243 recipes | 191 s |
+| `python3 scripts/check_reference_geometry.py --cli target/release/solidcraft-trivariate` | pass | 30 s |
+| `python3 tests/references/replay_geometry_recipes.py --cli target/release/solidcraft-trivariate --work build/reference-recipe-replay --output build/reference-recipe-replay.json` | pass, 243/243 | 45 s |

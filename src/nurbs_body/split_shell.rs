@@ -6,9 +6,10 @@
 //! Neighbours are not refined. Where the corner of a neighbouring
 //! face lies inside a cell side (a T junction between parents parameterized
 //! differently), that side is split there into several exact edges, so the
-//! face loop has more than four edges on a tensor surface. A T junction is
-//! admitted on a straight side with linear parameter only (the cuts and
-//! layer seams of planner sections); elsewhere it is refused.
+//! face loop has more than four edges on a tensor surface. For an exactly
+//! recognized monotone rational straight side, sewing uses its canonical
+//! degree-one segment and splits it at every interned foreign vertex. Curved
+//! sides retain their original boundary curves.
 
 use super::straight_segment::canonical_straight_segment;
 use super::NurbsBody;

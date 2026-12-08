@@ -255,6 +255,18 @@ fn check_boundary(
     checked
 }
 
+fn assert_closed_step_export(body: &NurbsBody, label: &str) {
+    let before = body.clone();
+    let step = body
+        .export_step_split_edges()
+        .unwrap_or_else(|error| panic!("{label}: STEP export refused: {error}"));
+    assert!(
+        step.contains("CLOSED_SHELL"),
+        "{label}: missing closed STEP shell"
+    );
+    assert_eq!(body, &before, "{label}: STEP export mutated the NURBS body");
+}
+
 /// Acceptance of one cut: atomic input, untouched parents byte-identical,
 /// removed volume `pi r^2 h` (independent quadrature of the replaced and
 /// created parents), every face of every created parent covered, the
@@ -322,7 +334,7 @@ fn accept(
         .count();
     assert_eq!(walls, 4);
     check_boundary(body, &edit.body, &edit.replaced, &edit.created);
-    edit.body.export_step_split_edges().unwrap();
+    assert_closed_step_export(&edit.body, &cut.contour);
     edit
 }
 
@@ -366,11 +378,14 @@ fn spline_ring_parents_take_local_cuts_in_exact_sub_boxes() {
             upper: true,
         };
         match edit_cap(&edit.body, &hole, chamfer(setback, 64)) {
-            Ok(t) => assert!(
-                t.changed.iter().all(|id| edit.created.contains(id)),
-                "{:?}",
-                t.changed
-            ),
+            Ok(t) => {
+                assert!(
+                    t.changed.iter().all(|id| edit.created.contains(id)),
+                    "{:?}",
+                    t.changed
+                );
+                assert_closed_step_export(&t.body, &cut.contour);
+            }
             Err(e) => assert!(
                 e.ends_with("integers") || e == "native_cap_elevation",
                 "{}: chamfer {e}",
@@ -443,6 +458,7 @@ fn generated(per_parent: usize, minimum: usize) {
                         match edit_cap(&edit.body, &hole, chamfer(setback, 64)) {
                             Ok(t) => {
                                 assert!(t.changed.iter().all(|id| edit.created.contains(id)));
+                                assert_closed_step_export(&t.body, &name);
                                 chamfers.0 += 1;
                             }
                             Err(e) => chamfers.1.push(format!("{name}: {e}")),

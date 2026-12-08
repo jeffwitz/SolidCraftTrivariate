@@ -101,13 +101,26 @@ independent (29 local, 13 rebuilt, 23 rebuilds refused by the planner: 16
 `cap_treatment_weights_changed`), 18 justified interaction refusals.
 Headless SolidCraft (shipped limits): reported rebuild of a cut in a
 fillet-moved parent (18.7 s), near miss refused with the document
-unchanged, fillet replacement replaying the rebuilt cut, audits pass; the
-chamfer of the rebuilt hole is refused by a split-edge exporter defect
-(straight edges with non-affine parametrization), and several rebuilds
-exceed the shipped runtime limit; report
+unchanged, fillet replacement replaying the rebuilt cut, audits pass; some
+section rebuilds exceed the shipped runtime limit. Report
 [reviews/2026-12-08-s4-d10](reviews/2026-12-08-s4-d10/README.md).
-GUI not checked. Spec section "D10" in
-[capabilities/through-cut-untreated-parent.md](capabilities/through-cut-untreated-parent.md).
+The D10 chamfer STEP-export defect is fixed on candidate branch
+`luna/s4-export-integration`: exact monotone rational straight edges are
+canonicalized only in the derived boundary shell and split at exact foreign
+vertices. Persistent parents and face maps remain unchanged. The D10
+regression is active, rational T-junction tests cover two and three foreign
+vertices and reordered faces, and the 66-cut T3 nonstar corpus now checks
+STEP export after every accepted cut and follow-on chamfer (66 cut exports,
+53 chamfer exports passed). Headless SolidCraft completed the D10 cut,
+chamfer, replacement, undo/redo, save/reopen, native audits, STEP export and
+readback. FreeCAD/OCCT imported one valid closed solid with relative volume
+difference `2.58e-9`, inside the existing `1e-6` envelope. A dedicated GUI
+instance opened the saved model with the trivariate plugin loaded; its
+visible import warning reports 22 repaired face orientations. The GUI pass
+was inspection only; edits and transaction checks ran headlessly. Full
+results, commands and artifact hashes:
+[S4 STEP sewing review](reviews/2026-12-08-s4-step-sewing/README.md).
+Spec: [D10 through-cut capability](capabilities/through-cut-untreated-parent.md).
 
 **S4.3 pilot, compact-support cap field (experimental,
 opt-in).**

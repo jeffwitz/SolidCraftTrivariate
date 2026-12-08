@@ -372,18 +372,11 @@ fn generated_cuts_after_a_fillet_fall_back_only_when_independent_full() {
     );
 }
 
-/// Reproduced defect (2026-12-08): after a reported rebuild of a cut at
-/// (3, 3) and a native chamfer of the new hole, the split-edge STEP export
-/// refuses `nonmanifold split boundary edge`. The chamfer splits the `w`
-/// span of a parent next to the outline at 7.75 mm; its neighbour across
-/// the interface ending on the outline keeps one treatment span 7..8 whose
-/// straight vertical boundary edge has a non-affine rational
-/// parametrization, and the exporter cuts straight edges at foreign
-/// vertices only when their parametrization is affine (`linear_form`), so
-/// the two faces do not share their edge pieces. The body itself validates;
-/// the exporter needs to cut a straight edge at any rational vertex on it
-/// (or write straight edges as lines). Planner circles of the corpus chamfer
-/// and export, and the cut body exports.
+/// Regression for the D10 STEP sewing defect (2026-12-08): a rebuilt circular
+/// cut followed by a chamfer splits a neighbouring treatment span. The
+/// adjoining parent has one non-affinely parameterized rational straight
+/// boundary edge. Sewing must canonicalize only that boundary representation,
+/// split it at the exact foreign vertex and leave the persistent body intact.
 #[test]
 fn rebuilt_hole_chamfer_exports_a_closed_split_edge_step() {
     let (mut feature, _) = filleted();

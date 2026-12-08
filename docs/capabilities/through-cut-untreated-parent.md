@@ -189,8 +189,27 @@ circles by sampled distances with a margin, counting every classified
 attempt (83: 29 local, 13 rebuilt, 23 planner refusals, 18 interaction
 refusals); planner capacity refusals are reported separately from
 geometric refusals. Headless SolidCraft: `scripts/headless_plugin/s4_d10.py`.
-Known defect: the split-edge export of a chamfered rebuilt hole
-(`rebuilt_hole_chamfer_exports_a_closed_split_edge_step`, ignored).
+The split-edge export of a chamfered rebuilt hole is now covered by the
+active regression `rebuilt_hole_chamfer_exports_a_closed_split_edge_step`.
+The exact sewing repair recognizes positive-weight, monotone rational
+Bezier edges whose Euclidean controls are exactly collinear, uses an exact
+degree-one boundary segment, and splits it at every exact foreign vertex.
+This changes only the derived STEP boundary representation; parent controls,
+knots, surfaces, regions and interfaces are unchanged. Curved edges retain
+their spline representation. Collinear backtracking curves and storage
+overflow are refused, not linearized. Tests in
+`tests/step_rational_straight.rs` cover non-affine rational lines, two and
+three foreign vertices, reversed traversal and face order, curved edges,
+off-interface vertices and a true three-use non-manifold edge.
+
+T3 export coverage: `tests/s4_nonstar_ring.rs` exports every accepted
+generated cut and each accepted follow-on chamfer. The seeded campaign
+accepted 66 cuts (53 in sub-boxes); all 66 cut exports and 53 chamfer exports
+passed. Six cuts were refused by coefficient storage. Thirteen follow-on
+chamfers retained their explicit fold, elevation or integer-capacity refusal.
+The D10 SolidCraft acceptance, including STEP export and SolidCraft plus
+FreeCAD/OCCT readback, is recorded in
+[`S4 STEP sewing review`](../reviews/2026-12-08-s4-step-sewing/README.md).
 
 Also fixed in S4.1's locate: Newton from one seed per cell diverged on
 strongly curved single-cell parents and refused a circle in the material

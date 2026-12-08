@@ -30,6 +30,7 @@
 
 mod isolate;
 mod ring;
+mod subregion;
 
 pub use isolate::SlabSplit;
 
@@ -66,6 +67,10 @@ pub struct ThroughCutEdit {
     pub replaced: String,
     /// The parents created in its place, in body order.
     pub created: Vec<String>,
+    /// Among `created`: exact restrictions of the replaced parent (a
+    /// persistent split made for the hole when its section is not
+    /// star-shaped from the centre; empty when the ring fills the parent).
+    pub restricted: Vec<String>,
     /// Bézier cells of the new parents certified exactly (planar Jacobian).
     pub certified_cells: usize,
     /// When the circle lies in a treated parent: the persistent split that
@@ -112,10 +117,17 @@ pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit>
     {
         return Err("through_cut_embedded_edge");
     }
-    let patches = ring::ring(&section, &cut.centre, &cut.radius)?;
-    let ids: Vec<String> = (0..4)
+    let ring_ids: Vec<String> = (0..4)
         .map(|k| format!("{}.{}.s{k}", parent.id, cut.contour))
         .collect();
+    let patches = match ring::ring(&section, &cut.centre, &cut.radius) {
+        Ok(patches) => patches,
+        Err(e) if RING_REFUSALS.contains(&e) => {
+            return in_subregion(body, index, cut, &ring_ids, split).map_err(|other| other.unwrap_or(e));
+        }
+        Err(e) => return Err(e),
+    };
+    let ids = ring_ids;
     if body.parents.iter().any(|p| ids.contains(&p.id)) {
         return Err("through_cut_parent_name_taken");
     }
@@ -133,9 +145,118 @@ pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit>
         body: out,
         replaced: parent.id.clone(),
         created: ids,
+        restricted: Vec::new(),
         certified_cells: patches.iter().map(|p| p.cells).sum(),
         split,
     })
+}
+
+/// Refusals of the ring construction in the whole parent that an exact
+/// sub-box may avoid (the section is not star-shaped from the centre, or a
+/// ruled cell does not certify).
+const RING_REFUSALS: [&str; 4] = [
+    "through_cut_side_not_visible",
+    "through_cut_cell_not_certified",
+    "through_cut_corners_not_around_hole",
+    "through_cut_arc_split",
+];
+
+/// The ring in an exact sub-box of the parent (`subregion`). `Err(None)`:
+/// no candidate box gave a ring (the caller reports the whole-parent
+/// refusal); `Err(Some(e))`: a refusal of its own (integer capacity).
+fn in_subregion(
+    body: &NurbsBody,
+    index: usize,
+    cut: &ThroughCut,
+    ring_ids: &[String],
+    split: Option<SlabSplit>,
+) -> std::result::Result<ThroughCutEdit, Option<&'static str>> {
+    use subregion::{candidates, restrict, ring_in, surrounding, ParamBox, Piece};
+    let parent = &body.parents[index];
+    let q = interior_point(parent, cut).ok_or(None)?;
+    let start = q.map(|r| f(&rational(r)));
+    let qq = q.map(rational);
+    let mut capacity = false;
+    for b in candidates(parent, cut, start) {
+        if !(0..2).all(|a| b.lo[a] < qq[a] && qq[a] < b.hi[a]) {
+            continue;
+        }
+        let sub = match restrict(parent, format!("{}.{}.box", parent.id, cut.contour), &b) {
+            Ok(sub) => sub,
+            Err(e) => {
+                capacity |= e == "through_cut_coefficients_exceed_storage";
+                continue;
+            }
+        };
+        let (patches, heights) = match ring_in(&sub, cut) {
+            Ok(r) => r,
+            Err(e) => {
+                capacity |= e == "through_cut_coefficients_exceed_storage";
+                continue;
+            }
+        };
+        let rects: Vec<ParamBox> = surrounding(&b);
+        let restricted: Vec<String> = (0..rects.len())
+            .map(|n| format!("{}.{}.r{n}", parent.id, cut.contour))
+            .collect();
+        let mut pieces: Vec<Piece> = rects
+            .iter()
+            .zip(&restricted)
+            .map(|(rect, id)| Piece {
+                id: id.clone(),
+                rect: rect.clone(),
+                ring: None,
+            })
+            .collect();
+        pieces.extend(ring_ids.iter().enumerate().map(|(k, id)| Piece {
+            id: id.clone(),
+            rect: b.clone(),
+            ring: Some(k),
+        }));
+        let built = (|| -> Result<ThroughCutEdit> {
+            if body
+                .parents
+                .iter()
+                .any(|p| pieces.iter().any(|piece| piece.id == p.id))
+            {
+                return Err("through_cut_parent_name_taken");
+            }
+            let mut volumes = rects
+                .iter()
+                .zip(&restricted)
+                .map(|(rect, id)| restrict(parent, id.clone(), rect))
+                .collect::<Result<Vec<_>>>()?;
+            for (p, id) in patches.iter().zip(ring_ids) {
+                volumes.push(volume(id, p, &sub, &heights)?);
+            }
+            let mut out = body.clone();
+            out.parents.splice(index..=index, volumes);
+            out.interfaces = subregion::interfaces(body, &parent.id, &pieces, ring_ids)?;
+            out.boundary_regions = subregion::regions(body, &parent.id, &pieces)?;
+            out.boundary_regions.extend(wall_regions(ring_ids, cut));
+            out.validate_structure()?;
+            let mut created = restricted.clone();
+            created.extend(ring_ids.iter().cloned());
+            Ok(ThroughCutEdit {
+                body: out,
+                replaced: parent.id.clone(),
+                created,
+                restricted: restricted.clone(),
+                split: split.clone(),
+                certified_cells: patches.iter().map(|p| p.cells).sum(),
+            })
+        })();
+        match built {
+            Ok(edit) => return Ok(edit),
+            Err(e) => {
+                capacity |= e == "through_cut_coefficients_exceed_storage";
+                if e == "through_cut_parent_name_taken" || e == "through_cut_interface_layout" {
+                    return Err(Some(e));
+                }
+            }
+        }
+    }
+    Err(capacity.then_some("through_cut_coefficients_exceed_storage"))
 }
 
 fn ratio(x: f64) -> Ratio {
@@ -303,12 +424,7 @@ fn volume(id: &str, patch: &RingPatch, parent: &NurbsVolume, heights: &[Q]) -> R
 /// Side index of a parent side region: 0 `v = 0`, 1 `u = 1`, 2 `v = 1`,
 /// 3 `u = 0`.
 fn side_of(r: &BoundaryRegion) -> usize {
-    match (r.axis, r.upper) {
-        (1, false) => 0,
-        (0, true) => 1,
-        (1, true) => 2,
-        _ => 3,
-    }
+    side_of_pair((r.axis, r.upper))
 }
 
 fn unit() -> [Ratio; 2] {
@@ -343,8 +459,24 @@ fn interfaces(body: &NurbsBody, replaced: &str, ids: &[String]) -> Vec<VolumeInt
             orientation: i.orientation.clone(),
         })
         .collect();
-    // Corner line k between patch k-1 and patch k; both run from the corner
-    // to the circle, or opposite (flip).
+    out.extend(corner_lines(ids));
+    out
+}
+
+/// Side index of a `(axis, upper)` pair (as `side_of`).
+fn side_of_pair(side: (usize, bool)) -> usize {
+    match side {
+        (1, false) => 0,
+        (0, true) => 1,
+        (1, true) => 2,
+        _ => 3,
+    }
+}
+
+/// Corner line k between ring patch k-1 and patch k; both run from the
+/// corner to the circle, or opposite (flip).
+fn corner_lines(ids: &[String]) -> Vec<VolumeInterface> {
+    let mut out = Vec::new();
     let lines = [
         ((0, 0, false), (3, 1, false), false),
         ((0, 0, true), (1, 1, false), true),
@@ -394,6 +526,13 @@ fn regions(
             out.push(r);
         }
     }
+    out.extend(wall_regions(ids, cut));
+    Ok(out)
+}
+
+/// The wall of the new hole: the inner side of each ring patch.
+fn wall_regions(ids: &[String], cut: &ThroughCut) -> Vec<DesignBoundaryRegion> {
+    let mut out = Vec::new();
     let lineage = object([
         ("operation_id", Json::String(cut.operation_id.clone())),
         ("role", Json::String("through_wall".into())),
@@ -411,5 +550,5 @@ fn regions(
             metadata: object([]),
         });
     }
-    Ok(out)
+    out
 }

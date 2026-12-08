@@ -363,8 +363,8 @@ fn generated_cuts_after_a_fillet_fall_back_only_when_independent_full() {
     assert_eq!(
         n,
         Campaign {
-            local: 29,
-            rebuilt: 13,
+            local: 30,
+            rebuilt: 12,
             planner_refused: 23,
             band: 2,
             wall: 16,

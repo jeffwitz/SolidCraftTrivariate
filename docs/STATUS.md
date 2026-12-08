@@ -94,7 +94,7 @@ and from every contour; otherwise `through_cut_meets_treatment` or
 `through_cut_meets_contour`, atomic. The hole keeps its design feature
 (later chamfer, persistence, replacement of the fillet replay it). Not a
 local cut in a treated parent (that remains S4.3). Section-path capacity
-limits are refused with their own codes and counted: 83 classified
+limits were counted before the nonstar extension: 83 classified
 attempts (the first report's "60" excluded the planner refusals), 65
 independent (29 local, 13 rebuilt, 23 rebuilds refused by the planner: 16
 `section_patches_no_ring_plan`, 5 `cap_treatment_cell_folds`, 2
@@ -120,11 +120,20 @@ certified splines all certify for a band of about twice the setback (narrower
 bands: proven folds, or inconclusive for splines). `through_cut` then
 isolates a proven-plain slab of a treated parent (persistent split,
 recorded) and cuts there: all four moved parents of a filleted square hole
-take a local cut, refused on the globally filleted body. Limits: the S4.1
-ring refuses non-star-shaped parents (the spline hole's ring), the band is
+take a local cut, refused on the globally filleted body. The band is
 an input (not yet chosen or persisted), bodies stored with the global field
 need a replay or the D10 fallback. Plan:
 [plans/2026-12-07-s43-compact-cap-field.md](plans/2026-12-07-s43-compact-cap-field.md).
+
+**Through cuts in nonstar ring sections (2026-12-08).** When the whole
+parent cannot carry the ring, the kernel can restrict it to an exact
+sub-box around the disk and preserve the surrounding material with exact
+restrictions. The seeded campaign accepted 66 of 72 cuts (53 used a
+sub-box); six exceeded coefficient storage. Of the 66 subsequent chamfers,
+53 succeeded. On the D10 seed, the combined operators built 30 cuts
+locally and rebuilt 12; 23 planner and 18 interaction refusals remain.
+The combined changes were tested in the library. Desktop replay of this
+extension is still open.
 
 ## Local cap review, 2026-12-06
 

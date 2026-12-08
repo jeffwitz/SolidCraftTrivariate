@@ -9,6 +9,7 @@ pub(crate) mod geometry;
 mod lineage;
 mod source_domain;
 mod split_shell;
+pub(crate) mod straight_segment;
 mod validation;
 mod views;
 

@@ -33,4 +33,4 @@ Local preparation checks passed: shell syntax, Python compilation, blank-documen
 
 ## Reception status
 
-The full host path is pending the split-edge exporter fix. On this baseline, the final STEP export fails after the hole chamfer, so the script cannot yet produce a successful D10 reception. It must be run again on the final kernel revision before making a host-acceptance claim.
+The final headless and dedicated-profile GUI checks passed on the split-edge exporter fix. See [host acceptance](host-acceptance.md) for source and artifact hashes, native audits, the STEP round-trip and the visual receipt. The GUI window showed the saved final document with the trivariate plugin loaded; the report records the visible face-orientation-repair warning.

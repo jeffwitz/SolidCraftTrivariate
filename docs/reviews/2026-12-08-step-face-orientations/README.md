@@ -167,9 +167,15 @@ first fillet, Undo/Redo, native audits, STEP export, SolidCraft readback and
 independent OCCT readback all passed. The final body has 12 native parents and
 volume `6953.235296 mm^3`; the STEP import is one valid closed solid with volume
 `6953.235278044958 mm^3`, inside the existing relative `1e-6` envelope. The
-through-cut host command reported 1408.3 seconds in this run; the serializer
-change did not alter the parent geometry or the operation. Treat that timing as
-a separate performance concern, not as evidence of an export regression.
+through-cut host command was initially reported as 1408.3 seconds in this run;
+the serializer change did not alter the parent geometry or the operation.
+**Correction (2026-12-08):** that elapsed value is invalid. The successful
+command ran under a 120-second external timeout, while the old harness measured
+with `time.time()`. Controlled monotonic A/B runs took 20.3 seconds median on
+baseline `6946719` and 20.2 seconds on candidate `4b18dac`; the saved evidence
+does not establish whether the old value came from a wall-clock discontinuity
+or a log association error. See
+[`docs/results/2026-12-08-d10-runtime-diagnostic.md`](../../results/2026-12-08-d10-runtime-diagnostic.md).
 
 The generic `solidcraft-cli plugin test` run is not green: with
 `--require-cases`, 3 cases passed and 11 default-entry cases failed because

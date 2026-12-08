@@ -108,10 +108,88 @@ run. The source recipes under `docs/site/data` were not rebuilt. All published
 STEP outputs produced by this shared writer will change; regenerate and audit
 them only after review of this candidate.
 
+## Qualification update — 2026-12-08
+
+The candidate was qualified further without changing production geometry.
+
+### Closed-cavity orientation
+
+The active `rectangle_internal_rectangle` recipe was rebuilt with the candidate
+CLI. Its audited model JSON is byte-for-byte identical to the published model;
+the recipe still produces 14 blocks and one cavity. The committed oracle
+`tests/references/step_cavity_orientation_oracle.FCMacro` imports both the old
+published STEP and the candidate STEP directly through FreeCAD/OCCT. Each has
+one valid solid and two closed nested shells (22 exterior faces and 6 cavity
+faces). For all 28 faces, probes on either side of the midpoint normal confirm
+that the topological normal points out of material, including into the cavity.
+The candidate volume is `9918.079999999998 mm^3`, equal to the old STEP
+readback. This tests the closed-shell path, not only the STEP attributes.
+
+The box/cylinder STEP was also regenerated and read directly by FreeCAD/OCCT:
+one valid closed solid, one shell, 16 faces, volume
+`18257.522204859837 mm^3`, and 960 independent material classifications
+matched. Its analytic/adaptive volume is `18257.52220392306 mm^3`.
+
+### Published outputs
+
+The 67 active gallery STEP assets were rebuilt from their existing recipes.
+For every entry, the native model JSON and model audit remained identical;
+only the STEP digest in the audit and the manifest download hashes changed.
+The historical `bench_poly_seeded_convex_20` publication was left untouched.
+The STEP files in the active G2, S3, fixed-rim and FieldCraft compact-bundle
+deliverables were rebuilt from their existing recipes or models. The independent
+SolidCore G2 STEP and all non-STEP members of the FieldCraft archive remain
+byte-identical.
+
+`make check-published-geometry` passed in 3m08.614s. This includes 67 fresh
+gallery builds/audits/exports, the historical publication record, 38 reference
+geometry checks and 243 recipe replays. The independent gallery readback ran
+through FreeCAD 26.3/OCCT using `check_gallery_geometry.py --read-step`: all 68
+published solids (67 active plus the one historical publication) were valid and
+closed; elapsed time was 1m36.255s. `git diff --check` and
+`cargo fmt --all -- --check` also passed.
+
+The focused regressions passed: `cap_face_export` 2/2 and
+`step_rational_straight` 8/8. `CHECK_PLUGIN=1 make check-integration` passed on
+the candidate before publication refresh; its plugin Rust suite reported 47
+passed and one ignored.
+
+### Recompiled plugin acceptance
+
+A fresh WASM package was built from candidate source with the pinned
+`wasm-tools 1.262.0`; its WASM SHA-256 is
+`796da101a6f310eb44d22cd7685d08d56c09813d775a86b6c6d675e89bafd743`, and the
+ZIP SHA-256 is
+`38752eefe94c3e2c3b56f811f3bbdbe134c0909f4bb78ea21d46f478b461453b`.
+`scripts/headless_plugin/s4_step_acceptance.sh` passed with the shipped limits:
+the D10 cut, follow-on chamfer, atomic near-miss refusal, replacement of the
+first fillet, Undo/Redo, native audits, STEP export, SolidCraft readback and
+independent OCCT readback all passed. The final body has 12 native parents and
+volume `6953.235296 mm^3`; the STEP import is one valid closed solid with volume
+`6953.235278044958 mm^3`, inside the existing relative `1e-6` envelope. The
+through-cut host command reported 1408.3 seconds in this run; the serializer
+change did not alter the parent geometry or the operation. Treat that timing as
+a separate performance concern, not as evidence of an export regression.
+
+The generic `solidcraft-cli plugin test` run is not green: with
+`--require-cases`, 3 cases passed and 11 default-entry cases failed because
+they lack sketch/body inputs or an active FieldCraft desktop bridge; without
+`--require-cases`, 3 passed, 9 failed and 2 were skipped. The targeted D10
+acceptance above did pass. No baseline comparison was made for these unrelated
+default-entry cases.
+
+The requested graphical D10 reception was not completed. The available
+SolidCraft bridge remained headless, and the interactive desktop was already
+in use; no GUI result is claimed. Consequently this candidate has not been
+advanced to `main`. The remaining integration gate is an isolated graphical
+reception with the recompiled package, followed by verification that `main`
+still points to the reviewed base before a fast-forward.
+
 ## Recommendation
 
-The four-level diagnosis localizes the repair to the kernel STEP writer.
-The native NURBS body remains unchanged, the direct D10 STEP no longer needs
-SolidCraft orientation repairs, and Open CASCADE confirms a valid closed
-solid. Review this focused candidate before merging it; keep the SolidCraft
-import behavior and the NURBS geometry untouched.
+The four-level diagnosis localizes the repair to the kernel STEP writer. The
+native NURBS body remains unchanged, the direct D10 STEP no longer needs
+SolidCraft orientation repairs, and Open CASCADE confirms valid closed solids
+for the D10, box and cavity cases. The serialization change and active STEP
+references are ready for review; do not merge until the graphical D10 gate is
+completed or explicitly waived by the owner.

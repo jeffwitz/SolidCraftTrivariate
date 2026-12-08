@@ -120,6 +120,21 @@ original visible import warning reported 22 repaired face orientations; the orie
 [S4 STEP sewing review](reviews/2026-12-08-s4-step-sewing/README.md); [STEP orientation diagnosis](reviews/2026-12-08-step-face-orientations/README.md).
 Spec: [D10 through-cut capability](capabilities/through-cut-untreated-parent.md).
 
+Qualification update on `luna/step-face-orientations`: the closed-cavity oracle
+passes (one solid, two closed nested shells, 28/28 topological normals point
+out of material). The 67 active gallery STEP assets and current STEP references
+were regenerated without changing any native model or recipe; the frozen
+`bench_poly_seeded_convex_20` publication and independent SolidCore STEP remain
+unchanged. `make check-published-geometry` passes, and FreeCAD/OCCT reread all
+68 gallery solids as valid and closed. A freshly built plugin package passes the
+headless D10 cut/chamfer/replacement/undo-redo/export path and independent STEP
+readback. Its through-cut host command took 1408.3 s in this run. The separate
+generic `solidcraft-cli plugin test` has default-entry failures due missing
+sketch/body context; see the review report. No candidate GUI reception was
+completed because the available bridge remained headless and the interactive
+desktop was in use. The candidate is not integrated; `main` remains at the
+reviewed base pending an isolated GUI reception or an owner waiver.
+
 **S4.3 pilot, compact-support cap field (experimental,
 opt-in).**
 `section_patches::edit_cap_compact` (the qualified `edit_cap` is unchanged):

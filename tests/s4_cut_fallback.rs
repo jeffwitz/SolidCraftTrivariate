@@ -388,6 +388,7 @@ fn rebuilt_hole_chamfer_exports_a_closed_split_edge_step() {
     let after_cut = feature.body().clone();
     let cut_step = feature.body().export_step_split_edges().unwrap();
     assert!(cut_step.contains("MANIFOLD_SOLID_BREP"));
+    assert_step_bound_orientation(&cut_step);
     assert_eq!(
         feature.body(),
         &after_cut,
@@ -399,9 +400,40 @@ fn rebuilt_hole_chamfer_exports_a_closed_split_edge_step() {
     let after_chamfer = feature.body().clone();
     let chamfer_step = feature.body().export_step_split_edges().unwrap();
     assert!(chamfer_step.contains("MANIFOLD_SOLID_BREP"));
+    assert_step_bound_orientation(&chamfer_step);
     assert_eq!(
         feature.body(),
         &after_chamfer,
         "STEP sewing mutated the NURBS body"
     );
+}
+
+fn assert_step_bound_orientation(step: &str) {
+    let outer = step
+        .lines()
+        .filter(|line| line.contains(" = FACE_OUTER_BOUND("))
+        .collect::<Vec<_>>();
+    let inner = step
+        .lines()
+        .filter(|line| line.contains(" = FACE_BOUND("))
+        .collect::<Vec<_>>();
+    let faces = step
+        .lines()
+        .filter(|line| line.contains(" = ADVANCED_FACE("))
+        .collect::<Vec<_>>();
+
+    assert_eq!(outer.len(), faces.len());
+    assert!(!inner.is_empty(), "the D10 cut should contain inner loops");
+    assert!(outer.iter().all(|line| line.ends_with(",.T.);")));
+    assert!(inner.iter().all(|line| line.ends_with(",.T.);")));
+
+    let mut surface_senses = [0usize; 2];
+    for line in faces {
+        if line.ends_with(",.T.);") {
+            surface_senses[1] += 1;
+        } else if line.ends_with(",.F.);") {
+            surface_senses[0] += 1;
+        }
+    }
+    assert!(surface_senses.iter().all(|count| *count > 0));
 }

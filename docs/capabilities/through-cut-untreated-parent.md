@@ -210,6 +210,10 @@ chamfers retained their explicit fold, elevation or integer-capacity refusal.
 The D10 SolidCraft acceptance, including STEP export and SolidCraft plus
 FreeCAD/OCCT readback, is recorded in
 [`S4 STEP sewing review`](../reviews/2026-12-08-s4-step-sewing/README.md).
+The STEP writer's outer-loop orientation is specified in the
+[native NURBS parent contract](native-nurbs-volumes.md#n3--audit-provenance-persistence-and-export-use-the-same-parent);
+the D10 cut-and-chamfer regression also asserts that outer-bound orientation
+is independent of each face's `same_sense`.
 
 Also fixed in S4.1's locate: Newton from one seed per cell diverged on
 strongly curved single-cell parents and refused a circle in the material

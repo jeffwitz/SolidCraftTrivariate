@@ -128,6 +128,17 @@ exported face (host face ordinal) to its design region; a merged cap face
 reports its first member, whose feature and role it shares. Wall faces are
 not merged (one per parent side). Tests: `tests/cap_face_export.rs`.
 
+STEP boundary orientation is independent of surface orientation. Boundary
+loops are serialized in their established topological direction: the primary
+loop is `FACE_OUTER_BOUND(...,.T.)`, inner loops are `FACE_BOUND(...,.T.)`,
+and `ADVANCED_FACE.same_sense` continues to state whether the geometric
+surface normal agrees with the topological face normal. The writer must not
+copy `same_sense` into a bound's orientation; doing so reverses the loop a
+second time on faces whose surface normal is opposed. This affects only the
+derived STEP representation, never the persistent parent controls or knots.
+Regression coverage: `tests/boundary_shell.rs` and
+`tests/s4_cut_fallback.rs`.
+
 ### N4 — Reuse placement, change its target
 
 Separate the existing plan into three kinds of requests:

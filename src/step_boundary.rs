@@ -303,10 +303,11 @@ pub(crate) fn write_presentation(
                 .collect::<Vec<_>>()
                 .join(",")
         ));
-        let bound = w.entity(format!(
-            "FACE_BOUND('',#{loop_id},.{}.)",
-            if same_sense { "T" } else { "F" }
-        ));
+        // `split_raw_faces` has already oriented the loop to the topological
+        // face boundary. `same_sense` only relates the surface normal to the
+        // topological face normal; using it again here reverses the loop a
+        // second time on half of the faces.
+        let bound = w.entity(format!("FACE_OUTER_BOUND('',#{loop_id},.T.)"));
         let mut bounds = format!("#{bound}");
         let surface = if let Some(group) = planes.get(&face_index) {
             let (axis, positive) = group.normal;

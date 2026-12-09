@@ -162,6 +162,32 @@ def synthetic_git_repository(root: Path) -> tuple[Path, Path, Path, Path]:
     return manifest_path, sequence_path, authorization_path, output_path
 
 
+def authorize_synthetic_repository(root: Path, authorized_argv: list[str]) -> None:
+    manifest_path = root / runner.MANIFEST_RELATIVE
+    sequence_path = root / runner.SEQUENCE_RELATIVE
+    environment_path = root / runner.ENVIRONMENT_RELATIVE
+    gate = gate_fixture(digest(sequence_path.read_bytes()), digest(environment_path.read_bytes()))
+    gate_path = root / runner.GATE_RELATIVE
+    gate_path.write_text(
+        json.dumps(gate, sort_keys=True, separators=(",", ":")), encoding="utf-8"
+    )
+    current_hashes = runner._current_input_hashes(root)
+    authorization, _ = authorization_fixture(
+        digest(manifest_path.read_bytes()), digest(sequence_path.read_bytes()), current_hashes
+    )
+    authorization["commands"]["scipy_q16"] = authorized_argv
+    (root / runner.AUTHORIZATION_RELATIVE).write_text(
+        json.dumps(authorization, sort_keys=True, separators=(",", ":")), encoding="utf-8"
+    )
+    subprocess.run(["git", "add", "--all"], cwd=root, check=True)
+    subprocess.run(
+        ["git", "commit", "-q", "-m", "synthetic pilot authorization"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+
+
 class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
     def test_synthetic_frozen_input_guard_accepts_only_q16_and_q32(self) -> None:
         manifest_bytes = synthetic_manifest()
@@ -484,6 +510,58 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
                 solve.assert_not_called()
                 load_manifest.assert_not_called()
                 self.assertFalse(output_path.exists())
+
+    def test_mismatched_scipy_argv_stops_before_oracle_or_output(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest_path, sequence_path, authorization_path, output_path = (
+                synthetic_git_repository(root)
+            )
+            authorized_argv = ["runner.py", "--quadrature-order", "16", "--output", "approved.json"]
+            authorize_synthetic_repository(root, authorized_argv)
+            manifest_sha = digest(manifest_path.read_bytes())
+            sequence_sha = digest(sequence_path.read_bytes())
+            current_hashes = runner._current_input_hashes(root)
+            invocation_argv = ["runner.py", "--quadrature-order", "16", "--output", "other.json"]
+            with (
+                patch.object(runner, "ROOT", root),
+                patch.object(runner, "MANIFEST_SHA256", manifest_sha),
+                patch.object(runner, "PILOT_SEQUENCE_SHA256", sequence_sha),
+                patch.object(runner, "MANIFEST_INDEX_SHA256", current_hashes["manifest_index"]),
+                patch.object(runner, "MAPPER_AUDIT_SHA256", current_hashes["gismo_mapper_audit"]),
+                patch.object(runner, "BOUNDARY_AUDIT_SHA256", current_hashes["boundary_load_audit"]),
+                patch.object(
+                    runner,
+                    "_solve_authorized_h0",
+                    side_effect=AssertionError("SciPy oracle called"),
+                ) as solve,
+                patch.object(
+                    runner.structural_oracle,
+                    "load_manifest",
+                    side_effect=AssertionError("structural oracle called"),
+                ) as load_manifest,
+                patch.object(
+                    runner.reference,
+                    "verify_environment",
+                    side_effect=AssertionError("SciPy environment/oracle called"),
+                ) as verify_environment,
+                self.assertRaisesRegex(
+                    runner.PreRunAuthorizationError,
+                    "argv does not match the authorized scipy_q16",
+                ),
+            ):
+                runner.run_authorized_reference(
+                    manifest_path=manifest_path,
+                    sequence_path=sequence_path,
+                    authorization_path=authorization_path,
+                    quadrature_order=16,
+                    output_path=output_path,
+                    invocation_argv=invocation_argv,
+                )
+            solve.assert_not_called()
+            load_manifest.assert_not_called()
+            verify_environment.assert_not_called()
+            self.assertFalse(output_path.exists())
 
 
 if __name__ == "__main__":

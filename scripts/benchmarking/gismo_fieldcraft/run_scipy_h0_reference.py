@@ -9,7 +9,10 @@ the authorization contract without assembling a FieldCraft model.
 
 The shared authorization schema uses six named command entries (the names in
 ``REQUIRED_COMMANDS``); each value is the exact argv vector as a JSON string
-array, with no shell-string parsing.
+array, with no shell-string parsing. The two SciPy entries must equal the
+current Python process's ``sys.argv`` exactly as seen after the campaign
+environment wrapper: script path followed by option/value tokens, excluding
+the Python executable itself.
 """
 
 from __future__ import annotations
@@ -279,6 +282,19 @@ def validate_authorization_record(
             raise PreRunAuthorizationError(f"pre-run record is missing argv for {name}")
 
 
+def validate_authorized_scipy_argv(
+    commands: dict[str, Any], quadrature_order: int, invocation_argv: list[str]
+) -> None:
+    """Require this process's exact argv to match its q16/q32 authorization."""
+    if quadrature_order not in ALLOWED_QUADRATURE_ORDERS:
+        raise PreRunAuthorizationError("only frozen q16 and q32 runs are admitted")
+    command_name = f"scipy_q{quadrature_order}"
+    if commands.get(command_name) != invocation_argv:
+        raise PreRunAuthorizationError(
+            f"current process argv does not match the authorized {command_name} command"
+        )
+
+
 def _current_input_hashes(root: Path) -> dict[str, str]:
     return {name: sha256((root / relative).read_bytes()) for name, relative in TRACKED_INPUTS.items()}
 
@@ -486,6 +502,7 @@ def run_authorized_reference(
     authorization_path: Path,
     quadrature_order: int,
     output_path: Path,
+    invocation_argv: list[str] | None = None,
 ) -> dict[str, Any]:
     """Validate every authorization input before assembling or writing output."""
     root = ROOT
@@ -533,6 +550,11 @@ def run_authorized_reference(
         sequence_sha256=sequence_digest,
         quadrature_order=quadrature_order,
         current_input_sha256=current_hashes,
+    )
+    validate_authorized_scipy_argv(
+        authorization["commands"],
+        quadrature_order,
+        list(sys.argv if invocation_argv is None else invocation_argv),
     )
     current_binaries, _environment = _read_pinned_campaign_binaries(root)
     validate_authorization_record(
@@ -592,6 +614,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--authorization-record", type=Path, required=True)
     parser.add_argument("--quadrature-order", type=int, choices=ALLOWED_QUADRATURE_ORDERS, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    process_argv = list(sys.argv) if argv is None else [sys.argv[0], *argv]
     args = parser.parse_args(argv)
     result = run_authorized_reference(
         manifest_path=args.manifest,
@@ -599,6 +622,7 @@ def main(argv: list[str] | None = None) -> int:
         authorization_path=args.authorization_record,
         quadrature_order=args.quadrature_order,
         output_path=args.output,
+        invocation_argv=process_argv,
     )
     print(
         json.dumps(

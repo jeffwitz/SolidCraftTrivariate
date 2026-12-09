@@ -93,7 +93,23 @@ fn partial_two_parent_body() -> NurbsBody {
     }
 }
 
-fn assert_provenance_is_explicit(
+fn assert_xml_parent_ids(representation: &GismoConformingViewRepresentation) {
+    let map = representation
+        .geometry_map_json
+        .field("parents")
+        .unwrap()
+        .items()
+        .unwrap();
+    assert_eq!(map.len(), 3);
+    for (index, entry) in map.iter().enumerate() {
+        assert_eq!(
+            entry.field("gismo_id").unwrap().number::<u32>().unwrap(),
+            index as u32
+        );
+    }
+}
+
+fn assert_source_parent_provenance(
     body: &NurbsBody,
     representation: &GismoConformingViewRepresentation,
 ) {
@@ -103,19 +119,6 @@ fn assert_provenance_is_explicit(
         .unwrap()
         .items()
         .unwrap();
-    assert_eq!(map.len(), 3);
-    assert_eq!(
-        map[0].field("gismo_id").unwrap().number::<u32>().unwrap(),
-        0
-    );
-    assert_eq!(
-        map[1].field("gismo_id").unwrap().number::<u32>().unwrap(),
-        1
-    );
-    assert_eq!(
-        map[2].field("gismo_id").unwrap().number::<u32>().unwrap(),
-        2
-    );
     let parent_cells = body
         .conforming_view()
         .unwrap()
@@ -148,6 +151,9 @@ fn assert_provenance_is_explicit(
             *domain
         );
     }
+}
+
+fn assert_interface_provenance(representation: &GismoConformingViewRepresentation) {
     let interfaces = representation
         .boundary_map_json
         .field("interfaces")
@@ -210,6 +216,15 @@ fn assert_provenance_is_explicit(
             .len(),
         1
     );
+}
+
+fn assert_provenance_is_explicit(
+    body: &NurbsBody,
+    representation: &GismoConformingViewRepresentation,
+) {
+    assert_xml_parent_ids(representation);
+    assert_source_parent_provenance(body, representation);
+    assert_interface_provenance(representation);
 }
 
 #[test]

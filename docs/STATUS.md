@@ -48,21 +48,27 @@ scalar DOFs, bijective per-component maps, and every oriented C0 pair equal
 for x/y/z. The audit artifact SHA-256 is
 `df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a`; its
 deterministic rerun took 2.68 s, and the combined manifest/oracle/mapper suite
-passes 13/13 in 18.554 s. The SciPy oracle passes its synthetic tests; no
-FieldCraft production solve has run. Still required before the h0 pilot:
-support/load face-set mapping and q16 area/resultant/moment checks for all
-five cases, the frozen raw-NURBS Rust path test, and the campaign runtime
-manifest. Then run only the protocol's x64-y64 h0/q16 agreement pilot against
-the independent oracle. Do not start the corpus campaign unless that pilot
-passes.
+passes 13/13 in 18.554 s. The SciPy oracle passes its synthetic tests. The
+pinned surface-integral audit now matches Rust and G+Smo support/load face
+sets on all 15 manifests; q16 gives 320 mm², a +2000 N x-resultant, and the
+expected moment within the frozen tolerance. Its artifact SHA-256 is
+`de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524`; the
+rerun took 19.08 s and the combined Python suite passes 16/16 in 32.72 s.
+No FieldCraft production solve has run. Still required before the h0 pilot:
+the frozen raw-NURBS Rust-path test and a complete campaign runtime manifest.
+Then run only the protocol's x64-y64 h0/q16 agreement pilot against the
+independent oracle. Do not start the corpus campaign unless that pilot passes.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the
 coverage of files lacking notices is clarified; see the [upstream/build
 audit](reviews/2026-12-09-gismo-s51-upstream-audit/README.md).
-`NurbsBody::conforming_view()` is an exact temporary
-geometry view that may help with partial interfaces; it is not an analysis
-basis and has no general multi-neighbor T-junction or mechanical qualification.
+`NurbsBody::conforming_view()` is an exact temporary geometry view. On the
+two-parent partial-interface witness, the pinned G+Smo reader imports its
+three cells and the explicit C0 preflight reports zero interface jump for
+the tested identity orientation. Swapped/flipped mappings, a general
+multi-neighbor T-junction, and analysis-basis/mechanical qualification remain
+open.
 G+Smo remains optional and must not become a Rust-kernel or WASM dependency.
 See the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md),
 [preflight report](reviews/2026-12-09-gismo-s51-preflight/README.md),

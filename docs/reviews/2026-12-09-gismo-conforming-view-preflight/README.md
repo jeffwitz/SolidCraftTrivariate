@@ -16,6 +16,12 @@ build script are maintained in the companion commit
 `2236de72290004e6a4c9d21f3295f1723749c264` on `codex/s51-gismo-reader`;
 they are optional and add no required C++ dependency to SolidCraft.
 
+The mapped preflight also assembles and solves its small affine patch test
+through `gsElasticityAssembler` to exercise the explicit C0 constraint path.
+That smoke-test solve is not compared with Rust and none of its mechanical
+outputs is used as evidence for the frozen FieldCraft claim. The check does
+not enable the public `conforming-analysis` mode or qualify an analysis basis.
+
 ## Witness and exact oracle
 
 The input has a `large-parent` linear box, with physical map
@@ -58,14 +64,27 @@ It did not infer topology with `computeTopology`. The preflight output showed
 confirms that the pinned reader and explicit interface path can consume this
 temporary geometry view.
 
-The existing preflight driver also runs an affine patch test after creating
-the multipatch. This report uses only its XML/topology and shared-trace fields;
-its displacement, gradient, residual, and quadrature outputs are not used as
-evidence. No elasticity measurement, comparison, convergence result, or
-performance result is claimed. Its internal quadratic basis and global
-numbering are not compared with the Rust analysis space. General analysis-space compatibility,
+The existing preflight driver also assembles and solves an affine patch test
+through `gsElasticityAssembler` after creating the multipatch. This exercises
+the explicit C0 constraint path. This report uses only its XML/topology and
+shared-trace fields; its displacement, gradient, residual, quadrature, and
+solve outputs are not used as evidence. No elasticity measurement,
+cross-solver comparison, convergence result, or performance result is
+claimed. Its internal quadratic basis and global numbering are not compared
+with the Rust analysis space. General analysis-space compatibility,
 injectivity, material coverage, geometric validity, and analysis admissibility
 remain unassessed. The CLI `conforming-analysis` mode remains refused.
+
+A clean-source rerun with the hardened `build_pinned.sh` succeeded on the
+exact pins above. G+Smo plus gsElasticity and the two reader executables built
+in 590.80 s wall time (`user` 2071.60 s, `sys` 85.53 s); the reader path was
+`/tmp/gismo-s51-conforming-clean/reader-builds/gismo-0cf223f37f1ccb367dd7253937cee01c22ef881e-gselasticity-48967e96d7c38ec84df62f6cedae275c11a75570-toolchain-39f42e9da82eb9e9-source-4bea8a9655357656-path-97a261ed7982d5d2`.
+The generated build manifest SHA-256 was
+`cea6b5b2b270dcf9b270f46450c843f24b27ebd5060419a8cf0a427b71837662`.
+Against these freshly built executables, the witness checker passed again in
+118.04 s wall time (`user` 177.12 s, `sys` 14.91 s), with the same exact
+position/parameter result, `dX` error `1.110e-16`, and zero reported trace
+jump. Its artifacts are under `/tmp/sct-conforming-view-witness-clean`.
 
 ## Reproduction
 
@@ -73,10 +92,12 @@ After the companion optional reader-support change is available, build its
 pinned binaries, then run the harness from this repository root:
 
 ```sh
-tools/gismo/build_pinned.sh /tmp/gismo-s51-pinned
+build_log=/tmp/gismo-s51-build.log
+tools/gismo/build_pinned.sh /tmp/gismo-s51-pinned | tee "$build_log"
+reader_build=$(sed -n 's/^Reader build: //p' "$build_log")
 python3 scripts/gismo/check_conforming_view_witness.py \
-  --reader /tmp/gismo-s51-pinned/reader-build/gismo_xml_audit \
-  --preflight /tmp/gismo-s51-pinned/reader-build/gismo_elasticity_preflight \
+  --reader "$reader_build/gismo_xml_audit" \
+  --preflight "$reader_build/gismo_elasticity_preflight" \
   /tmp/sct-conforming-view-witness
 ```
 
@@ -95,5 +116,5 @@ Observed checker output:
 ```text
 conforming_view_geometry_oracle patches=3 sample=0 ordinal=0 temporary_block=large-parent::bezier:0:0:0 max_fraction_error=0.000e+00 max_parameter_error=0.000e+00 max_position_error=0.000e+00 max_dX_error=1.110e-16 tolerance=1.0e-10 status=pass
 gismo_explicit_interface_preflight mode=mapped-export-c0 topology_source=boundary_map_explicit patches=3 interfaces=2 shared_trace_pairs=54 max_interface_trace_jump=0 status=pass
-conforming_view_witness artifacts=/tmp/sct-conforming-view-witness-final4
+conforming_view_witness artifacts=/tmp/sct-conforming-view-witness-clean
 ```

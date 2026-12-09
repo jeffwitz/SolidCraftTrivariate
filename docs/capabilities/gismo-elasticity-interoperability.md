@@ -68,19 +68,24 @@ export has a 50-case seeded Rust test and an asymmetric rational witness read
 by the pinned G+Smo parser. A temporary `conforming_view()` serialization
 prototype also exists for a two-parent partial interface: it preserves source
 parents and explicit incidence/provenance, and refuses unequal tangent
-degrees. Its Rust tests pass, but this view has not yet been read by G+Smo and
-has no qualified analysis basis, `gsDofMapper`, injectivity, material
-coverage, or analysis-admissibility result. The public CLI continues to
-refuse `conforming-analysis`.
+degrees. Its Rust tests pass, and the pinned G+Smo reader and explicit C0
+preflight load the three temporary cells, apply both mapped interfaces, and
+report zero trace jump for the identity-orientation witness. This verifies
+serialization and that specific mapping path only: swapped/flipped
+orientations remain unverified end-to-end, and there is no qualified general
+analysis basis, injectivity, material coverage, or analysis-admissibility
+result. The public CLI continues to refuse `conforming-analysis`.
 
 Pinned G+Smo/gsElasticity and the native exporter pass an asymmetric geometry
 transfer check and a synthetic affine C0 preflight. The actual `gsDofMapper`
 permutation has been audited against the Rust canonical maps for all 15 frozen
 FieldCraft h0-h2 manifests, including every oriented C0 face pair. The
 FieldCraft geometry inputs and independent oracle pass their frozen
-structural checks. The cross-solver FieldCraft claim remains gated on exact
-support/load face mapping and q16 surface-integral agreement, then the h0/q16
-pilot; no FieldCraft solve has run. The software remains an external optional
+structural checks. Exact support/load face-set mapping and q16 area,
+resultant, and moment checks now pass for all 15 manifests. The cross-solver
+FieldCraft claim remains gated on the frozen raw-NURBS Rust-path test and a
+complete runtime environment manifest, then the x64-y64 h0/q16 pilot. No
+FieldCraft solve has run. The software remains an external optional
 development tool. Local pinned builds are used without redistribution;
 gsElasticity source/binary redistribution is blocked pending clarification
 of license coverage. Do not describe this capability as generally integrated

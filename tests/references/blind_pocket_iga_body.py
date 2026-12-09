@@ -202,7 +202,7 @@ def tensor_quadrature_element(parent, axis_elems):
         dden = dP @ weights
         dR[:, :, axis] = (dP * weights[None, :] - R * dden[:, None]) / den[:, None]
         dX[:, :, axis] = (dP @ H[:, :3] - X * dden[:, None]) / den[:, None]
-    J = np.swapaxes(dX, 1, 2)  # physical rows, parametric columns
+    J = dX  # physical rows, parametric columns
     det = np.linalg.det(J)
     inv = np.linalg.inv(J)  # parametric rows, physical columns
     grad = np.einsum('qia,qab->qib', dR, inv)

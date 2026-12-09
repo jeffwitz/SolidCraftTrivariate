@@ -38,14 +38,19 @@ manifest/SciPy oracle suite passes 10/10 (18.975 s).
 The separate claim branch froze the protocol before measurements and built
 15 neutral h0-h2 manifests (index SHA-256
 `79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7`). All
-five recipe rebuilds on the frozen production revision were byte-identical;
-this is structural input verification, not a mechanics result. The SciPy
-oracle passes its synthetic tests, but FieldCraft solving remains disabled.
-Before any FieldCraft solve, still require: independent analytic geometry
-audit for the five fixtures; actual G+Smo `gsDofMapper` to canonical DOF
-permutation over all 15 manifests; gsElasticity license/notice review; and
-the frozen h0/q16 agreement gate. Do not start a FieldCraft solve until all
-pre-run gates pass. `NurbsBody::conforming_view()` is an exact temporary
+five recipe rebuilds on the frozen production revision were byte-identical.
+The separately pinned geometry oracle matches the protocol SHA and reports
+all five cases valid, each with a closed one-solid OCCT STEP readback and the
+expected 10 blocks/11 interfaces. This closes the frozen geometric-input
+gate; it is not a mechanics result. The SciPy oracle passes its synthetic
+tests; no FieldCraft production solve has run. First close the actual G+Smo
+`gsDofMapper` to canonical DOF permutation over all 15 manifests and the exact
+support/load face-set mapping plus load-integral checks for all five cases.
+Then run only the protocol's x64-y64 h0/q16 agreement pilot against the
+independent oracle. Do not start the corpus campaign unless that pilot passes.
+The pinned research build uses external source checkouts and does not
+redistribute gsElasticity; its file-level license review remains open before
+any binary or source distribution. `NurbsBody::conforming_view()` is an exact temporary
 geometry view that may help with partial interfaces; it is not an analysis
 basis and has no general multi-neighbor T-junction or mechanical qualification.
 G+Smo remains optional and must not become a Rust-kernel or WASM dependency.

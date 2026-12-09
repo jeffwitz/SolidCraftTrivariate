@@ -60,8 +60,16 @@ others' implementation files.
 - The comparison protocol was frozen and committed before any new solve at
   `17cb84e`; see
   [`rust-gismo-fieldcraft-elasticity-protocol.md`](../results/rust-gismo-fieldcraft-elasticity-protocol.md).
-- Local environment audit found no installed G+Smo/gsElasticity package or
-  checkout. A source build has not yet been demonstrated.
+- Local environment audit found no preinstalled G+Smo/gsElasticity package.
+  The pinned source build of target `gismo` with `gsElasticity` completed
+  successfully in 526.34 s (CMake configure: 2 s; four build jobs; GCC 13.3,
+  CMake 3.28.3; OpenMP/Pardiso off). This is an external `/tmp` build, not a
+  system installation or a geometry/solver qualification. A `gsFileData`
+  reader smoke-test successfully loaded the upstream 3D rational
+  `muscleBeam.xml` (one patch, degree (2,2,2), 3x3x3 controls, points and
+  derivatives evaluated). This symmetric upstream sample does not qualify
+  SolidCraft's axis/order convention; the asymmetric exported witness remains
+  pending.
 - Audit suggests G+Smo v26.09.0 at
   `0cf223f37f1ccb367dd7253937cee01c22ef881e` and gsElasticity at
   `48967e96d7c38ec84df62f6cedae275c11a75570`; these are candidates only until

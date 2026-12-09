@@ -39,11 +39,7 @@ pub fn blind_pocket_in_connected_body(
         .ok_or("connected_blind_pocket_target_missing")?;
     let (isolated, placeholders) = isolated_target(body, target_index)?;
     let edit = blind_pocket(&isolated, pocket, frame)?;
-    let ring_ids = edit
-        .created
-        .get(..4)
-        .ok_or("connected_blind_pocket_interface_transfer_not_bijective")?;
-    let replacements = remap_placeholders(&edit.body, &placeholders, ring_ids)?;
+    let replacements = remap_placeholders(&edit.body, &placeholders, &edit.created)?;
     merge_target_edit(body, target_index, &edit, &placeholders, &replacements)
 }
 
@@ -156,7 +152,7 @@ fn placeholder_feature(body: &NurbsBody, target_index: usize, interface_index: u
 fn remap_placeholders(
     edited: &NurbsBody,
     placeholders: &[InterfacePlaceholder],
-    ring_ids: &[String],
+    created_ids: &[String],
 ) -> Result<Vec<String>> {
     placeholders
         .iter()
@@ -175,7 +171,7 @@ fn remap_placeholders(
                 return Err("connected_blind_pocket_interface_transfer_not_bijective");
             }
             let parent_id = &matches[0].region.parent_id;
-            if !ring_ids.contains(parent_id) {
+            if !created_ids.contains(parent_id) {
                 return Err("connected_blind_pocket_interface_transfer_not_bijective");
             }
             Ok(parent_id.clone())

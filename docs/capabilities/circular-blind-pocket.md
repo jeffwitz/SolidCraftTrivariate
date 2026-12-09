@@ -103,9 +103,16 @@ interface-orientation audits; they are generated tests, not a claim that the
 class is mechanically admissible. A named 6 x 8 x 5 mm witness with center
 (3, 4) mm, radius 2 mm, and depth 2 mm also requires five parents. Forced
 regular construction gives nine parents for comparison. No naturally
-occurring fallback case has yet been observed in these admitted corpora; a
-test checks fallback classification, but does not claim a geometric case
-uses it.
+occurring fallback case appeared in those two generated corpora. A separate
+bounded deterministic search of 20 exact, positive-clearance requests found
+17 compact successes and three compact candidate or storage failures. In one
+case, the compact path refused with coefficient-storage overflow while the
+regular path produced a valid nine-parent body; the default operator selected
+that fallback. The other two cases remained refusals. The regression
+`compact_storage_overflow_selects_valid_regular_fallback` checks the forced
+compact refusal, regular validity, default fallback reason, and source
+atomicity. Its request has exact clearance `14/2525 mm` and remaining depth
+`13/100 mm`; no production special case is used.
 
 An ignored Rust test writes the complete Rust-generated compact and regular
 `NurbsBody` JSON for the named witness under `/tmp` for an independent IGA
@@ -116,10 +123,10 @@ and energy/convergence thresholds therefore remain unqualified. Do not infer
 mechanical admissibility from positive interior Jacobians or from the
 independent algebraic witness alone.
 
-An ignored STEP export test remains available for an external OCCT audit of
-the compact output. The current candidate tests do not independently import
-all STEP outputs or compare compact volume against the analytic stock-minus-
-cylinder oracle.
+An ignored STEP export test remains available to write a compact output for
+external auditing. The one-witness OCCT import and volume comparison above
+do not independently import every generated STEP output or compare the full
+corpus against the analytic stock-minus-cylinder oracle.
 
 This capability does not claim non-circular profiles, multi-span input
 parents, pockets through treated parents, multi-parent cuts, preservation of

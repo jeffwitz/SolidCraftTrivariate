@@ -279,8 +279,8 @@ void verifyRuntimeGate(const Json &gate, const Json &environment, const Json &au
     if (!readiness.get<bool>("environment_capture_complete", false)
         || !readiness.get<bool>("frozen_toolchain_pins_match", false)
         || !readiness.get<bool>("gismo_campaign_driver_hash_recorded", false)
-        || !readiness.get<bool>("h0_pilot_authorized", false))
-        throw std::runtime_error("campaign environment is not fully refreshed and authorized");
+        || !readiness.get<bool>("rust_h0_assembly_driver_hash_recorded", false))
+        throw std::runtime_error("campaign environment/executables are not fully pinned and refreshed");
     const Json &wrapper = environment.get_child("process_local_protocol_wrapper");
     if (wrapper.get<std::string>("path") != "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py"
         || wrapper.get<std::string>("sha256") != pins.get<std::string>("campaign_wrapper"))

@@ -92,9 +92,15 @@ procedure is frozen in
 separate C++ FieldCraft mechanics driver is in progress on
 `luna/gismo-fieldcraft-cpp` with a validate-only path and fail-closed pilot
 path. The G+Smo driver binary, validation-only XML readback, and refreshed
-environment manifest remain pending. Do not run the x64-y64 agreement pilot
-or start the corpus campaign until those prerequisites are explicitly
-recorded and pass.
+environment manifest remain pending for campaign use. The driver now builds
+locally and its solve-free q16/q32 XML readback passes. The refreshed
+environment manifest and committed executable pins are still pending. Do not
+run the x64-y64 agreement pilot or start the corpus campaign until those
+prerequisites are explicitly recorded and pass.
+The campaign environment is an intentionally pre-authorization capture and
+keeps `h0_pilot_authorized=false`; the separate pre-run gate and shared
+authorization record control execution. The C++ gate also requires the Rust
+h0 assembly-driver hash to be recorded alongside the G+Smo campaign binary.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

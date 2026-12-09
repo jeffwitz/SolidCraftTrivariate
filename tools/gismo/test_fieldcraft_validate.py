@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise only the solve-free FieldCraft bundle validation path."""
 
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -16,10 +17,20 @@ def run(binary: pathlib.Path, bundle: pathlib.Path, order: int, output: pathlib.
     )
 
 
+def run_frozen_pilot(binary: pathlib.Path, bundle: pathlib.Path, output: pathlib.Path,
+                     sequence_sha: str):
+    return subprocess.run(
+        [str(binary), "--bundle", str(bundle), "--quadrature-order", "16",
+         "--output", str(output), "--run-frozen-pilot", sequence_sha],
+        check=False, capture_output=True, text=True,
+    )
+
+
 def main() -> int:
     if len(sys.argv) != 4:
         raise SystemExit("usage: test_fieldcraft_validate.py EXECUTABLE Q16_BUNDLE Q32_BUNDLE")
     binary, q16, q32 = map(lambda value: pathlib.Path(value).resolve(), sys.argv[1:])
+    repository = pathlib.Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory(prefix="fieldcraft-validate-") as temporary:
         root = pathlib.Path(temporary)
         for order, bundle in ((16, q16), (32, q32)):
@@ -48,7 +59,23 @@ def main() -> int:
         mismatch = run(binary, q16, 32, mismatch_output)
         assert mismatch.returncode != 0
         assert not mismatch_output.exists()
-    print("FieldCraft validate-only q16/q32 and mismatch checks passed; no solver path invoked")
+        sequence = (repository / "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md").read_bytes()
+        sequence_sha = hashlib.sha256(sequence).hexdigest()
+        blocked_output = root / "blocked-pilot.json"
+        blocked = run_frozen_pilot(binary, q16, blocked_output, sequence_sha)
+        assert blocked.returncode != 0
+        assert not blocked_output.exists()
+        authorization = repository / "tests/references/gismo_elasticity/fieldcraft_h0_pilot_authorization.json"
+        if not authorization.exists():
+            assert "fieldcraft_h0_pilot_authorization.json" in blocked.stderr, blocked.stderr
+        else:
+            assert any(token in blocked.stderr for token in (
+                "authorization", "frozen pre-run gate keeps this FieldCraft pilot disabled",
+                "campaign environment/executables are not fully pinned and refreshed",
+                "actual fieldcraft_elasticity argv differs from committed command vector",
+            )), blocked.stderr
+        assert "geometry.xml" not in blocked.stderr, blocked.stderr
+    print("FieldCraft validate-only q16/q32 and blocked-pilot checks passed; no solver path invoked")
     return 0
 
 

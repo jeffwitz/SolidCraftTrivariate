@@ -67,8 +67,8 @@ connected-body selection and connected GUI remain outside the qualified
 class. The depth-decrease regression is also qualified. No unrestricted
 Boolean or general analysis admissibility is claimed.
 
-See the `connected host report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-connected-pocket-host/README.md>`_ and
-`depth replacement report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md>`_.
+See the `connected host report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-connected-pocket-host/README.md>`_ and
+`depth replacement report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md>`_.
 
 See `the qualification report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md>`_, the
 `executable witness <https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/scripts/headless_plugin/blind_pocket.py>`_, and :doc:`current-capabilities`.

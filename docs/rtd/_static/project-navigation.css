@@ -1,0 +1,23 @@
+.sct-project-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem .8rem;
+  align-items: center;
+  margin: 0 0 1.15rem;
+  padding: .65rem .8rem;
+  border: 1px solid #d8e3dc;
+  border-radius: .45rem;
+  background: #f4f7f3;
+  font-size: .82rem;
+}
+.sct-project-navigation a {
+  color: #245a49;
+  font-weight: 650;
+  text-decoration: none;
+}
+.sct-project-navigation a:hover,
+.sct-project-navigation a:focus-visible { text-decoration: underline; }
+.sct-project-navigation .sct-project-home {
+  padding-right: .8rem;
+  border-right: 1px solid #c9d8ce;
+}

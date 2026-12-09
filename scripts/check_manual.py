@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1] / "build/manual"
+SITE = ROOT.parents[1] / "docs/site"
 
 
 class Links(HTMLParser):
@@ -33,8 +34,17 @@ def check():
     parsed = {}
     for page in pages:
         parser = Links()
-        parser.feed(page.read_text(encoding="utf-8"))
+        source = page.read_text(encoding="utf-8")
+        if "sct-project-navigation" not in source:
+            raise ValueError(f"Missing project return navigation: {page.relative_to(ROOT)}")
+        parser.feed(source)
         parsed[page] = parser
+    api_pages = sorted((ROOT / "api").rglob("*.html"))
+    if not api_pages:
+        raise ValueError("Generated Rust API is missing")
+    for page in api_pages:
+        if "sct-project-navigation" not in page.read_text(encoding="utf-8"):
+            raise ValueError(f"Missing project return navigation: {page.relative_to(ROOT)}")
     targets = set()
     for page, parser in parsed.items():
         for href in parser.links:
@@ -42,8 +52,23 @@ def check():
             if url.netloc or url.scheme:
                 continue
             dest = (page.parent / unquote(url.path)).resolve() if url.path else page
-            if not dest.is_relative_to(ROOT) or not dest.exists():
+            if not dest.is_relative_to(ROOT):
+                try:
+                    site_target = SITE / dest.relative_to(ROOT.parent)
+                except ValueError:
+                    site_target = SITE / "__outside_manual__"
+                if not site_target.exists():
+                    raise ValueError(f"{page.relative_to(ROOT)} links outside the package to missing {href}")
+                dest = site_target
+            if not dest.exists():
                 raise ValueError(f"{page.relative_to(ROOT)} links to missing {href}")
+            if url.fragment and dest.suffix == ".html":
+                target_parser = parsed.get(dest)
+                if target_parser is None and dest.is_relative_to(SITE):
+                    target_parser = Links()
+                    target_parser.feed(dest.read_text(encoding="utf-8"))
+                if target_parser is not None and unquote(url.fragment) not in target_parser.anchors:
+                    raise ValueError(f"{page.relative_to(ROOT)} links to missing anchor {href}")
             if url.fragment and dest in parsed:
                 if unquote(url.fragment) not in parsed[dest].anchors:
                     raise ValueError(f"{page.relative_to(ROOT)} links to missing anchor {href}")
@@ -67,8 +92,9 @@ def check():
     for required in required_entries:
         if ROOT / required not in targets:
             raise ValueError(f"Unreachable manual entry: {required}")
-    print(f"Verified {len(pages)} manual pages, {len(targets)} local link targets, "
-          f"internal anchors and {len(manifest['figures'])} construction figures.")
+    print(f"Verified {len(pages)} Sphinx pages and {len(api_pages)} Rustdoc pages, "
+          f"{len(targets)} local Sphinx link targets, internal anchors and "
+          f"{len(manifest['figures'])} construction figures.")
 
 
 if __name__ == "__main__":

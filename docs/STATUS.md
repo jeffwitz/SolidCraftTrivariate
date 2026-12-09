@@ -176,8 +176,8 @@ Spec: [D10 through-cut capability](capabilities/through-cut-untreated-parent.md)
 
 STEP face orientation correction integrated in `main` (2026-12-08; code commit `2a646de`, fast-forward from `6946719`). The owner explicitly waived graphical reception for this serializer-only change; no GUI result is claimed, and reception is deferred to the next functional milestone. The closed-cavity oracle passes (one solid, two closed nested shells, 28/28 topological normals point out of material). The 67 active gallery STEP assets and current STEP references were regenerated without changing any native model or recipe; the frozen `bench_poly_seeded_convex_20` publication and independent SolidCore STEP remain unchanged. `make check-published-geometry` passes, and FreeCAD/OCCT reread all 68 gallery solids as valid and closed. A freshly built plugin package passes the headless D10 cut/chamfer/replacement/undo-redo/export path and independent STEP readback. Its through-cut host command took 1408.3 s in this run. The separate generic `solidcraft-cli plugin test` has default-entry failures due missing sketch/body context; see [the qualification report](reviews/2026-12-08-step-face-orientations/README.md). The STEP serialization work is closed unless a new exporter defect is demonstrated.
 
-**S4.3 pilot, compact-support cap field (experimental,
-opt-in).**
+**S4.3 compact-support cap field integrated in `main` (2026-12-09; opt-in
+library API).**
 `section_patches::edit_cap_compact` (the qualified `edit_cap` is unchanged):
 band knots and hat blending make the cap edit's fields vanish exactly
 outside a parametric band; the treated surfaces are the qualified ones
@@ -190,16 +190,16 @@ recorded) and cuts there: all four moved parents of a filleted square hole
 take a local cut, refused on the globally filleted body. The band is
 an explicit input to `edit_cap_compact`. The new opt-in library wrapper
 `edit_cap_compact_auto` tries normalized bands `1/16`, `1/8`, `1/4`, then
-`3/8`, returning the first certified result. It tries each narrower band
-without assuming monotone acceptance, stops immediately on non-band input
-refusals, and reports every attempted band and its refusal code. It does not
-change the qualified `edit_cap`, plugin or history defaults, and it does not
-persist the selected band. Its 50-pose seeded invariance test passed on
-source `0223ce1` rebased on current `main` (50/50; selected `1/8` after
-`1/16` produced an exact fold witness). The compact edit remains opt-in and
-the selector may exhaust its four candidates; there is no automatic fallback
-to the global editor. Bodies stored with the global field need a replay or
-the D10 fallback. Plan:
+`3/8`, returning the first certified result. It tries each candidate without
+assuming monotone acceptance, stops immediately on non-band input refusals,
+and reports every attempted band and its refusal code. The integrated
+selector remains opt-in: it does not change the qualified `edit_cap`, plugin
+or history defaults, and it does not persist the selected band. Its 50-pose
+seeded invariance test passed on the candidate later integrated in `main`
+(50/50; `1/16` produced an exact fold witness and `1/8` was selected). The
+selector may exhaust its four candidates; there is no automatic fallback to
+the global editor. Bodies stored with the global field need a replay or the
+D10 fallback. Plan:
 [plans/2026-12-07-s43-compact-cap-field.md](plans/2026-12-07-s43-compact-cap-field.md).
 
 **Through cuts in nonstar ring sections (2026-12-08).** When the whole

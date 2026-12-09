@@ -12,6 +12,7 @@ html_title = "SolidCraft Trivariate"
 html_theme_options = {"navigation_depth": 4, "titles_only": False}
 html_static_path = ["_static"]
 html_css_files = ["kernel-guide.css"]
+mathjax_path = "mathjax/tex-mml-svg.js"
 exclude_patterns = ["requirements.txt", "_generated/**"]
 html_extra_path = [str(Path(__file__).resolve().parents[2] / "build/docs-extra")]
 html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")

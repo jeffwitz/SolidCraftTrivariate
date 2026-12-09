@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -71,6 +72,34 @@ def catalogue(replay):
     print(f"Catalogue: {len(synopses)} commands and {len(capabilities['families'])} families.")
 
 
+def add_api_project_navigation(api_root):
+    """Add project return links to generated Rustdoc without hand-editing output."""
+    for page in sorted(api_root.rglob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        if "sct-project-navigation" in text:
+            continue
+        relative_parent = page.relative_to(api_root).parent.parts
+        root = "../" * (2 + len(relative_parent))
+        css = root + "manual/_static/project-navigation.css"
+        nav = (
+            '<nav class="sct-project-navigation" aria-label="Project documentation navigation">'
+            f'<a class="sct-project-home" href="{root}index.html">Project home</a>'
+            f'<a href="{root}index.html#history">Construction tree</a>'
+            f'<a href="{root}shapes.html">Geometry gallery</a>'
+            f'<a href="{root}manual/reference/current-capabilities.html">Current capabilities</a>'
+            f'<a href="{root}manual/index.html">Manual home</a></nav>'
+        )
+        head = re.search(r"</head\s*>", text, flags=re.IGNORECASE)
+        body = re.search(r"<body\b[^>]*>", text, flags=re.IGNORECASE)
+        if not head or not body:
+            raise ValueError(f"Rustdoc page has no standard head/body: {page}")
+        link = f'<link rel="stylesheet" href="{css}">\n'
+        text = text[:head.start()] + link + text[head.start():]
+        body = re.search(r"<body\b[^>]*>", text, flags=re.IGNORECASE)
+        text = text[:body.end()] + "\n" + nav + "\n" + text[body.end():]
+        page.write_text(text, encoding="utf-8")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--replay", action="store_true", help="build and audit every downloadable recipe")
@@ -79,3 +108,4 @@ if __name__ == "__main__":
     if api.exists():
         shutil.rmtree(api)
     shutil.copytree(ROOT / "build/docs-cargo/doc", api)
+    add_api_project_navigation(api)

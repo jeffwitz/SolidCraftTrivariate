@@ -37,4 +37,4 @@ The figures in the construction guide have a
 The `published Sphinx / RTD manual <https://jeffwitz.github.io/SolidCraftTrivariate/manual/>`_ is also linked from the
 project overview. For an offline combined gallery and full manual build,
 see the packaging instructions in the
-`site README <https://github.com/jeffwitz/SolidCraftTrivariate/blob/docs/native-cad-overview/docs/site/README.md>`_.
+`site README <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/site/README.md>`_.

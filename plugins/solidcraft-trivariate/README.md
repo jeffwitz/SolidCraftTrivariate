@@ -10,7 +10,7 @@ STEP result through SolidCraft's own STEP importer.
 The current native section route owns the complete volumetric result in Rust.
 SolidCraft provides sketch input, semantic selection, display and timeline.
 Accepted edits publish a derived STEP and immutable native sidecar revision;
-unsupported native operations refuse atomically. Main at `89c1078` supports admitted extrusion, cap treatments, circular
+unsupported native operations refuse atomically. Main at `b187558` supports admitted extrusion, cap treatments, circular
 through cuts and compact circular blind pockets with typed replay.
 Isolated-stock GUI and headless acceptance and one connected headless
 witness are qualified; general connected GUI remains open. See [current capabilities](../../docs/rtd/reference/current-capabilities.rst)

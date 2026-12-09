@@ -17,8 +17,8 @@ fn full_span_knots(degree: usize) -> Vec<Ratio> {
 }
 
 fn asymmetric_parent(id: &str) -> NurbsVolume {
-    let degrees = [1, 2, 1];
-    let shape = [3, 4, 2];
+    let degrees = [1, 2, 3];
+    let shape = [3, 4, 5];
     let knots = [
         vec![
             ratio(0, 1),
@@ -36,7 +36,17 @@ fn asymmetric_parent(id: &str) -> NurbsVolume {
             ratio(1, 2),
             ratio(1, 2),
         ],
-        vec![ratio(2, 1), ratio(2, 1), ratio(3, 1), ratio(3, 1)],
+        vec![
+            ratio(2, 1),
+            ratio(2, 1),
+            ratio(2, 1),
+            ratio(2, 1),
+            ratio(12, 5),
+            ratio(3, 1),
+            ratio(3, 1),
+            ratio(3, 1),
+            ratio(3, 1),
+        ],
     ];
     let mut controls = Vec::new();
     for u in 0..shape[0] {
@@ -201,10 +211,10 @@ fn assert_geometry_matches(body: &NurbsBody, exported: &GismoParentRepresentatio
     expected
         .parents
         .sort_by(|first, second| first.id.cmp(&second.id));
-    let mapping_text = exported.native_body_json.to_string();
+    let mapping_text = body.to_json().to_string();
     let parsed = parse(&mapping_text).unwrap();
     let roundtrip = NurbsBody::from_json(&parsed).unwrap();
-    assert_eq!(roundtrip, expected);
+    assert_eq!(roundtrip, *body);
 
     let geometry_map = &exported.geometry_map_json;
     assert_eq!(
@@ -343,6 +353,7 @@ fn asymmetric_parent_preserves_knots_weights_and_axis_order() {
     let first = geometry_chunk(&exported.geometry_xml, 0);
     assert!(first.contains("<KnotVector degree=\"1\">"));
     assert!(first.contains("<KnotVector degree=\"2\">"));
+    assert!(first.contains("<KnotVector degree=\"3\">"));
     assert_geometry_matches(&source, &exported);
 
     let active_domains = exported
@@ -359,9 +370,28 @@ fn asymmetric_parent_preserves_knots_weights_and_axis_order() {
     assert_eq!(parse_ratio_interval(&active_domains[1]), [(-1, 2), (1, 2)]);
     assert_eq!(parse_ratio_interval(&active_domains[2]), [(2, 1), (3, 1)]);
 
-    let mapped = NurbsBody::from_json(&exported.native_body_json).unwrap();
-    assert_eq!(mapped.parents[0].id, "alpha-native-parent");
-    assert_eq!(mapped.parents[1].id, "seed-07");
+    let geometry_entries = exported
+        .geometry_map_json
+        .field("parents")
+        .unwrap()
+        .items()
+        .unwrap();
+    assert_eq!(
+        geometry_entries[0]
+            .field("native_parent_id")
+            .unwrap()
+            .text()
+            .unwrap(),
+        "alpha-native-parent"
+    );
+    assert_eq!(
+        geometry_entries[1]
+            .field("native_parent_id")
+            .unwrap()
+            .text()
+            .unwrap(),
+        "seed-07"
+    );
 }
 
 fn parse_ratio_interval(value: &Json) -> [(i128, i128); 2] {

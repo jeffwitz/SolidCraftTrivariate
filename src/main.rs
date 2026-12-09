@@ -799,7 +799,7 @@ fn run(args: &[String]) -> Result<Json, String> {
                 ("schema", package.field("schema")?.clone()),
             ]))
         }
-        [cmd, model_path, mode, geometry_path, native_body_path, geometry_map_path, boundary_map_path, audit_path]
+        [cmd, model_path, mode, geometry_path, geometry_map_path, boundary_map_path, audit_path]
             if cmd == "export-gismo" =>
         {
             if mode == "conforming-analysis" {
@@ -813,7 +813,6 @@ fn run(args: &[String]) -> Result<Json, String> {
             let paths = [
                 model_path,
                 geometry_path,
-                native_body_path,
                 geometry_map_path,
                 boundary_map_path,
                 audit_path,
@@ -830,11 +829,6 @@ fn run(args: &[String]) -> Result<Json, String> {
                     .map_err(|reason| reason.to_owned())?;
             publish(Path::new(geometry_path), &exported.geometry_xml)
                 .map_err(|error| error.to_string())?;
-            publish(
-                Path::new(native_body_path),
-                &exported.native_body_json.to_string(),
-            )
-            .map_err(|error| error.to_string())?;
             publish(
                 Path::new(geometry_map_path),
                 &exported.geometry_map_json.to_string(),
@@ -854,10 +848,6 @@ fn run(args: &[String]) -> Result<Json, String> {
                 ("status", Json::String("exported".into())),
                 ("mode", Json::String("native-parents".into())),
                 ("geometry_format", Json::String("G+Smo XML".into())),
-                (
-                    "native_body_schema",
-                    exported.native_body_json.field("schema")?.clone(),
-                ),
                 (
                     "geometry_map_schema",
                     exported.geometry_map_json.field("schema")?.clone(),
@@ -968,7 +958,7 @@ fn run(args: &[String]) -> Result<Json, String> {
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     if matches!(args.as_slice(), [flag] if flag == "--help" || flag == "-h") {
-        println!("{USAGE} | export-gismo NATIVE_BODY native-parents|conforming-analysis GEOMETRY.xml NATIVE_BODY.json GEOMETRY_MAP.json BOUNDARY_MAP.json EXPORT_AUDIT.json");
+        println!("{USAGE} | export-gismo NATIVE_BODY native-parents|conforming-analysis geometry.xml geometry-map.json boundary-map.json export-audit.json");
         return ExitCode::SUCCESS;
     }
     let report = run(&args).unwrap_or_else(|e| {

@@ -111,6 +111,14 @@ parent remains unchanged. Typed near misses verify atomic refusal for an
 out-of-range depth, a circle crossing a target side, a missing target and an
 opposite-cap interface.
 
+A second three-parent witness places the target at parent index 2 and reverses
+both incident lateral interface records so the target is the second side of
+each interface. It exercises distinct target axes 0 and 1; the axis-1 map has
+`swap=true`, `flip_first=true` and `flip_second=false` after inversion. The
+test verifies exact interface maps and orientation certificates, byte-identical
+neighbor volumes, the compact `N + 4` parent count, and an atomic near-miss
+refusal from this nonzero target position.
+
 The current tests do not yet qualify arbitrary interface decompositions,
 nontrivial groups of several neighbors per face, or all possible body
 topologies. The adapter is not yet a publicly routed production capability.

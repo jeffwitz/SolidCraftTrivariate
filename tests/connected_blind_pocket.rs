@@ -388,6 +388,25 @@ fn multiple_lateral_interfaces_body() -> NurbsBody {
     }
 }
 
+fn target_last_with_reversed_interfaces(mut body: NurbsBody) -> NurbsBody {
+    let parents = body.parents.clone();
+    body.parents = vec![parents[1].clone(), parents[2].clone(), parents[0].clone()];
+    for link in &mut body.interfaces {
+        std::mem::swap(&mut link.first, &mut link.second);
+        let orientation = link.orientation;
+        link.orientation = if orientation.swap {
+            Orientation {
+                swap: true,
+                flip_first: orientation.flip_second,
+                flip_second: orientation.flip_first,
+            }
+        } else {
+            orientation
+        };
+    }
+    body
+}
+
 #[test]
 fn connected_blind_pocket_preserves_partial_interfaces_on_fifty_seeded_cases() {
     let mut compact_cases = 0;
@@ -462,6 +481,50 @@ fn connected_blind_pocket_preserves_two_lateral_interfaces_with_swap_and_flip() 
     }
     edit.body.validate_structure().unwrap();
     edit.body.validate_interface_orientation().unwrap();
+}
+
+#[test]
+fn connected_blind_pocket_handles_nonzero_target_as_second_interface_side() {
+    let source = target_last_with_reversed_interfaces(multiple_lateral_interfaces_body());
+    source.validate_structure().unwrap();
+    source.validate_interface_orientation().unwrap();
+    assert_eq!(source.parents[2].id, "target");
+    assert!(source
+        .interfaces
+        .iter()
+        .all(|link| { link.first.parent_id != "target" && link.second.parent_id == "target" }));
+    assert!(source.interfaces.iter().any(|link| {
+        link.second.axis == 1
+            && link.orientation.swap
+            && link.orientation.flip_first
+            && !link.orientation.flip_second
+    }));
+    let baseline = source.clone();
+    let neighbors = baseline.parents[..2].to_vec();
+    let request = pocket(q(1, 1));
+    let frame = frame_at([0, 0, 0], axes_for(0));
+
+    let edit = blind_pocket_in_connected_body(&source, "target", &request, &frame)
+        .unwrap_or_else(|error| panic!("target on second interface side: {error}"));
+
+    assert_eq!(source, baseline, "accepted operation mutated its input");
+    assert_eq!(edit.construction, PocketConstruction::CompactCoons);
+    assert_replacement_counts(&baseline, &edit);
+    assert_eq!(edit.body.parents.len(), baseline.parents.len() + 4);
+    assert_preserved_interfaces(&baseline, &edit, "target");
+    for neighbor in &neighbors {
+        assert_eq!(edit.body.parent(&neighbor.id).unwrap(), neighbor);
+    }
+    edit.body.validate_structure().unwrap();
+    edit.body.validate_interface_orientation().unwrap();
+
+    let mut near_miss = request;
+    near_miss.centre[0] = q(1, 10);
+    assert_eq!(
+        blind_pocket_in_connected_body(&source, "target", &near_miss, &frame),
+        Err("through_cut_crosses_parent_boundary")
+    );
+    assert_eq!(source, baseline, "near-miss refusal mutated its input");
 }
 
 #[test]

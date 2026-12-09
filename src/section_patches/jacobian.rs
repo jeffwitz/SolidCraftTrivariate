@@ -260,27 +260,6 @@ pub(crate) fn certify(degrees: [usize; 2], net: &[H], singular: Option<Corner>) 
     certify_with_corners(degrees, net, &singular) == CertificateStatus::Certified
 }
 
-/// Certify strict positivity of a scalar tensor Bernstein polynomial.
-/// Subdivision is exact and bounded; an exhausted proof is indeterminate.
-pub(crate) fn certify_scalar_positive(
-    degrees: [usize; 2],
-    coefficients: &[Q],
-) -> CertificateStatus {
-    let [p, q] = degrees;
-    if coefficients.len() != (p + 1) * (q + 1) {
-        return CertificateStatus::Indeterminate;
-    }
-    check(
-        &Poly {
-            p,
-            q,
-            c: coefficients.to_vec(),
-        },
-        &[],
-        MAX_DEPTH,
-    )
-}
-
 /// Certify the planar homogeneous map while admitting zeros at any declared
 /// set of parameter-cell corners. Every other point must have positive
 /// Jacobian numerator.
@@ -451,24 +430,7 @@ mod tests {
     }
 
     #[test]
-    fn scalar_positive_certificate_subdivides_and_checks_net_shape() {
-        let quarter = Q::new(1.into(), 4.into());
-        let axis = [quarter.clone(), -quarter, Q::new(1.into(), 4.into())];
-        let epsilon = Q::new(1.into(), 16.into());
-        let mut coefficients = Vec::new();
-        for i in 0..3 {
-            for j in 0..3 {
-                coefficients.push(&axis[i] + &axis[j] + &epsilon);
-            }
-        }
-        assert_eq!(
-            certify_scalar_positive([2, 2], &coefficients),
-            CertificateStatus::Certified
-        );
-        assert_eq!(
-            certify_scalar_positive([2, 2], &coefficients[..8]),
-            CertificateStatus::Indeterminate
-        );
+    fn invalid_degree_or_control_net_is_indeterminate() {
         assert_eq!(
             certify_with_corners([0, 1], &[], &[]),
             CertificateStatus::Indeterminate

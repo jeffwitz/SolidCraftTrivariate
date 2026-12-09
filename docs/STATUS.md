@@ -42,12 +42,19 @@ five recipe rebuilds on the frozen production revision were byte-identical.
 The separately pinned geometry oracle matches the protocol SHA and reports
 all five cases valid, each with a closed one-solid OCCT STEP readback and the
 expected 10 blocks/11 interfaces. This closes the frozen geometric-input
-gate; it is not a mechanics result. The SciPy oracle passes its synthetic
-tests; no FieldCraft production solve has run. First close the actual G+Smo
-`gsDofMapper` to canonical DOF permutation over all 15 manifests and the exact
-support/load face-set mapping plus load-integral checks for all five cases.
-Then run only the protocol's x64-y64 h0/q16 agreement pilot against the
-independent oracle. Do not start the corpus campaign unless that pilot passes.
+gate; it is not a mechanics result. The actual pinned G+Smo `gsDofMapper`
+permutation now passes all 15 manifests: 10/80/640 patches, 171/975/6,399
+scalar DOFs, bijective per-component maps, and every oriented C0 pair equal
+for x/y/z. The audit artifact SHA-256 is
+`df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a`; its
+deterministic rerun took 2.68 s, and the combined manifest/oracle/mapper suite
+passes 13/13 in 18.554 s. The SciPy oracle passes its synthetic tests; no
+FieldCraft production solve has run. Still required before the h0 pilot:
+support/load face-set mapping and q16 area/resultant/moment checks for all
+five cases, the frozen raw-NURBS Rust path test, and the campaign runtime
+manifest. Then run only the protocol's x64-y64 h0/q16 agreement pilot against
+the independent oracle. Do not start the corpus campaign unless that pilot
+passes.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

@@ -834,3 +834,49 @@ fn connected_blind_pocket_and_opening_rim_export_split_step() {
         "every connected-body treatment should export through both STEP paths: {observations:#?}"
     );
 }
+
+#[test]
+#[ignore = "T3 discrete-size sweep: 200 native 3D certificates across 50 seeded bodies"]
+fn opening_rim_accepts_r12_and_r8_on_fifty_seeded_connected_bodies() {
+    let mut accepted = 0;
+    for case in 0..50 {
+        let (source, pocket, frame) = generated_case(case);
+        let pocketed = blind_pocket_in_connected_body(&source, "target", &pocket, &frame)
+            .unwrap_or_else(|error| panic!("case {case}: pocket refused: {error}"));
+        let before = pocketed.body;
+        let wall_feature = format!("feature/{}/wall", pocket.contour);
+        let floor_feature = format!("feature/{}/floor", pocket.contour);
+        let selection = NativeCapSelection {
+            wall_feature: wall_feature.clone(),
+            upper: pocket.entry == PocketEntry::Upper,
+        };
+        for divisor in [12, 8] {
+            let size = &pocket.radius / q(divisor, 1);
+            let operations = [
+                (
+                    "fillet",
+                    EdgeOperation::Fillet {
+                        radius_mm: measure_q(&size),
+                    },
+                ),
+                (
+                    "symmetric chamfer",
+                    EdgeOperation::Chamfer {
+                        setback_first_mm: measure_q(&size),
+                        setback_second_mm: measure_q(&size),
+                    },
+                ),
+            ];
+            for (name, operation) in operations {
+                let edit = edit_blind_pocket_opening_rim(&before, &selection, &frame, operation)
+                    .unwrap_or_else(|error| {
+                        panic!("case {case}, radius/{divisor}, {name}: {error}")
+                    });
+                assert_floor_and_neighbors_exact(&before, &floor_feature, &wall_feature, &edit);
+                assert!(edit.certified_cells > 0);
+                accepted += 1;
+            }
+        }
+    }
+    assert_eq!(accepted, 200);
+}

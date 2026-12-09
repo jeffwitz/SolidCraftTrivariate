@@ -103,18 +103,20 @@ section directions: for each axis it is
 1/4 or 3/4. This keeps the complete circle strictly inside the rectangle
 while varying its clearance to each side. The seeded pseudorandom sequence
 selects among six exact right-handed signed axis permutations, including axis
-reversals, and generates translations. Upper and lower entry alternate. Each
-treatment size is exactly `radius/16`, the qualified size point, fixed before the
-campaign and independent of the outcome. Larger sizes are unqualified, not
-automatically refused. The metamorphic test holds generated case 0 fixed and
-compares exact normalized rational parent maps after translation, a signed
-axis permutation, and uniform scale ×2. A separate case-index-7 counterexample
+reversals, and generates translations. Upper and lower entry alternate. The
+active generated test uses the fixed ratio `radius/16`. A separate ignored T3
+test checks the fixed ratios `radius/12` and `radius/8` on the same 50 cases,
+requiring both operations at each ratio to pass (200/200 edits). These are
+discrete tested points; they do not prove a continuous maximum size or general
+monotonicity. The metamorphic test holds generated case 0 fixed and compares
+exact normalized rational parent maps after translation, a signed axis
+permutation, and uniform scale ×2. A separate case-index-7 counterexample
 (initial state `0xadcac756ddb7562b`) keeps the larger fillet request
 `3*radius/16` (1/2 mm): the exact Jacobian certificate returns a
 strictly negative cell verdict, reported as `native_cap_cell_folds`, and the
 input remains unchanged. This is a certified geometric fold, not a size-limit
-refusal. The qualified admission is limited to `radius/16`; larger relative
-sizes are outside its claim and must pass their own geometric certificate.
+refusal. Relative sizes other than the three tested points remain unqualified;
+each request must still pass its own geometric certificate.
 
 Near misses require an atomic explicit refusal code when the opposite stock cap
 is selected or when the requested treatment reaches the floor. A separate

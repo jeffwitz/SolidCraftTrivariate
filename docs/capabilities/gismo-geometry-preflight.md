@@ -56,3 +56,16 @@ claim.
 
 Current build pins and observed preflight gates are recorded in
 [`the S5.1 preflight review`](../reviews/2026-12-09-gismo-s51-preflight/README.md).
+
+## Optional external build
+
+`tools/gismo/build_pinned.sh` fetches the exact G+Smo release tag and
+gsElasticity object ID, checks the resolved SHAs, and refuses tracked,
+untracked or ignored changes in either pinned source tree. Build, install and
+reader caches are kept outside the upstream sources; cache keys include both
+full dependency SHAs and relevant source/toolchain fingerprints. Each run
+writes a local JSON environment manifest. `--dry-run` performs the pin and
+clean-tree checks without configuring or compiling. The script and its
+temporary dirty-tree regression checks are documented in
+[`tools/gismo/README.md`](../../tools/gismo/README.md). These external sources
+and binaries remain optional and are not included in SolidCraft packages.

@@ -30,21 +30,48 @@ file-level notices and distribution terms have been reviewed.
 From a clean checkout, run:
 
 ```sh
-tools/gismo/build_pinned.sh /tmp/solidcraft-gismo-s51
+tools/gismo/build_pinned.sh /tmp/solidcraft-gismo-s51 | tee /tmp/s51-build.log
+reader_build="$(sed -n 's/^Reader build: //p' /tmp/s51-build.log | tail -n1)"
 ```
 
-The script clones the pinned G+Smo release and gsElasticity commit only when
-those directories are absent. It refuses to use an existing checkout whose
-SHA differs from the pins. It configures G+Smo with
-`GISMO_OPTIONAL=gsElasticity`, `GISMO_WITH_PARDISO=OFF` and OpenMP disabled,
-does not build examples or unit tests, checks both source SHAs after the
-configure/build/install phases, then builds the reader and preflight driver
-against the installed `gismo.pc` file and pinned gsElasticity headers. The
-reader build directory is keyed by the absolute `tools/gismo` source path, so
-worktrees that share one external G+Smo build root do not share a CMake cache
-configured for a different source tree. Existing unkeyed `reader-build`
-caches are left untouched. The sources remain external dependencies; the Rust
-kernel and SolidCraft plugin gain no mandatory C++ dependency.
+The script fetches G+Smo by the pinned `v26.09.0` tag and gsElasticity by its
+full pinned object ID; it verifies both resulting full SHAs and verifies that
+the tag resolves to the G+Smo SHA. It refuses tracked, untracked, or ignored
+source-tree changes before and after each configure, build, and install phase.
+Build/install directories are outside both upstream
+checkouts and their keys contain both full upstream SHAs plus toolchain and
+configuration fingerprints. The reader cache key also includes both SHAs,
+the `tools/gismo` source-content fingerprint, its absolute source path, and
+the toolchain fingerprint. The script never cleans or overwrites a dirty
+checkout.
+
+Each run writes a JSON environment manifest under the printed
+`Environment manifest:` path. It records source SHAs, the Eigen tree SHA,
+host/platform, compiler/CMake/Git/pkg-config/make versions, zlib, relevant
+build environment variables, flags, and output paths. The pinned upstream
+sources and resulting binaries remain outside the SolidCraft checkout; the
+script does not package or install the G+Smo reader into the product.
+
+To inspect pins, tree cleanliness, cache paths, and the environment without
+configuring or compiling:
+
+```sh
+tools/gismo/build_pinned.sh --dry-run /tmp/solidcraft-gismo-s51
+```
+
+The dry run still fetches missing pinned source checkouts and writes a
+manifest. For the source-tree guard checks (both tracked and untracked changes
+in each upstream checkout), run:
+
+```sh
+tools/gismo/test_build_pinned.sh
+```
+
+This test clones the pinned sources into a temporary directory, verifies the
+dry-run manifest, injects tracked, untracked and ignored dirty-tree probes,
+checks that each is refused, and deletes only its own temporary directory. It needs network
+access on the first run. Set `S51_TEST_KEEP_ROOT=1` to keep that test directory
+for inspection.
 
 The first run requires network access and a full G+Smo build. Set
 `S51_BUILD_JOBS` to change the number of compilation jobs.
@@ -55,9 +82,7 @@ The build command prints the worktree-specific executable path. To audit XML
 emitted by the native exporter, run that printed executable:
 
 ```sh
-repo_root="$(git rev-parse --show-toplevel)"
-reader_key="$(printf '%s' "$repo_root/tools/gismo" | sha256sum | cut -c 1-16)"
-reader="/tmp/solidcraft-gismo-s51/reader-builds/$reader_key/gismo_xml_audit"
+reader="$reader_build/gismo_xml_audit"
 "$reader" /path/to/geometry.xml
 ```
 
@@ -71,10 +96,8 @@ validates the geometry-map ordinals and explicitly refuses partial interfaces
 that this adapter cannot represent.
 
 ```sh
-repo_root="$(git rev-parse --show-toplevel)"
-reader_key="$(printf '%s' "$repo_root/tools/gismo" | sha256sum | cut -c 1-16)"
-reader="/tmp/solidcraft-gismo-s51/reader-builds/$reader_key/gismo_xml_audit"
-preflight="/tmp/solidcraft-gismo-s51/reader-builds/$reader_key/gismo_elasticity_preflight"
+reader="$reader_build/gismo_xml_audit"
+preflight="$reader_build/gismo_elasticity_preflight"
 python3 tools/gismo/check_asymmetric_witness.py --reader "$reader" --preflight "$preflight" \
   /path/to/gismo-export/tests/references/gismo/geometry.xml \
   /path/to/gismo-export/tests/references/gismo/geometry-map.json \

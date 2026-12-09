@@ -162,3 +162,52 @@ packaging.
 
 No upstream message was sent and no licensing permission was inferred from
 the build succeeding.
+
+## Optional build-script hardening follow-up
+
+The optional bootstrap was hardened in the S5.1 reader worktree without
+changing the geometry kernel, plugin, dependency license assessment, or package
+contents:
+
+* G+Smo is fetched from the explicit `v26.09.0` tag ref and gsElasticity from
+  its full pinned object ID; both full commit SHAs are checked. The G+Smo tag
+  is also checked to resolve to the pinned commit. No moving default branch is
+  cloned.
+* Before and after each G+Smo configure/build/install and reader
+  configure/build step, the script checks both pins and rejects tracked,
+  untracked, or ignored files in either upstream source tree. It never cleans
+  a dirty checkout.
+* Build and install paths are outside the upstream source trees. Their cache
+  keys contain both full upstream SHAs, the source path, configuration and
+  toolchain fingerprints. The reader cache additionally includes its source
+  content hash and absolute worktree path.
+* Every run writes a local JSON environment manifest with the pinned SHAs,
+  Eigen tree SHA, host, toolchain versions, relevant build environment,
+  CMake flags, and output paths. The optional G+Smo/gsElasticity checkout,
+  install, and executables remain external and are not packaged.
+* `tools/gismo/test_build_pinned.sh` creates its own temporary source checkouts,
+  checks the dry-run manifest, and verifies that tracked and untracked probes
+  in both repositories plus an ignored G+Smo file are refused. It removes only
+  its own temporary directory.
+
+Validation on the script-hardening revision:
+
+```text
+rtk bash -n tools/gismo/build_pinned.sh
+rtk bash -n tools/gismo/test_build_pinned.sh
+rtk git diff --check
+rtk proxy /usr/bin/time -p ./tools/gismo/test_build_pinned.sh
+Pinned build script dry-run checks passed.
+real 8.49
+user 3.53
+sys 2.22
+```
+
+The test performed source fetches and dry-runs only; it did not reconfigure or
+rebuild G+Smo, run the XML reader, or run a mechanical solve. The earlier
+pinned build and geometry/mechanics preflight results remain as recorded
+above, but the refactored output layout and full build were not requalified by
+this script-level test. The toolchain is recorded rather than locked, so the
+manifest improves auditability but does not promise bit-for-bit reproducible
+binaries. Signature verification and gsElasticity license clarification also
+remain open.

@@ -80,7 +80,15 @@ clarification at `91b45c1c`: its eight tests pass on the combined tree
 source, boundary and geometry maps, differing only in quadrature metadata and
 the dependent analysis-map hash. The converter performs no mechanics. q16/q32
 bundles were regenerated with recorded file hashes. External G+Smo XML
-readback of these refreshed bundles remains pending. A Rust h0 Q2 matrix/load example is gated
+readback of these refreshed bundles now passes for both q16 and q32 using the
+pinned `fieldcraft_elasticity` driver's `--validate-only` path. Each output
+reports 10 patches, 11 interfaces, 171 scalar DOFs and 513 vector DOFs, with
+mechanics assembly and solve both false. The binary SHA-256 is
+`7154ae0dee3ffd323341da8b9208a99840a8acc4c83acf2f88e6eaf249c1b71e`; the
+q16 and q32 validation output hashes are `72361df82553ecfe74f695d3e2edfd1b74e04c0c69d3817fb7face64dfbcc4dd`
+and `27fda20684089afb5c4440b48c0d68c50c664abd5411aa5074a9cf2035d0b981`.
+The commands and hashes are recorded in `fieldcraft_pre_run_gate_status.json`.
+A Rust h0 Q2 matrix/load example is gated
 by the pre-run record, pins the exact manifest bytes and sequence hash, and
 compiles; it exposes canonical K/F only. Its attempted invocation was refused
 by the disabled gate before assembly and created no output. The independent
@@ -89,12 +97,9 @@ wall); this remains a Rust-only regression, not a paired observation. The h0 q16
 procedure is frozen in
 `docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md` (SHA-256
 `f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b`). A
-separate C++ FieldCraft mechanics driver is in progress on
-`luna/gismo-fieldcraft-cpp` with a validate-only path and fail-closed pilot
-path. The G+Smo driver binary, validation-only XML readback, and refreshed
-environment manifest remain pending for campaign use. The driver now builds
-locally and its solve-free q16/q32 XML readback passes. The refreshed
-environment manifest and committed executable pins are still pending. Do not
+separate C++ FieldCraft mechanics driver and fail-closed pilot gate are
+integrated in this candidate. The refreshed environment manifest and final
+executable/input pins remain pending, as does the result comparator. Do not
 run the x64-y64 agreement pilot or start the corpus campaign until those
 prerequisites are explicitly recorded and pass.
 The campaign environment is an intentionally pre-authorization capture and

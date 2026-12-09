@@ -69,14 +69,13 @@ environment tests pass 6/6 in 1.311 s, and the manifest checker passes in
 variables unset; a metadata-only child probe applies the protocol's four
 thread variables and single highest-capacity CPU without changing the parent
 or host. The existing G+Smo C++ preflight only solves a synthetic affine
-case; there is not yet a FieldCraft
-x64-y64 h0/q16 comparative driver. The existing Rust-only FieldCraft script
-is not a substitute because it also runs q8/q24/q32 and does not compare the
-G+Smo solution. A dedicated pilot driver is being implemented; its
-G+Smo h0 mechanics executable must be built and pinned, and the exact pilot
-sequence must be recorded before running the protocol's x64-y64 h0/q16
-agreement pilot against the independent oracle. Do not start the corpus
-campaign unless that pilot passes.
+case; there is not yet a FieldCraft x64-y64 h0/q16 comparative driver. The
+existing Rust-only FieldCraft script is not a substitute because it also runs
+q8/q24/q32 and does not compare the G+Smo solution. A manifest-to-G+Smo h0
+bundle converter is now being implemented; a G+Smo mechanics entry point and
+the pilot sequence remain to be built and pinned. Do not run the protocol's
+x64-y64 h0/q16 agreement pilot or start the corpus campaign until those gates
+are explicitly recorded and pass.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

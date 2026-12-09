@@ -383,7 +383,7 @@ def restricted_axis_data(U, p, order, lo, hi):
         active = np.arange(span-p, span+1, dtype=int)
         out.append({'active': active, 'N': np.asarray(spline(points)[:,active], dtype=float),
                     'dN': np.asarray(deriv(points)[:,active], dtype=float),
-                    'weights': wi * (b-a)})
+                    'weights': wi * float(b-a)})
     return out
 
 

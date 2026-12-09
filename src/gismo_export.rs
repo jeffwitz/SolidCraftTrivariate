@@ -25,8 +25,6 @@ use crate::{
 pub struct GismoParentRepresentation {
     /// Standard G+Smo XML containing geometries only.
     pub geometry_xml: String,
-    /// Existing exact `native_nurbs_body_v1` body, with parents ID-sorted.
-    pub native_body_json: Json,
     /// Explicit G+Smo geometry IDs, native IDs, axes and domains.
     pub geometry_map_json: Json,
     /// C0 interface sides and boundary-region mapping for a reader.
@@ -440,10 +438,6 @@ pub fn export_native_parent_representation(
     let structure = body.validate_structure()?;
     let mut parents: Vec<_> = body.parents.iter().collect();
     parents.sort_by(|first, second| first.id.cmp(&second.id));
-    let mut canonical_body = body.clone();
-    canonical_body
-        .parents
-        .sort_by(|first, second| first.id.cmp(&second.id));
     let ids = parents
         .iter()
         .enumerate()
@@ -467,7 +461,6 @@ pub fn export_native_parent_representation(
     let export_audit_json = audit_json(&structure, body);
     Ok(GismoParentRepresentation {
         geometry_xml,
-        native_body_json: canonical_body.to_json(),
         geometry_map_json,
         boundary_map_json,
         export_audit_json,

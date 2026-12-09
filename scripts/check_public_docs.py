@@ -277,18 +277,20 @@ def launcher_audit(site: Path, extraction_root: Path) -> dict:
     base = None
     deadline = time.monotonic() + 10
     try:
-        while time.monotonic() < deadline and process.poll() is None:
-            readable, _, _ = select.select([process.stdout], [], [], 0.25)
-            if not readable:
-                continue
-            line = process.stdout.readline()
-            if not line:
-                break
+        readable, _, _ = select.select([process.stdout], [], [], 10)
+        if not readable:
+            raise ValueError("site launcher produced no startup output")
+        line = process.stdout.readline()
+        while line and time.monotonic() < deadline:
             lines.append(line.rstrip())
             match = re.search(r"URL: (http://127\.0\.0\.1:\d+/)", line)
             if match:
                 base = match.group(1)
                 break
+            # The launcher emits its complete startup banner in one flushed
+            # write. readline() consumes the remaining lines from TextIO's
+            # buffer; select() would not see those already-buffered bytes.
+            line = process.stdout.readline()
         if not base:
             raise ValueError("site launcher did not start from a different working directory: "
                              + " | ".join(lines))

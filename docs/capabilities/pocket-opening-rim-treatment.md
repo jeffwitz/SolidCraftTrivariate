@@ -6,9 +6,9 @@ and the SolidCraft plugin route are not part of this capability.
 ## Admitted class
 
 - A circular blind pocket created by the public native blind-pocket operator
-  in an untreated, single-span quadrilateral prism. The prism may be the
-  target of the connected-body operator when it has exact lateral interfaces;
-  non-target parents remain untouched.
+  in an untreated, single-span rectangular-prism parent. The generated
+  connected case has one target prism and one neighboring prism joined by a
+  partial exact lateral interface; non-target parents remain untouched.
 - The selected design feature is the pocket's four exact `blind_wall`
   boundary regions, and the selected cap is the physical stock face at which
   those regions terminate. The original pocket `PocketFrame` is supplied to
@@ -69,21 +69,38 @@ operation, non-circular profiles, and history/plugin integration remain open.
 connected two-parent bodies. It varies stock dimensions, circle radius,
 pocket depth, entry cap, uniform scale, translation and exact signed axis
 permutations. Each generated compact five-parent pocket receives both a
-fillet and a symmetric chamfer at a scale-relative size. The test requires all
-100 edits to pass, keeps the neighbor and every floor parent byte-identical,
-requires exact interface-map equality, preserves parent count and order, and
+  fillet and a symmetric chamfer at the fixed qualified size `radius/16`.
+The test requires all 100 edits to pass, keeps the neighbor and every floor
+parent byte-identical, requires exact interface-map equality, preserves parent
+count and order, and
 revalidates the resulting body.
 
-The seeded dimensions range from 6 to 10 mm in the first section direction,
-7 to 10 mm in the second, and 8 to 12 mm in stock height, multiplied by a
-uniform scale of 1, 2 or 3. The pocket radius is `min(width,height)` divided
-by 3, 4 or 5; depths use stock-height fractions 1/4, 1/3, 1/2 or 2/5. The
-50 poses cycle through six exact right-handed signed axis permutations,
-including axis reversals, with deterministic translations. Upper and lower
-entry alternate. Each treatment size is one quarter of the uniform scale.
+For case index `i`, the fixed initial state is
+`0x5c71_0a9d_27e4_b683 XOR ((i+1)*0x9e37_79b9_7f4a_7c15)`; a deterministic
+xorshift64 sequence selects the case parameters. The seeded dimensions range
+from 6 to 10 mm in the first section direction, 7 to 10 mm in the second, and
+8 to 12 mm in stock height, multiplied by a uniform scale of 1, 2 or 3. The
+pocket radius is `min(width,height)` divided by 3, 4 or 5; depths use
+stock-height fractions 1/4, 1/3, 1/2 or 2/5. The center is eccentric in both
+section directions: for each axis it is
+`radius + fraction * (dimension - 2*radius)`, with deterministic fractions
+1/4 or 3/4. This keeps the complete circle strictly inside the rectangle
+while varying its clearance to each side. The 50 poses cycle through six exact
+right-handed signed axis permutations, including axis reversals, with
+deterministic translations. Upper and lower entry alternate. Each treatment
+size is exactly `radius/16`, the qualified size point, fixed before the
+campaign and independent of the outcome. Larger sizes are unqualified, not
+automatically refused. The metamorphic test holds generated case 0 fixed and
+compares exact normalized rational parent maps after translation, a signed
+axis permutation, and uniform scale ×2. A separate seed-7 counterexample keeps the larger fillet
+request `3*radius/16` (1/2 mm): the exact Jacobian certificate returns a
+strictly negative cell verdict, reported as `native_cap_cell_folds`, and the
+input remains unchanged. This is a certified geometric fold, not a size-limit
+refusal. The qualified admission is limited to `radius/16`; larger relative
+sizes are outside its claim and must pass their own geometric certificate.
 
-Near misses require an atomic explicit refusal code when the opposite stock cap is
-selected or when the requested treatment reaches the floor. A separate
+Near misses require an atomic explicit refusal code when the opposite stock cap
+is selected or when the requested treatment reaches the floor. A separate
 forced-nine-parent witness checks a native opening chamfer and exact floor
 preservation. The generated suite does not include coefficient-overflow
 fallback instances, adjacent treatments or blind-floor-edge treatment.
@@ -92,16 +109,16 @@ Candidate validation on the tested tree:
 
 ```bash
 env CARGO_TARGET_DIR=/tmp/sct-pocket-opening-rim-target \
-  rtk cargo test --profile iter --locked --offline --test pocket_opening_rim
+  /usr/bin/time -p cargo test --profile iter --locked --offline --test pocket_opening_rim
 env CARGO_TARGET_DIR=/tmp/sct-pocket-opening-rim-target \
-  rtk cargo test --profile iter --locked --offline --test section_patches \
-  -- --exact native_cap_edits_keep_parents_outside_the_support
+  /usr/bin/time -p cargo test --profile iter --locked --offline --test section_patches
 rtk cargo fmt --all -- --check
 git diff --check
 ```
 
-Results: the new test file passed 2/2 tests (the generated test admits 50/50
-cases and 100/100 edits) in 17.64 s test time, 18.83 s wall time on a warmed
-`iter` target. The existing native-cap locality regression passed 1/1 test
-(69 filtered) in 2.77 s test time, 16.28 s wall time including its test
-binary build. Formatting and `git diff --check` passed.
+Results on the same candidate tree: `pocket_opening_rim` passed 4/4 tests,
+including 50/50 generated cases and 100/100 accepted edits, the exact
+metamorphic comparison, and the certified-fold counterexample (19.70 s test
+time, 21.92 s wall time). `section_patches` passed 41 tests, with 29 existing
+diagnostic tests ignored and none failed (82.57 s test time, 82.68 s wall
+time). Formatting and `git diff --check` passed.

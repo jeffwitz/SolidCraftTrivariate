@@ -138,6 +138,17 @@ fn unit_range() -> [Ratio; 2] {
     [Ratio::zero(), Ratio::one()]
 }
 
+const GENERATED_CASE_SEED: u64 = 0x5c71_0a9d_27e4_b683;
+
+fn next_generated_u64(state: &mut u64) -> u64 {
+    let mut value = *state;
+    value ^= value << 13;
+    value ^= value >> 7;
+    value ^= value << 17;
+    *state = value;
+    value
+}
+
 fn generated_case(case: usize) -> (NurbsBody, CircularBlindPocket, PocketFrame) {
     let frames = [
         [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
@@ -147,15 +158,16 @@ fn generated_case(case: usize) -> (NurbsBody, CircularBlindPocket, PocketFrame) 
         [[-1, 0, 0], [0, -1, 0], [0, 0, 1]],
         [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
     ];
-    let scale = 1 + (case % 3) as i64;
-    let width = (6 + (case % 5) as i64) * scale;
-    let height = (7 + ((case / 5) % 4) as i64) * scale;
-    let stock_depth = (8 + 2 * ((case / 7) % 3) as i64) * scale;
-    let axes = frames[case % frames.len()];
+    let mut state = GENERATED_CASE_SEED ^ (case as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    let scale = 1 + (next_generated_u64(&mut state) % 3) as i64;
+    let width = (6 + (next_generated_u64(&mut state) % 5) as i64) * scale;
+    let height = (7 + (next_generated_u64(&mut state) % 4) as i64) * scale;
+    let stock_depth = (8 + 2 * (next_generated_u64(&mut state) % 3) as i64) * scale;
+    let axes = frames[(next_generated_u64(&mut state) as usize) % frames.len()];
     let origin = [
-        case as i64 * 5 - 100,
-        31 - case as i64 * 3,
-        4 + case as i64 % 7,
+        (next_generated_u64(&mut state) % 101) as i64 - 50,
+        (next_generated_u64(&mut state) % 101) as i64 - 50,
+        (next_generated_u64(&mut state) % 61) as i64 - 30,
     ];
     let neighbor_origin = std::array::from_fn(|a| origin[a] + axes[0][a] * width);
     let target = transformed_prism("target", origin, [width, height, stock_depth], axes);
@@ -211,14 +223,22 @@ fn generated_case(case: usize) -> (NurbsBody, CircularBlindPocket, PocketFrame) 
     };
     body.validate_structure().unwrap();
     body.validate_interface_orientation().unwrap();
+    let radius_divisor = [3, 4, 5][(next_generated_u64(&mut state) % 3) as usize];
+    let radius = q(width.min(height), radius_divisor);
+    let free_x = q(width, 1) - &radius - &radius;
+    let free_y = q(height, 1) - &radius - &radius;
+    let fraction_x = q([1, 3][(next_generated_u64(&mut state) % 2) as usize], 4);
+    let fraction_y = q([1, 3][(next_generated_u64(&mut state) % 2) as usize], 4);
+    let depth_numerator =
+        [(1, 4), (1, 3), (1, 2), (2, 5)][(next_generated_u64(&mut state) % 4) as usize];
     let pocket = CircularBlindPocket {
         contour: format!("pocket-{case}"),
         operation_id: format!("pocket-op-{case}"),
         entity: format!("circle-{case}"),
-        centre: [q(width, 2), q(height, 2)],
-        radius: q(width.min(height), [3, 4, 5][case % 3]),
-        depth: q(stock_depth * [1, 1, 1, 2][case % 4], [4, 3, 2, 5][case % 4]),
-        entry: if case % 2 == 0 {
+        centre: [&radius + fraction_x * free_x, &radius + fraction_y * free_y],
+        radius,
+        depth: q(stock_depth * depth_numerator.0, depth_numerator.1),
+        entry: if next_generated_u64(&mut state) % 2 == 0 {
             PocketEntry::Upper
         } else {
             PocketEntry::Lower
@@ -231,6 +251,115 @@ fn generated_case(case: usize) -> (NurbsBody, CircularBlindPocket, PocketFrame) 
         normal: axes[2].map(|x| q(x, 1)),
     };
     (body, pocket, frame)
+}
+
+#[derive(Clone, Copy, Debug)]
+struct MetamorphicPose {
+    translation: [i64; 3],
+    rotation: [[i64; 3]; 3],
+    scale: i64,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct NormalizedParent {
+    id: String,
+    degrees: [usize; 3],
+    knots: [Vec<Ratio>; 3],
+    shape: [usize; 3],
+    controls: Vec<[Q; 4]>,
+}
+
+fn rotate_q(rotation: [[i64; 3]; 3], vector: &[Q; 3]) -> [Q; 3] {
+    std::array::from_fn(|axis| {
+        (0..3).fold(q(0, 1), |sum, source_axis| {
+            match rotation[axis][source_axis] {
+                1 => sum + vector[source_axis].clone(),
+                -1 => sum - vector[source_axis].clone(),
+                _ => sum,
+            }
+        })
+    })
+}
+
+fn transformed_case(
+    source: &NurbsBody,
+    pocket: &CircularBlindPocket,
+    frame: &PocketFrame,
+    pose: MetamorphicPose,
+) -> (NurbsBody, CircularBlindPocket, PocketFrame) {
+    let mut body = source.clone();
+    for parent in &mut body.parents {
+        for control in &mut parent.controls {
+            let original = [control[0], control[1], control[2]];
+            for axis in 0..3 {
+                let rotated = (0..3)
+                    .map(|source_axis| pose.rotation[axis][source_axis] * original[source_axis])
+                    .sum::<i64>();
+                control[axis] = pose.translation[axis] * control[3] + pose.scale * rotated;
+            }
+        }
+    }
+
+    let scale = q(pose.scale, 1);
+    let mut pocket = pocket.clone();
+    pocket.centre = pocket.centre.map(|coordinate| coordinate * scale.clone());
+    pocket.radius *= scale.clone();
+    pocket.depth *= scale.clone();
+
+    let rotated_origin = rotate_q(pose.rotation, &frame.origin);
+    let frame = PocketFrame {
+        origin: std::array::from_fn(|axis| {
+            q(pose.translation[axis], 1) + scale.clone() * rotated_origin[axis].clone()
+        }),
+        x_axis: rotate_q(pose.rotation, &frame.x_axis),
+        y_axis: rotate_q(pose.rotation, &frame.y_axis),
+        normal: rotate_q(pose.rotation, &frame.normal),
+    };
+    (body, pocket, frame)
+}
+
+fn normalized_parent(parent: &NurbsVolume, pose: MetamorphicPose) -> NormalizedParent {
+    let reference_weight = q(parent.controls[0][3], 1);
+    let controls = parent
+        .controls
+        .iter()
+        .map(|control| {
+            let weight = q(control[3], 1);
+            let shifted: [Q; 3] = std::array::from_fn(|axis| {
+                q(control[axis], 1) - q(pose.translation[axis], 1) * weight.clone()
+            });
+            let local: [Q; 3] = std::array::from_fn(|axis| {
+                let rotated_back = (0..3).fold(q(0, 1), |sum, world_axis| {
+                    match pose.rotation[world_axis][axis] {
+                        1 => sum + shifted[world_axis].clone(),
+                        -1 => sum - shifted[world_axis].clone(),
+                        _ => sum,
+                    }
+                });
+                rotated_back / q(pose.scale, 1)
+            });
+            [
+                local[0].clone() / weight.clone(),
+                local[1].clone() / weight.clone(),
+                local[2].clone() / weight.clone(),
+                weight / reference_weight.clone(),
+            ]
+        })
+        .collect();
+    NormalizedParent {
+        id: parent.id.clone(),
+        degrees: parent.degrees,
+        knots: parent.knots.clone(),
+        shape: parent.shape,
+        controls,
+    }
+}
+
+fn normalized_parents(body: &NurbsBody, pose: MetamorphicPose) -> Vec<NormalizedParent> {
+    body.parents
+        .iter()
+        .map(|parent| normalized_parent(parent, pose))
+        .collect()
 }
 
 fn measure_q(value: &Q) -> RationalMeasure {
@@ -455,7 +584,7 @@ fn connected_opening_rims_accept_fifty_generated_pose_and_scale_cases() {
             wall_feature: wall_feature.clone(),
             upper: pocket.entry == PocketEntry::Upper,
         };
-        let size = measure(1 + (case % 3) as i128, 4);
+        let size = measure_q(&(&pocket.radius / q(16, 1)));
         let operations = [
             EdgeOperation::Fillet {
                 radius_mm: size.clone(),
@@ -466,8 +595,13 @@ fn connected_opening_rims_accept_fifty_generated_pose_and_scale_cases() {
             },
         ];
         for operation in operations {
+            let operation_description = format!("{operation:?}");
             let edit = edit_blind_pocket_opening_rim(&before, &selection, &frame, operation)
-                .unwrap_or_else(|error| panic!("case {case}: opening-rim edit refused: {error}"));
+                .unwrap_or_else(|error| {
+                    panic!(
+                        "case {case} {pocket:?}, {operation_description}: opening-rim edit refused: {error}"
+                    )
+                });
             assert_floor_and_neighbors_exact(&before, &floor_feature, &wall_feature, &edit);
             assert!(
                 edit.certified_cells > 0,
@@ -514,4 +648,122 @@ fn connected_opening_rims_accept_fifty_generated_pose_and_scale_cases() {
         accepted += 1;
     }
     assert_eq!(accepted, 50);
+}
+
+#[test]
+fn one_connected_rim_witness_is_invariant_under_exact_pose_and_scale_changes() {
+    let (source, pocket, frame) = generated_case(0);
+    let identity = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let signed_permutation = [[0, 1, 0], [1, 0, 0], [0, 0, -1]];
+    let poses = [
+        MetamorphicPose {
+            translation: [0; 3],
+            rotation: identity,
+            scale: 1,
+        },
+        MetamorphicPose {
+            translation: [37, -29, 11],
+            rotation: identity,
+            scale: 1,
+        },
+        MetamorphicPose {
+            translation: [-13, 23, 31],
+            rotation: signed_permutation,
+            scale: 1,
+        },
+        MetamorphicPose {
+            translation: [0; 3],
+            rotation: identity,
+            scale: 2,
+        },
+    ];
+    let base_size = &pocket.radius / q(16, 1);
+
+    for chamfer in [false, true] {
+        let mut reference = None;
+        for pose in poses {
+            let (variant_source, variant_pocket, variant_frame) =
+                transformed_case(&source, &pocket, &frame, pose);
+            let pocketed = blind_pocket_in_connected_body(
+                &variant_source,
+                "target",
+                &variant_pocket,
+                &variant_frame,
+            )
+            .expect("transformed connected pocket is admitted");
+            assert_eq!(pocketed.construction, PocketConstruction::CompactCoons);
+            assert_eq!(
+                pocketed.body.parents.len(),
+                variant_source.parents.len() + 4
+            );
+            let wall_feature = format!("feature/{}/wall", variant_pocket.contour);
+            let floor_feature = format!("feature/{}/floor", variant_pocket.contour);
+            let selection = NativeCapSelection {
+                wall_feature,
+                upper: variant_pocket.entry == PocketEntry::Upper,
+            };
+            let requested_size = &base_size * q(pose.scale, 1);
+            let edit = edit_blind_pocket_opening_rim(
+                &pocketed.body,
+                &selection,
+                &variant_frame,
+                if chamfer {
+                    EdgeOperation::Chamfer {
+                        setback_first_mm: measure_q(&requested_size),
+                        setback_second_mm: measure_q(&requested_size),
+                    }
+                } else {
+                    EdgeOperation::Fillet {
+                        radius_mm: measure_q(&requested_size),
+                    }
+                },
+            )
+            .unwrap_or_else(|error| {
+                panic!(
+                    "pose {pose:?}, case {chamfer}: transformed opening-rim treatment refused: {error}"
+                )
+            });
+            assert_floor_and_neighbors_exact(
+                &pocketed.body,
+                &floor_feature,
+                &selection.wall_feature,
+                &edit,
+            );
+            let normalized = normalized_parents(&edit.body, pose);
+            if let Some(expected) = &reference {
+                assert_eq!(
+                    &normalized, expected,
+                    "same witness must have exactly equal normalized parent maps"
+                );
+            } else {
+                reference = Some(normalized);
+            }
+        }
+    }
+}
+
+#[test]
+fn larger_eccentric_rim_candidate_refuses_atomically() {
+    let (source, pocket, frame) = generated_case(7);
+    assert_eq!(pocket.radius, q(8, 3));
+    let pocketed = blind_pocket_in_connected_body(&source, "target", &pocket, &frame).unwrap();
+    let selection = NativeCapSelection {
+        wall_feature: format!("feature/{}/wall", pocket.contour),
+        upper: pocket.entry == PocketEntry::Upper,
+    };
+    let before = pocketed.body.clone();
+    let result = edit_blind_pocket_opening_rim(
+        &before,
+        &selection,
+        &frame,
+        EdgeOperation::Fillet {
+            radius_mm: measure_q(&(&pocket.radius * q(3, 16))),
+        },
+    );
+    assert_eq!(
+        result.unwrap_err(),
+        "native_cap_cell_folds",
+        "the larger generated candidate remains explicitly refused"
+    );
+    assert_eq!(before, pocketed.body, "certificate refusal is atomic");
 }

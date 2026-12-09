@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["elevate","evaluate","evaluate_tensor","multiply_linear","projectively_equal","remove_common_factor","restrict","split"],"type":["Q"]};

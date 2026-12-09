@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PreparationError"],"fn":["prepare_embedded_edges"],"struct":["PreparationPolicy","PreparationReport","PreparedBody"]};

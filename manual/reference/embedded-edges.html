@@ -1,0 +1,289 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Embedded design edges and local treatments &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Pocket-floor terminations: a coupled construction" href="pocket-terminations.html" />
+    <link rel="prev" title="Exact interfaces without matching knot vectors" href="exact-interfaces.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#start-with-four-different-objects">Start with four different objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#prepare-the-place-where-a-feature-will-act">Prepare the place where a feature will act</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#keep-representation-changes-separate-from-material-changes">Keep representation changes separate from material changes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="kernel-philosophy.html#read-the-evidence-as-a-chain">Read the evidence as a chain</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="persistent-volumes.html">Persistent NURBS volumes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-interfaces.html">Exact interfaces without matching knot vectors</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Embedded design edges and local treatments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pocket-terminations.html">Pocket-floor terminations: a coupled construction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-arithmetic.html">Exact arithmetic and rational geometry</a></li>
+<li class="toctree-l4"><a class="reference internal" href="proof-contract.html">The construction and proof contract</a></li>
+<li class="toctree-l4"><a class="reference internal" href="illustration-workflow.html">Reproducible explanatory figures</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+          <li class="breadcrumb-item"><a href="kernel-philosophy.html">The construction philosophy</a></li>
+      <li class="breadcrumb-item active">Embedded design edges and local treatments</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/embedded-edges.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="embedded-design-edges-and-local-treatments">
+<h1>Embedded design edges and local treatments<a class="headerlink" href="#embedded-design-edges-and-local-treatments" title="Link to this heading"></a></h1>
+<p>An embedded design edge is a physical sharp edge carried by an interior
+knot of one parent’s exterior side. It is not necessarily a seam between
+two persistent volumes. The planner prepares a folded support around that
+edge so that rounding it later can change the outer geometry while keeping
+the support’s unaffected interfaces exact.</p>
+<p>Here <em>embedded</em> describes where the design edge lies in the parent
+parameterization. It does not mean an immersed background discretization.
+The material is still constructed from explicit trivariate maps.</p>
+<figure class="kernel-figure align-default" id="id1">
+<a class="reference external image-reference" href="../_static/kernel-figures/embedded-edge.svg"><img alt="A folded parent carries a sharp corner at an internal knot; the same prepared support carries a chamfer or fillet while its inner boundary stays fixed." src="../_images/embedded-edge.svg" />
+</a>
+<figcaption>
+<p><span class="caption-text">A section explains the prepared-support idea. Sweeping this drawing is
+valid only for the admitted translation-prism family; it does not prove
+a general three-dimensional corner construction.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="prepare-the-support-before-editing-the-feature">
+<h2>Prepare the support before editing the feature<a class="headerlink" href="#prepare-the-support-before-editing-the-feature" title="Link to this heading"></a></h2>
+<p>The admitted source is an audited material complex with design-face
+lineage. Preparation identifies the complete material fan around a sharp
+extrusion edge, including sectors hidden from the exterior shell. It
+reorganizes that neighborhood into folded supports and residual material,
+then fuses compatible cells into native NURBS parents. This preparation
+preserves the original material. A changed partition has an explicit
+construction reason and recorded provenance.</p>
+<p>Each folded parent has a direction along the section profile, an
+interior-to-exterior direction, and an axial direction. The sharp corner is
+an internal C0 knot along the outer profile. The inner profile and the two
+radial ends form interfaces that subsequent local edits must preserve.
+The chosen support width supplies a geometric size domain for the feature;
+it is not a promise that every radius fits.</p>
+<p>Source admission uses complete rational tensor identities to recognize
+planar translation prisms, including degree-elevated representations. Four
+matching corner samples would not establish prismaticity. For the admitted
+templates, strict section determinants, oriented boundary cancellation and
+a simple degree-one source boundary support the material-coverage argument.
+The source must already be a valid material complex.</p>
+</section>
+<section id="adaptive-contact-parameters-on-the-prepared-folds">
+<h2>Adaptive contact parameters on the prepared folds<a class="headerlink" href="#adaptive-contact-parameters-on-the-prepared-folds" title="Link to this heading"></a></h2>
+<p>The edit computes exact contact parameters independently on the two outer
+rails, using the requested size and the geometry of the prepared reference
+fold. The two parameters can move between requests. The chamfer restricts
+the straight chord at the original crease with a common affine parameter
+speed. Exact half-plane constraints keep inner contacts on the material
+side of the chord and place the join inside both inner-rail half-planes.
+The fillet uses a rational conic with exact contact derivatives. Both
+operations use degree two and multiplicity two at the contacts.</p>
+<p>Each straight outer tail is reparameterized to meet the new contact. The
+inner side and the two radial section ends preserve their exact maps.
+The original crease is removed only if exact whole-parent knot removal
+succeeds. The removal also depends on the parameter speeds of collinear
+inner controls. Otherwise the crease stays in the stored representation.</p>
+<p>For degree <span class="math notranslate nohighlight">\(p\)</span> and internal multiplicity <span class="math notranslate nohighlight">\(m\)</span>, the generic spline
+space guarantees continuity <span class="math notranslate nohighlight">\(C^{p-m}\)</span>. The current degree-two contact
+basis retains multiplicity two, including for the fillet. Its specially
+constructed fillet map nevertheless has matching contact derivatives,
+checked by complete homogeneous identities across all control rows. A
+particular map can be smoother than the minimum its basis guarantees.
+This does not make arbitrary fields in that basis C1, nor remove all
+interfaces between parents. IGA qualification is a separate task.</p>
+</section>
+<section id="the-invariant-is-the-prepared-parent-set">
+<h2>The invariant is the prepared parent set<a class="headerlink" href="#the-invariant-is-the-prepared-parent-set" title="Link to this heading"></a></h2>
+<p>After preparation, admitted operations retain all parent IDs. Unrelated
+parents remain unchanged. Semantic selection uses the original design-face
+pair and piece index, which remain available after the sharp edge has been
+rounded. Replacement reconstructs the selected edge from its prepared
+baseline while preserving other edited parents. A replacement must match
+the control net, knot vectors and shape of a direct edit from that baseline.
+Storage size can change with the request and remains independent of the
+number of prior replacements.</p>
+<p>The signed volume change is measured from the preceding accepted state.
+The construction report lists all affected parent IDs in
+<code class="docutils literal notranslate"><span class="pre">affected_blocks</span></code>. On this native path, <code class="docutils literal notranslate"><span class="pre">knot_closure_size</span></code> counts
+additional knot values, including multiplicity, on propagated parents
+relative to that preceding state. The directly selected fold parents
+remain in <code class="docutils literal notranslate"><span class="pre">affected_blocks</span></code>; their own contact knots are intrinsic to the
+edit. An isolated fold edit has zero knot closure. A pocket-floor fillet can
+have positive closure when matching the neighbor traces adds knots.</p>
+<p>This locality has a physical limit. Axial cap maps change when the requested
+material changes. An exterior cap can change with the boundary; an internal
+cap needs a coherently edited neighbor or a qualified termination. Keeping
+an incompatible neighbor and accepting a gap is never an option. That is
+why a blind-pocket floor is a separate problem, described in
+<a class="reference internal" href="pocket-terminations.html"><span class="doc">Pocket-floor terminations: a coupled construction</span></a>.</p>
+</section>
+<section id="acceptance-is-more-than-a-successful-local-profile">
+<h2>Acceptance is more than a successful local profile<a class="headerlink" href="#acceptance-is-more-than-a-successful-local-profile" title="Link to this heading"></a></h2>
+<p>The current native route admits complete straight extrusion-parallel chains,
+rational orthonormal metric frames and positive axial translations. It
+checks positive weights, monotone tails, exact contacts, every edited span’s
+regularity, unchanged interfaces and construction-specific material change.
+A swept contact triangle bounds changed material. For a concave,
+material-adding edit, clearance from other current parents must also be
+proved. The conservative hull check may refuse an otherwise possible edit.</p>
+<p>The public transaction records an immutable source snapshot, preparation
+policy, operation history and canonical native body. Audit reconstructs
+those stages and compares knots, controls, topology and lineage. A refused
+operation preserves the previous model. STEP export uses a temporary
+compatibility view after replay; it does not replace the canonical parents.</p>
+<p>Unrelated curved parents can pass through unchanged. That is not evidence
+of a general curved-NURBS-edge operator. Top/bottom edges, arbitrary curved
+chains and three-edge vertex blends retain separate qualification gates.
+The vertically swept fold uses a strict span certificate. The pocket-floor
+support can have a declared boundary singularity with a separate physical
+validity argument. See <a class="reference internal" href="pocket-terminations.html"><span class="doc">Pocket-floor terminations: a coupled construction</span></a> for the tested floor
+scope.</p>
+</section>
+<section id="evidence-and-implementation">
+<h2>Evidence and implementation<a class="headerlink" href="#evidence-and-implementation" title="Link to this heading"></a></h2>
+<p>The authoritative
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md">embedded-edge capability</a>
+implements the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-01-embedded-sharp-edges.md">embedded-edge decision</a>.
+Local map construction lives in
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/tree/main/src/nurbs_fold_edit">nurbs_fold_edit</a>;
+whole-body transactions, clearance and replay live in
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/tree/main/src/embedded_edge_edit">embedded_edge_edit</a>.
+The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/cad/embedded-edge-operations/validation.md">integration report</a>
+records 50 generated workflows and 200 accepted transactions in its completed
+qualification campaign. The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/nurbs_fold_edit.rs">fold tests</a>
+and
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/embedded_edge_operations.rs">public-operation tests</a>
+connect those claims to exact derivative identities, preserved parents,
+replacement and replay. The recorded campaign establishes its admitted
+family, not universal corner coverage.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="exact-interfaces.html" class="btn btn-neutral float-left" title="Exact interfaces without matching knot vectors" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="pocket-terminations.html" class="btn btn-neutral float-right" title="Pocket-floor terminations: a coupled construction" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

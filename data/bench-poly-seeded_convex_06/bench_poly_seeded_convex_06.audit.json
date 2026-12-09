@@ -27,7 +27,7 @@
     "kernel_binary_sha256": "32419887d795e7d3d67178e1c3464fbb590057e3f64be38d5200dc73f7977df8",
     "recipe_sha256": "5b8dd4d5ae38613bed176ec4ca67f65e88e4ed380b7b9b4f58051691ad6e71b4",
     "model_sha256": "b5df25200b90708800f60c0e7d5a1802b1ad2b2cb325ff1507831a5eb095ff27",
-    "step_sha256": "95fcfdae670666eb65b8b388339c7f238d14f11ebb8c8a4628645c823bd6c8e5",
+    "step_sha256": "2d59805fb5210a1315fd8bdc8bb987d6ede74430d1a6e3b78cef22e6848919a0",
     "build_report": {
       "bezier_span_count": 9,
       "blocks": 9,

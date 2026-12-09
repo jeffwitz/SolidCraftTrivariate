@@ -9,6 +9,12 @@ and comparisons with independent geometry or finite-element software. Each
 method answers a different question; no single pass should be generalized
 beyond its declared domain and discretization.
 
+For the kernel's operation-by-operation obligations, begin with
+:doc:`proof-contract`. It separates runtime certificates, regression tests,
+independent oracles and canonical replay. :doc:`kernel-philosophy` connects
+those mechanisms to persistent trivariate construction; the studies below
+retain their own narrower geometry and analysis scope.
+
 Geometric and algebraic checks
 ------------------------------
 
@@ -112,16 +118,48 @@ accuracy or runtime. Reproduce the selected runs with
 ``make check-crossed-bending`` and see the
 `measurement report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/crossed-interface-iga/bending-enrichment.md>`_.
 
-Reproducible project gates from the repository root are::
+Development cadence
+-------------------
 
-   cargo test --locked --offline
-   python3 -m unittest discover -s tests -v
-   make check
+The current `validation cadence <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/validation.md>`_
+uses focused development checks and broader milestone campaigns:
 
-``make check`` runs the Rust and Python suites, demonstrations, and published
-geometry checks. Specialized mechanics studies have separate targets such as
-``make check-local-thb`` and ``make check-cylinder-iga``; these should be
-reported by name rather than implied by the general gate.
+.. list-table:: Reproducible targets from the repository root
+   :header-rows: 1
+   :widths: 9 28 63
+
+   * - Tier
+     - Command
+     - Scope
+   * - T0
+     - ``make check-dev``
+     - Formatting and focused library tests
+   * - T1
+     - ``make check-fast``
+     - T0 and representative parent, interface, classification, treatment
+       and refusal cases
+   * - T2
+     - ``make check-integration``
+     - T1 and replacement/atomicity workflows; include plugin tests when
+       the adapter changes
+   * - T3
+     - ``make check-full``
+     - Exhaustive corpora, published geometry, historical replay, STEP and
+       mechanics campaigns
+
+``make check`` is a compatibility alias for **T2**, not a claim that the full
+corpus has run. The cadence changes test frequency; it does not skip
+geometric certificates, exact interface checks or atomic refusals inside
+an operation. Retain each reproduced counterexample in the appropriate
+focused regression set. Warm-cache timing targets in the cadence document
+are goals, not universal hardware guarantees.
+
+Validation receipts reuse successful checks only for the same recorded
+input and environment fingerprint. A cache hit is not a new independent
+measurement. Specialized studies have targets such as
+``make check-local-thb`` and ``make check-cylinder-iga``; report the commands
+actually run and their geometry, discretization and outcomes. Historical
+scientific results do not qualify general native NURBS editing for analysis.
 
 Primary verification reference
 ------------------------------

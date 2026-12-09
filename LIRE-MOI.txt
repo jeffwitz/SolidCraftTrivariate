@@ -1,0 +1,9 @@
+SOLIDCRAFT TRIVARIATE — OFFLINE HTML SITE
+
+This archive contains the project overview, geometry galleries and the compiled scientific manual.
+
+Extract the archive, then run: python3 LANCER-LE-SITE.py
+The launcher serves this directory on a free 127.0.0.1 port and opens the project overview. Use Ctrl+C to stop it.
+
+Build revision: 8f9639ebc8ab888918dc3722b052476c25911287
+Build and validation instructions: docs/site/README.md in the source repository.

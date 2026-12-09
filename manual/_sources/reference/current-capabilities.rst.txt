@@ -1,0 +1,91 @@
+Current capabilities
+====================
+
+The table below is generated from ``docs/site/capabilities.json``. It keeps
+library availability, SolidCraft integration, evidence and geometric scope
+separate. A library capability is not automatically a qualified host
+operation. Headless acceptance is not desktop GUI acceptance. A geometric
+certificate is not an IGA convergence proof.
+
+.. capabilities-start
+
+Implementation snapshot: main ``b18755876c864c119d548ec51d56e8cc348b0461``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-09``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 17 12 12 16 18 25
+
+   * - Capability
+     - Status
+     - Library
+     - SolidCraft
+     - Qualification
+     - Scope and limits
+   * - `Native extrusion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
+     - Integrated
+     - Available
+     - Qualified native path
+     - Named sketch and recipe families
+     - Admitted sketch/recipe families; no universal sketch arrangement.
+   * - `Prepared fillets and chamfers <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md>`_
+     - Integrated
+     - Available
+     - Qualified, bounded scope
+     - Generated vertical-edge and cap-contour classes
+     - Vertical edges and complete cap contours; not all partial or interacting rims.
+   * - `Circular through cut / replay <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/through-cut-untreated-parent.md>`_
+     - Integrated
+     - Available
+     - Qualified D10 headless path
+     - Generated through-cut corpus and D10 witness
+     - Local replacement or explicitly certified section rebuild.
+   * - `Native feature history <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-07-typed-native-operations.md>`_
+     - Integrated
+     - Available
+     - Qualified, bounded scope
+     - Isolated and named connected witnesses
+     - Immutable sidecar, replace/replay, atomic refusal; no universal feature tree.
+   * - `Exact STEP boundary <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-08-step-face-orientations/README.md>`_
+     - Integrated
+     - Available
+     - Qualified, bounded scope
+     - OCCT closed-shell and orientation checks
+     - Sewing, orientation and partial-region extraction; native parents unchanged.
+   * - `Circular blind pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-blind-pocket.md>`_
+     - Integrated
+     - Available
+     - Isolated GUI; connected headless witness
+     - 50 generated quadrilateral prisms and named connected witness
+     - Five parents first; nine-parent certified fallback; multi-span targets excluded.
+   * - `Pocket opening treatment / depth replacement <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md>`_
+     - Integrated
+     - Available
+     - Isolated GUI and headless
+     - Native history replay and isolated host acceptance
+     - Depth increase/decrease and replay; connected GUI remains unqualified.
+   * - `Compact support of cap edits <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/plans/2026-12-07-s43-compact-cap-field.md>`_
+     - Integrated, opt-in utility
+     - Available as library API
+     - Not wired to plugin or history default
+     - 50-pose seeded invariance test; first certified band returned
+     - Tries normalized bands 1/16, 1/8, 1/4, 3/8 in order; no monotonicity assumption; refuses if none certify.
+   * - `Linear elasticity / higher continuity / THB <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/continuity-followup/README.md>`_
+     - Integrated, named studies
+     - Available in analysis tools
+     - FieldCraft, named jobs
+     - Named studies only
+     - Separate analysis qualification; no general IGA solver coverage.
+   * - `IGA on singular compact pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md>`_
+     - Research result, not a general capability
+     - Named witness only
+     - Not qualified in SolidCraft
+     - M1/M3 pass; fixed M2 inconclusive; Duffy reference converges
+     - One Rust-generated witness; no general analysis admissibility claim.
+
+.. capabilities-end
+
+The registry is the maintained source for the README, project home and this
+chapter. Run ``python3 scripts/sync_public_overview.py --write`` after changing
+it, and ``make check-docs-status`` to detect stale generated copies. The
+capability descriptions report the evidence and limits recorded for the
+stated source revision; they do not promote experimental branches.

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_FAN_QUADS"],"enum":["CellRole","TemplateError"],"fn":["prepare_collar","prepare_extended_collar","prepare_t1","prepare_t2"],"struct":["CornerIncidenceChange","FoldPair","PreparedSection","TemplateCell","TemplateCertificate"],"type":["Quad"]};

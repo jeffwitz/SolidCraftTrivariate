@@ -9,6 +9,7 @@
   <title>Geometry representation and certificates &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,9 +22,12 @@
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Boolean operations and edge treatments" href="operations.html" />
     <link rel="prev" title="Construction from native sketches" href="construction.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -46,6 +50,9 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Geometry representation and certificates</a><ul>
@@ -104,24 +111,39 @@
 <h1>Geometry representation and certificates<a class="headerlink" href="#geometry-representation-and-certificates" title="Link to this heading"></a></h1>
 <section id="rational-tensor-product-maps">
 <h2>Rational tensor-product maps<a class="headerlink" href="#rational-tensor-product-maps" title="Link to this heading"></a></h2>
-<p>The native crate represents a volume block as a rational tensor-product
-Bézier/NURBS map over the closed unit cube. Control points are homogeneous;
-positive weights are required where the family contract says so. Physical
-coordinates and dimensions are in millimeters. Parametric coordinates are
-dimensionless. The public primitive API starts with
-<code class="docutils literal notranslate"><span class="pre">RationalBezierMap::new</span></code> and <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> in the
-<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/bezier.rs">Bézier map implementation</a>;
-the crate documentation is the authoritative type-level API.</p>
+<p>The editable native representation is a complex of rational tensor-product
+<code class="docutils literal notranslate"><span class="pre">NurbsVolume</span></code> parents with explicit degrees, knot vectors, tensor shape and
+homogeneous controls, assembled in a <code class="docutils literal notranslate"><span class="pre">NurbsBody</span></code>. Each parent has the active
+parameter domain defined by its knots. Temporary Bézier cells use a local
+unit cube and retain their original parent intervals; extraction does not
+replace persistent parents. Physical coordinates are in millimeters and
+parameters are dimensionless. See the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_volume.rs">volume API</a>,
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_body/mod.rs">body API</a>,
+and <a class="reference internal" href="persistent-volumes.html"><span class="doc">Persistent NURBS volumes</span></a>. The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/bezier.rs">RationalBezierMap API</a>
+remains a low-level primitive used by derived views and earlier families.</p>
 <p>A model contains both geometry and topology. Geometry includes degrees, knots,
 homogeneous controls and span domains. Topology includes block sides, oriented
 face incidences, boundary status, provenance, and persistent identities where
 the family provides them. Geometry equality alone does not define an
 interface: restrictions must match under the recorded parameter orientation
-and, for nested traces, under a certified refinement relation.</p>
+and, for nested traces, under a certified refinement relation.
+The construction rationale starts in <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a>; exact storage
+and the separate proof obligations are explained in <a class="reference internal" href="exact-arithmetic.html"><span class="doc">Exact arithmetic and rational geometry</span></a>
+and <a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a>.</p>
 </section>
 <section id="nurbs-span-extraction-and-exact-simplification">
 <h2>NURBS span extraction and exact simplification<a class="headerlink" href="#nurbs-span-extraction-and-exact-simplification" title="Link to this heading"></a></h2>
-<p>The curve utilities in the
+<p>Native parents expose <code class="docutils literal notranslate"><span class="pre">insert_knot</span></code>, <code class="docutils literal notranslate"><span class="pre">elevate_degree</span></code>, <code class="docutils literal notranslate"><span class="pre">remove_knot</span></code> and
+<code class="docutils literal notranslate"><span class="pre">extract_bezier</span></code> through <code class="docutils literal notranslate"><span class="pre">NurbsVolume</span></code>. Their shared
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/exact/spline.rs">exact spline operations</a>
+use rational arithmetic and preserve the map within checked degree, storage
+and work budgets. Knot insertion changes a parent’s representation, not its
+persistent identity. Removal inverts insertion and verifies the recovered
+representation by exact reinsertion; it supports the native degree range,
+not only degree one. A knot that cannot be removed exactly is refused.</p>
+<p>Earlier curve utilities in the
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_curve.rs">NURBS curve module</a>
 extract active Bézier spans by exact knot insertion in integer/rational
 arithmetic. The source degree and knot multiplicities are preserved as
@@ -129,16 +151,19 @@ provenance. A common integer scale represents rational knots; homogeneous
 controls may be rescaled by a common nonzero factor without changing the
 represented curve. Degree elevation and span subdivision are exact coefficient
 transformations when they remain within checked arithmetic.</p>
-<p>The crate also contains
+<p>The crate also retains the separate legacy
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_knot_reduction.rs">knot-reduction utilities</a>.
-This module removes only interior degree-one knots, and only when reinsertion
+That module removes only interior degree-one knots, and only when reinsertion
 reconstructs every homogeneous control component exactly; nonremovable knots
-are retained. It does not implement tolerance-based approximate knot removal.
-That is a separate operation with a declared error measure and tolerance, as
+are retained. This restriction does not describe the native parent API.
+Neither route implements tolerance-based approximate knot removal. That is
+a separate operation with a declared error measure and tolerance, as
 in the knot-removal literature. Sampling alone does not establish exactness.
 Unsupported degree, malformed/non-monotone knot vectors, nonpositive weights
-where disallowed, inconsistent gauges, and integer overflow are rejection
-cases. NURBS theory and standard extraction operations are covered in Piegl and Tiller, <em>The NURBS Book</em>, 2nd ed.,
+where disallowed, and unrepresentable coefficients are rejection cases.
+Native rational trace comparison accepts different positive gauges through
+cross-product identities; see <a class="reference internal" href="exact-interfaces.html"><span class="doc">Exact interfaces without matching knot vectors</span></a>. NURBS theory and
+standard extraction operations are covered in Piegl and Tiller, <em>The NURBS Book</em>, 2nd ed.,
 Springer, DOI &lt;<a class="reference external" href="https://doi.org/10.1007/978-3-642-59223-2">https://doi.org/10.1007/978-3-642-59223-2</a>&gt;. This reference
 describes the general representation; it does not certify any particular
 SolidCraft model.</p>
@@ -158,8 +183,11 @@ intersection.</p>
 <ul class="simple">
 <li><p><strong>Representation fidelity:</strong> the map equals its declared source geometry,
 or satisfies an explicitly bounded approximation contract.</p></li>
-<li><p><strong>Local regularity:</strong> the denominator and Jacobian determinant stay strictly
-positive on a stated closed parametric domain.</p></li>
+<li><p><strong>Local regularity:</strong> for a regular-map candidate, the denominator and
+Jacobian determinant stay strictly positive on a stated closed parametric
+domain. D4 also permits boundary-singular CAD maps when a separate
+construction-specific proof establishes physical validity; local
+regularity is not a universal CAD gate.</p></li>
 <li><p><strong>Injectivity:</strong> the map is one-to-one on that domain. A positive Jacobian
 alone is local and does not establish global injectivity.</p></li>
 <li><p><strong>Trace compatibility:</strong> adjacent maps induce the same oriented geometry on
@@ -223,8 +251,10 @@ proof.</p>
 </section>
 <section id="analysis-export">
 <h2>Analysis export<a class="headerlink" href="#analysis-export" title="Link to this heading"></a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">export-analysis</span></code> creates a versioned conforming space package for the
-supported geometry family and requested quadrature order. Geometry degree,
+<p>The existing <code class="docutils literal notranslate"><span class="pre">export-analysis</span></code> route creates a versioned conforming space
+package for its supported geometry families and requested quadrature order.
+It is a separate, bounded analysis route: the general native parent editing
+path does not inherit that qualification automatically. Geometry degree,
 trace orientation, exact degree elevation, common DOF numbering, and volume
 quadrature are recorded according to the package schema. Analysis suitability
 is then checked independently through affine-field reproduction, interface
@@ -239,22 +269,24 @@ and <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTr
 <h2>Bernstein bounds and rational maps<a class="headerlink" href="#bernstein-bounds-and-rational-maps" title="Link to this heading"></a></h2>
 <p>Johnen, Remacle and Geuzaine give a method for bounding Jacobian determinants
 of curvilinear polynomial finite elements with Bernstein coefficients; their
-strictly positive lower bound certifies geometric validity for the polynomial
-elements in their scope. This is a polynomial-element precedent, not a proof
+strictly positive lower bound certifies regularity and geometric validity for
+the polynomial elements in their scope. This is a polynomial-element precedent, not a proof
 of SolidCraft’s rational-map implementation. For a rational SolidCraft chart,
 the homogeneous determinant numerator and the weight denominator are checked
 under the family’s stated positive-weight assumptions; the denominator must
 be accounted for before inferring the physical determinant sign. A failed
 strict-positivity proof at the subdivision budget is recorded separately
 from a demonstrated inversion. A boundary-singular fillet must also be
-identified separately from a regular chart.
+identified separately from a regular chart. Under D4, failure to prove a
+strictly positive bound is not alone a CAD rejection; the candidate needs a
+separate proof of its physical image, injectivity, shell and coverage.
 <a class="reference external" href="https://doi.org/10.1016/j.jcp.2012.08.051">Johnen et al. (2013), Journal of Computational Physics</a>.</p>
 <p>For knot removal, Tiller presents algorithms with error analysis for rational
 B-spline curves and surfaces; Eck and Hadenfeld study removal of one interior
 knot and optimize the remaining degrees of freedom under several error norms,
 including a continuous local min-max criterion. These are references for
-tolerance-based removal methods, distinct from the crate’s exact degree-one
-removal operation described above: W. Tiller, “Knot-removal algorithms for
+tolerance-based removal methods, distinct from both exact removal routes
+described above: W. Tiller, “Knot-removal algorithms for
 NURBS curves and surfaces,” <em>Computer-Aided Design</em> 24(8) (1992), 445–453,
 <a class="reference external" href="https://doi.org/10.1016/0010-4485(92)90012-Y">DOI 10.1016/0010-4485(92)90012-Y</a>;
 M. Eck and J. Hadenfeld, “Knot removal for B-spline curves,” <em>Computer Aided

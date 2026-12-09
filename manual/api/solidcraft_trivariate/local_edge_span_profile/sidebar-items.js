@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["MaterialOrientation","ProfileKind","ProfileOperation","ProfileRefusal"],"fn":["construct_local_edge_profile"],"struct":["ApproximationBound","ContactRail","LocalEdgeProfile","LocalEdgeProfileRequest","Point2","RationalLength","TangentSegment","Vector2"],"type":["HomogeneousControl"]};

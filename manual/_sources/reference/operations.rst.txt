@@ -86,15 +86,42 @@ trimmed trivariates into tensor products,” *Computer Aided Geometric Design*
 Edge treatments
 ---------------
 
-Fillets and chamfers are represented as geometric feature operations with
-their own local charts, not as cosmetic mesh edits. The treatment can alter
-the boundary parameterization, block topology, and Jacobian conditioning.
-The implementation retains the surrounding material partition and adds the
-qualified transition maps. Some fixed-partition treatments can be expressed
-with local rim charts; other cases require remeshing/repartitioning or are
-rejected. Radius/width bounds, tangent supports, corner combinations, and
-clearance are family-specific. A successful chart on one annulus or bracket
-does not establish support for arbitrary edge selections or variable radii.
+Native parents and embedded edges
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The native-parent route constructs fillets and chamfers by editing prepared
+NURBS volumes. A sharp design edge is an interior knot on the exterior side
+of a folded parent. After preparation, admitted edits preserve the complete
+set of parent IDs. Knot insertion adds spans inside a parent and temporary
+Bézier extraction derives the corresponding cell views. Chamfer-to-fillet
+replacement recomputes the adaptive degree-two contact basis and controls
+from the prepared source fold.
+
+See :doc:`persistent-volumes`, :doc:`exact-interfaces` and
+:doc:`embedded-edges` for the construction and its exact obligations.
+The canonical body is ``native_nurbs_body_v1``. The prepared-edge route also
+uses ``embedded_nurbs_operand_v1``. The newer section-edit route uses typed
+``NativeHistory`` and immutable ``native_feature_v1`` sidecars; see
+:doc:`native-feature-history` and :doc:`current-capabilities`. The public
+entry points are ``embedded_edge_edit::prepare_operand`` and
+``edge_ops::treat_edges``. The
+`native capability contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md>`_
+specifies the admitted straight extrusion-parallel chains, local metric
+frames, clearance checks and atomic refusals. General curved NURBS edges
+have their own gate. Internal cap changes require a matching neighbor or a
+qualified termination; :doc:`pocket-terminations` describes the tested
+rectangular floor fillet.
+
+Legacy operands and geometric studies
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Earlier persisted-Bézier operands retain their qualified request path.
+The annular, bracket and rim studies below are historical construction
+results with their own charts and contracts. Some preserve a prepared
+partition; others add transition maps or require repartitioning. Their
+chart counts and radius bounds should not be read as the storage policy or
+coverage of the native-parent route. A successful chart on one annulus or
+bracket does not establish support for arbitrary edge selections.
 
 Relevant modules include the `annular charts <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/annular.rs>`_,
 `annular audit <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/annular_audit.rs>`_,
@@ -111,8 +138,10 @@ and fixed-partition rim results linked from the
 Treatment preconditions commonly include a strictly positive radius or
 chamfer width, sufficient local stock, nondegenerate tangent supports, and a
 compatible boundary chain. Zero or negative radii, self-intersecting offsets,
-zero-height material, and supports that collapse or reverse a chart are
-rejected. The exact failure mode is schema- and constructor-specific; consult
+zero-height material, interior folds and unproved support degeneracies are
+rejected. Declared boundary singularities have their own physical-validity
+obligations under D4; a zero boundary Jacobian alone is not a universal
+rejection rule. The exact failure mode is schema- and constructor-specific; consult
 the matching audit and ``tests/counterexamples/`` rather than inferring a
 universal tolerance.
 
@@ -132,9 +161,10 @@ Exact simplification and geometric identity
 --------------------------------------------
 
 Exact operations include rational knot insertion, Bézier extraction,
-degree elevation, restriction to rational subintervals, supported
-homogeneous subdivision, and the crate's restricted degree-one knot removal
-when reinsertion recovers all homogeneous controls exactly. These
+degree elevation, restriction to rational subintervals and supported
+homogeneous subdivision. The native parent also supports exact knot removal
+when reinsertion recovers all homogeneous controls; the earlier specialized
+degree-one reduction remains a separate implementation. These
 transformations preserve the represented curve/map algebraically, subject to
 checked integer arithmetic and the family's common-scale convention. They can
 refine the representation without changing a logical design-volume identity.
@@ -150,11 +180,14 @@ and Eck and Hadenfeld, “Knot removal for B-spline curves,” *Computer Aided
 Geometric Design* 12(3) (1995), 259--282,
 `DOI 10.1016/0167-8396(94)00012-H <https://doi.org/10.1016/0167-8396(94)00012-H>`_.
 
-For model edits, persistent keys are based on canonical rational geometry and
-feature provenance in the families that support them. Unchanged cells can
-retain IDs across a local edit; cells incident to moved geometry may receive
-new keys. Global identity matching across different topologies and unrestricted
-selection of corner valence remain open problems. See the
+For legacy cell-based model edits, persistent keys are based on canonical
+rational geometry and feature provenance in the families that support them.
+Unchanged cells can retain IDs; cells incident to moved geometry may receive
+new keys. Native embedded-edge edits instead preserve the prepared parent IDs
+and original semantic edge selection through treatment and replacement.
+Global identity matching across arbitrary topology changes and unrestricted
+corner-valence selection remain open problems. The earlier implementations
+include the
 `knot-reduction implementation <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_knot_reduction.rs>`_,
 `fixed-span topology <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/fixed_span_topology.rs>`_,
 `sketch partition plan <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/sketch_partition_plan.rs>`_,
@@ -172,7 +205,10 @@ Do not conflate a successful construction with every downstream claim:
 * the analysis export has its own trace, rank, quadrature, and field checks.
 
 Independent oracles and versioned reports are linked from the feature pages.
-Run ``make check`` for the repository integration suite and
+``make check`` runs the representative T2 integration tier; full capability
+qualification is a separate T3 campaign. See the
+`validation policy <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/validation.md>`_
+for the appropriate scope. Run
 ``make check-published-geometry`` to rebuild tracked published geometry from
 source recipes. The latter ensures the published model and native audit match
 the current constructor; it is a repository-specific reproducibility check,
@@ -197,5 +233,7 @@ Native commands for the reference solids
   ``sharp``, ``chamfer`` or ``fillet``. The linear layout accepts sharp
   and chamfer states. The original quadratic layout preserves four volumes
   for all three states. Its fillet has zero determinant at the circular
-  rails. On the prepared ten-chart layout all 128 integration spans each
-  have a strict positive determinant certificate in all three states.
+  rails; this strict-J failure does not itself invalidate CAD geometry under
+  D4, while IGA remains unqualified. On the prepared ten-chart layout all 128
+  integration spans each have a strict positive determinant certificate in
+  all three states.

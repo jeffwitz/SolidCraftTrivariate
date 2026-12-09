@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["construct","export_step"]};
+window.SIDEBAR_ITEMS = {"fn":["construct","export_step","export_stored_step"]};

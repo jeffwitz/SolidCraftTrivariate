@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["InteriorOrientation"],"fn":["certify_coordinate_independent","certify_coordinate_monotonicity","certify_geometric_orientation","coordinate_independence"],"struct":["BoundarySide","CoordinateMonotonicityCertificate","GeometricOrientationCertificate","SingularBoundaryStratum"]};

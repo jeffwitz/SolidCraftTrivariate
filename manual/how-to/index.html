@@ -9,6 +9,7 @@
   <title>How-to guides &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,9 +22,12 @@
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Run a native analysis and inspect it in FieldCraft" href="solidcraft-fieldcraft.html" />
     <link rel="prev" title="Edit a bracket from the compact ribbon" href="../tutorials/solidcraft-plugin.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -139,8 +143,19 @@ python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class=
 </pre></div>
 </div>
 <p>Open <code class="docutils literal notranslate"><span class="pre">http://localhost:8000/</span></code>. The build generates the command and recipe
-catalogue from the Rust executable and includes the crate’s rustdoc. Read the
-Docs uses the repository’s <code class="docutils literal notranslate"><span class="pre">.readthedocs.yaml</span></code> to prepare the same inputs.
+catalogue from the Rust executable, includes the crate’s rustdoc and
+regenerates the construction guide’s SVG figures. After that first build,
+a prose or illustration change can use the shorter loop:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>docs-figures
+make<span class="w"> </span>docs-html<span class="w"> </span><span class="nv">SPHINXBUILD</span><span class="o">=</span>.venv/bin/sphinx-build
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">docs-html</span></code> checks figure freshness and local navigation without rebuilding
+the CLI or Rust API. Re-run <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">docs</span></code> when those inputs change. See
+<a class="reference internal" href="../reference/illustration-workflow.html"><span class="doc">Reproducible explanatory figures</span></a> for editable parameters, figure
+registration and visual review. Documentation changes do not require a full
+geometry qualification campaign.</p>
+<p>Read the Docs uses the repository’s <code class="docutils literal notranslate"><span class="pre">.readthedocs.yaml</span></code> to prepare the same inputs.
 For a hosted Read the Docs project, import the public GitHub repository
 <code class="docutils literal notranslate"><span class="pre">jeffwitz/SolidCraftTrivariate</span></code>, select <code class="docutils literal notranslate"><span class="pre">main</span></code> and use the configuration
 in the repository root. The import requires access to a Read the Docs

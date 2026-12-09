@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ApproximationRefusal"],"fn":["approximate_planar_bezier","compact_planar_bezier"],"struct":["ApproximationOutput","ApproximationRequest","ApproximationSpan"]};

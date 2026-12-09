@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["GlobalValidityStatus","LocalCurvatureStatus"],"fn":["certify_local_offset_validity"],"struct":["LocalValidityInterval","LocalValidityReport","LocalValidityRequest"]};

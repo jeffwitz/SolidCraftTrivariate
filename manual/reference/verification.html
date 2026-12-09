@@ -9,6 +9,7 @@
   <title>Verification and evidence scope &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,9 +22,12 @@
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Explanation" href="../explanation/index.html" />
     <link rel="prev" title="Adaptive solves, pressure and design derivatives" href="solver-design.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -46,6 +50,9 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
@@ -66,6 +73,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#mechanics-and-the-method-of-manufactured-solutions">Mechanics and the Method of Manufactured Solutions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#singular-fillet-caveat">Singular fillet caveat</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#independent-mechanics-comparisons">Independent mechanics comparisons</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#development-cadence">Development cadence</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#primary-verification-reference">Primary verification reference</a></li>
 </ul>
 </li>
@@ -108,6 +116,11 @@ analytic oracles, manufactured-solution mechanics, mesh-convergence studies,
 and comparisons with independent geometry or finite-element software. Each
 method answers a different question; no single pass should be generalized
 beyond its declared domain and discretization.</p>
+<p>For the kernel’s operation-by-operation obligations, begin with
+<a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a>. It separates runtime certificates, regression tests,
+independent oracles and canonical replay. <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> connects
+those mechanisms to persistent trivariate construction; the studies below
+retain their own narrower geometry and analysis scope.</p>
 <section id="geometric-and-algebraic-checks">
 <h2>Geometric and algebraic checks<a class="headerlink" href="#geometric-and-algebraic-checks" title="Link to this heading"></a></h2>
 <p>Native Rust constructors and audits live beside one another but are separate
@@ -202,16 +215,58 @@ qualifies global compliance for this geometry and loading, not local stress
 accuracy or runtime. Reproduce the selected runs with
 <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-crossed-bending</span></code> and see the
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/crossed-interface-iga/bending-enrichment.md">measurement report</a>.</p>
-<p>Reproducible project gates from the repository root are:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cargo</span> <span class="n">test</span> <span class="o">--</span><span class="n">locked</span> <span class="o">--</span><span class="n">offline</span>
-<span class="n">python3</span> <span class="o">-</span><span class="n">m</span> <span class="n">unittest</span> <span class="n">discover</span> <span class="o">-</span><span class="n">s</span> <span class="n">tests</span> <span class="o">-</span><span class="n">v</span>
-<span class="n">make</span> <span class="n">check</span>
-</pre></div>
-</div>
-<p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check</span></code> runs the Rust and Python suites, demonstrations, and published
-geometry checks. Specialized mechanics studies have separate targets such as
-<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-local-thb</span></code> and <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-cylinder-iga</span></code>; these should be
-reported by name rather than implied by the general gate.</p>
+</section>
+<section id="development-cadence">
+<h2>Development cadence<a class="headerlink" href="#development-cadence" title="Link to this heading"></a></h2>
+<p>The current <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/validation.md">validation cadence</a>
+uses focused development checks and broader milestone campaigns:</p>
+<table class="docutils align-default" id="id2">
+<caption><span class="caption-text">Reproducible targets from the repository root</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 9.0%" />
+<col style="width: 28.0%" />
+<col style="width: 63.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Tier</p></th>
+<th class="head"><p>Command</p></th>
+<th class="head"><p>Scope</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>T0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-dev</span></code></p></td>
+<td><p>Formatting and focused library tests</p></td>
+</tr>
+<tr class="row-odd"><td><p>T1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-fast</span></code></p></td>
+<td><p>T0 and representative parent, interface, classification, treatment
+and refusal cases</p></td>
+</tr>
+<tr class="row-even"><td><p>T2</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-integration</span></code></p></td>
+<td><p>T1 and replacement/atomicity workflows; include plugin tests when
+the adapter changes</p></td>
+</tr>
+<tr class="row-odd"><td><p>T3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-full</span></code></p></td>
+<td><p>Exhaustive corpora, published geometry, historical replay, STEP and
+mechanics campaigns</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check</span></code> is a compatibility alias for <strong>T2</strong>, not a claim that the full
+corpus has run. The cadence changes test frequency; it does not skip
+geometric certificates, exact interface checks or atomic refusals inside
+an operation. Retain each reproduced counterexample in the appropriate
+focused regression set. Warm-cache timing targets in the cadence document
+are goals, not universal hardware guarantees.</p>
+<p>Validation receipts reuse successful checks only for the same recorded
+input and environment fingerprint. A cache hit is not a new independent
+measurement. Specialized studies have targets such as
+<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-local-thb</span></code> and <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-cylinder-iga</span></code>; report the commands
+actually run and their geometry, discretization and outcomes. Historical
+scientific results do not qualify general native NURBS editing for analysis.</p>
 </section>
 <section id="primary-verification-reference">
 <h2>Primary verification reference<a class="headerlink" href="#primary-verification-reference" title="Link to this heading"></a></h2>

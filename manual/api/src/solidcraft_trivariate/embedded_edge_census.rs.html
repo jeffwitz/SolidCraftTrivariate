@@ -1,0 +1,492 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/embedded_edge_census.rs`."><title>embedded_edge_census.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="solidcraft_trivariate" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="../../../../manual/_static/project-navigation.css">
+</head><body class="rustdoc src">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../../../index.html">Project home</a><a href="../../../../index.html#history">Construction tree</a><a href="../../../../shapes.html">Geometry gallery</a><a href="../../../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../../../manual/index.html">Manual home</a></nav>
+<a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">solidcraft_trivariate/</div>embedded_edge_census.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Exact cell valence of sharp semantic edges on audited whole-face complexes.
+<a href=#2 id=2 data-nosnippet>2</a>//! This is an inventory, not an embedded-parent constructor or edit admission.
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use crate</span>::{
+<a href=#4 id=4 data-nosnippet>4</a>    boundary_shell::{BoundaryShell, ShellFace},
+<a href=#5 id=5 data-nosnippet>5</a>    bracket::BracketBlock,
+<a href=#6 id=6 data-nosnippet>6</a>    edge_ops::request::classify_model,
+<a href=#7 id=7 data-nosnippet>7</a>    exact::{polynomial <span class="kw">as </span>p, projective::canonical_curve},
+<a href=#8 id=8 data-nosnippet>8</a>    incidence::{BlockSide, Incidence},
+<a href=#9 id=9 data-nosnippet>9</a>    json::{object, Json},
+<a href=#10 id=10 data-nosnippet>10</a>};
+<a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span>num_rational::BigRational <span class="kw">as </span>Q;
+<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span>num_traits::{One, Zero};
+<a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span>std::collections::{BTreeMap, BTreeSet};
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a><span class="kw">type </span><span class="prelude-ty">Result</span>&lt;T&gt; = std::result::Result&lt;T, String&gt;;
+<a href=#16 id=16 data-nosnippet>16</a><span class="kw">type </span>CurveKey = Vec&lt;[i128; <span class="number">4</span>]&gt;;
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="attr">#[derive(Clone, Debug)]
+<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">struct </span>CellEdge {
+<a href=#20 id=20 data-nosnippet>20</a>    block: String,
+<a href=#21 id=21 data-nosnippet>21</a>    axis: usize,
+<a href=#22 id=22 data-nosnippet>22</a>    fixed: [BlockSide; <span class="number">2</span>],
+<a href=#23 id=23 data-nosnippet>23</a>}
+<a href=#24 id=24 data-nosnippet>24</a>
+<a href=#25 id=25 data-nosnippet>25</a><span class="kw">fn </span>s(value: <span class="kw">impl </span>Into&lt;String&gt;) -&gt; Json {
+<a href=#26 id=26 data-nosnippet>26</a>    Json::String(value.into())
+<a href=#27 id=27 data-nosnippet>27</a>}
+<a href=#28 id=28 data-nosnippet>28</a><span class="kw">fn </span>n(value: usize) -&gt; Json {
+<a href=#29 id=29 data-nosnippet>29</a>    Json::Number(value.to_string())
+<a href=#30 id=30 data-nosnippet>30</a>}
+<a href=#31 id=31 data-nosnippet>31</a><span class="kw">fn </span>histogram(values: <span class="kw">impl </span>IntoIterator&lt;Item = String&gt;) -&gt; Json {
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="kw">let </span><span class="kw-2">mut </span>counts = BTreeMap::&lt;String, usize&gt;::new();
+<a href=#33 id=33 data-nosnippet>33</a>    <span class="kw">for </span>value <span class="kw">in </span>values {
+<a href=#34 id=34 data-nosnippet>34</a>        <span class="kw-2">*</span>counts.entry(value).or_default() += <span class="number">1</span>;
+<a href=#35 id=35 data-nosnippet>35</a>    }
+<a href=#36 id=36 data-nosnippet>36</a>    Json::Object(
+<a href=#37 id=37 data-nosnippet>37</a>        counts
+<a href=#38 id=38 data-nosnippet>38</a>            .into_iter()
+<a href=#39 id=39 data-nosnippet>39</a>            .map(|(key, value)| (key, n(value)))
+<a href=#40 id=40 data-nosnippet>40</a>            .collect(),
+<a href=#41 id=41 data-nosnippet>41</a>    )
+<a href=#42 id=42 data-nosnippet>42</a>}
+<a href=#43 id=43 data-nosnippet>43</a>
+<a href=#44 id=44 data-nosnippet>44</a><span class="kw">fn </span>curve_key(controls: <span class="kw-2">&amp;</span>[[i128; <span class="number">4</span>]], target: usize) -&gt; <span class="prelude-ty">Result</span>&lt;CurveKey&gt; {
+<a href=#45 id=45 data-nosnippet>45</a>    <span class="kw">let </span>forward = canonical_curve(controls, target)<span class="question-mark">?</span>;
+<a href=#46 id=46 data-nosnippet>46</a>    <span class="kw">let </span>reverse = forward.iter().rev().copied().collect();
+<a href=#47 id=47 data-nosnippet>47</a>    <span class="prelude-val">Ok</span>(forward.min(reverse))
+<a href=#48 id=48 data-nosnippet>48</a>}
+<a href=#49 id=49 data-nosnippet>49</a>
+<a href=#50 id=50 data-nosnippet>50</a><span class="kw">fn </span>cell_edges(blocks: <span class="kw-2">&amp;</span>[BracketBlock], target: usize) -&gt; <span class="prelude-ty">Result</span>&lt;BTreeMap&lt;CurveKey, Vec&lt;CellEdge&gt;&gt;&gt; {
+<a href=#51 id=51 data-nosnippet>51</a>    <span class="kw">let </span><span class="kw-2">mut </span>all = BTreeMap::&lt;CurveKey, Vec&lt;CellEdge&gt;&gt;::new();
+<a href=#52 id=52 data-nosnippet>52</a>    <span class="kw">for </span>block <span class="kw">in </span>blocks {
+<a href=#53 id=53 data-nosnippet>53</a>        <span class="kw">for </span>axis <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
+<a href=#54 id=54 data-nosnippet>54</a>            <span class="kw">let </span>fixed: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..<span class="number">3</span>).filter(|other| <span class="kw-2">*</span>other != axis).collect();
+<a href=#55 id=55 data-nosnippet>55</a>            <span class="kw">for </span>first <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
+<a href=#56 id=56 data-nosnippet>56</a>                <span class="kw">for </span>second <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
+<a href=#57 id=57 data-nosnippet>57</a>                    <span class="kw">let </span>sides = [first, second];
+<a href=#58 id=58 data-nosnippet>58</a>                    <span class="kw">let </span>controls = (<span class="number">0</span>..=block.degrees[axis])
+<a href=#59 id=59 data-nosnippet>59</a>                        .map(|at| {
+<a href=#60 id=60 data-nosnippet>60</a>                            <span class="kw">let </span><span class="kw-2">mut </span>index = [<span class="number">0</span>; <span class="number">3</span>];
+<a href=#61 id=61 data-nosnippet>61</a>                            index[axis] = at;
+<a href=#62 id=62 data-nosnippet>62</a>                            <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<a href=#63 id=63 data-nosnippet>63</a>                                index[fixed[k]] = usize::from(sides[k]) * block.degrees[fixed[k]];
+<a href=#64 id=64 data-nosnippet>64</a>                            }
+<a href=#65 id=65 data-nosnippet>65</a>                            block.controls[(index[<span class="number">0</span>] * (block.degrees[<span class="number">1</span>] + <span class="number">1</span>) + index[<span class="number">1</span>])
+<a href=#66 id=66 data-nosnippet>66</a>                                * (block.degrees[<span class="number">2</span>] + <span class="number">1</span>)
+<a href=#67 id=67 data-nosnippet>67</a>                                + index[<span class="number">2</span>]]
+<a href=#68 id=68 data-nosnippet>68</a>                                .map(i128::from)
+<a href=#69 id=69 data-nosnippet>69</a>                        })
+<a href=#70 id=70 data-nosnippet>70</a>                        .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#71 id=71 data-nosnippet>71</a>                    <span class="kw">let </span>key = curve_key(<span class="kw-2">&amp;</span>controls, target)<span class="question-mark">?</span>;
+<a href=#72 id=72 data-nosnippet>72</a>                    all.entry(key).or_default().push(CellEdge {
+<a href=#73 id=73 data-nosnippet>73</a>                        block: block.id.clone(),
+<a href=#74 id=74 data-nosnippet>74</a>                        axis,
+<a href=#75 id=75 data-nosnippet>75</a>                        fixed: std::array::from_fn(|k| BlockSide {
+<a href=#76 id=76 data-nosnippet>76</a>                            block: block.id.clone(),
+<a href=#77 id=77 data-nosnippet>77</a>                            axis: fixed[k],
+<a href=#78 id=78 data-nosnippet>78</a>                            upper: sides[k],
+<a href=#79 id=79 data-nosnippet>79</a>                        }),
+<a href=#80 id=80 data-nosnippet>80</a>                    });
+<a href=#81 id=81 data-nosnippet>81</a>                }
+<a href=#82 id=82 data-nosnippet>82</a>            }
+<a href=#83 id=83 data-nosnippet>83</a>        }
+<a href=#84 id=84 data-nosnippet>84</a>    }
+<a href=#85 id=85 data-nosnippet>85</a>    <span class="prelude-val">Ok</span>(all)
+<a href=#86 id=86 data-nosnippet>86</a>}
+<a href=#87 id=87 data-nosnippet>87</a>
+<a href=#88 id=88 data-nosnippet>88</a><span class="kw">fn </span>adjacent_links(owners: <span class="kw-2">&amp;</span>[CellEdge], incidence: <span class="kw-2">&amp;</span>Incidence) -&gt; Vec&lt;(String, String)&gt; {
+<a href=#89 id=89 data-nosnippet>89</a>    <span class="kw">let </span><span class="kw-2">mut </span>links = Vec::new();
+<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">for </span>interface <span class="kw">in </span><span class="kw-2">&amp;</span>incidence.interfaces {
+<a href=#91 id=91 data-nosnippet>91</a>        <span class="kw">if </span>owners.iter().any(|e| e.fixed.contains(<span class="kw-2">&amp;</span>interface.first))
+<a href=#92 id=92 data-nosnippet>92</a>            &amp;&amp; owners.iter().any(|e| e.fixed.contains(<span class="kw-2">&amp;</span>interface.second))
+<a href=#93 id=93 data-nosnippet>93</a>        {
+<a href=#94 id=94 data-nosnippet>94</a>            links.push((
+<a href=#95 id=95 data-nosnippet>95</a>                interface.first.block.clone(),
+<a href=#96 id=96 data-nosnippet>96</a>                interface.second.block.clone(),
+<a href=#97 id=97 data-nosnippet>97</a>            ));
+<a href=#98 id=98 data-nosnippet>98</a>        }
+<a href=#99 id=99 data-nosnippet>99</a>    }
+<a href=#100 id=100 data-nosnippet>100</a>    links
+<a href=#101 id=101 data-nosnippet>101</a>}
+<a href=#102 id=102 data-nosnippet>102</a>
+<a href=#103 id=103 data-nosnippet>103</a><span class="kw">fn </span>validate_fan(owners: <span class="kw-2">&amp;</span>[CellEdge], links: <span class="kw-2">&amp;</span>[(String, String)]) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#104 id=104 data-nosnippet>104</a>    <span class="kw">let </span><span class="kw-2">mut </span>neighbors = owners
+<a href=#105 id=105 data-nosnippet>105</a>        .iter()
+<a href=#106 id=106 data-nosnippet>106</a>        .map(|e| (e.block.clone(), Vec::&lt;String&gt;::new()))
+<a href=#107 id=107 data-nosnippet>107</a>        .collect::&lt;BTreeMap&lt;<span class="kw">_</span>, <span class="kw">_</span>&gt;&gt;();
+<a href=#108 id=108 data-nosnippet>108</a>    <span class="kw">for </span>(a, b) <span class="kw">in </span>links {
+<a href=#109 id=109 data-nosnippet>109</a>        neighbors
+<a href=#110 id=110 data-nosnippet>110</a>            .get_mut(a)
+<a href=#111 id=111 data-nosnippet>111</a>            .ok_or(<span class="string">"fan interface has no first owner"</span>)<span class="question-mark">?
+<a href=#112 id=112 data-nosnippet>112</a>            </span>.push(b.clone());
+<a href=#113 id=113 data-nosnippet>113</a>        neighbors
+<a href=#114 id=114 data-nosnippet>114</a>            .get_mut(b)
+<a href=#115 id=115 data-nosnippet>115</a>            .ok_or(<span class="string">"fan interface has no second owner"</span>)<span class="question-mark">?
+<a href=#116 id=116 data-nosnippet>116</a>            </span>.push(a.clone());
+<a href=#117 id=117 data-nosnippet>117</a>    }
+<a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">let </span><span class="kw-2">mut </span>seen = BTreeSet::new();
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span><span class="kw-2">mut </span>pending = <span class="macro">vec!</span>[owners.first().ok_or(<span class="string">"empty material fan"</span>)<span class="question-mark">?</span>.block.clone()];
+<a href=#120 id=120 data-nosnippet>120</a>    <span class="kw">while let </span><span class="prelude-val">Some</span>(cell) = pending.pop() {
+<a href=#121 id=121 data-nosnippet>121</a>        <span class="kw">if </span>seen.insert(cell.clone()) {
+<a href=#122 id=122 data-nosnippet>122</a>            pending.extend(neighbors[<span class="kw-2">&amp;</span>cell].clone());
+<a href=#123 id=123 data-nosnippet>123</a>        }
+<a href=#124 id=124 data-nosnippet>124</a>    }
+<a href=#125 id=125 data-nosnippet>125</a>    <span class="kw">if </span>links.len() + <span class="number">1 </span>!= owners.len()
+<a href=#126 id=126 data-nosnippet>126</a>        || seen.len() != owners.len()
+<a href=#127 id=127 data-nosnippet>127</a>        || neighbors.values().any(|v| v.len() &gt; <span class="number">2</span>)
+<a href=#128 id=128 data-nosnippet>128</a>    {
+<a href=#129 id=129 data-nosnippet>129</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"incident cells do not form an open face fan"</span>.into());
+<a href=#130 id=130 data-nosnippet>130</a>    }
+<a href=#131 id=131 data-nosnippet>131</a>    <span class="prelude-val">Ok</span>(())
+<a href=#132 id=132 data-nosnippet>132</a>}
+<a href=#133 id=133 data-nosnippet>133</a>
+<a href=#134 id=134 data-nosnippet>134</a><span class="kw">fn </span>corner_pattern(edges: <span class="kw-2">&amp;</span>[CellEdge]) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str {
+<a href=#135 id=135 data-nosnippet>135</a>    <span class="kw">match </span>edges.len() {
+<a href=#136 id=136 data-nosnippet>136</a>        <span class="number">0 </span>=&gt; <span class="string">"none"</span>,
+<a href=#137 id=137 data-nosnippet>137</a>        <span class="number">1 </span>=&gt; <span class="string">"one"</span>,
+<a href=#138 id=138 data-nosnippet>138</a>        <span class="number">3 </span>=&gt; <span class="string">"three"</span>,
+<a href=#139 id=139 data-nosnippet>139</a>        <span class="number">4 </span>=&gt; <span class="string">"four"</span>,
+<a href=#140 id=140 data-nosnippet>140</a>        <span class="number">2 </span><span class="kw">if </span>edges[<span class="number">0</span>].axis != edges[<span class="number">1</span>].axis =&gt; <span class="string">"different_parameter_axes"</span>,
+<a href=#141 id=141 data-nosnippet>141</a>        <span class="number">2 </span>=&gt; {
+<a href=#142 id=142 data-nosnippet>142</a>            <span class="kw">let </span>differences = edges[<span class="number">0</span>]
+<a href=#143 id=143 data-nosnippet>143</a>                .fixed
+<a href=#144 id=144 data-nosnippet>144</a>                .iter()
+<a href=#145 id=145 data-nosnippet>145</a>                .zip(<span class="kw-2">&amp;</span>edges[<span class="number">1</span>].fixed)
+<a href=#146 id=146 data-nosnippet>146</a>                .filter(|(a, b)| a.axis == b.axis &amp;&amp; a.upper != b.upper)
+<a href=#147 id=147 data-nosnippet>147</a>                .count();
+<a href=#148 id=148 data-nosnippet>148</a>            <span class="kw">if </span>differences == <span class="number">2 </span>{
+<a href=#149 id=149 data-nosnippet>149</a>                <span class="string">"two_opposite"
+<a href=#150 id=150 data-nosnippet>150</a>            </span>} <span class="kw">else </span>{
+<a href=#151 id=151 data-nosnippet>151</a>                <span class="string">"two_adjacent"
+<a href=#152 id=152 data-nosnippet>152</a>            </span>}
+<a href=#153 id=153 data-nosnippet>153</a>        }
+<a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">_ </span>=&gt; <span class="string">"unsupported_incidence"</span>,
+<a href=#155 id=155 data-nosnippet>155</a>    }
+<a href=#156 id=156 data-nosnippet>156</a>}
+<a href=#157 id=157 data-nosnippet>157</a>
+<a href=#158 id=158 data-nosnippet>158</a><span class="kw">fn </span>components(controls: <span class="kw-2">&amp;</span>[[i64; <span class="number">4</span>]]) -&gt; [p::Polynomial; <span class="number">4</span>] {
+<a href=#159 id=159 data-nosnippet>159</a>    std::array::from_fn(|axis| {
+<a href=#160 id=160 data-nosnippet>160</a>        p::bernstein_to_power(
+<a href=#161 id=161 data-nosnippet>161</a>            <span class="kw-2">&amp;</span>controls
+<a href=#162 id=162 data-nosnippet>162</a>                .iter()
+<a href=#163 id=163 data-nosnippet>163</a>                .map(|point| Q::from_integer(point[axis].into()))
+<a href=#164 id=164 data-nosnippet>164</a>                .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;(),
+<a href=#165 id=165 data-nosnippet>165</a>        )
+<a href=#166 id=166 data-nosnippet>166</a>    })
+<a href=#167 id=167 data-nosnippet>167</a>}
+<a href=#168 id=168 data-nosnippet>168</a>
+<a href=#169 id=169 data-nosnippet>169</a><span class="kw">fn </span>signed_turn(shell: <span class="kw-2">&amp;</span>BoundaryShell, edge: usize, uses: <span class="kw-2">&amp;</span>[usize]) -&gt; <span class="prelude-ty">Result</span>&lt;p::Polynomial&gt; {
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">let </span>[a, b] = uses <span class="kw">else </span>{
+<a href=#171 id=171 data-nosnippet>171</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"design edge needs two shell cofaces"</span>.into());
+<a href=#172 id=172 data-nosnippet>172</a>    };
+<a href=#173 id=173 data-nosnippet>173</a>    <span class="kw">let </span>row = |face: <span class="kw-2">&amp;</span>ShellFace| -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw">_</span>&gt; {
+<a href=#174 id=174 data-nosnippet>174</a>        <span class="kw">let </span>at = face
+<a href=#175 id=175 data-nosnippet>175</a>            .loop_edges
+<a href=#176 id=176 data-nosnippet>176</a>            .iter()
+<a href=#177 id=177 data-nosnippet>177</a>            .position(|(e, <span class="kw">_</span>)| <span class="kw-2">*</span>e == edge)
+<a href=#178 id=178 data-nosnippet>178</a>            .ok_or(<span class="string">"missing shell coedge"</span>)<span class="question-mark">?</span>;
+<a href=#179 id=179 data-nosnippet>179</a>        <span class="kw">let </span>forward = face.loop_edges[at].<span class="number">1</span>;
+<a href=#180 id=180 data-nosnippet>180</a>        <span class="prelude-val">Ok</span>((
+<a href=#181 id=181 data-nosnippet>181</a>            <span class="kw">crate</span>::edge_treatment_plan::adjacent(face, face.loop_sides[at], forward),
+<a href=#182 id=182 data-nosnippet>182</a>            forward,
+<a href=#183 id=183 data-nosnippet>183</a>        ))
+<a href=#184 id=184 data-nosnippet>184</a>    };
+<a href=#185 id=185 data-nosnippet>185</a>    <span class="kw">let </span>(a, forward) = row(<span class="kw-2">&amp;</span>shell.faces[<span class="kw-2">*</span>a])<span class="question-mark">?</span>;
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">let </span>(b, <span class="kw">_</span>) = row(<span class="kw-2">&amp;</span>shell.faces[<span class="kw-2">*</span>b])<span class="question-mark">?</span>;
+<a href=#187 id=187 data-nosnippet>187</a>    <span class="kw">let </span>e = components(<span class="kw-2">&amp;</span>shell.edges[edge].controls);
+<a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">let </span>a = components(<span class="kw-2">&amp;</span>a);
+<a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">let </span>b = components(<span class="kw-2">&amp;</span>b);
+<a href=#190 id=190 data-nosnippet>190</a>    <span class="comment">// Positive denominators do not affect the sign. T is oriented along the
+<a href=#191 id=191 data-nosnippet>191</a>    // first exterior coface; A and B point into the two physical faces.
+<a href=#192 id=192 data-nosnippet>192</a>    </span><span class="kw">let </span>t: [p::Polynomial; <span class="number">3</span>] = std::array::from_fn(|i| {
+<a href=#193 id=193 data-nosnippet>193</a>        p::sub(
+<a href=#194 id=194 data-nosnippet>194</a>            <span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>p::derivative(<span class="kw-2">&amp;</span>e[i]), <span class="kw-2">&amp;</span>e[<span class="number">3</span>]),
+<a href=#195 id=195 data-nosnippet>195</a>            <span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>e[i], <span class="kw-2">&amp;</span>p::derivative(<span class="kw-2">&amp;</span>e[<span class="number">3</span>])),
+<a href=#196 id=196 data-nosnippet>196</a>        )
+<a href=#197 id=197 data-nosnippet>197</a>    });
+<a href=#198 id=198 data-nosnippet>198</a>    <span class="kw">let </span>a: [p::Polynomial; <span class="number">3</span>] =
+<a href=#199 id=199 data-nosnippet>199</a>        std::array::from_fn(|i| p::sub(<span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>a[i], <span class="kw-2">&amp;</span>e[<span class="number">3</span>]), <span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>e[i], <span class="kw-2">&amp;</span>a[<span class="number">3</span>])));
+<a href=#200 id=200 data-nosnippet>200</a>    <span class="kw">let </span>b: [p::Polynomial; <span class="number">3</span>] =
+<a href=#201 id=201 data-nosnippet>201</a>        std::array::from_fn(|i| p::sub(<span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>b[i], <span class="kw-2">&amp;</span>e[<span class="number">3</span>]), <span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>e[i], <span class="kw-2">&amp;</span>b[<span class="number">3</span>])));
+<a href=#202 id=202 data-nosnippet>202</a>    <span class="kw">let </span><span class="kw-2">mut </span>determinant = <span class="macro">vec!</span>[Q::zero()];
+<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
+<a href=#204 id=204 data-nosnippet>204</a>        <span class="kw">let </span>j = (i + <span class="number">1</span>) % <span class="number">3</span>;
+<a href=#205 id=205 data-nosnippet>205</a>        <span class="kw">let </span>k = (i + <span class="number">2</span>) % <span class="number">3</span>;
+<a href=#206 id=206 data-nosnippet>206</a>        determinant = p::add(
+<a href=#207 id=207 data-nosnippet>207</a>            <span class="kw-2">&amp;</span>determinant,
+<a href=#208 id=208 data-nosnippet>208</a>            <span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>t[i], <span class="kw-2">&amp;</span>p::sub(<span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>a[j], <span class="kw-2">&amp;</span>b[k]), <span class="kw-2">&amp;</span>p::mul(<span class="kw-2">&amp;</span>a[k], <span class="kw-2">&amp;</span>b[j]))),
+<a href=#209 id=209 data-nosnippet>209</a>        );
+<a href=#210 id=210 data-nosnippet>210</a>    }
+<a href=#211 id=211 data-nosnippet>211</a>    <span class="prelude-val">Ok</span>(<span class="kw">if </span>forward {
+<a href=#212 id=212 data-nosnippet>212</a>        determinant
+<a href=#213 id=213 data-nosnippet>213</a>    } <span class="kw">else </span>{
+<a href=#214 id=214 data-nosnippet>214</a>        p::scale(<span class="kw-2">&amp;</span>determinant, <span class="kw-2">&amp;</span>-Q::one())
+<a href=#215 id=215 data-nosnippet>215</a>    })
+<a href=#216 id=216 data-nosnippet>216</a>}
+<a href=#217 id=217 data-nosnippet>217</a>
+<a href=#218 id=218 data-nosnippet>218</a><span class="kw">fn </span>sign_bound(polynomial: <span class="kw-2">&amp;</span>p::Polynomial, interval: [Q; <span class="number">2</span>], depth: usize) -&gt; <span class="prelude-ty">Result</span>&lt;i8&gt; {
+<a href=#219 id=219 data-nosnippet>219</a>    <span class="kw">let </span>(lo, hi) = p::polynomial_bernstein_range(
+<a href=#220 id=220 data-nosnippet>220</a>        polynomial,
+<a href=#221 id=221 data-nosnippet>221</a>        p::degree(polynomial),
+<a href=#222 id=222 data-nosnippet>222</a>        <span class="kw-2">&amp;</span>interval[<span class="number">0</span>],
+<a href=#223 id=223 data-nosnippet>223</a>        <span class="kw-2">&amp;</span>interval[<span class="number">1</span>],
+<a href=#224 id=224 data-nosnippet>224</a>    )<span class="question-mark">?</span>;
+<a href=#225 id=225 data-nosnippet>225</a>    <span class="kw">if </span>lo &gt;= Q::zero() &amp;&amp; hi &gt; Q::zero() {
+<a href=#226 id=226 data-nosnippet>226</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="number">1</span>);
+<a href=#227 id=227 data-nosnippet>227</a>    }
+<a href=#228 id=228 data-nosnippet>228</a>    <span class="kw">if </span>hi &lt;= Q::zero() &amp;&amp; lo &lt; Q::zero() {
+<a href=#229 id=229 data-nosnippet>229</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(-<span class="number">1</span>);
+<a href=#230 id=230 data-nosnippet>230</a>    }
+<a href=#231 id=231 data-nosnippet>231</a>    <span class="kw">if </span>depth == <span class="number">0 </span>|| p::is_zero(polynomial) {
+<a href=#232 id=232 data-nosnippet>232</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="number">0</span>);
+<a href=#233 id=233 data-nosnippet>233</a>    }
+<a href=#234 id=234 data-nosnippet>234</a>    <span class="kw">let </span>middle = (<span class="kw-2">&amp;</span>interval[<span class="number">0</span>] + <span class="kw-2">&amp;</span>interval[<span class="number">1</span>]) / Q::from_integer(<span class="number">2</span>.into());
+<a href=#235 id=235 data-nosnippet>235</a>    <span class="kw">let </span>a = sign_bound(polynomial, [interval[<span class="number">0</span>].clone(), middle.clone()], depth - <span class="number">1</span>)<span class="question-mark">?</span>;
+<a href=#236 id=236 data-nosnippet>236</a>    <span class="kw">let </span>b = sign_bound(polynomial, [middle, interval[<span class="number">1</span>].clone()], depth - <span class="number">1</span>)<span class="question-mark">?</span>;
+<a href=#237 id=237 data-nosnippet>237</a>    <span class="prelude-val">Ok</span>(<span class="kw">if </span>a == b { a } <span class="kw">else </span>{ <span class="number">0 </span>})
+<a href=#238 id=238 data-nosnippet>238</a>}
+<a href=#239 id=239 data-nosnippet>239</a>
+<a href=#240 id=240 data-nosnippet>240</a><span class="kw">fn </span>turn(shell: <span class="kw-2">&amp;</span>BoundaryShell, edge: usize, uses: <span class="kw-2">&amp;</span>[usize]) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#241 id=241 data-nosnippet>241</a>    <span class="prelude-val">Ok</span>(
+<a href=#242 id=242 data-nosnippet>242</a>        <span class="kw">match </span>sign_bound(<span class="kw-2">&amp;</span>signed_turn(shell, edge, uses)<span class="question-mark">?</span>, [Q::zero(), Q::one()], <span class="number">8</span>)<span class="question-mark">? </span>{
+<a href=#243 id=243 data-nosnippet>243</a>            -<span class="number">1 </span>=&gt; <span class="string">"convex"</span>,
+<a href=#244 id=244 data-nosnippet>244</a>            <span class="number">1 </span>=&gt; <span class="string">"reentrant"</span>,
+<a href=#245 id=245 data-nosnippet>245</a>            <span class="kw">_ </span>=&gt; <span class="string">"unresolved"</span>,
+<a href=#246 id=246 data-nosnippet>246</a>        },
+<a href=#247 id=247 data-nosnippet>247</a>    )
+<a href=#248 id=248 data-nosnippet>248</a>}
+<a href=#249 id=249 data-nosnippet>249</a>
+<a href=#250 id=250 data-nosnippet>250</a><span class="kw">fn </span>role_pair(pair: <span class="kw-2">&amp;</span>[String; <span class="number">2</span>]) -&gt; <span class="prelude-ty">Result</span>&lt;[String; <span class="number">2</span>]&gt; {
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw">let </span>role = |name: <span class="kw-2">&amp;</span>str| -&gt; <span class="prelude-ty">Result</span>&lt;String&gt; {
+<a href=#252 id=252 data-nosnippet>252</a>        <span class="prelude-val">Ok</span>(<span class="kw">crate</span>::json::parse(name)<span class="question-mark">?
+<a href=#253 id=253 data-nosnippet>253</a>            </span>.items()<span class="question-mark">?
+<a href=#254 id=254 data-nosnippet>254</a>            </span>.get(<span class="number">1</span>)
+<a href=#255 id=255 data-nosnippet>255</a>            .ok_or(<span class="string">"missing lineage role"</span>)<span class="question-mark">?
+<a href=#256 id=256 data-nosnippet>256</a>            </span>.text()<span class="question-mark">?
+<a href=#257 id=257 data-nosnippet>257</a>            </span>.to_owned())
+<a href=#258 id=258 data-nosnippet>258</a>    };
+<a href=#259 id=259 data-nosnippet>259</a>    <span class="prelude-val">Ok</span>([role(<span class="kw-2">&amp;</span>pair[<span class="number">0</span>])<span class="question-mark">?</span>, role(<span class="kw-2">&amp;</span>pair[<span class="number">1</span>])<span class="question-mark">?</span>])
+<a href=#260 id=260 data-nosnippet>260</a>}
+<a href=#261 id=261 data-nosnippet>261</a>
+<a href=#262 id=262 data-nosnippet>262</a><span class="kw">struct </span>Segment {
+<a href=#263 id=263 data-nosnippet>263</a>    edge: usize,
+<a href=#264 id=264 data-nosnippet>264</a>    controls: CurveKey,
+<a href=#265 id=265 data-nosnippet>265</a>    owners: Vec&lt;CellEdge&gt;,
+<a href=#266 id=266 data-nosnippet>266</a>    links: Vec&lt;(String, String)&gt;,
+<a href=#267 id=267 data-nosnippet>267</a>    shape: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str,
+<a href=#268 id=268 data-nosnippet>268</a>    dihedral: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str,
+<a href=#269 id=269 data-nosnippet>269</a>}
+<a href=#270 id=270 data-nosnippet>270</a>
+<a href=#271 id=271 data-nosnippet>271</a><span class="kw">struct </span>Inputs&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#272 id=272 data-nosnippet>272</a>    shell: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>BoundaryShell,
+<a href=#273 id=273 data-nosnippet>273</a>    inventory: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>BTreeMap&lt;CurveKey, Vec&lt;CellEdge&gt;&gt;,
+<a href=#274 id=274 data-nosnippet>274</a>    incidence: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>Incidence,
+<a href=#275 id=275 data-nosnippet>275</a>    uses: Vec&lt;Vec&lt;usize&gt;&gt;,
+<a href=#276 id=276 data-nosnippet>276</a>    target: usize,
+<a href=#277 id=277 data-nosnippet>277</a>}
+<a href=#278 id=278 data-nosnippet>278</a>
+<a href=#279 id=279 data-nosnippet>279</a><span class="kw">impl </span>Inputs&lt;<span class="lifetime">'_</span>&gt; {
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="kw">fn </span>segment(<span class="kw-2">&amp;</span><span class="self">self</span>, edge: usize) -&gt; <span class="prelude-ty">Result</span>&lt;Segment&gt; {
+<a href=#281 id=281 data-nosnippet>281</a>        <span class="kw">let </span>controls = <span class="self">self</span>.shell.edges[edge]
+<a href=#282 id=282 data-nosnippet>282</a>            .controls
+<a href=#283 id=283 data-nosnippet>283</a>            .iter()
+<a href=#284 id=284 data-nosnippet>284</a>            .map(|h| h.map(i128::from))
+<a href=#285 id=285 data-nosnippet>285</a>            .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#286 id=286 data-nosnippet>286</a>        <span class="kw">let </span>owners = <span class="self">self
+<a href=#287 id=287 data-nosnippet>287</a>            </span>.inventory
+<a href=#288 id=288 data-nosnippet>288</a>            .get(<span class="kw-2">&amp;</span>curve_key(<span class="kw-2">&amp;</span>controls, <span class="self">self</span>.target)<span class="question-mark">?</span>)
+<a href=#289 id=289 data-nosnippet>289</a>            .ok_or(<span class="string">"shell edge has no exact cell-edge trace"</span>)<span class="question-mark">?
+<a href=#290 id=290 data-nosnippet>290</a>            </span>.clone();
+<a href=#291 id=291 data-nosnippet>291</a>        <span class="kw">let </span>ids = owners.iter().map(|e| <span class="kw-2">&amp;</span>e.block).collect::&lt;BTreeSet&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="kw">if </span>ids.len() != owners.len() {
+<a href=#293 id=293 data-nosnippet>293</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"one cell has coincident tensor edges at a design edge"</span>.into());
+<a href=#294 id=294 data-nosnippet>294</a>        }
+<a href=#295 id=295 data-nosnippet>295</a>        <span class="kw">let </span>links = adjacent_links(<span class="kw-2">&amp;</span>owners, <span class="self">self</span>.incidence);
+<a href=#296 id=296 data-nosnippet>296</a>        validate_fan(<span class="kw-2">&amp;</span>owners, <span class="kw-2">&amp;</span>links)<span class="question-mark">?</span>;
+<a href=#297 id=297 data-nosnippet>297</a>        <span class="kw">let </span>shape = <span class="kw">if </span><span class="kw">crate</span>::exact::homogeneous_controls_span_surface(<span class="kw-2">&amp;</span>controls) {
+<a href=#298 id=298 data-nosnippet>298</a>            <span class="string">"curved"
+<a href=#299 id=299 data-nosnippet>299</a>        </span>} <span class="kw">else </span>{
+<a href=#300 id=300 data-nosnippet>300</a>            <span class="string">"straight"
+<a href=#301 id=301 data-nosnippet>301</a>        </span>};
+<a href=#302 id=302 data-nosnippet>302</a>        <span class="prelude-val">Ok</span>(Segment {
+<a href=#303 id=303 data-nosnippet>303</a>            edge,
+<a href=#304 id=304 data-nosnippet>304</a>            controls,
+<a href=#305 id=305 data-nosnippet>305</a>            owners,
+<a href=#306 id=306 data-nosnippet>306</a>            links,
+<a href=#307 id=307 data-nosnippet>307</a>            shape,
+<a href=#308 id=308 data-nosnippet>308</a>            dihedral: turn(<span class="self">self</span>.shell, edge, <span class="kw-2">&amp;</span><span class="self">self</span>.uses[edge])<span class="question-mark">?</span>,
+<a href=#309 id=309 data-nosnippet>309</a>        })
+<a href=#310 id=310 data-nosnippet>310</a>    }
+<a href=#311 id=311 data-nosnippet>311</a>}
+<a href=#312 id=312 data-nosnippet>312</a>
+<a href=#313 id=313 data-nosnippet>313</a><span class="kw">fn </span>owner_record(owner: <span class="kw-2">&amp;</span>CellEdge) -&gt; Json {
+<a href=#314 id=314 data-nosnippet>314</a>    object([
+<a href=#315 id=315 data-nosnippet>315</a>        (<span class="string">"block"</span>, s(owner.block.clone())),
+<a href=#316 id=316 data-nosnippet>316</a>        (<span class="string">"edge_parameter_axis"</span>, n(owner.axis)),
+<a href=#317 id=317 data-nosnippet>317</a>        (
+<a href=#318 id=318 data-nosnippet>318</a>            <span class="string">"fixed_sides"</span>,
+<a href=#319 id=319 data-nosnippet>319</a>            Json::Array(
+<a href=#320 id=320 data-nosnippet>320</a>                owner
+<a href=#321 id=321 data-nosnippet>321</a>                    .fixed
+<a href=#322 id=322 data-nosnippet>322</a>                    .iter()
+<a href=#323 id=323 data-nosnippet>323</a>                    .map(|f| object([(<span class="string">"axis"</span>, n(f.axis)), (<span class="string">"upper"</span>, Json::Bool(f.upper))]))
+<a href=#324 id=324 data-nosnippet>324</a>                    .collect(),
+<a href=#325 id=325 data-nosnippet>325</a>            ),
+<a href=#326 id=326 data-nosnippet>326</a>        ),
+<a href=#327 id=327 data-nosnippet>327</a>    ])
+<a href=#328 id=328 data-nosnippet>328</a>}
+<a href=#329 id=329 data-nosnippet>329</a>
+<a href=#330 id=330 data-nosnippet>330</a><span class="kw">fn </span>segment_record(segment: <span class="kw-2">&amp;</span>Segment) -&gt; Json {
+<a href=#331 id=331 data-nosnippet>331</a>    <span class="kw">let </span>ends = [segment.controls[<span class="number">0</span>], <span class="kw-2">*</span>segment.controls.last().unwrap()];
+<a href=#332 id=332 data-nosnippet>332</a>    object([
+<a href=#333 id=333 data-nosnippet>333</a>        (<span class="string">"shell_edge"</span>, n(segment.edge)),
+<a href=#334 id=334 data-nosnippet>334</a>        (<span class="string">"q"</span>, n(segment.owners.len())),
+<a href=#335 id=335 data-nosnippet>335</a>        (<span class="string">"curve"</span>, s(segment.shape)),
+<a href=#336 id=336 data-nosnippet>336</a>        (<span class="string">"dihedral"</span>, s(segment.dihedral)),
+<a href=#337 id=337 data-nosnippet>337</a>        (
+<a href=#338 id=338 data-nosnippet>338</a>            <span class="string">"endpoints_homogeneous"</span>,
+<a href=#339 id=339 data-nosnippet>339</a>            Json::Array(
+<a href=#340 id=340 data-nosnippet>340</a>                ends.into_iter()
+<a href=#341 id=341 data-nosnippet>341</a>                    .map(|point| {
+<a href=#342 id=342 data-nosnippet>342</a>                        Json::Array(
+<a href=#343 id=343 data-nosnippet>343</a>                            point
+<a href=#344 id=344 data-nosnippet>344</a>                                .into_iter()
+<a href=#345 id=345 data-nosnippet>345</a>                                .map(|v| Json::Number(v.to_string()))
+<a href=#346 id=346 data-nosnippet>346</a>                                .collect(),
+<a href=#347 id=347 data-nosnippet>347</a>                        )
+<a href=#348 id=348 data-nosnippet>348</a>                    })
+<a href=#349 id=349 data-nosnippet>349</a>                    .collect(),
+<a href=#350 id=350 data-nosnippet>350</a>            ),
+<a href=#351 id=351 data-nosnippet>351</a>        ),
+<a href=#352 id=352 data-nosnippet>352</a>        (
+<a href=#353 id=353 data-nosnippet>353</a>            <span class="string">"incident_cells"</span>,
+<a href=#354 id=354 data-nosnippet>354</a>            Json::Array(segment.owners.iter().map(owner_record).collect()),
+<a href=#355 id=355 data-nosnippet>355</a>        ),
+<a href=#356 id=356 data-nosnippet>356</a>        (
+<a href=#357 id=357 data-nosnippet>357</a>            <span class="string">"fan_interfaces"</span>,
+<a href=#358 id=358 data-nosnippet>358</a>            Json::Array(
+<a href=#359 id=359 data-nosnippet>359</a>                segment
+<a href=#360 id=360 data-nosnippet>360</a>                    .links
+<a href=#361 id=361 data-nosnippet>361</a>                    .iter()
+<a href=#362 id=362 data-nosnippet>362</a>                    .map(|(a, b)| Json::Array(<span class="macro">vec!</span>[s(a.clone()), s(b.clone())]))
+<a href=#363 id=363 data-nosnippet>363</a>                    .collect(),
+<a href=#364 id=364 data-nosnippet>364</a>            ),
+<a href=#365 id=365 data-nosnippet>365</a>        ),
+<a href=#366 id=366 data-nosnippet>366</a>        (<span class="string">"fold_pair_topology"</span>, Json::Bool(segment.owners.len() == <span class="number">2</span>)),
+<a href=#367 id=367 data-nosnippet>367</a>    ])
+<a href=#368 id=368 data-nosnippet>368</a>}
+<a href=#369 id=369 data-nosnippet>369</a>
+<a href=#370 id=370 data-nosnippet>370</a><span class="attr">#[derive(Default)]
+<a href=#371 id=371 data-nosnippet>371</a></span><span class="kw">struct </span>Summary {
+<a href=#372 id=372 data-nosnippet>372</a>    chains: Vec&lt;Json&gt;,
+<a href=#373 id=373 data-nosnippet>373</a>    by_class: Vec&lt;String&gt;,
+<a href=#374 id=374 data-nosnippet>374</a>    all_q: Vec&lt;String&gt;,
+<a href=#375 id=375 data-nosnippet>375</a>    vertical_corners: BTreeMap&lt;String, Vec&lt;CellEdge&gt;&gt;,
+<a href=#376 id=376 data-nosnippet>376</a>}
+<a href=#377 id=377 data-nosnippet>377</a>
+<a href=#378 id=378 data-nosnippet>378</a><span class="kw">impl </span>Summary {
+<a href=#379 id=379 data-nosnippet>379</a>    <span class="kw">fn </span>add_chain(
+<a href=#380 id=380 data-nosnippet>380</a>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<a href=#381 id=381 data-nosnippet>381</a>        chain: <span class="kw">crate</span>::edge_ops::request::ClassifiedChain,
+<a href=#382 id=382 data-nosnippet>382</a>        inputs: <span class="kw-2">&amp;</span>Inputs,
+<a href=#383 id=383 data-nosnippet>383</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#384 id=384 data-nosnippet>384</a>        <span class="kw">let </span>class = <span class="macro">format!</span>(<span class="string">"{:?}"</span>, chain.class);
+<a href=#385 id=385 data-nosnippet>385</a>        <span class="kw">let </span>roles = role_pair(<span class="kw-2">&amp;</span>chain.adjacent_design_faces)<span class="question-mark">?</span>;
+<a href=#386 id=386 data-nosnippet>386</a>        <span class="kw">let </span><span class="kw-2">mut </span>segments = Vec::new();
+<a href=#387 id=387 data-nosnippet>387</a>        <span class="kw">let </span><span class="kw-2">mut </span>chain_q = Vec::new();
+<a href=#388 id=388 data-nosnippet>388</a>        <span class="kw">for </span>edge <span class="kw">in </span>chain.partition_edges {
+<a href=#389 id=389 data-nosnippet>389</a>            <span class="kw">let </span>segment = inputs.segment(edge)<span class="question-mark">?</span>;
+<a href=#390 id=390 data-nosnippet>390</a>            <span class="kw">if </span>class == <span class="string">"V" </span>{
+<a href=#391 id=391 data-nosnippet>391</a>                <span class="kw">for </span>owner <span class="kw">in </span><span class="kw-2">&amp;</span>segment.owners {
+<a href=#392 id=392 data-nosnippet>392</a>                    <span class="self">self</span>.vertical_corners
+<a href=#393 id=393 data-nosnippet>393</a>                        .entry(owner.block.clone())
+<a href=#394 id=394 data-nosnippet>394</a>                        .or_default()
+<a href=#395 id=395 data-nosnippet>395</a>                        .push(owner.clone());
+<a href=#396 id=396 data-nosnippet>396</a>                }
+<a href=#397 id=397 data-nosnippet>397</a>            }
+<a href=#398 id=398 data-nosnippet>398</a>            <span class="kw">let </span>q = segment.owners.len();
+<a href=#399 id=399 data-nosnippet>399</a>            <span class="self">self</span>.all_q.push(q.to_string());
+<a href=#400 id=400 data-nosnippet>400</a>            chain_q.push(q.to_string());
+<a href=#401 id=401 data-nosnippet>401</a>            <span class="self">self</span>.by_class.push(<span class="macro">format!</span>(
+<a href=#402 id=402 data-nosnippet>402</a>                <span class="string">"{class}/{}/{}/{}/{}/q{q}"</span>,
+<a href=#403 id=403 data-nosnippet>403</a>                roles[<span class="number">0</span>], roles[<span class="number">1</span>], segment.shape, segment.dihedral
+<a href=#404 id=404 data-nosnippet>404</a>            ));
+<a href=#405 id=405 data-nosnippet>405</a>            segments.push(segment_record(<span class="kw-2">&amp;</span>segment));
+<a href=#406 id=406 data-nosnippet>406</a>        }
+<a href=#407 id=407 data-nosnippet>407</a>        <span class="self">self</span>.chains.push(object([
+<a href=#408 id=408 data-nosnippet>408</a>            (
+<a href=#409 id=409 data-nosnippet>409</a>                <span class="string">"design_faces"</span>,
+<a href=#410 id=410 data-nosnippet>410</a>                Json::Array(chain.adjacent_design_faces.into_iter().map(s).collect()),
+<a href=#411 id=411 data-nosnippet>411</a>            ),
+<a href=#412 id=412 data-nosnippet>412</a>            (<span class="string">"class"</span>, s(class)),
+<a href=#413 id=413 data-nosnippet>413</a>            (<span class="string">"piece_index"</span>, n(chain.piece_index)),
+<a href=#414 id=414 data-nosnippet>414</a>            (<span class="string">"roles"</span>, Json::Array(roles.into_iter().map(s).collect())),
+<a href=#415 id=415 data-nosnippet>415</a>            (<span class="string">"q_by_segment"</span>, histogram(chain_q)),
+<a href=#416 id=416 data-nosnippet>416</a>            (<span class="string">"segments"</span>, Json::Array(segments)),
+<a href=#417 id=417 data-nosnippet>417</a>        ]));
+<a href=#418 id=418 data-nosnippet>418</a>        <span class="prelude-val">Ok</span>(())
+<a href=#419 id=419 data-nosnippet>419</a>    }
+<a href=#420 id=420 data-nosnippet>420</a>
+<a href=#421 id=421 data-nosnippet>421</a>    <span class="kw">fn </span>report(<span class="self">self</span>, blocks: <span class="kw-2">&amp;</span>[BracketBlock]) -&gt; Json {
+<a href=#422 id=422 data-nosnippet>422</a>        <span class="kw">let </span><span class="kw-2">mut </span>patterns = Vec::new();
+<a href=#423 id=423 data-nosnippet>423</a>        <span class="kw">let </span>cells = blocks
+<a href=#424 id=424 data-nosnippet>424</a>            .iter()
+<a href=#425 id=425 data-nosnippet>425</a>            .map(|block| {
+<a href=#426 id=426 data-nosnippet>426</a>                <span class="kw">let </span>edges = <span class="self">self
+<a href=#427 id=427 data-nosnippet>427</a>                    </span>.vertical_corners
+<a href=#428 id=428 data-nosnippet>428</a>                    .get(<span class="kw-2">&amp;</span>block.id)
+<a href=#429 id=429 data-nosnippet>429</a>                    .map(Vec::as_slice)
+<a href=#430 id=430 data-nosnippet>430</a>                    .unwrap_or_default();
+<a href=#431 id=431 data-nosnippet>431</a>                <span class="kw">let </span>pattern = corner_pattern(edges);
+<a href=#432 id=432 data-nosnippet>432</a>                patterns.push(pattern.to_owned());
+<a href=#433 id=433 data-nosnippet>433</a>                object([
+<a href=#434 id=434 data-nosnippet>434</a>                    (<span class="string">"block"</span>, s(block.id.clone())),
+<a href=#435 id=435 data-nosnippet>435</a>                    (<span class="string">"vertical_sharp_corner_count"</span>, n(edges.len())),
+<a href=#436 id=436 data-nosnippet>436</a>                    (<span class="string">"vertical_corner_pattern"</span>, s(pattern)),
+<a href=#437 id=437 data-nosnippet>437</a>                ])
+<a href=#438 id=438 data-nosnippet>438</a>            })
+<a href=#439 id=439 data-nosnippet>439</a>            .collect();
+<a href=#440 id=440 data-nosnippet>440</a>        object([
+<a href=#441 id=441 data-nosnippet>441</a>            (<span class="string">"status"</span>, s(<span class="string">"inventoried"</span>)),
+<a href=#442 id=442 data-nosnippet>442</a>            (<span class="string">"cell_count"</span>, n(blocks.len())),
+<a href=#443 id=443 data-nosnippet>443</a>            (<span class="string">"design_chain_count"</span>, n(<span class="self">self</span>.chains.len())),
+<a href=#444 id=444 data-nosnippet>444</a>            (<span class="string">"segment_count"</span>, n(<span class="self">self</span>.all_q.len())),
+<a href=#445 id=445 data-nosnippet>445</a>            (<span class="string">"q_by_segment"</span>, histogram(<span class="self">self</span>.all_q)),
+<a href=#446 id=446 data-nosnippet>446</a>            (<span class="string">"class_role_shape_turn_q"</span>, histogram(<span class="self">self</span>.by_class)),
+<a href=#447 id=447 data-nosnippet>447</a>            (<span class="string">"vertical_corner_patterns"</span>, histogram(patterns)),
+<a href=#448 id=448 data-nosnippet>448</a>            (<span class="string">"cells"</span>, Json::Array(cells)),
+<a href=#449 id=449 data-nosnippet>449</a>            (<span class="string">"chains"</span>, Json::Array(<span class="self">self</span>.chains)),
+<a href=#450 id=450 data-nosnippet>450</a>        ])
+<a href=#451 id=451 data-nosnippet>451</a>    }
+<a href=#452 id=452 data-nosnippet>452</a>}
+<a href=#453 id=453 data-nosnippet>453</a>
+<a href=#454 id=454 data-nosnippet>454</a><span class="doccomment">/// Count distinct incident cells for each sharp design-edge segment. The
+<a href=#455 id=455 data-nosnippet>455</a>/// returned diagnostic JSON is not a new native model or persistence format.
+<a href=#456 id=456 data-nosnippet>456</a></span><span class="kw">pub fn </span>census(model: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#457 id=457 data-nosnippet>457</a>    <span class="kw">let </span>chains =
+<a href=#458 id=458 data-nosnippet>458</a>        classify_model(model).map_err(|e| <span class="macro">format!</span>(<span class="string">"{:?}: {}"</span>, e.code, e.details.explanation))<span class="question-mark">?</span>;
+<a href=#459 id=459 data-nosnippet>459</a>    <span class="kw">let </span>report = object([(<span class="string">"status"</span>, s(<span class="string">"valid"</span>)), (<span class="string">"cavities"</span>, n(<span class="number">0</span>))]);
+<a href=#460 id=460 data-nosnippet>460</a>    <span class="kw">let </span>shell =
+<a href=#461 id=461 data-nosnippet>461</a>        <span class="kw">crate</span>::boundary_shell::shell_from_faces_unclassified(model, <span class="kw-2">&amp;</span>report, <span class="string">"edge_census"</span>)<span class="question-mark">?</span>;
+<a href=#462 id=462 data-nosnippet>462</a>    <span class="kw">let </span>blocks = <span class="kw">crate</span>::bracket_json::decode_blocks(model)<span class="question-mark">?</span>;
+<a href=#463 id=463 data-nosnippet>463</a>    <span class="kw">let </span>target = blocks
+<a href=#464 id=464 data-nosnippet>464</a>        .iter()
+<a href=#465 id=465 data-nosnippet>465</a>        .flat_map(|b| b.degrees)
+<a href=#466 id=466 data-nosnippet>466</a>        .max()
+<a href=#467 id=467 data-nosnippet>467</a>        .ok_or(<span class="string">"empty body"</span>)<span class="question-mark">?</span>;
+<a href=#468 id=468 data-nosnippet>468</a>    <span class="kw">let </span>inventory = cell_edges(<span class="kw-2">&amp;</span>blocks, target)<span class="question-mark">?</span>;
+<a href=#469 id=469 data-nosnippet>469</a>    <span class="kw">let </span>incidence = <span class="kw">crate</span>::incidence::enumerate_faces(<span class="kw-2">&amp;</span>blocks)<span class="question-mark">?</span>;
+<a href=#470 id=470 data-nosnippet>470</a>    <span class="kw">let </span><span class="kw-2">mut </span>uses = <span class="macro">vec!</span>[Vec::new(); shell.edges.len()];
+<a href=#471 id=471 data-nosnippet>471</a>    <span class="kw">for </span>(face, f) <span class="kw">in </span>shell.faces.iter().enumerate() {
+<a href=#472 id=472 data-nosnippet>472</a>        <span class="kw">for </span>(edge, <span class="kw">_</span>) <span class="kw">in </span><span class="kw-2">&amp;</span>f.loop_edges {
+<a href=#473 id=473 data-nosnippet>473</a>            uses[<span class="kw-2">*</span>edge].push(face);
+<a href=#474 id=474 data-nosnippet>474</a>        }
+<a href=#475 id=475 data-nosnippet>475</a>    }
+<a href=#476 id=476 data-nosnippet>476</a>    <span class="kw">let </span>inputs = Inputs {
+<a href=#477 id=477 data-nosnippet>477</a>        shell: <span class="kw-2">&amp;</span>shell,
+<a href=#478 id=478 data-nosnippet>478</a>        inventory: <span class="kw-2">&amp;</span>inventory,
+<a href=#479 id=479 data-nosnippet>479</a>        incidence: <span class="kw-2">&amp;</span>incidence,
+<a href=#480 id=480 data-nosnippet>480</a>        uses,
+<a href=#481 id=481 data-nosnippet>481</a>        target,
+<a href=#482 id=482 data-nosnippet>482</a>    };
+<a href=#483 id=483 data-nosnippet>483</a>    <span class="kw">let </span><span class="kw-2">mut </span>summary = Summary::default();
+<a href=#484 id=484 data-nosnippet>484</a>    <span class="kw">for </span>chain <span class="kw">in </span>chains {
+<a href=#485 id=485 data-nosnippet>485</a>        summary.add_chain(chain, <span class="kw-2">&amp;</span>inputs)<span class="question-mark">?</span>;
+<a href=#486 id=486 data-nosnippet>486</a>    }
+<a href=#487 id=487 data-nosnippet>487</a>    <span class="prelude-val">Ok</span>(summary.report(<span class="kw-2">&amp;</span>blocks))
+<a href=#488 id=488 data-nosnippet>488</a>}
+</code></pre></div></section></main></body></html>

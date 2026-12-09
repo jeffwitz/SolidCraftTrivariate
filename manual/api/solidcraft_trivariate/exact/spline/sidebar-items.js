@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_CONTROLS","MAX_DEGREE","MAX_EXTRACTED_CELLS"],"enum":["SplineError"]};

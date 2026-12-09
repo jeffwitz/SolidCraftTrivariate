@@ -9,6 +9,7 @@
   <title>Construction from native sketches &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,9 +22,12 @@
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Geometry representation and certificates" href="geometry.html" />
     <link rel="prev" title="Command and recipe catalogue" href="catalog.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -46,8 +50,12 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Construction from native sketches</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#from-a-recipe-to-persistent-parents">From a recipe to persistent parents</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#sketch-arrangements-and-separators">Sketch arrangements and separators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#multiple-holes-and-partition-choice">Multiple holes and partition choice</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#extrusion-layers-and-cross-axis-construction">Extrusion, layers, and cross-axis construction</a></li>
@@ -111,6 +119,33 @@ sketch-to-solid algorithm. Each family has its own schema, geometric
 preconditions, finite search budget, audit, and regression fixtures. The
 planner rejects a recipe when no candidate meets its contract; a valid CAD
 shape is not necessarily representable by the available family.</p>
+<figure class="kernel-figure align-default" id="id1">
+<a class="reference external image-reference" href="../_static/kernel-figures/construction-recipes.svg"><img alt="A section with a hole and an axial material interval supplies the geometry and supports for a volume construction." src="../_images/construction-recipes.svg" />
+</a>
+<figcaption>
+<p><span class="caption-text">A feature recipe carries both a material operation and useful construction
+information. This schematic explains that relationship; each supported
+input family still has its own admission and coverage obligations.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="from-a-recipe-to-persistent-parents">
+<h2>From a recipe to persistent parents<a class="headerlink" href="#from-a-recipe-to-persistent-parents" title="Link to this heading"></a></h2>
+<p>The sketch supplies boundary curves and feature semantics. A constructor
+chooses compatible section maps and accounts for material intervals, pocket
+floors and supported crossing events. Preparation can then reserve a local
+support for a later edit, such as a folded corner containing an embedded edge.
+Its partition is a construction choice, not the user-facing design topology.</p>
+<p>Several builders described below still produce the legacy block complex.
+For sources and edge neighborhoods admitted by the preparation predicates,
+the native-parent route imports and prepares that geometry into authoritative
+NURBS parents. Unrelated curved parents may be retained unchanged; this does
+not admit their edges for treatment. Subsequent knot insertion, degree elevation and control edits
+act on those parents. Temporary span extraction is useful for construction
+and certification, but does not create persistent volume identities.
+Changing a persistent partition requires a geometric or topological reason,
+coverage evidence and lineage. See <a class="reference internal" href="persistent-volumes.html"><span class="doc">Persistent NURBS volumes</span></a> and
+<a class="reference internal" href="embedded-edges.html"><span class="doc">Embedded design edges and local treatments</span></a> for that editing contract.</p>
+</section>
 <section id="sketch-arrangements-and-separators">
 <h2>Sketch arrangements and separators<a class="headerlink" href="#sketch-arrangements-and-separators" title="Link to this heading"></a></h2>
 <p>The polygonal input family is <code class="docutils literal notranslate"><span class="pre">sketch_layer_partition_v1</span></code>. It accepts an
@@ -123,18 +158,22 @@ contour contacts, cuts outside stock, and unhistoried nested or overlapping
 cuts are rejected. With explicit Boolean history nested loops are allowed,
 but touching or crossing loops remain outside this contract. This family
 represents line segments exactly; arcs and NURBS require other schemas.</p>
-<figure class="align-default" id="id1">
+<figure class="align-default" id="id2">
 <img alt="Two partitions of one three-hole sketch with fourteen blocks each." src="../_images/mixed-sizes.svg" />
 <figcaption>
-<p><span class="caption-text">Moving a separator endpoint changes the angle at a triangular hole. On this sketch the maximum sampled planar condition number drops from 559.00 to 45.48. Both layouts use fourteen blocks.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+<p><span class="caption-text">Moving a separator endpoint changes the angle at a triangular hole. On this sketch the maximum sampled planar condition number drops from 559.00 to 45.48. Both layouts use fourteen blocks.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>For polygon inputs, candidate arrangements include rectangular strips,
 radial constructions, quadrilateral separators, and convex hosts. The
 automatic planner builds and audits each supported candidate and selects by
 block count, then by a sampled condition-number diagnostic with stable
-tie-breaking. Exact area coverage, face incidences, and positive Jacobian
-bounds are acceptance conditions; the sampled score is not a certificate.
+tie-breaking. For this planner family, exact area coverage, face incidences,
+and positive Jacobian bounds are conservative admission conditions; the
+sampled score is not a certificate. D4 does not make strict positivity a
+universal CAD requirement: another construction may admit a boundary-singular
+map with its own proof of physical validity, shell closure, coverage and
+non-overlap.
 The convex-host path handles multiple disjoint convex cuts with shared
 separator points and floor cells for blind cuts. Candidate search is bounded
 and a refusal does not imply that the sketch is geometrically invalid.</p>
@@ -196,13 +235,16 @@ each JSON file is authoritative; filenames alone do not define a schema.</p>
 </section>
 <section id="extrusion-layers-and-cross-axis-construction">
 <h2>Extrusion, layers, and cross-axis construction<a class="headerlink" href="#extrusion-layers-and-cross-axis-construction" title="Link to this heading"></a></h2>
-<p>For an extrusion of a planar map <code class="docutils literal notranslate"><span class="pre">S(u,v)</span></code> along direction <code class="docutils literal notranslate"><span class="pre">d</span></code>, the
-Jacobian determinant is <code class="docutils literal notranslate"><span class="pre">(S_u</span> <span class="pre">x</span> <span class="pre">S_v)</span> <span class="pre">.</span> <span class="pre">d</span></code>. The extrusion constructor can
+<p>For an extrusion <code class="docutils literal notranslate"><span class="pre">X(u,v,w)</span> <span class="pre">=</span> <span class="pre">S(u,v)</span> <span class="pre">+</span> <span class="pre">w</span> <span class="pre">d</span></code>, where <code class="docutils literal notranslate"><span class="pre">d</span></code> is the sweep vector
+over a unit axial parameter interval, the Jacobian determinant is
+<code class="docutils literal notranslate"><span class="pre">(S_u</span> <span class="pre">x</span> <span class="pre">S_v)</span> <span class="pre">.</span> <span class="pre">d</span></code>. The extrusion constructor can
 therefore certify regularity from the planar determinant when the profile is
 simple and the direction is transverse. Axial layer construction partitions
 the sweep at feature start/end levels, pocket floors, shoulders, and supported
-crossing events. A common subdivision on both sides of each level preserves
-whole-face interfaces. Void intervals do not become inactive material blocks.</p>
+crossing events. Legacy constructors use a common subdivision on both sides
+of each level to preserve whole-face interfaces. Native parent incidence can
+instead compare exact traces on recorded parameter subregions. Void intervals
+do not become inactive material blocks.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">nurbs_sketch_strip_v1</span></code> family extrudes the region between two
 monotone rational NURBS boundaries. Degree is 1–3, weights are positive,
 knots are clamped integers under a common rational scale, and both profiles
@@ -233,15 +275,16 @@ adapters are separate from the geometry kernel.</p>
 </section>
 <section id="topology-interfaces-and-conformity">
 <h2>Topology, interfaces, and conformity<a class="headerlink" href="#topology-interfaces-and-conformity" title="Link to this heading"></a></h2>
-<p>Every accepted block is a map over the closed unit cube. Its six parametric
-sides are related to topological faces, edges, and vertices by explicit
-incidences and orientations. A topological face is either a complete shared
-interface or a boundary piece. The audit checks that active sides are covered
-without gaps or overlapping interiors, and that shared faces have compatible
-traces under their recorded orientation. Design-face identity and block IDs
-are semantic metadata; they are not inferred from a global numbering after
-an edit.</p>
-<p>Some constructions require subdivision propagation: a cut introduced on a
+<p>The legacy Bézier block is defined over the closed unit cube. A native
+<code class="docutils literal notranslate"><span class="pre">NurbsVolume</span></code> instead has the tensor-product domain defined by its exact knot
+vectors. Its six parameter sides are covered by explicit oriented interface
+regions and boundary regions. These regions need not occupy a whole parent
+side. The structural audit checks parameter-side coverage without gaps or
+overlapping interiors; exact trace comparison checks the recorded shared maps.
+Neither check alone proves physical injectivity or material coverage.
+Design-face identity and parent IDs are semantic metadata; they are not
+inferred from a global numbering after an edit. See <a class="reference internal" href="exact-interfaces.html"><span class="doc">Exact interfaces without matching knot vectors</span></a>.</p>
+<p>Legacy constructions can require subdivision propagation: a cut introduced on a
 parent face must be carried across exactly matched faces until the whole
 complex conforms. <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/mapped_seams.rs">mapped seam discovery</a>
 discovers supported exact traces; <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/mapped_cut_propagation.rs">mapped cut propagation</a>
@@ -250,6 +293,11 @@ bounded propagation budget can yield refusal/indeterminate status. Edge-only
 or vertex-only contact does not establish a volume interface. Euler counts
 and sampled classifications are useful consistency checks, but neither proves
 local manifoldness, injectivity, or complete coverage by itself.</p>
+<p>That persisted-cell mechanism is retained for compatibility, not extended as
+the native NURBS editing strategy. A knot inserted into a native parent
+preserves its map. Its neighbor can retain its own stored grid because the
+interface comparison uses temporary common refinement. A changed physical
+trace still requires a coupled construction; knots alone cannot repair it.</p>
 <p>This distinction is also visible in a precise topological existence theorem.
 For a connected domain whose boundary is a connected surface with topological
 quadrilateral mesh <code class="docutils literal notranslate"><span class="pre">Q</span></code>, Erickson proves that <code class="docutils literal notranslate"><span class="pre">Q</span></code> extends to a topological

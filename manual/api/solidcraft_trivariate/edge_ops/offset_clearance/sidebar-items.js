@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["certify_band_clearance"],"struct":["BandClearanceCertificate","ClearanceBudget","ClearanceRefusal"]};

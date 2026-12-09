@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["SelectionRefusal"],"fn":["resolve_design_chain_spans"],"struct":["BlockEdgeSpan","DesignChainSelection","ResolvedChainSegment","ResolvedDesignChain"]};

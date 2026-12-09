@@ -1,0 +1,366 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The construction philosophy &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Persistent NURBS volumes" href="persistent-volumes.html" />
+    <link rel="prev" title="Native feature history and replay" href="native-feature-history.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">The construction philosophy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#start-with-four-different-objects">Start with four different objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prepare-the-place-where-a-feature-will-act">Prepare the place where a feature will act</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#keep-representation-changes-separate-from-material-changes">Keep representation changes separate from material changes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#read-the-evidence-as-a-chain">Read the evidence as a chain</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="persistent-volumes.html">Persistent NURBS volumes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-interfaces.html">Exact interfaces without matching knot vectors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="embedded-edges.html">Embedded design edges and local treatments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pocket-terminations.html">Pocket-floor terminations: a coupled construction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-arithmetic.html">Exact arithmetic and rational geometry</a></li>
+<li class="toctree-l4"><a class="reference internal" href="proof-contract.html">The construction and proof contract</a></li>
+<li class="toctree-l4"><a class="reference internal" href="illustration-workflow.html">Reproducible explanatory figures</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+      <li class="breadcrumb-item active">The construction philosophy</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/kernel-philosophy.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="the-construction-philosophy">
+<h1>The construction philosophy<a class="headerlink" href="#the-construction-philosophy" title="Link to this heading"></a></h1>
+<p>SolidCraft Trivariate’s native-parent route builds an editable description of
+the <strong>material volume</strong>. A feature changes that description through a bounded
+construction, and the kernel checks the geometric obligations before accepting
+the candidate. The boundary shown in a CAD viewport is a view of that volume.</p>
+<p>This choice connects the project’s three main ideas: use design operations to
+prepare useful volume maps, retain those maps as persistent NURBS parents, and
+make the reason a construction is accepted inspectable. The purpose of this
+guide is to explain that connection before introducing individual algorithms.
+Select any diagram to open its vector version at full size.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Scope of this guide.</strong> The main branch includes persistent parents,
+prepared edge treatments, native cap edits, typed through cuts and
+history replay within their admitted classes. The S4.4 compact pocket
+workflow is integrated, within its bounded isolated and connected classes. General edge interactions and
+IGA admissibility have separate qualification gates. See
+<a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a> and <a class="reference internal" href="native-feature-history.html"><span class="doc">Native feature history and replay</span></a>.
+The development STATUS tracks exact qualification revisions.</p>
+</div>
+<figure class="kernel-figure align-default" id="id1">
+<a class="reference external image-reference" href="../_static/kernel-figures/construction-philosophy.svg"><img alt="A design sketch supplies intent to persistent volume maps; a candidate edit is checked before its boundary is exported." src="../_images/construction-philosophy.svg" />
+</a>
+<figcaption>
+<p><span class="caption-text">Construction information, editable volume maps and proof obligations belong
+to one workflow. This is a conceptual diagram, not a certificate for an
+arbitrary feature tree.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="start-with-four-different-objects">
+<h2>Start with four different objects<a class="headerlink" href="#start-with-four-different-objects" title="Link to this heading"></a></h2>
+<p>A single drilled plate can have a small set of design faces, several volume
+parents, many knot spans and a much larger display mesh. Those counts answer
+different questions.</p>
+<table class="kernel-contract-table docutils align-default">
+<colgroup>
+<col style="width: 23.0%" />
+<col style="width: 43.0%" />
+<col style="width: 34.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>What it represents</p></th>
+<th class="head"><p>What an edit must preserve or update</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Design feature and selection</p></td>
+<td><p>A sketch entity, a hole, a pair of named faces or the original edge</p></td>
+<td><p>Intent and lineage, including after the sharp edge is treated</p></td>
+</tr>
+<tr class="row-odd"><td><p>Persistent NURBS parent</p></td>
+<td><p>One rational tensor-product map with its own knots and controls</p></td>
+<td><p>Its identity across refinement and admitted local edits</p></td>
+</tr>
+<tr class="row-even"><td><p>Span or extracted Bézier cell</p></td>
+<td><p>A restricted piece of the parent’s parameter domain</p></td>
+<td><p>A derived evaluation, construction or certification view</p></td>
+</tr>
+<tr class="row-odd"><td><p>Boundary and display mesh</p></td>
+<td><p>The exposed physical faces and their tessellation</p></td>
+<td><p>Faithful export and display of the accepted material</p></td>
+</tr>
+</tbody>
+</table>
+<p>Inserting a knot increases the resolution available inside a parent without
+changing its physical image. Extracting all its spans is useful for a local
+Bernstein certificate. Neither action alone is a reason to create a new
+persistent solid. See <a class="reference internal" href="persistent-volumes.html"><span class="doc">Persistent NURBS volumes</span></a>.</p>
+</section>
+<section id="why-start-from-sketches-and-features">
+<h2>Why start from sketches and features?<a class="headerlink" href="#why-start-from-sketches-and-features" title="Link to this heading"></a></h2>
+<p>An extrusion says more than its final boundary: it identifies a section, a
+direction, an interval and the faces generated by that operation. A pocket
+adds an actual termination level. This information can suggest a suitable
+section partition and indicate which interface will need a coupled edit.</p>
+<p>The construction history is therefore a source of geometric constraints and
+semantics. It does not uniquely determine the best partition, prove that a
+candidate is valid, or guarantee a complete imported history. Constructors
+admit geometric classes through identities and incidence predicates; they
+must not recognize a fixture by its name.</p>
+<p>The existing sketch and Boolean constructors provide source geometry. Migration
+to a persistent native body and its later editing are distinct stages. This
+distinction is useful while legacy builders and native-parent operators coexist.
+<a class="reference internal" href="construction.html"><span class="doc">Construction from native sketches</span></a> explains the input families and their actual limits.</p>
+</section>
+<section id="prepare-the-place-where-a-feature-will-act">
+<h2>Prepare the place where a feature will act<a class="headerlink" href="#prepare-the-place-where-a-feature-will-act" title="Link to this heading"></a></h2>
+<p>A tensor-product parent has structure. Its controls cannot independently
+modify every arbitrary region of space. The planner therefore has a geometric
+job: reserve supports with useful interfaces before an operation needs them.</p>
+<p>An embedded sharp edge is an example. In the admitted folded construction, the
+edge lies at an interior knot on one boundary side of a parent. The two sides
+of the sharp profile can later become a chamfer or circular fillet while the
+parent’s retained interfaces stay fixed. A sketch with four corners can use
+a central region and four folded corner parents as an explanatory template.</p>
+<p>This is why planning and local editing belong together. Merely storing an
+existing partition in a NURBS type does not make every feature local.
+<a class="reference internal" href="embedded-edges.html"><span class="doc">Embedded design edges and local treatments</span></a> shows the prepared geometry and the required checks.</p>
+</section>
+<section id="keep-representation-changes-separate-from-material-changes">
+<h2>Keep representation changes separate from material changes<a class="headerlink" href="#keep-representation-changes-separate-from-material-changes" title="Link to this heading"></a></h2>
+<p>The native route uses three different kinds of operation:</p>
+<ul class="simple">
+<li><p><strong>Representation-preserving:</strong> exact knot insertion, degree elevation,
+admissible knot removal and extraction. The physical map or image required
+by the operation’s contract stays unchanged.</p></li>
+<li><p><strong>Material-preserving preparation:</strong> reorganize a bounded neighborhood when
+its topology or geometry requires suitable supports, with a coverage proof
+and provenance.</p></li>
+<li><p><strong>Feature edit:</strong> change the requested material, while preserving the parent
+identities and the external obligations of the prepared neighborhood.</p></li>
+</ul>
+<p>A pocket termination illustrates the distinction. Supporting parents below the
+floor may redistribute material between themselves to match a new upper trace.
+Their union must still be the same lower solid. Continuing the physical fillet
+below the selected edge would be a different feature. See
+<a class="reference internal" href="pocket-terminations.html"><span class="doc">Pocket-floor terminations: a coupled construction</span></a>.</p>
+</section>
+<section id="exact-interfaces-do-not-require-identical-stored-grids">
+<h2>Exact interfaces do not require identical stored grids<a class="headerlink" href="#exact-interfaces-do-not-require-identical-stored-grids" title="Link to this heading"></a></h2>
+<p>Two neighbors can describe the same shared face using different degrees, knots
+or homogeneous gauges. Comparing their stored control arrays directly would
+confuse representation with geometry.</p>
+<p>The native interface mechanism records oriented parameter regions, temporarily
+brings their representations to a common refinement and compares rational
+coefficient identities. A unilateral knot insertion can therefore leave the
+neighbor unchanged. This removes a representation-driven reason for global
+cut propagation; it does not solve an interface whose physical trace has
+actually changed. See <a class="reference internal" href="exact-interfaces.html"><span class="doc">Exact interfaces without matching knot vectors</span></a>.</p>
+</section>
+<section id="construction-comes-with-explicit-obligations">
+<h2>Construction comes with explicit obligations<a class="headerlink" href="#construction-comes-with-explicit-obligations" title="Link to this heading"></a></h2>
+<p>For an admitted candidate, the questions include: is this the requested
+boundary, do the maps have the claimed regularity, are shared traces exact,
+and does the union cover precisely the intended material without overlap?</p>
+<p>These questions require different arguments. A positive local Jacobian is not
+a global coverage proof. A closed STEP shell is not a proof of the interior
+parameterization. A correct total volume is not shape identity. Conversely,
+a declared boundary singularity can be compatible with valid CAD material
+when a construction-specific proof accounts for it.</p>
+<p>The result should identify the method, domain and limits of each claim.
+An exhausted proof budget is an indeterminate result, not a valid candidate.
+The transaction accepts the complete candidate or returns the prior state
+unchanged. <a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a> follows these obligations and points to their
+implementations and evidence.</p>
+<p>This is not a claim that the Rust program has been formally verified.
+Certificates and oracles also have implementations, assumptions and regression
+tests. Their scope must remain visible.</p>
+</section>
+<section id="exact-arithmetic-is-a-modeling-policy">
+<h2>Exact arithmetic is a modeling policy<a class="headerlink" href="#exact-arithmetic-is-a-modeling-policy" title="Link to this heading"></a></h2>
+<p>Homogeneous integer controls and rational knots make many transformations and
+trace comparisons exact on the represented input. Intermediate calculations can
+use arbitrary-precision rationals, while the persistent representation retains
+checked storage limits. The integer weight is the homogeneous denominator of
+a rational point; it is not an integer-only restriction on Euclidean positions.</p>
+<p>Exact rational geometry does not mean every requested offset belongs to that
+coefficient field. Some constructions need a certified approximation or a
+typed refusal. <a class="reference internal" href="exact-arithmetic.html"><span class="doc">Exact arithmetic and rational geometry</span></a> explains the distinction with a
+rational circle example.</p>
+</section>
+<section id="geometry-now-analysis-qualification-explicitly">
+<h2>Geometry now, analysis qualification explicitly<a class="headerlink" href="#geometry-now-analysis-qualification-explicitly" title="Link to this heading"></a></h2>
+<p>Trivariate geometry keeps a route toward analysis open. It does not select a
+field space, prove its approximation order or guarantee that a singular map is
+suitable for a particular integral.</p>
+<p>For each constructed body, distinguish <strong>physical geometric validity</strong>,
+<strong>map regularity</strong> and <strong>analysis admissibility</strong>. The first is required for CAD.
+The second describes the actual parameterization. The third is a separate
+qualification of a chosen geometry/field/integration combination.</p>
+<p>The existing IGA and THB studies remain useful evidence for their named
+families. They do not automatically qualify every new native-parent edit.
+Follow <a class="reference internal" href="analysis.html"><span class="doc">Analysis on audited trivariate models</span></a> and <a class="reference internal" href="spline-fields.html"><span class="doc">Spline fields, extraction, and local refinement</span></a> for those contracts.</p>
+</section>
+<section id="read-the-evidence-as-a-chain">
+<h2>Read the evidence as a chain<a class="headerlink" href="#read-the-evidence-as-a-chain" title="Link to this heading"></a></h2>
+<p>For a concrete recorded example, the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/cad/embedded-edge-operations/named-sequence.json">named plate sequence</a>
+retains 44 prepared parents through three edge treatments and replacement of
+the first one. This is a result for that recorded source, not a universal
+minimum parent count or a performance claim.</p>
+<p>The associated
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/cad/embedded-edge-operations/validation.md">construction report</a>,
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/cad/embedded-edge-operations/final.native.json">native operand</a>
+and
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/cad/embedded-edge-operations/integration-results.json">verification record</a>
+let a reader follow the contract, constructed representation, independent
+checks and actual commands. Keep successful, refused and indeterminate
+outcomes distinct, with the revision on which they were obtained.</p>
+<p>The guiding design decision is documented in
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-01-native-nurbs-parents.md">persistent NURBS parents</a>
+and
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-01-embedded-sharp-edges.md">embedded sharp edges</a>.
+Volumetric splines, exact refinement and Bernstein methods have established
+literatures; the topic chapters cite those precedents and distinguish them
+from the project’s own constructions. This guide makes no claim that a
+collection of passing examples proves a universal CAD algorithm.</p>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Construction guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="persistent-volumes.html">Persistent NURBS volumes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="exact-interfaces.html">Exact interfaces without matching knot vectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="embedded-edges.html">Embedded design edges and local treatments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pocket-terminations.html">Pocket-floor terminations: a coupled construction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="exact-arithmetic.html">Exact arithmetic and rational geometry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="proof-contract.html">The construction and proof contract</a></li>
+<li class="toctree-l1"><a class="reference internal" href="illustration-workflow.html">Reproducible explanatory figures</a></li>
+</ul>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="native-feature-history.html" class="btn btn-neutral float-left" title="Native feature history and replay" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="persistent-volumes.html" class="btn btn-neutral float-right" title="Persistent NURBS volumes" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

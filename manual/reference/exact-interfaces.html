@@ -1,0 +1,256 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exact interfaces without matching knot vectors &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Embedded design edges and local treatments" href="embedded-edges.html" />
+    <link rel="prev" title="Persistent NURBS volumes" href="persistent-volumes.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#start-with-four-different-objects">Start with four different objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#prepare-the-place-where-a-feature-will-act">Prepare the place where a feature will act</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#keep-representation-changes-separate-from-material-changes">Keep representation changes separate from material changes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="kernel-philosophy.html#read-the-evidence-as-a-chain">Read the evidence as a chain</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="persistent-volumes.html">Persistent NURBS volumes</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Exact interfaces without matching knot vectors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="embedded-edges.html">Embedded design edges and local treatments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pocket-terminations.html">Pocket-floor terminations: a coupled construction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-arithmetic.html">Exact arithmetic and rational geometry</a></li>
+<li class="toctree-l4"><a class="reference internal" href="proof-contract.html">The construction and proof contract</a></li>
+<li class="toctree-l4"><a class="reference internal" href="illustration-workflow.html">Reproducible explanatory figures</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+          <li class="breadcrumb-item"><a href="kernel-philosophy.html">The construction philosophy</a></li>
+      <li class="breadcrumb-item active">Exact interfaces without matching knot vectors</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/exact-interfaces.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="exact-interfaces-without-matching-knot-vectors">
+<h1>Exact interfaces without matching knot vectors<a class="headerlink" href="#exact-interfaces-without-matching-knot-vectors" title="Link to this heading"></a></h1>
+<p>Two parents may share exactly the same face while storing different degrees,
+knot vectors or homogeneous control nets. Requiring identical storage on
+both sides confuses a representation with the geometric map it represents.
+The native interface mechanism instead states a correspondence between two
+parent-side regions and proves equality under that correspondence.</p>
+<figure class="kernel-figure align-default" id="id1">
+<a class="reference external image-reference" href="../_static/kernel-figures/exact-interface.svg"><img alt="Two differently partitioned parent faces are compared through an oriented temporary common grid without changing either parent." src="../_images/exact-interface.svg" />
+</a>
+<figcaption>
+<p><span class="caption-text">The comparison grid belongs to the proof, not to the stored model.
+Matching drawn points are illustrative; the implementation checks exact
+polynomial identities over each common region.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="the-interface-is-an-explicit-statement">
+<h2>The interface is an explicit statement<a class="headerlink" href="#the-interface-is-an-explicit-statement" title="Link to this heading"></a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">BoundaryRegion</span></code> identifies a parent, a lower or upper coordinate side,
+and a rectangular interval in its two tangential parameters. A
+<code class="docutils literal notranslate"><span class="pre">VolumeInterface</span></code> pairs two such regions and supplies their orientation.
+The admitted correspondence includes tangential-axis exchange, reversals,
+and affine changes of interval. It therefore handles partial parent sides
+and all eight square orientations without requiring equal knot partitions.</p>
+<p>For face maps <span class="math notranslate nohighlight">\(F_A\)</span> and <span class="math notranslate nohighlight">\(F_B\)</span>, the claim is</p>
+<div class="math notranslate nohighlight">
+\[F_A(s,t)=F_B\bigl(\rho(s,t)\bigr)\]</div>
+<p>throughout the paired region. The stored correspondence <span class="math notranslate nohighlight">\(\rho\)</span> is
+part of the claim. Two surfaces covering the same physical set, but with an
+unknown nonlinear change of parameter, are not automatically an admitted
+interface. Nonrectangular trimmed regions and general nonlinear
+reparameterizations need different machinery.</p>
+</section>
+<section id="how-the-equality-is-proved">
+<h2>How the equality is proved<a class="headerlink" href="#how-the-equality-is-proved" title="Link to this heading"></a></h2>
+<p>The comparison first expresses both regions in common oriented coordinates.
+It combines their breakpoints and degree requirements, then creates exact
+restrictions and degree-elevated Bézier views on each common cell. All of
+this is temporary. Neither parent receives the other parent’s knots, and
+neither parent changes identity.</p>
+<p>Writing a rational trace as <span class="math notranslate nohighlight">\(N/D\)</span>, the coordinate-wise identity is</p>
+<div class="math notranslate nohighlight">
+\[N_A D_B-N_B D_A=0.\]</div>
+<p>The implementation compares the Bernstein coefficients of these polynomial
+cross products exactly. Positive weight coefficients establish nonzero
+denominators on the compared cells. This also accommodates different
+homogeneous gauges: equality does not require byte-identical control nets.
+Sampling a finite collection of points would not prove the same result.</p>
+<p>The returned <code class="docutils literal notranslate"><span class="pre">InterfaceCertificate</span></code> records the comparison degrees,
+common knots, cell count and proof method. An exceeded comparison budget is
+a refusal to complete the proof, not permission to accept a numerical fit.
+The common grid can be larger than either input partition; its cost is
+visible without turning it into persistent topology.</p>
+</section>
+<section id="what-can-remain-local">
+<h2>What can remain local<a class="headerlink" href="#what-can-remain-local" title="Link to this heading"></a></h2>
+<p>Suppose parent A receives a new knot and parent B stays byte-identical.
+Exact insertion leaves A’s map unchanged, so the existing face equality can
+still be established. This is the basic reason that representation
+refinement need not propagate through the whole body.</p>
+<p>Now suppose a geometric edit moves A’s shared face. In that case the proof
+has a different subject: B must present the same new trace, or the operation
+must be refused. A shared physical boundary cannot be left behind merely
+because A has native knot vectors. The distinction explains both the
+locality of <a class="reference internal" href="embedded-edges.html"><span class="doc">Embedded design edges and local treatments</span></a> and the endpoint difficulty in
+<a class="reference internal" href="pocket-terminations.html"><span class="doc">Pocket-floor terminations: a coupled construction</span></a>.</p>
+<p>Unchanged geometric sets also need care. Moving a face’s parameterization
+while preserving its image may break the stored affine correspondence.
+The operator must preserve that correspondence, provide an admitted updated
+one, or reject the edit. Parameter identity is a useful exact contract; it
+is more specific than coincidence of two unparameterized surfaces.</p>
+</section>
+<section id="what-this-certificate-does-not-establish">
+<h2>What this certificate does not establish<a class="headerlink" href="#what-this-certificate-does-not-establish" title="Link to this heading"></a></h2>
+<p>An interface identity proves that two trace maps meet as stated. It does
+not prove that their parent interiors lie on opposite sides, that either
+map is injective, or that the union covers precisely the requested material.
+A duplicate overlapping parent can have perfectly equal traces. Material
+coverage, nonoverlap and boundary orientation therefore remain distinct
+construction obligations in <a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a>.</p>
+<p>Nor does geometric trace equality define a globally smooth analysis space.
+Matching displacement values, derivatives, degrees of freedom or weak
+coupling operators are analysis decisions. A CAD interface certificate is
+necessary evidence for some of those constructions, not their replacement.</p>
+</section>
+<section id="evidence-and-implementation">
+<h2>Evidence and implementation<a class="headerlink" href="#evidence-and-implementation" title="Link to this heading"></a></h2>
+<p>The executable mechanism is
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_interface.rs">nurbs_interface.rs</a>,
+using the exact projective tensor comparison in
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/exact/projective.rs">exact/projective.rs</a>.
+The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/nurbs_parent_interfaces.rs">parent-interface tests</a>
+cover partial regions, all eight orientations, unequal representations,
+genuine mismatches and refinement of only one parent. The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/native-nurbs-volumes.md">native-volume capability</a>
+defines the admitted correspondence and the unchanged-neighbor requirement.
+Together they make the locality claim inspectable without assuming that
+all geometrically coincident surfaces have been solved.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="persistent-volumes.html" class="btn btn-neutral float-left" title="Persistent NURBS volumes" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="embedded-edges.html" class="btn btn-neutral float-right" title="Embedded design edges and local treatments" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

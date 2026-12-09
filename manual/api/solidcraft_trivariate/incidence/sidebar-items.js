@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["enumerate_faces"],"struct":["BlockSide","Incidence","Interface","Orientation"]};
+window.SIDEBAR_ITEMS = {"enum":["CollapsedFaceImage"],"fn":["enumerate_faces"],"struct":["BlockSide","CollapsedFace","Incidence","Interface","Orientation"]};

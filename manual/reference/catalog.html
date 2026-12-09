@@ -9,6 +9,7 @@
   <title>Command and recipe catalogue &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -20,10 +21,13 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Construction from native sketches" href="construction.html" />
-    <link rel="prev" title="Technical reference" href="index.html" /> 
+    <link rel="prev" title="Reproducible explanatory figures" href="illustration-workflow.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -46,6 +50,9 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Command and recipe catalogue</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#command-reference">Command reference</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recipe-families">Recipe families</a></li>
@@ -111,6 +118,8 @@ maps and topology.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">audit-inherited-space</span> <span class="pre">PACKAGE</span></code></dt><dd><p>Recheck the saved inherited-space package and its constraints.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">audit-native-feature</span> <span class="pre">SIDECAR</span> <span class="pre">OUTPUT.step</span></code></dt><dd><p>Verify an immutable native feature sidecar, replay its typed definition, export the native split-edge STEP boundary and report the operation history and audit.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">audit-parent-field</span> <span class="pre">MODEL</span> <span class="pre">FIELD</span></code></dt><dd><p>Check the serialized parent field against its geometric model.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">RECIPE</span> <span class="pre">OUTPUT</span></code></dt><dd><p>Construct a versioned rational volume model from its family-specific recipe.</p>
@@ -152,6 +161,8 @@ maps and topology.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">export-field-vtu</span> <span class="pre">RESULT</span> <span class="pre">SUBDIVISIONS</span> <span class="pre">OUTPUT</span></code></dt><dd><p>Sample the field from a supported result package for VTK visualization.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">export-geometry-vtu</span> <span class="pre">MODEL</span> <span class="pre">SUBDIVISIONS</span> <span class="pre">OUTPUT</span></code></dt><dd><p>Sample the geometry at the requested subdivision count for a VTK viewer.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">export-host-step</span> <span class="pre">MODEL</span> <span class="pre">OUTPUT</span></code></dt><dd><p>Write the audited operand’s STEP presentation for the host, grouping approved planar design-face owners when available.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">export-inherited-space</span> <span class="pre">MODEL</span> <span class="pre">PLAN</span> <span class="pre">OUT</span></code></dt><dd><p>Apply the requested continuity plan and serialize the constrained field.</p>
 </dd>
@@ -413,7 +424,7 @@ maps and topology.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="index.html" class="btn btn-neutral float-left" title="Technical reference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="illustration-workflow.html" class="btn btn-neutral float-left" title="Reproducible explanatory figures" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="construction.html" class="btn btn-neutral float-right" title="Construction from native sketches" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

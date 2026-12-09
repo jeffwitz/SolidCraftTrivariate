@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["audit_complex","audit_native_model","require_analysis_regularity","require_geometric_regularity","require_regularity"],"struct":["BlockRegularity","ComplexAudit"]};
+window.SIDEBAR_ITEMS = {"enum":["CurvedPieceKind"],"fn":["audit_complex","audit_native_model","require_analysis_regularity"],"struct":["BlockRegularity","ComplexAudit","CurvedPieceCertificate","TerminalTileCertificate"]};

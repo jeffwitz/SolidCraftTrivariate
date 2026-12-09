@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["SCHEMA"],"fn":["audit_operand","cut_through_cap","export_operand_step","is_operand","prepare_operand","treat_request"],"struct":["AuthenticatedEdgeResult","AuthenticatedEdgeSession","CapThroughCut","HostProjection"]};

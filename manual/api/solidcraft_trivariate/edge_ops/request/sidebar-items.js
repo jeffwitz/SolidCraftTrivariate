@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["approximation_failure","classify_model","classify_request","design_face_name","nurbs_offset_failure","offset_failure","treat_edges"],"struct":["ClassifiedChain","RequestFailure"]};

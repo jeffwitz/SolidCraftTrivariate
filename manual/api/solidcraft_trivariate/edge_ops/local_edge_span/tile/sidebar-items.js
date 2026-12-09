@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PolarTileRefusal"],"fn":["build_translation_tile"]};

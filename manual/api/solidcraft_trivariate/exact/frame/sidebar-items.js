@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["difference"],"struct":["PlanarFrame"],"type":["Point3"]};

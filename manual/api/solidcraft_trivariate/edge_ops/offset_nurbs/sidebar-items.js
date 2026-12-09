@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["JoinContinuity","NurbsOffsetRefusal","NurbsSpanKind"],"fn":["offset_planar_nurbs"],"struct":["NurbsOffsetOutput","NurbsOffsetRequest","NurbsOffsetSpan"]};

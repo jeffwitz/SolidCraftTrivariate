@@ -9,6 +9,7 @@
   <title>SolidCraft viewport and sketch bridge &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,9 +22,12 @@
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="FieldCraft analysis exchange" href="fieldcraft-plugin.html" />
     <link rel="prev" title="Boolean operations and edge treatments" href="operations.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -46,11 +50,20 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">SolidCraft viewport and sketch bridge</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#current-native-workflow">Current native workflow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#native-opening-and-perimeter-edits">Native opening and perimeter edits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#persistent-parent-vertical-edge-workflow">Persistent-parent vertical edge workflow</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#desktop-verification">Desktop verification</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#compact-sketch-ribbon">Compact sketch ribbon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#sketch-and-extrusion">Sketch and extrusion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#intersecting-oblique-pockets">Intersecting oblique pockets</a></li>
@@ -107,9 +120,90 @@ and tessellates it using the same display path as any other CAD body in the
 application. Changing the viewport quality requires no change to the volume
 maps. The STEP file carries the boundary; retain the model JSON for interior
 charts, exact weights and analysis.</p>
+<section id="current-native-workflow">
+<h2>Current native workflow<a class="headerlink" href="#current-native-workflow" title="Link to this heading"></a></h2>
+<p>Use <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a> and <a class="reference internal" href="native-feature-history.html"><span class="doc">Native feature history and replay</span></a> for the
+current typed history, sidecar contract and admitted feature composition.
+The native SolidCraft path builds the entire result in the trivariate
+kernel; unsupported native requests are refused rather than delegated to
+host Booleans or host fillets. The older bracket and tool workflows below
+are historical, separately qualified interfaces.</p>
+</section>
+<section id="native-opening-and-perimeter-edits">
+<h2>Native opening and perimeter edits<a class="headerlink" href="#native-opening-and-perimeter-edits" title="Link to this heading"></a></h2>
+<p>For a spline through-opening on an eligible native stock, select the rim
+where the through-wall meets the top or bottom planar face. Multiple display
+segments can resolve to the same design rim. The cap lineage distinguishes
+the two rims. Fillet takes a radius; Chamfer on this class takes equal
+setbacks. Select a current contact edge to replace an earlier treatment.</p>
+<p>A straight exterior cap edge has a separate geometric admission test: its
+end faces must be perpendicular planes and the material around the strip
+must have sufficient clearance. When two symmetric exterior chamfers meet,
+their setbacks may differ. The intersection edge between two existing blends
+has its own geometry and can still be refused.</p>
+<p>The ribbon submits a semantic request to the trivariate kernel. A refusal
+preserves the prior operand and the host timeline. An accepted operation
+should be tested by Undo, Redo and save/reopen on the resulting document.
+Opening a previously saved result starts a fresh host undo history.</p>
+</section>
+<section id="persistent-parent-vertical-edge-workflow">
+<h2>Persistent-parent vertical edge workflow<a class="headerlink" href="#persistent-parent-vertical-edge-workflow" title="Link to this heading"></a></h2>
+<p>The reviewed SolidCraft 0.52 adapter supports one visible extrusion-parallel
+edge on a body carried by a single native STEP import feature. Start from a
+<strong>Build Recipe</strong> result with canonical sketch lineage. In <strong>Chamfer</strong> or
+<strong>Fillet</strong>, choose one straight vertical corner in the viewport and enter
+the setback or radius in millimetres. To replace the treatment, select one
+of its current vertical contact edges against the original walls. Each
+contact resolves to the same original native design-face pair and piece
+index. Select another eligible
+sharp corner to apply a separate edit.</p>
+<p>The host passes the two current incident import-face handles, and the
+adapter verifies the candidate’s endpoint and midpoint geometry against
+the audited native presentation. The local host handles and edge indices
+belong to that presentation. The kernel design-face pair and piece index
+carry the selection identity across replacement. The adapter sends the
+resolved request to the native transaction, which computes and certifies
+the edit. A successful request publishes one import timeline edit. The
+import’s STEP comments keep its editable native operand and history.
+An ambiguous selection or refused request preserves the preceding import.</p>
+<section id="desktop-verification">
+<h3>Desktop verification<a class="headerlink" href="#desktop-verification" title="Link to this heading"></a></h3>
+<p>Run the current smoke script with the candidate plugin ZIP, an empty output
+directory and the active desktop display. The recorded SolidCraft 0.52.0
+run used:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">DISPLAY</span><span class="o">=</span>:0<span class="w"> </span>python3<span class="w"> </span>scripts/check_solidcraft_embedded_edges.py<span class="w"> </span>PACKAGE.zip<span class="w"> </span>EMPTY_OUT_DIR
+</pre></div>
+</div>
+<p>The script reads live edge rows from the graphical host, invokes the
+plugin command entry and writes the resulting documents, host log and
+<code class="docutils literal notranslate"><span class="pre">report.json</span></code>. The integrated WASM built from <code class="docutils literal notranslate"><span class="pre">df5997c</span></code> passed the package
+check and the complete rectangular sequence in 19.40 seconds locally.
+On the 40 × 40 × 12 mm plate it applied a 0.5 mm chamfer and a disjoint
+0.5 mm fillet, replaced the first treatment with a 0.75 mm fillet selected
+through a contact edge, saved and reopened the document, refused a 100 mm
+replacement, and accepted a 0.375 mm chamfer after reopening. The five
+native parent IDs remained stable. The reopened STEP bytes and canonical
+operand matched the pre-save state. The refused request preserved the same
+state.</p>
+<p>In a separate SolidCraft 0.52.0 run using ordinary viewport clicks and the
+native ribbon, a 0.25 mm chamfer and its replacement by a 0.25 mm fillet
+both kept five parents and the same original native edge key. Their
+measured volumes were 19,199.625 mm³ and 19,199.839048622547 mm³. That run
+exercised the actual selection and dialog path.</p>
+<p>For the optional through-bored stress case, run the same command with
+<code class="docutils literal notranslate"><span class="pre">--bore</span> <span class="pre">--guest-ms</span> <span class="pre">120000</span></code>. The plugin candidate completed the same
+sequence with 44 native parents under that isolated test ceiling. The
+rectangle uses the default 30,000 ms guest ceiling.</p>
+<p>The adapter contract and trial procedure are in the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/83d936bcd913ece65ba3e76436cb8f01a050b7ec/docs/capabilities/solidcraft-embedded-vertical-edges.md">candidate branch reference</a>.
+See <a class="reference internal" href="embedded-edges.html"><span class="doc">Embedded design edges and local treatments</span></a> for the kernel contract and the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md">capability matrix</a>
+for the verified host scope.</p>
+</section>
+</section>
 <section id="compact-sketch-ribbon">
 <h2>Compact sketch ribbon<a class="headerlink" href="#compact-sketch-ribbon" title="Link to this heading"></a></h2>
-<p>Launch the separate compact profile to open the sharp FieldCraft bracket:</p>
+<p>This workflow uses the STEP-backed sketch bridge. Launch the separate compact profile to open the sharp FieldCraft bracket:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/solidcraft_compact_desktop.py<span class="w"> </span>/path/to/solidcraft-trivariate-0.5.0.zip
 </pre></div>
 </div>
@@ -125,14 +219,10 @@ face choose <strong>Add material</strong> or <strong>Remove material</strong>, t
 depth in millimetres. The attachment identifies the body; its outward normal
 sets the sign. <strong>New body</strong> creates a separate solid. Linked face outlines
 and construction geometry are excluded from the authored profile.</p>
-<p>The native constructor accepts a single regular loop with a certified curved
-partition. A rectangular stock can carry the complete addition or pocket as
-trivariate charts. For another supported face, including the FieldCraft
-bracket, the plugin imports the boundary of the trivariate extrusion tool
-and SolidCraft combines it with the owning body. The companion output name
-distinguishes a complete result from a tool. Each operation records the
-contour snapshot at execution time; editing the sketch later requires
-rebuilding the extrusion.</p>
+<p>Admission depends on the selected native body and its profile. On the
+current native section route, geometry and replay remain kernel-owned.
+Older tool-only experiments do not establish native-body capability.
+See <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a> for the supported classes.</p>
 </li>
 <li><p><strong>Drill</strong> cuts a centered through-bore. On the reference box enter a radius.
 On a rectangular sketch extrusion also identify the original sketch and height.</p></li>
@@ -150,15 +240,11 @@ used for these qualified trivariate edits. The radius or equal chamfer
 setback is converted to a rational millimetre value with at most six decimal
 places. A match that is missing or ambiguous, or a constructor refusal,
 leaves the feature unchanged.</p>
-<p>This first plugin connection accepts one edge or one complete design-face
-selection on a sharp qualified parent at a time. Multiple selections and
-chained trivariate treatments are not enabled yet. The
-trivariate edit exports the result STEP but does not yet rebuild a reusable
-exact design model for a second modifier; reopen the original sharp parent
-when changing the size or trying another operation. Bodies without a saved
-trivariate sidecar continue to use SolidCraft’s native B-rep fillet and
-chamfer commands. The fixed-partition bore-rim example also remains
-available through <strong>Build Recipe</strong>.</p>
+<p>The original single-treatment adapter is historical. The newer native
+section route supports typed history, replacement and replay of admitted
+cap treatments and through cuts. A missing or ambiguous native operand
+is refused. The fixed-partition bore-rim example remains available
+through <strong>Build Recipe</strong> under its separate contract.</p>
 </li>
 </ul>
 </section>
@@ -272,7 +358,10 @@ snapshots with the stock renderer. The number of display triangles depends on
 display settings. Mechanical elements and rational volume spans are counted
 separately. The fixed-partition FieldCraft bore chamfer and fillet use their
 native boundary exports. The fillet has a singular contact rail; a successful
-display does not establish regularity there.</p>
+display establishes neither an analysis qualification nor the suitability of
+that parameter map for every field space. Under the current geometry-first
+D4, boundary singularities are recorded and assessed through geometric
+validity rather than rejected solely by a strict closed-domain Jacobian test.</p>
 </section>
 <section id="selecting-bracket-rails-for-a-native-edge-edit">
 <h2>Selecting bracket rails for a native edge edit<a class="headerlink" href="#selecting-bracket-rails-for-a-native-edge-edit" title="Link to this heading"></a></h2>

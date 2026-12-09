@@ -9,6 +9,7 @@
   <title>Technical reference &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -19,11 +20,14 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Command and recipe catalogue" href="catalog.html" />
+    <link rel="next" title="Current capabilities" href="current-capabilities.html" />
     <link rel="prev" title="Run a native analysis and inspect it in FieldCraft" href="../how-to/solidcraft-fieldcraft.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -46,6 +50,9 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Technical reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
@@ -92,17 +99,38 @@
              
   <section id="technical-reference">
 <h1>Technical reference<a class="headerlink" href="#technical-reference" title="Link to this heading"></a></h1>
-<p>Use the command and recipe catalogue to identify an entry point, then consult
-the corresponding chapter for inputs, coordinate conventions, evidence and
-admission limits.</p>
+<p>Begin with <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> for the construction strategy and its
+illustrated chapters. Then use the command and recipe catalogue to identify
+an entry point and consult the corresponding reference for inputs, coordinate
+conventions, evidence and admission limits. Historical analysis studies retain
+their own geometry and field contracts.</p>
 <div class="toctree-wrapper compound">
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html#three-distinct-representations">Three distinct representations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html#the-s4-4-witness">The S4.4 witness</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#start-with-four-different-objects">Start with four different objects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#prepare-the-place-where-a-feature-will-act">Prepare the place where a feature will act</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#keep-representation-changes-separate-from-material-changes">Keep representation changes separate from material changes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#read-the-evidence-as-a-chain">Read the evidence as a chain</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html#command-reference">Command reference</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html#recipe-families">Recipe families</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="construction.html">Construction from native sketches</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="construction.html#from-a-recipe-to-persistent-parents">From a recipe to persistent parents</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html#sketch-arrangements-and-separators">Sketch arrangements and separators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html#multiple-holes-and-partition-choice">Multiple holes and partition choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html#extrusion-layers-and-cross-axis-construction">Extrusion, layers, and cross-axis construction</a></li>
@@ -131,6 +159,9 @@ admission limits.</p>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#current-native-workflow">Current native workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#native-opening-and-perimeter-edits">Native opening and perimeter edits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#persistent-parent-vertical-edge-workflow">Persistent-parent vertical edge workflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#compact-sketch-ribbon">Compact sketch ribbon</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#sketch-and-extrusion">Sketch and extrusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#intersecting-oblique-pockets">Intersecting oblique pockets</a></li>
@@ -200,6 +231,7 @@ admission limits.</p>
 <li class="toctree-l2"><a class="reference internal" href="verification.html#mechanics-and-the-method-of-manufactured-solutions">Mechanics and the Method of Manufactured Solutions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verification.html#singular-fillet-caveat">Singular fillet caveat</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verification.html#independent-mechanics-comparisons">Independent mechanics comparisons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html#development-cadence">Development cadence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verification.html#primary-verification-reference">Primary verification reference</a></li>
 </ul>
 </li>
@@ -218,7 +250,7 @@ oracles used to qualify them.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="../how-to/solidcraft-fieldcraft.html" class="btn btn-neutral float-left" title="Run a native analysis and inspect it in FieldCraft" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="catalog.html" class="btn btn-neutral float-right" title="Command and recipe catalogue" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="current-capabilities.html" class="btn btn-neutral float-right" title="Current capabilities" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

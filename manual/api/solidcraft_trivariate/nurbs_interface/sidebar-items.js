@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_INTERFACE_CELL_BUDGET"],"enum":["InterfaceError"],"struct":["BoundaryRegion","CommonKnot","InterfaceCertificate","VolumeInterface"]};

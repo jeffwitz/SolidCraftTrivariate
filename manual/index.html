@@ -9,6 +9,7 @@
   <title>SolidCraft Trivariate &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
@@ -20,9 +21,12 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Tutorials" href="tutorials/index.html" /> 
+<link rel="stylesheet" href="../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../index.html">Project home</a><a href="../index.html#history">Construction tree</a><a href="../shapes.html">Geometry gallery</a><a href="../manual/reference/current-capabilities.html">Current capabilities</a><a href="../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -74,10 +78,19 @@
              
   <section id="solidcraft-trivariate">
 <h1>SolidCraft Trivariate<a class="headerlink" href="#solidcraft-trivariate" title="Link to this heading"></a></h1>
-<p>SolidCraft Trivariate builds solids from sketch and feature recipes. Its Rust
-kernel represents material with rational volume maps. You can inspect their
-interfaces, export the boundary to STEP, and solve an elasticity problem on
-a field derived from the volume geometry.</p>
+<p>SolidCraft Trivariate is a native volumetric CAD research kernel, built for
+isogeometric analysis. Its Rust implementation constructs and edits material
+as persistent rational NURBS volumes. The STEP boundary is a derived view;
+feature history and exact volume maps remain authoritative. Geometry and
+analysis are qualified separately, on explicitly admitted families.</p>
+<p>Start with <a class="reference internal" href="reference/current-capabilities.html"><span class="doc">Current capabilities</span></a> for the dated implementation
+status, and <a class="reference internal" href="reference/native-feature-history.html"><span class="doc">Native feature history and replay</span></a> for an illustrated
+construction tree and replay example.</p>
+<p><strong>Start with</strong> <a class="reference internal" href="reference/kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> <strong>to understand the kernel.</strong>
+Its illustrated guide explains why construction begins with sketches and
+features, what a persistent volume is, how a local edit preserves its
+neighbors, and which proofs make a candidate acceptable. Each chapter links
+the idea to its implementation, admitted class and evidence.</p>
 <p>For the desktop workflow start with <a class="reference internal" href="tutorials/solidcraft-plugin.html"><span class="doc">Edit a bracket from the compact ribbon</span></a>.
 For an installed FieldCraft client see <a class="reference internal" href="how-to/solidcraft-fieldcraft.html"><span class="doc">Run a native analysis and inspect it in FieldCraft</span></a>.</p>
 <div class="toctree-wrapper compound">
@@ -97,6 +110,9 @@ For an installed FieldCraft client see <a class="reference internal" href="how-t
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="reference/index.html">Technical reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="reference/current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reference/native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reference/kernel-philosophy.html">The construction philosophy</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reference/catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reference/construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reference/geometry.html">Geometry representation and certificates</a></li>
@@ -125,7 +141,13 @@ For an installed FieldCraft client see <a class="reference internal" href="how-t
 </div>
 <p>Explore the <a class="reference external" href="https://jeffwitz.github.io/SolidCraftTrivariate/">interactive geometry gallery</a>
 to compare Bézier cells and NURBS covers of the same parts. For an application
-that calls the crate directly, open the <a class="reference external" href="api/solidcraft_trivariate/index.html">Rust API</a>.</p>
+that calls the crate directly, open the <a class="reference external" href="api/solidcraft_trivariate/index.html">Rust API</a>.
+The figures in the construction guide have a
+<a class="reference internal" href="reference/illustration-workflow.html"><span class="doc">reproducible source workflow</span></a>.</p>
+<p>The <a class="reference external" href="https://jeffwitz.github.io/SolidCraftTrivariate/manual/">published Sphinx / RTD manual</a> is also linked from the
+project overview. For an offline combined gallery and full manual build,
+see the packaging instructions in the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/site/README.md">site README</a>.</p>
 </section>
 
 

@@ -9,6 +9,7 @@
   <title>Boolean operations and edge treatments &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,9 +22,12 @@
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="SolidCraft viewport and sketch bridge" href="solidcraft-plugin.html" />
     <link rel="prev" title="Geometry representation and certificates" href="geometry.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -46,13 +50,20 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Boolean operations and edge treatments</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#boolean-construction">Boolean construction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#relation-to-volumetric-untrimming">Relation to volumetric untrimming</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#edge-treatments">Edge treatments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#edge-treatments">Edge treatments</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#native-parents-and-embedded-edges">Native parents and embedded edges</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#legacy-operands-and-geometric-studies">Legacy operands and geometric studies</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#exact-simplification-and-geometric-identity">Exact simplification and geometric identity</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#verification-layers">Verification layers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#native-commands-for-the-reference-solids">Native commands for the reference solids</a></li>
@@ -181,15 +192,39 @@ trimmed trivariates into tensor products,” <em>Computer Aided Geometric Design
 </section>
 <section id="edge-treatments">
 <h2>Edge treatments<a class="headerlink" href="#edge-treatments" title="Link to this heading"></a></h2>
-<p>Fillets and chamfers are represented as geometric feature operations with
-their own local charts, not as cosmetic mesh edits. The treatment can alter
-the boundary parameterization, block topology, and Jacobian conditioning.
-The implementation retains the surrounding material partition and adds the
-qualified transition maps. Some fixed-partition treatments can be expressed
-with local rim charts; other cases require remeshing/repartitioning or are
-rejected. Radius/width bounds, tangent supports, corner combinations, and
-clearance are family-specific. A successful chart on one annulus or bracket
-does not establish support for arbitrary edge selections or variable radii.</p>
+<section id="native-parents-and-embedded-edges">
+<h3>Native parents and embedded edges<a class="headerlink" href="#native-parents-and-embedded-edges" title="Link to this heading"></a></h3>
+<p>The native-parent route constructs fillets and chamfers by editing prepared
+NURBS volumes. A sharp design edge is an interior knot on the exterior side
+of a folded parent. After preparation, admitted edits preserve the complete
+set of parent IDs. Knot insertion adds spans inside a parent and temporary
+Bézier extraction derives the corresponding cell views. Chamfer-to-fillet
+replacement recomputes the adaptive degree-two contact basis and controls
+from the prepared source fold.</p>
+<p>See <a class="reference internal" href="persistent-volumes.html"><span class="doc">Persistent NURBS volumes</span></a>, <a class="reference internal" href="exact-interfaces.html"><span class="doc">Exact interfaces without matching knot vectors</span></a> and
+<a class="reference internal" href="embedded-edges.html"><span class="doc">Embedded design edges and local treatments</span></a> for the construction and its exact obligations.
+The canonical body is <code class="docutils literal notranslate"><span class="pre">native_nurbs_body_v1</span></code>. The prepared-edge route also
+uses <code class="docutils literal notranslate"><span class="pre">embedded_nurbs_operand_v1</span></code>. The newer section-edit route uses typed
+<code class="docutils literal notranslate"><span class="pre">NativeHistory</span></code> and immutable <code class="docutils literal notranslate"><span class="pre">native_feature_v1</span></code> sidecars; see
+<a class="reference internal" href="native-feature-history.html"><span class="doc">Native feature history and replay</span></a> and <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>. The public
+entry points are <code class="docutils literal notranslate"><span class="pre">embedded_edge_edit::prepare_operand</span></code> and
+<code class="docutils literal notranslate"><span class="pre">edge_ops::treat_edges</span></code>. The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md">native capability contract</a>
+specifies the admitted straight extrusion-parallel chains, local metric
+frames, clearance checks and atomic refusals. General curved NURBS edges
+have their own gate. Internal cap changes require a matching neighbor or a
+qualified termination; <a class="reference internal" href="pocket-terminations.html"><span class="doc">Pocket-floor terminations: a coupled construction</span></a> describes the tested
+rectangular floor fillet.</p>
+</section>
+<section id="legacy-operands-and-geometric-studies">
+<h3>Legacy operands and geometric studies<a class="headerlink" href="#legacy-operands-and-geometric-studies" title="Link to this heading"></a></h3>
+<p>Earlier persisted-Bézier operands retain their qualified request path.
+The annular, bracket and rim studies below are historical construction
+results with their own charts and contracts. Some preserve a prepared
+partition; others add transition maps or require repartitioning. Their
+chart counts and radius bounds should not be read as the storage policy or
+coverage of the native-parent route. A successful chart on one annulus or
+bracket does not establish support for arbitrary edge selections.</p>
 <p>Relevant modules include the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/annular.rs">annular charts</a>,
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/annular_audit.rs">annular audit</a>,
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/s3_offset_rail.rs">offset rail</a>,
@@ -204,8 +239,10 @@ and fixed-partition rim results linked from the
 <p>Treatment preconditions commonly include a strictly positive radius or
 chamfer width, sufficient local stock, nondegenerate tangent supports, and a
 compatible boundary chain. Zero or negative radii, self-intersecting offsets,
-zero-height material, and supports that collapse or reverse a chart are
-rejected. The exact failure mode is schema- and constructor-specific; consult
+zero-height material, interior folds and unproved support degeneracies are
+rejected. Declared boundary singularities have their own physical-validity
+obligations under D4; a zero boundary Jacobian alone is not a universal
+rejection rule. The exact failure mode is schema- and constructor-specific; consult
 the matching audit and <code class="docutils literal notranslate"><span class="pre">tests/counterexamples/</span></code> rather than inferring a
 universal tolerance.</p>
 <p>Masalha, Cirillo, and Elber present several methods for constructing
@@ -220,12 +257,14 @@ R. Masalha, E. Cirillo, and G. Elber, “Heterogeneous parametric trivariate
 fillets,” <em>Computer Aided Geometric Design</em> 86 (2021), article 101970,
 <a class="reference external" href="https://doi.org/10.1016/j.cagd.2021.101970">DOI 10.1016/j.cagd.2021.101970</a>.</p>
 </section>
+</section>
 <section id="exact-simplification-and-geometric-identity">
 <h2>Exact simplification and geometric identity<a class="headerlink" href="#exact-simplification-and-geometric-identity" title="Link to this heading"></a></h2>
 <p>Exact operations include rational knot insertion, Bézier extraction,
-degree elevation, restriction to rational subintervals, supported
-homogeneous subdivision, and the crate’s restricted degree-one knot removal
-when reinsertion recovers all homogeneous controls exactly. These
+degree elevation, restriction to rational subintervals and supported
+homogeneous subdivision. The native parent also supports exact knot removal
+when reinsertion recovers all homogeneous controls; the earlier specialized
+degree-one reduction remains a separate implementation. These
 transformations preserve the represented curve/map algebraically, subject to
 checked integer arithmetic and the family’s common-scale convention. They can
 refine the representation without changing a logical design-volume identity.
@@ -240,11 +279,14 @@ algorithms for NURBS curves and surfaces,” <em>Computer-Aided Design</em> 24(8
 and Eck and Hadenfeld, “Knot removal for B-spline curves,” <em>Computer Aided
 Geometric Design</em> 12(3) (1995), 259–282,
 <a class="reference external" href="https://doi.org/10.1016/0167-8396(94)00012-H">DOI 10.1016/0167-8396(94)00012-H</a>.</p>
-<p>For model edits, persistent keys are based on canonical rational geometry and
-feature provenance in the families that support them. Unchanged cells can
-retain IDs across a local edit; cells incident to moved geometry may receive
-new keys. Global identity matching across different topologies and unrestricted
-selection of corner valence remain open problems. See the
+<p>For legacy cell-based model edits, persistent keys are based on canonical
+rational geometry and feature provenance in the families that support them.
+Unchanged cells can retain IDs; cells incident to moved geometry may receive
+new keys. Native embedded-edge edits instead preserve the prepared parent IDs
+and original semantic edge selection through treatment and replacement.
+Global identity matching across arbitrary topology changes and unrestricted
+corner-valence selection remain open problems. The earlier implementations
+include the
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_knot_reduction.rs">knot-reduction implementation</a>,
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/fixed_span_topology.rs">fixed-span topology</a>,
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/sketch_partition_plan.rs">sketch partition plan</a>,
@@ -261,7 +303,10 @@ and selected classifications under that reader’s tolerances;</p></li>
 <li><p>the analysis export has its own trace, rank, quadrature, and field checks.</p></li>
 </ul>
 <p>Independent oracles and versioned reports are linked from the feature pages.
-Run <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check</span></code> for the repository integration suite and
+<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check</span></code> runs the representative T2 integration tier; full capability
+qualification is a separate T3 campaign. See the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/validation.md">validation policy</a>
+for the appropriate scope. Run
 <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-published-geometry</span></code> to rebuild tracked published geometry from
 source recipes. The latter ensures the published model and native audit match
 the current constructor; it is a repository-specific reproducibility check,
@@ -286,8 +331,10 @@ metadata and are added by the file-based example.</p></li>
 <code class="docutils literal notranslate"><span class="pre">sharp</span></code>, <code class="docutils literal notranslate"><span class="pre">chamfer</span></code> or <code class="docutils literal notranslate"><span class="pre">fillet</span></code>. The linear layout accepts sharp
 and chamfer states. The original quadratic layout preserves four volumes
 for all three states. Its fillet has zero determinant at the circular
-rails. On the prepared ten-chart layout all 128 integration spans each
-have a strict positive determinant certificate in all three states.</p></li>
+rails; this strict-J failure does not itself invalidate CAD geometry under
+D4, while IGA remains unqualified. On the prepared ten-chart layout all 128
+integration spans each have a strict positive determinant certificate in
+all three states.</p></li>
 </ul>
 </section>
 </section>

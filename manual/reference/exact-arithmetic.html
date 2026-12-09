@@ -1,0 +1,285 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exact arithmetic and rational geometry &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="The construction and proof contract" href="proof-contract.html" />
+    <link rel="prev" title="Pocket-floor terminations: a coupled construction" href="pocket-terminations.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#start-with-four-different-objects">Start with four different objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#prepare-the-place-where-a-feature-will-act">Prepare the place where a feature will act</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#keep-representation-changes-separate-from-material-changes">Keep representation changes separate from material changes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="kernel-philosophy.html#read-the-evidence-as-a-chain">Read the evidence as a chain</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="persistent-volumes.html">Persistent NURBS volumes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-interfaces.html">Exact interfaces without matching knot vectors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="embedded-edges.html">Embedded design edges and local treatments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pocket-terminations.html">Pocket-floor terminations: a coupled construction</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Exact arithmetic and rational geometry</a></li>
+<li class="toctree-l4"><a class="reference internal" href="proof-contract.html">The construction and proof contract</a></li>
+<li class="toctree-l4"><a class="reference internal" href="illustration-workflow.html">Reproducible explanatory figures</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+          <li class="breadcrumb-item"><a href="kernel-philosophy.html">The construction philosophy</a></li>
+      <li class="breadcrumb-item active">Exact arithmetic and rational geometry</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/exact-arithmetic.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="exact-arithmetic-and-rational-geometry">
+<h1>Exact arithmetic and rational geometry<a class="headerlink" href="#exact-arithmetic-and-rational-geometry" title="Link to this heading"></a></h1>
+<p>Integer storage does not restrict a NURBS solid to integer positions.
+SolidCraft stores homogeneous coordinates: integers encode rational
+coordinates and relative weights, while algebraic refinement can preserve
+the represented map exactly. This supports reproducible equality checks and explicit
+refusals when an exact construction cannot be represented. It does not make
+every geometric operation rational, nor prove material validity by itself;
+see <a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a>.</p>
+<section id="what-a-control-record-means">
+<h2>What a control record means<a class="headerlink" href="#what-a-control-record-means" title="Link to this heading"></a></h2>
+<p>The authoritative
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_volume.rs">NurbsVolume</a>
+stores degrees, three knot vectors, a tensor shape and controls
+<code class="docutils literal notranslate"><span class="pre">[X,</span> <span class="pre">Y,</span> <span class="pre">Z,</span> <span class="pre">W]</span></code> in <code class="docutils literal notranslate"><span class="pre">i64</span></code>. A control’s Euclidean position is
+<span class="math notranslate nohighlight">\((X/W,Y/W,Z/W)\)</span> and its weight is <span class="math notranslate nohighlight">\(W&gt;0\)</span>. With tensor-product
+B-spline basis functions <span class="math notranslate nohighlight">\(N_a\)</span>, the volume map is</p>
+<div class="math notranslate nohighlight">
+\[F(u,v,w)=\frac{\sum_a N_a(u,v,w)(X_a,Y_a,Z_a)}
+                  {\sum_a N_a(u,v,w)W_a}.\]</div>
+<p>The numerator already contains weighted positions. Multiplying <strong>all</strong>
+homogeneous controls by the same positive factor preserves this entire map.
+Rescaling individual controls independently generally changes the relative
+weights and the shape, even though each Euclidean control position stays
+unchanged.</p>
+<figure class="kernel-figure align-default" id="id1">
+<a class="reference external image-reference" href="../_static/kernel-figures/rational-controls.svg"><img alt="Integer homogeneous controls represent rational positions; a common gauge changes storage without changing geometry." src="../_images/rational-controls.svg" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Positions, relative weights and one common homogeneous gauge have
+different roles. The drawing illustrates the representation, not a
+geometric validity certificate.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Knot parameters use normalized
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/constraint_system.rs">Ratio</a>
+values with <code class="docutils literal notranslate"><span class="pre">i128</span></code> numerator and denominator. They are dimensionless;
+physical positions are in millimeters. The active parameter intervals come
+from the parent’s knots and need not be the unit cube. Temporary extracted
+Bézier views carry their original parent intervals, as explained in
+<a class="reference internal" href="persistent-volumes.html"><span class="doc">Persistent NURBS volumes</span></a>.</p>
+</section>
+<section id="intermediate-precision-and-final-storage">
+<h2>Intermediate precision and final storage<a class="headerlink" href="#intermediate-precision-and-final-storage" title="Link to this heading"></a></h2>
+<p>The shared exact spline operations use <code class="docutils literal notranslate"><span class="pre">BigRational</span></code> intermediate values.
+The encoder in
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/exact/vector.rs">src/exact/vector.rs</a>
+takes a common denominator over the complete homogeneous net and removes
+the common integer divisor before checking <code class="docutils literal notranslate"><span class="pre">i64</span></code> storage. A large common
+gauge is therefore not mistaken for intrinsically oversized coefficients.
+The remaining primitive coefficients must still fit; knot results must fit
+their <code class="docutils literal notranslate"><span class="pre">i128</span></code> ratio representation. Degree, control-count and extraction
+budgets also remain finite.</p>
+<p>An unrepresentable result is an explicit arithmetic or budget refusal, not
+an invitation to round the last coefficients. Arbitrary-precision work
+removes intermediate rounding; it does not remove final storage limits or
+computational cost.</p>
+</section>
+<section id="a-circle-need-not-store-an-irrational-weight">
+<h2>A circle need not store an irrational weight<a class="headerlink" href="#a-circle-need-not-store-an-irrational-weight" title="Link to this heading"></a></h2>
+<p>Consider a quadratic rational Bézier quarter-circle with planar homogeneous
+controls</p>
+<div class="math notranslate nohighlight">
+\[H_0=(1,0,1),\qquad H_1=(1,1,1),\qquad H_2=(0,2,2).\]</div>
+<p>Its Euclidean controls are <span class="math notranslate nohighlight">\((1,0),(1,1),(0,1)\)</span>, with weights
+<span class="math notranslate nohighlight">\(1,1,2\)</span>. Expanding the quadratic Bernstein basis gives</p>
+<div class="math notranslate nohighlight">
+\[x(t)=\frac{1-t^2}{1+t^2},\qquad
+y(t)=\frac{2t}{1+t^2},\qquad 0\leq t\leq1.\]</div>
+<p>Direct substitution gives <span class="math notranslate nohighlight">\(x^2+y^2=1\)</span>, with the required endpoints
+and tangents. All stored data are rational. At <span class="math notranslate nohighlight">\(t=1/2\)</span> the point is
+<span class="math notranslate nohighlight">\((3/5,4/5)\)</span>.</p>
+<p>The familiar symmetric representation with weights
+<span class="math notranslate nohighlight">\(1,\sqrt{2}/2,1\)</span> reaches a different point at that same parameter.
+The two parameterizations describe the same circular arc with different
+parameter speeds. This example does <strong>not</strong> obtain rational weights merely
+by multiplying the symmetric net by a common gauge. It also does not imply
+that arbitrary prescribed endpoints, frames and parameterizations admit
+the same rational construction.</p>
+</section>
+<section id="what-exact-covers">
+<h2>What “exact” covers<a class="headerlink" href="#what-exact-covers" title="Link to this heading"></a></h2>
+<p>Exactness refers to the accepted rational input. It cannot retroactively
+make an already rounded measurement exact. The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/tolerance.rs">tolerance policy</a>
+defines a host quantization quantum of <span class="math notranslate nohighlight">\(10^{-6}\)</span> mm and a default
+certified approximation envelope of <span class="math notranslate nohighlight">\(10^{-3}\)</span> mm. These have different
+purposes; neither replaces the intake contract of a particular family.
+For example, the polygonal recipe accepts integer-millimeter vertices,
+whereas NURBS records carry their own rational data.</p>
+<p>Rational storage is compatible with ordinary floating-point evaluation for
+display or numerical solution. The important distinction is the contract:
+rounded values cannot silently replace the exact authoritative data used
+by an equality proof. Conversely, a floating-point interval algorithm can
+produce a rigorous bound when it encloses every rounding step; the spatial
+certificate uses that approach.</p>
+<p>Geometry can also require values outside the rational number field. For a
+planar curve <span class="math notranslate nohighlight">\(C\)</span>, a unit normal involves
+<span class="math notranslate nohighlight">\((-C'_y,C'_x)/\sqrt{(C'_x)^2+(C'_y)^2}\)</span>. Rational curve coordinates
+therefore do not automatically give rational unit normals or exact rational
+offsets. The current native straight-edge
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md">treatment contract</a>
+requires rational orthonormal metric directions and refuses unsupported
+irrational frames. General curved offsets need their own exact family or
+an explicitly bounded approximation method; that is not already provided
+by accepting NURBS input.</p>
+</section>
+<section id="transform-the-representation-without-splitting-the-solid">
+<h2>Transform the representation without splitting the solid<a class="headerlink" href="#transform-the-representation-without-splitting-the-solid" title="Link to this heading"></a></h2>
+<p>The algorithms in
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/exact/spline.rs">src/exact/spline.rs</a>
+perform exact knot insertion, degree elevation and supported knot removal.
+Removal inverts insertion and verifies the result by exact reinsertion.
+It succeeds only when the represented map can be retained; it is not
+tolerance-based simplification. These operations apply within the native
+degree and storage bounds, rather than only to degree-one curves.</p>
+<p>Insertion creates more coefficients and spans inside a persistent parent.
+Bézier extraction makes temporary views for proofs and consumers; neither
+requires new persistent solids. A neighbor with different knots can still
+have the identical trace, checked through common temporary refinement and
+rational identities; see <a class="reference internal" href="exact-interfaces.html"><span class="doc">Exact interfaces without matching knot vectors</span></a>.</p>
+<p>Finally, degree <span class="math notranslate nohighlight">\(p\)</span> and interior multiplicity <span class="math notranslate nohighlight">\(m\)</span> give the
+generic continuity <span class="math notranslate nohighlight">\(C^{p-m}\)</span> of the spline basis. Particular controls
+can make the actual map smoother, provided its denominator stays nonzero.
+Changing a multiplicity alone does not establish a tangent fillet, a
+regular volume, or continuity of an analysis field across separate parents.
+<a class="reference internal" href="embedded-edges.html"><span class="doc">Embedded design edges and local treatments</span></a> explains the explicit derivative checks used for the
+prepared-edge construction.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="pocket-terminations.html" class="btn btn-neutral float-left" title="Pocket-floor terminations: a coupled construction" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="proof-contract.html" class="btn btn-neutral float-right" title="The construction and proof contract" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

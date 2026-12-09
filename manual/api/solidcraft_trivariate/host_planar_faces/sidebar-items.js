@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["design_face_groups"],"struct":["DesignFaceGroup"]};

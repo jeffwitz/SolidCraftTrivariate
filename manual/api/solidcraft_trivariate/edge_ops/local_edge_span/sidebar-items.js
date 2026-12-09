@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["cap_edge","corner","selection","tile"]};

@@ -1,0 +1,290 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Persistent NURBS volumes &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Exact interfaces without matching knot vectors" href="exact-interfaces.html" />
+    <link rel="prev" title="The construction philosophy" href="kernel-philosophy.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#start-with-four-different-objects">Start with four different objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#prepare-the-place-where-a-feature-will-act">Prepare the place where a feature will act</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#keep-representation-changes-separate-from-material-changes">Keep representation changes separate from material changes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="kernel-philosophy.html#read-the-evidence-as-a-chain">Read the evidence as a chain</a><ul class="current">
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Persistent NURBS volumes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-interfaces.html">Exact interfaces without matching knot vectors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="embedded-edges.html">Embedded design edges and local treatments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pocket-terminations.html">Pocket-floor terminations: a coupled construction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-arithmetic.html">Exact arithmetic and rational geometry</a></li>
+<li class="toctree-l4"><a class="reference internal" href="proof-contract.html">The construction and proof contract</a></li>
+<li class="toctree-l4"><a class="reference internal" href="illustration-workflow.html">Reproducible explanatory figures</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+          <li class="breadcrumb-item"><a href="kernel-philosophy.html">The construction philosophy</a></li>
+      <li class="breadcrumb-item active">Persistent NURBS volumes</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/persistent-volumes.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="persistent-nurbs-volumes">
+<h1>Persistent NURBS volumes<a class="headerlink" href="#persistent-nurbs-volumes" title="Link to this heading"></a></h1>
+<p>A volume is an editable geometric object, not one cell of a certificate.
+That distinction is central to the construction strategy described in
+<a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a>. A single NURBS parent can contain several knot
+spans, retain its identity through refinement, and supply temporary Bézier
+cells to algorithms that need them. Introducing a knot does not, by itself,
+create a new solid or a new interface between parents.</p>
+<figure class="kernel-figure align-default" id="id1">
+<a class="reference external image-reference" href="../_static/kernel-figures/persistent-parent.svg"><img alt="One persistent parent contains additional knot spans after refinement; a separate temporary view exposes its Bézier cells." src="../_images/persistent-parent.svg" />
+</a>
+<figcaption>
+<p><span class="caption-text">Representation refinement and certificate extraction are different from
+persistent partitioning. The schematic explains ownership; it is not a
+geometric validity certificate.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="four-objects-with-different-responsibilities">
+<h2>Four objects with different responsibilities<a class="headerlink" href="#four-objects-with-different-responsibilities" title="Link to this heading"></a></h2>
+<table class="kernel-contract-table docutils align-default" id="id2">
+<caption><span class="caption-text">What persists, and why</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 23.0%" />
+<col style="width: 43.0%" />
+<col style="width: 34.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Responsibility</p></th>
+<th class="head"><p>Effect of knot insertion</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Design face or edge</p></td>
+<td><p>Carries selection and feature lineage across parent regions.</p></td>
+<td><p>Shape-preserving refinement retains its lineage.</p></td>
+</tr>
+<tr class="row-odd"><td><p>NURBS parent</p></td>
+<td><p>Owns degrees, knot vectors and homogeneous controls.</p></td>
+<td><p>Its representation changes; its map and ID remain identical.</p></td>
+</tr>
+<tr class="row-even"><td><p>Nonzero knot span</p></td>
+<td><p>Delimits a polynomial/rational piece of that map.</p></td>
+<td><p>The span partition becomes finer.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Extracted Bézier cell</p></td>
+<td><p>Supplies a derived control net for a local calculation or proof.</p></td>
+<td><p>It is regenerated; it is not a new persistent parent.</p></td>
+</tr>
+</tbody>
+</table>
+<p>The distinction prevents a storage choice from dictating the topology of
+the material. With one Bézier block per persistent entity, a new span could
+be represented only by making children. Matching whole child faces then
+encouraged cuts to propagate through the neighboring complex. A native
+parent instead records those spans in its own knot vectors. Its neighbor
+can retain a different representation of the same interface, as explained
+in <a class="reference internal" href="exact-interfaces.html"><span class="doc">Exact interfaces without matching knot vectors</span></a>.</p>
+</section>
+<section id="what-the-native-representation-stores">
+<h2>What the native representation stores<a class="headerlink" href="#what-the-native-representation-stores" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">NurbsVolume</span></code> stores an <code class="docutils literal notranslate"><span class="pre">id</span></code>, three degrees, three rational knot vectors,
+the tensor control-net shape, and homogeneous controls
+<span class="math notranslate nohighlight">\((wx,wy,wz,w)\)</span>. The represented map is</p>
+<div class="math notranslate nohighlight">
+\[X(u,v,w)=
+\frac{\sum_{ijk} N_i(u)M_j(v)L_k(w)\,\omega_{ijk}P_{ijk}}
+     {\sum_{ijk} N_i(u)M_j(v)L_k(w)\,\omega_{ijk}}.\]</div>
+<p>Here the third parameter <span class="math notranslate nohighlight">\(w\)</span> is distinct from the stored homogeneous
+weight, written <span class="math notranslate nohighlight">\(\omega\)</span>. Positive weights give a nonzero denominator;
+they do not establish that the map is one-to-one. Structural validation
+checks dimensions, knots and weights. Physical validity is a separate
+obligation in <a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a>.</p>
+<p>A Bézier block is the single-span case. <code class="docutils literal notranslate"><span class="pre">from_bezier</span></code> therefore preserves
+its ID while making the knot vectors explicit. <code class="docutils literal notranslate"><span class="pre">BezierCellView</span></code> retains
+the source parent ID and its interval in the original parent coordinates.
+The extracted cell itself uses local coordinates: a derivative or integral
+must account for that interval change.</p>
+</section>
+<section id="exact-edits-and-geometric-edits">
+<h2>Exact edits and geometric edits<a class="headerlink" href="#exact-edits-and-geometric-edits" title="Link to this heading"></a></h2>
+<p>Knot insertion, degree elevation and extraction preserve the map exactly.
+Knot removal is accepted only when exact reinsertion reconstructs the
+homogeneous coefficients. A visually straight control polygon is not enough
+to establish this identity. These operations are representation changes;
+moving controls for a fillet is a geometric change and needs a new geometric
+certificate.</p>
+<p>The implementation calculates with arbitrary-precision rationals before
+encoding the persistent data. Storage is bounded, so an exact mathematical
+result may still produce an arithmetic/storage refusal. See
+<a class="reference internal" href="exact-arithmetic.html"><span class="doc">Exact arithmetic and rational geometry</span></a> for the difference between exact predicates, bounded
+serialization and numerical external checks.</p>
+<p>This remains a tensor-product representation. Inserting a knot introduces
+a parameter plane across the parent. It does not provide arbitrary local
+T-spline or hierarchical refinement. It does, however, avoid forcing that
+plane into a neighbor whose physical trace has not changed.</p>
+</section>
+<section id="when-a-new-parent-is-justified">
+<h2>When a new parent is justified<a class="headerlink" href="#when-a-new-parent-is-justified" title="Link to this heading"></a></h2>
+<p>The policy does not prohibit partitioning material. A topology change, a
+new geometric support, or preparation of an admitted corner neighborhood
+may justify new parents. The reason and source lineage must be explicit.
+A new representational span stays in the knot vectors of its parent.</p>
+<p>For <a class="reference internal" href="embedded-edges.html"><span class="doc">Embedded design edges and local treatments</span></a>, preparation builds the folded supports first.
+Subsequent admitted fillet/chamfer edits preserve that prepared set of parent
+IDs. This is stronger than preserving only the total number of blocks, and
+more specific than promising one chart for an arbitrary solid. Unaffected
+parents and their protected interface maps remain exact invariants. A design
+edge can sit at a knot line on a boundary region of one parent. A design face
+can combine regions from several parents under a common lineage. Extracted
+cell faces may also be internal to one parent. Use the design identity and
+region lineage to carry selection across edits and the native interface
+records to reason about continuity and coverage.</p>
+</section>
+<section id="evidence-and-implementation">
+<h2>Evidence and implementation<a class="headerlink" href="#evidence-and-implementation" title="Link to this heading"></a></h2>
+<p>The authoritative rules are the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-01-native-nurbs-parents.md">persistent-parent decision</a>
+and the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/native-nurbs-volumes.md">native-volume capability</a>.
+The storage schema is specified by the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-01-native-nurbs-body-format.md">native-body format decision</a>.</p>
+<p>The implementation is in
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_volume.rs">nurbs_volume.rs</a>
+and
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/tree/main/src/nurbs_body">nurbs_body</a>.
+The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/nurbs_volume.rs">volume tests</a>
+exercise exact evaluation, representation changes and refusals; the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/native_nurbs_body_views.rs">temporary-view tests</a>
+check that derived views do not replace the canonical parents. These are
+evidence for the stated operations, not a proof of universal geometric or
+analysis admissibility.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="kernel-philosophy.html" class="btn btn-neutral float-left" title="The construction philosophy" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="exact-interfaces.html" class="btn btn-neutral float-right" title="Exact interfaces without matching knot vectors" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

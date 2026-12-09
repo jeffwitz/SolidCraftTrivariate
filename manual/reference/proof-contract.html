@@ -1,0 +1,319 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The construction and proof contract &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Reproducible explanatory figures" href="illustration-workflow.html" />
+    <link rel="prev" title="Exact arithmetic and rational geometry" href="exact-arithmetic.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#start-with-four-different-objects">Start with four different objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#prepare-the-place-where-a-feature-will-act">Prepare the place where a feature will act</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#keep-representation-changes-separate-from-material-changes">Keep representation changes separate from material changes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="kernel-philosophy.html#read-the-evidence-as-a-chain">Read the evidence as a chain</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="persistent-volumes.html">Persistent NURBS volumes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-interfaces.html">Exact interfaces without matching knot vectors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="embedded-edges.html">Embedded design edges and local treatments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pocket-terminations.html">Pocket-floor terminations: a coupled construction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="exact-arithmetic.html">Exact arithmetic and rational geometry</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">The construction and proof contract</a></li>
+<li class="toctree-l4"><a class="reference internal" href="illustration-workflow.html">Reproducible explanatory figures</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+          <li class="breadcrumb-item"><a href="kernel-philosophy.html">The construction philosophy</a></li>
+      <li class="breadcrumb-item active">The construction and proof contract</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/proof-contract.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="the-construction-and-proof-contract">
+<h1>The construction and proof contract<a class="headerlink" href="#the-construction-and-proof-contract" title="Link to this heading"></a></h1>
+<p>A kernel operation must establish what material its candidate represents
+before publishing it. The central claim is a construction with stated
+preconditions and checked invariants, not a visually plausible boundary.
+<a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> explains the design objective;
+<a class="reference internal" href="persistent-volumes.html"><span class="doc">Persistent NURBS volumes</span></a> explains the authoritative NURBS parents. Here we
+separate the obligations that make their construction credible.</p>
+<section id="from-admitted-input-to-committed-material">
+<h2>From admitted input to committed material<a class="headerlink" href="#from-admitted-input-to-committed-material" title="Link to this heading"></a></h2>
+<figure class="kernel-figure align-default" id="id1">
+<a class="reference external image-reference" href="../_static/kernel-figures/proof-contract.svg"><img alt="Overlapping locally regular maps and a negative dip between positive samples explain why separate proof obligations precede atomic acceptance." src="../_images/proof-contract.svg" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Two illustrative counterexamples motivate the separate obligations before
+acceptance. The operation report must identify its actual certificates.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>First, <strong>admit the input</strong>: validate its family, source material, parameters,
+arithmetic bounds and supported feature configuration. Next, <strong>construct a
+candidate</strong> without replacing the accepted model. Then establish the
+required representation, interface, material and regularity properties.
+Finally, <strong>accept atomically</strong>, or return the unchanged operand with a reason.</p>
+<p>The current native straight-edge path implements this sequence in
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/embedded_edge_edit/mod.rs">embedded_edge_edit</a>.
+It edits prepared persistent parents, checks interfaces and side coverage,
+checks added-material clearance, and only then replaces the transaction state.
+Its public refusal returns the original envelope. These guarantees belong
+to the admitted family in the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md">capability contract</a>;
+they do not authorize an arbitrary curved-edge or pocket termination.</p>
+</section>
+<section id="what-each-obligation-establishes">
+<h2>What each obligation establishes<a class="headerlink" href="#what-each-obligation-establishes" title="Link to this heading"></a></h2>
+<table class="kernel-contract-table docutils align-default" id="id2">
+<caption><span class="caption-text">Read the property, implementation and limitation together</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 17.0%" />
+<col style="width: 25.0%" />
+<col style="width: 31.0%" />
+<col style="width: 27.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Property</p></th>
+<th class="head"><p>Method</p></th>
+<th class="head"><p>Implementation and evidence</p></th>
+<th class="head"><p>Limit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Representation</p></td>
+<td><p>Rational coefficient identities; exact insertion and elevation</p></td>
+<td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_volume.rs">nurbs_volume.rs</a>,
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/exact/spline.rs">exact/spline.rs</a>;
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/nurbs_volume.rs">volume tests</a></p></td>
+<td><p>Exact for represented input, within storage and work budgets</p></td>
+</tr>
+<tr class="row-odd"><td><p>Shared traces</p></td>
+<td><p>Oriented restrictions, common knot refinement and homogeneous
+cross-product identities</p></td>
+<td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_interface.rs">nurbs_interface.rs</a>;
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/nurbs_parent_interfaces.rs">interface tests</a></p></td>
+<td><p>Equal interface images do not prove whole-body coverage</p></td>
+</tr>
+<tr class="row-even"><td><p>Side incidence</p></td>
+<td><p>Every parameter-side region covered exactly once by an interface or
+exterior declaration</p></td>
+<td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_body/validation.rs">body validation</a>;
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/native_nurbs_body_views.rs">body-view tests</a></p></td>
+<td><p>Structural coverage is not physical injectivity</p></td>
+</tr>
+<tr class="row-odd"><td><p>Local regularity</p></td>
+<td><p>Outward-rounded Bernstein bounds on the rational Jacobian</p></td>
+<td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/spatial_certificate.rs">spatial_certificate.rs</a>;
+span records in construction reports</p></td>
+<td><p>Strict positivity is local; budget exhaustion is inconclusive</p></td>
+</tr>
+<tr class="row-even"><td><p>Target material</p></td>
+<td><p>Constructor-specific partition, boundary and separation arguments</p></td>
+<td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/embedded_edge_templates/certificate.rs">Template certificate</a>,
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/embedded_edge_edit/clearance.rs">edit clearance</a>;
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/embedded_edge_templates.rs">template tests</a></p></td>
+<td><p>Depends on valid source material and admitted geometry</p></td>
+</tr>
+<tr class="row-odd"><td><p>Analysis admissibility</p></td>
+<td><p>Space, quadrature and mechanics qualification for a named family</p></td>
+<td><p><a class="reference internal" href="verification.html"><span class="doc">Verification and evidence scope</span></a> and its linked studies</p></td>
+<td><p>Deferred for the general native parent editing path</p></td>
+</tr>
+</tbody>
+</table>
+<p>An interface identity cannot exclude a remote overlapping block. A positive
+Jacobian makes the map locally orientation-preserving, but does not exclude
+global self-overlap. Equal volume alone cannot distinguish a missing region
+from an equally sized excess. These are different failure modes; combining
+unrelated successful checks is not a substitute for the missing argument.</p>
+<p>For prepared planar templates, the actual construction checks strict
+bilinear corner determinants, cancellation of oriented internal edges,
+equality with the source boundary, and a simple positively oriented source
+boundary of degree one. Together these support its coverage and nonoverlap
+argument; extrusion then uses the admitted positive axial translation.
+For an edited fold, a separated contact triangle, regular spans and
+added-material clearance supplement the unchanged valid source. Neither
+proof can be extended to arbitrary inputs by retaining only its area check.</p>
+</section>
+<section id="exact-identities-and-numerical-certificates">
+<h2>Exact identities and numerical certificates<a class="headerlink" href="#exact-identities-and-numerical-certificates" title="Link to this heading"></a></h2>
+<p>Coefficient equality uses rational arithmetic, as described in
+<a class="reference internal" href="exact-arithmetic.html"><span class="doc">Exact arithmetic and rational geometry</span></a>. The spatial certificate instead encloses the integer
+homogeneous input after binary scaling and propagates <strong>outward-rounded
+intervals</strong> through Bernstein products and subdivision. Positive weight
+bounds and a bound on the homogeneous Jacobian numerator yield a bound on
+the physical determinant, accounting for the fourth power of the weight
+denominator.</p>
+<p>This is a continuous enclosure over the reported domain, unlike evaluation
+on a finite grid. A strict positive lower bound establishes the declared
+regularity property. A nonpositive witness is recorded separately from an
+unresolved enclosure. Exhausted subdivision depth, unsupported arithmetic or
+insufficient bounds must not become success: they yield a refusal or an
+<code class="docutils literal notranslate"><span class="pre">Indeterminate</span></code> certificate as appropriate to the API. Conservative
+clearance predicates can also refuse an edit that a stronger method might
+eventually prove feasible.</p>
+</section>
+<section id="three-statuses-not-one-validity-flag">
+<h2>Three statuses, not one validity flag<a class="headerlink" href="#three-statuses-not-one-validity-flag" title="Link to this heading"></a></h2>
+<figure class="kernel-figure align-default" id="id3">
+<a class="reference external image-reference" href="../_static/kernel-figures/three-statuses.svg"><img alt="Physical geometric validity, parameter-map regularity and analysis admissibility are separate conclusions." src="../_images/three-statuses.svg" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">A valid CAD material domain need not have an everywhere regular chart or
+a qualified analysis discretization.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-11-30-cad-first-singular-geometry.md">D4 decision</a>
+permits declared boundary-singular CAD constructions with a separate proof
+of their physical image, injectivity, shell and coverage. It does not
+permit an undeclared fold or interior inversion. A failed strict-positivity
+check cannot by itself decide every CAD case, and a singular construction
+must name its singular set and supporting argument. Conversely, the current
+native prepared-edge capability certifies regular closed spans and declares
+an empty singular set; D4 is not its fallback for a failed candidate.
+Analysis remains a separate qualification in either case.</p>
+</section>
+<section id="evidence-replay-and-development-cadence">
+<h2>Evidence, replay and development cadence<a class="headerlink" href="#evidence-replay-and-development-cadence" title="Link to this heading"></a></h2>
+<p>A <strong>runtime certificate</strong> checks the actual candidate under the implemented
+assumptions. A <strong>regression corpus</strong> checks that the implementation continues
+to accept and refuse representative cases; preserve known counterexamples.
+An <strong>independent oracle</strong>, such as
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/tests/references/embedded_operations_step.py">STEP readback</a>
+or a section-area calculation, checks another observable using a different
+route. Its agreement is valuable evidence, not universal shape equality.</p>
+<p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/embedded_edge_edit/history.rs">History replay</a>
+audits the source, reconstructs the operations and compares the complete
+stored body. It establishes consistency with that canonical construction,
+not cryptographic authorship or an independent replacement for source
+validity. None of these mechanisms is formal verification of the Rust
+implementation itself.</p>
+<p>The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/validation.md">T0–T3 cadence</a>
+runs focused checks during development and broad campaigns at milestones.
+It changes test frequency, never the certificates or atomicity required
+when a user invokes an operation. <a class="reference internal" href="verification.html"><span class="doc">Verification and evidence scope</span></a> records the separate,
+bounded claims made by the existing mechanics studies.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="exact-arithmetic.html" class="btn btn-neutral float-left" title="Exact arithmetic and rational geometry" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="illustration-workflow.html" class="btn btn-neutral float-right" title="Reproducible explanatory figures" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

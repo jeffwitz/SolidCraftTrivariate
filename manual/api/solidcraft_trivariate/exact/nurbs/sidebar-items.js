@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["NurbsExtractionError"],"fn":["align_endpoint_weights","extract_clamped_bezier"],"struct":["ExtractedBezierSpan"]};

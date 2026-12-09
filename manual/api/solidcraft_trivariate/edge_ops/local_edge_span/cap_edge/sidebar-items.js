@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["CapEdgeRefusal"],"fn":["construct_affine_cap_edge"],"struct":["CapEdgeConstruction","ContactRowReplacement"]};

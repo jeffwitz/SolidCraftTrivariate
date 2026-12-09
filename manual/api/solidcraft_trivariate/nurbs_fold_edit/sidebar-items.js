@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["FoldEditError"],"fn":["edit_canonical_fold"],"struct":["EditedFold","FoldCertificate"]};

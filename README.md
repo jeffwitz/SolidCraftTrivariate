@@ -1,40 +1,82 @@
-# Geometry audit gallery
+# Public project site and offline manual
 
-The [home page](index.html) opens four collections: [Shapes](shapes.html), [Compare](compare.html), [Fillets and chamfers](edges.html), and [Boolean operations](booleans.html). Existing gallery URLs with a `model` query still open the chosen shape.
+`docs/site/index.html` is the project home. The static gallery, authored SVG
+figures and capability registry are maintained beside it. The complete
+scientific manual is compiled from `docs/rtd/` and the Rust API is generated
+from this checkout; generated HTML is not committed to the source repository.
 
-## Gallery asset regeneration
+The home page, Sphinx manual and Rustdoc use one source illustration:
+`docs/site/illustrations/construction-tree.svg`. The SVG is analytic and
+pedagogical, not a viewport capture. It uses a visible illustrative 0.75 mm
+opening radius; the qualified isolated headless witness uses 0.0625 mm.
+Those values must remain distinguished in captions and reports.
 
-Run from the repository root after building the current release CLI:
+## Rebuild the public summaries
 
-```sh
-cargo build --release --locked --offline
-python3 scripts/gallery_catalog.py
-```
-
-The script reads the tracked 68-entry `experiments.json`, rebuilds each model
-from its linked recipe, audits it with the Rust CLI, exports a STEP file, and
-refreshes the audit and cache-versioned links. Polygon gallery recipes use thicker extrusions for viewing. Each original height and pocket interval was multiplied by the smallest integer of at least two that brings the stock height to at least one sixth of its longest XY span. The frozen benchmark retains its original dimensions. Displayed thickness, volume and quality diagnostics are measured on the downloadable gallery geometry. For polygonal extrusions the audit contains the in-plane condition number, minimum corner sine and ratio of in-plane stretch to normal layer thickness. The WebGL panel displays each diagnostic separately alongside the 3D condition number. The downloadable audit gives their block IDs and parametric witnesses. It preserves prior independent readbacks as
-historical records when they belong to an older STEP export. Repeated runs
-reuse existing STEP bytes when the only difference is the export timestamp.
-
-The browser check can then be run with:
+Edit `docs/site/capabilities.json`, then regenerate the README, homepage and
+Sphinx table:
 
 ```sh
-node tests/references/gallery_browser.mjs build/gallery-qa
+python3 scripts/sync_public_overview.py --write
+make check-docs-status
 ```
 
-The [NURBS comparison](compare.html) shows both audited layouts for each of
-the 46 polygon benchmarks. To regenerate the compact display geometry, run
-`python3 scripts/check_sketch_nurbs.py --cli target/release/solidcraft-trivariate`
-followed by `python3 scripts/gallery_nurbs_comparison.py`. Integer homogeneous
-control points, span incidence and patch membership are retained in the viewer data.
+The matrix separates integration status, library availability, SolidCraft
+availability, evidence and limits. It is a status summary, not a capability
+qualification.
 
+## Build and package the complete site
 
-### Reading a partition
+Use the pinned documentation requirements and a clean committed source tree.
+The package embeds the exact full Git revision and refuses to build from a
+dirty tracked checkout.
 
-The **NURBS volumes** view assigns one colour to each volume. Use **Bézier cells** to see its constituent polynomial or rational spans. A single-span volume has the same extent in both views. With a cut enabled, the colours on the section follow the same assignment as the outer surface.
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r docs/rtd/requirements.txt
+cargo fetch --locked
+make docs-preview SPHINXBUILD=.venv/bin/sphinx-build
+```
 
-For each of the 46 polygon benchmarks, the catalogue compares the two qualified candidates by volume count, then cell count. An exact tie keeps the existing cell layout. Both candidates remain inspectable in the synchronized comparison. For example, seeded 14 has 18 volumes over 30 cells on its original layout and 14 volumes over 34 cells with reselected separators. These counts describe the candidates evaluated by the kernel. They do not establish a global minimum.
+This compiles the Rust API, builds Sphinx with warnings treated as errors,
+checks source figures and local links, then creates
+`build/SolidCraftTrivariate-Site-<revision>.zip`. The archive contains one
+top-level `SolidCraftTrivariate-Site/` directory, the project `index.html`,
+the complete local manual, bundled MathJax, gallery assets, a launcher, and
+build and verification receipts.
 
+The archive's `index.html` remains the project home. The manual landing page
+is `manual/index.html`; the package script replaces the tracked
+source-only `docs/site/manual/index.html` only in the build output.
 
-For a curved model, or a selected polygon layout consisting entirely of single-span volumes, the gallery also tests joining adjacent compatible cells in pairs. Where available, download the **NURBS representation** alongside the native model. The representation supplies the homogeneous control lattice, knot vectors, and source-cell parameter maps. The replay checks every elevated control coefficient and evaluates rational witnesses on both sides of a seam. Internal knots may retain C0 continuity. Connections to neighbouring volumes are recorded on the original cell faces, which can be subfaces of a combined volume. This geometry check does not qualify a new conforming IGA analysis space.
+## Run and inspect the archive
+
+Extract the ZIP into a new directory and run from any working directory:
+
+```sh
+python3 /path/to/SolidCraftTrivariate-Site/LANCER-LE-SITE.py
+```
+
+The launcher binds only to `127.0.0.1`, asks the OS for a free port, disables
+cache reuse and opens the project home. Press Ctrl+C to stop the server. Use
+`--no-browser` to print the URL without opening a browser.
+
+The package target runs T1 archive integrity, T2 static references and
+fragments, T3 manifest assets, and T4 HTTP content checks against a fresh ZIP
+extraction. The report explicitly separates T5 browser rendering. On a
+desktop with Chromium, run the browser reception described in the review
+report at 1280 × 800 and at 120% browser zoom; HTTP checks alone do not claim
+visual acceptance.
+
+The gallery preserves historical `?model=...` routes and includes the
+original geometry, recipe, audit and STEP assets. Rebuild gallery geometry
+only through the documented geometry workflow; this documentation build does
+not rewrite those assets.
+
+## Publication
+
+Pull requests build the full site and attach a ZIP artifact without writing
+to `gh-pages`. The workflow publishes the complete package only from an
+authorized push to `main`. It overlays active site files without deleting
+unrelated historical files, then checks the deployed HTTP content against
+the built artifact.

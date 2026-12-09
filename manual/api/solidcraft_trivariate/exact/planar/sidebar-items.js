@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["cross2","lerp","on_segment","orient","quad_determinants","segments_intersect","signed_area","sub"],"type":["Point"]};

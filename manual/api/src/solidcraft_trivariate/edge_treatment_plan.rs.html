@@ -1,4 +1,7 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/edge_treatment_plan.rs`."><title>edge_treatment_plan.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="solidcraft_trivariate" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0 (0ef1bc386 2026-11-09)" data-channel="1.100.0" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">solidcraft_trivariate/</div>edge_treatment_plan.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Select exterior crease segments before inserting treatment control rows.
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/edge_treatment_plan.rs`."><title>edge_treatment_plan.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="solidcraft_trivariate" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="../../../../manual/_static/project-navigation.css">
+</head><body class="rustdoc src">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../../../index.html">Project home</a><a href="../../../../index.html#history">Construction tree</a><a href="../../../../shapes.html">Geometry gallery</a><a href="../../../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../../../manual/index.html">Manual home</a></nav>
+<a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">solidcraft_trivariate/</div>edge_treatment_plan.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Select exterior crease segments before inserting treatment control rows.
 <a href=#2 id=2 data-nosnippet>2</a>//! A common tangent plane is tested as a homogeneous polynomial identity.
 <a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use </span><span class="kw">crate</span>::boundary_shell::{BoundaryShell, ShellFace};
 <a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span>std::collections::BTreeSet;
@@ -263,131 +266,239 @@
 <a href=#263 id=263 data-nosnippet>263</a>];
 <a href=#264 id=264 data-nosnippet>264</a>
 <a href=#265 id=265 data-nosnippet>265</a><span class="comment">// Return the adjacent interior row in the shell edge's direction.
-<a href=#266 id=266 data-nosnippet>266</a></span><span class="kw">fn </span>adjacent(face: <span class="kw-2">&amp;</span>ShellFace, side: usize, forward: bool) -&gt; Vec&lt;H&gt; {
-<a href=#267 id=267 data-nosnippet>267</a>    <span class="kw">let </span>[p, q] = face.degrees;
-<a href=#268 id=268 data-nosnippet>268</a>    <span class="kw">let </span>at = |i, j| face.controls[i * (q + <span class="number">1</span>) + j];
-<a href=#269 id=269 data-nosnippet>269</a>    <span class="kw">let </span>side = <span class="kw">if </span>face.same_sense { side } <span class="kw">else </span>{ <span class="number">3 </span>- side };
-<a href=#270 id=270 data-nosnippet>270</a>    <span class="kw">let </span><span class="kw-2">mut </span>row: Vec&lt;<span class="kw">_</span>&gt; = <span class="kw">match </span>side {
-<a href=#271 id=271 data-nosnippet>271</a>        <span class="number">0 </span>=&gt; (<span class="number">0</span>..=p).map(|i| at(i, <span class="number">1</span>)).collect(),
-<a href=#272 id=272 data-nosnippet>272</a>        <span class="number">1 </span>=&gt; (<span class="number">0</span>..=q).map(|j| at(p - <span class="number">1</span>, j)).collect(),
-<a href=#273 id=273 data-nosnippet>273</a>        <span class="number">2 </span>=&gt; (<span class="number">0</span>..=p).rev().map(|i| at(i, q - <span class="number">1</span>)).collect(),
-<a href=#274 id=274 data-nosnippet>274</a>        <span class="kw">_ </span>=&gt; (<span class="number">0</span>..=q).rev().map(|j| at(<span class="number">1</span>, j)).collect(),
-<a href=#275 id=275 data-nosnippet>275</a>    };
-<a href=#276 id=276 data-nosnippet>276</a>    <span class="kw">if </span>face.same_sense != forward {
-<a href=#277 id=277 data-nosnippet>277</a>        row.reverse();
-<a href=#278 id=278 data-nosnippet>278</a>    }
-<a href=#279 id=279 data-nosnippet>279</a>    row
-<a href=#280 id=280 data-nosnippet>280</a>}
-<a href=#281 id=281 data-nosnippet>281</a>
-<a href=#282 id=282 data-nosnippet>282</a><span class="comment">// Homogeneous evaluation at k/12, with the scalar denominator cleared.
-<a href=#283 id=283 data-nosnippet>283</a></span><span class="kw">fn </span>sample(net: <span class="kw-2">&amp;</span>[H], k: i64, modulus: i64) -&gt; H {
-<a href=#284 id=284 data-nosnippet>284</a>    <span class="kw">let </span><span class="kw-2">mut </span>work = [[<span class="number">0</span>; <span class="number">4</span>]; <span class="number">4</span>];
-<a href=#285 id=285 data-nosnippet>285</a>    <span class="kw">for </span>(i, h) <span class="kw">in </span>net.iter().enumerate() {
-<a href=#286 id=286 data-nosnippet>286</a>        work[i] = h.map(|v| v.rem_euclid(modulus));
-<a href=#287 id=287 data-nosnippet>287</a>    }
-<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">for </span>n <span class="kw">in </span>(<span class="number">1</span>..net.len()).rev() {
-<a href=#289 id=289 data-nosnippet>289</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..n {
-<a href=#290 id=290 data-nosnippet>290</a>            work[j] =
-<a href=#291 id=291 data-nosnippet>291</a>                std::array::from_fn(|d| ((<span class="number">12 </span>- k) * work[j][d] + k * work[j + <span class="number">1</span>][d]) % modulus);
-<a href=#292 id=292 data-nosnippet>292</a>        }
-<a href=#293 id=293 data-nosnippet>293</a>    }
-<a href=#294 id=294 data-nosnippet>294</a>    work[<span class="number">0</span>]
-<a href=#295 id=295 data-nosnippet>295</a>}
-<a href=#296 id=296 data-nosnippet>296</a>
-<a href=#297 id=297 data-nosnippet>297</a><span class="kw">fn </span>tangent_planes_coincide(edge: <span class="kw-2">&amp;</span>[H], a: <span class="kw-2">&amp;</span>[H], b: <span class="kw-2">&amp;</span>[H]) -&gt; bool {
-<a href=#298 id=298 data-nosnippet>298</a>    <span class="comment">// In projective 3-space the edge point E, tangent E', and either interior
-<a href=#299 id=299 data-nosnippet>299</a>    // row span the incident tangent plane. det(E,E',A,B) has degree &lt;= 11.
-<a href=#300 id=300 data-nosnippet>300</a>    // 12 distinct parameters suffice. Scaled sample coordinates are below
-<a href=#301 id=301 data-nosnippet>301</a>    // 2^75 (i64 nets, degree &lt;= 3). |det| &lt; 24*2^300; the product of these
-<a href=#302 id=302 data-nosnippet>302</a>    // distinct primes exceeds 2^322. Zero in every residue is thus exact.
-<a href=#303 id=303 data-nosnippet>303</a>    </span><span class="kw">for </span>modulus <span class="kw">in </span>MODULI {
-<a href=#304 id=304 data-nosnippet>304</a>        <span class="kw">let </span>deriv: Vec&lt;H&gt; = edge
-<a href=#305 id=305 data-nosnippet>305</a>            .windows(<span class="number">2</span>)
-<a href=#306 id=306 data-nosnippet>306</a>            .map(|w| {
-<a href=#307 id=307 data-nosnippet>307</a>                std::array::from_fn(|d| (w[<span class="number">1</span>][d] % modulus - w[<span class="number">0</span>][d] % modulus).rem_euclid(modulus))
-<a href=#308 id=308 data-nosnippet>308</a>            })
-<a href=#309 id=309 data-nosnippet>309</a>            .collect();
-<a href=#310 id=310 data-nosnippet>310</a>        <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">12 </span>{
-<a href=#311 id=311 data-nosnippet>311</a>            <span class="kw">let </span>e = sample(edge, k, modulus);
-<a href=#312 id=312 data-nosnippet>312</a>            <span class="kw">let </span>t = sample(<span class="kw-2">&amp;</span>deriv, k, modulus);
-<a href=#313 id=313 data-nosnippet>313</a>            <span class="kw">let </span>x = sample(a, k, modulus);
-<a href=#314 id=314 data-nosnippet>314</a>            <span class="kw">let </span>y = sample(b, k, modulus);
-<a href=#315 id=315 data-nosnippet>315</a>            <span class="kw">let </span>minor = |m: H, n: H, i: usize, j: usize| (m[i] * n[j] - m[j] * n[i]) % modulus;
-<a href=#316 id=316 data-nosnippet>316</a>            <span class="kw">let </span><span class="kw-2">mut </span>determinant = <span class="number">0</span>;
-<a href=#317 id=317 data-nosnippet>317</a>            <span class="kw">for </span>(i, j, l, h, sign) <span class="kw">in </span>[
-<a href=#318 id=318 data-nosnippet>318</a>                (<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">1</span>),
-<a href=#319 id=319 data-nosnippet>319</a>                (<span class="number">0</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">3</span>, -<span class="number">1</span>),
-<a href=#320 id=320 data-nosnippet>320</a>                (<span class="number">0</span>, <span class="number">3</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">1</span>),
-<a href=#321 id=321 data-nosnippet>321</a>                (<span class="number">1</span>, <span class="number">2</span>, <span class="number">0</span>, <span class="number">3</span>, <span class="number">1</span>),
-<a href=#322 id=322 data-nosnippet>322</a>                (<span class="number">1</span>, <span class="number">3</span>, <span class="number">0</span>, <span class="number">2</span>, -<span class="number">1</span>),
-<a href=#323 id=323 data-nosnippet>323</a>                (<span class="number">2</span>, <span class="number">3</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>),
-<a href=#324 id=324 data-nosnippet>324</a>            ] {
-<a href=#325 id=325 data-nosnippet>325</a>                determinant += sign * minor(e, t, i, j) * minor(x, y, l, h);
-<a href=#326 id=326 data-nosnippet>326</a>            }
-<a href=#327 id=327 data-nosnippet>327</a>            <span class="kw">if </span>determinant % modulus != <span class="number">0 </span>{
-<a href=#328 id=328 data-nosnippet>328</a>                <span class="kw">return </span><span class="bool-val">false</span>;
-<a href=#329 id=329 data-nosnippet>329</a>            }
-<a href=#330 id=330 data-nosnippet>330</a>        }
-<a href=#331 id=331 data-nosnippet>331</a>    }
-<a href=#332 id=332 data-nosnippet>332</a>    <span class="bool-val">true
-<a href=#333 id=333 data-nosnippet>333</a></span>}
-<a href=#334 id=334 data-nosnippet>334</a>
-<a href=#335 id=335 data-nosnippet>335</a><span class="doccomment">/// Select joins with distinct tangent planes somewhere in the open segment.
-<a href=#336 id=336 data-nosnippet>336</a>/// The shell must come from locally regular, face-conforming native blocks.
-<a href=#337 id=337 data-nosnippet>337</a></span><span class="kw">pub fn </span>crease_plan(shell: <span class="kw-2">&amp;</span>BoundaryShell) -&gt; <span class="prelude-ty">Result</span>&lt;CreasePlan, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#338 id=338 data-nosnippet>338</a>    <span class="kw">let </span><span class="kw-2">mut </span>rows = <span class="macro">vec!</span>[Vec::new(); shell.edges.len()];
-<a href=#339 id=339 data-nosnippet>339</a>    <span class="kw">for </span>face <span class="kw">in </span><span class="kw-2">&amp;</span>shell.faces {
-<a href=#340 id=340 data-nosnippet>340</a>        <span class="kw">if </span>face.loop_edges.len() != <span class="number">4
-<a href=#341 id=341 data-nosnippet>341</a>            </span>|| face.degrees.iter().any(|<span class="kw-2">&amp;</span>d| !(<span class="number">1</span>..=<span class="number">3</span>).contains(<span class="kw-2">&amp;</span>d))
-<a href=#342 id=342 data-nosnippet>342</a>            || face.controls.len() != (face.degrees[<span class="number">0</span>] + <span class="number">1</span>) * (face.degrees[<span class="number">1</span>] + <span class="number">1</span>)
-<a href=#343 id=343 data-nosnippet>343</a>        {
-<a href=#344 id=344 data-nosnippet>344</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid tensor face"</span>);
-<a href=#345 id=345 data-nosnippet>345</a>        }
-<a href=#346 id=346 data-nosnippet>346</a>        <span class="kw">for </span>(side, <span class="kw-2">&amp;</span>(edge, forward)) <span class="kw">in </span>face.loop_edges.iter().enumerate() {
-<a href=#347 id=347 data-nosnippet>347</a>            rows.get_mut(edge)
-<a href=#348 id=348 data-nosnippet>348</a>                .ok_or(<span class="string">"unknown shell edge"</span>)<span class="question-mark">?
-<a href=#349 id=349 data-nosnippet>349</a>                </span>.push(adjacent(face, side, forward));
-<a href=#350 id=350 data-nosnippet>350</a>        }
-<a href=#351 id=351 data-nosnippet>351</a>    }
-<a href=#352 id=352 data-nosnippet>352</a>    <span class="kw">let </span><span class="kw-2">mut </span>segments = Vec::new();
-<a href=#353 id=353 data-nosnippet>353</a>    <span class="kw">let </span><span class="kw-2">mut </span>vertex_segments = <span class="macro">vec!</span>[Vec::new(); shell.vertices.len()];
-<a href=#354 id=354 data-nosnippet>354</a>    <span class="kw">for </span>(i, edge) <span class="kw">in </span>shell.edges.iter().enumerate() {
-<a href=#355 id=355 data-nosnippet>355</a>        <span class="kw">let </span>[a, b] = rows[i].as_slice() <span class="kw">else </span>{
-<a href=#356 id=356 data-nosnippet>356</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"edge requires two incident faces"</span>);
-<a href=#357 id=357 data-nosnippet>357</a>        };
-<a href=#358 id=358 data-nosnippet>358</a>        <span class="kw">if </span>!(<span class="number">2</span>..=<span class="number">4</span>).contains(<span class="kw-2">&amp;</span>edge.controls.len()) {
-<a href=#359 id=359 data-nosnippet>359</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid shell edge degree"</span>);
+<a href=#266 id=266 data-nosnippet>266</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>adjacent(face: <span class="kw-2">&amp;</span>ShellFace, side: usize, forward: bool) -&gt; Vec&lt;H&gt; {
+<a href=#267 id=267 data-nosnippet>267</a>    face_row(face, side, forward, <span class="number">1</span>)
+<a href=#268 id=268 data-nosnippet>268</a>}
+<a href=#269 id=269 data-nosnippet>269</a>
+<a href=#270 id=270 data-nosnippet>270</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>face_row(face: <span class="kw-2">&amp;</span>ShellFace, side: usize, forward: bool, depth: usize) -&gt; Vec&lt;H&gt; {
+<a href=#271 id=271 data-nosnippet>271</a>    <span class="kw">let </span>[p, q] = face.degrees;
+<a href=#272 id=272 data-nosnippet>272</a>    <span class="kw">let </span>at = |i, j| face.controls[i * (q + <span class="number">1</span>) + j];
+<a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">let </span>side = <span class="kw">if </span>face.same_sense { side } <span class="kw">else </span>{ <span class="number">3 </span>- side };
+<a href=#274 id=274 data-nosnippet>274</a>    <span class="kw">let </span><span class="kw-2">mut </span>row: Vec&lt;<span class="kw">_</span>&gt; = <span class="kw">match </span>side {
+<a href=#275 id=275 data-nosnippet>275</a>        <span class="number">0 </span>=&gt; (<span class="number">0</span>..=p).map(|i| at(i, depth)).collect(),
+<a href=#276 id=276 data-nosnippet>276</a>        <span class="number">1 </span>=&gt; (<span class="number">0</span>..=q).map(|j| at(p - depth, j)).collect(),
+<a href=#277 id=277 data-nosnippet>277</a>        <span class="number">2 </span>=&gt; (<span class="number">0</span>..=p).rev().map(|i| at(i, q - depth)).collect(),
+<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">_ </span>=&gt; (<span class="number">0</span>..=q).rev().map(|j| at(depth, j)).collect(),
+<a href=#279 id=279 data-nosnippet>279</a>    };
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="kw">if </span>face.same_sense != forward {
+<a href=#281 id=281 data-nosnippet>281</a>        row.reverse();
+<a href=#282 id=282 data-nosnippet>282</a>    }
+<a href=#283 id=283 data-nosnippet>283</a>    row
+<a href=#284 id=284 data-nosnippet>284</a>}
+<a href=#285 id=285 data-nosnippet>285</a>
+<a href=#286 id=286 data-nosnippet>286</a><span class="comment">// A rail may have zero transverse speed at the boundary. If the preceding
+<a href=#287 id=287 data-nosnippet>287</a>// rows are common projective multiples of the boundary, the first distinct
+<a href=#288 id=288 data-nosnippet>288</a>// row spans the first nonzero projective transverse derivative with it.
+<a href=#289 id=289 data-nosnippet>289</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>limiting_row(
+<a href=#290 id=290 data-nosnippet>290</a>    face: <span class="kw-2">&amp;</span>ShellFace,
+<a href=#291 id=291 data-nosnippet>291</a>    side: usize,
+<a href=#292 id=292 data-nosnippet>292</a>    forward: bool,
+<a href=#293 id=293 data-nosnippet>293</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;H&gt;, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#294 id=294 data-nosnippet>294</a>    <span class="kw">let </span>intrinsic_side = <span class="kw">if </span>face.same_sense { side } <span class="kw">else </span>{ <span class="number">3 </span>- side };
+<a href=#295 id=295 data-nosnippet>295</a>    <span class="kw">let </span>depth = face.degrees[<span class="number">1 </span>- intrinsic_side % <span class="number">2</span>];
+<a href=#296 id=296 data-nosnippet>296</a>    <span class="kw">let </span>row = adjacent(face, side, forward);
+<a href=#297 id=297 data-nosnippet>297</a>    <span class="kw">if </span>depth == <span class="number">1 </span>{
+<a href=#298 id=298 data-nosnippet>298</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(row);
+<a href=#299 id=299 data-nosnippet>299</a>    }
+<a href=#300 id=300 data-nosnippet>300</a>    <span class="kw">let </span>widen = |row: <span class="kw-2">&amp;</span>[H]| row.iter().map(|h| h.map(i128::from)).collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#301 id=301 data-nosnippet>301</a>    <span class="kw">let </span>boundary = widen(<span class="kw-2">&amp;</span>face_row(face, side, forward, <span class="number">0</span>));
+<a href=#302 id=302 data-nosnippet>302</a>    <span class="kw">let </span><span class="kw-2">mut </span>interior = row;
+<a href=#303 id=303 data-nosnippet>303</a>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">2</span>..=depth {
+<a href=#304 id=304 data-nosnippet>304</a>        <span class="kw">if </span>!<span class="kw">crate</span>::exact::homogeneous_nets_equal(<span class="kw-2">&amp;</span>boundary, <span class="kw-2">&amp;</span>widen(<span class="kw-2">&amp;</span>interior))<span class="question-mark">? </span>{
+<a href=#305 id=305 data-nosnippet>305</a>            <span class="kw">break</span>;
+<a href=#306 id=306 data-nosnippet>306</a>        }
+<a href=#307 id=307 data-nosnippet>307</a>        interior = face_row(face, side, forward, k);
+<a href=#308 id=308 data-nosnippet>308</a>    }
+<a href=#309 id=309 data-nosnippet>309</a>    <span class="prelude-val">Ok</span>(interior)
+<a href=#310 id=310 data-nosnippet>310</a>}
+<a href=#311 id=311 data-nosnippet>311</a>
+<a href=#312 id=312 data-nosnippet>312</a><span class="comment">// Homogeneous evaluation at k/12, with the scalar denominator cleared.
+<a href=#313 id=313 data-nosnippet>313</a></span><span class="kw">fn </span>sample(net: <span class="kw-2">&amp;</span>[H], k: i64, modulus: i64) -&gt; H {
+<a href=#314 id=314 data-nosnippet>314</a>    <span class="kw">let </span><span class="kw-2">mut </span>work = [[<span class="number">0</span>; <span class="number">4</span>]; <span class="number">4</span>];
+<a href=#315 id=315 data-nosnippet>315</a>    <span class="kw">for </span>(i, h) <span class="kw">in </span>net.iter().enumerate() {
+<a href=#316 id=316 data-nosnippet>316</a>        work[i] = h.map(|v| v.rem_euclid(modulus));
+<a href=#317 id=317 data-nosnippet>317</a>    }
+<a href=#318 id=318 data-nosnippet>318</a>    <span class="kw">for </span>n <span class="kw">in </span>(<span class="number">1</span>..net.len()).rev() {
+<a href=#319 id=319 data-nosnippet>319</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..n {
+<a href=#320 id=320 data-nosnippet>320</a>            work[j] =
+<a href=#321 id=321 data-nosnippet>321</a>                std::array::from_fn(|d| ((<span class="number">12 </span>- k) * work[j][d] + k * work[j + <span class="number">1</span>][d]) % modulus);
+<a href=#322 id=322 data-nosnippet>322</a>        }
+<a href=#323 id=323 data-nosnippet>323</a>    }
+<a href=#324 id=324 data-nosnippet>324</a>    work[<span class="number">0</span>]
+<a href=#325 id=325 data-nosnippet>325</a>}
+<a href=#326 id=326 data-nosnippet>326</a>
+<a href=#327 id=327 data-nosnippet>327</a><span class="kw">fn </span>tangent_planes_coincide(edge: <span class="kw-2">&amp;</span>[H], a: <span class="kw-2">&amp;</span>[H], b: <span class="kw-2">&amp;</span>[H]) -&gt; bool {
+<a href=#328 id=328 data-nosnippet>328</a>    <span class="comment">// In projective 3-space the edge point E, tangent E', and either interior
+<a href=#329 id=329 data-nosnippet>329</a>    // row span the incident tangent plane. det(E,E',A,B) has degree &lt;= 11.
+<a href=#330 id=330 data-nosnippet>330</a>    // 12 distinct parameters suffice. Scaled sample coordinates are below
+<a href=#331 id=331 data-nosnippet>331</a>    // 2^75 (i64 nets, degree &lt;= 3). |det| &lt; 24*2^300; the product of these
+<a href=#332 id=332 data-nosnippet>332</a>    // distinct primes exceeds 2^322. Zero in every residue is thus exact.
+<a href=#333 id=333 data-nosnippet>333</a>    </span><span class="kw">for </span>modulus <span class="kw">in </span>MODULI {
+<a href=#334 id=334 data-nosnippet>334</a>        <span class="kw">let </span>deriv: Vec&lt;H&gt; = edge
+<a href=#335 id=335 data-nosnippet>335</a>            .windows(<span class="number">2</span>)
+<a href=#336 id=336 data-nosnippet>336</a>            .map(|w| {
+<a href=#337 id=337 data-nosnippet>337</a>                std::array::from_fn(|d| (w[<span class="number">1</span>][d] % modulus - w[<span class="number">0</span>][d] % modulus).rem_euclid(modulus))
+<a href=#338 id=338 data-nosnippet>338</a>            })
+<a href=#339 id=339 data-nosnippet>339</a>            .collect();
+<a href=#340 id=340 data-nosnippet>340</a>        <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">12 </span>{
+<a href=#341 id=341 data-nosnippet>341</a>            <span class="kw">let </span>e = sample(edge, k, modulus);
+<a href=#342 id=342 data-nosnippet>342</a>            <span class="kw">let </span>t = sample(<span class="kw-2">&amp;</span>deriv, k, modulus);
+<a href=#343 id=343 data-nosnippet>343</a>            <span class="kw">let </span>x = sample(a, k, modulus);
+<a href=#344 id=344 data-nosnippet>344</a>            <span class="kw">let </span>y = sample(b, k, modulus);
+<a href=#345 id=345 data-nosnippet>345</a>            <span class="kw">let </span>minor = |m: H, n: H, i: usize, j: usize| (m[i] * n[j] - m[j] * n[i]) % modulus;
+<a href=#346 id=346 data-nosnippet>346</a>            <span class="kw">let </span><span class="kw-2">mut </span>determinant = <span class="number">0</span>;
+<a href=#347 id=347 data-nosnippet>347</a>            <span class="kw">for </span>(i, j, l, h, sign) <span class="kw">in </span>[
+<a href=#348 id=348 data-nosnippet>348</a>                (<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">1</span>),
+<a href=#349 id=349 data-nosnippet>349</a>                (<span class="number">0</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">3</span>, -<span class="number">1</span>),
+<a href=#350 id=350 data-nosnippet>350</a>                (<span class="number">0</span>, <span class="number">3</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">1</span>),
+<a href=#351 id=351 data-nosnippet>351</a>                (<span class="number">1</span>, <span class="number">2</span>, <span class="number">0</span>, <span class="number">3</span>, <span class="number">1</span>),
+<a href=#352 id=352 data-nosnippet>352</a>                (<span class="number">1</span>, <span class="number">3</span>, <span class="number">0</span>, <span class="number">2</span>, -<span class="number">1</span>),
+<a href=#353 id=353 data-nosnippet>353</a>                (<span class="number">2</span>, <span class="number">3</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>),
+<a href=#354 id=354 data-nosnippet>354</a>            ] {
+<a href=#355 id=355 data-nosnippet>355</a>                determinant += sign * minor(e, t, i, j) * minor(x, y, l, h);
+<a href=#356 id=356 data-nosnippet>356</a>            }
+<a href=#357 id=357 data-nosnippet>357</a>            <span class="kw">if </span>determinant % modulus != <span class="number">0 </span>{
+<a href=#358 id=358 data-nosnippet>358</a>                <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#359 id=359 data-nosnippet>359</a>            }
 <a href=#360 id=360 data-nosnippet>360</a>        }
-<a href=#361 id=361 data-nosnippet>361</a>        <span class="kw">if </span>!tangent_planes_coincide(<span class="kw-2">&amp;</span>edge.controls, a, b) {
-<a href=#362 id=362 data-nosnippet>362</a>            segments.push(i);
-<a href=#363 id=363 data-nosnippet>363</a>            <span class="kw">for </span>v <span class="kw">in </span>edge.vertices {
-<a href=#364 id=364 data-nosnippet>364</a>                vertex_segments
-<a href=#365 id=365 data-nosnippet>365</a>                    .get_mut(v)
-<a href=#366 id=366 data-nosnippet>366</a>                    .ok_or(<span class="string">"unknown endpoint"</span>)<span class="question-mark">?
-<a href=#367 id=367 data-nosnippet>367</a>                    </span>.push(i);
-<a href=#368 id=368 data-nosnippet>368</a>            }
-<a href=#369 id=369 data-nosnippet>369</a>        }
-<a href=#370 id=370 data-nosnippet>370</a>    }
-<a href=#371 id=371 data-nosnippet>371</a>    <span class="prelude-val">Ok</span>(CreasePlan {
-<a href=#372 id=372 data-nosnippet>372</a>        segments,
-<a href=#373 id=373 data-nosnippet>373</a>        vertex_segments,
-<a href=#374 id=374 data-nosnippet>374</a>    })
-<a href=#375 id=375 data-nosnippet>375</a>}
-<a href=#376 id=376 data-nosnippet>376</a>
-<a href=#377 id=377 data-nosnippet>377</a><span class="attr">#[cfg(test)]
-<a href=#378 id=378 data-nosnippet>378</a></span><span class="kw">mod </span>tests {
-<a href=#379 id=379 data-nosnippet>379</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#380 id=380 data-nosnippet>380</a>    <span class="attr">#[test]
-<a href=#381 id=381 data-nosnippet>381</a>    </span><span class="kw">fn </span>a_crease_can_be_tangent_at_its_midpoint() {
-<a href=#382 id=382 data-nosnippet>382</a>        <span class="kw">let </span>e = [[<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">2</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>]];
-<a href=#383 id=383 data-nosnippet>383</a>        <span class="kw">let </span>a = [[<span class="number">0</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">1</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>]];
-<a href=#384 id=384 data-nosnippet>384</a>        <span class="kw">let </span>b = [[<span class="number">0</span>, -<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>], [<span class="number">1</span>, -<span class="number">1</span>, -<span class="number">1</span>, <span class="number">1</span>], [<span class="number">2</span>, -<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>]];
-<a href=#385 id=385 data-nosnippet>385</a>        <span class="macro">assert!</span>(tangent_planes_coincide(
-<a href=#386 id=386 data-nosnippet>386</a>            <span class="kw-2">&amp;</span>e,
-<a href=#387 id=387 data-nosnippet>387</a>            <span class="kw-2">&amp;</span>a,
-<a href=#388 id=388 data-nosnippet>388</a>            <span class="kw-2">&amp;</span>[[<span class="number">0</span>, -<span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">2</span>, -<span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>]]
-<a href=#389 id=389 data-nosnippet>389</a>        ));
-<a href=#390 id=390 data-nosnippet>390</a>        <span class="macro">assert!</span>(!tangent_planes_coincide(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b));
-<a href=#391 id=391 data-nosnippet>391</a>    }
-<a href=#392 id=392 data-nosnippet>392</a>}
+<a href=#361 id=361 data-nosnippet>361</a>    }
+<a href=#362 id=362 data-nosnippet>362</a>    <span class="bool-val">true
+<a href=#363 id=363 data-nosnippet>363</a></span>}
+<a href=#364 id=364 data-nosnippet>364</a>
+<a href=#365 id=365 data-nosnippet>365</a><span class="doccomment">/// Select joins with distinct tangent planes somewhere in the open segment.
+<a href=#366 id=366 data-nosnippet>366</a>/// The shell must come from locally regular, face-conforming native blocks.
+<a href=#367 id=367 data-nosnippet>367</a></span><span class="kw">pub fn </span>crease_plan(shell: <span class="kw-2">&amp;</span>BoundaryShell) -&gt; <span class="prelude-ty">Result</span>&lt;CreasePlan, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#368 id=368 data-nosnippet>368</a>    <span class="kw">let </span><span class="kw-2">mut </span>rows = <span class="macro">vec!</span>[Vec::new(); shell.edges.len()];
+<a href=#369 id=369 data-nosnippet>369</a>    <span class="kw">for </span>face <span class="kw">in </span><span class="kw-2">&amp;</span>shell.faces {
+<a href=#370 id=370 data-nosnippet>370</a>        <span class="kw">if </span>!(<span class="number">3</span>..=<span class="number">4</span>).contains(<span class="kw-2">&amp;</span>face.loop_edges.len())
+<a href=#371 id=371 data-nosnippet>371</a>            || face.loop_sides.len() != face.loop_edges.len()
+<a href=#372 id=372 data-nosnippet>372</a>            || face.degrees.iter().any(|<span class="kw-2">&amp;</span>d| !(<span class="number">1</span>..=<span class="number">3</span>).contains(<span class="kw-2">&amp;</span>d))
+<a href=#373 id=373 data-nosnippet>373</a>            || face.controls.len() != (face.degrees[<span class="number">0</span>] + <span class="number">1</span>) * (face.degrees[<span class="number">1</span>] + <span class="number">1</span>)
+<a href=#374 id=374 data-nosnippet>374</a>        {
+<a href=#375 id=375 data-nosnippet>375</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid tensor face"</span>);
+<a href=#376 id=376 data-nosnippet>376</a>        }
+<a href=#377 id=377 data-nosnippet>377</a>        <span class="kw">for </span>(<span class="kw-2">&amp;</span>side, <span class="kw-2">&amp;</span>(edge, forward)) <span class="kw">in </span>face.loop_sides.iter().zip(<span class="kw-2">&amp;</span>face.loop_edges) {
+<a href=#378 id=378 data-nosnippet>378</a>            <span class="kw">if </span>side &gt; <span class="number">3 </span>{
+<a href=#379 id=379 data-nosnippet>379</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid tensor face side map"</span>);
+<a href=#380 id=380 data-nosnippet>380</a>            }
+<a href=#381 id=381 data-nosnippet>381</a>            rows.get_mut(edge)
+<a href=#382 id=382 data-nosnippet>382</a>                .ok_or(<span class="string">"unknown shell edge"</span>)<span class="question-mark">?
+<a href=#383 id=383 data-nosnippet>383</a>                </span>.push(limiting_row(face, side, forward)<span class="question-mark">?</span>);
+<a href=#384 id=384 data-nosnippet>384</a>        }
+<a href=#385 id=385 data-nosnippet>385</a>    }
+<a href=#386 id=386 data-nosnippet>386</a>    <span class="kw">let </span><span class="kw-2">mut </span>segments = Vec::new();
+<a href=#387 id=387 data-nosnippet>387</a>    <span class="kw">let </span><span class="kw-2">mut </span>vertex_segments = <span class="macro">vec!</span>[Vec::new(); shell.vertices.len()];
+<a href=#388 id=388 data-nosnippet>388</a>    <span class="kw">for </span>(i, edge) <span class="kw">in </span>shell.edges.iter().enumerate() {
+<a href=#389 id=389 data-nosnippet>389</a>        <span class="kw">let </span>[a, b] = rows[i].as_slice() <span class="kw">else </span>{
+<a href=#390 id=390 data-nosnippet>390</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"edge requires two incident faces"</span>);
+<a href=#391 id=391 data-nosnippet>391</a>        };
+<a href=#392 id=392 data-nosnippet>392</a>        <span class="kw">if </span>!(<span class="number">2</span>..=<span class="number">4</span>).contains(<span class="kw-2">&amp;</span>edge.controls.len()) {
+<a href=#393 id=393 data-nosnippet>393</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid shell edge degree"</span>);
+<a href=#394 id=394 data-nosnippet>394</a>        }
+<a href=#395 id=395 data-nosnippet>395</a>        <span class="kw">if </span>!tangent_planes_coincide(<span class="kw-2">&amp;</span>edge.controls, a, b) {
+<a href=#396 id=396 data-nosnippet>396</a>            segments.push(i);
+<a href=#397 id=397 data-nosnippet>397</a>            <span class="kw">for </span>v <span class="kw">in </span>edge.vertices {
+<a href=#398 id=398 data-nosnippet>398</a>                vertex_segments
+<a href=#399 id=399 data-nosnippet>399</a>                    .get_mut(v)
+<a href=#400 id=400 data-nosnippet>400</a>                    .ok_or(<span class="string">"unknown endpoint"</span>)<span class="question-mark">?
+<a href=#401 id=401 data-nosnippet>401</a>                    </span>.push(i);
+<a href=#402 id=402 data-nosnippet>402</a>            }
+<a href=#403 id=403 data-nosnippet>403</a>        }
+<a href=#404 id=404 data-nosnippet>404</a>    }
+<a href=#405 id=405 data-nosnippet>405</a>    <span class="prelude-val">Ok</span>(CreasePlan {
+<a href=#406 id=406 data-nosnippet>406</a>        segments,
+<a href=#407 id=407 data-nosnippet>407</a>        vertex_segments,
+<a href=#408 id=408 data-nosnippet>408</a>    })
+<a href=#409 id=409 data-nosnippet>409</a>}
+<a href=#410 id=410 data-nosnippet>410</a>
+<a href=#411 id=411 data-nosnippet>411</a><span class="attr">#[cfg(test)]
+<a href=#412 id=412 data-nosnippet>412</a></span><span class="kw">mod </span>tests {
+<a href=#413 id=413 data-nosnippet>413</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#414 id=414 data-nosnippet>414</a>    <span class="kw">use </span><span class="kw">crate</span>::boundary_shell::ShellEdge;
+<a href=#415 id=415 data-nosnippet>415</a>
+<a href=#416 id=416 data-nosnippet>416</a>    <span class="kw">fn </span>pole_face(
+<a href=#417 id=417 data-nosnippet>417</a>        loop_edges: Vec&lt;(usize, bool)&gt;,
+<a href=#418 id=418 data-nosnippet>418</a>        loop_sides: Vec&lt;usize&gt;,
+<a href=#419 id=419 data-nosnippet>419</a>        same_sense: bool,
+<a href=#420 id=420 data-nosnippet>420</a>    ) -&gt; ShellFace {
+<a href=#421 id=421 data-nosnippet>421</a>        ShellFace {
+<a href=#422 id=422 data-nosnippet>422</a>            feature: String::from(<span class="string">"face"</span>),
+<a href=#423 id=423 data-nosnippet>423</a>            block: String::from(<span class="string">"block"</span>),
+<a href=#424 id=424 data-nosnippet>424</a>            side: String::from(<span class="string">"side"</span>),
+<a href=#425 id=425 data-nosnippet>425</a>            degrees: [<span class="number">1</span>, <span class="number">1</span>],
+<a href=#426 id=426 data-nosnippet>426</a>            controls: <span class="macro">vec!</span>[[<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">0</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>]],
+<a href=#427 id=427 data-nosnippet>427</a>            loop_edges,
+<a href=#428 id=428 data-nosnippet>428</a>            loop_sides,
+<a href=#429 id=429 data-nosnippet>429</a>            same_sense,
+<a href=#430 id=430 data-nosnippet>430</a>            knots: <span class="prelude-val">None</span>,
+<a href=#431 id=431 data-nosnippet>431</a>        }
+<a href=#432 id=432 data-nosnippet>432</a>    }
+<a href=#433 id=433 data-nosnippet>433</a>
+<a href=#434 id=434 data-nosnippet>434</a>    <span class="attr">#[test]
+<a href=#435 id=435 data-nosnippet>435</a>    </span><span class="kw">fn </span>a_crease_can_be_tangent_at_its_midpoint() {
+<a href=#436 id=436 data-nosnippet>436</a>        <span class="kw">let </span>e = [[<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">2</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>]];
+<a href=#437 id=437 data-nosnippet>437</a>        <span class="kw">let </span>a = [[<span class="number">0</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">1</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>]];
+<a href=#438 id=438 data-nosnippet>438</a>        <span class="kw">let </span>b = [[<span class="number">0</span>, -<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>], [<span class="number">1</span>, -<span class="number">1</span>, -<span class="number">1</span>, <span class="number">1</span>], [<span class="number">2</span>, -<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>]];
+<a href=#439 id=439 data-nosnippet>439</a>        <span class="macro">assert!</span>(tangent_planes_coincide(
+<a href=#440 id=440 data-nosnippet>440</a>            <span class="kw-2">&amp;</span>e,
+<a href=#441 id=441 data-nosnippet>441</a>            <span class="kw-2">&amp;</span>a,
+<a href=#442 id=442 data-nosnippet>442</a>            <span class="kw-2">&amp;</span>[[<span class="number">0</span>, -<span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">2</span>, -<span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>]]
+<a href=#443 id=443 data-nosnippet>443</a>        ));
+<a href=#444 id=444 data-nosnippet>444</a>        <span class="macro">assert!</span>(!tangent_planes_coincide(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b));
+<a href=#445 id=445 data-nosnippet>445</a>    }
+<a href=#446 id=446 data-nosnippet>446</a>
+<a href=#447 id=447 data-nosnippet>447</a>    <span class="attr">#[test]
+<a href=#448 id=448 data-nosnippet>448</a>    </span><span class="kw">fn </span>zero_first_derivative_retains_the_wall_limiting_plane() {
+<a href=#449 id=449 data-nosnippet>449</a>        <span class="kw">let </span><span class="kw-2">mut </span>wall = pole_face(<span class="macro">vec!</span>[], <span class="macro">vec!</span>[], <span class="bool-val">true</span>);
+<a href=#450 id=450 data-nosnippet>450</a>        wall.degrees = [<span class="number">1</span>, <span class="number">2</span>];
+<a href=#451 id=451 data-nosnippet>451</a>        wall.controls = <span class="macro">vec!</span>[
+<a href=#452 id=452 data-nosnippet>452</a>            [<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>],
+<a href=#453 id=453 data-nosnippet>453</a>            [<span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>],
+<a href=#454 id=454 data-nosnippet>454</a>            [<span class="number">0</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">2</span>],
+<a href=#455 id=455 data-nosnippet>455</a>            [<span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>],
+<a href=#456 id=456 data-nosnippet>456</a>            [<span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>],
+<a href=#457 id=457 data-nosnippet>457</a>            [<span class="number">2</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">2</span>],
+<a href=#458 id=458 data-nosnippet>458</a>        ];
+<a href=#459 id=459 data-nosnippet>459</a>        <span class="kw">for </span>forward <span class="kw">in </span>[<span class="bool-val">true</span>, <span class="bool-val">false</span>] {
+<a href=#460 id=460 data-nosnippet>460</a>            <span class="kw">let </span>boundary = face_row(<span class="kw-2">&amp;</span>wall, <span class="number">2</span>, forward, <span class="number">0</span>);
+<a href=#461 id=461 data-nosnippet>461</a>            <span class="kw">let </span>cap: Vec&lt;<span class="kw">_</span>&gt; = boundary.iter().map(|<span class="kw-2">&amp;</span>[x, <span class="kw">_</span>, z, w]| [x, w, z, w]).collect();
+<a href=#462 id=462 data-nosnippet>462</a>            <span class="kw">let </span>limit = limiting_row(<span class="kw-2">&amp;</span>wall, <span class="number">2</span>, forward).unwrap();
+<a href=#463 id=463 data-nosnippet>463</a>            <span class="macro">assert!</span>(tangent_planes_coincide(
+<a href=#464 id=464 data-nosnippet>464</a>                <span class="kw-2">&amp;</span>boundary,
+<a href=#465 id=465 data-nosnippet>465</a>                <span class="kw-2">&amp;</span>cap,
+<a href=#466 id=466 data-nosnippet>466</a>                <span class="kw-2">&amp;</span>adjacent(<span class="kw-2">&amp;</span>wall, <span class="number">2</span>, forward)
+<a href=#467 id=467 data-nosnippet>467</a>            ));
+<a href=#468 id=468 data-nosnippet>468</a>            <span class="macro">assert!</span>(!tangent_planes_coincide(<span class="kw-2">&amp;</span>boundary, <span class="kw-2">&amp;</span>cap, <span class="kw-2">&amp;</span>limit));
+<a href=#469 id=469 data-nosnippet>469</a>            <span class="macro">assert!</span>(tangent_planes_coincide(<span class="kw-2">&amp;</span>boundary, <span class="kw-2">&amp;</span>limit, <span class="kw-2">&amp;</span>limit));
+<a href=#470 id=470 data-nosnippet>470</a>        }
+<a href=#471 id=471 data-nosnippet>471</a>    }
+<a href=#472 id=472 data-nosnippet>472</a>
+<a href=#473 id=473 data-nosnippet>473</a>    <span class="attr">#[test]
+<a href=#474 id=474 data-nosnippet>474</a>    </span><span class="kw">fn </span>crease_plan_preserves_tensor_side_slots_when_a_pole_coedge_is_omitted() {
+<a href=#475 id=475 data-nosnippet>475</a>        <span class="kw">let </span>vertices = <span class="macro">vec!</span>[[<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">0</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>], [<span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>, <span class="number">1</span>]];
+<a href=#476 id=476 data-nosnippet>476</a>        <span class="kw">let </span>line = |a: usize, b: usize| ShellEdge {
+<a href=#477 id=477 data-nosnippet>477</a>            vertices: [a, b],
+<a href=#478 id=478 data-nosnippet>478</a>            controls: <span class="macro">vec!</span>[
+<a href=#479 id=479 data-nosnippet>479</a>                vertices[a].map(|value| i64::try_from(value).unwrap()),
+<a href=#480 id=480 data-nosnippet>480</a>                vertices[b].map(|value| i64::try_from(value).unwrap()),
+<a href=#481 id=481 data-nosnippet>481</a>            ],
+<a href=#482 id=482 data-nosnippet>482</a>        };
+<a href=#483 id=483 data-nosnippet>483</a>        <span class="kw">let </span>edges = <span class="macro">vec!</span>[line(<span class="number">0</span>, <span class="number">2</span>), line(<span class="number">2</span>, <span class="number">1</span>), line(<span class="number">1</span>, <span class="number">0</span>)];
+<a href=#484 id=484 data-nosnippet>484</a>        <span class="kw">let </span>shell = BoundaryShell {
+<a href=#485 id=485 data-nosnippet>485</a>            vertices,
+<a href=#486 id=486 data-nosnippet>486</a>            edges,
+<a href=#487 id=487 data-nosnippet>487</a>            faces: <span class="macro">vec!</span>[
+<a href=#488 id=488 data-nosnippet>488</a>                pole_face(<span class="macro">vec!</span>[(<span class="number">0</span>, <span class="bool-val">true</span>), (<span class="number">1</span>, <span class="bool-val">true</span>), (<span class="number">2</span>, <span class="bool-val">true</span>)], <span class="macro">vec!</span>[<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>], <span class="bool-val">true</span>),
+<a href=#489 id=489 data-nosnippet>489</a>                pole_face(
+<a href=#490 id=490 data-nosnippet>490</a>                    <span class="macro">vec!</span>[(<span class="number">2</span>, <span class="bool-val">false</span>), (<span class="number">1</span>, <span class="bool-val">false</span>), (<span class="number">0</span>, <span class="bool-val">false</span>)],
+<a href=#491 id=491 data-nosnippet>491</a>                    <span class="macro">vec!</span>[<span class="number">3</span>, <span class="number">2</span>, <span class="number">1</span>],
+<a href=#492 id=492 data-nosnippet>492</a>                    <span class="bool-val">false</span>,
+<a href=#493 id=493 data-nosnippet>493</a>                ),
+<a href=#494 id=494 data-nosnippet>494</a>            ],
+<a href=#495 id=495 data-nosnippet>495</a>            exterior_count: <span class="number">1</span>,
+<a href=#496 id=496 data-nosnippet>496</a>            components: <span class="macro">vec!</span>[<span class="macro">vec!</span>[<span class="number">0</span>, <span class="number">1</span>]],
+<a href=#497 id=497 data-nosnippet>497</a>        };
+<a href=#498 id=498 data-nosnippet>498</a>        <span class="macro">assert!</span>(crease_plan(<span class="kw-2">&amp;</span>shell).is_ok());
+<a href=#499 id=499 data-nosnippet>499</a>    }
+<a href=#500 id=500 data-nosnippet>500</a>}
 </code></pre></div></section></main></body></html>

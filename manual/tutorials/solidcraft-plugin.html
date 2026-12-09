@@ -9,6 +9,7 @@
   <title>Edit a bracket from the compact ribbon &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,9 +22,12 @@
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="How-to guides" href="../how-to/index.html" />
     <link rel="prev" title="Tutorials" href="index.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
@@ -85,6 +89,14 @@
              
   <section id="edit-a-bracket-from-the-compact-ribbon">
 <h1>Edit a bracket from the compact ribbon<a class="headerlink" href="#edit-a-bracket-from-the-compact-ribbon" title="Link to this heading"></a></h1>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This is the historical bracket tutorial for the 0.48.1 workstation
+kit, not the current native-history acceptance workflow. For reviewed
+0.52 capabilities and the S4.4 review example see
+<a class="reference internal" href="../reference/current-capabilities.html"><span class="doc">Current capabilities</span></a> and
+<a class="reference internal" href="../reference/native-feature-history.html"><span class="doc">Native feature history and replay</span></a>.</p>
+</div>
 <p>This exercise uses the sharp bracket supplied with the plugin. Work on a copy.
 You will add material on a wing and identify the geometry that can be passed
 to analysis. The modeling dimensions below are in millimetres.</p>
@@ -152,7 +164,8 @@ preview procedure in <a class="reference internal" href="../reference/solidcraft
 rectangle within the material. Finish the sketch. The face attachment
 identifies the owning body and the direction of the extrusion.</p></li>
 <li><p>Open <strong>Extrude</strong>, choose <strong>Add material</strong>, and enter 2 mm. Rotate the bracket
-until the side of the raised pad is visible. Undo the operation, reopen
+until the side of the raised pad is visible, if admitted by that kit.
+Undo the operation, reopen
 <strong>Extrude</strong> and choose <strong>Remove material</strong> to leave a pocket instead.</p></li>
 <li><p>To try a spline, start another face sketch. Close the fit-point curve at
 its first point and finish the sketch. Use a regular, simple profile.

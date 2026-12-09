@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["OffsetKind","OffsetRefusal","OffsetSide","WeightCertificate"],"fn":["offset_planar_bezier"],"struct":["OffsetCertificate","OffsetOutput","OffsetRequest","OffsetSpan"]};

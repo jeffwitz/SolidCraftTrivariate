@@ -9,10 +9,103 @@ application. Changing the viewport quality requires no change to the volume
 maps. The STEP file carries the boundary; retain the model JSON for interior
 charts, exact weights and analysis.
 
+Current native workflow
+-----------------------
+
+Use :doc:`current-capabilities` and :doc:`native-feature-history` for the
+current typed history, sidecar contract and admitted feature composition.
+The native SolidCraft path builds the entire result in the trivariate
+kernel; unsupported native requests are refused rather than delegated to
+host Booleans or host fillets. The older bracket and tool workflows below
+are historical, separately qualified interfaces.
+
+Native opening and perimeter edits
+----------------------------------
+
+For a spline through-opening on an eligible native stock, select the rim
+where the through-wall meets the top or bottom planar face. Multiple display
+segments can resolve to the same design rim. The cap lineage distinguishes
+the two rims. Fillet takes a radius; Chamfer on this class takes equal
+setbacks. Select a current contact edge to replace an earlier treatment.
+
+A straight exterior cap edge has a separate geometric admission test: its
+end faces must be perpendicular planes and the material around the strip
+must have sufficient clearance. When two symmetric exterior chamfers meet,
+their setbacks may differ. The intersection edge between two existing blends
+has its own geometry and can still be refused.
+
+The ribbon submits a semantic request to the trivariate kernel. A refusal
+preserves the prior operand and the host timeline. An accepted operation
+should be tested by Undo, Redo and save/reopen on the resulting document.
+Opening a previously saved result starts a fresh host undo history.
+
+Persistent-parent vertical edge workflow
+----------------------------------------
+
+The reviewed SolidCraft 0.52 adapter supports one visible extrusion-parallel
+edge on a body carried by a single native STEP import feature. Start from a
+**Build Recipe** result with canonical sketch lineage. In **Chamfer** or
+**Fillet**, choose one straight vertical corner in the viewport and enter
+the setback or radius in millimetres. To replace the treatment, select one
+of its current vertical contact edges against the original walls. Each
+contact resolves to the same original native design-face pair and piece
+index. Select another eligible
+sharp corner to apply a separate edit.
+
+The host passes the two current incident import-face handles, and the
+adapter verifies the candidate's endpoint and midpoint geometry against
+the audited native presentation. The local host handles and edge indices
+belong to that presentation. The kernel design-face pair and piece index
+carry the selection identity across replacement. The adapter sends the
+resolved request to the native transaction, which computes and certifies
+the edit. A successful request publishes one import timeline edit. The
+import's STEP comments keep its editable native operand and history.
+An ambiguous selection or refused request preserves the preceding import.
+
+Desktop verification
+~~~~~~~~~~~~~~~~~~~~
+
+Run the current smoke script with the candidate plugin ZIP, an empty output
+directory and the active desktop display. The recorded SolidCraft 0.52.0
+run used:
+
+.. code-block:: bash
+
+   DISPLAY=:0 python3 scripts/check_solidcraft_embedded_edges.py PACKAGE.zip EMPTY_OUT_DIR
+
+The script reads live edge rows from the graphical host, invokes the
+plugin command entry and writes the resulting documents, host log and
+``report.json``. The integrated WASM built from ``df5997c`` passed the package
+check and the complete rectangular sequence in 19.40 seconds locally.
+On the 40 × 40 × 12 mm plate it applied a 0.5 mm chamfer and a disjoint
+0.5 mm fillet, replaced the first treatment with a 0.75 mm fillet selected
+through a contact edge, saved and reopened the document, refused a 100 mm
+replacement, and accepted a 0.375 mm chamfer after reopening. The five
+native parent IDs remained stable. The reopened STEP bytes and canonical
+operand matched the pre-save state. The refused request preserved the same
+state.
+
+In a separate SolidCraft 0.52.0 run using ordinary viewport clicks and the
+native ribbon, a 0.25 mm chamfer and its replacement by a 0.25 mm fillet
+both kept five parents and the same original native edge key. Their
+measured volumes were 19,199.625 mm³ and 19,199.839048622547 mm³. That run
+exercised the actual selection and dialog path.
+
+For the optional through-bored stress case, run the same command with
+``--bore --guest-ms 120000``. The plugin candidate completed the same
+sequence with 44 native parents under that isolated test ceiling. The
+rectangle uses the default 30,000 ms guest ceiling.
+
+The adapter contract and trial procedure are in the
+`candidate branch reference <https://github.com/jeffwitz/SolidCraftTrivariate/blob/83d936bcd913ece65ba3e76436cb8f01a050b7ec/docs/capabilities/solidcraft-embedded-vertical-edges.md>`_.
+See :doc:`embedded-edges` for the kernel contract and the
+`capability matrix <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
+for the verified host scope.
+
 Compact sketch ribbon
 ---------------------
 
-Launch the separate compact profile to open the sharp FieldCraft bracket:
+This workflow uses the STEP-backed sketch bridge. Launch the separate compact profile to open the sharp FieldCraft bracket:
 
 .. code-block:: bash
 
@@ -31,14 +124,10 @@ the entry dialogs use the package's operation icons.
   sets the sign. **New body** creates a separate solid. Linked face outlines
   and construction geometry are excluded from the authored profile.
 
-  The native constructor accepts a single regular loop with a certified curved
-  partition. A rectangular stock can carry the complete addition or pocket as
-  trivariate charts. For another supported face, including the FieldCraft
-  bracket, the plugin imports the boundary of the trivariate extrusion tool
-  and SolidCraft combines it with the owning body. The companion output name
-  distinguishes a complete result from a tool. Each operation records the
-  contour snapshot at execution time; editing the sketch later requires
-  rebuilding the extrusion.
+  Admission depends on the selected native body and its profile. On the
+  current native section route, geometry and replay remain kernel-owned.
+  Older tool-only experiments do not establish native-body capability.
+  See :doc:`current-capabilities` for the supported classes.
 * **Drill** cuts a centered through-bore. On the reference box enter a radius.
   On a rectangular sketch extrusion also identify the original sketch and height.
 * **Boolean** accepts the reference box and crossing cylinder as two viewport
@@ -56,15 +145,11 @@ the entry dialogs use the package's operation icons.
   places. A match that is missing or ambiguous, or a constructor refusal,
   leaves the feature unchanged.
 
-  This first plugin connection accepts one edge or one complete design-face
-  selection on a sharp qualified parent at a time. Multiple selections and
-  chained trivariate treatments are not enabled yet. The
-  trivariate edit exports the result STEP but does not yet rebuild a reusable
-  exact design model for a second modifier; reopen the original sharp parent
-  when changing the size or trying another operation. Bodies without a saved
-  trivariate sidecar continue to use SolidCraft's native B-rep fillet and
-  chamfer commands. The fixed-partition bore-rim example also remains
-  available through **Build Recipe**.
+  The original single-treatment adapter is historical. The newer native
+  section route supports typed history, replacement and replay of admitted
+  cap treatments and through cuts. A missing or ambiguous native operand
+  is refused. The fixed-partition bore-rim example remains available
+  through **Build Recipe** under its separate contract.
 
 Sketch and extrusion
 --------------------
@@ -191,7 +276,10 @@ snapshots with the stock renderer. The number of display triangles depends on
 display settings. Mechanical elements and rational volume spans are counted
 separately. The fixed-partition FieldCraft bore chamfer and fillet use their
 native boundary exports. The fillet has a singular contact rail; a successful
-display does not establish regularity there.
+display establishes neither an analysis qualification nor the suitability of
+that parameter map for every field space. Under the current geometry-first
+D4, boundary singularities are recorded and assessed through geometric
+validity rather than rejected solely by a strict closed-domain Jacobian test.
 
 Selecting bracket rails for a native edge edit
 ----------------------------------------------

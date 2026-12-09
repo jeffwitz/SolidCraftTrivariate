@@ -1,0 +1,213 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Native feature history and replay &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="The construction philosophy" href="kernel-philosophy.html" />
+    <link rel="prev" title="Current capabilities" href="current-capabilities.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Native feature history and replay</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#three-distinct-representations">Three distinct representations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#the-s4-4-witness">The S4.4 witness</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+      <li class="breadcrumb-item active">Native feature history and replay</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/native-feature-history.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="native-feature-history-and-replay">
+<h1>Native feature history and replay<a class="headerlink" href="#native-feature-history-and-replay" title="Link to this heading"></a></h1>
+<p>A volumetric CAD feature is a semantic geometric request, not a particular
+set of control points or an imported STEP face ordinal. SolidCraft supplies
+sketches, attached-face selections, timeline operations and display. The
+native kernel owns the constructed material, the volume maps and their
+geometric obligations.</p>
+<figure class="align-default" id="id1">
+<img alt="Rectangle sketch, native extrusion, attached circular sketch, pocket, opening fillet, and replay after depth replacement." src="../_images/construction-tree.svg" />
+<figcaption>
+<p><span class="caption-text">Analytic construction-tree illustration of the integrated S4.4 workflow.
+The drawing deliberately uses a 0.75 mm opening radius for readability;
+the actual qualified headless witness uses 0.0625 mm. The larger drawing
+radius is not a kernel qualification. Orange identifies removed material;
+the pocket floor remains flat.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="three-distinct-representations">
+<h2>Three distinct representations<a class="headerlink" href="#three-distinct-representations" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>A <strong>design definition</strong>: authored sketches, persistent face lineage,
+ordered typed native operations and dimensional parameters.</p></li>
+<li><p>A <strong>certified native body</strong>: persistent rational trivariate parents,
+interfaces and design-boundary regions. Knot spans and Bézier cells
+are derived views of these parents.</p></li>
+<li><p>A <strong>host boundary</strong>: a STEP presentation derived from the native body.
+It is used for picking and tessellation, but does not encode the interior
+volume maps.</p></li>
+</ul>
+<p>The main branch integrates typed cap treatments and circular through cuts.
+<code class="docutils literal notranslate"><span class="pre">NativeHistory</span></code> replays the suffix after replacement of an earlier
+operation; <code class="docutils literal notranslate"><span class="pre">NativeFeature</span></code> stores an immutable, content-addressed
+<code class="docutils literal notranslate"><span class="pre">native_feature_v1</span></code> sidecar and the STEP carries a
+<code class="docutils literal notranslate"><span class="pre">native_feature_ref_v1</span></code> reference. Unsupported requests refuse rather
+than publishing a partial model. Some older recipes and operands retain
+their distinct historical contracts.</p>
+</section>
+<section id="the-s4-4-witness">
+<h2>The S4.4 witness<a class="headerlink" href="#the-s4-4-witness" title="Link to this heading"></a></h2>
+<p>Integrated S4.4 extends this contract with the <code class="docutils literal notranslate"><span class="pre">blind_pocket</span></code> operation.
+A circle of radius 1 mm is attached to the top of an 8 x 8 x 5.25 mm
+extrusion. The depth changes from 1.5 to 2 mm; the opening fillet is
+replayed. The resulting body digest matches direct construction at the
+new depth, followed by the same fillet.</p>
+<figure class="align-default" id="id2">
+<img alt="Parallel projection, exact-proportion axial section and magnified quarter-circle detail of the opening fillet." src="../_images/pocket-opening.svg" />
+<figcaption>
+<p><span class="caption-text">Analytic illustration, not a kernel output rendering. The source script
+sets the fillet radius to 1/16 mm (0.0625 mm). The closeout prose says
+0.25 mm; the illustration follows the executable acceptance input.
+The enlarged detail preserves equal radial and axial scales.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<figure class="align-default" id="id3">
+<img alt="Four annular parents and a five-part or one-part central fill beneath a circular pocket floor." src="../_images/compact-pocket.svg" />
+<figcaption>
+<p><span class="caption-text">Schematic cross-section below the pocket floor. The compact fill is
+nominal when certified. The regular construction remains a fallback.
+Singular parametric corners are not design edges.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>S4.4 has isolated-stock headless and desktop GUI acceptance. A separate
+planner-built connected L-profile witness qualifies a single-span side
+parent next to a partial lateral interface. Multi-span targets, general
+connected-body selection and connected GUI remain outside the qualified
+class. The depth-decrease regression is also qualified. No unrestricted
+Boolean or general analysis admissibility is claimed.</p>
+<p>See the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-connected-pocket-host/README.md">connected host report</a> and
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md">depth replacement report</a>.</p>
+<p>See <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md">the qualification report</a>, the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/scripts/headless_plugin/blind_pocket.py">executable witness</a>, and <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>.</p>
+<p>The diagrams in this chapter are authored SVG educational illustrations in
+<code class="docutils literal notranslate"><span class="pre">docs/site/illustrations</span></code>, separate from the generated construction-guide
+figure manifest. Their dimensional example is tied to the acceptance script.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="current-capabilities.html" class="btn btn-neutral float-left" title="Current capabilities" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="kernel-philosophy.html" class="btn btn-neutral float-right" title="The construction philosophy" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

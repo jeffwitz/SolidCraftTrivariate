@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["LocalEdgeSpanRefusal"],"fn":["close_local_edge_span","close_local_edge_span_with_faces","exact_trace_spans"],"struct":["LocalEdgeSpanCertificate","LocalEdgeSpanPlan"]};

@@ -102,7 +102,10 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
   For refinements 1 and 2, all 12 compact/regular × q5/q8/q12 cases pass q20
   versus q24 convergence (largest energy-integral relative difference about
   `3.0e-9`); energy-error norms decrease with refinement for both bodies.
-  Refinements 4 and 6 are still running at this report checkpoint. A separate
+  Refinements 4 and 6 are still running at this report checkpoint. Compact
+  refinement 6, q5 has completed with q20/q24 energy-reference change
+  `1.13e-14`, displacement change `7.55e-15`, and manufactured energy-error
+  norm `0.00173552`. The remaining r4/r6 cases are still running. A separate
   read-only reviewer found no Duffy coverage/Jacobian-weight defect for these
   frozen bodies. Results remain limited to this one witness.
 - A reporting defect was found: nonconverged error norms were still serialized
@@ -115,8 +118,13 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
 - The earlier rim probe failed in a request classifier before reaching a
   geometric constructor because the legacy edge-operation path does not accept
   this persistent-body representation. A fresh kernel-only investigation is
-  underway from the public connected-pocket tree `f4a702b`; no rim operation
-  is currently qualified.
+  underway from the public connected-pocket tree `f4a702b`. The focused test
+  now reaches the public `edit_cap` route and reproduces a typed
+  `native_cap_unknown_wall` refusal on `feature/pocket/wall`, upper rim,
+  `Fillet(1/2 mm)`. The cause is the native cap role filter excluding
+  `blind_wall`; no production change has been made, and geometric preservation
+  obligations are still under investigation. No rim operation is currently
+  qualified.
 - A doc-only NativeHistory proposal is available on
   `luna/propose-blind-pocket-native-history`. It proposes an additive pocket
   operation but does not implement a sidecar/schema change. Owner review is

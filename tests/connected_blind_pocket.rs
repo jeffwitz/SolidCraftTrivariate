@@ -12,6 +12,7 @@ use solidcraft_trivariate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
 use solidcraft_trivariate::nurbs_interface::{BoundaryRegion, VolumeInterface};
 use solidcraft_trivariate::nurbs_volume::NurbsVolume;
 use solidcraft_trivariate::section_patches::{CircularBlindPocket, PocketEntry, PocketFrame};
+use std::collections::BTreeSet;
 
 fn q(n: i64, d: i64) -> Q {
     Q::new(n.into(), d.into())
@@ -206,6 +207,180 @@ fn pocket(depth: Q) -> CircularBlindPocket {
     }
 }
 
+fn assert_replacement_counts(
+    source: &NurbsBody,
+    edit: &solidcraft_trivariate::section_patches::BlindPocketEdit,
+) {
+    assert_eq!(
+        edit.body.parents.len(),
+        source.parents.len() - 1 + edit.created.len()
+    );
+    let unique = edit.created.iter().collect::<BTreeSet<_>>();
+    assert_eq!(unique.len(), edit.created.len());
+    for id in &edit.created {
+        assert!(
+            edit.body.parent(id).is_ok(),
+            "created parent {id} is missing"
+        );
+    }
+}
+
+fn assert_preserved_interfaces(
+    source: &NurbsBody,
+    edit: &solidcraft_trivariate::section_patches::BlindPocketEdit,
+    target_id: &str,
+) {
+    let mut matched = BTreeSet::new();
+    for old in source
+        .interfaces
+        .iter()
+        .filter(|link| link.first.parent_id == target_id || link.second.parent_id == target_id)
+    {
+        let target_is_first = old.first.parent_id == target_id;
+        let old_target = if target_is_first {
+            &old.first
+        } else {
+            &old.second
+        };
+        let old_neighbor = if target_is_first {
+            &old.second
+        } else {
+            &old.first
+        };
+        let old_certificate = old
+            .compare(
+                source.parent(&old.first.parent_id).unwrap(),
+                source.parent(&old.second.parent_id).unwrap(),
+            )
+            .unwrap();
+        let candidates = edit
+            .body
+            .interfaces
+            .iter()
+            .enumerate()
+            .filter(|(_, candidate)| {
+                let (candidate_target, candidate_neighbor) = if target_is_first {
+                    (&candidate.first, &candidate.second)
+                } else {
+                    (&candidate.second, &candidate.first)
+                };
+                candidate_neighbor == old_neighbor
+                    && candidate.orientation == old.orientation
+                    && candidate_target.parent_id != target_id
+                    && candidate_target.axis == old_target.axis
+                    && candidate_target.upper == old_target.upper
+                    && candidate_target.domain == old_target.domain
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            candidates.len(),
+            1,
+            "interface was not transferred uniquely"
+        );
+        let (index, new) = candidates[0];
+        assert!(
+            matched.insert(index),
+            "two source interfaces map to one result"
+        );
+        let (new_target, new_neighbor) = if target_is_first {
+            (&new.first, &new.second)
+        } else {
+            (&new.second, &new.first)
+        };
+        assert!(edit.created.contains(&new_target.parent_id));
+        assert_eq!(new_neighbor, old_neighbor, "neighbor parameter map changed");
+        let mut expected_target = old_target.clone();
+        expected_target.parent_id = new_target.parent_id.clone();
+        assert_eq!(new_target, &expected_target, "target parameter map changed");
+        let new_certificate = new
+            .compare(
+                edit.body.parent(&new.first.parent_id).unwrap(),
+                edit.body.parent(&new.second.parent_id).unwrap(),
+            )
+            .unwrap_or_else(|error| panic!("transferred exact interface failed: {error:?}"));
+        assert!(old_certificate.compared_cells > 0);
+        assert!(new_certificate.compared_cells > 0);
+    }
+    assert_eq!(
+        matched.len(),
+        source
+            .interfaces
+            .iter()
+            .filter(|link| {
+                link.first.parent_id == target_id || link.second.parent_id == target_id
+            })
+            .count()
+    );
+}
+
+fn multiple_lateral_interfaces_body() -> NurbsBody {
+    let target_id = "target";
+    let x_neighbor_id = "neighbor-x";
+    let y_neighbor_id = "neighbor-y";
+    let identity = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let y_neighbor_axes = [[0, 0, -1], [0, 1, 0], [1, 0, 0]];
+    let mut boundary_regions = all_faces_except(target_id, &[(0, true), (1, true)]);
+    boundary_regions.push(design(
+        region(
+            target_id,
+            0,
+            true,
+            [[ratio(1, 2), ratio(1, 1)], [ratio(0, 1), ratio(1, 1)]],
+        ),
+        "target/x-interface-remainder",
+    ));
+    boundary_regions.push(design(
+        region(
+            target_id,
+            1,
+            true,
+            [[ratio(1, 2), ratio(1, 1)], [ratio(0, 1), ratio(1, 1)]],
+        ),
+        "target/y-interface-remainder",
+    ));
+    boundary_regions.extend(all_faces_except(x_neighbor_id, &[(0, false)]));
+    boundary_regions.extend(all_faces_except(y_neighbor_id, &[(1, false)]));
+    NurbsBody {
+        parents: vec![
+            prism(target_id, [0, 0, 0], [6, 6, 4], identity),
+            prism(x_neighbor_id, [6, 0, 0], [2, 3, 4], identity),
+            prism(y_neighbor_id, [0, 6, 4], [4, 2, 3], y_neighbor_axes),
+        ],
+        interfaces: vec![
+            VolumeInterface {
+                first: region(
+                    target_id,
+                    0,
+                    true,
+                    [[ratio(0, 1), ratio(1, 2)], [ratio(0, 1), ratio(1, 1)]],
+                ),
+                second: region(x_neighbor_id, 0, false, [unit(), unit()]),
+                orientation: Orientation {
+                    swap: false,
+                    flip_first: false,
+                    flip_second: false,
+                },
+            },
+            VolumeInterface {
+                first: region(
+                    target_id,
+                    1,
+                    true,
+                    [[ratio(0, 1), ratio(1, 2)], [ratio(0, 1), ratio(1, 1)]],
+                ),
+                second: region(y_neighbor_id, 1, false, [unit(), unit()]),
+                orientation: Orientation {
+                    swap: true,
+                    flip_first: false,
+                    flip_second: true,
+                },
+            },
+        ],
+        boundary_regions,
+        embedded_edges: Vec::new(),
+    }
+}
+
 #[test]
 fn connected_blind_pocket_preserves_partial_interfaces_on_fifty_seeded_cases() {
     for seed in 0..50 {
@@ -213,59 +388,24 @@ fn connected_blind_pocket_preserves_partial_interfaces_on_fifty_seeded_cases() {
         source.validate_structure().unwrap();
         source.validate_interface_orientation().unwrap();
         let baseline = source.clone();
-        let neighbor = source.parents[1].clone();
-        let old_interface = baseline.interfaces[0].clone();
-        let old_certificate = old_interface
-            .compare(
-                baseline.parent("target").unwrap(),
-                baseline.parent("neighbor").unwrap(),
-            )
-            .unwrap();
 
         let edit = blind_pocket_in_connected_body(&source, "target", &request, &frame)
             .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
 
         assert_eq!(source, baseline, "seed {seed}: input mutated");
-        assert_eq!(edit.body.parents.len(), 10, "seed {seed}: parent count");
-        assert_eq!(
-            edit.body.interfaces.len(),
-            17,
-            "seed {seed}: interface count"
-        );
-        assert_eq!(edit.created.len(), 9, "seed {seed}: created IDs");
-        assert_eq!(
-            edit.body.parent("neighbor").unwrap(),
-            &neighbor,
-            "seed {seed}: neighboring parent changed"
-        );
-        let external_link = edit
-            .body
-            .interfaces
+        assert_replacement_counts(&baseline, &edit);
+        assert_preserved_interfaces(&baseline, &edit, "target");
+        for original in baseline
+            .parents
             .iter()
-            .find(|link| link.first.parent_id == "neighbor" || link.second.parent_id == "neighbor")
-            .unwrap_or_else(|| panic!("seed {seed}: transferred interface missing"));
-        assert!(
-            edit.created[..4].contains(&external_link.first.parent_id),
-            "seed {seed}: interface did not map to a ring parent"
-        );
-        assert_eq!(external_link.first.domain, old_interface.first.domain);
-        assert_eq!(external_link.first.axis, old_interface.first.axis);
-        assert_eq!(external_link.first.upper, old_interface.first.upper);
-        assert_eq!(external_link.second, old_interface.second);
-        let new_certificate = external_link
-            .compare(
-                edit.body.parent(&external_link.first.parent_id).unwrap(),
-                edit.body.parent(&external_link.second.parent_id).unwrap(),
-            )
-            .unwrap_or_else(|error| panic!("seed {seed}: exact interface failed: {error:?}"));
-        assert!(
-            old_certificate.compared_cells > 0,
-            "seed {seed}: source trace"
-        );
-        assert!(
-            new_certificate.compared_cells > 0,
-            "seed {seed}: result trace"
-        );
+            .filter(|parent| parent.id != "target")
+        {
+            assert_eq!(
+                edit.body.parent(&original.id).unwrap(),
+                original,
+                "seed {seed}: neighboring parent changed"
+            );
+        }
         edit.body
             .validate_structure()
             .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
@@ -273,6 +413,32 @@ fn connected_blind_pocket_preserves_partial_interfaces_on_fifty_seeded_cases() {
             .validate_interface_orientation()
             .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
     }
+}
+
+#[test]
+fn connected_blind_pocket_preserves_two_lateral_interfaces_with_swap_and_flip() {
+    let source = multiple_lateral_interfaces_body();
+    source.validate_structure().unwrap();
+    source.validate_interface_orientation().unwrap();
+    assert_eq!(source.interfaces.len(), 2);
+    assert!(source.interfaces[1].orientation.swap);
+    assert!(source.interfaces[1].orientation.flip_second);
+    let baseline = source.clone();
+    let neighbors = baseline.parents[1..].to_vec();
+    let request = pocket(q(1, 1));
+    let frame = frame_at([0, 0, 0], axes_for(0));
+
+    let edit = blind_pocket_in_connected_body(&source, "target", &request, &frame)
+        .unwrap_or_else(|error| panic!("two-face transfer: {error}"));
+
+    assert_eq!(source, baseline);
+    assert_replacement_counts(&baseline, &edit);
+    assert_preserved_interfaces(&baseline, &edit, "target");
+    for neighbor in &neighbors {
+        assert_eq!(edit.body.parent(&neighbor.id).unwrap(), neighbor);
+    }
+    edit.body.validate_structure().unwrap();
+    edit.body.validate_interface_orientation().unwrap();
 }
 
 #[test]

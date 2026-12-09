@@ -377,7 +377,9 @@ def restricted_axis_data(U, p, order, lo, hi):
     xi, wi = quadrature(order)
     out = []
     for span, a0, b0 in span_intervals(U, p):
-        a, b = max(a0, lo), min(b0, hi)
+        # Keep interval clipping in float arithmetic: mixing 0.6 with the
+        # exact Fraction 3/5 otherwise creates a spurious ~1e-17 sliver.
+        a, b = max(float(a0), float(lo)), min(float(b0), float(hi))
         if a >= b: continue
         points = a + (b-a)*xi
         active = np.arange(span-p, span+1, dtype=int)

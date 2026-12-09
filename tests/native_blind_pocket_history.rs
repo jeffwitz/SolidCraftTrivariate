@@ -6,8 +6,12 @@ use solidcraft_trivariate::section_patches::{
     reference_from_json, reference_json, verified_revision, BlindPocketRequest, CapPick,
     NativeFeature, PocketConstruction, PocketEntry, PocketFrame,
 };
+use std::fs;
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 type Q = BigRational;
+static NEXT_AUDIT_DIR: AtomicUsize = AtomicUsize::new(0);
 
 fn q(n: i64, d: i64) -> Q {
     Q::new(n.into(), d.into())
@@ -232,6 +236,43 @@ fn blind_pocket_cap_wall_edge_resolves_to_its_native_contour() {
             entity: "circle-a".into(),
         }
     );
+}
+
+#[test]
+fn cli_audit_reports_blind_pocket_operation_kind() {
+    let mut feature = NativeFeature::new("native-pocket-cli-audit".into(), recipe()).unwrap();
+    let pocket_request = request(&feature, q(2, 1));
+    feature.blind_pocket(pocket_request).unwrap();
+    let (revision, _) = feature.revision();
+
+    let directory = std::env::temp_dir().join(format!(
+        "native-blind-pocket-audit-{}-{}",
+        std::process::id(),
+        NEXT_AUDIT_DIR.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::create_dir_all(&directory).unwrap();
+    let revision_path = directory.join("native-feature.json");
+    let step_path = directory.join("native-feature.step");
+    fs::write(&revision_path, revision).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_solidcraft-trivariate"))
+        .args([
+            "audit-native-feature",
+            revision_path.to_str().unwrap(),
+            step_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report =
+        solidcraft_trivariate::json::parse(std::str::from_utf8(&output.stdout).unwrap()).unwrap();
+    let operations = report.field("operations").unwrap().items().unwrap();
+    assert_eq!(operations.len(), 1);
+    assert_eq!(operations[0].text(), Ok("blind_pocket (local_replacement)"));
+    fs::remove_dir_all(directory).unwrap();
 }
 
 #[test]

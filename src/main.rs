@@ -40,13 +40,15 @@ fn audit_native_feature(path: &str, target: &str) -> Result<Json, String> {
             })
         })
         .collect();
-    // Typed operations (S4.2): kind and partition change of every edit.
+    // Typed operations: kind and partition change of every edit.
     let operations = feature
         .edits()
         .iter()
         .map(|e| {
             let kind = if e.cap().is_some() {
                 "cap_treatment"
+            } else if e.operation.blind_pocket().is_some() {
+                "blind_pocket"
             } else {
                 "through_cut"
             };

@@ -58,9 +58,14 @@ The frozen raw-NURBS gate passes: `cargo test --locked --offline --test
 fieldcraft_nurbs_h1` passed 1/1 (8.06 s test time, 9.84 s wall). It exercises
 the fixed Rust regression path only and is not a Rust-versus-G+Smo
 observation. No FieldCraft cross-solver solve has run. The complete campaign
-runtime manifest is the remaining h0 pilot prerequisite. Then run only the
-protocol's x64-y64 h0/q16 agreement pilot against the independent oracle. Do
-not start the corpus campaign unless that pilot passes.
+runtime manifest is still being finalized. The existing G+Smo C++ preflight
+only solves a synthetic affine case; there is not yet a FieldCraft
+x64-y64 h0/q16 comparative driver. The existing Rust-only FieldCraft script
+is not a substitute because it also runs q8/q24/q32 and does not compare the
+G+Smo solution. A dedicated pilot driver is being implemented. After that
+driver and the runtime manifest are reviewed, run only the protocol's
+x64-y64 h0/q16 agreement pilot against the independent oracle. Do not start
+the corpus campaign unless that pilot passes.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

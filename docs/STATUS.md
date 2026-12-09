@@ -65,10 +65,16 @@ coverage of files lacking notices is clarified; see the [upstream/build
 audit](reviews/2026-12-09-gismo-s51-upstream-audit/README.md).
 `NurbsBody::conforming_view()` is an exact temporary geometry view. On the
 two-parent partial-interface witness, the pinned G+Smo reader imports its
-three cells and the explicit C0 preflight reports zero interface jump for
-the tested identity orientation. Swapped/flipped mappings, a general
-multi-neighbor T-junction, and analysis-basis/mechanical qualification remain
-open.
+three cells and the explicit C0 preflight reports zero jump for the identity
+orientation. A second witness now verifies one swap-plus-reversal case
+(`swap=true`, `flip_first=false`, `flip_second=true`), with exact sample
+position/parameter matches, `dX` error `1.11e-16`, 54 paired trace entries,
+and a `4.34e-19` interface jump. The targeted Rust tests pass 3/3 (0.05 s
+test time). A clean-source pinned build passed in 590.80 s and the identity
+witness rerun passed in 118.04 s; the non-identity checker passed in 3.50 s.
+Other orientation combinations, general multi-neighbor T-junctions, and
+analysis-basis/mechanical qualification remain open. The mapped preflight
+also runs a synthetic affine smoke solve; no FieldCraft solve has run.
 G+Smo remains optional and must not become a Rust-kernel or WASM dependency.
 See the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md),
 [preflight report](reviews/2026-12-09-gismo-s51-preflight/README.md),

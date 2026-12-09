@@ -32,6 +32,18 @@ fn box_parent(id: &str, x0: i64, x1: i64, y1: i64) -> NurbsVolume {
     .expect("valid linear parent")
 }
 
+fn swapped_reversed_neighbor() -> NurbsVolume {
+    let controls = (0..=1)
+        .flat_map(|u| (0..=1).flat_map(move |v| (0..=1).map(move |w| [1 + u, w, 1 - v, 1])))
+        .collect();
+    NurbsVolume::from_bezier(&BracketBlock {
+        id: "small-parent".into(),
+        degrees: [1; 3],
+        controls,
+    })
+    .expect("valid swapped/reversed neighbor")
+}
+
 fn face(
     parent: &NurbsVolume,
     axis: usize,
@@ -51,9 +63,13 @@ fn face(
     }
 }
 
-fn partial_two_parent_body() -> NurbsBody {
+fn partial_two_parent_body(swap_reversed: bool) -> NurbsBody {
     let large = box_parent("large-parent", 0, 1, 2);
-    let small = box_parent("small-parent", 1, 2, 1);
+    let small = if swap_reversed {
+        swapped_reversed_neighbor()
+    } else {
+        box_parent("small-parent", 1, 2, 1)
+    };
     let full = |parent: &NurbsVolume, axis, upper| {
         BoundaryRegion::whole(parent, axis, upper).expect("valid full side")
     };
@@ -65,10 +81,18 @@ fn partial_two_parent_body() -> NurbsBody {
             domain: [[ratio(0, 1), ratio(1, 2)], [ratio(0, 1), ratio(1, 1)]],
         },
         second: full(&small, 0, false),
-        orientation: Orientation {
-            swap: false,
-            flip_first: false,
-            flip_second: false,
+        orientation: if swap_reversed {
+            Orientation {
+                swap: true,
+                flip_first: false,
+                flip_second: true,
+            }
+        } else {
+            Orientation {
+                swap: false,
+                flip_first: false,
+                flip_second: false,
+            }
         },
     };
 
@@ -108,9 +132,15 @@ fn partial_two_parent_body() -> NurbsBody {
 
 fn run() -> Result<(), String> {
     let output_dir = env::args_os().nth(1).map(PathBuf::from).ok_or_else(|| {
-        "usage: cargo run --example gismo_conforming_witness -- OUTPUT_DIR".to_owned()
+        "usage: cargo run --example gismo_conforming_witness -- OUTPUT_DIR [identity|swap-reversed]"
+            .to_owned()
     })?;
-    let body = partial_two_parent_body();
+    let swap_reversed = match env::args().nth(2).as_deref().unwrap_or("identity") {
+        "identity" => false,
+        "swap-reversed" => true,
+        other => return Err(format!("unsupported witness orientation: {other}")),
+    };
+    let body = partial_two_parent_body(swap_reversed);
     let representation = export_conforming_geometry_view(&body)?;
     let cells = representation
         .geometry_map_json

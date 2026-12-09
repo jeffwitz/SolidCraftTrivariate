@@ -22,6 +22,18 @@ fn box_parent(id: &str, x0: i64, x1: i64, y1: i64) -> NurbsVolume {
     .unwrap()
 }
 
+fn swapped_reversed_neighbor() -> NurbsVolume {
+    let controls = (0..=1)
+        .flat_map(|u| (0..=1).flat_map(move |v| (0..=1).map(move |w| [1 + u, w, 1 - v, 1])))
+        .collect();
+    NurbsVolume::from_bezier(&BracketBlock {
+        id: "small-parent".into(),
+        degrees: [1; 3],
+        controls,
+    })
+    .unwrap()
+}
+
 fn face(
     parent: &NurbsVolume,
     axis: usize,
@@ -58,6 +70,58 @@ fn partial_two_parent_body() -> NurbsBody {
             swap: false,
             flip_first: false,
             flip_second: false,
+        },
+    };
+    let mut boundary_regions = Vec::new();
+    for (parent, is_large) in [(&large, true), (&small, false)] {
+        for axis in 0..3 {
+            for upper in [false, true] {
+                if parent.id == small.id && axis == 0 && !upper {
+                    continue;
+                }
+                if is_large && axis == 0 && upper {
+                    boundary_regions.push(face(
+                        parent,
+                        axis,
+                        upper,
+                        [[ratio(1, 2), ratio(1, 1)], [ratio(0, 1), ratio(1, 1)]],
+                    ));
+                } else {
+                    boundary_regions.push(face(
+                        parent,
+                        axis,
+                        upper,
+                        full(parent, axis, upper).domain,
+                    ));
+                }
+            }
+        }
+    }
+    NurbsBody {
+        parents: vec![large, small],
+        interfaces: vec![interface],
+        boundary_regions,
+        embedded_edges: Vec::new(),
+    }
+}
+
+fn partial_two_parent_body_with_swapped_reversed_interface() -> NurbsBody {
+    let large = box_parent("large-parent", 0, 1, 2);
+    let small = swapped_reversed_neighbor();
+    let full =
+        |parent: &NurbsVolume, axis, upper| BoundaryRegion::whole(parent, axis, upper).unwrap();
+    let interface = VolumeInterface {
+        first: BoundaryRegion {
+            parent_id: large.id.clone(),
+            axis: 0,
+            upper: true,
+            domain: [[ratio(0, 1), ratio(1, 2)], [ratio(0, 1), ratio(1, 1)]],
+        },
+        second: full(&small, 0, false),
+        orientation: Orientation {
+            swap: true,
+            flip_first: false,
+            flip_second: true,
         },
     };
     let mut boundary_regions = Vec::new();
@@ -257,4 +321,37 @@ fn degree_incompatible_temporary_trace_refuses_without_mutation() {
         "{error}"
     );
     assert_eq!(body.to_json().to_string(), before);
+}
+
+#[test]
+fn swapped_reversed_partial_interface_is_exported_explicitly() {
+    let body = partial_two_parent_body_with_swapped_reversed_interface();
+    body.validate_interface_orientation().unwrap();
+    let before = body.to_json().to_string();
+    let representation = export_conforming_geometry_view(&body).unwrap();
+    assert_eq!(body.to_json().to_string(), before);
+    let interfaces = representation
+        .boundary_map_json
+        .field("interfaces")
+        .unwrap()
+        .items()
+        .unwrap();
+    let source_interface = interfaces
+        .iter()
+        .find(|entry| entry.field("kind").unwrap().text().unwrap() == "source_parent_interface")
+        .unwrap();
+    let orientation = source_interface.field("orientation").unwrap();
+    assert!(orientation.field("swap").unwrap().bool().unwrap());
+    assert!(!orientation.field("flip_first").unwrap().bool().unwrap());
+    assert!(orientation.field("flip_second").unwrap().bool().unwrap());
+    let first = source_interface.field("first").unwrap();
+    let second = source_interface.field("second").unwrap();
+    assert_eq!(
+        first.field("native_parent_id").unwrap().text().unwrap(),
+        "large-parent"
+    );
+    assert_eq!(
+        second.field("native_parent_id").unwrap().text().unwrap(),
+        "small-parent"
+    );
 }

@@ -177,6 +177,24 @@ def validate_boundary_map(geometry_map, boundary_map):
     return external, specifications
 
 
+def require_swapped_reversed_source_interface(boundary_map):
+    interfaces = [
+        interface
+        for interface in boundary_map["interfaces"]
+        if interface.get("kind") == "source_parent_interface"
+    ]
+    if len(interfaces) != 1:
+        raise ValueError("expected one source-parent interface in orientation witness")
+    orientation = interfaces[0]["orientation"]
+    expected = {"swap": True, "flip_first": False, "flip_second": True}
+    if orientation != expected:
+        raise ValueError(f"exported orientation {orientation} differs from {expected}")
+    print(
+        "conforming_view_orientation "
+        "swap=true flip_first=false flip_second=true status=pass"
+    )
+
+
 def run_explicit_interface_preflight(preflight, geometry_xml, geometry_map, boundary_map, output_dir):
     external, interfaces = validate_boundary_map(geometry_map, boundary_map)
     lines = [f"P {len(geometry_map['parents'])}"]
@@ -218,6 +236,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--reader", required=True)
     parser.add_argument("--preflight", required=True)
+    parser.add_argument(
+        "--orientation", choices=("identity", "swap-reversed"), default="identity"
+    )
     parser.add_argument("output_dir", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
@@ -233,6 +254,7 @@ def main():
             "gismo_conforming_witness",
             "--",
             str(output_dir),
+            args.orientation,
         ],
         cwd=root,
     )
@@ -244,6 +266,14 @@ def main():
         args.reader, geometry_xml, geometry_map_path, exact_sample_path
     )
     boundary_map = json.loads(boundary_map_path.read_text())
+    if args.orientation == "swap-reversed":
+        require_swapped_reversed_source_interface(boundary_map)
+        compare_exact_sample(
+            args.reader,
+            geometry_xml,
+            geometry_map_path,
+            root / "tests/references/gismo_conforming_view/swapped-reversed-exact-sample.json",
+        )
     run_explicit_interface_preflight(
         args.preflight, geometry_xml, geometry_map, boundary_map, output_dir
     )

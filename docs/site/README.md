@@ -1,6 +1,6 @@
-# Geometry audit gallery
+# Project overview and geometry audit gallery
 
-The [home page](index.html) opens four collections: [Shapes](shapes.html), [Compare](compare.html), [Fillets and chamfers](edges.html), and [Boolean operations](booleans.html). Existing gallery URLs with a `model` query still open the chosen shape.
+The [home page](index.html) presents the native CAD architecture, an illustrated construction tree and a dated capability matrix, followed by four collections: [Shapes](shapes.html), [Compare](compare.html), [Fillets and chamfers](edges.html), and [Boolean operations](booleans.html). Existing gallery URLs with a `model` query still open the chosen shape.
 
 ## Construction guide and explanatory figures
 
@@ -52,3 +52,5 @@ For each of the 46 polygon benchmarks, the catalogue compares the two qualified 
 
 
 For a curved model, or a selected polygon layout consisting entirely of single-span volumes, the gallery also tests joining adjacent compatible cells in pairs. Where available, download the **NURBS representation** alongside the native model. The representation supplies the homogeneous control lattice, knot vectors, and source-cell parameter maps. The replay checks every elevated control coefficient and evaluates rational witnesses on both sides of a seam. Internal knots may retain C0 continuity. Connections to neighbouring volumes are recorded on the original cell faces, which can be subfaces of a combined volume. This geometry check does not qualify a new conforming IGA analysis space.
+
+The new overview figures are standalone authored SVGs with their own [scope and provenance](illustrations/README.md). Preview the static site from the repository root with `python3 -m http.server 8765 --directory docs/site`; build the manual separately with the documented Sphinx workflow.

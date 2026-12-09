@@ -9,6 +9,16 @@ application. Changing the viewport quality requires no change to the volume
 maps. The STEP file carries the boundary; retain the model JSON for interior
 charts, exact weights and analysis.
 
+Current native workflow
+-----------------------
+
+Use :doc:`current-capabilities` and :doc:`native-feature-history` for the
+current typed history, sidecar contract and admitted feature composition.
+The native SolidCraft path builds the entire result in the trivariate
+kernel; unsupported native requests are refused rather than delegated to
+host Booleans or host fillets. The older bracket and tool workflows below
+are historical, separately qualified interfaces.
+
 Native opening and perimeter edits
 ----------------------------------
 
@@ -32,7 +42,7 @@ Opening a previously saved result starts a fresh host undo history.
 Persistent-parent vertical edge workflow
 ----------------------------------------
 
-The candidate SolidCraft 0.52 adapter supports one visible extrusion-parallel
+The reviewed SolidCraft 0.52 adapter supports one visible extrusion-parallel
 edge on a body carried by a single native STEP import feature. Start from a
 **Build Recipe** result with canonical sketch lineage. In **Chamfer** or
 **Fillet**, choose one straight vertical corner in the viewport and enter
@@ -114,14 +124,10 @@ the entry dialogs use the package's operation icons.
   sets the sign. **New body** creates a separate solid. Linked face outlines
   and construction geometry are excluded from the authored profile.
 
-  The native constructor accepts a single regular loop with a certified curved
-  partition. A rectangular stock can carry the complete addition or pocket as
-  trivariate charts. For another supported face, including the FieldCraft
-  bracket, the plugin imports the boundary of the trivariate extrusion tool
-  and SolidCraft combines it with the owning body. The companion output name
-  distinguishes a complete result from a tool. Each operation records the
-  contour snapshot at execution time; editing the sketch later requires
-  rebuilding the extrusion.
+  Admission depends on the selected native body and its profile. On the
+  current native section route, geometry and replay remain kernel-owned.
+  Older tool-only experiments do not establish native-body capability.
+  See :doc:`current-capabilities` for the supported classes.
 * **Drill** cuts a centered through-bore. On the reference box enter a radius.
   On a rectangular sketch extrusion also identify the original sketch and height.
 * **Boolean** accepts the reference box and crossing cylinder as two viewport
@@ -139,15 +145,11 @@ the entry dialogs use the package's operation icons.
   places. A match that is missing or ambiguous, or a constructor refusal,
   leaves the feature unchanged.
 
-  This first plugin connection accepts one edge or one complete design-face
-  selection on a sharp qualified parent at a time. Multiple selections and
-  chained trivariate treatments are not enabled yet. The
-  trivariate edit exports the result STEP but does not yet rebuild a reusable
-  exact design model for a second modifier; reopen the original sharp parent
-  when changing the size or trying another operation. Bodies without a saved
-  trivariate sidecar continue to use SolidCraft's native B-rep fillet and
-  chamfer commands. The fixed-partition bore-rim example also remains
-  available through **Build Recipe**.
+  The original single-treatment adapter is historical. The newer native
+  section route supports typed history, replacement and replay of admitted
+  cap treatments and through cuts. A missing or ambiguous native operand
+  is refused. The fixed-partition bore-rim example remains available
+  through **Build Recipe** under its separate contract.
 
 Sketch and extrusion
 --------------------

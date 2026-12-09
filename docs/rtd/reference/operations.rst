@@ -99,8 +99,10 @@ from the prepared source fold.
 
 See :doc:`persistent-volumes`, :doc:`exact-interfaces` and
 :doc:`embedded-edges` for the construction and its exact obligations.
-The canonical body is ``native_nurbs_body_v1``; its source and replayable
-operation history are carried by ``embedded_nurbs_operand_v1``. The public
+The canonical body is ``native_nurbs_body_v1``. The prepared-edge route also
+uses ``embedded_nurbs_operand_v1``. The newer section-edit route uses typed
+``NativeHistory`` and immutable ``native_feature_v1`` sidecars; see
+:doc:`native-feature-history` and :doc:`current-capabilities`. The public
 entry points are ``embedded_edge_edit::prepare_operand`` and
 ``edge_ops::treat_edges``. The
 `native capability contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md>`_

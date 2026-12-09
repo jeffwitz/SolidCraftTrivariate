@@ -20,7 +20,7 @@ The output boundary and optional-dependency policy are recorded in the
 |---|---|---|---|
 | Geometry transfer | Native-parent and conforming-analysis XML, mapping/audit artifacts, axis order, interfaces and independent G+Smo readback | Exporter agent | In progress |
 | G+Smo runtime | Pin and build optional G+Smo plus gsElasticity; reader and independent solver driver; external license audit | G+Smo agent | In progress |
-| Quantitative protocol | Freeze corpus, exact comparison space, loads, constraints, quadrature, solver settings, observables and thresholds before measurements | Claim agent | In progress; no measurements permitted yet |
+| Quantitative protocol | Freeze corpus, exact comparison space, loads, constraints, quadrature, solver settings, observables and thresholds before measurements | Claim agent | Frozen at `17cb84e`; pre-run gates remain open; no measurements |
 | Integration | Review contracts, resolve shared interfaces, test on one final tree, update capability status | Coordinator | In progress |
 
 Each workstream uses a separate worktree. The exporter owns Rust export code;
@@ -57,6 +57,9 @@ others' implementation files.
 - Documentation PR #48 was merged into `main` as `8f9639ebc8ab888918dc3722b052476c25911287`.
 - The feature branch `luna/gismo-elasticity-interoperability` starts at that
   SHA and records its initial specification and decision.
+- The comparison protocol was frozen and committed before any new solve at
+  `17cb84e`; see
+  [`rust-gismo-fieldcraft-elasticity-protocol.md`](../results/rust-gismo-fieldcraft-elasticity-protocol.md).
 - Local environment audit found no installed G+Smo/gsElasticity package or
   checkout. A source build has not yet been demonstrated.
 - Audit suggests G+Smo v26.09.0 at

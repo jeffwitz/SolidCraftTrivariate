@@ -8,9 +8,11 @@ optional G+Smo/gsElasticity analysis, beginning with C0 interfaces and the
 FieldCraft bracket. Geometry transfer, the G+Smo driver and the quantitative
 Rust/G+Smo comparison are being developed as separate workstreams. No
 G+Smo installation, XML readback, or mechanical comparison has yet been
-qualified in this branch. Before any quantitative comparison, commit a
-frozen protocol, pin compatible G+Smo and gsElasticity revisions, and
-establish that both engines use the same rational analysis space. G+Smo must
+qualified in this branch. The pre-measurement protocol is committed at
+`17cb84e`; its pinned corpus, exact C0 Q2 space and pass thresholds are frozen,
+while its pre-run gates remain open. No comparative solve has been run. See
+the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md).
+G+Smo must
 remain optional and must not become a dependency of the Rust kernel or WASM
 plugin. The graphical/manual site does not imply a public G+Smo capability
 until the exporter and solver are qualified. Active specification:

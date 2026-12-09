@@ -47,7 +47,8 @@ pub use native::{
     native_body_rings, CappedBody,
 };
 pub use native_cap::{
-    edit_cap, edit_cap_compact, CompactCapEdit, NativeCapEdit, NativeCapSelection,
+    edit_cap, edit_cap_compact, edit_cap_compact_auto, AutoCompactCapEdit, CompactBandAttempt,
+    CompactBandSelectionError, CompactCapEdit, NativeCapEdit, NativeCapSelection,
 };
 pub use native_feature::{
     allocate_uuid, derived_uuid, identity_json, identity_path, is_reference, reference_from_json,

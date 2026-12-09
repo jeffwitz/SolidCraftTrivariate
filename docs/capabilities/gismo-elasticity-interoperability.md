@@ -74,11 +74,14 @@ coverage, or analysis-admissibility result. The public CLI continues to
 refuse `conforming-analysis`.
 
 Pinned G+Smo/gsElasticity and the native exporter pass an asymmetric geometry
-transfer check and a synthetic affine C0 preflight. The FieldCraft geometry
-inputs and independent oracle pass their frozen structural checks. The
-cross-solver FieldCraft claim remains gated on a G+Smo-to-Rust DOF permutation
-and identical support/load face mapping; no FieldCraft solve has run. The
-software remains an external optional development tool. Local pinned builds
-are used without redistribution; gsElasticity source/binary redistribution
-is blocked pending clarification of license coverage. Do not describe this
-capability as generally integrated or mechanically validated.
+transfer check and a synthetic affine C0 preflight. The actual `gsDofMapper`
+permutation has been audited against the Rust canonical maps for all 15 frozen
+FieldCraft h0-h2 manifests, including every oriented C0 face pair. The
+FieldCraft geometry inputs and independent oracle pass their frozen
+structural checks. The cross-solver FieldCraft claim remains gated on exact
+support/load face mapping and q16 surface-integral agreement, then the h0/q16
+pilot; no FieldCraft solve has run. The software remains an external optional
+development tool. Local pinned builds are used without redistribution;
+gsElasticity source/binary redistribution is blocked pending clarification
+of license coverage. Do not describe this capability as generally integrated
+or mechanically validated.

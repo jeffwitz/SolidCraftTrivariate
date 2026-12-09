@@ -69,8 +69,9 @@ const std::array<const char *, 8> kEvidenceKeys = {{
     "rust_h0_assembly_binary_pinned", "frozen_rust_cli_binary_pinned",
     "campaign_environment_refreshed_after_builds", "locked_scipy_environment_verified"
 }};
-const std::array<const char *, 6> kCommandKeys = {{
-    "scipy_q16", "scipy_q32", "rust_q16", "rust_q32", "gismo_q16", "gismo_q32"
+const std::array<const char *, 8> kCommandKeys = {{
+    "scipy_q16", "scipy_q32", "rust_q16", "rust_q32", "gismo_q16", "gismo_q32",
+    "rust_assembly_q16", "rust_assembly_q32"
 }};
 const std::array<const char *, 6> kBundleFiles = {{
     "geometry.xml", "geometry-map.json", "boundary-map.json", "analysis-map.json",

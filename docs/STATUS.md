@@ -101,6 +101,9 @@ The campaign environment is an intentionally pre-authorization capture and
 keeps `h0_pilot_authorized=false`; the separate pre-run gate and shared
 authorization record control execution. The C++ gate also requires the Rust
 h0 assembly-driver hash to be recorded alongside the G+Smo campaign binary.
+The authorization command object has eight exact keys, including the Rust
+h0 K/F assembly commands for q16 and q32; the C++ driver compares its actual
+argv only against its matching `gismo_q16` or `gismo_q32` entry.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

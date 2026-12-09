@@ -4,6 +4,7 @@
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -26,11 +27,29 @@ def run_frozen_pilot(binary: pathlib.Path, bundle: pathlib.Path, output: pathlib
     )
 
 
+def check_command_contract(repository: pathlib.Path):
+    source = (repository / "tools/gismo/fieldcraft_pilot_authorization.cpp").read_text()
+    declaration = re.search(r"kCommandKeys\s*=\s*\{\{(.*?)\}\};", source, re.S)
+    assert declaration, "C++ authorization command-key declaration is missing"
+    actual = re.findall(r'"([^\"]+)"', declaration.group(1))
+    expected = {
+        "scipy_q16", "scipy_q32", "rust_q16", "rust_q32", "gismo_q16", "gismo_q32",
+        "rust_assembly_q16", "rust_assembly_q32",
+    }
+    assert len(actual) == 8 and set(actual) == expected, actual
+    assert 'args.quadrature_order == 16 ? "gismo_q16" : "gismo_q32"' in source
+    assert "if (result.at(runKey) != args.argv)" in source
+    pin_reader = source.split("readCommandPins(", 1)[1].split("\n}\n", 1)[0]
+    assert "rust_assembly_" not in pin_reader
+    assert 'commands.at("gismo_q16")' in source and 'commands.at("gismo_q32")' in source
+
+
 def main() -> int:
     if len(sys.argv) != 4:
         raise SystemExit("usage: test_fieldcraft_validate.py EXECUTABLE Q16_BUNDLE Q32_BUNDLE")
     binary, q16, q32 = map(lambda value: pathlib.Path(value).resolve(), sys.argv[1:])
     repository = pathlib.Path(__file__).resolve().parents[2]
+    check_command_contract(repository)
     with tempfile.TemporaryDirectory(prefix="fieldcraft-validate-") as temporary:
         root = pathlib.Path(temporary)
         for order, bundle in ((16, q16), (32, q32)):

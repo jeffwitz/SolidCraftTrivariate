@@ -55,7 +55,8 @@ expected moment within the frozen tolerance. Its artifact SHA-256 is
 `de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524`; the
 rerun took 19.08 s; the combined Python suite now passes 22/22 in 32.09 s.
 The frozen raw-NURBS gate passes: `cargo test --locked --offline --test
-fieldcraft_nurbs_h1` passed 1/1 (8.06 s test time, 9.84 s wall). It exercises
+fieldcraft_nurbs_h1` passed 1/1 (8.48 s test time, 8.63 s wall on the candidate).
+It exercises
 the fixed Rust regression path only and is not a Rust-versus-G+Smo
 observation. No FieldCraft cross-solver solve has run. The frozen campaign
 environment manifest now covers 44 input hashes and records the exact
@@ -72,18 +73,26 @@ or host. The existing G+Smo C++ preflight only solves a synthetic affine
 case; there is not yet a FieldCraft x64-y64 h0/q16 comparative solve. The
 existing Rust-only FieldCraft script is not a substitute because it also runs
 q8/q24/q32 and does not compare the G+Smo solution. The h0 bundle converter
-has been implemented on `claim/gismo-h0-bundle` (`4bce9117`): its seven tests
-pass, q16/q32 bundles were generated, and it performs no mechanics. External
-G+Smo XML readback remains pending. A Rust h0 Q2 matrix/load example has been
-added on this candidate and compiles; it exposes canonical K/F only and has
-not been run. A separate C++ FieldCraft mechanics driver is in progress with
-a validate-only mode and a fail-closed pilot mode. The ordered x64-y64 h0
-q16/q32 sequence is documented in
-`docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md`; it must be frozen
-with the driver and refreshed executable/environment hashes before any
-FieldCraft assembly or solve. Do not run the x64-y64 agreement pilot or start
-the corpus campaign until the prerequisites are explicitly recorded and
-pass.
+has been cherry-picked into the candidate at `d571a5f6` from
+`claim/gismo-h0-bundle` (`4bce9117`), with the source-gauge weight-ratio
+clarification at `91b45c1c`: its seven tests pass on the combined tree
+(0.143 s), and q16/q32 bundles were regenerated with recorded file hashes.
+The converter performs no mechanics. External G+Smo XML readback of these
+refreshed bundles remains pending. A Rust h0 Q2 matrix/load example is gated
+by the pre-run record, pins the exact manifest bytes and sequence hash, and
+compiles; it exposes canonical K/F only. Its attempted invocation was refused
+by the disabled gate before assembly and created no output. The independent
+raw-NURBS Rust test passed 1/1 on this candidate (8.48 s test time; 8.63 s
+wall); this remains a Rust-only regression, not a paired observation. The h0 q16/q32
+procedure is frozen in
+`docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md` (SHA-256
+`f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b`). A
+separate C++ FieldCraft mechanics driver is in progress on
+`luna/gismo-fieldcraft-cpp` with a validate-only path and fail-closed pilot
+path. The G+Smo driver binary, validation-only XML readback, and refreshed
+environment manifest remain pending. Do not run the x64-y64 agreement pilot
+or start the corpus campaign until those prerequisites are explicitly
+recorded and pass.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

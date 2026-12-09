@@ -2,6 +2,7 @@
   "schema": "fieldcraft_elasticity_pre_run_gate_status_v1",
   "frozen_protocol_commit": "17cb84e39a15d44f8fa58e248790ad2de18fdeba",
   "frozen_input_revision": "8f9639ebc8ab888918dc3722b052476c25911287",
+  "pilot_sequence_sha256": "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b",
   "fieldcraft_solve_enabled": false,
   "passed": {
     "recipe_to_model_byte_rebuild": {
@@ -110,6 +111,57 @@
       "artifact_validation_duration_seconds": 10.680,
       "mechanical_assembly_or_solve": false
     },
+    "h0_bundle_export_without_mechanics": {
+      "status": "passed",
+      "converter": "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py",
+      "converter_sha256": "feb0aca367e89106eee33969de0cf3575a3cff5b00b6305de8db1d65f1f7b099",
+      "test_command": "rtk python3 tests/references/gismo_elasticity/test_h0_gismo_bundle.py",
+      "test_count": 7,
+      "test_duration_seconds": 0.143,
+      "test_source_sha256": "fc6c03dd277ecfdff2177532a64f40c134becbb2e110f914fa48554079f77425",
+      "q16_manifest_sha256": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36",
+      "q16_geometry_xml_sha256": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
+      "q16_analysis_map_sha256": "807388ded9125ee2f4a67a3522115e134adc3367e63d7be120ce252e554f7569",
+      "q16_boundary_map_sha256": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
+      "q16_export_audit_sha256": "c925db224f70107799f3059bcea44496c555a69326fa544016fdb879ca8a6fd6",
+      "q32_geometry_xml_sha256": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
+      "q32_analysis_map_sha256": "cb15a57e48f4f77728d56709f344dc7baff2a3aacc5648e24fd59fa882fd2d1a",
+      "q32_boundary_map_sha256": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
+      "q32_export_audit_sha256": "75529bfcacf0335c68e764740f601d63a34a3094669c257611447f2557a7f258",
+      "source_gauge_weight_ratio_key": "source_weight_ratio_first_over_second",
+      "external_gismo_reader_used": false,
+      "mechanical_assembly_or_solve": false
+    },
+    "rust_h0_matrix_load_driver_build": {
+      "status": "passed_compile_only",
+      "source": "examples/gismo_fieldcraft_h0_assembly.rs",
+      "source_sha256": "678c7b891b2cb8dd0b6aa918cece777adc5993108ff3e86335daf862a47a3870",
+      "command": "rtk proxy /usr/bin/time -p env CARGO_TARGET_DIR=/tmp/sct-gismo-rust-target cargo check --locked --offline --example gismo_fieldcraft_h0_assembly",
+      "duration_seconds": 0.26,
+      "pre_run_gate_enforced": true,
+      "frozen_manifest_bytes_enforced": true,
+      "mechanical_assembly_or_solve": false
+    },
+    "rust_h0_assembly_gate_negative_test": {
+      "status": "passed_fail_closed",
+      "command": "rtk cargo run --locked --offline --example gismo_fieldcraft_h0_assembly -- tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json q16 /tmp/fieldcraft-h0-rust-must-not-exist.json f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b",
+      "expected_refusal": "FieldCraft mechanics assembly is still blocked by pre-run gates",
+      "output_file_created": false,
+      "mechanical_assembly_or_solve": false
+    },
+    "rust_h0_sequence_hash_negative_test": {
+      "status": "passed_fail_closed",
+      "command": "rtk cargo run --locked --offline --example gismo_fieldcraft_h0_assembly -- tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json q16 /tmp/fieldcraft-h0-rust-wrong-sequence.json 0000000000000000000000000000000000000000000000000000000000000000",
+      "expected_refusal": "pilot sequence SHA-256 does not match the recorded gate",
+      "output_file_created": false,
+      "mechanical_assembly_or_solve": false
+    },
+    "frozen_h0_pilot_sequence": {
+      "status": "recorded_before_any_fieldcraft_mechanics",
+      "evidence": "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md",
+      "sha256": "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b",
+      "scope": "x64_y64 h0 q16 comparison and q32 quadrature adequacy only; no timing or corpus claim"
+    },
     "campaign_environment_snapshot": {
       "status": "captured; campaign execution remains blocked",
       "evidence": "campaign_environment.json",
@@ -133,15 +185,17 @@
       "mechanical_assembly_or_solve": false
     },
     "raw_nurbs_rust_path_test": {
-      "status": "owner_reported_pass",
-      "evidence": "frozen fieldcraft_nurbs_h1 test on integration tree; owner reported 1/1 pass in 8.06 s",
-      "independently_run_on_claim_branch": false
+      "status": "passed",
+      "evidence": "cargo test --locked --offline --test fieldcraft_nurbs_h1 on candidate; 1/1 pass, 8.48 s test time, 8.63 s wall",
+      "independently_run_on_claim_branch": true,
+      "mechanical_engine": "Rust only; not a Rust-versus-G+Smo observation"
     }
   },
   "pending": {
     "fieldcraft_h0_q16_cross_check": "not run; this is the proposed first pilot result and remains required before the corpus campaign",
-    "campaign_mechanics_executable": "G+Smo h0 mechanics driver is not yet pinned",
-    "approved_h0_pilot_sequence": "not recorded"
+    "campaign_mechanics_executable": "G+Smo h0 mechanics driver is in development and not yet pinned",
+    "external_gismo_xml_readback_for_h0_bundle": "not run",
+    "refreshed_campaign_environment_after_mechanics_driver_build": "not captured"
   },
   "gismo_wrapper_witness_reported_by_owner": {
     "patches": 2,
@@ -159,7 +213,7 @@
   "fieldcraft_solve_block_reasons": [
     "FieldCraft h0 q16 agreement has not been run",
     "G+Smo campaign mechanics executable is not pinned",
-    "approved h0 pilot sequence is not recorded"
+    "Campaign environment has not been refreshed with the mechanics executable"
   ],
   "fieldcraft_mechanics_benchmark_run_performed_by_this_checkpoint": false,
   "gismo_geometric_mapper_audit_performed_by_this_checkpoint": true

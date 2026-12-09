@@ -312,14 +312,12 @@ def main():
         revision_line = (site / "BUILD-REVISION.txt").read_text(encoding="utf-8").splitlines()[0]
         revision = revision_line.removeprefix("Source revision: ")
         archive = site.parents[1] / f"SolidCraftTrivariate-Site-{revision[:12]}.zip"
-    static = static_audit(site)
     extracted_root, extracted = archive_audit(archive, site)
     try:
-        # Audit what a recipient actually extracts, not just the build directory.
-        extracted_static = static_audit(extracted)
+        # Audit what a recipient actually extracts. archive_audit already
+        # proves that its complete file set and bytes match the build tree.
+        static = static_audit(extracted)
         http = http_audit(extracted)
-        if extracted_static != static:
-            raise ValueError("extracted ZIP has different static-audit results from package tree")
         receipt = (
             "SOLIDCRAFT TRIVARIATE — VERIFIED OFFLINE HTML ARCHIVE\n\n"
             f"Source revision: {(site / 'BUILD-REVISION.txt').read_text(encoding='utf-8').splitlines()[0]}\n"

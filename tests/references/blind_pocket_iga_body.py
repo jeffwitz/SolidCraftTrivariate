@@ -184,10 +184,10 @@ def build_analysis_mesh(body_path, refinement=1, verbose=True):
 def tensor_quadrature_element(parent, axis_elems):
     e0, e1, e2 = axis_elems
     # Tensor products of polynomial basis values and parametric derivatives.
-    P = (e0['N'][:, :, None, None] * e1['N'][None, :, :, None] * e2['N'][None, None, :, :]).reshape(-1, int(np.prod([len(e0['active']), len(e1['active']), len(e2['active'])])))
-    dP0 = (e0['dN'][:, :, None, None] * e1['N'][None, :, :, None] * e2['N'][None, None, :, :]).reshape(P.shape)
-    dP1 = (e0['N'][:, :, None, None] * e1['dN'][None, :, :, None] * e2['N'][None, None, :, :]).reshape(P.shape)
-    dP2 = (e0['N'][:, :, None, None] * e1['N'][None, :, :, None] * e2['dN'][None, None, :, :]).reshape(P.shape)
+    P = np.einsum('ai,bj,ck->abcijk', e0['N'], e1['N'], e2['N']).reshape(-1, int(np.prod([len(e0['active']), len(e1['active']), len(e2['active'])])))
+    dP0 = np.einsum('ai,bj,ck->abcijk', e0['dN'], e1['N'], e2['N']).reshape(P.shape)
+    dP1 = np.einsum('ai,bj,ck->abcijk', e0['N'], e1['dN'], e2['N']).reshape(P.shape)
+    dP2 = np.einsum('ai,bj,ck->abcijk', e0['N'], e1['N'], e2['dN']).reshape(P.shape)
     active = np.array([flat_index(i, j, k, parent.shape)
                        for i in e0['active'] for j in e1['active'] for k in e2['active']], dtype=int)
     H = np.asarray(parent.h_exact, dtype=float).reshape(-1, 4)[active]
@@ -206,9 +206,210 @@ def tensor_quadrature_element(parent, axis_elems):
     det = np.linalg.det(J)
     inv = np.linalg.inv(J)  # parametric rows, physical columns
     grad = np.einsum('qia,qab->qib', dR, inv)
-    qweight = (e0['weights'][:, None, None] * e1['weights'][None, :, None] * e2['weights'][None, None, :]).ravel()
+    qweight = np.einsum('a,b,c->abc', e0['weights'], e1['weights'], e2['weights']).ravel()
     return {'active': active, 'H': H, 'P': P, 'R': R, 'dR': dR, 'grad': grad,
             'X': X, 'J': J, 'det': det, 'weights': qweight}
+
+
+def elasticity_matrix(young, poisson):
+    mu = young / (2. * (1. + poisson))
+    lam = young * poisson / ((1. + poisson) * (1. - 2. * poisson))
+    C = np.zeros((6, 6), dtype=float)
+    C[:3, :3] = lam
+    C[0, 0] += 2. * mu; C[1, 1] += 2. * mu; C[2, 2] += 2. * mu
+    C[3, 3] = C[4, 4] = C[5, 5] = 2. * mu
+    return C
+
+
+def mandel_B(grad):
+    """B matrix for [xx, yy, zz, sqrt(2)yz, sqrt(2)xz, sqrt(2)xy]."""
+    q, n, _ = grad.shape
+    B = np.zeros((q, 6, 3*n), dtype=float)
+    s = 1. / np.sqrt(2.)
+    for i in range(n):
+        gx, gy, gz = grad[:, i, 0], grad[:, i, 1], grad[:, i, 2]
+        B[:, 0, 3*i] = gx
+        B[:, 1, 3*i+1] = gy
+        B[:, 2, 3*i+2] = gz
+        B[:, 3, 3*i+1] = gz*s; B[:, 3, 3*i+2] = gy*s
+        B[:, 4, 3*i] = gz*s; B[:, 4, 3*i+2] = gx*s
+        B[:, 5, 3*i] = gy*s; B[:, 5, 3*i+1] = gx*s
+    return B
+
+
+def unique_boundary_regions(data):
+    found = {}
+    for item in data.get('boundary_regions', []):
+        r = item['region']
+        key = (r['parent'], int(r['axis']), bool(r['upper']),
+               tuple(tuple(tuple(ratio(x) for x in interval) for interval in r['domain'])))
+        found[key] = r
+    return list(found.values())
+
+
+def restricted_axis_data(U, p, order, lo, hi):
+    nctrl = len(U) - p - 1
+    Uf = np.array([float(x) for x in U])
+    spline = BSpline(Uf, np.eye(nctrl), p, extrapolate=False)
+    deriv = spline.derivative()
+    xi, wi = quadrature(order)
+    out = []
+    for span, a0, b0 in span_intervals(U, p):
+        a, b = max(a0, lo), min(b0, hi)
+        if a >= b: continue
+        points = a + (b-a)*xi
+        active = np.arange(span-p, span+1, dtype=int)
+        out.append({'active': active, 'N': np.asarray(spline(points)[:,active], dtype=float),
+                    'dN': np.asarray(deriv(points)[:,active], dtype=float),
+                    'weights': wi * (b-a)})
+    return out
+
+
+def boundary_elements(parent, region, order, orientation_sign):
+    normal = int(region['axis']); upper = bool(region['upper'])
+    tangents = tangent_axes(normal)
+    domains = [[float(ratio(x)) for x in interval] for interval in region['domain']]
+    axes = [restricted_axis_data(parent.knots_exact[axis], parent.degree[axis], order, *domains[k])
+            for k, axis in enumerate(tangents)]
+    nindex = parent.shape[normal]-1 if upper else 0
+    sign = ((-1.)**normal) * orientation_sign * (1. if upper else -1.)
+    h_all = np.asarray(parent.h_exact, dtype=float)
+    for e0 in axes[0]:
+        for e1 in axes[1]:
+            Npoly = np.einsum('ai,bj->abij', e0['N'], e1['N']).reshape(-1, len(e0['active'])*len(e1['active']))
+            d0 = np.einsum('ai,bj->abij', e0['dN'], e1['N']).reshape(Npoly.shape)
+            d1 = np.einsum('ai,bj->abij', e0['N'], e1['dN']).reshape(Npoly.shape)
+            ids = []
+            for i in e0['active']:
+                for j in e1['active']:
+                    idx = [0,0,0]; idx[normal] = nindex
+                    idx[tangents[0]], idx[tangents[1]] = int(i), int(j)
+                    ids.append(flat_index(*idx, parent.shape))
+            H = h_all.reshape(-1,4)[ids]; w = H[:,3]
+            den = Npoly @ w
+            R = Npoly*w[None,:]/den[:,None]
+            X = (Npoly@H[:,:3])/den[:,None]
+            dX = []
+            for dN in (d0,d1):
+                dw=dN@w
+                dX.append((dN@H[:,:3]-X*dw[:,None])/den[:,None])
+            area = sign*np.cross(dX[0],dX[1])
+            qw=np.einsum('a,b->ab',e0['weights'],e1['weights']).ravel()
+            yield np.array(ids,dtype=int), R, X, area, qw
+
+
+def affine_values(parent, control_ids, global_count, gradient, shift):
+    values = np.full((global_count,3), np.nan, dtype=float)
+    for p in parent.values():
+        xyz = np.asarray(p.h_exact,dtype=float).reshape(-1,4)
+        xyz = xyz[:,:3]/xyz[:,3,None]
+        gmap = control_ids[p.id].ravel()
+        vals = xyz @ gradient.T + shift
+        for gid, value in zip(gmap, vals):
+            if np.isnan(values[gid,0]): values[gid] = value
+            elif not np.allclose(values[gid],value,rtol=0.,atol=2e-13):
+                raise ValueError(f'physical control coordinate mismatch on shared IGA dof {gid}')
+    if np.isnan(values).any(): raise ValueError('unassigned global analysis degree of freedom')
+    return values
+
+
+def assemble_elasticity(data, parents, control_ids, order, young, poisson, body_force=None,
+                        boundary_traction=None):
+    """Assemble K and F from the actual rational parent maps and C0 interface DOFs."""
+    from scipy.sparse import coo_matrix
+    C = elasticity_matrix(young, poisson)
+    rows=[]; cols=[]; vals=[]; force=np.zeros((3*max(int(m.max()) for m in control_ids.values())+3,),dtype=float)
+    signs={}; jac_range={p.id:[np.inf,-np.inf] for p in parents.values()}
+    for p in parents.values():
+        axes=[axis_element_data(p.knots_exact[a],p.degree[a],order) for a in range(3)]
+        for e0 in axes[0]:
+            for e1 in axes[1]:
+                for e2 in axes[2]:
+                    ev=tensor_quadrature_element(p,(e0,e1,e2))
+                    det=ev['det']
+                    if not np.isfinite(det).all() or np.any(det==0): raise ValueError(f'zero/nonfinite Jacobian in {p.id}')
+                    sgn=np.sign(det)
+                    if np.any(sgn!=sgn[0]): raise ValueError(f'Jacobian changes sign within {p.id}')
+                    if p.id in signs and signs[p.id]!=sgn[0]: raise ValueError(f'Jacobian changes sign across spans in {p.id}')
+                    signs[p.id]=sgn[0]
+                    jac_range[p.id][0]=min(jac_range[p.id][0],float(np.min(np.abs(det))))
+                    jac_range[p.id][1]=max(jac_range[p.id][1],float(np.max(np.abs(det))))
+                    wdet=ev['weights']*np.abs(det)
+                    B=mandel_B(ev['grad'])
+                    Ke=np.einsum('qia,ij,qjb,q->ab',B,C,B,wdet,optimize=True)
+                    scalar=control_ids[p.id].ravel()[ev['active']]
+                    vdofs=(3*scalar[:,None]+np.arange(3)[None,:]).ravel()
+                    rows.append(np.repeat(vdofs,len(vdofs)))
+                    cols.append(np.tile(vdofs,len(vdofs)))
+                    vals.append(Ke.ravel())
+                    if body_force is not None:
+                        f=np.asarray(body_force(ev['X']),dtype=float)
+                        fe=np.einsum('qc,qi,q->ic',f,ev['R'],wdet,optimize=True)
+                        np.add.at(force,(3*scalar[:,None]+np.arange(3)[None,:]).ravel(),fe.ravel())
+    dof_count=len({int(g) for m in control_ids.values() for g in m.ravel()})
+    K=coo_matrix((np.concatenate(vals),(np.concatenate(rows),np.concatenate(cols))),shape=(3*dof_count,3*dof_count)).tocsr()
+    if boundary_traction is not None:
+        for region in unique_boundary_regions(data):
+            p=parents[region['parent']]
+            sign=signs[p.id]
+            for indices,R,X,area,qw in boundary_elements(p,region,order,sign):
+                tr=np.asarray(boundary_traction(region,X,area),dtype=float)
+                if tr.shape != area.shape: raise ValueError('boundary traction must include surface-area vector')
+                fe=np.einsum('qc,qi,q->ic',tr,R,qw,optimize=True)
+                scalar=control_ids[p.id].ravel()[indices]
+                np.add.at(force,(3*scalar[:,None]+np.arange(3)[None,:]).ravel(),fe.ravel())
+    return K,force,signs,jac_range
+
+
+def run_affine_patch(body_path, refinement=1, order=12, verbose=True):
+    """M1: affine reproduction and exact-traction patch residual on Rust JSON."""
+    young, poisson = 210000., .3
+    gradient = np.array([[.001, .0002, -.0001], [.0003, -.0005, .0001], [.0001, .0002, .0007]])
+    shift = np.array([.0003, -.0002, .0001])
+    data, parents, maps, _ = build_analysis_mesh(body_path, refinement, verbose=False)
+    ndof = 1 + max(int(m.max()) for m in maps.values())
+    values = affine_values(parents, maps, ndof, gradient, shift)
+    strain = .5 * (gradient + gradient.T)
+    mu=young/(2*(1+poisson)); lam=young*poisson/((1+poisson)*(1-2*poisson))
+    stress=lam*np.trace(strain)*np.eye(3)+2*mu*strain
+    traction=lambda region,X,area: np.einsum('qj,ij->qi',area,stress)
+    K,Fload,signs,jrange=assemble_elasticity(data,parents,maps,order,young,poisson,boundary_traction=traction)
+    u=values.ravel()
+    residual=K@u-Fload
+    residual_rel=float(np.linalg.norm(residual)/max(np.linalg.norm(K@u),np.linalg.norm(Fload),1.))
+    max_disp=max_strain=max_stress=0.
+    total_volume=0.
+    for p in parents.values():
+        axes=[axis_element_data(p.knots_exact[a],p.degree[a],order) for a in range(3)]
+        U=values[maps[p.id].ravel()]
+        for e0 in axes[0]:
+            for e1 in axes[1]:
+                for e2 in axes[2]:
+                    ev=tensor_quadrature_element(p,(e0,e1,e2))
+                    if np.any(ev['det']*signs[p.id] <= 0): raise ValueError(f'orientation changed at quadrature points in {p.id}')
+                    total_volume += float(np.dot(ev['weights'],np.abs(ev['det'])))
+                    uh=ev['R']@U[ev['active']]
+                    exact=ev['X']@gradient.T+shift
+                    scale=max(float(np.max(np.linalg.norm(exact,axis=1))),1e-30)
+                    max_disp=max(max_disp,float(np.max(np.linalg.norm(uh-exact,axis=1)))/scale)
+                    graduh=np.einsum('ic,qib->qcb',U[ev['active']],ev['grad'])
+                    eps=.5*(graduh+np.swapaxes(graduh,1,2))
+                    strain_error=np.linalg.norm(eps-strain[None,:,:],axis=(1,2))
+                    stressq=lam*np.trace(eps,axis1=1,axis2=2)[:,None,None]*np.eye(3)[None,:,:]+2*mu*eps
+                    stress_error=np.linalg.norm(stressq-stress[None,:,:],axis=(1,2))
+                    max_strain=max(max_strain,float(np.max(strain_error))/max(np.linalg.norm(strain),1e-30))
+                    max_stress=max(max_stress,float(np.max(stress_error))/max(np.linalg.norm(stress),1e-30))
+    resultant=Fload.reshape(-1,3).sum(axis=0)
+    force_scale=max(float(np.sum(np.linalg.norm(Fload.reshape(-1,3),axis=1))),1e-30)
+    result={'case':'M1_affine_patch','body_sha256':__import__('hashlib').sha256(Path(body_path).read_bytes()).hexdigest(),
+            'parents':len(parents),'refinement':refinement,'quadrature':order,'scalar_dofs':ndof,
+            'volume_mm3':total_volume,'jacobian_signs':{k:int(v) for k,v in signs.items()},
+            'jacobian_abs_range':jrange,'max_relative_displacement_reproduction':max_disp,
+            'max_relative_strain_error':max_strain,'max_relative_stress_error':max_stress,
+            'relative_weak_residual':residual_rel,'integrated_force_resultant_n':resultant.tolist(),
+            'relative_force_imbalance':float(np.linalg.norm(resultant)/force_scale)}
+    if verbose: print(json.dumps(result,sort_keys=True,indent=2))
+    return result
 
 
 def tangent_axes(normal):
@@ -258,6 +459,8 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='Validate exact native NurbsBody interfaces for independent IGA.')
     ap.add_argument('bodies', nargs='+', help='Rust native_nurbs_body_v1 JSON exports')
     ap.add_argument('--refinements', nargs='+', type=int, default=[1, 2, 4, 6])
+    ap.add_argument('--m1-order', type=int, help='run the affine patch experiment at this Gauss order')
+    ap.add_argument('--m1-refinement', type=int, default=1)
     args = ap.parse_args()
     for path in args.bodies:
         raw = Path(path).read_bytes()
@@ -267,3 +470,6 @@ if __name__ == '__main__':
         for level in args.refinements:
             print('REFINEMENT', level)
             build_analysis_mesh(path, refinement=level, verbose=True)
+        if args.m1_order:
+            print('M1_AFFINE_PATCH')
+            run_affine_patch(path, refinement=args.m1_refinement, order=args.m1_order)

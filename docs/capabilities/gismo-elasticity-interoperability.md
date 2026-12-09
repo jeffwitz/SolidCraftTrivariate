@@ -70,11 +70,12 @@ prototype also exists for a two-parent partial interface: it preserves source
 parents and explicit incidence/provenance, and refuses unequal tangent
 degrees. Its Rust tests pass, and the pinned G+Smo reader and explicit C0
 preflight load the three temporary cells, apply both mapped interfaces, and
-report zero trace jump for the identity-orientation witness. This verifies
-serialization and that specific mapping path only: swapped/flipped
-orientations remain unverified end-to-end, and there is no qualified general
-analysis basis, injectivity, material coverage, or analysis-admissibility
-result. The public CLI continues to refuse `conforming-analysis`.
+report zero trace jump for the identity-orientation witness. A second named
+partial-interface witness now passes with `swap=true` and
+`flip_second=true`; other orientation combinations remain unverified. These
+checks cover only their explicit maps, not a qualified general analysis basis,
+injectivity, material coverage, or analysis-admissibility result. The public
+CLI continues to refuse `conforming-analysis`.
 
 Pinned G+Smo/gsElasticity and the native exporter pass an asymmetric geometry
 transfer check and a synthetic affine C0 preflight. The actual `gsDofMapper`

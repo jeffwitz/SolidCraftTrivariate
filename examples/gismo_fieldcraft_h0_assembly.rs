@@ -147,9 +147,11 @@ const BUNDLE_FILES: [&str; 6] = [
     "source-manifest.json",
     "export-audit.json",
 ];
-const COMMAND_NAMES: [&str; 6] = [
+const COMMAND_NAMES: [&str; 8] = [
     "scipy_q16",
     "scipy_q32",
+    "rust_assembly_q16",
+    "rust_assembly_q32",
     "rust_q16",
     "rust_q32",
     "gismo_q16",
@@ -403,6 +405,27 @@ fn command_option(command: &Json, name: &str) -> Result<String, String> {
     Ok(values.remove(0))
 }
 
+fn verify_authorized_assembly_argv(
+    authorization: &Json,
+    order: usize,
+    actual_argv: &[String],
+) -> Result<(), String> {
+    let command_name = format!("rust_assembly_q{order}");
+    let expected_argv = authorization
+        .field("commands")?
+        .field(&command_name)?
+        .items()?
+        .iter()
+        .map(|argument| argument.text().map(str::to_owned))
+        .collect::<Result<Vec<_>, _>>()?;
+    if expected_argv != actual_argv {
+        return Err(format!(
+            "current Rust assembly argv does not match authorized {command_name}"
+        ));
+    }
+    Ok(())
+}
+
 fn verify_bundle_files(authorization: &Json) -> Result<(), String> {
     let recorded = authorization.field("bundle_file_sha256")?;
     let commands = authorization.field("commands")?;
@@ -439,7 +462,12 @@ fn verify_bundle_files(authorization: &Json) -> Result<(), String> {
     Ok(())
 }
 
-fn require_pilot_gate(root: &Path, sequence_sha256: &str, order: usize) -> Result<String, String> {
+fn require_pilot_gate(
+    root: &Path,
+    sequence_sha256: &str,
+    order: usize,
+    actual_argv: &[String],
+) -> Result<String, String> {
     let gate_path =
         root.join("tests/references/gismo_elasticity/fieldcraft_pre_run_gate_status.json");
     let gate = read_json(&gate_path)?;
@@ -460,6 +488,7 @@ fn require_pilot_gate(root: &Path, sequence_sha256: &str, order: usize) -> Resul
         root.join("tests/references/gismo_elasticity/fieldcraft_h0_pilot_authorization.json");
     let authorization = read_json(&authorization_path)?;
     verify_authorization_shape(&authorization, order)?;
+    verify_authorized_assembly_argv(&authorization, order, actual_argv)?;
     verify_authorized_inputs(root, &authorization)?;
     verify_bundle_files(&authorization)?;
     let input_hashes = authorization.field("input_sha256")?;
@@ -520,6 +549,24 @@ fn main() -> Result<(), String> {
     if args.len() != 4 {
         return Err("usage: cargo run --release --example gismo_fieldcraft_h0_assembly -- MANIFEST q16|q32 OUTPUT.json PILOT_SEQUENCE_SHA256".into());
     }
+    let executable = env::current_exe()
+        .map_err(|error| error.to_string())?
+        .canonicalize()
+        .map_err(|error| error.to_string())?
+        .to_string_lossy()
+        .into_owned();
+    let actual_argv = std::iter::once(executable)
+        .chain(
+            args.iter()
+                .map(|argument| {
+                    argument
+                        .to_str()
+                        .map(str::to_owned)
+                        .ok_or("assembly argument is not UTF-8")
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+        )
+        .collect::<Vec<_>>();
     let manifest_path = PathBuf::from(&args[0]);
     let order: usize = args[1]
         .to_str()
@@ -534,10 +581,10 @@ fn main() -> Result<(), String> {
     let output_path = PathBuf::from(&args[2]);
     let sequence_sha256 = args[3].to_str().ok_or("pilot sequence hash is not UTF-8")?;
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    if output_path.exists() {
+    if output_path.exists() || output_path.is_symlink() {
         return Err("refusing to overwrite an existing pilot assembly result".into());
     }
-    let authorization_sha256 = require_pilot_gate(&root, sequence_sha256, order)?;
+    let authorization_sha256 = require_pilot_gate(&root, sequence_sha256, order, &actual_argv)?;
     let manifest_bytes = fs::read(&manifest_path).map_err(|error| error.to_string())?;
     if manifest_bytes.as_slice()
         != include_bytes!(
@@ -685,7 +732,8 @@ fn main() -> Result<(), String> {
         }
     }
 
-    let latest_authorization_sha256 = require_pilot_gate(&root, sequence_sha256, order)?;
+    let latest_authorization_sha256 =
+        require_pilot_gate(&root, sequence_sha256, order, &actual_argv)?;
     if latest_authorization_sha256 != authorization_sha256 {
         return Err("pre-run authorization changed before Rust assembly".into());
     }
@@ -762,4 +810,29 @@ fn main() -> Result<(), String> {
         output_path.display()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rust_assembly_command_must_match_complete_process_argv() {
+        let authorization = parse(
+            r#"{"commands":{"rust_assembly_q16":["/opt/pilot/rust-assembly","manifest.json","q16","assembly.json","sequence-sha"]}}"#,
+        )
+        .expect("synthetic authorization JSON parses");
+        let expected = vec![
+            "/opt/pilot/rust-assembly".to_owned(),
+            "manifest.json".to_owned(),
+            "q16".to_owned(),
+            "assembly.json".to_owned(),
+            "sequence-sha".to_owned(),
+        ];
+        assert!(verify_authorized_assembly_argv(&authorization, 16, &expected).is_ok());
+
+        let mut changed = expected.clone();
+        changed[3] = "unapproved-output.json".to_owned();
+        assert!(verify_authorized_assembly_argv(&authorization, 16, &changed).is_err());
+    }
 }

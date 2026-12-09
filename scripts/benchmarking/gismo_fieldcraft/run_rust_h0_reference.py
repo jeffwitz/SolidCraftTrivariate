@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Run only the explicitly authorized frozen Rust FieldCraft h0 solve-job.
+"""Run the explicitly authorized frozen Rust FieldCraft h0 assembly and solve.
 
 The general ``solidcraft-trivariate solve-job`` CLI remains ungated. This
-wrapper admits only the frozen x64_y64 h0 model/job, q16 or q32, and the exact
-``commands.rust_q16`` or ``commands.rust_q32`` argv pinned in the committed
-authorization record. Those argv arrays describe the child Rust CLI process
-after the environment wrapper: executable, ``solve-job``, model, temporary job
-copy, and new result path. The Python wrapper never constructs or solves the
-mechanical system itself.
+wrapper admits only the frozen x64_y64 h0 manifest/job, q16 or q32, and the
+exact assembly and solve-job argv pinned in the committed authorization
+record. Each command array is the complete child-process argv after the
+environment wrapper, including the canonical executable path. The wrapper
+preserves the Rust assembly's unsolved K/F JSON alongside the separate
+solve-job result.
 """
 
 from __future__ import annotations
@@ -50,6 +50,7 @@ class RustH0AuthorizationError(RuntimeError):
 class FrozenRustPilot:
     root: Path
     quadrature_order: int
+    assembly_path: Path
     result_path: Path
     job_path: Path
     job_bytes: bytes
@@ -65,6 +66,7 @@ class AuthorizedRustPilot:
     authorization_bytes: bytes
     current_hashes: dict[str, str]
     current_binaries: dict[str, str]
+    assembly_command: list[str]
     command: list[str]
 
 
@@ -156,6 +158,31 @@ def _expected_cli_argv(
     ]
 
 
+def _expected_assembly_argv(
+    environment: dict[str, Any],
+    manifest_path: Path,
+    quadrature_order: int,
+    output_path: Path,
+    sequence_sha256: str,
+) -> list[str]:
+    record = environment.get("campaign_executables", {}).get(
+        "rust_h0_assembly_driver", {}
+    )
+    raw_binary_path = record.get("path")
+    if not isinstance(raw_binary_path, str):
+        raise RustH0AuthorizationError("campaign environment is missing the Rust h0 assembly path")
+    binary_path = Path(raw_binary_path).resolve(strict=True)
+    if not os.access(binary_path, os.X_OK):
+        raise RustH0AuthorizationError("frozen Rust h0 assembly driver is not executable")
+    return [
+        str(binary_path),
+        str(manifest_path.resolve()),
+        f"q{quadrature_order}",
+        str(output_path),
+        sequence_sha256,
+    ]
+
+
 def _invoke_cli(argv: list[str], cwd: Path) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(argv, cwd=cwd, check=False)
 
@@ -170,10 +197,42 @@ def _new_output_path(output_path: Path) -> Path:
     return result_path
 
 
-def _load_frozen_pilot(root: Path, quadrature_order: int, output_path: Path) -> FrozenRustPilot:
+def _new_output_pair(
+    assembly_output_path: Path, solve_output_path: Path, quadrature_order: int
+) -> tuple[Path, Path, Path]:
+    assembly_path = _new_output_path(assembly_output_path)
+    result_path = _new_output_path(solve_output_path)
+    if (
+        assembly_path == result_path
+        or assembly_path in result_path.parents
+        or result_path in assembly_path.parents
+    ):
+        raise RustH0AuthorizationError("Rust assembly and solve output paths overlap")
+    job_path = result_path.with_name(f".{result_path.name}.q{quadrature_order}.job.json")
+    if (
+        job_path in {assembly_path, result_path}
+        or job_path in result_path.parents
+        or result_path in job_path.parents
+        or job_path in assembly_path.parents
+        or assembly_path in job_path.parents
+        or job_path.exists()
+        or job_path.is_symlink()
+    ):
+        raise RustH0AuthorizationError("temporary Rust job path overlaps an output or already exists")
+    return assembly_path, result_path, job_path
+
+
+def _load_frozen_pilot(
+    root: Path,
+    quadrature_order: int,
+    assembly_output_path: Path,
+    solve_output_path: Path,
+) -> FrozenRustPilot:
     if quadrature_order not in gate.ALLOWED_QUADRATURE_ORDERS:
         raise RustH0AuthorizationError("only frozen q16 and q32 runs are admitted")
-    result_path = _new_output_path(output_path)
+    assembly_path, result_path, job_path = _new_output_pair(
+        assembly_output_path, solve_output_path, quadrature_order
+    )
     manifest_path = root / gate.MANIFEST_RELATIVE
     sequence_path = root / gate.SEQUENCE_RELATIVE
     index_path = root / gate.INDEX_RELATIVE
@@ -192,12 +251,10 @@ def _load_frozen_pilot(root: Path, quadrature_order: int, output_path: Path) -> 
         raise RustH0AuthorizationError("manifest index SHA-256 differs from the frozen index")
     model_path, _recipe_path, frozen_job_bytes = _read_frozen_sources(root, manifest)
     job_bytes = _job_bytes_at_order(frozen_job_bytes, quadrature_order)
-    job_path = result_path.with_name(f".{result_path.name}.q{quadrature_order}.job.json")
-    if job_path.exists() or job_path.is_symlink():
-        raise RustH0AuthorizationError("refusing to overwrite an existing temporary job input")
     return FrozenRustPilot(
         root=root,
         quadrature_order=quadrature_order,
+        assembly_path=assembly_path,
         result_path=result_path,
         job_path=job_path,
         job_bytes=job_bytes,
@@ -247,6 +304,18 @@ def _authorize_rust_pilot(
         current_binary_sha256=current_binaries,
     )
     gate._verify_authorized_bundle_directories(root, authorization)
+    assembly_command = _expected_assembly_argv(
+        environment,
+        root / gate.MANIFEST_RELATIVE,
+        quadrature_order,
+        frozen.assembly_path,
+        frozen.sequence_sha256,
+    )
+    assembly_command_key = f"rust_assembly_q{quadrature_order}"
+    if authorization["commands"][assembly_command_key] != assembly_command:
+        raise RustH0AuthorizationError(
+            f"Rust assembly argv does not match authorized {assembly_command_key} command"
+        )
     command = _expected_cli_argv(
         environment,
         frozen.model_path,
@@ -265,11 +334,14 @@ def _authorize_rust_pilot(
         authorization_bytes=authorization_bytes,
         current_hashes=current_hashes,
         current_binaries=current_binaries,
+        assembly_command=assembly_command,
         command=command,
     )
 
 
-def _revalidate_before_invoke(authorized: AuthorizedRustPilot) -> None:
+def _revalidate_before_invoke(
+    authorized: AuthorizedRustPilot, *, assembly_sha256: str | None = None
+) -> None:
     frozen = authorized.frozen
     gate._require_committed_inputs(
         frozen.root, frozen.root / gate.AUTHORIZATION_RELATIVE
@@ -286,14 +358,56 @@ def _revalidate_before_invoke(authorized: AuthorizedRustPilot) -> None:
         raise RustH0AuthorizationError("campaign executable changed during Rust pre-run validation")
     gate._verify_authorized_bundle_directories(frozen.root, authorized.authorization)
     _verify_campaign_process_environment(latest_environment)
+    if assembly_sha256 is None:
+        if frozen.assembly_path.exists() or frozen.assembly_path.is_symlink():
+            raise RustH0AuthorizationError("Rust assembly output appeared before invocation")
+    elif (
+        frozen.assembly_path.is_symlink()
+        or not frozen.assembly_path.is_file()
+        or gate.sha256(frozen.assembly_path.read_bytes()) != assembly_sha256
+    ):
+        raise RustH0AuthorizationError("Rust K/F output changed during pre-solve validation")
     for path in (frozen.result_path, frozen.job_path):
         if path.exists() or path.is_symlink():
             raise RustH0AuthorizationError("Rust pilot output or temporary job path is no longer new")
 
 
-def _invoke_authorized_cli(authorized: AuthorizedRustPilot) -> dict[str, Any]:
+def _read_assembly_output(authorized: AuthorizedRustPilot) -> tuple[bytes, dict[str, Any]]:
     frozen = authorized.frozen
-    frozen.result_path.parent.mkdir(parents=True, exist_ok=True)
+    if frozen.assembly_path.is_symlink() or not frozen.assembly_path.is_file():
+        raise RustH0AuthorizationError("Rust h0 assembly driver did not publish its K/F JSON")
+    assembly_bytes = frozen.assembly_path.read_bytes()
+    assembly = gate._read_json_bytes(assembly_bytes, "Rust h0 assembly output")
+    if (
+        not assembly_bytes
+        or assembly.get("schema") != "rust_gismo_fieldcraft_h0_assembly_v1"
+        or assembly.get("case") != "x64_y64"
+        or assembly.get("level") != 0
+        or assembly.get("quadrature_order") != frozen.quadrature_order
+        or assembly.get("mechanics_solved") is not False
+        or assembly.get("source_manifest_sha256") != frozen.manifest_sha256
+        or assembly.get("authorization_record_sha256")
+        != gate.sha256(authorized.authorization_bytes)
+        or not isinstance(assembly.get("matrix_offsets"), list)
+        or not isinstance(assembly.get("matrix_columns"), list)
+        or not isinstance(assembly.get("matrix_block_values_row_major"), list)
+        or not isinstance(assembly.get("rhs_interleaved_xyz"), list)
+    ):
+        raise RustH0AuthorizationError("Rust K/F output does not match the authorized unsolved h0 assembly")
+    return assembly_bytes, assembly
+
+
+def _discard_generated_path(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink(missing_ok=True)
+    elif path.is_dir():
+        path.rmdir()
+
+
+def _run_solve_job(authorized: AuthorizedRustPilot) -> tuple[bytes, dict[str, Any]]:
+    frozen = authorized.frozen
+    if frozen.job_path.exists() or frozen.job_path.is_symlink():
+        raise RustH0AuthorizationError("refusing to overwrite an existing temporary Rust job")
     with frozen.job_path.open("xb") as stream:
         stream.write(frozen.job_bytes)
         stream.flush()
@@ -301,37 +415,73 @@ def _invoke_authorized_cli(authorized: AuthorizedRustPilot) -> dict[str, Any]:
     try:
         completed = _invoke_cli(authorized.command, frozen.root)
     finally:
-        frozen.job_path.unlink(missing_ok=True)
+        _discard_generated_path(frozen.job_path)
     if completed.returncode != 0:
         raise RustH0AuthorizationError(
             f"pinned Rust solve-job exited with status {completed.returncode}"
         )
-    if not frozen.result_path.is_file() or not frozen.result_path.read_bytes():
+    if frozen.result_path.is_symlink() or not frozen.result_path.is_file():
         raise RustH0AuthorizationError("pinned Rust solve-job did not publish a result")
     result_bytes = frozen.result_path.read_bytes()
-    result = gate._read_json_bytes(result_bytes, "Rust solve-job result")
-    return {
-        "status": "solved",
-        "quadrature_order": frozen.quadrature_order,
-        "result_path": frozen.result_path.as_posix(),
-        "result_sha256": gate.sha256(result_bytes),
-        "job_sha256": gate.sha256(frozen.job_bytes),
-        "model_sha256": gate.sha256(frozen.model_path.read_bytes()),
-        "command_argv": authorized.command,
-        "result_schema": result.get("schema"),
-    }
+    if not result_bytes:
+        raise RustH0AuthorizationError("pinned Rust solve-job result is empty")
+    return result_bytes, gate._read_json_bytes(result_bytes, "Rust solve-job result")
+
+
+def _invoke_authorized_cli(authorized: AuthorizedRustPilot) -> dict[str, Any]:
+    frozen = authorized.frozen
+    frozen.assembly_path.parent.mkdir(parents=True, exist_ok=True)
+    frozen.result_path.parent.mkdir(parents=True, exist_ok=True)
+    succeeded = False
+    try:
+        assembly_completed = _invoke_cli(authorized.assembly_command, frozen.root)
+        if assembly_completed.returncode != 0:
+            raise RustH0AuthorizationError(
+                f"pinned Rust h0 assembly exited with status {assembly_completed.returncode}"
+            )
+        assembly_bytes, assembly = _read_assembly_output(authorized)
+        assembly_digest = gate.sha256(assembly_bytes)
+        _revalidate_before_invoke(authorized, assembly_sha256=assembly_digest)
+        result_bytes, result = _run_solve_job(authorized)
+        if gate.sha256(frozen.assembly_path.read_bytes()) != assembly_digest:
+            raise RustH0AuthorizationError("Rust K/F output changed during solve-job execution")
+        succeeded = True
+        return {
+            "status": "solved",
+            "quadrature_order": frozen.quadrature_order,
+            "authorization_record_sha256": gate.sha256(authorized.authorization_bytes),
+            "result_path": frozen.result_path.as_posix(),
+            "result_sha256": gate.sha256(result_bytes),
+            "job_sha256": gate.sha256(frozen.job_bytes),
+            "model_sha256": gate.sha256(frozen.model_path.read_bytes()),
+            "command_argv": authorized.command,
+            "result_schema": result.get("schema"),
+            "assembly_result_path": frozen.assembly_path.as_posix(),
+            "assembly_result_sha256": assembly_digest,
+            "assembly_command_argv": authorized.assembly_command,
+            "assembly_result_schema": assembly.get("schema"),
+            "assembly_mechanics_solved": assembly.get("mechanics_solved"),
+        }
+    finally:
+        _discard_generated_path(frozen.job_path)
+        if not succeeded:
+            _discard_generated_path(frozen.assembly_path)
+            _discard_generated_path(frozen.result_path)
 
 
 def run_authorized_reference(
     *,
     quadrature_order: int,
     authorization_path: Path,
+    assembly_output_path: Path,
     output_path: Path,
 ) -> dict[str, Any]:
     root = ROOT.resolve()
     try:
         gate._require_committed_inputs(root, authorization_path)
-        frozen = _load_frozen_pilot(root, quadrature_order, output_path)
+        frozen = _load_frozen_pilot(
+            root, quadrature_order, assembly_output_path, output_path
+        )
         authorized = _authorize_rust_pilot(frozen, authorization_path, quadrature_order)
         _revalidate_before_invoke(authorized)
         return _invoke_authorized_cli(authorized)
@@ -347,11 +497,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--quadrature-order", type=int, choices=gate.ALLOWED_QUADRATURE_ORDERS, required=True
     )
+    parser.add_argument("--assembly-output", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     receipt = run_authorized_reference(
         quadrature_order=args.quadrature_order,
         authorization_path=args.authorization_record,
+        assembly_output_path=args.assembly_output,
         output_path=args.output,
     )
     print(json.dumps(receipt, sort_keys=True))
@@ -362,5 +514,5 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except RustH0AuthorizationError as error:
-        print(f"refused before Rust FieldCraft solve-job: {error}", file=sys.stderr)
+        print(f"refused before Rust FieldCraft assembly/solve-job: {error}", file=sys.stderr)
         raise SystemExit(2) from error

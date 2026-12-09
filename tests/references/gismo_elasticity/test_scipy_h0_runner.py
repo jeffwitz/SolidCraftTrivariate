@@ -246,6 +246,21 @@ def authorize_synthetic_repository(root: Path, authorized_argv: list[str]) -> No
 
 
 class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
+    def test_exact_shared_command_keys_include_rust_assembly(self) -> None:
+        self.assertEqual(
+            runner.REQUIRED_COMMANDS,
+            (
+                "scipy_q16",
+                "scipy_q32",
+                "rust_assembly_q16",
+                "rust_assembly_q32",
+                "rust_q16",
+                "rust_q32",
+                "gismo_q16",
+                "gismo_q32",
+            ),
+        )
+
     def test_shared_tracked_input_key_path_map_is_exact(self) -> None:
         expected = {
             "manifest": "tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json",

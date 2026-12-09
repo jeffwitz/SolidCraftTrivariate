@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -182,14 +183,32 @@ def _write_authorization(
         root, current_hashes, static_mismatch=bundle_static_mismatch
     )
     output_path = root / "synthetic-results/rust-q16.json"
+    assembly_output_path = output_path.with_name("rust-q16-assembly.json")
     job_override = output_path.with_name(f".{output_path.name}.q16.job.json")
     q32_output_path = output_path.with_name("rust-q32.json")
+    q32_assembly_output_path = q32_output_path.with_name("rust-q32-assembly.json")
     q32_job_path = q32_output_path.with_name(f".{q32_output_path.name}.q32.job.json")
     rust_cli = executables["rust_cli"].resolve()
+    assembly_driver = executables["rust_h0_assembly_driver"].resolve()
     model_abs = frozen["model"].resolve()
+    manifest_abs = (root / gate.MANIFEST_RELATIVE).resolve()
     commands = {
         "scipy_q16": ["scipy-runner.py", "--quadrature-order", "16"],
         "scipy_q32": ["scipy-runner.py", "--quadrature-order", "32"],
+        "rust_assembly_q16": [
+            str(assembly_driver),
+            str(manifest_abs),
+            "q16",
+            str(assembly_output_path.resolve()),
+            frozen["sequence_sha"],
+        ],
+        "rust_assembly_q32": [
+            str(assembly_driver),
+            str(manifest_abs),
+            "q32",
+            str(q32_assembly_output_path.resolve()),
+            frozen["sequence_sha"],
+        ],
         "rust_q16": [str(rust_cli), "solve-job", str(model_abs), str(job_override), str(output_path.resolve())],
         "rust_q32": [
             str(rust_cli),
@@ -226,6 +245,7 @@ def _write_authorization(
     authorization_path.write_text(json.dumps(authorization), encoding="utf-8")
     return {
         "output": output_path,
+        "assembly_output": assembly_output_path,
         "authorization": authorization_path,
         "current_hashes": current_hashes,
     }
@@ -267,7 +287,9 @@ def make_repository(
         "mapper_sha": authorized["current_hashes"]["gismo_mapper_audit"],
         "boundary_sha": authorized["current_hashes"]["boundary_load_audit"],
         "rust_cli": runtime["executables"]["rust_cli"],
+        "assembly_driver": runtime["executables"]["rust_h0_assembly_driver"],
         "output": authorized["output"],
+        "assembly_output": authorized["assembly_output"],
         "authorization": authorized["authorization"],
         "model": frozen["model"],
         "sequence": root / gate.SEQUENCE_RELATIVE,
@@ -275,9 +297,19 @@ def make_repository(
 
 
 class RustH0RunnerAuthorizationTests(unittest.TestCase):
-    def _run_and_assert_refusal(self, case, message: str, *, mutate_binary: bool = False, output=None):
+    def _run_and_assert_refusal(
+        self,
+        case,
+        message: str,
+        *,
+        mutate_binary: bool = False,
+        assembly_output=None,
+        output=None,
+        preserve_existing: Path | None = None,
+    ):
         if mutate_binary:
             case["rust_cli"].write_bytes(b"replaced after pin")
+        assembly_path = assembly_output or case["assembly_output"]
         result_path = output or case["output"]
         with (
             patch.object(rust_runner, "ROOT", case["root"]),
@@ -292,10 +324,15 @@ class RustH0RunnerAuthorizationTests(unittest.TestCase):
             rust_runner.run_authorized_reference(
                 quadrature_order=16,
                 authorization_path=case["authorization"],
+                assembly_output_path=assembly_path,
                 output_path=result_path,
             )
         invoke.assert_not_called()
-        self.assertFalse(result_path.exists())
+        for path in (assembly_path, result_path):
+            if path == preserve_existing:
+                self.assertTrue(path.exists())
+            else:
+                self.assertFalse(path.exists())
 
     def test_authorization_binary_pin_mismatch_stops_before_subprocess(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -310,6 +347,263 @@ class RustH0RunnerAuthorizationTests(unittest.TestCase):
                 case,
                 "argv does not match authorized rust_q16",
                 output=other_output,
+            )
+
+    def test_authorized_assembly_argv_mismatch_stops_before_subprocess(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            case = make_repository(Path(temporary))
+            other_assembly = case["root"] / "synthetic-results/unapproved-assembly.json"
+            self._run_and_assert_refusal(
+                case,
+                "argv does not match authorized rust_assembly_q16",
+                assembly_output=other_assembly,
+            )
+
+    def test_synthetic_assembly_precedes_solve_and_receipt_pins_kf(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            case = make_repository(Path(temporary))
+            assembly_bytes = json.dumps(
+                {
+                    "schema": "rust_gismo_fieldcraft_h0_assembly_v1",
+                    "case": "x64_y64",
+                    "level": 0,
+                    "quadrature_order": 16,
+                    "mechanics_solved": False,
+                    "source_manifest_sha256": case["manifest_sha"],
+                    "authorization_record_sha256": sha256(
+                        case["authorization"].read_bytes()
+                    ),
+                    "matrix_offsets": [0, 1],
+                    "matrix_columns": [0],
+                    "matrix_block_values_row_major": [1.0],
+                    "rhs_interleaved_xyz": [0.0, 0.0, 0.0],
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+            solve_bytes = b'{"schema":"synthetic_solve_result_v1"}'
+
+            def synthetic_process(argv, cwd):
+                self.assertEqual(cwd, case["root"])
+                if Path(argv[0]) == case["assembly_driver"]:
+                    case["assembly_output"].write_bytes(assembly_bytes)
+                elif Path(argv[0]) == case["rust_cli"]:
+                    case["output"].write_bytes(solve_bytes)
+                else:
+                    self.fail(f"unexpected authorized subprocess argv: {argv}")
+                return subprocess.CompletedProcess(argv, 0)
+
+            with (
+                patch.object(rust_runner, "ROOT", case["root"]),
+                patch.object(gate, "MANIFEST_SHA256", case["manifest_sha"]),
+                patch.object(gate, "PILOT_SEQUENCE_SHA256", case["sequence_sha"]),
+                patch.object(gate, "MANIFEST_INDEX_SHA256", case["index_sha"]),
+                patch.object(gate, "MAPPER_AUDIT_SHA256", case["mapper_sha"]),
+                patch.object(gate, "BOUNDARY_AUDIT_SHA256", case["boundary_sha"]),
+                patch.dict(
+                    "os.environ",
+                    {
+                        **rust_runner.REQUIRED_THREAD_CONTROLS,
+                        "PATH": os.environ.get("PATH", ""),
+                    },
+                    clear=True,
+                ),
+                patch("os.sched_getaffinity", return_value={0}),
+                patch.object(rust_runner, "_invoke_cli", side_effect=synthetic_process) as invoke,
+            ):
+                receipt = rust_runner.run_authorized_reference(
+                    quadrature_order=16,
+                    authorization_path=case["authorization"],
+                    assembly_output_path=case["assembly_output"],
+                    output_path=case["output"],
+                )
+
+            calls = invoke.call_args_list
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(calls[0].args[0], receipt["assembly_command_argv"])
+            self.assertEqual(calls[1].args[0], receipt["command_argv"])
+            self.assertEqual(
+                receipt["authorization_record_sha256"],
+                sha256(case["authorization"].read_bytes()),
+            )
+            self.assertEqual(receipt["assembly_result_sha256"], sha256(assembly_bytes))
+            self.assertEqual(receipt["result_sha256"], sha256(solve_bytes))
+            self.assertFalse(receipt["assembly_mechanics_solved"])
+            self.assertTrue(case["assembly_output"].is_file())
+            self.assertTrue(case["output"].is_file())
+
+    def test_gate_change_after_assembly_stops_before_solve_and_cleans_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            case = make_repository(Path(temporary))
+            assembly_bytes = json.dumps(
+                {
+                    "schema": "rust_gismo_fieldcraft_h0_assembly_v1",
+                    "case": "x64_y64",
+                    "level": 0,
+                    "quadrature_order": 16,
+                    "mechanics_solved": False,
+                    "source_manifest_sha256": case["manifest_sha"],
+                    "authorization_record_sha256": sha256(
+                        case["authorization"].read_bytes()
+                    ),
+                    "matrix_offsets": [0, 1],
+                    "matrix_columns": [0],
+                    "matrix_block_values_row_major": [1.0],
+                    "rhs_interleaved_xyz": [0.0, 0.0, 0.0],
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+            gate_path = case["root"] / gate.GATE_RELATIVE
+
+            def mutate_gate_after_assembly(argv, _cwd):
+                case["assembly_output"].write_bytes(assembly_bytes)
+                gate_path.write_bytes(gate_path.read_bytes() + b" ")
+                return subprocess.CompletedProcess(argv, 0)
+
+            with (
+                patch.object(rust_runner, "ROOT", case["root"]),
+                patch.object(gate, "MANIFEST_SHA256", case["manifest_sha"]),
+                patch.object(gate, "PILOT_SEQUENCE_SHA256", case["sequence_sha"]),
+                patch.object(gate, "MANIFEST_INDEX_SHA256", case["index_sha"]),
+                patch.object(gate, "MAPPER_AUDIT_SHA256", case["mapper_sha"]),
+                patch.object(gate, "BOUNDARY_AUDIT_SHA256", case["boundary_sha"]),
+                patch.dict(
+                    "os.environ",
+                    {
+                        **rust_runner.REQUIRED_THREAD_CONTROLS,
+                        "PATH": os.environ.get("PATH", ""),
+                    },
+                    clear=True,
+                ),
+                patch("os.sched_getaffinity", return_value={0}),
+                patch.object(
+                    rust_runner, "_invoke_cli", side_effect=mutate_gate_after_assembly
+                ) as invoke,
+                self.assertRaisesRegex(
+                    rust_runner.RustH0AuthorizationError,
+                    "pilot input is dirty relative to HEAD: pre_run_gate",
+                ),
+            ):
+                rust_runner.run_authorized_reference(
+                    quadrature_order=16,
+                    authorization_path=case["authorization"],
+                    assembly_output_path=case["assembly_output"],
+                    output_path=case["output"],
+                )
+
+            self.assertEqual(invoke.call_count, 1)
+            self.assertFalse(case["assembly_output"].exists())
+            self.assertFalse(case["output"].exists())
+
+    def test_child_failure_cleans_partial_assembly_and_solve_outputs(self) -> None:
+        for failed_stage in ("assembly", "solve"):
+            with self.subTest(failed_stage=failed_stage), tempfile.TemporaryDirectory() as temporary:
+                case = make_repository(Path(temporary))
+                assembly_bytes = json.dumps(
+                    {
+                        "schema": "rust_gismo_fieldcraft_h0_assembly_v1",
+                        "case": "x64_y64",
+                        "level": 0,
+                        "quadrature_order": 16,
+                        "mechanics_solved": False,
+                        "source_manifest_sha256": case["manifest_sha"],
+                        "authorization_record_sha256": sha256(
+                            case["authorization"].read_bytes()
+                        ),
+                        "matrix_offsets": [0, 1],
+                        "matrix_columns": [0],
+                        "matrix_block_values_row_major": [1.0],
+                        "rhs_interleaved_xyz": [0.0, 0.0, 0.0],
+                    },
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode()
+
+                def fail_child(argv, _cwd):
+                    if Path(argv[0]) == case["assembly_driver"]:
+                        case["assembly_output"].write_bytes(assembly_bytes)
+                        status = 7 if failed_stage == "assembly" else 0
+                    else:
+                        case["output"].write_bytes(b"partial solve output")
+                        status = 9
+                    return subprocess.CompletedProcess(argv, status)
+
+                expected_error = (
+                    "pinned Rust h0 assembly exited"
+                    if failed_stage == "assembly"
+                    else "pinned Rust solve-job exited"
+                )
+                with (
+                    patch.object(rust_runner, "ROOT", case["root"]),
+                    patch.object(gate, "MANIFEST_SHA256", case["manifest_sha"]),
+                    patch.object(gate, "PILOT_SEQUENCE_SHA256", case["sequence_sha"]),
+                    patch.object(gate, "MANIFEST_INDEX_SHA256", case["index_sha"]),
+                    patch.object(gate, "MAPPER_AUDIT_SHA256", case["mapper_sha"]),
+                    patch.object(gate, "BOUNDARY_AUDIT_SHA256", case["boundary_sha"]),
+                    patch.dict(
+                        "os.environ",
+                        {
+                            **rust_runner.REQUIRED_THREAD_CONTROLS,
+                            "PATH": os.environ.get("PATH", ""),
+                        },
+                        clear=True,
+                    ),
+                    patch("os.sched_getaffinity", return_value={0}),
+                    patch.object(rust_runner, "_invoke_cli", side_effect=fail_child) as invoke,
+                    self.assertRaisesRegex(
+                        rust_runner.RustH0AuthorizationError, expected_error
+                    ),
+                ):
+                    rust_runner.run_authorized_reference(
+                        quadrature_order=16,
+                        authorization_path=case["authorization"],
+                        assembly_output_path=case["assembly_output"],
+                        output_path=case["output"],
+                    )
+
+                self.assertEqual(invoke.call_count, 1 if failed_stage == "assembly" else 2)
+                self.assertFalse(case["assembly_output"].exists())
+                self.assertFalse(case["output"].exists())
+                self.assertFalse(case["output"].with_name(".rust-q16.json.q16.job.json").exists())
+
+    def test_existing_or_overlapping_outputs_refuse_before_subprocess(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            case = make_repository(Path(temporary))
+            case["assembly_output"].parent.mkdir(parents=True, exist_ok=True)
+            case["assembly_output"].write_bytes(b"keep existing assembly output")
+            self._run_and_assert_refusal(
+                case,
+                "refusing to overwrite an existing Rust pilot result",
+                preserve_existing=case["assembly_output"],
+            )
+
+        with tempfile.TemporaryDirectory() as temporary:
+            case = make_repository(Path(temporary))
+            case["output"].parent.mkdir(parents=True, exist_ok=True)
+            case["output"].write_bytes(b"keep existing solve output")
+            self._run_and_assert_refusal(
+                case,
+                "refusing to overwrite an existing Rust pilot result",
+                preserve_existing=case["output"],
+            )
+
+        with tempfile.TemporaryDirectory() as temporary:
+            case = make_repository(Path(temporary))
+            self._run_and_assert_refusal(
+                case,
+                "Rust assembly and solve output paths overlap",
+                output=case["assembly_output"],
+            )
+
+        with tempfile.TemporaryDirectory() as temporary:
+            case = make_repository(Path(temporary))
+            nested_output = case["assembly_output"].with_suffix("")
+            self._run_and_assert_refusal(
+                case,
+                "Rust assembly and solve output paths overlap",
+                assembly_output=nested_output,
+                output=nested_output / "nested-result.json",
             )
 
     def test_replaced_pinned_binary_stops_before_subprocess(self) -> None:

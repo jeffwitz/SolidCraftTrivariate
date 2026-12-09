@@ -7,7 +7,7 @@ is enabled, and a separate authorization record pins both q16/q32 bundles,
 solver binaries, and the refreshed run environment. Synthetic tests exercise
 the authorization contract without assembling a FieldCraft model.
 
-The shared authorization schema uses six named command entries (the names in
+The shared authorization schema uses eight named command entries (the names in
 ``REQUIRED_COMMANDS``); each value is the exact argv vector as a JSON string
 array, with no shell-string parsing. The two SciPy entries must equal the
 current Python process's ``sys.argv`` exactly as seen after the campaign
@@ -107,6 +107,8 @@ REQUIRED_EVIDENCE = (
 REQUIRED_COMMANDS = (
     "scipy_q16",
     "scipy_q32",
+    "rust_assembly_q16",
+    "rust_assembly_q32",
     "rust_q16",
     "rust_q32",
     "gismo_q16",
@@ -305,7 +307,7 @@ def validate_authorization_record(
 
     commands = authorization.get("commands", {})
     if not isinstance(commands, dict) or set(commands) != set(REQUIRED_COMMANDS):
-        raise PreRunAuthorizationError("pre-run record must pin all six named command argv vectors")
+        raise PreRunAuthorizationError("pre-run record must pin all eight named command argv vectors")
     for name in REQUIRED_COMMANDS:
         argv = commands.get(name)
         if (

@@ -1,5 +1,0 @@
-rev 0adf20f58c0839777b6b9d094e9e235d93247523 dirty=0
-narrow rc=0 664s :: cargo test --locked --offline --release --test s4_cut_fallback --test s4_typed_history --test s4_through_cut --test s4_isolation_witness --test section_patches -- --nocapture --test-threads=2
-d10-full-campaign rc=0 440s :: cargo test --locked --offline --release --test s4_cut_fallback generated_cuts_after_a_fillet_fall_back_only_when_independent_full -- --ignored --nocapture
-t2-make-check rc=0 490s :: make check
-t2-integration-plugin rc=0 58s :: env CHECK_PLUGIN=1 make check-integration

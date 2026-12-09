@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["EdgeTreatment"],"fn":["treat_orthogonal_prism_corner"],"struct":["EdgeTreatmentResult","RationalLength","VolumeExpression"]};

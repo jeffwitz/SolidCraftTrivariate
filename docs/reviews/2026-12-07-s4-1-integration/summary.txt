@@ -1,7 +1,0 @@
-rev 60c1add578f0fb8940e6facdc4db06715069fe6e dirty=0
-t2-make-check rc=0 481s :: make check
-t2-integration-plugin rc=0 68s :: env CHECK_PLUGIN=1 make check-integration
-s4-tests rc=0 40s :: cargo test --locked --offline --release --test s4_through_cut --test s4_isolation_witness -- --nocapture --test-threads=3
-s4-full-campaign rc=0 68s :: cargo test --locked --offline --release --test s4_through_cut generated_through_cuts_after_treatments_full -- --ignored --nocapture
-spline-corpus-refusals rc=0 80s :: cargo test --locked --offline --release --test section_patches native_cap_edits_of_generated_spline_holes -- --exact --nocapture
-export-audit rc=0 4s :: cargo test --locked --offline --release --test section_patches every_corpus_body_exports_a_closed_native_step -- --exact

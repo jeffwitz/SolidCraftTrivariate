@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["FaceClass","LineageRole","Role"],"fn":["arrange"],"struct":["Arrangement","ArrangementEdge","Face","FaceEdge","LineageKey","Provenance","Segment"]};

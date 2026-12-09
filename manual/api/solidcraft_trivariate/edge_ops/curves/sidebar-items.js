@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["CurveGeometry","CurvePredicateError","FrameClassification","OffsetCertification"],"fn":["certify_general_offset","classify_curve","classify_frame_field","curve_type"],"struct":["CurveClassification","RationalBezierSpan","RationalVectorField"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["EdgeSelection"],"fn":["crease_plan","resolve_edge_selection"],"struct":["CreasePlan","EdgeReference","EdgeTreatmentSelectionPlan"]};

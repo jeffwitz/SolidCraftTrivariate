@@ -1,2 +1,0 @@
-a250d273e87e68f71ce3066aeb7650f3a54ebd4f6805b57632888d0f29013641  stage/solidcraft-trivariate/solidcraft-trivariate.wasm
-1fa4715e8757f3ca3c4ff833d7a411df9c193afa038a423841696304095e4f47  dist/solidcraft-trivariate-0.5.0.zip

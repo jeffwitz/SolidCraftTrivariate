@@ -1,2 +1,0 @@
-{"a": {"vertex": [14, 14], "first": ["chamfer", 0.5], "replacement": ["fillet", 1], "after_reopen": ["chamfer", 0.5]},
- "b": {"vertex": [40, 0], "treatment": ["fillet", 1]}}

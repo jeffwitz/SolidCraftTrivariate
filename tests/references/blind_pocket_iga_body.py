@@ -766,19 +766,29 @@ def run_m2_case(body_path, refinement, order, reference_order=20, max_depth=8, v
         reference_method='subdivided_fixed_gauss20'
     resultant=Fload.reshape(-1,3).sum(axis=0)+reactions.reshape(-1,3).sum(axis=0)
     force_scale=max(float(np.sum(np.linalg.norm(Fload.reshape(-1,3),axis=1))),1e-300)
+    error_metrics=reference_error_metrics(chosen,reference_converged)
     result={'case':'M2_manufactured_solution','body_sha256':__import__('hashlib').sha256(Path(body_path).read_bytes()).hexdigest(),
             'parents':len(parents),'refinement':refinement,'quadrature':order,
             'reference_quadrature':reference_order,'reference_quadratures':[20,24] if duffy else [reference_order],
             'reference_method':reference_method,'reference_adaptive_depth':depth_used,'reference_converged':reference_converged,
             'reference_relative_change':convergence,'scalar_dofs':ndof,'fixed_scalar_dofs':len(boundary_ids),
             'free_system_relative_residual':free_residual,'relative_force_imbalance':float(np.linalg.norm(resultant)/force_scale),
-            'displacement_error_l2':float(np.sqrt(max(chosen[0],0.))),
-            'energy_error_norm':float(np.sqrt(max(chosen[1],0.))),
-            'exact_energy_norm':float(np.sqrt(max(chosen[2],0.))),
-            'relative_energy_error':float(np.sqrt(max(chosen[1],0.))/max(np.sqrt(max(chosen[2],0.)),1e-300)),
+            **error_metrics,
             'jacobian_signs':{k:int(v) for k,v in signs.items()},'jacobian_abs_range':jrange}
     if verbose: print(json.dumps(result,sort_keys=True,indent=2))
     return result
+
+
+def reference_error_metrics(chosen, converged):
+    keys=('displacement_error_l2','energy_error_norm','exact_energy_norm','relative_energy_error')
+    if not converged:
+        return {key:None for key in keys}
+    displacement_error=float(np.sqrt(max(chosen[0],0.)))
+    energy_error=float(np.sqrt(max(chosen[1],0.)))
+    exact_energy=float(np.sqrt(max(chosen[2],0.)))
+    return {'displacement_error_l2':displacement_error,'energy_error_norm':energy_error,
+            'exact_energy_norm':exact_energy,
+            'relative_energy_error':energy_error/max(exact_energy,1e-300)}
 
 
 def region_face_controls(parent, region):

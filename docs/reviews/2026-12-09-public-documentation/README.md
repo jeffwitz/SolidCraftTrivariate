@@ -1,0 +1,10 @@
+# Public documentation refresh
+
+Documentation-only branch based on main 4b18dac7d505254195e0f63120e79c419f67c7e6. S4.4 review source 78ea9c25089febc319b97990389af2b90202ff0d is cited explicitly as unmerged. No native geometry, gallery recipe, generated model, test or package is changed.
+
+- Landing page: project-first presentation; preserved gallery routes and deep-link redirect.
+- README: concise overview and dated matrix; previous detailed workflows retained in docs/reference-workflows.md.
+- Scientific manual: native feature history, construction tree, capability scope, clarified older plugin paths.
+- Figures: analytic SVGs, true proportional sections and an enlarged opening-rim detail. The acceptance script gives a = 1/16 mm while the prose report says 0.25 mm; the script is the figure source.
+
+Review on a local checkout with the static HTTP server, then run `make check-docs-figures` and `make docs-html` if manual build inputs are installed. This branch does not claim that a browser visual review or Sphinx build has been executed remotely.

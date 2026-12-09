@@ -14,13 +14,13 @@ Select any diagram to open its vector version at full size.
 
 .. note::
 
-   **Scope of this guide.** The kernel includes persistent parents and
-   prepared straight extrusion-edge treatments. The review candidates
-   cover adaptive contact placement and rectangular pocket-floor edits.
-   General curved-edge edits, broader floor layouts, host migration and
-   analysis qualification have separate gates. The
-   `current status <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
-   tracks qualification and integration revisions.
+   **Scope of this guide.** The main branch includes persistent parents,
+   prepared edge treatments, native cap edits, typed through cuts and
+   history replay within their admitted classes. The S4.4 compact pocket
+   workflow is a separate review candidate. General edge interactions and
+   IGA admissibility have separate qualification gates. See
+   :doc:`current-capabilities` and :doc:`native-feature-history`.
+   The development STATUS tracks exact qualification revisions.
 
 .. figure:: ../_static/kernel-figures/construction-philosophy.svg
    :target: ../_static/kernel-figures/construction-philosophy.svg

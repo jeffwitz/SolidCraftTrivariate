@@ -1,5 +1,18 @@
 # Project status
 
+## Current overview (2026-12-09)
+
+Main at `4b18dac` integrates S3 cap edits, S4.2 typed circular through cuts,
+D10 and the STEP sewing/orientation corrections. S4.3 compact support is an
+opt-in pilot. The S4.4 compact blind-pocket/history/isolated-headless plugin
+candidate is published separately at [`78ea9c2`](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md); it is not in
+main. Connected kernel support is demonstrated on that branch, while
+connected plugin and GUI acceptance remain open. See the [dated public
+capability matrix](rtd/reference/current-capabilities.rst).
+
+The entries below retain their chronological evidence; statements about what
+was pending in earlier stages must be read in that historical context.
+
 Resuming the edge-treatment work: read the
 [resumption guide](plans/2026-12-04-hard-problems-handoff.md) first.
 
@@ -64,11 +77,9 @@ circle), every other parent byte-identical, new wall treatable by
 `edit_cap`; 72 generated cuts after a fillet or chamfer pass (T3), chamfer
 of the new hole native (71/72, one explicit integer-capacity refusal),
 replay with a replaced fillet keeps the cut and its chamfer
-byte-identical. Not yet in `NativeHistory`, the sidecar or the plugin.
-Needed from the owner: a decision record for the typed history request
-(`native_feature_v1` gains a `through_cut` kind), and the choice to pursue
-option A (compact parametric support of cap edits) for cuts inside treated
-parents.
+byte-identical. At the S4.1 stage this was library-only. S4.2 subsequently integrated
+typed history, sidecar persistence and the plugin route (see next entry).
+The compact-support option remains a separate S4.3 pilot.
 
 **S4.2 typed history, persistence and SolidCraft route (2026-12-07,
 branch `claude/s42-typed-history`, integrated in `main` 2026-12-08).** Scope: the S4.1 class
@@ -104,8 +115,8 @@ fillet-moved parent (18.7 s), near miss refused with the document
 unchanged, fillet replacement replaying the rebuilt cut, audits pass; some
 section rebuilds exceed the shipped runtime limit. Report
 [reviews/2026-12-08-s4-d10](reviews/2026-12-08-s4-d10/README.md).
-The D10 chamfer STEP-export defect is fixed on candidate branch
-`luna/s4-export-integration`: exact monotone rational straight edges are
+The D10 chamfer STEP-export defect was fixed on
+`luna/s4-export-integration` and integrated at `6946719`: exact monotone rational straight edges are
 canonicalized only in the derived boundary shell and split at exact foreign
 vertices. Persistent parents and face maps remain unchanged. The D10
 regression is active, rational T-junction tests cover two and three foreign

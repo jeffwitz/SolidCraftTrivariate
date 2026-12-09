@@ -4,6 +4,14 @@
 
 Start with the [project README](../README.md) to build the Rust CLI and run a sketch through planning, construction and audit. The [interactive gallery](https://jeffwitz.github.io/SolidCraftTrivariate/) lets you inspect published models and download their inputs.
 
+## Current project overview
+
+Start with the [dated capability matrix](rtd/reference/current-capabilities.rst)
+and [illustrated native feature history](rtd/reference/native-feature-history.rst).
+The [reference workflows](reference-workflows.md) retain the earlier detailed
+recipe-based README without presenting historical examples as current feature
+coverage.
+
 ## Understand the kernel first
 
 The illustrated [construction philosophy](rtd/reference/kernel-philosophy.rst)

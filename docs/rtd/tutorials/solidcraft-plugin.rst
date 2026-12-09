@@ -1,6 +1,14 @@
 Edit a bracket from the compact ribbon
 ======================================
 
+.. note::
+
+   This is the historical bracket tutorial for the 0.48.1 workstation
+   kit, not the current native-history acceptance workflow. For reviewed
+   0.52 capabilities and the S4.4 review example see
+   :doc:`../reference/current-capabilities` and
+   :doc:`../reference/native-feature-history`.
+
 This exercise uses the sharp bracket supplied with the plugin. Work on a copy.
 You will add material on a wing and identify the geometry that can be passed
 to analysis. The modeling dimensions below are in millimetres.
@@ -65,7 +73,8 @@ Make a feature from a face sketch
    rectangle within the material. Finish the sketch. The face attachment
    identifies the owning body and the direction of the extrusion.
 #. Open **Extrude**, choose **Add material**, and enter 2 mm. Rotate the bracket
-   until the side of the raised pad is visible. Undo the operation, reopen
+   until the side of the raised pad is visible, if admitted by that kit.
+   Undo the operation, reopen
    **Extrude** and choose **Remove material** to leave a pocket instead.
 #. To try a spline, start another face sketch. Close the fit-point curve at
    its first point and finish the sketch. Use a regular, simple profile.

@@ -1,6 +1,12 @@
 Which model does the solver see?
 ================================
 
+.. note::
+
+   The tool-only bracket example below is historical. The current native
+   section route refuses incomplete host-only results; see
+   :doc:`../reference/native-feature-history`.
+
 A face extrusion on the bracket illustrates the importance of identifying
 the operand. The Rust kernel can construct the spline extrusion tool.
 SolidCraft can combine its STEP boundary with an edited bracket and display

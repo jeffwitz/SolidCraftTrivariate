@@ -249,6 +249,7 @@ fn merge_target_edit(
         replaced: edit.replaced.clone(),
         created: edit.created.clone(),
         certified_cells: edit.certified_cells,
+        construction: edit.construction.clone(),
     })
 }
 

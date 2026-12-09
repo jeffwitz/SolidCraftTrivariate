@@ -11,7 +11,9 @@ use solidcraft_trivariate::json::Json;
 use solidcraft_trivariate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
 use solidcraft_trivariate::nurbs_interface::{BoundaryRegion, VolumeInterface};
 use solidcraft_trivariate::nurbs_volume::NurbsVolume;
-use solidcraft_trivariate::section_patches::{CircularBlindPocket, PocketEntry, PocketFrame};
+use solidcraft_trivariate::section_patches::{
+    CircularBlindPocket, PocketConstruction, PocketEntry, PocketFrame,
+};
 use std::collections::BTreeSet;
 
 fn q(n: i64, d: i64) -> Q {
@@ -211,9 +213,14 @@ fn assert_replacement_counts(
     source: &NurbsBody,
     edit: &solidcraft_trivariate::section_patches::BlindPocketEdit,
 ) {
+    let expected_created = match &edit.construction {
+        PocketConstruction::CompactCoons => 5,
+        PocketConstruction::RegularNine { .. } => 9,
+    };
+    assert_eq!(edit.created.len(), expected_created);
     assert_eq!(
         edit.body.parents.len(),
-        source.parents.len() - 1 + edit.created.len()
+        source.parents.len() + expected_created - 1
     );
     let unique = edit.created.iter().collect::<BTreeSet<_>>();
     assert_eq!(unique.len(), edit.created.len());
@@ -383,6 +390,8 @@ fn multiple_lateral_interfaces_body() -> NurbsBody {
 
 #[test]
 fn connected_blind_pocket_preserves_partial_interfaces_on_fifty_seeded_cases() {
+    let mut compact_cases = 0;
+    let mut fallback_cases = 0;
     for seed in 0..50 {
         let (source, request, frame) = connected_body_case(seed);
         source.validate_structure().unwrap();
@@ -391,6 +400,11 @@ fn connected_blind_pocket_preserves_partial_interfaces_on_fifty_seeded_cases() {
 
         let edit = blind_pocket_in_connected_body(&source, "target", &request, &frame)
             .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
+
+        match &edit.construction {
+            PocketConstruction::CompactCoons => compact_cases += 1,
+            PocketConstruction::RegularNine { .. } => fallback_cases += 1,
+        }
 
         assert_eq!(source, baseline, "seed {seed}: input mutated");
         assert_replacement_counts(&baseline, &edit);
@@ -413,6 +427,14 @@ fn connected_blind_pocket_preserves_partial_interfaces_on_fifty_seeded_cases() {
             .validate_interface_orientation()
             .unwrap_or_else(|error| panic!("seed {seed}: {error}"));
     }
+    assert_eq!(
+        compact_cases, 50,
+        "seeded connected class should use compact fill"
+    );
+    assert_eq!(
+        fallback_cases, 0,
+        "seeded connected class unexpectedly fell back"
+    );
 }
 
 #[test]
@@ -432,6 +454,7 @@ fn connected_blind_pocket_preserves_two_lateral_interfaces_with_swap_and_flip() 
         .unwrap_or_else(|error| panic!("two-face transfer: {error}"));
 
     assert_eq!(source, baseline);
+    assert_eq!(edit.construction, PocketConstruction::CompactCoons);
     assert_replacement_counts(&baseline, &edit);
     assert_preserved_interfaces(&baseline, &edit, "target");
     for neighbor in &neighbors {

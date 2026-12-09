@@ -47,16 +47,23 @@ modify it.
 
 ## Current backing and limits
 
-The delegated constructor currently replaces one target parent with nine
-persistent parents: four annular parents and five floor-fill parents. For an
-input with `N` parents, the connected result therefore has `N + 8` parents.
-This count is derived from the delegated result in the adapter tests rather
-than hard-coded, so it remains compatible with a future compact fill.
+The delegated `blind_pocket` constructor defaults to `PreferCompact`. Its
+nominal `CompactCoons` result replaces the selected parent with four annular
+parents and one central floor-fill parent. Thus a connected input with `N`
+parents has `N + 4` parents when the compact construction is selected. If and
+only if the compact candidate fails in one of the constructor's documented
+fallback classes, it returns `RegularNine` with an explicit reason: that path
+replaces the target with nine parents and yields `N + 8` parents. The adapter
+does not encode either count into its placeholder remapping; it uses the
+delegated `created` identities and checks each remapping is bijective.
 
-The compact five-parent fill is being developed separately and has not yet
-been integrated into this adapter. Native history, persistent recipes,
-replacement/replay, and the SolidCraft plugin route are also pending. Analysis
-admissibility is not newly qualified by this adapter.
+The connected tests assert the actual construction mode and its matching
+parent count. On the compact-stack derivative, all 50 seeded two-parent cases
+used `CompactCoons` (50/50) with six result parents (`N + 4`); none fell back
+to `RegularNine`. The three-parent, two-neighbor witness also used
+`CompactCoons` and produced seven parents (`N + 4`). Native history, persistent
+recipes, replacement/replay, and the SolidCraft plugin route are pending.
+Analysis admissibility remains unqualified by this adapter.
 
 ## Exactness and regularity
 

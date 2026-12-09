@@ -7,14 +7,18 @@ has no `NativeHistory`, sidecar or SolidCraft plugin route.
 ## Base and scope
 
 - Base: Codex prototype `952fc422b69946dcc0681b59cb9483a575f811a9`.
-- Branch: `luna/night-connected-pocket`.
-- Code commit: `59208bd1a3e9a683d68544a9ed537880943485d9` (local, not pushed).
-- One untreated target parent in a valid connected `NurbsBody` is replaced by
-  the existing nine-parent pocket result; all other parents retain exact
-  `NurbsVolume` equality.
-- A two-parent witness grows from two to ten parents. The constructor itself
-  remains unchanged; the adapter extracts the target into a temporary
-  one-parent body and merges the resulting parents and interfaces back.
+- Original branch: `luna/night-connected-pocket`; its nine-parent checkpoint
+  remains available and was not rewritten.
+- Compact derivative: `luna/connected-compact-pocket`, based on
+  `luna/compact-blind-pocket` at `b664a4e` with the connected adapter commits
+  cherry-picked on top.
+- In this derivative, one untreated target parent in a connected body is
+  replaced by the delegated constructor's default compact result; every
+  non-target `NurbsVolume` remains exactly equal to its source value.
+- The tested two-parent witness grows from two to six parents (`N + 4`); the
+  three-parent/two-neighbor witness grows from three to seven. The adapter
+  extracts only the target into a temporary one-parent body and merges the
+  delegated parents and interfaces back.
 
 ## Admitted prototype class
 
@@ -40,8 +44,10 @@ dimensions, circle radius, pocket depth, upper/lower entry, exact rigid
 orientation, translation and uniform integer scale. Every generated instance
 has one partial lateral interface. A separate three-parent case treats two
 distinct target faces; one interface uses an axis swap and a parameter
-reversal. No claim is made for all possible multi-parent complexes or for
-arbitrary interface decompositions.
+reversal. On the compact derivative all 50 generated results selected
+`CompactCoons` (50/50) with no regular fallback; the multi-neighbor witness
+also selected `CompactCoons`. No claim is made for all possible multi-parent
+complexes or for arbitrary interface decompositions.
 
 ## Construction and checks
 
@@ -54,9 +60,11 @@ The merged body must pass exact interface comparison, complete side coverage,
 and opposed-orientation checks.
 
 No tolerance is added. Exactness is on the quantized rational input. Geometric
-validity inherits the existing nine-parent constructor's certificates and is
-rechecked by the merged-body topology audit. The regular map and mechanical
-admissibility are not newly qualified by this adapter.
+validity inherits the delegated constructor's certificates: the compact map
+with its declared boundary singularities when `CompactCoons` is selected, or
+the regular construction on an explicit fallback. The merged body is
+rechecked by the topology audit. Mechanical admissibility is not newly
+qualified by this adapter.
 
 Typed/string refusals include an invalid input or target, an unconnected
 target, cap interfaces, target embedded edges, incomplete target boundary
@@ -69,7 +77,7 @@ input; refusal leaves it unchanged.
 
 ## Validation
 
-The final focused run was:
+The original nine-parent branch's focused run was:
 
 ```bash
 CARGO_TARGET_DIR=/tmp/sct-cargo-connected-debug rtk cargo test --locked --offline \
@@ -97,6 +105,36 @@ An earlier iteration had a test-helper compile error and a wrong assertion
 about which of the four ring parents carries a side. Both were corrected before
 the final passing run. An optimized-profile compile was interrupted before any
 test execution and is not counted as validation.
+
+## Compact-stack composition check
+
+The connected adapter was cherry-picked onto the compact constructor stack in
+the derivative branch named above. That constructor adds a `PocketConstruction`
+result; the adapter now forwards it unchanged. The test asserts five created
+parents and `N + 4` for `CompactCoons`, or nine created parents and `N + 8`
+for an explicitly reported `RegularNine` fallback. The 50-case connected
+generator requires the default compact path for every case, and the two-neighbor
+swapped/flipped witness explicitly requires compact mode. All 50 generated
+cases passed compact with zero fallback; the N=3 witness also passed with seven
+total parents. Exact interface comparisons succeed against unchanged
+neighbors, and all non-target volumes compare equal to their source values.
+Cap interfaces remain an explicit atomic refusal.
+
+Command and result on branch `luna/connected-compact-pocket`:
+
+```bash
+/usr/bin/time -p env CARGO_TARGET_DIR=/tmp/sct-cargo-connected-compact \
+  rtk cargo test --profile iter --locked --offline \
+  --test connected_blind_pocket -- --nocapture
+```
+
+Result after rebase onto compact tip `7d4e415`: **3 passed**;
+cargo-reported test runtime **2.70 s**, total command wall time **3.08 s**
+(`real 3.08`, `user 3.01`, `sys 0.18`). The first
+composition compile exposed a missing `construction` field in the adapter's
+result assembly; forwarding the delegated mode fixed it before the passing
+run. No plugin, history, public module registration, or STATUS change is part
+of this derivative.
 
 ## Remaining work
 

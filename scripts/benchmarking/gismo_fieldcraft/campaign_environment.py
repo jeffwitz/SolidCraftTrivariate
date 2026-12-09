@@ -406,6 +406,11 @@ def capture_inputs_and_executables(root: Path, paths: dict[str, Path], pinned_bu
         if inputs["repository_files"][name] != digest:
             raise ValueError(f"frozen pre-run evidence hash mismatch: {name}")
     rust = executable_record(paths["rust_binary"])
+    rust_h0_assembly = (
+        executable_record(paths["rust_h0_assembly_binary"])
+        if "rust_h0_assembly_binary" in paths
+        else None
+    )
     mapper = executable_record(paths["mapper_binary"])
     surface = executable_record(paths["surface_binary"])
     if rust["sha256"] != RUST_EXECUTABLE_SHA256:
@@ -414,7 +419,15 @@ def capture_inputs_and_executables(root: Path, paths: dict[str, Path], pinned_bu
         raise ValueError("G+Smo mapper binary hash differs from its pinned build audit")
     if surface["sha256"] != "674bffc242f73fce55bdb09e3e0d86c623dd35592a95d7f8b9c04d0d66d7f6d4":
         raise ValueError("G+Smo surface integral binary differs from its frozen geometry audit")
-    return {"inputs": inputs, "rust_executable": rust, "mapper_executable": mapper, "surface_executable": surface}
+    result = {
+        "inputs": inputs,
+        "rust_executable": rust,
+        "mapper_executable": mapper,
+        "surface_executable": surface,
+    }
+    if rust_h0_assembly is not None:
+        result["rust_h0_assembly_executable"] = rust_h0_assembly
+    return result
 
 
 def capture_host() -> dict[str, Any]:
@@ -475,7 +488,11 @@ def expected_toolchain_pins(rust: dict[str, Any], cpp: dict[str, Any], python: d
     }
 
 
-def readiness_blockers(production_clean: bool, pins: dict[str, bool], gismo_campaign_binary: Path | None) -> list[str]:
+def readiness_blockers(
+    production_clean: bool,
+    pins: dict[str, bool],
+    gismo_campaign_binary: Path | None,
+) -> list[str]:
     blockers = []
     if not production_clean:
         blockers.append("Rust production source or Cargo.lock differs from frozen revision")
@@ -499,6 +516,9 @@ def capture(args: argparse.Namespace) -> dict[str, Any]:
         "mapper_build": args.mapper_build.resolve(strict=True),
         "gismo_install": args.gismo_install.resolve(strict=True),
     }
+    rust_h0_assembly_binary = getattr(args, "rust_h0_assembly_binary", None)
+    if rust_h0_assembly_binary is not None:
+        paths["rust_h0_assembly_binary"] = rust_h0_assembly_binary.resolve(strict=True)
     rust = capture_rust_toolchain(root)
     cpp = capture_cpp_toolchain(paths)
     python = python_numeric_build()
@@ -506,7 +526,11 @@ def capture(args: argparse.Namespace) -> dict[str, Any]:
     sources = capture_sources(root, paths["gismo_source"], paths["gsElasticity_source"])
     inputs_exes = capture_inputs_and_executables(root, paths, cpp["pinned_build"])
     pins = expected_toolchain_pins(rust, cpp, python, inputs_exes, host)
-    blockers = readiness_blockers(sources["production_clean"], pins, args.gismo_campaign_binary)
+    blockers = readiness_blockers(
+        sources["production_clean"],
+        pins,
+        args.gismo_campaign_binary,
+    )
     library = (paths["gismo_install"] / "lib/libgismo.so.26.9.0").resolve(strict=True)
     pkg_config = paths["gismo_install"] / "lib/pkgconfig/gismo.pc"
     report: dict[str, Any] = {
@@ -578,6 +602,11 @@ def capture(args: argparse.Namespace) -> dict[str, Any]:
         },
         "fieldcraft_mechanics_assembled_or_solved": False,
     }
+    if "rust_h0_assembly_executable" in inputs_exes:
+        report["campaign_executables"]["rust_h0_assembly_driver"] = inputs_exes[
+            "rust_h0_assembly_executable"
+        ]
+        report["campaign_readiness"]["rust_h0_assembly_driver_hash_recorded"] = True
     report["manifest_sha256"] = sha256(canonical_bytes(report))
     return report
 
@@ -600,6 +629,7 @@ def build_parser() -> argparse.ArgumentParser:
         command = subparsers.add_parser(mode)
         command.add_argument("--root", type=Path, default=ROOT)
         command.add_argument("--rust-binary", type=Path, required=True)
+        command.add_argument("--rust-h0-assembly-binary", type=Path)
         command.add_argument("--mapper-binary", type=Path, required=True)
         command.add_argument("--surface-binary", type=Path, required=True)
         command.add_argument("--gismo-source", type=Path, required=True)

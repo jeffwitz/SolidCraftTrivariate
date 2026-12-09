@@ -120,8 +120,9 @@ class CampaignEnvironmentTests(unittest.TestCase):
         gate = json.loads((REFERENCE / "fieldcraft_pre_run_gate_status.json").read_bytes())
         self.assertFalse(gate["fieldcraft_solve_enabled"])
         self.assertEqual(gate["passed"]["campaign_environment_snapshot"]["embedded_manifest_sha256"], REPORT_SHA256)
-        self.assertEqual(gate["passed"]["raw_nurbs_rust_path_test"]["status"], "owner_reported_pass")
-        self.assertIn("approved_h0_pilot_sequence", gate["pending"])
+        self.assertEqual(gate["passed"]["raw_nurbs_rust_path_test"]["status"], "passed")
+        self.assertIn("fieldcraft_h0_q16_cross_check", gate["pending"])
+        self.assertIn("campaign_mechanics_executable", gate["pending"])
         current = copy.deepcopy(self.report)
         campaign_environment.verify_match(self.report, current)
         current["cpu_affinity"]["current_process_allowed_logical_cpu_ids"] = [0]

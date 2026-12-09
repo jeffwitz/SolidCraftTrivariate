@@ -207,6 +207,11 @@ rtk python3 scripts/benchmarking/gismo_fieldcraft/campaign_environment.py captur
   --manifest tests/references/gismo_elasticity/campaign_environment.json
 ```
 
+After building the frozen Rust h0 assembly example, include its executable in
+the snapshot with `--rust-h0-assembly-binary /path/to/gismo_fieldcraft_h0_assembly`.
+The campaign gate remains closed until this binary and the pinned G+Smo
+mechanics driver have both been validated and recorded.
+
 Verify it against the current read-only capture with the same arguments and
 `check` in place of `capture`:
 

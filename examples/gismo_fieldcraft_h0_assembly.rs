@@ -14,15 +14,157 @@ use solidcraft_trivariate::{
 use std::{
     collections::{BTreeMap, BTreeSet},
     env, fs,
-    path::PathBuf,
+    path::{Component, Path, PathBuf},
     process::Command,
 };
 
 const MANIFEST_SHA256: &str = "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36";
 const PROTOCOL_COMMIT: &str = "17cb84e39a15d44f8fa58e248790ad2de18fdeba";
 const INPUT_REVISION: &str = "8f9639ebc8ab888918dc3722b052476c25911287";
+const PILOT_SEQUENCE_SHA256: &str =
+    "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b";
 const GENERATOR_SHA256: &str = "7f5ac16498bc3f157d8a7173acbe0dc428c9bda8ac9cddbf6bddb9cae0a2afdc";
 const RUST_MAP_SHA256: &str = "780c34c6875098c7cb9ed4b42e9e3fd3b2ca07c33500156b176f3780a7d9f2e6";
+const MANIFEST_INDEX_SHA256: &str =
+    "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7";
+const MAPPER_AUDIT_SHA256: &str =
+    "df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a";
+const BOUNDARY_AUDIT_SHA256: &str =
+    "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524";
+const AUTHORIZATION_SCHEMA: &str = "fieldcraft_h0_pilot_authorization_v1";
+const PILOT_INPUTS: [(&str, &str); 27] = [
+    (
+        "manifest",
+        "tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json",
+    ),
+    (
+        "manifest_index",
+        "tests/references/gismo_elasticity/manifests/index.json",
+    ),
+    (
+        "pilot_sequence",
+        "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md",
+    ),
+    (
+        "pre_run_gate",
+        "tests/references/gismo_elasticity/fieldcraft_pre_run_gate_status.json",
+    ),
+    (
+        "campaign_environment",
+        "tests/references/gismo_elasticity/campaign_environment.json",
+    ),
+    (
+        "oracle_environment",
+        "tests/references/gismo_elasticity/oracle_environment.json",
+    ),
+    (
+        "gismo_mapper_audit",
+        "tests/references/gismo_elasticity/gismo_mapper_audit.json",
+    ),
+    (
+        "boundary_load_audit",
+        "tests/references/gismo_elasticity/boundary_load_audit.json",
+    ),
+    (
+        "scipy_oracle",
+        "tests/references/gismo_elasticity/scipy_oracle.py",
+    ),
+    (
+        "structural_oracle",
+        "tests/references/gismo_elasticity/oracle.py",
+    ),
+    (
+        "oracle_lock",
+        "tests/references/gismo_elasticity/requirements-oracle.lock",
+    ),
+    (
+        "python_version",
+        "tests/references/gismo_elasticity/python-version.txt",
+    ),
+    (
+        "pilot_protocol",
+        "docs/results/rust-gismo-fieldcraft-elasticity-protocol.md",
+    ),
+    (
+        "campaign_capture_script",
+        "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py",
+    ),
+    (
+        "runner",
+        "scripts/benchmarking/gismo_fieldcraft/run_scipy_h0_reference.py",
+    ),
+    (
+        "rust_runner",
+        "scripts/benchmarking/gismo_fieldcraft/run_rust_h0_reference.py",
+    ),
+    (
+        "mechanical_job",
+        "tests/references/mechanical_jobs/fieldcraft_bracket_hex_pa5.json",
+    ),
+    (
+        "source_model",
+        "docs/site/data/fieldcraft_x64_y64/fieldcraft_x64_y64.model.json",
+    ),
+    (
+        "source_recipe",
+        "docs/site/data/fieldcraft_x64_y64/fieldcraft_x64_y64.recipe.json",
+    ),
+    (
+        "campaign_wrapper",
+        "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py",
+    ),
+    (
+        "rust_h0_assembly_source",
+        "examples/gismo_fieldcraft_h0_assembly.rs",
+    ),
+    (
+        "gismo_validator_source",
+        "tools/gismo/fieldcraft_elasticity.cpp",
+    ),
+    (
+        "gismo_solver_source",
+        "tools/gismo/fieldcraft_elasticity_solver.cpp",
+    ),
+    (
+        "gismo_pilot_authorization_source",
+        "tools/gismo/fieldcraft_pilot_authorization.cpp",
+    ),
+    (
+        "gismo_internal_header",
+        "tools/gismo/fieldcraft_elasticity_internal.hpp",
+    ),
+    ("gismo_cmake", "tools/gismo/CMakeLists.txt"),
+    (
+        "bundle_converter",
+        "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py",
+    ),
+];
+const BUNDLE_FILES: [&str; 6] = [
+    "geometry.xml",
+    "geometry-map.json",
+    "analysis-map.json",
+    "boundary-map.json",
+    "source-manifest.json",
+    "export-audit.json",
+];
+const COMMAND_NAMES: [&str; 6] = [
+    "scipy_q16",
+    "scipy_q32",
+    "rust_q16",
+    "rust_q32",
+    "gismo_q16",
+    "gismo_q32",
+];
+const EVIDENCE_NAMES: [&str; 8] = [
+    "all_pre_run_gates_passed",
+    "q16_bundle_read_by_pinned_gismo",
+    "q32_bundle_read_by_pinned_gismo",
+    "gismo_mechanics_binary_pinned",
+    "rust_h0_assembly_binary_pinned",
+    "frozen_rust_cli_binary_pinned",
+    "campaign_environment_refreshed_after_builds",
+    "locked_scipy_environment_verified",
+];
 
 fn number(value: impl ToString) -> Json {
     Json::Number(value.to_string())
@@ -89,8 +231,215 @@ fn sha256_file(path: &PathBuf) -> Result<String, String> {
     Ok(digest.to_owned())
 }
 
-fn require_pilot_gate(sequence_sha256: &str) -> Result<(), String> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+fn require_digest(value: &str, label: &str) -> Result<(), String> {
+    if value.len() != 64
+        || !value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        return Err(format!("{label} is not a SHA-256 digest"));
+    }
+    Ok(())
+}
+
+fn require_file_matches_head(root: &Path, relative: &str) -> Result<PathBuf, String> {
+    let relative_path = Path::new(relative);
+    if relative_path.is_absolute()
+        || relative_path
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err("pilot input path must be a normalized repository-relative path".into());
+    }
+    let listed = Command::new("git")
+        .args(["ls-files", "--error-unmatch", "--", relative])
+        .current_dir(root)
+        .output()
+        .map_err(|error| format!("could not inspect Git-tracked pilot input: {error}"))?;
+    if !listed.status.success() {
+        return Err(format!("pilot input is not tracked: {relative}"));
+    }
+    let status = Command::new("git")
+        .args(["status", "--porcelain", "--", relative])
+        .current_dir(root)
+        .output()
+        .map_err(|error| format!("could not inspect pilot input status: {error}"))?;
+    if !status.status.success() || !status.stdout.is_empty() {
+        return Err(format!("pilot input is dirty relative to HEAD: {relative}"));
+    }
+    let committed = Command::new("git")
+        .args(["show", &format!("HEAD:{relative}")])
+        .current_dir(root)
+        .output()
+        .map_err(|error| format!("could not read committed pilot input: {error}"))?;
+    let path = root.join(relative_path);
+    if !committed.status.success()
+        || committed.stdout != fs::read(&path).map_err(|error| error.to_string())?
+    {
+        return Err(format!("pilot input differs from HEAD: {relative}"));
+    }
+    Ok(path)
+}
+
+fn verify_authorized_inputs(root: &Path, authorization: &Json) -> Result<(), String> {
+    let input_hashes = authorization.field("input_sha256")?;
+    input_hashes.keys(&PILOT_INPUTS.map(|(name, _)| name))?;
+    for (name, relative) in PILOT_INPUTS {
+        let path = require_file_matches_head(root, relative)?;
+        let expected = input_hashes.field(name)?.text()?;
+        require_digest(expected, name)?;
+        if sha256_file(&path)? != expected {
+            return Err(format!("authorization input hash differs for {name}"));
+        }
+    }
+    let authorization_path =
+        root.join("tests/references/gismo_elasticity/fieldcraft_h0_pilot_authorization.json");
+    let committed_auth = require_file_matches_head(
+        root,
+        "tests/references/gismo_elasticity/fieldcraft_h0_pilot_authorization.json",
+    )?;
+    if committed_auth != authorization_path {
+        return Err("authorization path is not the shared repository record".into());
+    }
+    Ok(())
+}
+
+fn verify_binary_record(
+    environment: &Json,
+    authorization: &Json,
+    name: &str,
+    environment_name: &str,
+) -> Result<(), String> {
+    let record = environment
+        .field("campaign_executables")?
+        .field(environment_name)?;
+    let path = PathBuf::from(record.field("path")?.text()?);
+    let declared = record.field("sha256")?.text()?;
+    require_digest(declared, environment_name)?;
+    let resolved = path
+        .canonicalize()
+        .map_err(|error| format!("campaign executable is unavailable: {error}"))?;
+    if sha256_file(&resolved)? != declared
+        || authorization.field("binary_sha256")?.field(name)?.text()? != declared
+    {
+        return Err(format!(
+            "campaign executable hash mismatch: {environment_name}"
+        ));
+    }
+    if name == "rust_h0_assembly" {
+        let current = env::current_exe().map_err(|error| error.to_string())?;
+        if current.canonicalize().map_err(|error| error.to_string())? != resolved {
+            return Err("running Rust assembly binary differs from the pinned executable".into());
+        }
+    }
+    Ok(())
+}
+
+fn verify_authorization_shape(authorization: &Json, order: usize) -> Result<(), String> {
+    if authorization.field("schema")?.text()? != AUTHORIZATION_SCHEMA
+        || authorization.field("status")?.text()? != "authorized"
+        || !authorization
+            .field("fieldcraft_h0_pilot_authorized")?
+            .bool()?
+        || authorization.field("case")?.text()? != "x64_y64"
+        || authorization.field("level")?.number::<usize>()? != 0
+        || authorization.field("quadrature_orders")?.items()? != [number(16), number(32)]
+        || authorization.field("pilot_sequence_sha256")?.text()? != PILOT_SEQUENCE_SHA256
+        || authorization.field("manifest_sha256")?.text()? != MANIFEST_SHA256
+    {
+        return Err("pre-run authorization does not cover this frozen h0 pilot".into());
+    }
+    authorization.field("binary_sha256")?.keys(&[
+        "frozen_rust_cli",
+        "gismo_mechanics",
+        "rust_h0_assembly",
+    ])?;
+    let evidence = authorization.field("evidence")?;
+    evidence.keys(&EVIDENCE_NAMES)?;
+    for name in EVIDENCE_NAMES {
+        if !evidence.field(name)?.bool()? {
+            return Err(format!("pre-run evidence is not passed: {name}"));
+        }
+    }
+    let bundles = authorization.field("bundle_file_sha256")?;
+    bundles.keys(&["q16", "q32"])?;
+    for label in ["q16", "q32"] {
+        let bundle = bundles.field(label)?;
+        bundle.keys(&BUNDLE_FILES)?;
+        for filename in BUNDLE_FILES {
+            require_digest(bundle.field(filename)?.text()?, filename)?;
+        }
+    }
+    let commands = authorization.field("commands")?;
+    commands.keys(&COMMAND_NAMES)?;
+    for name in COMMAND_NAMES {
+        if commands
+            .field(name)?
+            .items()?
+            .iter()
+            .any(|argument| !matches!(argument, Json::String(value) if !value.is_empty()))
+            || commands.field(name)?.items()?.is_empty()
+        {
+            return Err(format!("pre-run command argv is invalid: {name}"));
+        }
+    }
+    if !matches!(order, 16 | 32) {
+        return Err("quadrature must be q16 or q32".into());
+    }
+    Ok(())
+}
+
+fn command_option(command: &Json, name: &str) -> Result<String, String> {
+    let arguments = command.items()?;
+    let mut values = Vec::new();
+    for pair in arguments.windows(2) {
+        if pair[0].text()? == name {
+            values.push(pair[1].text()?.to_owned());
+        }
+    }
+    if values.len() != 1 {
+        return Err(format!("authorized command must contain one {name} option"));
+    }
+    Ok(values.remove(0))
+}
+
+fn verify_bundle_files(authorization: &Json) -> Result<(), String> {
+    let recorded = authorization.field("bundle_file_sha256")?;
+    let commands = authorization.field("commands")?;
+    for (label, order) in [("q16", 16), ("q32", 32)] {
+        let command = commands.field(&format!("gismo_{label}"))?;
+        if command_option(command, "--quadrature-order")? != order.to_string() {
+            return Err(format!(
+                "{label} G+Smo command has a different quadrature order"
+            ));
+        }
+        let bundle_path = PathBuf::from(command_option(command, "--bundle")?);
+        let bundle_dir =
+            if bundle_path.file_name().and_then(|name| name.to_str()) == Some("geometry.xml") {
+                bundle_path
+                    .parent()
+                    .ok_or("authorized geometry.xml has no parent directory")?
+                    .to_owned()
+            } else {
+                bundle_path
+            };
+        let bundle_dir = bundle_dir
+            .canonicalize()
+            .map_err(|error| format!("authorized {label} bundle is unavailable: {error}"))?;
+        for filename in BUNDLE_FILES {
+            let path = bundle_dir.join(filename);
+            let expected = recorded.field(label)?.field(filename)?.text()?;
+            if sha256_file(&path)? != expected {
+                return Err(format!(
+                    "authorized {label} bundle hash mismatch: {filename}"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn require_pilot_gate(root: &Path, sequence_sha256: &str, order: usize) -> Result<String, String> {
     let gate_path =
         root.join("tests/references/gismo_elasticity/fieldcraft_pre_run_gate_status.json");
     let gate = read_json(&gate_path)?;
@@ -107,25 +456,63 @@ fn require_pilot_gate(sequence_sha256: &str) -> Result<(), String> {
     {
         return Err("pilot sequence SHA-256 does not match the recorded gate".into());
     }
+    let authorization_path =
+        root.join("tests/references/gismo_elasticity/fieldcraft_h0_pilot_authorization.json");
+    let authorization = read_json(&authorization_path)?;
+    verify_authorization_shape(&authorization, order)?;
+    verify_authorized_inputs(root, &authorization)?;
+    verify_bundle_files(&authorization)?;
+    let input_hashes = authorization.field("input_sha256")?;
+    for (name, expected) in [
+        ("manifest", MANIFEST_SHA256),
+        ("manifest_index", MANIFEST_INDEX_SHA256),
+        ("pilot_sequence", PILOT_SEQUENCE_SHA256),
+        ("gismo_mapper_audit", MAPPER_AUDIT_SHA256),
+        ("boundary_load_audit", BOUNDARY_AUDIT_SHA256),
+    ] {
+        if input_hashes.field(name)?.text()? != expected {
+            return Err(format!("authorization has a mismatched frozen {name} hash"));
+        }
+    }
     if !gate.field("fieldcraft_solve_enabled")?.bool()? {
         return Err("FieldCraft mechanics assembly is still blocked by pre-run gates".into());
     }
-    if !gate
+    let campaign_gate = gate
         .field("passed")?
-        .field("campaign_environment_snapshot")?
-        .field("campaign_launch_allowed")?
-        .bool()?
-        || !gate
-            .field("passed")?
-            .field("campaign_environment_snapshot")?
+        .field("campaign_environment_snapshot")?;
+    let environment_path = root.join("tests/references/gismo_elasticity/campaign_environment.json");
+    let environment_sha = sha256_file(&environment_path)?;
+    if campaign_gate.field("file_sha256")?.text()? != environment_sha
+        || input_hashes.field("campaign_environment")?.text()? != environment_sha
+        || !campaign_gate.field("campaign_launch_allowed")?.bool()?
+        || !campaign_gate
             .field("gismo_campaign_mechanics_binary_pinned")?
             .bool()?
     {
-        return Err(
-            "pinned mechanics binary and refreshed campaign environment are required".into(),
-        );
+        return Err("campaign environment or mechanics executable is not pinned".into());
     }
-    Ok(())
+    let environment = read_json(&environment_path)?;
+    let wrapper = environment.field("process_local_protocol_wrapper")?;
+    if wrapper.field("path")?.text()?
+        != "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py"
+        || wrapper.field("sha256")?.text()? != input_hashes.field("campaign_wrapper")?.text()?
+    {
+        return Err("campaign environment does not pin the authorized process wrapper".into());
+    }
+    verify_binary_record(
+        &environment,
+        &authorization,
+        "gismo_mechanics",
+        "gismo_campaign_mechanics_driver",
+    )?;
+    verify_binary_record(
+        &environment,
+        &authorization,
+        "rust_h0_assembly",
+        "rust_h0_assembly_driver",
+    )?;
+    verify_binary_record(&environment, &authorization, "frozen_rust_cli", "rust_cli")?;
+    sha256_file(&authorization_path)
 }
 
 fn main() -> Result<(), String> {
@@ -146,7 +533,11 @@ fn main() -> Result<(), String> {
     }
     let output_path = PathBuf::from(&args[2]);
     let sequence_sha256 = args[3].to_str().ok_or("pilot sequence hash is not UTF-8")?;
-    require_pilot_gate(sequence_sha256)?;
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    if output_path.exists() {
+        return Err("refusing to overwrite an existing pilot assembly result".into());
+    }
+    let authorization_sha256 = require_pilot_gate(&root, sequence_sha256, order)?;
     let manifest_bytes = fs::read(&manifest_path).map_err(|error| error.to_string())?;
     if manifest_bytes.as_slice()
         != include_bytes!(
@@ -294,6 +685,10 @@ fn main() -> Result<(), String> {
         }
     }
 
+    let latest_authorization_sha256 = require_pilot_gate(&root, sequence_sha256, order)?;
+    if latest_authorization_sha256 != authorization_sha256 {
+        return Err("pre-run authorization changed before Rust assembly".into());
+    }
     let stiffness = assemble(&space, 210000.0, 0.3, order).map_err(str::to_owned)?;
     let load = integrate_traction(&space, &exterior, &load_faces, order, |_, _| {
         [6.25, 0.0, 0.0]
@@ -320,6 +715,7 @@ fn main() -> Result<(), String> {
         ("case", string("x64_y64")),
         ("level", number(0)),
         ("quadrature_order", number(order)),
+        ("authorization_record_sha256", string(authorization_sha256)),
         ("young_mpa", number(210000.0)),
         ("poisson", number(0.3)),
         ("patch_count", number(space.blocks.len())),

@@ -141,6 +141,39 @@ class FrozenH0GismoBundleTests(unittest.TestCase):
         with self.assertRaisesRegex(bundle.BundleError, "must be 16 or 32"):
             self.make_files(24)
 
+    def test_q16_q32_bundles_share_geometry_and_only_change_quadrature(self) -> None:
+        q16 = self.make_files(16)
+        q32 = self.make_files(32)
+        for name in (
+            "geometry.xml",
+            "source-manifest.json",
+            "boundary-map.json",
+            "geometry-map.json",
+        ):
+            self.assertEqual(q16[name], q32[name], name)
+
+        analysis16 = json.loads(q16["analysis-map.json"])
+        analysis32 = json.loads(q32["analysis-map.json"])
+        request16 = analysis16.pop("quadrature_request")
+        request32 = analysis32.pop("quadrature_request")
+        self.assertNotEqual(request16, request32)
+        self.assertEqual(analysis16, analysis32)
+
+        audit16 = json.loads(q16["export-audit.json"])
+        audit32 = json.loads(q32["export-audit.json"])
+        audit_request16 = audit16.pop("quadrature_request")
+        audit_request32 = audit32.pop("quadrature_request")
+        self.assertEqual(audit_request16, request16)
+        self.assertEqual(audit_request32, request32)
+        payload_hashes16 = audit16.pop("payload_sha256_excluding_audit")
+        payload_hashes32 = audit32.pop("payload_sha256_excluding_audit")
+        self.assertEqual(audit16, audit32)
+        self.assertEqual(set(payload_hashes16), set(payload_hashes32))
+        changed_payloads = {
+            name for name in payload_hashes16 if payload_hashes16[name] != payload_hashes32[name]
+        }
+        self.assertEqual(changed_payloads, {"analysis-map.json"})
+
     def test_output_is_deterministic_for_same_requested_order(self) -> None:
         first = self.make_files(16)
         second = self.make_files(16)

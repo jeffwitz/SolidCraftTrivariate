@@ -75,10 +75,12 @@ existing Rust-only FieldCraft script is not a substitute because it also runs
 q8/q24/q32 and does not compare the G+Smo solution. The h0 bundle converter
 has been cherry-picked into the candidate at `d571a5f6` from
 `claim/gismo-h0-bundle` (`4bce9117`), with the source-gauge weight-ratio
-clarification at `91b45c1c`: its seven tests pass on the combined tree
-(0.143 s), and q16/q32 bundles were regenerated with recorded file hashes.
-The converter performs no mechanics. External G+Smo XML readback of these
-refreshed bundles remains pending. A Rust h0 Q2 matrix/load example is gated
+clarification at `91b45c1c`: its eight tests pass on the combined tree
+(0.203 s). A new test verifies that q16/q32 exports share identical geometry,
+source, boundary and geometry maps, differing only in quadrature metadata and
+the dependent analysis-map hash. The converter performs no mechanics. q16/q32
+bundles were regenerated with recorded file hashes. External G+Smo XML
+readback of these refreshed bundles remains pending. A Rust h0 Q2 matrix/load example is gated
 by the pre-run record, pins the exact manifest bytes and sequence hash, and
 compiles; it exposes canonical K/F only. Its attempted invocation was refused
 by the disabled gate before assembly and created no output. The independent

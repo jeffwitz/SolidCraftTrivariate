@@ -116,9 +116,9 @@
       "converter": "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py",
       "converter_sha256": "feb0aca367e89106eee33969de0cf3575a3cff5b00b6305de8db1d65f1f7b099",
       "test_command": "rtk python3 tests/references/gismo_elasticity/test_h0_gismo_bundle.py",
-      "test_count": 7,
-      "test_duration_seconds": 0.143,
-      "test_source_sha256": "fc6c03dd277ecfdff2177532a64f40c134becbb2e110f914fa48554079f77425",
+      "test_count": 8,
+      "test_duration_seconds": 0.203,
+      "test_source_sha256": "f8c6e98c7b5f0faa35f71e8e2a608283a6923c51a9d7ee351714269d20548a31",
       "q16_manifest_sha256": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36",
       "q16_geometry_xml_sha256": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
       "q16_analysis_map_sha256": "807388ded9125ee2f4a67a3522115e134adc3367e63d7be120ce252e554f7569",
@@ -129,6 +129,18 @@
       "q32_boundary_map_sha256": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
       "q32_export_audit_sha256": "75529bfcacf0335c68e764740f601d63a34a3094669c257611447f2557a7f258",
       "source_gauge_weight_ratio_key": "source_weight_ratio_first_over_second",
+      "q16_q32_bundle_equivalence": {
+        "status": "passed",
+        "test": "test_q16_q32_bundles_share_geometry_and_only_change_quadrature",
+        "identical_files": [
+          "geometry.xml",
+          "source-manifest.json",
+          "boundary-map.json",
+          "geometry-map.json"
+        ],
+        "only_analysis_differences": "quadrature metadata",
+        "audit_differences": "quadrature metadata and dependent payload hashes"
+      },
       "external_gismo_reader_used": false,
       "mechanical_assembly_or_solve": false
     },

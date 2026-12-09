@@ -335,7 +335,10 @@ def boundary_map(manifest: dict[str, Any], manifest_sha: str) -> dict[str, Any]:
             "continuity": "C0",
             "local_node_pairs_native_order": face["local_node_pairs"],
             "canonical_scalar_pairs": scalar_pairs,
-            "weight_ratio_first_over_second": face["weight_ratio_first_over_second"],
+            # This exact ratio is measured in each parent's native source gauge.
+            # The XML independently normalizes each patch's weights, so this is
+            # not the ratio of the exported XML weights.
+            "source_weight_ratio_first_over_second": face["weight_ratio_first_over_second"],
         })
     catalogue = []
     boundary_by_key = {}

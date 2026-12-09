@@ -103,6 +103,11 @@ class FrozenH0GismoBundleTests(unittest.TestCase):
             self.assertEqual(actual["local_node_pairs_native_order"], expected["local_node_pairs"])
             self.assertEqual(actual["first"]["side"], expected["first"]["side"])
             self.assertEqual(actual["second"]["side"], expected["second"]["side"])
+            self.assertEqual(
+                actual["source_weight_ratio_first_over_second"],
+                expected["weight_ratio_first_over_second"],
+            )
+            self.assertNotIn("weight_ratio_first_over_second", actual)
             self.assertTrue(all(left == right for left, right in actual["canonical_scalar_pairs"]))
 
         scalar_maps = analysis["canonical_scalar_maps"]

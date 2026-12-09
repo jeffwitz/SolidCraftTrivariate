@@ -31,7 +31,8 @@ all compact singular maps are mechanically admissible.
 | --- | --- |
 | Rust geometry source commit | `b664a4e0f8775c1962a72847dfa69ac63ad87b07` |
 | Rust geometry source tree | `b2d1feeb27ac0b722e5c850a7d1e9c3640d5650e` |
-| Analysis adapter / measurement code | `c48d97d05662bfbdd0aa68bdd52416b6b3bdaed5` |
+| Analysis adapter / measurement-matrix tree | `c48d97d05662bfbdd0aa68bdd52416b6b3bdaed5` (M1/M2/M3 matrices ran on this tree) |
+| Post-measurement reporting-only fix and serialization tests | `4bef66e81202e30ffaf57c8ee21dc32150a092be` |
 | Primary frozen protocol | `c2225a2` |
 | Duffy protocol amendment, frozen before Duffy results | `06e9ed7` |
 | Rust source recipe SHA-256 (`tests/blind_pocket.rs`) | `2a7fcc6c587f9818408ed253057df416eadbed9532cf773d0d7bcb2205aa7829` |
@@ -46,6 +47,13 @@ The body files are in the external artifact directory
 `/tmp/sct-compact-iga-witness-final2/`; the canonical request is in
 `/tmp/sct-compact-iga-witness-final-20261209/request.json`. They are not
 versioned in this branch. Their hashes above identify the exact tested bytes.
+
+The M1/M2/M3 measurement matrix completed on adapter tree `c48d97d`, before
+the reporting-only serialization fix in `4bef66e`. That fix changes only how
+reference-dependent M2 norms are represented when the frozen q20 reference
+has not converged: those fields become JSON `null`. It does not change the
+solver, quadrature, reference estimates, numerical results, or acceptance
+gates. The targeted serialization checks were run after the fix.
 
 The independent reader preserved the Rust parent controls, weights, degrees
 and knot vectors. It elevated the analysis geometry to degree two exactly and

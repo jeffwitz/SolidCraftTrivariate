@@ -1,48 +1,58 @@
 # Project status
 
-**Active capability and claim (2026-12-09, branch
+**Active capability and claim (2026-12-09, candidate branch
 `luna/gismo-elasticity-interoperability`, based on `main` at
 `8f9639ebc8ab888918dc3722b052476c25911287`): G+Smo interoperability.** The
-owner requested a direct transfer of persistent SolidCraft NURBS volumes to
-optional G+Smo/gsElasticity analysis, beginning with C0 interfaces and the
-FieldCraft bracket. The pinned G+Smo v26.09.0 and gsElasticity v26.09.0
-sources were built externally under `/tmp`; the `gsFileData` smoke reader
-loaded G+Smo's upstream `muscleBeam.xml`. This is not a SolidCraft export
-readback. The exporter candidate has five Rust tests covering 50 seeded
-transformed parents, an asymmetric tensor witness, exact native roundtrip and
-atomic partial-interface refusal. They also pass on the combined candidate
-branch (`cargo test --profile iter --locked --offline --test gismo_export`,
-5/5). A reader built from pinned G+Smo v26.09.0 loaded the exported
-asymmetric witness; four independent rational evaluations matched with
-maximum position error
-`2.842e-14` and parameter-derivative error `7.105e-14`. The reader assigns
-runtime geometry ID 0 to both loaded objects, so the stable mapping is XML
-order plus the sidecar ordinal, not `geometry.id()`. A reproducible checker
-candidate applied the boundary map to `gsMultiPatch` explicitly, without
-`computeTopology`: two patches, one
-interface, 396 free vector DOFs versus 432 uncoupled, and 90 trace pairs
-sharing global unknowns. Its q16 affine gate reported trace jump
-`2.22e-16`, residual `7.74e-11`; four independent samples matched position
-and parameter derivatives within `2.842e-14` and `7.105e-14`. The run took
-45.32 s and is a transfer/preflight diagnostic, not a comparative mechanics
-measurement. The checker is in the agent worktree; its commit and integrated
-rerun are pending. The separate claim branch has frozen the comparison
-protocol at `17cb84e` and committed 15 neutral h0-h2
-manifests. Five structure/oracle-reader tests pass on the combined candidate
-branch. The manifest index SHA-256 is
-`79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7`. These
-are inputs, not measured solver results. On the documentation/integration
-branch with production sources unchanged from `8f9639e`, all five frozen
-FieldCraft recipes rebuilt to byte-identical model JSON; no mechanics were
-run. Actual `gsDofMapper` correspondence is still an open pre-run gate. The
-optional G+Smo elasticity preflight driver is under development; no FieldCraft
-solve or Rust/G+Smo comparison has been run. See the [FieldCraft comparison
-protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md).
-G+Smo must remain optional and must not become a dependency of the Rust
-kernel or WASM plugin. The graphical/manual site does not imply a public
-G+Smo capability until the exporter and solver are qualified. Active specification:
-[G+Smo interoperability](capabilities/gismo-elasticity-interoperability.md);
-sequencing plan: [S5.1](plans/2026-12-09-s5-1-gismo-interoperability.md).
+owner requested direct transfer of persistent SolidCraft NURBS volumes to
+optional G+Smo/gsElasticity analysis, with C0 interfaces and a FieldCraft
+bracket comparison. This remains candidate work; nothing from S5.1 is yet
+integrated into `main`. The public documentation PR #48 is integrated in
+`main` at `8f9639e`; its archive passed T1-T4 and CI, while graphical browser
+reception T5 remains incomplete because the browser host was unavailable.
+It has not been published to `gh-pages`.
+
+The candidate exporter produces G+Smo XML plus geometry, boundary and audit
+maps. Its five Rust tests pass on the combined branch, including 50 seeded
+transformed parents, an asymmetric tensor witness, exact rational roundtrip,
+and atomic refusal for partial interfaces. The native-parents mode currently
+supports whole-side interfaces only; `conforming-analysis` remains a refusal.
+The asymmetric witness has degrees `[1,2,3]`, shape `[3,4,5]`, nonunit
+domains and nonuniform rational weights. Pinned G+Smo v26.09.0 read it from
+XML. Four independent rational evaluations matched with maximum position
+error `2.842e-14` and parameter-derivative error `7.105e-14`. Runtime
+`geometry.id()` is not stable across imported objects; mappings therefore use
+XML order and sidecar ordinals.
+
+Pinned G+Smo and gsElasticity were built from explicit revisions in the
+integration worktree. The integrated build took 27.25 s. The mapped-export
+preflight explicitly applied one complete-side interface from
+`boundary-map`, without `computeTopology`: two patches, one interface, 396
+free vector DOFs versus 432 uncoupled, 90 shared trace pairs, q16 residual
+`7.73962e-11`, and interface jump `2.22045e-16`. Four independent samples
+matched positions and parameter derivatives within `2.842e-14` and
+`7.105e-14`; the integrated checker rerun took 52.36 s. This is a geometry
+transfer and synthetic affine preflight, not a cross-solver comparison.
+The targeted exporter suite passes 5/5 (0.06 s), and the combined frozen
+manifest/SciPy oracle suite passes 10/10 (18.975 s).
+
+The separate claim branch froze the protocol before measurements and built
+15 neutral h0-h2 manifests (index SHA-256
+`79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7`). All
+five recipe rebuilds on the frozen production revision were byte-identical;
+this is structural input verification, not a mechanics result. The SciPy
+oracle passes its synthetic tests, but FieldCraft solving remains disabled.
+Before any FieldCraft solve, still require: independent analytic geometry
+audit for the five fixtures; actual G+Smo `gsDofMapper` to canonical DOF
+permutation over all 15 manifests; gsElasticity license/notice review; and
+the frozen h0/q16 agreement gate. Do not start a FieldCraft solve until all
+pre-run gates pass. `NurbsBody::conforming_view()` is an exact temporary
+geometry view that may help with partial interfaces; it is not an analysis
+basis and has no general multi-neighbor T-junction or mechanical qualification.
+G+Smo remains optional and must not become a Rust-kernel or WASM dependency.
+See the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md),
+[preflight report](reviews/2026-12-09-gismo-s51-preflight/README.md),
+[capability spec](capabilities/gismo-elasticity-interoperability.md), and
+[S5.1 plan](plans/2026-12-09-s5-1-gismo-interoperability.md).
 
 **Public documentation integration (2026-12-09, merged PR #48 at
 `8f9639ebc8ab888918dc3722b052476c25911287`).** Maintained sources now build

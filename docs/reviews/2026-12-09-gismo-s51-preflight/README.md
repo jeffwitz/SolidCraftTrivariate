@@ -158,6 +158,42 @@ worktree-specific binaries:
 ```
 
 It passed again with the same geometry/oracle and C0 gate values; elapsed
-`50.74 s` (`user 49.89`, `sys 0.62`). The integration worktree rerun against
-this commit is being performed separately by the coordinator; its result is
-not inferred from this run.
+`50.74 s` (`user 49.89`, `sys 0.62`).
+
+## Coordinator rerun on the integrated candidate
+
+The coordinator rebuilt the pinned toolchain from the integration worktree at
+candidate source revision `694e6638a4892d7459738675e6d500a53aca676c`. The
+worktree-specific reader build directory was
+`/tmp/gismo-s51-pinned/reader-builds/97a261ed7982d5d2`.
+
+```sh
+/usr/bin/time -p tools/gismo/build_pinned.sh /tmp/gismo-s51-pinned
+```
+
+The pinned build and tool compilation passed in `27.25 s`. The integrated
+export witness was then checked with the binaries built from this worktree:
+
+```sh
+/usr/bin/time -p python3 tools/gismo/check_asymmetric_witness.py \
+  --reader /tmp/gismo-s51-pinned/reader-builds/97a261ed7982d5d2/gismo_xml_audit \
+  --preflight /tmp/gismo-s51-pinned/reader-builds/97a261ed7982d5d2/gismo_elasticity_preflight \
+  tests/references/gismo/geometry.xml \
+  tests/references/gismo/geometry-map.json \
+  tests/references/gismo/boundary-map.json \
+  tests/references/gismo/asymmetric_exact_values.json
+```
+
+It passed on the integrated tree in `52.36 s` (`user 51.64`, `sys 0.59`):
+
+```text
+asymmetric_xml_oracle patches=2 samples=4 max_parameter_error=1.388e-17 max_position_error=2.842e-14 max_derivative_error=7.105e-14 tolerance=1.0e-10 status=pass
+gismo_elasticity_preflight mode=mapped-export-c0 topology_source=boundary_map_explicit patches=2 interfaces=1 local_scalar_dofs=420 free_vector_dofs=396 disconnected_free_vector_dofs=432 shared_trace_pairs=90 max_displacement_error=0 max_gradient_error=0 relative_residual=7.73962e-11 max_interface_trace_jump=2.22045e-16 quadrature=GaussLegendre q=16 solver=CGDiagonal status=pass
+```
+
+The combined candidate also passed
+`cargo test --target-dir /tmp/sct-s51-rust-target --profile iter --locked --offline --test gismo_export`
+(5/5, 0.06 s) and
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/references/gismo_elasticity -p 'test_*.py' -v`
+(10/10, 18.975 s). These reruns do not close the FieldCraft pre-run gates
+and do not constitute a Rust/G+Smo mechanics comparison.

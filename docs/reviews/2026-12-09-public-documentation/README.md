@@ -8,3 +8,5 @@ Documentation-only branch based on main 4b18dac7d505254195e0f63120e79c419f67c7e6
 - Figures: analytic SVGs, true proportional sections and an enlarged opening-rim detail. The acceptance script gives a = 1/16 mm while the prose report says 0.25 mm; the script is the figure source.
 
 Review on a local checkout with the static HTTP server, then run `make check-docs-figures` and `make docs-html` if manual build inputs are installed. This branch does not claim that a browser visual review or Sphinx build has been executed remotely.
+
+The capability tables are generated from `docs/site/capabilities.json`; each row links to its evidence. Run `python3 scripts/sync_public_overview.py` to check the three published copies, or pass `--write` to regenerate them. The generator also checks that the abbreviated main and S4.4 revisions appear in each page.

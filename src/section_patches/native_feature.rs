@@ -21,13 +21,14 @@
 //! addressed by their digest, so an older host state (undo) still finds its
 //! revision.
 
-use super::caps::CapTreatment;
 use super::history::{PickResolver, SectionHistory, TreatmentStep};
 use super::native_cap::NativeCapSelection;
 use super::native_edit_json::{edit_from_json, edit_json};
 use super::native_history::{
-    NativeEdit, NativeHistory, NativeOperation, NativeRequest, Rebuilt, Source, ThroughCutRequest,
+    BlindPocketRequest, NativeEdit, NativeHistory, NativeOperation, NativeRequest, Rebuilt, Source,
+    ThroughCutRequest,
 };
+use super::through_cut::PocketConstruction;
 use crate::edge_ops::EdgeOperation;
 use crate::json::{object, Json};
 use crate::nurbs_body::NurbsBody;
@@ -40,6 +41,19 @@ pub const FEATURE_SCHEMA: &str = "native_feature_v1";
 pub const REFERENCE_SCHEMA: &str = "native_feature_ref_v1";
 /// Schema of an identity claim (one per allocated UUID).
 pub const IDENTITY_SCHEMA: &str = "native_feature_identity_v1";
+const BLIND_POCKET_CONTEXT: &str = "blind-pocket-policy-v1:compact-then-regular";
+
+fn validation_context(edits: &[NativeEdit]) -> String {
+    let base = super::jacobian3::context();
+    if edits
+        .iter()
+        .any(|edit| matches!(edit.operation, NativeOperation::BlindPocket { .. }))
+    {
+        format!("{base};{BLIND_POCKET_CONTEXT}")
+    } else {
+        base
+    }
+}
 
 /// What a through cut request did.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,6 +61,17 @@ pub struct CutReport {
     /// Index of the edit in the native history.
     pub index: usize,
     pub edit: NativeEdit,
+}
+
+/// A blind-pocket transaction report. Construction mode is transient
+/// diagnostics and is deliberately absent from the persisted edit.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BlindPocketReport {
+    pub index: usize,
+    pub edit: NativeEdit,
+    pub construction: PocketConstruction,
+    pub entry_region: String,
+    pub target_parent: String,
 }
 
 /// What a cap request did.
@@ -105,6 +130,12 @@ impl Source for SectionSource<'_> {
     }
 
     fn rebuild(&self, requests: &[NativeRequest]) -> Result<Rebuilt> {
+        if requests
+            .iter()
+            .any(|request| matches!(request, NativeOperation::BlindPocket { .. }))
+        {
+            return Err("blind_pocket_section_rebuild_unsupported");
+        }
         // Cap treatments in request order; through cuts become recipe holes,
         // each proven independent of the treatments before it (D10).
         let (recipe, caps) =
@@ -178,10 +209,19 @@ impl NativeFeature {
             .position(|e| e.operation.cut().is_some_and(|r| r.cut.contour == contour))
     }
 
+    /// The blind pocket that created a contour, if any.
+    pub fn blind_pocket_index(&self, contour: &str) -> Option<usize> {
+        self.edits().iter().position(|edit| {
+            edit.operation
+                .blind_pocket()
+                .is_some_and(|request| request.pocket.contour == contour)
+        })
+    }
+
     /// The design feature of a contour's walls: a recipe contour, or a hole
     /// created by a through cut.
     fn wall_feature_of(&self, contour: &str) -> Result<String> {
-        if self.cut_index(contour).is_some() {
+        if self.cut_index(contour).is_some() || self.blind_pocket_index(contour).is_some() {
             return Ok(format!("feature/{contour}/wall"));
         }
         wall_feature(&self.section.recipe()?, contour)
@@ -193,6 +233,7 @@ impl NativeFeature {
     pub fn through_cut(&mut self, request: ThroughCutRequest) -> Result<CutReport> {
         let contour = request.cut.contour.as_str();
         if self.cut_index(contour).is_some()
+            || self.blind_pocket_index(contour).is_some()
             || wall_feature(&self.section.recipe()?, contour).is_ok()
         {
             return Err("native_feature_duplicate_contour");
@@ -204,6 +245,121 @@ impl NativeFeature {
         let edit = next.edits()[index].clone();
         self.history = next;
         Ok(CutReport { index, edit })
+    }
+
+    /// Add a native circular blind pocket transactionally. The kernel resolves
+    /// and normalizes its semantic entry region and target parent before the
+    /// operation is committed.
+    pub fn blind_pocket(&mut self, request: BlindPocketRequest) -> Result<BlindPocketReport> {
+        let contour = request.pocket.contour.as_str();
+        if self.cut_index(contour).is_some()
+            || self.blind_pocket_index(contour).is_some()
+            || wall_feature(&self.section.recipe()?, contour).is_ok()
+        {
+            return Err("native_feature_duplicate_contour");
+        }
+        let source = SectionSource(&self.section);
+        let mut next = self.history.clone();
+        let construction = next
+            .push_operation_report(NativeOperation::BlindPocket { request }, Some(&source))?
+            .ok_or("blind_pocket_construction_diagnostic_missing")?;
+        let index = next.edits().len() - 1;
+        let edit = next.edits()[index].clone();
+        let normalized = edit
+            .operation
+            .blind_pocket()
+            .ok_or("blind_pocket_normalized_request_missing")?;
+        let entry_region = normalized
+            .entry_region
+            .clone()
+            .ok_or("blind_pocket_entry_region_not_normalized")?;
+        let target_parent = normalized
+            .target_parent_hint
+            .clone()
+            .ok_or("blind_pocket_parent_not_normalized")?;
+        self.history = next;
+        Ok(BlindPocketReport {
+            index,
+            edit,
+            construction,
+            entry_region,
+            target_parent,
+        })
+    }
+
+    /// Replace a pocket definition and replay every later edit atomically.
+    pub fn replace_blind_pocket(
+        &mut self,
+        contour: &str,
+        request: BlindPocketRequest,
+    ) -> Result<BlindPocketReport> {
+        if request.pocket.contour != contour {
+            return Err("native_feature_blind_pocket_contour_mismatch");
+        }
+        let index = self
+            .blind_pocket_index(contour)
+            .ok_or("native_feature_unknown_blind_pocket")?;
+        if self.edits().iter().enumerate().any(|(i, edit)| {
+            i != index
+                && (edit
+                    .operation
+                    .cut()
+                    .is_some_and(|cut| cut.cut.contour == contour)
+                    || edit
+                        .operation
+                        .blind_pocket()
+                        .is_some_and(|pocket| pocket.pocket.contour == contour))
+        }) {
+            return Err("native_feature_duplicate_contour");
+        }
+        let source = SectionSource(&self.section);
+        let mut next = self.history.clone();
+        let construction = next
+            .replace_operation_report(
+                index,
+                NativeOperation::BlindPocket { request },
+                Some(&source),
+            )?
+            .ok_or("blind_pocket_construction_diagnostic_missing")?;
+        let edit = next.edits()[index].clone();
+        let normalized = edit
+            .operation
+            .blind_pocket()
+            .ok_or("blind_pocket_normalized_request_missing")?;
+        let entry_region = normalized
+            .entry_region
+            .clone()
+            .ok_or("blind_pocket_entry_region_not_normalized")?;
+        let target_parent = normalized
+            .target_parent_hint
+            .clone()
+            .ok_or("blind_pocket_parent_not_normalized")?;
+        self.history = next;
+        Ok(BlindPocketReport {
+            index,
+            edit,
+            construction,
+            entry_region,
+            target_parent,
+        })
+    }
+
+    /// Return the semantic cap-face identity for a host face ordinal. The
+    /// ordinal is resolved against the current split-edge face map and is
+    /// never persisted as a design identity.
+    pub fn entry_face_identity_for_host_ordinal(&self, ordinal: usize) -> Result<String> {
+        let body = self.body();
+        let faces = body
+            .split_edge_face_regions()
+            .map_err(|_| "blind_pocket_host_face_map_invalid")?;
+        let region_index = *faces
+            .get(ordinal)
+            .ok_or("blind_pocket_host_face_ordinal_unknown")?;
+        let region = body
+            .boundary_regions
+            .get(region_index)
+            .ok_or("blind_pocket_host_face_region_unknown")?;
+        super::native_history::design_face_identity(region)
     }
 
     /// Treat a whole cap contour: a new native edit, or the replacement of
@@ -283,6 +439,9 @@ impl NativeFeature {
             if let Some(r) = e.operation.cut() {
                 resolver.add_closed_contour(&r.cut.contour, &[r.cut.entity.clone()]);
             }
+            if let Some(r) = e.operation.blind_pocket() {
+                resolver.add_closed_contour(&r.pocket.contour, &[r.pocket.entity.clone()]);
+            }
         }
         Ok(resolver)
     }
@@ -297,7 +456,7 @@ impl NativeFeature {
             ("edits", Json::Array(edits)),
             ("body", self.body().to_json()),
             ("body_digest", Json::String(digest(self.body()))),
-            ("context", Json::String(super::jacobian3::context())),
+            ("context", Json::String(validation_context(self.edits()))),
         ])
     }
 
@@ -342,7 +501,7 @@ impl NativeFeature {
             return Err("native_feature_body_digest_mismatch");
         }
         let uuid = value.field("uuid")?.text()?.to_owned();
-        if value.field("context")?.text()? != super::jacobian3::context() {
+        if value.field("context")?.text()? != validation_context(&edits) {
             // Stale certificates: rebuild the state from the definition.
             let history = replayed(&section, &edits)?;
             return Ok(Self {
@@ -406,6 +565,38 @@ fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
             NativeOperation::ThroughCut { request } => {
                 let feature = format!("feature/{}/wall", request.cut.contour);
                 body.boundary_regions.iter().any(|r| r.feature == feature)
+            }
+            NativeOperation::BlindPocket { request } => {
+                let wall = format!("feature/{}/wall", request.pocket.contour);
+                let floor = format!("feature/{}/floor", request.pocket.contour);
+                let same_source = |region: &&crate::nurbs_body::DesignBoundaryRegion| {
+                    region.lineage.field("operation_id").and_then(Json::text)
+                        == Ok(request.pocket.operation_id.as_str())
+                        && region
+                            .lineage
+                            .field("sketch_entity_id")
+                            .and_then(Json::text)
+                            == Ok(request.pocket.entity.as_str())
+                };
+                let wall_present = body.boundary_regions.iter().filter(same_source).any(|r| {
+                    r.feature == wall
+                        && matches!(
+                            r.lineage.field("role").and_then(Json::text),
+                            Ok("blind_wall" | "cap_fillet" | "cap_chamfer")
+                        )
+                });
+                let floor_present = body.boundary_regions.iter().filter(same_source).any(|r| {
+                    r.feature == floor
+                        && r.lineage.field("role").and_then(Json::text) == Ok("blind_floor")
+                });
+                let entry_present = request.entry_region.as_ref().is_some_and(|feature| {
+                    body.boundary_regions.iter().any(|region| {
+                        &region.feature == feature
+                            && super::native_history::design_face_identity(region).as_deref()
+                                == Ok(request.entry_face_identity.as_str())
+                    })
+                });
+                wall_present && floor_present && entry_present
             }
         };
         if !present {

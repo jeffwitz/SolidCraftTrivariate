@@ -1,13 +1,14 @@
 # Circular blind pocket in a connected NURBS body
 
-Kind: Capability candidate. `section_patches::blind_pocket_in_connected_body`
-composes the circular blind-pocket constructor with lateral interfaces in a
-connected `NurbsBody`. Candidate `luna/close-native-blind-pocket` registers
-the adapter in typed native history. Kernel/history tests qualify the
-admitted lateral-interface class. A headless SolidCraft run now qualifies a
-planner-built, two-parent L-profile extrusion with a partial lateral
-interface when the selected target is its single-span side arm. This does not
-qualify a pocket in the multi-span core parent or arbitrary connected bodies.
+Kind: Capability. Integrated in `main` at `6b31b00`.
+`section_patches::blind_pocket_in_connected_body` composes the circular
+blind-pocket constructor with lateral interfaces in a connected `NurbsBody`;
+typed native history resolves and replays the operation. Kernel/history tests
+qualify the admitted lateral-interface class. A headless SolidCraft run
+qualifies one planner-built, two-parent L-profile extrusion with a partial
+lateral interface when the selected target is its single-span side arm. This
+does not qualify a pocket in the multi-span core parent or arbitrary
+connected bodies.
 
 ## Admitted class
 
@@ -65,9 +66,9 @@ The connected tests assert the actual construction mode and its matching
 parent count. On the compact-stack derivative, all 50 seeded two-parent cases
 used `CompactCoons` (50/50) with six result parents (`N + 4`); none fell back
 to `RegularNine`. The three-parent, two-neighbor witness also used
-`CompactCoons` and produced seven parents (`N + 4`). The candidate's typed
-native history dispatches connected requests to this adapter. Analysis
-admissibility remains unqualified by this adapter.
+`CompactCoons` and produced seven parents (`N + 4`). Integrated typed native
+history dispatches connected requests to this adapter. Analysis admissibility
+remains unqualified by this adapter.
 
 ## Exactness and regularity
 

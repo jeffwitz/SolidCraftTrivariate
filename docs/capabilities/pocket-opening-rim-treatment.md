@@ -85,15 +85,16 @@ stock-height fractions 1/4, 1/3, 1/2 or 2/5. The center is eccentric in both
 section directions: for each axis it is
 `radius + fraction * (dimension - 2*radius)`, with deterministic fractions
 1/4 or 3/4. This keeps the complete circle strictly inside the rectangle
-while varying its clearance to each side. The 50 poses cycle through six exact
-right-handed signed axis permutations, including axis reversals, with
-deterministic translations. Upper and lower entry alternate. Each treatment
-size is exactly `radius/16`, the qualified size point, fixed before the
+while varying its clearance to each side. The seeded pseudorandom sequence
+selects among six exact right-handed signed axis permutations, including axis
+reversals, and generates translations. Upper and lower entry alternate. Each
+treatment size is exactly `radius/16`, the qualified size point, fixed before the
 campaign and independent of the outcome. Larger sizes are unqualified, not
 automatically refused. The metamorphic test holds generated case 0 fixed and
 compares exact normalized rational parent maps after translation, a signed
-axis permutation, and uniform scale ×2. A separate seed-7 counterexample keeps the larger fillet
-request `3*radius/16` (1/2 mm): the exact Jacobian certificate returns a
+axis permutation, and uniform scale ×2. A separate case-index-7 counterexample
+(initial state `0xadcac756ddb7562b`) keeps the larger fillet request
+`3*radius/16` (1/2 mm): the exact Jacobian certificate returns a
 strictly negative cell verdict, reported as `native_cap_cell_folds`, and the
 input remains unchanged. This is a certified geometric fold, not a size-limit
 refusal. The qualified admission is limited to `radius/16`; larger relative

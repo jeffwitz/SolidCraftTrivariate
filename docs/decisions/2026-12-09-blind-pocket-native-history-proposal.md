@@ -58,11 +58,55 @@ adapter (`section_edges::native_through_cut`) builds a typed request and calls
 construction and publication succeed. A blind-pocket route should follow
 this kernel/adapter split and keep all construction in the library.
 
+## Read-only integration audit (2026-12-09)
+
+The statements above were checked against code revision
+`b715e287f6cb72710be1fd6a94250eb523124bf0`, whose base is
+`origin/main` `4b18dac7d505254195e0f63120e79c419f67c7e6`. The inspected
+history and plugin files are unchanged from that base.
+
+- `NativeOperation` has exactly `CapTreatment` and `ThroughCut`
+  (`src/section_patches/native_history.rs:40-60`).
+- `ThroughCutRequest` contains the through-cut definition and host provenance,
+  but no depth. Its JSON writer emits `extent = "through_all"`; its reader
+  rejects any other extent (`src/section_patches/native_edit_json.rs:59-138`).
+- The public SolidCraft adapter explicitly refuses `depth < body height` and
+  reports that blind cuts are unsupported
+  (`plugins/solidcraft-trivariate/src/section_edges.rs:457-505`).
+- A separate one-shot plugin route can export a final `NurbsBody` to STEP,
+  embed its serialized model, and store a `trivariate-model-<feature>.json`
+  companion snapshot (`plugins/solidcraft-trivariate/src/lib.rs:274-331,
+  567-575`; `plugins/solidcraft-trivariate/src/selected_edges.rs:265-295`).
+  That snapshot preserves the current geometry for subsequent native edits,
+  but it contains no typed blind-pocket request. It therefore cannot replay,
+  replace or change the pocket's depth as a parametric operation. Updating an
+  import's STEP with the final body is not a substitute for the
+  `NativeFeature` definition and revision route.
+- The existing typed-history decision approved the additive
+  `native_feature_v1` kinds `cap_treatment` and `through_cut`; it does not
+  define the blind-pocket request or authorize this extension. The current
+  reader rejects an unknown operation kind rather than interpreting it as an
+  existing operation (`src/section_patches/native_edit_json.rs:218-271`).
+
+This audit confirms that no existing recipe or operation can express a
+finite-depth circular pocket with deterministic replay. It does not authorize
+a production, codec, sidecar or plugin change.
+
 ## Proposed minimal operation definition
 
 Add a distinct request type and `NativeOperation::BlindPocket { request }`.
-The persisted edit should identify the operation's semantic source, its exact
-profile, entry side, direction, extent, and created design contour. A
+The minimum persisted definition must identify:
+
+- the source sketch feature and circle entity as dependency/provenance;
+- a stable native parent identity and a unique semantic entry-face identity;
+- the exact circular profile in that face's local chart;
+- the entry side/orientation and the direction into material;
+- the exact positive blind depth (not an inferred value from tessellation or
+  display geometry);
+- stable semantic identities for the created wall and floor, so later
+  selections and replacements do not depend on parent ordinals.
+
+The circle and depth use the existing exact rational representation. A
 candidate payload is:
 
 ```json
@@ -73,7 +117,7 @@ candidate payload is:
     "entities": ["<circle entity identity>"],
     "source": {
       "parent": "<native parent identity>",
-      "entry_region": "<semantic design face identity>"
+      "entry_region": "<oriented semantic design face identity>"
     },
     "profile": {
       "kind": "circle",
@@ -86,7 +130,8 @@ candidate payload is:
     "pocket": {
       "contour": "<design contour identity>",
       "operation_id": "<operation identity>",
-      "entity": "<wall lineage identity>"
+      "wall_entity": "<wall lineage identity>",
+      "floor_entity": "<floor design-face identity>"
     }
   }
 }
@@ -106,6 +151,12 @@ the first implementation may add the exact frame to the request as an
 explicit, quantized witness. In that case replay must also verify that the
 frame still lies on the recorded semantic face. It must not silently reuse a
 stale world frame after the source face moves.
+
+The `parent` and `entry_region` fields are semantic locators, not array
+indices. Replaying after an earlier edit must resolve the intended region in
+the current prefix state and prove it is unique. If the earlier edit removes
+or moves that region so the stored profile no longer qualifies, the complete
+replacement/replay is refused atomically.
 
 Rationals should use the existing `q_json` / `q_from_json` representation
 (decimal numerator and positive denominator strings). Reuse the shared codec;
@@ -164,13 +215,23 @@ proposal.
   pockets exists, a later operation requiring `section_rebuild` after a blind
   pocket must refuse atomically with a precise unsupported-rebuild reason.
   It must not drop the pocket or rebuild a different definition.
-- New sidecars remain `native_feature_v1` only if the owner accepts the
-  additive `blind_pocket` kind under the existing S4.2 policy. Existing S3
-  key sets remain readable; through-cut records remain unchanged. Older
-  readers will refuse the new kind rather than misread it. If the owner
-  requires old readers to open these sidecars, that is a separate format
-  compatibility decision and likely requires a versioned schema or a
-  capability gate.
+- **Migration/reader behavior is proposed, not adopted.** If the owner
+  approves an additive `blind_pocket` kind in `native_feature_v1`, new writers
+  emit one exact key set and new readers recognize that kind while retaining
+  the existing S3 legacy cap records and `through_cut` records unchanged.
+  Existing readers must continue to reject the unknown kind atomically; they
+  must not drop the operation, reinterpret it as a through cut, or publish a
+  changed STEP/reference. Opening, auditing or editing that feature with an
+  older plugin is unsupported until the plugin is upgraded. If old readers
+  must consume the history, the owner must decide a versioned schema or an
+  explicit capability gate before implementation.
+- An added operation kind changes the accepted content of the persistent
+  history even if the top-level schema string remains `native_feature_v1`.
+  The prior S4.2 approval covers its two named kinds only. A separate owner-
+  approved ADR is required before changing `NativeOperation`, JSON codecs,
+  sidecar writers/readers or plugin routes. Until then this document remains
+  a proposal, and the final-body STEP snapshot path must not be presented as
+  parametric pocket persistence.
 - The reference in the STEP remains `native_feature_ref_v1`; UUID, revision
   digest and host-feature binding are unchanged. Each successful operation
   writes a new immutable sidecar revision and publishes the STEP/reference

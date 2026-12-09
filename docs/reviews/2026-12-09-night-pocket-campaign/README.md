@@ -39,7 +39,9 @@ Branch [`luna/compact-blind-pocket`](https://github.com/jeffwitz/SolidCraftTriva
   strengthens the existing active fallback regression by requiring exact
   equality with a separately forced `RegularOnly` construction. Its focused
   test passed 1/1 (0.91 s test time; 2.66 s warm wall), formatting and diff
-  checks passed. It changes no production code.
+  checks passed. A read-only review confirmed the seed matches deterministic
+  search case 19, all existing assertions remain, and the new equality check
+  is a meaningful strengthening. It changes no production code.
 - A Rust-generated compact STEP witness was imported independently by FreeCAD
   26.3/OCCT as one valid closed solid. The analytic volume discrepancy was
   `1.295e-7` relative on that one witness only.
@@ -133,10 +135,12 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
   `blind_wall`; no production change has been made, and geometric preservation
   obligations are still under investigation. No rim operation is currently
   qualified.
-- A doc-only NativeHistory proposal is available on
-  `luna/propose-blind-pocket-native-history`. It proposes an additive pocket
-  operation but does not implement a sidecar/schema change. Owner review is
-  required before any persistent or plugin route is added.
+- The doc-only NativeHistory proposal is available on
+  [`luna/propose-blind-pocket-native-history`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/luna/propose-blind-pocket-native-history)
+  at `f7ddfb791d45596dea67f811558fb364257a1c5c` (parent `b719aa2`). It records
+  the read-only API audit, proposed additive request fields and older-reader
+  behavior; it implements no sidecar/schema change. Owner review is required
+  before any persistent or plugin route is added.
 - A read-only audit at `b715e287f6cb72710be1fd6a94250eb523124bf0` confirms
   that existing `NativeOperation` variants cover only cap treatment and
   through-cut; the latter serializes `through_all` and has no depth field.

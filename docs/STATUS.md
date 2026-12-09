@@ -8,13 +8,28 @@ optional G+Smo/gsElasticity analysis, beginning with C0 interfaces and the
 FieldCraft bracket. The pinned G+Smo v26.09.0 and gsElasticity v26.09.0
 sources were built externally under `/tmp`; the `gsFileData` smoke reader
 loaded G+Smo's upstream `muscleBeam.xml`. This is not a SolidCraft export
-readback. The isolated exporter branch has five Rust tests passing, including
-50 seeded transformed parents, an asymmetric tensor witness, exact native
-roundtrip and atomic partial-interface refusal. The actual pinned G+Smo reader
-has not yet loaded that exported asymmetric witness or checked its positions
-and derivatives. The separate claim branch has frozen the comparison protocol
-at `17cb84e` and committed 15 neutral h0-h2 manifests; four structural tests
-pass and their index SHA-256 is
+readback. The exporter candidate has five Rust tests covering 50 seeded
+transformed parents, an asymmetric tensor witness, exact native roundtrip and
+atomic partial-interface refusal. They also pass on the combined candidate
+branch (`cargo test --profile iter --locked --offline --test gismo_export`,
+5/5). A reader built from pinned G+Smo v26.09.0 loaded the exported
+asymmetric witness; four independent rational evaluations matched with
+maximum position error
+`2.842e-14` and parameter-derivative error `7.105e-14`. The reader assigns
+runtime geometry ID 0 to both loaded objects, so the stable mapping is XML
+order plus the sidecar ordinal, not `geometry.id()`. A reproducible checker
+candidate applied the boundary map to `gsMultiPatch` explicitly, without
+`computeTopology`: two patches, one
+interface, 396 free vector DOFs versus 432 uncoupled, and 90 trace pairs
+sharing global unknowns. Its q16 affine gate reported trace jump
+`2.22e-16`, residual `7.74e-11`; four independent samples matched position
+and parameter derivatives within `2.842e-14` and `7.105e-14`. The run took
+45.32 s and is a transfer/preflight diagnostic, not a comparative mechanics
+measurement. The checker is in the agent worktree; its commit and integrated
+rerun are pending. The separate claim branch has frozen the comparison
+protocol at `17cb84e` and committed 15 neutral h0-h2
+manifests. Five structure/oracle-reader tests pass on the combined candidate
+branch. The manifest index SHA-256 is
 `79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7`. These
 are inputs, not measured solver results. On the documentation/integration
 branch with production sources unchanged from `8f9639e`, all five frozen
@@ -60,16 +75,6 @@ replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md)
 The capability matrix below describes the state already integrated in
 `main`; candidate-only behavior is identified separately until reviewed and
 merged.
-
-**Public documentation integration candidate (2026-12-09, branch
-`luna/integrate-public-documentation`, based on `b187558`).** The project
-overview, complete Sphinx/Rustdoc manual, local MathJax bundle, capability
-registry, site launcher and single-root ZIP are generated from maintained
-sources. T1 archive integrity, T2 static link/anchor checks, T3 manifest asset
-checks and T4 HTTP/launcher checks passed on the candidate build. T5 graphical
-browser reception is still open because the computer-use browser host was
-unavailable; no visual acceptance is claimed. The candidate has not been
-published to `gh-pages`. See the [public documentation review](reviews/2026-12-09-public-documentation/README.md).
 
 **Active contract (2026-12-06): embedded cap treatments.** Read
 [plans/2026-12-06-embedded-cap-contract.md](plans/2026-12-06-embedded-cap-contract.md)

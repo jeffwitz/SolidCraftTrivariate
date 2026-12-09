@@ -1,70 +1,61 @@
-# Blocker: STEP export for connected blind-pocket rim treatments
+# Resolved blocker: STEP export of partial design-boundary regions
 
-Status: open. This blocker concerns the derived boundary representation; the
-native pocket and opening-rim operations remain available in the kernel test
-scope. No parent controls, knots or geometry were changed to work around it.
+Status: resolved in the qualified candidate `luna/close-native-blind-pocket`.
+The production fix is in `49cf5b0`; multispan regression coverage is in
+`3ed1b28`. The result is not yet integrated in `main`.
 
-## Reproduction
+## Root cause
 
-At the connected-pocket/opening-rim code tree based on `f4a702b`, case index 0
-from `tests/pocket_opening_rim.rs::generated_case` creates a connected two-
-parent prism. The pocket operation returns six parents. Independent fillet and
-symmetric-chamfer edits at `radius/16` each produce a native result.
+`split_raw_faces` extracted Bezier cells from a persistent parent before
+restricting the parent to each `DesignBoundaryRegion`. Its full-cell
+containment predicate then discarded a valid region whenever one of its
+bounds crossed a parent span. For example, an exterior region
+`[0,1] x [1/2,1]` on a face whose only span is `[0,1] x [0,1]` selected no
+cell. The later sewing check correctly reported a boundary edge with only
+one use. The region was missing from the derived shell; this was not a defect
+in the pocket map, its compact central patch, or its opening treatment.
 
-The retained ignored regression is
-`connected_blind_pocket_and_opening_rim_export_split_step` in
-`tests/pocket_opening_rim.rs`. Run it explicitly:
+## Repair
 
-```bash
-cargo test --profile iter --locked --offline --test pocket_opening_rim \
-  connected_blind_pocket_and_opening_rim_export_split_step \
-  -- --ignored --exact --nocapture
-```
+Before extraction, the exporter inserts missing region bounds into a
+temporary exact copy of the parent. It builds the region face and its edge
+curves from the same restricted representation, and checks that the extracted
+cells cover the complete region. An empty or incomplete extraction is an
+explicit error, never a silent `continue`. Persistent parents, controls,
+knots, identities and geometry remain unchanged; no persistent parent or
+interface refinement is introduced.
 
-It is expected to fail until the export blocker is fixed. On candidate code tip
-`23d6dd5`, the observed results were:
+## Regressions and evidence
 
-| Body | Split-edge STEP | Temporary parent STEP |
-|---|---|---|
-| Connected source | `nonmanifold split boundary edge` | Exported |
-| Pocket | `nonmanifold split boundary edge` | Exported |
-| Pocket + fillet | `nonmanifold split boundary edge` | `legacy view incidence: invalid block net` |
-| Pocket + chamfer | `nonmanifold split boundary edge` | Exported |
+- `partial_interface_region_crossing_parent_span_exports_split_step` uses two
+  affine prisms of dimensions 10 x 10 x 10 mm and 5 x 10 x 5 mm. The
+  independent volume is 1,250 mm^3; the split-edge exporter emits all 11
+  design-region faces and the source body equals its pre-export clone.
+- The multispan/non-unit restriction regression covers mixed aligned and
+  unaligned bounds. The connected pocket witness exports the source, pocket,
+  opening fillet and opening chamfer through `export_step_split_edges()`.
+- These tests passed on `78ea9c2` and its production ancestor
+  `08aed004d1d39599d847b649b8a916643de8b9b6`; see the S4.4 closeout report
+  for exact commands and logs.
 
-The split-edge path reaches `split_shell::sew`. The observed
-`nonmanifold split boundary edge` branch means that the offending edge has a
-boundary-use count other than two. The separate
-`inconsistent split boundary winding` error was not observed. The public
-nonmanifold error does not identify the offending edge or faces, so the exact
-incidence mismatch has not yet been localized.
+The native production path is `export_step_split_edges()`. The old
+`export_step()` temporary-conforming-view route remains a separate
+compatibility diagnostic; its refusal on the connected fillet is not
+evidence against the native split-edge exporter.
 
-## Independent import of available files
+## Historical pre-fix observations
 
-The temporary legacy STEP files for the source, pocket and chamfer were read
-with FreeCAD 26.3.0 / OCCT. Each produced one valid, closed solid and one shell.
-The source volume was `28512 mm^3`. For the pocket, OCCT reported
-`25616.70822986487 mm^3` versus the Rust test-side independent volume oracle
-`25616.707640198714 mm^3` (relative difference `2.3018811e-8`). For the
-chamfer, OCCT reported `25610.294130586 mm^3` versus
-`25610.29355930238 mm^3` (relative difference `2.2306797e-8`). The fillet had
-no temporary STEP file to import. These values qualify only this witness and
-the legacy exports that were successfully produced.
+Before the repair, the two-parent source, pocket, fillet and chamfer all failed
+on the split-edge path with `nonmanifold split boundary edge`. The legacy
+exporter could produce temporary STEP for the source, pocket and chamfer, but
+refused the connected fillet with `legacy view incidence: invalid block
+net`. FreeCAD/OCCT independently read the successfully produced legacy files
+as closed solids. These historical observations do not qualify the repaired
+native exporter; the active Rust regressions now do.
 
-The temporary STEP artifacts and FreeCAD macro were kept under `/tmp` and are
-not repository deliverables. The Rust ignored regression is the reproducible
-repository-side diagnostic; rerun the independent import after a supported
-export path becomes available.
+## Remaining scope
 
-## Attempts and next action
-
-Two distinct serialization paths were exercised. Split-edge export fails on
-the connected source before any pocket edit. The temporary legacy path
-successfully serializes the source, pocket and chamfer, but fails on the
-filleted result. This is not evidence that the volume geometry is invalid, and
-it is not a reason to route a native body through SolidCore.
-
-The next exporter task should report the face pair and edge-use records for
-the first failed incidence on the source, then add a positive split-edge
-regression for the source, pocket, fillet and chamfer. Until that is fixed,
-keep this capability kernel-only and do not claim complete STEP or plugin
-acceptance.
+This fix qualifies exact extraction of partial design-boundary regions for
+the tested connected pocket cases. It does not claim support for every
+possible interface topology. New nonmanifold cases must be localized and
+reproduced before changing the sewing rules.

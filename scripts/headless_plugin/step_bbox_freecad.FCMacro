@@ -1,0 +1,49 @@
+"""Compare FreeCAD's default and optimal BRep boxes for one STEP witness.
+
+Run with `SCT_STEP_AUDIT_INPUT=/absolute/path/model.step freecadcmd --console
+--user-cfg PROFILE/user.cfg --system-cfg PROFILE/system.cfg this_file.FCMacro`.
+This is a diagnostic only; it does not edit the STEP or any CAD document.
+"""
+
+import json
+import os
+
+import FreeCAD as App
+import Part
+
+
+def coordinates(box):
+    return [box.XMin, box.YMin, box.ZMin, box.XMax, box.YMax, box.ZMax]
+
+
+path = os.environ["SCT_STEP_AUDIT_INPUT"]
+shape = Part.read(path)
+faces = []
+for index, face in enumerate(shape.Faces, 1):
+    default = face.BoundBox
+    optimal = face.optimalBoundingBox(False, False)
+    if default.XMax > 15.000001 or optimal.XMax > 15.000001:
+        faces.append(
+            {
+                "index": index,
+                "surface_type": type(face.Surface).__name__,
+                "parameter_range": list(face.ParameterRange),
+                "default_bound_box": coordinates(default),
+                "optimal_bound_box": coordinates(optimal),
+            }
+        )
+
+result = {
+    "freecad_version": list(App.Version()),
+    "step": os.path.basename(path),
+    "shape_bound_box": coordinates(shape.BoundBox),
+    "shape_optimal_no_triangulation": coordinates(shape.optimalBoundingBox(False, False)),
+    "shape_optimal_with_triangulation": coordinates(shape.optimalBoundingBox(True, False)),
+    "shape_optimal_with_tolerance": coordinates(shape.optimalBoundingBox(False, True)),
+    "faces_with_default_xmax_over_15": faces,
+}
+print(json.dumps(result, indent=2, sort_keys=True), flush=True)
+output = os.environ.get("SCT_STEP_BBOX_OUTPUT")
+if output:
+    with open(output, "w", encoding="utf-8") as stream:
+        json.dump(result, stream, indent=2, sort_keys=True)

@@ -20,12 +20,33 @@ fn rectangle_prism(
     axes: [[i64; 3]; 3],
     origin: [i64; 3],
 ) -> NurbsBody {
+    quadrilateral_prism(
+        [[0, 0], [width, 0], [0, height], [width, height]],
+        depth,
+        axes,
+        origin,
+    )
+}
+
+fn quadrilateral_prism(
+    corners: [[i64; 2]; 4],
+    depth: i64,
+    axes: [[i64; 3]; 3],
+    origin: [i64; 3],
+) -> NurbsBody {
     let knots = vec![Ratio::zero(), Ratio::zero(), Ratio::one(), Ratio::one()];
     let mut controls = Vec::new();
     for i in 0..2 {
         for j in 0..2 {
             for k in 0..2 {
-                let local = [i as i64 * width, j as i64 * height, k as i64 * depth];
+                let [x, y] = match (i, j) {
+                    (0, 0) => corners[0], // lower-left
+                    (1, 0) => corners[1], // lower-right
+                    (0, 1) => corners[2], // upper-left
+                    (1, 1) => corners[3], // upper-right
+                    _ => unreachable!(),
+                };
+                let local = [x, y, k as i64 * depth];
                 let world: [i64; 3] = std::array::from_fn(|a| {
                     origin[a]
                         + axes[0][a] * local[0]
@@ -62,6 +83,146 @@ fn rectangle_prism(
         interfaces: Vec::new(),
         boundary_regions,
         embedded_edges: Vec::new(),
+    }
+}
+
+fn integer_sqrt(value: i64) -> i64 {
+    let mut low = 0;
+    let mut high = value + 1;
+    while high - low > 1 {
+        let middle = low + (high - low) / 2;
+        if middle * middle <= value {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    low
+}
+
+fn quadrilateral_clearance_bounds(corners: [[i64; 2]; 4], centre: &[Q; 2]) -> (Q, Q) {
+    let perimeter = [corners[0], corners[1], corners[3], corners[2]];
+    let mut lower: Option<Q> = None;
+    let mut upper: Option<Q> = None;
+    for index in 0..perimeter.len() {
+        let start = perimeter[index];
+        let end = perimeter[(index + 1) % perimeter.len()];
+        let dx = end[0] - start[0];
+        let dy = end[1] - start[1];
+        let cross = Q::from_integer(dx.into()) * (&centre[1] - Q::from_integer(start[1].into()))
+            - Q::from_integer(dy.into()) * (&centre[0] - Q::from_integer(start[0].into()));
+        assert!(cross > q(0, 1), "generated circle centre must be inside");
+
+        // L1 is at least the Euclidean edge length, giving a conservative
+        // rational lower bound on the centre-to-edge distance.
+        let l1 = dx.abs() + dy.abs();
+        let lower_bound = &cross / Q::from_integer(l1.into());
+        lower = Some(match lower {
+            Some(current) if current < lower_bound => current,
+            _ => lower_bound,
+        });
+
+        // floor(sqrt(dx^2 + dy^2)) is no greater than the exact edge length,
+        // so this is a rational upper bound used to make a strict near miss.
+        let length_floor = integer_sqrt(dx * dx + dy * dy);
+        let upper_bound = &cross / Q::from_integer(length_floor.into());
+        upper = Some(match upper {
+            Some(current) if current < upper_bound => current,
+            _ => upper_bound,
+        });
+    }
+    (
+        lower.expect("four positive edge clearances"),
+        upper.expect("four positive edge clearances"),
+    )
+}
+
+struct SkewedPocketCase {
+    source: NurbsBody,
+    frame: PocketFrame,
+    request: CircularBlindPocket,
+    near_miss_radius: Q,
+}
+
+fn skewed_quadrilateral_case(case: usize, seed: u64) -> SkewedPocketCase {
+    let frames = [
+        [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+        [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
+        [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+        [[1, 0, 0], [0, -1, 0], [0, 0, -1]],
+        [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+    ];
+    let right_shifts = [-3, -2, -1, 1, 2, 3];
+    let other_shifts = [-2, -1, 0, 1, 2];
+    let scale = [1, 2, 3][case % 3];
+    let width = (12 + ((seed >> 8) % 6) as i64) * scale;
+    let height = (12 + ((seed >> 17) % 6) as i64) * scale;
+    let depth = (6 + ((seed >> 26) % 5) as i64) * scale;
+    let left_shift = other_shifts[(case * 3 + 1) % other_shifts.len()] * scale;
+    let right_shift = right_shifts[(case * 5 + 2) % right_shifts.len()] * scale;
+    let top_shift = other_shifts[(case * 2 + 3) % other_shifts.len()] * scale;
+    // Tensor order is lower-left, lower-right, upper-left, upper-right.
+    let corners = [
+        [0, 0],
+        [width, 0],
+        [left_shift, height],
+        [width + right_shift, height + top_shift],
+    ];
+    let perimeter = [corners[0], corners[1], corners[3], corners[2]];
+    for index in 0..perimeter.len() {
+        let a = perimeter[index];
+        let b = perimeter[(index + 1) % perimeter.len()];
+        let c = perimeter[(index + 2) % perimeter.len()];
+        assert!(
+            (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0,
+            "generated quadrilateral must be strictly convex: case {case}"
+        );
+    }
+
+    let weights = [
+        1 + (case % 4) as i64,
+        1 + ((case * 3 + 1) % 5) as i64,
+        1 + ((case * 2 + 2) % 6) as i64,
+        1 + ((case * 5 + 4) % 3) as i64,
+    ];
+    let weight_sum = weights.iter().sum::<i64>();
+    let centre: [Q; 2] = std::array::from_fn(|axis| {
+        let numerator = corners
+            .iter()
+            .zip(weights)
+            .map(|(point, weight)| point[axis] * weight)
+            .sum();
+        q(numerator, weight_sum)
+    });
+    let (clearance_lower, clearance_upper) = quadrilateral_clearance_bounds(corners, &centre);
+    let radius = clearance_lower * q(1, 3);
+    let near_miss_radius = clearance_upper + q(scale, 1000);
+    let axes = frames[case % frames.len()];
+    let origin = [
+        case as i64 * 7 - 130,
+        31 - case as i64 * 3,
+        11 + case as i64 % 9,
+    ];
+    let source = quadrilateral_prism(corners, depth, axes, origin);
+    let request = CircularBlindPocket {
+        contour: format!("skewed-pocket-{case}"),
+        operation_id: format!("skewed-op-{case}"),
+        entity: format!("skewed-circle-{case}"),
+        centre,
+        radius,
+        depth: q(depth * [1, 2, 3, 4][case % 4], [5, 5, 7, 5][case % 4]),
+        entry: if case % 2 == 0 {
+            PocketEntry::Upper
+        } else {
+            PocketEntry::Lower
+        },
+    };
+    SkewedPocketCase {
+        source,
+        frame: frame(origin, axes),
+        request,
+        near_miss_radius,
     }
 }
 
@@ -211,6 +372,43 @@ fn circular_blind_pocket_compact_generator_varies_centres_radii_and_depths() {
             "case {case}"
         );
     }
+}
+
+#[test]
+fn circular_blind_pocket_compact_generator_accepts_skewed_quadrilateral_prisms() {
+    let mut seed = 0x7a1f_4c29_u64;
+    let mut accepted = 0;
+    for case in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let input = skewed_quadrilateral_case(case, seed);
+        let baseline = input.source.clone();
+        let result = blind_pocket(&input.source, &input.request, &input.frame)
+            .unwrap_or_else(|error| panic!("skewed quadrilateral case {case} refused: {error}"));
+        assert_eq!(input.source, baseline, "source mutated for case {case}");
+        assert_eq!(
+            result.construction,
+            PocketConstruction::CompactCoons,
+            "case {case} did not use the compact construction"
+        );
+        assert_eq!(result.body.parents.len(), 5, "case {case}");
+        assert_eq!(result.created.len(), 5, "case {case}");
+        assert!(result.body.validate_structure().is_ok(), "case {case}");
+        assert!(
+            result.body.validate_interface_orientation().is_ok(),
+            "case {case}"
+        );
+
+        let mut near_miss = input.request.clone();
+        near_miss.radius = input.near_miss_radius;
+        assert_eq!(
+            blind_pocket(&input.source, &near_miss, &input.frame),
+            Err("through_cut_crosses_parent_boundary"),
+            "near-miss refusal for case {case}"
+        );
+        assert_eq!(input.source, baseline, "refusal mutated case {case}");
+        accepted += 1;
+    }
+    assert_eq!(accepted, 50);
 }
 
 #[test]
@@ -411,6 +609,8 @@ fn probe_fallback_case(input: &FallbackSearchCase) -> FallbackSearchOutcome {
 
 #[test]
 fn compact_storage_overflow_selects_valid_regular_fallback() {
+    // This is the first natural compact-capacity fallback found by the bounded
+    // search (case 19, seed 0x29a0b9fb2aff5848); keep it as a fixed regression.
     let axes = [[0, 1, 0], [0, 0, 1], [1, 0, 0]];
     let origin = [-67, 0, 12];
     let source = rectangle_prism(8, 7, 13, axes, origin);
@@ -452,6 +652,7 @@ fn compact_storage_overflow_selects_valid_regular_fallback() {
         }
     );
     assert_eq!(automatic.body.parents.len(), 9);
+    assert_eq!(automatic.body, regular.body);
     assert_eq!(source, baseline);
 }
 

@@ -1,8 +1,8 @@
 # Project status
 
-**Current candidate, not integrated in `main` (2026-12-09):** the S4.4 PR
-stack ends at `luna/close-native-blind-pocket` (`78ea9c2`, based on
-`4b18dac`). It fixes STEP export of partial design-boundary regions by
+**Current candidate, not integrated in `main` (2026-12-09):** the S4.4
+functional stack ends at `luna/close-native-blind-pocket` (`78ea9c2`, based
+on `4b18dac`). It fixes STEP export of partial design-boundary regions by
 restricting a temporary copy of the NURBS parent before boundary extraction;
 the persistent parent remains unchanged. It adds typed native blind-pocket
 history and a headless SolidCraft route for circular pockets in an isolated
@@ -15,15 +15,17 @@ replacement in both directions, fillet replacement, in-session Undo/Redo,
 save/reopen and audit. The saved native pocket and sidecar survive reopen;
 the host Undo stack across restart is not qualified.
 
-A follow-up plugin guard correction is under review on branch
-`codex/s44-pocket-depth-decrease`, based on `78ea9c2`. The old guard compared a
-shallower replacement with the already-pocketed body and rejected the valid
-volume increase. The corrected headless workflow replaces depth 2 mm with
-1.5 mm after a native opening fillet, replays the fillet, and reproduces the
-direct construction exactly. The corrected package also passes an isolated
-GUI replacement from 2.5 mm to 2.25 mm after an opening fillet, followed by
-Undo/Redo, save and reopen. The change remains candidate-only until its
-dependent PR is reviewed. See the [S4.4 closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md),
+A follow-up host guard correction is under review as PR #44 on branch
+`codex/s44-pocket-depth-decrease` (`e96e3da`, based on `78ea9c2`). The old
+guard compared a shallower replacement with the already-pocketed body and
+rejected its valid volume increase. The fixed headless route replaces a 2 mm
+pocket with a 1.5 mm pocket after an opening fillet, replays the fillet and
+reproduces the direct construction exactly. The corrected package also passes
+an isolated GUI replacement from 2.5 mm to 2.25 mm after an opening fillet,
+followed by in-session Undo/Redo, save and reopen. The host Undo stack across
+restart is not qualified. Generated quadrilateral tests and connected-host
+evidence are in dependent draft PR #45. See the [S4.4
+closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md),
 the [connected host report](reviews/2026-12-09-connected-pocket-host/README.md),
 and the [depth replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
 
@@ -119,15 +121,39 @@ typed `NativeHistory` persistence, immutable sidecar revisions, a connected
 body adapter for a single untreated target with lateral interfaces, and a
 headless SolidCraft route for the isolated uniform-prism class. The connected
 kernel tests require five-parent compact construction on 50 generated
-partial-interface cases and verify unchanged neighbors. The headless host
+partial-interface cases and verify unchanged neighbors. The isolated host
 scenario verifies five parents, exact analytic volume, opening fillet,
-replacement of pocket depth with the fillet replayed, Undo/Redo, save/reopen,
-sidecar audit and native STEP readback by FreeCAD/Open CASCADE. This remains a
-candidate, not a capability integrated in `main`; the connected-body plugin
-route and desktop GUI are not qualified. The original nine-parent construction
-remains an explicit certified fallback. Full scope and commands are in the
-[closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md) and
-[pocket capability](capabilities/circular-blind-pocket.md).
+depth replacement with fillet replay, Undo/Redo, save/reopen, sidecar audit
+and native STEP readback by FreeCAD/Open CASCADE. A further headless host
+test builds an L-profile extrusion through the native ring planner, creates
+two parents with a partial lateral interface, and applies a compact pocket
+to the single-span side parent; the other parent is byte-identical and the
+body remains native. The multi-span core parent is currently refused with
+`connected_blind_pocket_target_not_single_span_prism`. OCCT reads the result
+STEP as one closed solid and agrees in volume to `9.34e-9` relative. The
+default `BRepBndLib::Add` box overshoots on one B-spline face; `AddOptimal`,
+FreeCAD `optimalBoundingBox`, and edge boxes agree at `15.0000001 mm`, but an
+exact mathematical bound is not claimed. The plugin adapter still uses
+overall section height, so connected bodies with different local frames or
+extents are not admitted by this evidence. The isolated GUI workflow is
+documented in the closeout report; connected-body GUI selection remains
+unqualified.
+
+This remains a candidate, not a capability integrated in `main`. The
+production qualification checkpoint is `78ea9c2`; dependent draft PRs #36–#45
+preserve the existing stack. PR #44 fixes the host guard for shallower depth
+replacement; PR #45 adds 50 skewed quadrilateral cases, strengthens the
+fallback body-identity assertion, and records the connected-host witness and
+limits. The complete `blind_pocket` integration test passed on test source
+`2aaddcb`: 6 passed, 0 failed, 3 ignored (3.51 s test time; 3 min 29 s
+build). The original nine-parent construction remains an explicit certified
+fallback. The first regular-constructor PR is 909 net production lines and
+requires the owner's explicit exception to the ~800-line guideline. The
+compact portion is split at an existing checkpoint into 145 and 702 line
+PRs. Full scope and commands are in the [closeout
+report](reviews/2026-12-09-s4-4-pocket-closeout/README.md), the [pocket
+capability](capabilities/circular-blind-pocket.md), and the [connected pocket
+capability](capabilities/connected-blind-pocket.md).
 
 **D10 cut fallback (2026-12-08, library and headless plugin).** A through cut that cannot be built
 locally (circle in a parent moved by a treatment, crossing its parent's

@@ -63,6 +63,22 @@ The lower wall-to-floor rim is not admitted. Treatments of that junction,
 partial opening contours, interacting treatments, multiple pockets in one
 operation, non-circular profiles, and history/plugin integration remain open.
 
+## STEP export status
+
+The native edited bodies are not yet qualified for STEP export. On the
+generated connected-body witness, `export_step_split_edges()` refuses the
+source, pocket, fillet and chamfer with `nonmanifold split boundary edge`.
+The temporary legacy exporter emits importable STEP for the source, pocket and
+chamfer, but refuses the fillet with `legacy view incidence: invalid block
+net`. FreeCAD 26.3/OCCT read the three emitted files as one valid closed solid;
+the pocket and chamfer volumes differed from the independent Rust volume
+oracle by about `2.3e-8` relative. The fillet has no STEP output to audit.
+
+This serialization limitation does not invalidate the kernel operation, but
+it blocks a complete host workflow. The reproducible ignored regression and
+measurements are recorded in
+[`docs/blockers/2026-12-09-blind-pocket-rim-step-export.md`](../blockers/2026-12-09-blind-pocket-rim-step-export.md).
+
 ## Qualification
 
 `tests/pocket_opening_rim.rs` contains a deterministic generator of 50

@@ -767,3 +767,70 @@ fn larger_eccentric_rim_candidate_refuses_atomically() {
     );
     assert_eq!(before, pocketed.body, "certificate refusal is atomic");
 }
+
+#[test]
+#[ignore = "known STEP-export blocker; enable after connected-body sewing support is fixed"]
+fn connected_blind_pocket_and_opening_rim_export_split_step() {
+    let (source, pocket, frame) = generated_case(0);
+    let pocketed = blind_pocket_in_connected_body(&source, "target", &pocket, &frame).unwrap();
+    let selection = NativeCapSelection {
+        wall_feature: format!("feature/{}/wall", pocket.contour),
+        upper: pocket.entry == PocketEntry::Upper,
+    };
+    let size = &pocket.radius / q(16, 1);
+    let fillet = edit_blind_pocket_opening_rim(
+        &pocketed.body,
+        &selection,
+        &frame,
+        EdgeOperation::Fillet {
+            radius_mm: measure_q(&size),
+        },
+    )
+    .expect("the kernel fillet itself is certified");
+    let chamfer = edit_blind_pocket_opening_rim(
+        &pocketed.body,
+        &selection,
+        &frame,
+        EdgeOperation::Chamfer {
+            setback_first_mm: measure_q(&size),
+            setback_second_mm: measure_q(&size),
+        },
+    )
+    .expect("the kernel chamfer itself is certified");
+
+    let observations = [
+        (
+            "source split-edge",
+            source.export_step_split_edges().map(|s| s.len()),
+        ),
+        ("source temporary", source.export_step().map(|s| s.len())),
+        (
+            "pocket split-edge",
+            pocketed.body.export_step_split_edges().map(|s| s.len()),
+        ),
+        (
+            "pocket temporary",
+            pocketed.body.export_step().map(|s| s.len()),
+        ),
+        (
+            "fillet split-edge",
+            fillet.body.export_step_split_edges().map(|s| s.len()),
+        ),
+        (
+            "fillet temporary",
+            fillet.body.export_step().map(|s| s.len()),
+        ),
+        (
+            "chamfer split-edge",
+            chamfer.body.export_step_split_edges().map(|s| s.len()),
+        ),
+        (
+            "chamfer temporary",
+            chamfer.body.export_step().map(|s| s.len()),
+        ),
+    ];
+    assert!(
+        observations.iter().all(|(_, result)| result.is_ok()),
+        "every connected-body treatment should export through both STEP paths: {observations:#?}"
+    );
+}

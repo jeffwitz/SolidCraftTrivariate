@@ -10,12 +10,11 @@ geometric obligations.
 .. figure:: ../../site/illustrations/construction-tree.svg
    :alt: Rectangle sketch, native extrusion, attached circular sketch, pocket, opening fillet, and replay after depth replacement.
 
-   Analytic construction-tree illustration of the isolated S4.4 review
-   witness. The branch is not integrated into main at the dated snapshot.
-   The arrows describe dependencies and application order, not multiple
-   simultaneous physical solids. The sharp and rounded opening rims are
-   shown with equally scaled enlarged details. Orange identifies material
-   removed by the fillet; the bottom of the pocket remains flat.
+   Analytic construction-tree illustration of the integrated S4.4 workflow.
+   The drawing deliberately uses a 0.75 mm opening radius for readability;
+   the actual qualified headless witness uses 0.0625 mm. The larger drawing
+   radius is not a kernel qualification. Orange identifies removed material;
+   the pocket floor remains flat.
 
 Three distinct representations
 -------------------------------
@@ -37,10 +36,10 @@ operation; ``NativeFeature`` stores an immutable, content-addressed
 than publishing a partial model. Some older recipes and operands retain
 their distinct historical contracts.
 
-The S4.4 review witness
+The S4.4 witness
 -----------------------
 
-The candidate extends this contract with the ``blind_pocket`` operation.
+Integrated S4.4 extends this contract with the ``blind_pocket`` operation.
 A circle of radius 1 mm is attached to the top of an 8 x 8 x 5.25 mm
 extrusion. The depth changes from 1.5 to 2 mm; the opening fillet is
 replayed. The resulting body digest matches direct construction at the
@@ -61,12 +60,15 @@ new depth, followed by the same fillet.
    nominal when certified. The regular construction remains a fallback.
    Singular parametric corners are not design edges.
 
-The current candidate has isolated-stock headless acceptance, including
-replacement, replay, Undo/Redo, save/reopen and independent STEP readback.
-The connected kernel path is qualified on its stated class; connected
-SolidCraft and GUI acceptance remain open. No unrestricted Boolean,
-arbitrary feature replacement, or general analysis admissibility is
-claimed.
+S4.4 has isolated-stock headless and desktop GUI acceptance. A separate
+planner-built connected L-profile witness qualifies a single-span side
+parent next to a partial lateral interface. Multi-span targets, general
+connected-body selection and connected GUI remain outside the qualified
+class. The depth-decrease regression is also qualified. No unrestricted
+Boolean or general analysis admissibility is claimed.
+
+See the `connected host report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-connected-pocket-host/README.md>`_ and
+`depth replacement report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md>`_.
 
 See `the qualification report <https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md>`_, the
 `executable witness <https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/scripts/headless_plugin/blind_pocket.py>`_, and :doc:`current-capabilities`.

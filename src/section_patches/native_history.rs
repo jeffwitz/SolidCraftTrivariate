@@ -23,12 +23,42 @@
 //! unchanged. Selections are semantic (the design feature of the walls and
 //! the cap side), so the support of a replayed edit is re-derived.
 
-use super::native_cap::{edit_cap, NativeCapSelection};
-use super::through_cut::{through_cut, ThroughCut};
+use super::native_cap::{edit_cap, NativeCapEdit, NativeCapSelection};
+use super::pocket_rim::edit_blind_pocket_opening_rim;
+use super::through_cut::{
+    blind_pocket, through_cut, BlindPocketEdit, CircularBlindPocket, PocketConstruction,
+    PocketEntry, PocketFrame, ThroughCut,
+};
 use crate::edge_ops::EdgeOperation;
 use crate::nurbs_body::NurbsBody;
 
 type Result<T> = std::result::Result<T, &'static str>;
+
+pub(super) fn design_face_identity(
+    region: &crate::nurbs_body::DesignBoundaryRegion,
+) -> Result<String> {
+    let operation = region
+        .lineage
+        .field("operation_id")
+        .and_then(crate::json::Json::text)
+        .map_err(|_| "blind_pocket_entry_face_lineage_missing")?;
+    let role = region
+        .lineage
+        .field("role")
+        .and_then(crate::json::Json::text)
+        .map_err(|_| "blind_pocket_entry_face_lineage_missing")?;
+    if role != "cap_start" && role != "cap_end" {
+        return Err("blind_pocket_entry_face_not_cap");
+    }
+    let entity = region
+        .lineage
+        .field("sketch_entity_id")
+        .and_then(crate::json::Json::text)
+        .ok();
+    Ok(crate::edge_ops::request::design_face_name(
+        operation, role, entity,
+    ))
+}
 
 /// The persisted definition of a local through cut: its exact quantized
 /// geometry and semantic identity (`cut`: centre and radius in the section
@@ -47,6 +77,31 @@ pub struct ThroughCutRequest {
     pub upper: bool,
 }
 
+/// A persistent blind-pocket definition. The target parent id is a semantic
+/// hint, not an array index; replay resolves the unique input face region and
+/// revalidates the exact frame against the current prefix state.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BlindPocketRequest {
+    pub pocket: CircularBlindPocket,
+    pub frame: PocketFrame,
+    pub sketch_feature: String,
+    pub entities: Vec<String>,
+    /// Persistent SolidCraft face anchor serialized by the host adapter. It is
+    /// retained as provenance; the kernel validates its semantic identity
+    /// separately and never interprets this string as geometry.
+    pub host_entry_face: String,
+    /// Canonical semantic face name derived from the persistent host face
+    /// mapping (`operation_id`, role and sketch entity), never an ordinal.
+    pub entry_face_identity: String,
+    /// Native entry-region identity resolved by the kernel on first apply.
+    /// Replay treats it as a preference and resolves the current region again
+    /// from face lineage and entry side.
+    pub entry_region: Option<String>,
+    /// Parent id resolved by the kernel, never an ordinal and never trusted
+    /// without revalidation during replay.
+    pub target_parent_hint: Option<String>,
+}
+
 /// A typed native operation (owner contract of 2026-12-07).
 #[derive(Clone, Debug, PartialEq)]
 pub enum NativeOperation {
@@ -56,6 +111,9 @@ pub enum NativeOperation {
     },
     ThroughCut {
         request: ThroughCutRequest,
+    },
+    BlindPocket {
+        request: BlindPocketRequest,
     },
 }
 
@@ -70,7 +128,7 @@ impl NativeOperation {
                 selection,
                 operation,
             } => Some((selection, *operation)),
-            Self::ThroughCut { .. } => None,
+            Self::ThroughCut { .. } | Self::BlindPocket { .. } => None,
         }
     }
 
@@ -78,7 +136,15 @@ impl NativeOperation {
     pub fn cut(&self) -> Option<&ThroughCutRequest> {
         match self {
             Self::ThroughCut { request } => Some(request),
-            Self::CapTreatment { .. } => None,
+            Self::CapTreatment { .. } | Self::BlindPocket { .. } => None,
+        }
+    }
+
+    /// The request of a blind pocket.
+    pub fn blind_pocket(&self) -> Option<&BlindPocketRequest> {
+        match self {
+            Self::BlindPocket { request } => Some(request),
+            Self::CapTreatment { .. } | Self::ThroughCut { .. } => None,
         }
     }
 }
@@ -241,87 +307,378 @@ fn replaced(before: &NurbsBody, after: &NurbsBody) -> Vec<String> {
         .collect()
 }
 
+fn pocket_entry_candidates(
+    body: &NurbsBody,
+    request: &BlindPocketRequest,
+    upper: bool,
+) -> Result<Vec<(String, String)>> {
+    let mut candidates = Vec::<(String, String)>::new();
+    for region in &body.boundary_regions {
+        if region.region.axis != 2
+            || region.region.upper != upper
+            || design_face_identity(region).as_deref() != Ok(request.entry_face_identity.as_str())
+        {
+            continue;
+        }
+        let candidate = (region.region.parent_id.clone(), region.feature.clone());
+        if !candidates.contains(&candidate) {
+            candidates.push(candidate);
+        }
+    }
+    if candidates.is_empty() {
+        return Err("blind_pocket_entry_region_not_found");
+    }
+    candidates.sort_by_key(|(parent, feature)| {
+        (
+            request.entry_region.as_ref() != Some(feature),
+            request.target_parent_hint.as_ref() != Some(parent),
+            parent.clone(),
+        )
+    });
+    let mut unique_candidates = Vec::new();
+    for candidate in candidates {
+        if !unique_candidates
+            .iter()
+            .any(|(parent, _): &(String, String)| parent == &candidate.0)
+        {
+            unique_candidates.push(candidate);
+        }
+    }
+    Ok(unique_candidates)
+}
+
+fn resolve_blind_pocket(
+    body: &NurbsBody,
+    request: &BlindPocketRequest,
+) -> Result<(BlindPocketRequest, BlindPocketEdit, String)> {
+    if request.host_entry_face.is_empty()
+        || request.entry_face_identity.is_empty()
+        || request.sketch_feature.is_empty()
+        || request.entities.is_empty()
+        || !request
+            .entities
+            .iter()
+            .any(|entity| entity == &request.pocket.entity)
+    {
+        return Err("blind_pocket_history_provenance_missing");
+    }
+    super::through_cut::validate_pocket_frame(&request.frame)
+        .map_err(|_| "blind_pocket_history_frame_invalid")?;
+    let upper = request.pocket.entry == PocketEntry::Upper;
+    let candidates = pocket_entry_candidates(body, request, upper)?;
+    let mut accepted = Vec::<(String, String, BlindPocketEdit)>::new();
+    let mut first_refusal = None;
+    for (parent_id, feature) in candidates {
+        let result = if body.parents.len() == 1 && body.parents[0].id == parent_id {
+            blind_pocket(body, &request.pocket, &request.frame)
+        } else {
+            super::blind_pocket_in_connected_body(body, &parent_id, &request.pocket, &request.frame)
+        };
+        match result {
+            Ok(edit) if edit.replaced == parent_id => accepted.push((parent_id, feature, edit)),
+            Ok(_) => return Err("blind_pocket_resolved_parent_mismatch"),
+            Err(reason) => {
+                first_refusal.get_or_insert(reason);
+            }
+        };
+    }
+    if accepted.len() != 1 {
+        return Err(if accepted.is_empty() {
+            first_refusal.unwrap_or("blind_pocket_support_not_found")
+        } else {
+            "blind_pocket_support_ambiguous"
+        });
+    }
+    let (parent, entry_region, edit) = accepted.pop().expect("one candidate");
+    let mut resolved = request.clone();
+    resolved.entry_region = Some(entry_region.clone());
+    resolved.target_parent_hint = Some(parent);
+    Ok((resolved, edit, entry_region))
+}
+
+fn validate_pocket_rim_context(body: &NurbsBody, request: &BlindPocketRequest) -> Result<()> {
+    super::through_cut::validate_pocket_frame(&request.frame)
+        .map_err(|_| "blind_pocket_history_frame_invalid")?;
+    let entry_region = request
+        .entry_region
+        .as_ref()
+        .ok_or("blind_pocket_entry_region_not_normalized")?;
+    if request.host_entry_face.is_empty() || request.target_parent_hint.is_none() {
+        return Err("blind_pocket_history_provenance_missing");
+    }
+    let upper = request.pocket.entry == PocketEntry::Upper;
+    let entry_present = body.boundary_regions.iter().any(|region| {
+        &region.feature == entry_region
+            && region.region.axis == 2
+            && region.region.upper == upper
+            && design_face_identity(region).as_deref() == Ok(request.entry_face_identity.as_str())
+    });
+    let wall = format!("feature/{}/wall", request.pocket.contour);
+    let wall_present = body.boundary_regions.iter().any(|region| {
+        region.feature == wall
+            && region
+                .lineage
+                .field("operation_id")
+                .and_then(crate::json::Json::text)
+                == Ok(request.pocket.operation_id.as_str())
+            && region
+                .lineage
+                .field("sketch_entity_id")
+                .and_then(crate::json::Json::text)
+                == Ok(request.pocket.entity.as_str())
+            && region
+                .lineage
+                .field("role")
+                .and_then(crate::json::Json::text)
+                == Ok("blind_wall")
+    });
+    if !entry_present || !wall_present {
+        return Err("blind_pocket_rim_context_mismatch");
+    }
+    Ok(())
+}
+
+fn apply_blind_pocket_rim(
+    body: &NurbsBody,
+    request: &BlindPocketRequest,
+    selection: &NativeCapSelection,
+    operation: EdgeOperation,
+) -> Result<NativeCapEdit> {
+    if selection.wall_feature != format!("feature/{}/wall", request.pocket.contour) {
+        return Err("blind_pocket_rim_request_missing");
+    }
+    if selection.upper != (request.pocket.entry == PocketEntry::Upper) {
+        return Err("blind_pocket_rim_entry_side_mismatch");
+    }
+    validate_pocket_rim_context(body, request)?;
+    edit_blind_pocket_opening_rim(body, selection, &request.frame, operation)
+}
+
+fn record_edit(
+    state: &NurbsBody,
+    cut_in_definition: bool,
+    operation: NativeOperation,
+    body: NurbsBody,
+    engine: EditEngine,
+    changed: Vec<String>,
+    pocket_construction: Option<PocketConstruction>,
+) -> (NurbsBody, NativeEdit, Option<PocketConstruction>) {
+    let partition_change = match engine {
+        EditEngine::SectionRebuild { .. } if cut_in_definition => PartitionChange::Repartitioned,
+        _ => engine.default_partition_change(),
+    };
+    // A repartitioned state replaces every parent that is not byte-identical.
+    let deleted = if partition_change == PartitionChange::Repartitioned {
+        replaced(state, &body)
+    } else {
+        deleted(state, &body)
+    };
+    let edit = NativeEdit {
+        operation,
+        partition_change,
+        engine,
+        changed,
+        deleted,
+    };
+    (body, edit, pocket_construction)
+}
+
+fn pocket_for_rim<'a>(
+    requests: &'a [NativeRequest],
+    selection: &NativeCapSelection,
+) -> Option<&'a BlindPocketRequest> {
+    let contour = selection
+        .wall_feature
+        .strip_prefix("feature/")?
+        .strip_suffix("/wall")?;
+    requests[..requests.len().saturating_sub(1)]
+        .iter()
+        .rev()
+        .filter_map(NativeOperation::blind_pocket)
+        .find(|request| request.pocket.contour == contour)
+}
+
+fn apply_cap_fallback(
+    state: &NurbsBody,
+    requests: &[NativeRequest],
+    source: Option<&dyn Source>,
+    cut_in_definition: bool,
+    operation: NativeOperation,
+    reason: &'static str,
+) -> Result<(NurbsBody, NativeEdit, Option<PocketConstruction>)> {
+    if requests
+        .iter()
+        .any(|request| matches!(request, NativeOperation::BlindPocket { .. }))
+    {
+        return Err("blind_pocket_section_rebuild_unsupported");
+    }
+    let source = source.ok_or(reason)?;
+    let rebuilt = source.rebuild(requests).map_err(|_| reason)?;
+    let changed = changed(state, &rebuilt.body);
+    Ok(record_edit(
+        state,
+        cut_in_definition,
+        operation,
+        rebuilt.body,
+        EditEngine::SectionRebuild {
+            variant: rebuilt.variant,
+            on_base_plan: rebuilt.on_base_plan,
+            reason: reason.into(),
+        },
+        changed,
+        None,
+    ))
+}
+
+fn apply_cap_treatment(
+    state: &NurbsBody,
+    requests: &[NativeRequest],
+    source: Option<&dyn Source>,
+    cut_in_definition: bool,
+    selection: &NativeCapSelection,
+    edge_operation: EdgeOperation,
+) -> Result<(NurbsBody, NativeEdit, Option<PocketConstruction>)> {
+    let operation = requests.last().expect("request exists").clone();
+    if let Some(pocket) = pocket_for_rim(requests, selection) {
+        let rim = apply_blind_pocket_rim(state, pocket, selection, edge_operation)?;
+        return Ok(record_edit(
+            state,
+            cut_in_definition,
+            operation,
+            rim.body,
+            EditEngine::NativeParentEdit,
+            rim.changed,
+            None,
+        ));
+    }
+    match edit_cap(state, selection, edge_operation) {
+        Ok(edit) => Ok(record_edit(
+            state,
+            cut_in_definition,
+            operation,
+            edit.body,
+            EditEngine::NativeParentEdit,
+            edit.changed,
+            None,
+        )),
+        Err(reason) if FALLBACK.contains(&reason) => apply_cap_fallback(
+            state,
+            requests,
+            source,
+            cut_in_definition,
+            operation,
+            reason,
+        ),
+        Err(reason) => Err(reason),
+    }
+}
+
+fn apply_cut_fallback(
+    state: &NurbsBody,
+    requests: &[NativeRequest],
+    source: Option<&dyn Source>,
+    cut_in_definition: bool,
+    operation: NativeOperation,
+    reason: &'static str,
+) -> Result<(NurbsBody, NativeEdit, Option<PocketConstruction>)> {
+    if requests
+        .iter()
+        .any(|request| matches!(request, NativeOperation::BlindPocket { .. }))
+    {
+        return Err("blind_pocket_section_rebuild_unsupported");
+    }
+    let source = source.ok_or(reason)?;
+    let rebuilt = source.rebuild(requests)?;
+    let changed = changed(state, &rebuilt.body);
+    Ok(record_edit(
+        state,
+        cut_in_definition,
+        operation,
+        rebuilt.body,
+        EditEngine::SectionRebuild {
+            variant: rebuilt.variant,
+            on_base_plan: rebuilt.on_base_plan,
+            reason: reason.into(),
+        },
+        changed,
+        None,
+    ))
+}
+
+fn apply_cut(
+    state: &NurbsBody,
+    requests: &[NativeRequest],
+    source: Option<&dyn Source>,
+    cut_in_definition: bool,
+    request: &ThroughCutRequest,
+) -> Result<(NurbsBody, NativeEdit, Option<PocketConstruction>)> {
+    let operation = requests.last().expect("request exists").clone();
+    match through_cut(state, &request.cut) {
+        Ok(edit) => Ok(record_edit(
+            state,
+            cut_in_definition,
+            operation,
+            edit.body,
+            EditEngine::NativeTopologyEdit,
+            edit.created,
+            None,
+        )),
+        Err(reason) if CUT_FALLBACK.contains(&reason) => apply_cut_fallback(
+            state,
+            requests,
+            source,
+            cut_in_definition,
+            operation,
+            reason,
+        ),
+        Err(reason) => Err(reason),
+    }
+}
+
+fn apply_blind_pocket(
+    state: &NurbsBody,
+    cut_in_definition: bool,
+    request: &BlindPocketRequest,
+) -> Result<(NurbsBody, NativeEdit, Option<PocketConstruction>)> {
+    let (resolved, edit, _) = resolve_blind_pocket(state, request)?;
+    let construction = edit.construction.clone();
+    Ok(record_edit(
+        state,
+        cut_in_definition,
+        NativeOperation::BlindPocket { request: resolved },
+        edit.body,
+        EditEngine::NativeTopologyEdit,
+        edit.created,
+        Some(construction),
+    ))
+}
+
 /// Apply the last request of `requests` to `state`.
 fn apply(
     state: &NurbsBody,
     requests: &[NativeRequest],
     source: Option<&dyn Source>,
-) -> Result<(NurbsBody, NativeEdit)> {
+) -> Result<(NurbsBody, NativeEdit, Option<PocketConstruction>)> {
     let request = requests.last().ok_or("native_history_empty_request")?;
-    // A rebuilt definition with a through cut plans a section with more
-    // holes than the state: the partition changed, whatever the plan variant.
     let cut_in_definition = super::cut_rebuild::has_cut(requests);
-    let edit = |body: NurbsBody, engine: EditEngine, changed: Vec<String>| {
-        let partition_change = match engine {
-            EditEngine::SectionRebuild { .. } if cut_in_definition => {
-                PartitionChange::Repartitioned
-            }
-            _ => engine.default_partition_change(),
-        };
-        // A repartitioned state replaces every parent of the operand that
-        // does not survive byte-identical, even when a new parent reuses its
-        // id (the planner names parents by plan position).
-        let deleted = if partition_change == PartitionChange::Repartitioned {
-            replaced(state, &body)
-        } else {
-            deleted(state, &body)
-        };
-        let edit = NativeEdit {
-            operation: request.clone(),
-            partition_change,
-            engine,
-            changed,
-            deleted,
-        };
-        (body, edit)
-    };
-    let (selection, operation) = match request {
+    match request {
         NativeOperation::CapTreatment {
             selection,
             operation,
-        } => (selection, *operation),
+        } => apply_cap_treatment(
+            state,
+            requests,
+            source,
+            cut_in_definition,
+            selection,
+            *operation,
+        ),
         NativeOperation::ThroughCut { request } => {
-            return match through_cut(state, &request.cut) {
-                Ok(e) => Ok(edit(e.body, EditEngine::NativeTopologyEdit, e.created)),
-                Err(reason) if CUT_FALLBACK.contains(&reason) => {
-                    let source = source.ok_or(reason)?;
-                    // The rebuild's own refusal is reported: an independence
-                    // refusal names the interaction, a section-path refusal
-                    // names what the rebuild could not build.
-                    let r = source.rebuild(requests)?;
-                    let changed = changed(state, &r.body);
-                    Ok(edit(
-                        r.body,
-                        EditEngine::SectionRebuild {
-                            variant: r.variant,
-                            on_base_plan: r.on_base_plan,
-                            reason: reason.into(),
-                        },
-                        changed,
-                    ))
-                }
-                Err(reason) => Err(reason),
-            };
+            apply_cut(state, requests, source, cut_in_definition, request)
         }
-    };
-    match edit_cap(state, selection, operation) {
-        Ok(e) => Ok(edit(e.body, EditEngine::NativeParentEdit, e.changed)),
-        Err(reason) if FALLBACK.contains(&reason) => {
-            let source = source.ok_or(reason)?;
-            // The rebuild keeps every earlier request (no silent loss).
-            let r = source.rebuild(requests).map_err(|_| reason)?;
-            let changed = changed(state, &r.body);
-            Ok(edit(
-                r.body,
-                EditEngine::SectionRebuild {
-                    variant: r.variant,
-                    on_base_plan: r.on_base_plan,
-                    reason: reason.into(),
-                },
-                changed,
-            ))
+        NativeOperation::BlindPocket { request } => {
+            apply_blind_pocket(state, cut_in_definition, request)
         }
-        Err(reason) => Err(reason),
     }
 }
 
@@ -406,12 +763,22 @@ impl NativeHistory {
         operation: NativeOperation,
         source: Option<&dyn Source>,
     ) -> Result<()> {
+        self.push_operation_report(operation, source).map(|_| ())
+    }
+
+    /// Apply a typed operation and return any non-persistent construction
+    /// diagnostic produced for the transaction.
+    pub fn push_operation_report(
+        &mut self,
+        operation: NativeOperation,
+        source: Option<&dyn Source>,
+    ) -> Result<Option<PocketConstruction>> {
         let mut requests = self.requests();
         requests.push(operation);
-        let (body, edit) = apply(self.body(), &requests, source)?;
+        let (body, edit, diagnostic) = apply(self.body(), &requests, source)?;
         self.edits.push(edit);
         self.states.push(Some(body));
-        Ok(())
+        Ok(diagnostic)
     }
 
     /// Drop the last edit (its operand is kept exactly when known).
@@ -441,9 +808,11 @@ impl NativeHistory {
         let mut list = self.requests();
         match list.get_mut(k).ok_or("native_history_unknown_edit")? {
             NativeOperation::CapTreatment { operation: o, .. } => *o = operation,
-            NativeOperation::ThroughCut { .. } => return Err("native_history_not_a_cap_edit"),
+            NativeOperation::ThroughCut { .. } | NativeOperation::BlindPocket { .. } => {
+                return Err("native_history_not_a_cap_edit")
+            }
         }
-        self.replay(k, list, source)
+        self.replay(k, list, source).map(|_| ())
     }
 
     /// Replace edit `k` by another typed operation and replay the later
@@ -454,6 +823,18 @@ impl NativeHistory {
         operation: NativeOperation,
         source: Option<&dyn Source>,
     ) -> Result<()> {
+        self.replace_operation_report(k, operation, source)
+            .map(|_| ())
+    }
+
+    /// Replace a typed operation and return its transient construction
+    /// diagnostic, when the replaced operation is a blind pocket.
+    pub fn replace_operation_report(
+        &mut self,
+        k: usize,
+        operation: NativeOperation,
+        source: Option<&dyn Source>,
+    ) -> Result<Option<PocketConstruction>> {
         let mut list = self.requests();
         *list.get_mut(k).ok_or("native_history_unknown_edit")? = operation;
         self.replay(k, list, source)
@@ -470,7 +851,7 @@ impl NativeHistory {
         }
         let mut list = self.requests();
         list.remove(k);
-        self.replay(k, list, source)
+        self.replay(k, list, source).map(|_| ())
     }
 
     /// Replace edits `k..` by `list[k..]`, applied from the state before
@@ -480,13 +861,17 @@ impl NativeHistory {
         k: usize,
         list: Vec<NativeRequest>,
         source: Option<&dyn Source>,
-    ) -> Result<()> {
+    ) -> Result<Option<PocketConstruction>> {
         let start = self.state(k, source)?;
         let mut states = vec![Some(start)];
         let mut edits = Vec::with_capacity(list.len() - k);
+        let mut target_diagnostic = None;
         for i in k..list.len() {
             let state = states.last().and_then(Option::as_ref).expect("state");
-            let (body, edit) = apply(state, &list[..=i], source)?;
+            let (body, edit, diagnostic) = apply(state, &list[..=i], source)?;
+            if i == k {
+                target_diagnostic = diagnostic;
+            }
             edits.push(edit);
             states.push(Some(body));
         }
@@ -494,7 +879,7 @@ impl NativeHistory {
         self.edits.extend(edits);
         self.states.truncate(k);
         self.states.extend(states);
-        Ok(())
+        Ok(target_diagnostic)
     }
 
     /// Replay every request on a new base (a section change below the

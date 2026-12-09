@@ -1,20 +1,27 @@
 # Project status
 
-## Current overview (2026-12-09)
+**S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
+tree `c90090f`):** circular blind pockets use the certified five-parent
+`CompactCoons` construction by default, with the regular nine-parent
+construction as an explicit automatic fallback. Typed `NativeHistory`
+persistence supports pocket creation, depth/radius replacement and replay of
+later opening-rim treatments. The SolidCraft route is qualified for an
+isolated uniform rectangular extrusion; a planner-built connected L-profile
+witness is qualified for a single-span side parent beside a partial lateral
+interface, preserving the other parent byte-identically. Multi-span targets,
+general connected-body selection and connected-body GUI selection remain
+outside the qualified class. Isolated GUI creation, replacement, in-session
+Undo/Redo, save/reopen and audit passed; persistence of the host Undo stack
+across application restart is not qualified. STEP export of partial
+design-boundary regions was fixed by restricting a temporary parent copy;
+persistent NURBS parents remain unchanged. See the [S4.4 closeout
+report](reviews/2026-12-09-s4-4-pocket-closeout/README.md), [connected host
+report](reviews/2026-12-09-connected-pocket-host/README.md), and [depth
+replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
 
-Main at `4b18dac` integrates S3 cap edits, S4.2 typed circular through cuts,
-D10 and the STEP sewing/orientation corrections. S4.3 compact support is an
-opt-in pilot. The S4.4 compact blind-pocket/history/isolated-headless plugin
-candidate is published separately at [`78ea9c2`](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md); it is not in
-main. Connected kernel support is demonstrated on that branch, while
-connected plugin and GUI acceptance remain open. See the [dated public
-capability matrix](rtd/reference/current-capabilities.rst).
-
-The entries below retain their chronological evidence; statements about what
-was pending in earlier stages must be read in that historical context.
-
-Resuming the edge-treatment work: read the
-[resumption guide](plans/2026-12-04-hard-problems-handoff.md) first.
+The capability matrix below describes the state already integrated in
+`main`; candidate-only behavior is identified separately until reviewed and
+merged.
 
 **Active contract (2026-12-06): embedded cap treatments.** Read
 [plans/2026-12-06-embedded-cap-contract.md](plans/2026-12-06-embedded-cap-contract.md)
@@ -77,9 +84,11 @@ circle), every other parent byte-identical, new wall treatable by
 `edit_cap`; 72 generated cuts after a fillet or chamfer pass (T3), chamfer
 of the new hole native (71/72, one explicit integer-capacity refusal),
 replay with a replaced fillet keeps the cut and its chamfer
-byte-identical. At the S4.1 stage this was library-only. S4.2 subsequently integrated
-typed history, sidecar persistence and the plugin route (see next entry).
-The compact-support option remains a separate S4.3 pilot.
+byte-identical. Not yet in `NativeHistory`, the sidecar or the plugin.
+Needed from the owner: a decision record for the typed history request
+(`native_feature_v1` gains a `through_cut` kind), and the choice to pursue
+option A (compact parametric support of cap edits) for cuts inside treated
+parents.
 
 **S4.2 typed history, persistence and SolidCraft route (2026-12-07,
 branch `claude/s42-typed-history`, integrated in `main` 2026-12-08).** Scope: the S4.1 class
@@ -93,7 +102,36 @@ circle sketched on the top face and cut natively (no host Boolean), undo
 and redo, chamfer of the new hole, save and reopen, replacement of the
 first fillet with the cut and chamfer replayed, atomic refusals; volume
 oracles exact; saved documents audited. Report
-[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). Blind holes remain open.
+[reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). General blind
+holes remain open.
+
+**Circular blind pocket (integrated in `main`, 2026-12-09).** The standalone
+exact constructor, typed `NativeHistory` persistence, immutable sidecar
+revisions, connected-body adapter, and SolidCraft route are integrated. The
+five-parent `CompactCoons` construction is nominal; the regular nine-parent
+construction is the explicit certified fallback. A 50-case generated family
+of skewed quadrilateral prisms requires compact construction, exact interface
+audits and atomic near-miss refusals. The fallback identity regression also
+checks that the default fallback body exactly matches the forced regular
+construction. The complete `blind_pocket` integration test passed on source
+`c90090f`: 6 passed, 0 failed, 3 ignored (3.51 s test time; 3 min 29 s build).
+
+The SolidCraft isolated-stock route covers pocket creation, opening fillet,
+depth replacement with replay, Undo/Redo, save/reopen, sidecar audit and
+native STEP readback by FreeCAD/Open CASCADE. A separate planner-built
+connected L-profile host witness pockets its single-span side parent beside a
+partial lateral interface, preserves the other parent byte-identically, and
+exports one closed OCCT solid. The connected multi-span core target refuses
+atomically as `connected_blind_pocket_target_not_single_span_prism`. The
+connected plugin evidence has uniform global alignment; arbitrary local
+frames, general connected-body selection and connected-body GUI selection
+remain unqualified. The host Undo stack across an application restart is also
+not qualified. Analysis admissibility of the singular compact map remains
+unqualified; no mechanical qualification is inferred from geometric
+certificates. Full scope and limits are in the [closeout
+report](reviews/2026-12-09-s4-4-pocket-closeout/README.md), [pocket
+capability](capabilities/circular-blind-pocket.md), and [connected pocket
+capability](capabilities/connected-blind-pocket.md).
 
 **D10 cut fallback (2026-12-08, library and headless plugin).** A through cut that cannot be built
 locally (circle in a parent moved by a treatment, crossing its parent's
@@ -115,9 +153,9 @@ fillet-moved parent (18.7 s), near miss refused with the document
 unchanged, fillet replacement replaying the rebuilt cut, audits pass; some
 section rebuilds exceed the shipped runtime limit. Report
 [reviews/2026-12-08-s4-d10](reviews/2026-12-08-s4-d10/README.md).
-The D10 chamfer STEP-export defect was fixed on
-`luna/s4-export-integration` and integrated at `6946719`: exact monotone rational straight edges are
-canonicalized only in the derived boundary shell and split at exact foreign
+The D10 chamfer STEP-export defect is fixed and integrated in `main`: exact
+monotone rational straight edges are canonicalized only in the derived
+boundary shell and split at exact foreign
 vertices. Persistent parents and face maps remain unchanged. The D10
 regression is active, rational T-junction tests cover two and three foreign
 vertices and reordered faces, and the 66-cut T3 nonstar corpus now checks
@@ -127,7 +165,12 @@ chamfer, replacement, undo/redo, save/reopen, native audits, STEP export and
 readback. FreeCAD/OCCT imported one valid closed solid with relative volume
 difference `2.58e-9`, inside the existing `1e-6` envelope. A dedicated GUI
 instance opened the saved model with the trivariate plugin loaded; its
-original visible import warning reported 22 repaired face orientations; the orientation candidate now imports that direct STEP and the simple rectangle without repair warnings. The prior SolidCraft re-export also imports without warnings, but has a distinct STEP representation. The GUI pass was inspection only; edits and transaction checks ran headlessly. Full results, commands and artifact hashes:
+original visible import warning reported 22 repaired face orientations. The
+integrated face-orientation correction imports that direct STEP and a simple
+rectangle without repair warnings. The prior SolidCraft re-export also
+imports without warnings, but has a distinct STEP representation. The GUI
+pass was inspection only; edits and transaction checks ran headlessly. Full
+results, commands and artifact hashes:
 [S4 STEP sewing review](reviews/2026-12-08-s4-step-sewing/README.md); [STEP orientation diagnosis](reviews/2026-12-08-step-face-orientations/README.md).
 Spec: [D10 through-cut capability](capabilities/through-cut-untreated-parent.md).
 
@@ -185,7 +228,9 @@ The kernel edits persistent trivariate NURBS volumes directly. The public
 edge operator is `edge_ops::treat_edges`. SolidCraft supplies a semantic
 selection and commits the resulting native operand as one reversible edit.
 The development priority is generated coverage and transaction latency for
-the three recently added classes below. The side-pocket work is suspended.
+the three recently added classes below. General side pockets after edge
+treatments remain suspended. Circular blind pockets are integrated, with
+their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
@@ -199,7 +244,7 @@ the three recently added classes below. The side-pocket work is suspended.
 | Generality of the general edge path (in progress) | A seeded corpus of 24 planner bodies of different topologies is swept through preparation and the native transaction only. Integrated in `main`. All 24 bodies prepare (15 before). Vertical edges are admitted; the full sweep (about 20 min) has no certificate refusal and no arithmetic overflow; with planner corner supports (in `main` since `0a3f30c`, P3 note section 7) the acute gen20 vertices accept the four operations at 1/2, 1 and 2 mm through the public entry. The full sweep of `0a3f30c` (24 bodies) has no violation. Cap edges are refused (`LineageUnavailable`); they need a vertex structure and owner decisions O2-O6. | [Resumption guide](plans/2026-12-04-hard-problems-handoff.md) |
 | Cap through-cut on a treated native body (branch `claude/plugin-p3-acceptance`) | A closed profile on the top or bottom cap of a prepared sketch-layer operand is cut through the whole height: the section is rebuilt with the new removal and the recorded edge treatments are replayed; a treatment that no longer fits refuses the cut and is named. Host joints tangent within one quantum are made exactly tangent (deviation below `APPROX`). Accepted in SolidCraft on an L profile with a 0.5 mm reentrant fillet and a fit spline. Open: reentrant fold capacity after re-planning, host edits of imports carrying an attached sketch, generator and invariance tests. | [Capability](capabilities/cap-through-cut.md) |
 | Few-patch sections without triangulation (branch `claude/few-patch-sections`, phase 1 of 4) | Owner rule: no triangulation; few B-spline patches per contour with knot insertion. `section_patches::plan` cuts each hole along both axes and each reentrant corner, maps every face by an exact rational Coons patch and certifies every cell: all 24 corpus bodies, 1-11 patches after merging (today 1-358 blocks), every cell certified. Serialized as valid `native_nurbs_body_v1` bodies (1-11 parents, exact interfaces); split-edge STEP export closed for all 24 bodies, same volume as today in SolidCraft, 13-364 KB; not yet routed. | [Plan](plans/2026-12-05-few-patch-sections.md) |
-| Ring planner, conforming (branch `claude/few-patch-sections`) | Owner model: at most four patches per hole through the contour corners, sides as single splines with C0 knots, one integer parametrization shared across interfaces. Default planner. 24/24 corpus bodies give conforming native bodies with every cell certified and the legacy volume in SolidCraft; 8-334 controls (degree 2 around circles, degrees harmonized per interface class). Single vertical treatments: 684/684 built. Edit chain in the library (`SectionHistory`) and in the plugin (`build-recipe planner=rings`, fillet/chamfer on vertical edges, replace by contact edge, undo/redo, save/reopen), validated in SolidCraft; provisional decision `decisions/2026-12-06-section-history-model.md` awaits owner approval. Sketch extrusions (`extrude`, `extrude-active-sketch`) also build ring bodies with curve-id lineage; off-grid corners and spline holes supported (certified dyadic approximation of curved spans). Cap contour treatments (fillet or chamfer of every edge of one contour on the top or bottom cap) are native on ring bodies: exact for lines and arcs, certified approximation (APPROX) for spline contours (validated on the owner's spline hole against SolidCraft's own fillet). Treatments of different contours of one cap face are independent (localized height per treatment, 3D certificates; any operations and sizes, either order). Host faces are design regions (knots are not host edges). Cap edits leave parents away from the treated contour byte-identical. Overnight 2026-12-07 (branch `claude/overnight-s3`, merged into `main` with S3 on 2026-12-07): exact three-fillet vertex (sphere, tests), edits report `embedded`/`repartitioned`, trusted replay of saved histories, full headless SolidCraft acceptance path with the shipped limits (fillet/chamfer in both orders, replacement, undo/redo, reopen + third edit, refusal); reference docs `docs/architecture/kernel-history.md`, `docs/math/constructions.md`, tutorials in `docs/tutorials/`; handoff `docs/reviews/2026-12-07-overnight-handoff.md`. Lot 2 resumed 2026-12-07 (same branch, contract §4d): the native operator `section_patches::edit_cap` edits a loaded `NurbsBody` without recipe or planner for lines, exact circular arcs (concentric offset on the homogeneous controls, rational parents) and polynomial splines (certified `offset_fit` directions, exact elevation, `offset_approximation` recorded), composes treatments of several contours of one cap on shared parents (S2 product map one edit at a time, both orders give the same parents), and `NativeHistory` replays native edits for replacement/removal (in memory). The 3D certificate separates a proven fold (exact negative Jacobian point) from an inconclusive proof: the owner part's mixed case on the base plan is a proven fold. Plugin payload: `edit_engine` + `partition_change`; trusted replay bound to a SHA-256 digest of the certified body and its validation context. S3 integration (same day, decisions D-S3.1 to D-S3.3 approved, `decisions/2026-12-07-native-history-storage.md`): the plugin drives `NativeFeature` (immutable sidecar revisions `native_feature_v1` in the companion folder, reference `native_feature_ref_v1` in the STEP, reopen without the planner); in SolidCraft (headless, shipped limits) both reference scenarios run every cap edit as `native_parent_edit` (fillet/chamfer, replacement, undo/redo, reopen + new edit, outline chamfer 6 mm), 8-25 s per command instead of 16-31 s; reported section rebuild after a proven fold implemented (D-S3.2). S3 closing brief (same day): native feature UUIDs claimed in the companion folder and bound on first edit (no host entropy; tested on independent documents, pasted features, copies and moves); flat sidecar names `native-<uuid>-<digest>.json` (the desktop host does not create folders: found by the GUI reception); certificates, fits and split-edge STEP export about twice as fast with byte-identical bodies, so the reported rebuild on the user design runs in 10.8 s within the shipped limits; desktop GUI reception passed (screenshots in `docs/figures/s3-gui/`); saved documents audited against their sidecars (`scripts/check_native_feature_document.py`). Report `docs/reviews/2026-12-07-s3-integration/README.md`; S4 draft `plans/2026-12-07-s4-features-after-treatments.md`. Open: rational non-circular curves, engine indicator not shown by the desktop window, parent interfaces shown as host edges on planar caps, plan pinning (`docs/blockers/2026-12-07-base-plan-pinning.md`), partial cap contours; paused: large facing treatments, P5. Open: partial cap contours, cuts on ring bodies, sketches on planes other than origin XY. Host orientation diagnosis (2026-12-08): the STEP writer reused `ADVANCED_FACE.same_sense` as `FACE_BOUND.orientation` after `split_raw_faces` had already oriented the loop. The direct rectangle STEP reproduces 3 repairs; the D10 STEP reproduces 22. Branch `luna/step-face-orientations` writes the outer loop as `FACE_OUTER_BOUND .T.` and leaves surface senses unchanged; SolidCraft imports both with no orientation repairs, and Open CASCADE validates closed solids with the same direct D10 volume. The owner waived the graphical gate for this serialization-only correction; candidate `2a646de` was fast-forwarded into `main` from `6946719` on 2026-12-08. Active STEP publications were regenerated with unchanged native models and recipes; the GUI reception is deferred to the next functional milestone. See the qualification update below. Split-edge exports write planar faces as planes (no host "needs repair" on flat cap corners). Integration checks 2026-12-06 on `claude/few-patch-sections`: `make check` passes; `make check-published-geometry` fails in `check_gallery_geometry.py` (`bench_poly_seeded_convex_20`, model mismatch at `$.blocks`), identically with the CLI of `origin/main` `1658af9`: pre-existing, not caused by this branch. | [Plan](plans/2026-12-05-few-patch-sections.md) |
+| Ring planner, conforming (branch `claude/few-patch-sections`) | Owner model: at most four patches per hole through the contour corners, sides as single splines with C0 knots, one integer parametrization shared across interfaces. Default planner. 24/24 corpus bodies give conforming native bodies with every cell certified and the legacy volume in SolidCraft; 8-334 controls (degree 2 around circles, degrees harmonized per interface class). Single vertical treatments: 684/684 built. Edit chain in the library (`SectionHistory`) and in the plugin (`build-recipe planner=rings`, fillet/chamfer on vertical edges, replace by contact edge, undo/redo, save/reopen), validated in SolidCraft; provisional decision `decisions/2026-12-06-section-history-model.md` awaits owner approval. Sketch extrusions (`extrude`, `extrude-active-sketch`) also build ring bodies with curve-id lineage; off-grid corners and spline holes supported (certified dyadic approximation of curved spans). Cap contour treatments (fillet or chamfer of every edge of one contour on the top or bottom cap) are native on ring bodies: exact for lines and arcs, certified approximation (APPROX) for spline contours (validated on the owner's spline hole against SolidCraft's own fillet). Treatments of different contours of one cap face are independent (localized height per treatment, 3D certificates; any operations and sizes, either order). Host faces are design regions (knots are not host edges). Cap edits leave parents away from the treated contour byte-identical. Overnight 2026-12-07 (branch `claude/overnight-s3`, merged into `main` with S3 on 2026-12-07): exact three-fillet vertex (sphere, tests), edits report `embedded`/`repartitioned`, trusted replay of saved histories, full headless SolidCraft acceptance path with the shipped limits (fillet/chamfer in both orders, replacement, undo/redo, reopen + third edit, refusal); reference docs `docs/architecture/kernel-history.md`, `docs/math/constructions.md`, tutorials in `docs/tutorials/`; handoff `docs/reviews/2026-12-07-overnight-handoff.md`. Lot 2 resumed 2026-12-07 (same branch, contract §4d): the native operator `section_patches::edit_cap` edits a loaded `NurbsBody` without recipe or planner for lines, exact circular arcs (concentric offset on the homogeneous controls, rational parents) and polynomial splines (certified `offset_fit` directions, exact elevation, `offset_approximation` recorded), composes treatments of several contours of one cap on shared parents (S2 product map one edit at a time, both orders give the same parents), and `NativeHistory` replays native edits for replacement/removal (in memory). The 3D certificate separates a proven fold (exact negative Jacobian point) from an inconclusive proof: the owner part's mixed case on the base plan is a proven fold. Plugin payload: `edit_engine` + `partition_change`; trusted replay bound to a SHA-256 digest of the certified body and its validation context. S3 integration (same day, decisions D-S3.1 to D-S3.3 approved, `decisions/2026-12-07-native-history-storage.md`): the plugin drives `NativeFeature` (immutable sidecar revisions `native_feature_v1` in the companion folder, reference `native_feature_ref_v1` in the STEP, reopen without the planner); in SolidCraft (headless, shipped limits) both reference scenarios run every cap edit as `native_parent_edit` (fillet/chamfer, replacement, undo/redo, reopen + new edit, outline chamfer 6 mm), 8-25 s per command instead of 16-31 s; reported section rebuild after a proven fold implemented (D-S3.2). S3 closing brief (same day): native feature UUIDs claimed in the companion folder and bound on first edit (no host entropy; tested on independent documents, pasted features, copies and moves); flat sidecar names `native-<uuid>-<digest>.json` (the desktop host does not create folders: found by the GUI reception); certificates, fits and split-edge STEP export about twice as fast with byte-identical bodies, so the reported rebuild on the user design runs in 10.8 s within the shipped limits; desktop GUI reception passed (screenshots in `docs/figures/s3-gui/`); saved documents audited against their sidecars (`scripts/check_native_feature_document.py`). Report `docs/reviews/2026-12-07-s3-integration/README.md`; S4 draft `plans/2026-12-07-s4-features-after-treatments.md`. Open: rational non-circular curves, engine indicator not shown by the desktop window, parent interfaces shown as host edges on planar caps, plan pinning (`docs/blockers/2026-12-07-base-plan-pinning.md`), partial cap contours; paused: large facing treatments, P5. Open: partial cap contours, cuts on ring bodies, sketches on planes other than origin XY. Host orientation diagnosis (2026-12-08): the STEP writer reused `ADVANCED_FACE.same_sense` as `FACE_BOUND.orientation` after `split_raw_faces` had already oriented the loop. The direct rectangle STEP reproduces 3 repairs; the D10 STEP reproduces 22. The correction writes the outer loop as `FACE_OUTER_BOUND .T.` and leaves surface senses unchanged; SolidCraft imports both with no orientation repairs, and Open CASCADE validates closed solids with the same direct D10 volume. The owner waived the graphical gate for this serialization-only correction; commit `2a646de` was fast-forwarded into `main` from `6946719` on 2026-12-08. Active STEP publications were regenerated with unchanged native models and recipes; the GUI reception is deferred to the next functional milestone. See the qualification update below. Split-edge exports write planar faces as planes (no host "needs repair" on flat cap corners). Integration checks 2026-12-06 on `claude/few-patch-sections`: `make check` passes; `make check-published-geometry` fails in `check_gallery_geometry.py` (`bench_poly_seeded_convex_20`, model mismatch at `$.blocks`), identically with the CLI of `origin/main` `1658af9`: pre-existing, not caused by this branch. | [Plan](plans/2026-12-05-few-patch-sections.md) |
 | Other section and interchange work | One-sided curved section loops have a qualified planner. Design-face export and direct records have family- and host-specific limits. Compatibility readers remain available. | [Curved sections](capabilities/curved-sketch-sections.md), [design topology](capabilities/design-brep.md), [legacy treatments](capabilities/edge-treatments.md) |
 
 Use the [construction guide](rtd/reference/kernel-philosophy.rst) and

@@ -1,6 +1,9 @@
 name: Scientific manual
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - docs/native-cad-overview
 
 concurrency:
   group: manual-${{ github.ref }}
@@ -19,7 +22,8 @@ jobs:
           python-version: '3.12'
       - run: pip install -r docs/rtd/requirements.txt
       - run: make docs
-      - run: python3 scripts/prepare_manual.py --replay
+      - if: github.ref == 'refs/heads/main'
+        run: python3 scripts/prepare_manual.py --replay
       - name: Check the manual and API entry points
         run: |
           test -s build/manual/index.html

@@ -189,46 +189,160 @@ fn derivative(f: &Poly, axis: usize) -> Poly {
 /// Corner of the unit cell: `[u end, v end]`, each 0 or 1.
 pub(crate) type Corner = [bool; 2];
 
-fn check(n: &Poly, corner: Option<Corner>, depth: usize) -> bool {
-    let corner_index =
-        corner.map(|[u, v]| (if u { n.p } else { 0 }) * (n.q + 1) + if v { n.q } else { 0 });
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum CertificateStatus {
+    Certified,
+    Negative,
+    Indeterminate,
+}
+
+fn corner_index(n: &Poly, [u, v]: Corner) -> usize {
+    (if u { n.p } else { 0 }) * (n.q + 1) + if v { n.q } else { 0 }
+}
+
+fn check(n: &Poly, corners: &[Corner], depth: usize) -> CertificateStatus {
     let all_positive = n.c.iter().all(|v| v.is_positive());
     if all_positive {
-        return true;
+        return CertificateStatus::Certified;
     }
-    if let Some(k) = corner_index {
-        let ok =
-            n.c.iter()
-                .enumerate()
-                .all(|(i, v)| v.is_positive() || (i == k && v.is_zero()));
-        if ok {
-            return true;
-        }
+    let allowed_zeros = corners
+        .iter()
+        .map(|&corner| corner_index(n, corner))
+        .collect::<Vec<_>>();
+    if n.c
+        .iter()
+        .enumerate()
+        .all(|(i, v)| v.is_positive() || (allowed_zeros.contains(&i) && v.is_zero()))
+    {
+        return CertificateStatus::Certified;
     }
     // A negative coefficient at a cell corner is a negative value.
-    let corners = [0, n.q, n.p * (n.q + 1), n.p * (n.q + 1) + n.q];
-    if corners.iter().any(|&i| n.c[i].is_negative()) {
-        return false;
+    let corner_coefficients = [0, n.q, n.p * (n.q + 1), n.p * (n.q + 1) + n.q];
+    if corner_coefficients.iter().any(|&i| n.c[i].is_negative()) {
+        return CertificateStatus::Negative;
     }
     if depth == 0 {
-        return false;
+        return CertificateStatus::Indeterminate;
     }
     let axis = depth % 2;
     let (a, b) = n.halves(axis);
-    let sub = |first: bool| -> Option<Corner> {
-        corner.and_then(|[u, v]| {
-            let end = if axis == 0 { u } else { v };
-            // The corner lies in the second half when its coordinate is 1.
-            (end != first).then_some([u, v])
-        })
+    let sub = |first: bool| -> Vec<Corner> {
+        corners
+            .iter()
+            .filter_map(|&[u, v]| {
+                let end = if axis == 0 { u } else { v };
+                // The corner lies in the second half when its coordinate is 1.
+                (end != first).then_some([u, v])
+            })
+            .collect()
     };
-    check(&a, sub(true), depth - 1) && check(&b, sub(false), depth - 1)
+    let left = check(&a, &sub(true), depth - 1);
+    let right = check(&b, &sub(false), depth - 1);
+    combine(left, right)
+}
+
+fn combine(left: CertificateStatus, right: CertificateStatus) -> CertificateStatus {
+    match (left, right) {
+        (CertificateStatus::Negative, _) | (_, CertificateStatus::Negative) => {
+            CertificateStatus::Negative
+        }
+        (CertificateStatus::Indeterminate, _) | (_, CertificateStatus::Indeterminate) => {
+            CertificateStatus::Indeterminate
+        }
+        _ => CertificateStatus::Certified,
+    }
 }
 
 /// Certify the planar map of a cell (`u`-major homogeneous net of degrees
 /// `[p, q]`), admitting a zero Jacobian at `singular` only.
 pub(crate) fn certify(degrees: [usize; 2], net: &[H], singular: Option<Corner>) -> bool {
+    let singular = singular.into_iter().collect::<Vec<_>>();
+    certify_with_corners(degrees, net, &singular) == CertificateStatus::Certified
+}
+
+/// Certify strict positivity of a scalar tensor Bernstein polynomial.
+/// Subdivision is exact and bounded; an exhausted proof is indeterminate.
+pub(crate) fn certify_scalar_positive(
+    degrees: [usize; 2],
+    coefficients: &[Q],
+) -> CertificateStatus {
     let [p, q] = degrees;
+    if coefficients.len() != (p + 1) * (q + 1) {
+        return CertificateStatus::Indeterminate;
+    }
+    check(
+        &Poly {
+            p,
+            q,
+            c: coefficients.to_vec(),
+        },
+        &[],
+        MAX_DEPTH,
+    )
+}
+
+/// Certify strict angular monotonicity of a rational planar Bézier curve
+/// about `centre`. Positive weights are assumed and separately certified.
+/// The returned sign is the exact sign of `cross(C-centre, C')`.
+pub(crate) fn certify_circle_arc_direction(
+    controls: &[H],
+    centre: &[Q; 2],
+    counterclockwise: bool,
+) -> CertificateStatus {
+    if controls.len() < 2 {
+        return CertificateStatus::Indeterminate;
+    }
+    let p = controls.len() - 1;
+    let component = |axis: usize| Poly {
+        p,
+        q: 0,
+        c: controls.iter().map(|h| h[axis].clone()).collect(),
+    };
+    let (x, y, w) = (component(0), component(1), component(2));
+    let relative_x = Poly {
+        p,
+        q: 0,
+        c: controls
+            .iter()
+            .map(|h| &h[0] - &centre[0] * &h[2])
+            .collect(),
+    };
+    let relative_y = Poly {
+        p,
+        q: 0,
+        c: controls
+            .iter()
+            .map(|h| &h[1] - &centre[1] * &h[2])
+            .collect(),
+    };
+    let dx = derivative(&x, 0)
+        .product(&w)
+        .add(&x.product(&derivative(&w, 0)), -1);
+    let dy = derivative(&y, 0)
+        .product(&w)
+        .add(&y.product(&derivative(&w, 0)), -1);
+    let mut angular = relative_x.product(&dy).add(&relative_y.product(&dx), -1);
+    if !counterclockwise {
+        angular
+            .c
+            .iter_mut()
+            .for_each(|value| *value = -value.clone());
+    }
+    check(&angular, &[], MAX_DEPTH)
+}
+
+/// Certify the planar homogeneous map while admitting zeros at any declared
+/// set of parameter-cell corners. Every other point must have positive
+/// Jacobian numerator.
+pub(crate) fn certify_with_corners(
+    degrees: [usize; 2],
+    net: &[H],
+    singular: &[Corner],
+) -> CertificateStatus {
+    let [p, q] = degrees;
+    if p == 0 || q == 0 || net.len() != (p + 1) * (q + 1) {
+        return CertificateStatus::Indeterminate;
+    }
     let comp = |k: usize| Poly {
         p,
         q,
@@ -332,5 +446,110 @@ mod tests {
         assert!(!certify([2, 1], &net, None));
         assert!(certify([2, 1], &net, Some([false, false])));
         assert!(!certify([2, 1], &net, Some([true, true])));
+    }
+
+    #[test]
+    fn four_declared_zero_corners_are_certified_but_undeclared_ones_are_not() {
+        // Bernstein coefficients of u(1-u) + v(1-v), degree (2, 2).
+        let half = Q::new(1.into(), 2.into());
+        let axis = [Q::zero(), half, Q::zero()];
+        let mut coefficients = Vec::new();
+        for i in 0..3 {
+            for j in 0..3 {
+                coefficients.push(&axis[i] + &axis[j]);
+            }
+        }
+        let polynomial = Poly {
+            p: 2,
+            q: 2,
+            c: coefficients,
+        };
+        let all_corners = [[false, false], [false, true], [true, false], [true, true]];
+        assert_eq!(
+            check(&polynomial, &all_corners, MAX_DEPTH),
+            CertificateStatus::Certified
+        );
+        assert_eq!(
+            check(&polynomial, &[[false, false]], MAX_DEPTH),
+            CertificateStatus::Indeterminate
+        );
+    }
+
+    #[test]
+    fn negative_interior_is_distinct_from_an_inconclusive_certificate() {
+        let coefficients = (0..9)
+            .map(|index| {
+                if index == 4 {
+                    Q::from_integer((-5).into())
+                } else {
+                    Q::one()
+                }
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            check(
+                &Poly {
+                    p: 2,
+                    q: 2,
+                    c: coefficients,
+                },
+                &[],
+                MAX_DEPTH,
+            ),
+            CertificateStatus::Negative
+        );
+    }
+
+    #[test]
+    fn scalar_positive_certificate_subdivides_and_checks_net_shape() {
+        let quarter = Q::new(1.into(), 4.into());
+        let axis = [quarter.clone(), -quarter, Q::new(1.into(), 4.into())];
+        let epsilon = Q::new(1.into(), 16.into());
+        let mut coefficients = Vec::new();
+        for i in 0..3 {
+            for j in 0..3 {
+                coefficients.push(&axis[i] + &axis[j] + &epsilon);
+            }
+        }
+        assert_eq!(
+            certify_scalar_positive([2, 2], &coefficients),
+            CertificateStatus::Certified
+        );
+        assert_eq!(
+            certify_scalar_positive([2, 2], &coefficients[..8]),
+            CertificateStatus::Indeterminate
+        );
+        assert_eq!(
+            certify_with_corners([0, 1], &[], &[]),
+            CertificateStatus::Indeterminate
+        );
+        assert_eq!(
+            certify_with_corners([1, 1], &[h(0, 0)], &[]),
+            CertificateStatus::Indeterminate
+        );
+    }
+
+    #[test]
+    fn rational_circle_arc_has_exactly_certified_orientation() {
+        // Rational quadratic circle arc from (1, 0) to (-7/25, 24/25).
+        let q = |n: i64, d: i64| Q::new(n.into(), d.into());
+        let arc = [
+            [Q::one(), Q::zero(), Q::one()],
+            [q(3, 5), q(4, 5), q(3, 5)],
+            [q(-7, 25), q(24, 25), Q::one()],
+        ];
+        assert_eq!(
+            certify_circle_arc_direction(&arc, &[Q::zero(), Q::zero()], true),
+            CertificateStatus::Certified
+        );
+        let reversed = [arc[2].clone(), arc[1].clone(), arc[0].clone()];
+        assert_eq!(
+            certify_circle_arc_direction(&reversed, &[Q::zero(), Q::zero()], false),
+            CertificateStatus::Certified
+        );
+        assert_eq!(
+            certify_circle_arc_direction(&arc, &[Q::zero(), Q::zero()], false),
+            CertificateStatus::Negative
+        );
     }
 }

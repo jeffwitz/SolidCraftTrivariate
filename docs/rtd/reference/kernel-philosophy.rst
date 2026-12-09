@@ -17,7 +17,7 @@ Select any diagram to open its vector version at full size.
    **Scope of this guide.** The main branch includes persistent parents,
    prepared edge treatments, native cap edits, typed through cuts and
    history replay within their admitted classes. The S4.4 compact pocket
-   workflow is a separate review candidate. General edge interactions and
+   workflow is integrated, within its bounded isolated and connected classes. General edge interactions and
    IGA admissibility have separate qualification gates. See
    :doc:`current-capabilities` and :doc:`native-feature-history`.
    The development STATUS tracks exact qualification revisions.

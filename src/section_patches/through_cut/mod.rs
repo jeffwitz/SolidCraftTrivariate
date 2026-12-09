@@ -28,10 +28,19 @@
 //!
 //! Specification: `docs/capabilities/through-cut-untreated-parent.md`.
 
+mod blind;
 mod isolate;
 mod ring;
 mod subregion;
 
+pub use blind::{
+    blind_pocket, blind_pocket_with_mode, BlindPocketEdit, CircularBlindPocket, PocketConstruction,
+    PocketConstructionMode, PocketEntry, PocketFrame,
+};
+pub(in crate::section_patches) use blind::{
+    local_volume as localize_pocket_volume, validate_frame as validate_pocket_frame,
+    world_volume as worldize_pocket_volume,
+};
 pub use isolate::SlabSplit;
 
 use super::jacobian::{circle_clearance, Clearance};

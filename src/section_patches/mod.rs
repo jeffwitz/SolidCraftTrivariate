@@ -16,6 +16,7 @@
 mod cap_parent;
 mod caps;
 mod conforming;
+mod connected_blind_pocket;
 mod coons;
 mod cut_rebuild;
 mod cuts;
@@ -30,11 +31,13 @@ mod native_edit_json;
 mod native_feature;
 mod native_history;
 mod offset_fit;
+mod pocket_rim;
 mod sketch_input;
 mod through_cut;
 mod treatments;
 
 pub use caps::CapTreatment;
+pub use connected_blind_pocket::blind_pocket_in_connected_body;
 pub use history::{
     is_history, CapPick, CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep,
     SCHEMA as HISTORY_SCHEMA,
@@ -48,15 +51,20 @@ pub use native_cap::{
 };
 pub use native_feature::{
     allocate_uuid, derived_uuid, identity_json, identity_path, is_reference, reference_from_json,
-    reference_json, revision_path, verified_revision, CapReport, CutReport, FeatureReference,
-    NativeFeature, FEATURE_SCHEMA, IDENTITY_SCHEMA, REFERENCE_SCHEMA,
+    reference_json, revision_path, verified_revision, BlindPocketReport, CapReport, CutReport,
+    FeatureReference, NativeFeature, FEATURE_SCHEMA, IDENTITY_SCHEMA, REFERENCE_SCHEMA,
 };
 pub use native_history::{
-    EditEngine, NativeEdit, NativeHistory, NativeOperation, NativeRequest, PartitionChange,
-    Rebuilt, Source, ThroughCutRequest,
+    BlindPocketRequest, EditEngine, NativeEdit, NativeHistory, NativeOperation, NativeRequest,
+    PartitionChange, Rebuilt, Source, ThroughCutRequest,
 };
+pub use pocket_rim::edit_blind_pocket_opening_rim;
 pub use sketch_input::section_recipe_from_spans;
-pub use through_cut::{through_cut, SlabSplit, ThroughCut, ThroughCutEdit};
+pub use through_cut::{
+    blind_pocket, blind_pocket_with_mode, through_cut, BlindPocketEdit, CircularBlindPocket,
+    PocketConstruction, PocketConstructionMode, PocketEntry, PocketFrame, SlabSplit, ThroughCut,
+    ThroughCutEdit,
+};
 pub use treatments::{treat_vertex, VertexTreatment};
 
 use crate::exact::bezier::Q;

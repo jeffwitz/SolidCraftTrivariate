@@ -260,6 +260,10 @@ fn volume(body: &str) -> Result<f64, PluginError> {
         .ok_or_else(|| invalid("body", "expected a single closed material body"))
 }
 
+fn cut_volume_is_admissible(initial: f64, final_volume: f64, pocket_replacement: bool) -> bool {
+    final_volume < initial || (pocket_replacement && final_volume > initial)
+}
+
 /// Express the authenticated root prism's control hull in the sketch frame.
 /// The kernel verifies that the proposed rectangle describes the root exactly.
 fn treated_stock_section(
@@ -316,7 +320,7 @@ fn publish_treated_stock_cut(
 ) -> Result<String, PluginError> {
     let step = solidcraft_trivariate::edge_treatment_complex::export_host_operand_step(result)
         .map_err(|e| invalid("native cut", e))?;
-    publish_cut_step(target, initial_volume, sketch_id, &step, result)
+    publish_cut_step(target, initial_volume, sketch_id, &step, result, false)
 }
 
 /// Insert the cut result as a new import after the driving sketch (whose
@@ -328,6 +332,7 @@ fn publish_cut_step(
     sketch_id: u64,
     step: &str,
     result: &solidcraft_trivariate::json::Json,
+    pocket_replacement: bool,
 ) -> Result<String, PluginError> {
     // Append after the driving sketch; its attachment continues to refer to
     // the original feature. The new imported solid carries the replayable cut.
@@ -338,10 +343,16 @@ fn publish_cut_step(
         .ok_or_else(|| invalid("import", "missing imported result"))?;
     let body = model_body_for(id)?;
     let final_volume = volume(&body)?;
-    if body == target || final_volume >= initial_volume {
+    if body == target {
         return Err(invalid(
             "native cut",
-            "the new solid must be a distinct, smaller closed body",
+            "the native cut result must use a distinct import body",
+        ));
+    }
+    if !cut_volume_is_admissible(initial_volume, final_volume, pocket_replacement) {
+        return Err(invalid(
+            "native cut",
+            "the new solid must be smaller than the current body",
         ));
     }
     cmd(
@@ -583,7 +594,16 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             )? {
                 let reference = ribbon::step_embedded_model(&step)?
                     .ok_or_else(|| invalid("native cut", "the new revision has no reference"))?;
-                let published = publish_cut_step(&target, initial_volume, id, &step, &reference)?;
+                let pocket_replacement = report["operation"] == "blind_pocket"
+                    && report["treatment"] == "replaced";
+                let published = publish_cut_step(
+                    &target,
+                    initial_volume,
+                    id,
+                    &step,
+                    &reference,
+                    pocket_replacement,
+                )?;
                 let mut out: Value =
                     serde_json::from_str(&published).map_err(|e| invalid("native cut", e))?;
                 if let (Value::Object(out), Value::Object(report)) = (&mut out, report) {
@@ -725,7 +745,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                         )
                     })?;
                 let step = ribbon::native_operand_step(&next)?;
-                return publish_cut_step(target, initial_volume, id, &step, &next);
+                return publish_cut_step(target, initial_volume, id, &step, &next, false);
             }
             StockRoute::ReplayTreatedStock => {
                 if operation != "cut" || !attached {
@@ -816,6 +836,16 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cut_volume_guard_allows_growth_only_for_pocket_replacements() {
+        assert!(cut_volume_is_admissible(100., 90., false));
+        assert!(!cut_volume_is_admissible(100., 100., false));
+        assert!(!cut_volume_is_admissible(100., 110., false));
+        assert!(cut_volume_is_admissible(100., 90., true));
+        assert!(cut_volume_is_admissible(100., 110., true));
+        assert!(!cut_volume_is_admissible(100., 100., true));
+    }
 
     #[test]
     fn attached_face_identity_uses_anchor_or_reference_name_without_guessing() {

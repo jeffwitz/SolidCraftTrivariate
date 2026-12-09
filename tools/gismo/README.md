@@ -40,18 +40,25 @@ SHA differs from the pins. It configures G+Smo with
 does not build examples or unit tests, checks both source SHAs after the
 configure/build/install phases, then builds the reader and preflight driver
 against the installed `gismo.pc` file and pinned gsElasticity headers. The
-sources remain external dependencies; the Rust kernel and SolidCraft plugin
-gain no mandatory C++ dependency.
+reader build directory is keyed by the absolute `tools/gismo` source path, so
+worktrees that share one external G+Smo build root do not share a CMake cache
+configured for a different source tree. Existing unkeyed `reader-build`
+caches are left untouched. The sources remain external dependencies; the Rust
+kernel and SolidCraft plugin gain no mandatory C++ dependency.
 
 The first run requires network access and a full G+Smo build. Set
 `S51_BUILD_JOBS` to change the number of compilation jobs.
 
 ## Geometry reader and asymmetric oracle
 
-To audit XML emitted by the native exporter:
+The build command prints the worktree-specific executable path. To audit XML
+emitted by the native exporter, run that printed executable:
 
 ```sh
-/tmp/solidcraft-gismo-s51/reader-build/gismo_xml_audit /path/to/geometry.xml
+repo_root="$(git rev-parse --show-toplevel)"
+reader_key="$(printf '%s' "$repo_root/tools/gismo" | sha256sum | cut -c 1-16)"
+reader="/tmp/solidcraft-gismo-s51/reader-builds/$reader_key/gismo_xml_audit"
+"$reader" /path/to/geometry.xml
 ```
 
 The reader samples each patch at two fractions of its non-unit parametric
@@ -64,9 +71,11 @@ validates the geometry-map ordinals and explicitly refuses partial interfaces
 that this adapter cannot represent.
 
 ```sh
-python3 tools/gismo/check_asymmetric_witness.py \
-  --reader /tmp/solidcraft-gismo-s51/reader-build/gismo_xml_audit \
-  --preflight /tmp/solidcraft-gismo-s51/reader-build/gismo_elasticity_preflight \
+repo_root="$(git rev-parse --show-toplevel)"
+reader_key="$(printf '%s' "$repo_root/tools/gismo" | sha256sum | cut -c 1-16)"
+reader="/tmp/solidcraft-gismo-s51/reader-builds/$reader_key/gismo_xml_audit"
+preflight="/tmp/solidcraft-gismo-s51/reader-builds/$reader_key/gismo_elasticity_preflight"
+python3 tools/gismo/check_asymmetric_witness.py --reader "$reader" --preflight "$preflight" \
   /path/to/gismo-export/tests/references/gismo/geometry.xml \
   /path/to/gismo-export/tests/references/gismo/geometry-map.json \
   /path/to/gismo-export/tests/references/gismo/boundary-map.json \

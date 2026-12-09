@@ -16,7 +16,8 @@ else
 fi
 gismo_build="$work_root/build"
 install_prefix="$work_root/install"
-reader_build="$work_root/reader-build"
+reader_cache_key="$(printf '%s' "$script_dir" | sha256sum | cut -c 1-16)"
+reader_build="$work_root/reader-builds/$reader_cache_key"
 elasticity_source="$gismo_source/optional/gsElasticity"
 
 mkdir -p "$work_root"

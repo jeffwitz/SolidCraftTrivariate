@@ -6,6 +6,10 @@ x64_y64 h0 manifest and pilot sequence are supplied, the tracked pre-run gate
 is enabled, and a separate authorization record pins both q16/q32 bundles,
 solver binaries, and the refreshed run environment. Synthetic tests exercise
 the authorization contract without assembling a FieldCraft model.
+
+The shared authorization schema uses six named command entries (the names in
+``REQUIRED_COMMANDS``); each value is the exact argv vector as a JSON string
+array, with no shell-string parsing.
 """
 
 from __future__ import annotations
@@ -39,6 +43,9 @@ SEQUENCE_RELATIVE = Path("docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.m
 GATE_RELATIVE = Path(
     "tests/references/gismo_elasticity/fieldcraft_pre_run_gate_status.json"
 )
+AUTHORIZATION_RELATIVE = Path(
+    "tests/references/gismo_elasticity/fieldcraft_h0_pilot_authorization.json"
+)
 ENVIRONMENT_RELATIVE = Path("tests/references/gismo_elasticity/campaign_environment.json")
 ORACLE_ENVIRONMENT_RELATIVE = Path(
     "tests/references/gismo_elasticity/oracle_environment.json"
@@ -47,6 +54,14 @@ MAPPER_AUDIT_RELATIVE = Path("tests/references/gismo_elasticity/gismo_mapper_aud
 BOUNDARY_AUDIT_RELATIVE = Path(
     "tests/references/gismo_elasticity/boundary_load_audit.json"
 )
+SCIPY_ORACLE_RELATIVE = Path("tests/references/gismo_elasticity/scipy_oracle.py")
+STRUCTURAL_ORACLE_RELATIVE = Path("tests/references/gismo_elasticity/oracle.py")
+ORACLE_LOCK_RELATIVE = Path("tests/references/gismo_elasticity/requirements-oracle.lock")
+PYTHON_VERSION_RELATIVE = Path("tests/references/gismo_elasticity/python-version.txt")
+CAMPAIGN_CAPTURE_SCRIPT_RELATIVE = Path(
+    "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py"
+)
+RUNNER_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/run_scipy_h0_reference.py")
 
 MANIFEST_SHA256 = "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36"
 MANIFEST_INDEX_SHA256 = "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7"
@@ -78,10 +93,30 @@ REQUIRED_COMMANDS = (
 )
 REQUIRED_BUNDLE_FILES = (
     "geometry.xml",
+    "geometry-map.json",
     "analysis-map.json",
     "boundary-map.json",
+    "source-manifest.json",
     "export-audit.json",
 )
+
+TRACKED_INPUTS = {
+    "manifest": MANIFEST_RELATIVE,
+    "manifest_index": INDEX_RELATIVE,
+    "pilot_sequence": SEQUENCE_RELATIVE,
+    "pre_run_gate": GATE_RELATIVE,
+    "campaign_environment": ENVIRONMENT_RELATIVE,
+    "oracle_environment": ORACLE_ENVIRONMENT_RELATIVE,
+    "gismo_mapper_audit": MAPPER_AUDIT_RELATIVE,
+    "boundary_load_audit": BOUNDARY_AUDIT_RELATIVE,
+    "scipy_oracle": SCIPY_ORACLE_RELATIVE,
+    "structural_oracle": STRUCTURAL_ORACLE_RELATIVE,
+    "oracle_lock": ORACLE_LOCK_RELATIVE,
+    "python_version": PYTHON_VERSION_RELATIVE,
+    "pilot_protocol": Path("docs/results/rust-gismo-fieldcraft-elasticity-protocol.md"),
+    "campaign_capture_script": CAMPAIGN_CAPTURE_SCRIPT_RELATIVE,
+    "runner": RUNNER_RELATIVE,
+}
 
 
 class PreRunAuthorizationError(RuntimeError):
@@ -202,6 +237,8 @@ def validate_authorization_record(
         "boundary_load_audit": BOUNDARY_AUDIT_SHA256,
     }
     input_digests = authorization.get("input_sha256", {})
+    if not isinstance(input_digests, dict) or set(input_digests) != set(current_input_sha256):
+        raise PreRunAuthorizationError("pre-run record must pin exactly the tracked frozen inputs")
     for name, expected in expected_inputs.items():
         if input_digests.get(name) != expected:
             raise PreRunAuthorizationError(f"pre-run record has a mismatched {name} hash")
@@ -216,23 +253,73 @@ def validate_authorization_record(
             raise PreRunAuthorizationError(f"pre-run record does not pin the current {name} binary")
 
     bundles = authorization.get("bundle_file_sha256", {})
+    if not isinstance(bundles, dict) or set(bundles) != {
+        f"q{order}" for order in ALLOWED_QUADRATURE_ORDERS
+    }:
+        raise PreRunAuthorizationError("pre-run record must pin exactly the q16 and q32 bundles")
     for order in ALLOWED_QUADRATURE_ORDERS:
-        bundle = bundles.get(f"q{order}", {})
+        bundle = bundles.get(f"q{order}")
+        if not isinstance(bundle, dict) or set(bundle) != set(REQUIRED_BUNDLE_FILES):
+            raise PreRunAuthorizationError(
+                f"q{order} bundle must pin all six required files"
+            )
         for filename in REQUIRED_BUNDLE_FILES:
             _require_digest(bundle.get(filename), f"q{order} {filename} hash")
 
     commands = authorization.get("commands", {})
+    if not isinstance(commands, dict) or set(commands) != set(REQUIRED_COMMANDS):
+        raise PreRunAuthorizationError("pre-run record must pin all six named command argv vectors")
     for name in REQUIRED_COMMANDS:
-        if not isinstance(commands.get(name), str) or not commands[name].strip():
-            raise PreRunAuthorizationError(f"pre-run record is missing command {name}")
+        argv = commands.get(name)
+        if (
+            not isinstance(argv, list)
+            or not argv
+            or any(not isinstance(argument, str) or not argument for argument in argv)
+        ):
+            raise PreRunAuthorizationError(f"pre-run record is missing argv for {name}")
 
 
 def _current_input_hashes(root: Path) -> dict[str, str]:
-    paths = {
-        "campaign_environment": ENVIRONMENT_RELATIVE,
-        "oracle_environment": ORACLE_ENVIRONMENT_RELATIVE,
-    }
-    return {name: sha256((root / relative).read_bytes()) for name, relative in paths.items()}
+    return {name: sha256((root / relative).read_bytes()) for name, relative in TRACKED_INPUTS.items()}
+
+
+def _require_committed_inputs(root: Path, authorization_path: Path) -> None:
+    """Require all run inputs and the authorization record to match clean HEAD."""
+    tracked = dict(TRACKED_INPUTS)
+    expected_authorization_path = (root / AUTHORIZATION_RELATIVE).resolve()
+    if authorization_path.resolve() != expected_authorization_path:
+        raise PreRunAuthorizationError("authorization record must use the shared tracked path")
+    tracked["authorization_record"] = AUTHORIZATION_RELATIVE
+
+    for label, relative in tracked.items():
+        path_text = relative.as_posix()
+        target = root / relative
+        if not target.is_file():
+            raise PreRunAuthorizationError(f"tracked pilot input is missing: {label}")
+        listed = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", "--", path_text],
+            cwd=root,
+            check=False,
+            capture_output=True,
+        )
+        if listed.returncode != 0:
+            raise PreRunAuthorizationError(f"pilot input is not tracked: {label}")
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--", path_text],
+            cwd=root,
+            check=False,
+            capture_output=True,
+        )
+        if status.returncode != 0 or status.stdout.strip():
+            raise PreRunAuthorizationError(f"pilot input is dirty relative to HEAD: {label}")
+        committed = subprocess.run(
+            ["git", "show", f"HEAD:{path_text}"],
+            cwd=root,
+            check=False,
+            capture_output=True,
+        )
+        if committed.returncode != 0 or committed.stdout != target.read_bytes():
+            raise PreRunAuthorizationError(f"pilot input differs from HEAD: {label}")
 
 
 def _read_pinned_campaign_binaries(root: Path) -> tuple[dict[str, str], dict[str, Any]]:
@@ -264,31 +351,6 @@ def _read_pinned_campaign_binaries(root: Path) -> tuple[dict[str, str], dict[str
             raise PreRunAuthorizationError(f"campaign executable {field} is absent or changed")
         verified[name] = declared
     return verified, environment
-
-
-def _require_committed_authorization(root: Path, authorization_path: Path) -> None:
-    try:
-        relative = authorization_path.resolve().relative_to(root.resolve())
-    except ValueError as error:
-        raise PreRunAuthorizationError("authorization record must be inside the repository") from error
-    tracked = subprocess.run(
-        ["git", "ls-files", "--error-unmatch", "--", relative.as_posix()],
-        cwd=root,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if tracked.returncode != 0:
-        raise PreRunAuthorizationError("authorization record must be committed before execution")
-    dirty = subprocess.run(
-        ["git", "status", "--porcelain", "--", relative.as_posix()],
-        cwd=root,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if dirty.returncode != 0 or dirty.stdout.strip():
-        raise PreRunAuthorizationError("authorization record has uncommitted changes")
 
 
 def _verify_oracle_environment(path: Path, versions: dict[str, str]) -> None:
@@ -427,6 +489,9 @@ def run_authorized_reference(
 ) -> dict[str, Any]:
     """Validate every authorization input before assembling or writing output."""
     root = ROOT
+    _require_committed_inputs(root, authorization_path)
+    if output_path.exists():
+        raise PreRunAuthorizationError("refusing to overwrite an existing pilot result")
     frozen_manifest_path = root / MANIFEST_RELATIVE
     frozen_sequence_path = root / SEQUENCE_RELATIVE
     index_path = root / INDEX_RELATIVE
@@ -484,9 +549,14 @@ def run_authorized_reference(
     validated_manifest = structural_oracle.load_manifest(manifest_path, index_path)
     if validated_manifest != manifest:
         raise PreRunAuthorizationError("validated structural manifest changed during loading")
-    _require_committed_authorization(root, authorization_path)
-    if output_path.exists():
-        raise PreRunAuthorizationError("refusing to overwrite an existing pilot result")
+
+    _require_committed_inputs(root, authorization_path)
+    latest_hashes = _current_input_hashes(root)
+    if latest_hashes != current_hashes or authorization_path.read_bytes() != authorization_bytes:
+        raise PreRunAuthorizationError("pilot inputs changed during pre-run validation")
+    latest_binaries, _ = _read_pinned_campaign_binaries(root)
+    if latest_binaries != current_binaries:
+        raise PreRunAuthorizationError("campaign executable changed during pre-run validation")
 
     result = _solve_authorized_h0(manifest_path, index_path, manifest, quadrature_order)
     result["pilot_sequence_sha256"] = sequence_digest

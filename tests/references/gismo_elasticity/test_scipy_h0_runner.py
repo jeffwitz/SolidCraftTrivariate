@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -35,7 +36,49 @@ def synthetic_manifest() -> bytes:
     ).encode()
 
 
-def authorization_fixture(manifest_sha: str, sequence_sha: str, env_sha: str, oracle_env_sha: str):
+def gate_fixture(sequence_sha: str, env_sha: str) -> dict:
+    return {
+        "schema": "fieldcraft_elasticity_pre_run_gate_status_v1",
+        "frozen_protocol_commit": runner.PROTOCOL_COMMIT,
+        "frozen_input_revision": runner.INPUT_REVISION,
+        "pilot_sequence_sha256": sequence_sha,
+        "fieldcraft_solve_enabled": True,
+        "passed": {
+            "campaign_environment_snapshot": {
+                "campaign_launch_allowed": True,
+                "gismo_campaign_mechanics_binary_pinned": True,
+                "file_sha256": env_sha,
+            }
+        },
+    }
+
+
+def synthetic_hashes(
+    manifest_sha: str,
+    sequence_sha: str,
+    env_sha: str = "c" * 64,
+    oracle_env_sha: str = "d" * 64,
+) -> dict[str, str]:
+    hashes = {name: "f" * 64 for name in runner.TRACKED_INPUTS}
+    gate_bytes = json.dumps(
+        gate_fixture(sequence_sha, env_sha), sort_keys=True, separators=(",", ":")
+    ).encode()
+    hashes.update(
+        {
+            "manifest": manifest_sha,
+            "pilot_sequence": sequence_sha,
+            "manifest_index": runner.MANIFEST_INDEX_SHA256,
+            "pre_run_gate": digest(gate_bytes),
+            "campaign_environment": env_sha,
+            "oracle_environment": oracle_env_sha,
+            "gismo_mapper_audit": runner.MAPPER_AUDIT_SHA256,
+            "boundary_load_audit": runner.BOUNDARY_AUDIT_SHA256,
+        }
+    )
+    return hashes
+
+
+def authorization_fixture(manifest_sha: str, sequence_sha: str, current_hashes: dict[str, str]):
     binaries = {
         "gismo_mechanics": "1" * 64,
         "rust_h0_assembly": "2" * 64,
@@ -54,35 +97,69 @@ def authorization_fixture(manifest_sha: str, sequence_sha: str, env_sha: str, or
         "quadrature_orders": [16, 32],
         "pilot_sequence_sha256": sequence_sha,
         "manifest_sha256": manifest_sha,
-        "input_sha256": {
-            "manifest": manifest_sha,
-            "pilot_sequence": sequence_sha,
-            "manifest_index": runner.MANIFEST_INDEX_SHA256,
-            "gismo_mapper_audit": runner.MAPPER_AUDIT_SHA256,
-            "boundary_load_audit": runner.BOUNDARY_AUDIT_SHA256,
-            "campaign_environment": env_sha,
-            "oracle_environment": oracle_env_sha,
-        },
+        "input_sha256": dict(current_hashes),
         "binary_sha256": binaries,
         "bundle_file_sha256": bundles,
         "evidence": {key: True for key in runner.REQUIRED_EVIDENCE},
-        "commands": {key: f"synthetic command {key}" for key in runner.REQUIRED_COMMANDS},
+        "commands": {key: ["synthetic", "command", key] for key in runner.REQUIRED_COMMANDS},
     }
+    gate = gate_fixture(sequence_sha, current_hashes["campaign_environment"])
+    return authorization, gate
+
+
+def synthetic_git_repository(root: Path) -> tuple[Path, Path, Path, Path]:
+    """Create a committed, synthetic pre-run input tree; no model is solved."""
+    manifest_bytes = synthetic_manifest()
+    sequence_bytes = b"synthetic frozen q16/q32 procedure\n"
+    for label, relative in runner.TRACKED_INPUTS.items():
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(f"synthetic {label}\n".encode())
+
+    manifest_path = root / runner.MANIFEST_RELATIVE
+    sequence_path = root / runner.SEQUENCE_RELATIVE
+    manifest_path.write_bytes(manifest_bytes)
+    sequence_path.write_bytes(sequence_bytes)
+    index_path = root / runner.INDEX_RELATIVE
+    index_path.write_bytes(b'{"synthetic":true}')
+    environment_path = root / runner.ENVIRONMENT_RELATIVE
+    environment_path.write_bytes(b"synthetic campaign environment")
+    oracle_environment_path = root / runner.ORACLE_ENVIRONMENT_RELATIVE
+    oracle_environment_path.write_bytes(b"synthetic oracle environment")
+
     gate = {
         "schema": "fieldcraft_elasticity_pre_run_gate_status_v1",
         "frozen_protocol_commit": runner.PROTOCOL_COMMIT,
         "frozen_input_revision": runner.INPUT_REVISION,
-        "pilot_sequence_sha256": sequence_sha,
-        "fieldcraft_solve_enabled": True,
+        "pilot_sequence_sha256": digest(sequence_bytes),
+        "fieldcraft_solve_enabled": False,
         "passed": {
             "campaign_environment_snapshot": {
-                "campaign_launch_allowed": True,
-                "gismo_campaign_mechanics_binary_pinned": True,
-                "file_sha256": env_sha,
+                "file_sha256": digest(environment_path.read_bytes()),
+                "campaign_launch_allowed": False,
+                "gismo_campaign_mechanics_binary_pinned": False,
             }
         },
     }
-    return authorization, gate
+    (root / runner.GATE_RELATIVE).write_text(json.dumps(gate), encoding="utf-8")
+    authorization_path = root / runner.AUTHORIZATION_RELATIVE
+    authorization_path.parent.mkdir(parents=True, exist_ok=True)
+    authorization_path.write_text("{}", encoding="utf-8")
+
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.name", "Synthetic Test"], cwd=root, check=True)
+    subprocess.run(
+        ["git", "config", "user.email", "synthetic@example.invalid"], cwd=root, check=True
+    )
+    subprocess.run(["git", "add", "--all"], cwd=root, check=True)
+    subprocess.run(
+        ["git", "commit", "-q", "-m", "synthetic frozen inputs"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+    output_path = root / "synthetic-results/q16.json"
+    return manifest_path, sequence_path, authorization_path, output_path
 
 
 class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
@@ -139,10 +216,8 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
     def test_synthetic_explicit_authorization_record_passes_pure_gate(self) -> None:
         manifest_sha = "a" * 64
         sequence_sha = "b" * 64
-        current_hashes = {"campaign_environment": "c" * 64, "oracle_environment": "d" * 64}
-        authorization, gate = authorization_fixture(
-            manifest_sha, sequence_sha, current_hashes["campaign_environment"], current_hashes["oracle_environment"]
-        )
+        current_hashes = synthetic_hashes(manifest_sha, sequence_sha)
+        authorization, gate = authorization_fixture(manifest_sha, sequence_sha, current_hashes)
         runner.validate_authorization_record(
             authorization,
             gate,
@@ -160,10 +235,8 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
     def test_synthetic_gate_refuses_missing_external_reader_evidence(self) -> None:
         manifest_sha = "a" * 64
         sequence_sha = "b" * 64
-        current_hashes = {"campaign_environment": "c" * 64, "oracle_environment": "d" * 64}
-        authorization, gate = authorization_fixture(
-            manifest_sha, sequence_sha, current_hashes["campaign_environment"], current_hashes["oracle_environment"]
-        )
+        current_hashes = synthetic_hashes(manifest_sha, sequence_sha)
+        authorization, gate = authorization_fixture(manifest_sha, sequence_sha, current_hashes)
         authorization["evidence"]["q16_bundle_read_by_pinned_gismo"] = False
         with self.assertRaisesRegex(runner.PreRunAuthorizationError, "q16_bundle_read"):
             runner.validate_authorization_record(
@@ -183,10 +256,8 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
     def test_synthetic_gate_refuses_changed_sequence_manifest_or_campaign_hash(self) -> None:
         manifest_sha = "a" * 64
         sequence_sha = "b" * 64
-        current_hashes = {"campaign_environment": "c" * 64, "oracle_environment": "d" * 64}
-        authorization, gate = authorization_fixture(
-            manifest_sha, sequence_sha, current_hashes["campaign_environment"], current_hashes["oracle_environment"]
-        )
+        current_hashes = synthetic_hashes(manifest_sha, sequence_sha)
+        authorization, gate = authorization_fixture(manifest_sha, sequence_sha, current_hashes)
         for target in ("pilot_sequence_sha256", "manifest_sha256"):
             corrupted = copy.deepcopy(authorization)
             corrupted[target] = "e" * 64
@@ -211,7 +282,9 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
                 manifest_sha256=manifest_sha,
                 sequence_sha256=sequence_sha,
                 quadrature_order=16,
-                current_input_sha256={"campaign_environment": "f" * 64, "oracle_environment": "d" * 64},
+                current_input_sha256=synthetic_hashes(
+                    manifest_sha, sequence_sha, env_sha="9" * 64
+                ),
                 current_binary_sha256={
                     "gismo_mechanics": "1" * 64,
                     "rust_h0_assembly": "2" * 64,
@@ -222,10 +295,8 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
     def test_synthetic_authorization_refuses_replaced_binary(self) -> None:
         manifest_sha = "a" * 64
         sequence_sha = "b" * 64
-        current_hashes = {"campaign_environment": "c" * 64, "oracle_environment": "d" * 64}
-        authorization, gate = authorization_fixture(
-            manifest_sha, sequence_sha, current_hashes["campaign_environment"], current_hashes["oracle_environment"]
-        )
+        current_hashes = synthetic_hashes(manifest_sha, sequence_sha)
+        authorization, gate = authorization_fixture(manifest_sha, sequence_sha, current_hashes)
         with self.assertRaisesRegex(runner.PreRunAuthorizationError, "current gismo_mechanics"):
             runner.validate_authorization_record(
                 authorization,
@@ -240,6 +311,67 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
                     "frozen_rust_cli": "3" * 64,
                 },
             )
+
+    def test_synthetic_authorization_pins_gate_and_all_six_q16_q32_bundle_files(self) -> None:
+        manifest_sha = "a" * 64
+        sequence_sha = "b" * 64
+        current_hashes = synthetic_hashes(manifest_sha, sequence_sha)
+        authorization, gate = authorization_fixture(manifest_sha, sequence_sha, current_hashes)
+        runner.validate_authorization_record(
+            authorization,
+            gate,
+            manifest_sha256=manifest_sha,
+            sequence_sha256=sequence_sha,
+            quadrature_order=16,
+            current_input_sha256=current_hashes,
+        )
+
+        bad_gate_pin = copy.deepcopy(authorization)
+        bad_gate_pin["input_sha256"]["pre_run_gate"] = "0" * 64
+        with self.assertRaisesRegex(runner.PreRunAuthorizationError, "pre_run_gate file"):
+            runner.validate_authorization_record(
+                bad_gate_pin,
+                gate,
+                manifest_sha256=manifest_sha,
+                sequence_sha256=sequence_sha,
+                quadrature_order=16,
+                current_input_sha256=current_hashes,
+            )
+
+        for field in ("commands", "input_sha256"):
+            for mutation in ("missing", "extra"):
+                corrupted = copy.deepcopy(authorization)
+                if mutation == "missing":
+                    corrupted[field].pop(next(iter(corrupted[field])))
+                else:
+                    corrupted[field]["unfrozen_extra"] = ["unexpected"] if field == "commands" else "0" * 64
+                with self.subTest(field=field, mutation=mutation), self.assertRaises(
+                    runner.PreRunAuthorizationError
+                ):
+                    runner.validate_authorization_record(
+                        corrupted,
+                        gate,
+                        manifest_sha256=manifest_sha,
+                        sequence_sha256=sequence_sha,
+                        quadrature_order=16,
+                        current_input_sha256=current_hashes,
+                    )
+
+        for order in runner.ALLOWED_QUADRATURE_ORDERS:
+            for filename in runner.REQUIRED_BUNDLE_FILES:
+                corrupted = copy.deepcopy(authorization)
+                del corrupted["bundle_file_sha256"][f"q{order}"][filename]
+                with self.subTest(order=order, filename=filename), self.assertRaisesRegex(
+                    runner.PreRunAuthorizationError, f"q{order} bundle must pin all six"
+                ):
+                    runner.validate_authorization_record(
+                        corrupted,
+                        gate,
+                        manifest_sha256=manifest_sha,
+                        sequence_sha256=sequence_sha,
+                        quadrature_order=16,
+                        current_input_sha256=current_hashes,
+                    )
 
     def test_synthetic_campaign_environment_hashes_the_actual_binaries(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -274,43 +406,11 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
                 runner._read_pinned_campaign_binaries(root)
 
     def test_disabled_tracked_gate_stops_before_solver_or_output(self) -> None:
-        manifest_bytes = synthetic_manifest()
-        sequence_bytes = b"synthetic frozen q16/q32 procedure\n"
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            manifest_path = root / runner.MANIFEST_RELATIVE
-            sequence_path = root / runner.SEQUENCE_RELATIVE
-            manifest_path.parent.mkdir(parents=True)
-            sequence_path.parent.mkdir(parents=True)
-            manifest_path.write_bytes(manifest_bytes)
-            sequence_path.write_bytes(sequence_bytes)
-            (root / runner.INDEX_RELATIVE).parent.mkdir(parents=True, exist_ok=True)
-            (root / runner.INDEX_RELATIVE).write_bytes(b"synthetic index")
-            environment_path = root / runner.ENVIRONMENT_RELATIVE
-            environment_path.parent.mkdir(parents=True, exist_ok=True)
-            environment_path.write_bytes(b"synthetic campaign environment")
-            oracle_environment_path = root / runner.ORACLE_ENVIRONMENT_RELATIVE
-            oracle_environment_path.write_bytes(b"synthetic oracle environment")
-            gate = {
-                "schema": "fieldcraft_elasticity_pre_run_gate_status_v1",
-                "frozen_protocol_commit": runner.PROTOCOL_COMMIT,
-                "frozen_input_revision": runner.INPUT_REVISION,
-                "pilot_sequence_sha256": digest(sequence_bytes),
-                "fieldcraft_solve_enabled": False,
-                "passed": {
-                    "campaign_environment_snapshot": {
-                        "file_sha256": digest(environment_path.read_bytes()),
-                        "campaign_launch_allowed": False,
-                        "gismo_campaign_mechanics_binary_pinned": False,
-                    }
-                },
-            }
-            gate_path = root / runner.GATE_RELATIVE
-            gate_path.parent.mkdir(parents=True, exist_ok=True)
-            gate_path.write_text(json.dumps(gate), encoding="utf-8")
-            authorization_path = root / "authorization.json"
-            authorization_path.write_text("{}", encoding="utf-8")
-            output_path = root / "results/q16.json"
+            manifest_path, sequence_path, authorization_path, output_path = synthetic_git_repository(root)
+            manifest_bytes = manifest_path.read_bytes()
+            sequence_bytes = sequence_path.read_bytes()
             expected_manifest_sha = digest(manifest_bytes)
             expected_sequence_sha = digest(sequence_bytes)
             expected_index_sha = digest((root / runner.INDEX_RELATIVE).read_bytes())
@@ -320,6 +420,11 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
                 patch.object(runner, "PILOT_SEQUENCE_SHA256", expected_sequence_sha),
                 patch.object(runner, "MANIFEST_INDEX_SHA256", expected_index_sha),
                 patch.object(runner, "_solve_authorized_h0", side_effect=AssertionError("solver called")) as solve,
+                patch.object(
+                    runner.structural_oracle,
+                    "load_manifest",
+                    side_effect=AssertionError("structural oracle called"),
+                ) as load_manifest,
                 self.assertRaisesRegex(runner.PreRunAuthorizationError, "gate is disabled"),
             ):
                 runner.run_authorized_reference(
@@ -330,7 +435,55 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
                     output_path=output_path,
                 )
             solve.assert_not_called()
+            load_manifest.assert_not_called()
             self.assertFalse(output_path.exists())
+
+    def test_dirty_gate_or_environment_stops_before_oracle_or_output(self) -> None:
+        for label, relative in (
+            ("pre_run_gate", runner.GATE_RELATIVE),
+            ("campaign_environment", runner.ENVIRONMENT_RELATIVE),
+            ("oracle_environment", runner.ORACLE_ENVIRONMENT_RELATIVE),
+            ("authorization_record", runner.AUTHORIZATION_RELATIVE),
+        ):
+            with self.subTest(input=label), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                manifest_path, sequence_path, authorization_path, output_path = (
+                    synthetic_git_repository(root)
+                )
+                dirty_path = root / relative
+                dirty_path.write_bytes(dirty_path.read_bytes() + b"\nchanged after freeze")
+                expected_manifest_sha = digest(manifest_path.read_bytes())
+                expected_sequence_sha = digest(sequence_path.read_bytes())
+                expected_index_sha = digest((root / runner.INDEX_RELATIVE).read_bytes())
+                with (
+                    patch.object(runner, "ROOT", root),
+                    patch.object(runner, "MANIFEST_SHA256", expected_manifest_sha),
+                    patch.object(runner, "PILOT_SEQUENCE_SHA256", expected_sequence_sha),
+                    patch.object(runner, "MANIFEST_INDEX_SHA256", expected_index_sha),
+                    patch.object(
+                        runner,
+                        "_solve_authorized_h0",
+                        side_effect=AssertionError("SciPy oracle called"),
+                    ) as solve,
+                    patch.object(
+                        runner.structural_oracle,
+                        "load_manifest",
+                        side_effect=AssertionError("structural oracle called"),
+                    ) as load_manifest,
+                    self.assertRaisesRegex(
+                        runner.PreRunAuthorizationError, f"dirty relative to HEAD: {label}"
+                    ),
+                ):
+                    runner.run_authorized_reference(
+                        manifest_path=manifest_path,
+                        sequence_path=sequence_path,
+                        authorization_path=authorization_path,
+                        quadrature_order=16,
+                        output_path=output_path,
+                    )
+                solve.assert_not_called()
+                load_manifest.assert_not_called()
+                self.assertFalse(output_path.exists())
 
 
 if __name__ == "__main__":

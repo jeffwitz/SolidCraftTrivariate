@@ -236,6 +236,235 @@ fn symmetric_owner_witness_uses_five_persistent_parents() {
 }
 
 #[test]
+#[ignore = "bounded deterministic search for a natural regular fallback witness"]
+fn bounded_compact_fallback_search() {
+    let mut seed = 0xfa11_bacc_u64;
+    let mut counts = FallbackSearchCounts::default();
+    for case in 0..64 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let input = fallback_search_case(case, seed);
+        let outcome = probe_fallback_case(&input);
+        if counts.record(outcome) {
+            println!(
+                "FOUND tested={} case={} seed={:#x} stats={:?} size={}x{}x{} center={:?} radius={} depth={} axes={:?} origin={:?}",
+                case + 1,
+                input.index,
+                input.seed,
+                counts,
+                input.width,
+                input.height,
+                input.stock_depth,
+                input.request.centre,
+                input.request.radius,
+                input.request.depth,
+                input.axes,
+                input.origin
+            );
+            return;
+        }
+    }
+    println!("No natural fallback in 64 requests: {counts:?}");
+}
+
+#[derive(Debug, Default)]
+struct FallbackSearchCounts {
+    compact_successes: usize,
+    candidate_failures: usize,
+    non_candidate_refusals: usize,
+    regular_refusals: usize,
+}
+
+impl FallbackSearchCounts {
+    fn record(&mut self, outcome: FallbackSearchOutcome) -> bool {
+        match outcome {
+            FallbackSearchOutcome::Compact => self.compact_successes += 1,
+            FallbackSearchOutcome::NonCandidateRefusal => self.non_candidate_refusals += 1,
+            FallbackSearchOutcome::RegularRefusal => {
+                self.candidate_failures += 1;
+                self.regular_refusals += 1;
+            }
+            FallbackSearchOutcome::Fallback => self.candidate_failures += 1,
+        }
+        matches!(outcome, FallbackSearchOutcome::Fallback)
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum FallbackSearchOutcome {
+    Compact,
+    NonCandidateRefusal,
+    RegularRefusal,
+    Fallback,
+}
+
+struct FallbackSearchCase {
+    index: usize,
+    seed: u64,
+    width: i64,
+    height: i64,
+    stock_depth: i64,
+    axes: [[i64; 3]; 3],
+    origin: [i64; 3],
+    source: NurbsBody,
+    request: CircularBlindPocket,
+    frame: PocketFrame,
+}
+
+fn fallback_search_case(case: usize, seed: u64) -> FallbackSearchCase {
+    let frames = [
+        [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+        [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
+        [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+        [[1, 0, 0], [0, -1, 0], [0, 0, -1]],
+        [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+    ];
+    let denominators = [5, 7, 11, 13, 17, 101, 1009];
+    let radius_factors = [(1, 2), (3, 4), (9, 10), (99, 100)];
+    let depth_factors = [(1, 20), (1, 5), (1, 2), (9, 10), (99, 100)];
+    let width = 4 + ((seed >> 9) % 12) as i64;
+    let height = 4 + ((seed >> 21) % 12) as i64;
+    let stock_depth = 3 + ((seed >> 34) % 12) as i64;
+    let denominator = denominators[case % denominators.len()];
+    let x_numerator = 1 + ((seed >> 3) % (denominator - 1) as u64) as i64;
+    let y_numerator = 1 + ((seed >> 15) % (denominator - 1) as u64) as i64;
+    let centre = [
+        q(width * x_numerator, denominator),
+        q(height * y_numerator, denominator),
+    ];
+    let margins = [
+        centre[0].clone(),
+        q(width, 1) - &centre[0],
+        centre[1].clone(),
+        q(height, 1) - &centre[1],
+    ];
+    let clearance = margins.into_iter().min().unwrap();
+    let (radius_num, radius_den) = radius_factors[case % radius_factors.len()];
+    let radius = &clearance * q(radius_num, radius_den);
+    let (depth_num, depth_den) = depth_factors[case % depth_factors.len()];
+    let depth = q(stock_depth * depth_num, depth_den);
+    let axes = frames[case % frames.len()];
+    let origin = [
+        case as i64 * 7 - 200,
+        19 - case as i64,
+        11 + case as i64 % 9,
+    ];
+    FallbackSearchCase {
+        index: case,
+        seed,
+        width,
+        height,
+        stock_depth,
+        axes,
+        origin,
+        source: rectangle_prism(width, height, stock_depth, axes, origin),
+        request: CircularBlindPocket {
+            contour: format!("fallback-search-{case}"),
+            operation_id: format!("fallback-search-op-{case}"),
+            entity: format!("fallback-search-circle-{case}"),
+            centre,
+            radius,
+            depth,
+            entry: if case % 2 == 0 {
+                PocketEntry::Upper
+            } else {
+                PocketEntry::Lower
+            },
+        },
+        frame: frame(origin, axes),
+    }
+}
+
+fn probe_fallback_case(input: &FallbackSearchCase) -> FallbackSearchOutcome {
+    let compact = blind_pocket_with_mode(
+        &input.source,
+        &input.request,
+        &input.frame,
+        PocketConstructionMode::CompactOnly,
+    );
+    let Err(reason) = compact else {
+        return FallbackSearchOutcome::Compact;
+    };
+    if !is_compact_candidate_or_capacity_failure(&reason) {
+        return FallbackSearchOutcome::NonCandidateRefusal;
+    }
+    let regular = blind_pocket_with_mode(
+        &input.source,
+        &input.request,
+        &input.frame,
+        PocketConstructionMode::RegularOnly,
+    );
+    let Ok(regular) = regular else {
+        return FallbackSearchOutcome::RegularRefusal;
+    };
+    assert_eq!(regular.body.parents.len(), 9);
+    regular.body.validate_structure().unwrap();
+    regular.body.validate_interface_orientation().unwrap();
+    let automatic = blind_pocket(&input.source, &input.request, &input.frame)
+        .expect("a certified regular fallback should be selected automatically");
+    assert!(matches!(
+        automatic.construction,
+        PocketConstruction::RegularNine { .. }
+    ));
+    FallbackSearchOutcome::Fallback
+}
+
+#[test]
+fn compact_storage_overflow_selects_valid_regular_fallback() {
+    let axes = [[0, 1, 0], [0, 0, 1], [1, 0, 0]];
+    let origin = [-67, 0, 12];
+    let source = rectangle_prism(8, 7, 13, axes, origin);
+    let baseline = source.clone();
+    let request = CircularBlindPocket {
+        contour: "pocket-storage-fallback".into(),
+        operation_id: "op-storage-fallback".into(),
+        entity: "circle-storage-fallback".into(),
+        centre: [q(752, 101), q(413, 101)],
+        radius: q(1386, 2525),
+        depth: q(1287, 100),
+        entry: PocketEntry::Upper,
+    };
+    let pocket_frame = frame(origin, axes);
+    assert_eq!(
+        blind_pocket_with_mode(
+            &source,
+            &request,
+            &pocket_frame,
+            PocketConstructionMode::CompactOnly,
+        ),
+        Err("blind_pocket_coefficients_exceed_storage")
+    );
+    let regular = blind_pocket_with_mode(
+        &source,
+        &request,
+        &pocket_frame,
+        PocketConstructionMode::RegularOnly,
+    )
+    .expect("the regular construction supports this exact positive-clearance request");
+    assert_eq!(regular.body.parents.len(), 9);
+    regular.body.validate_structure().unwrap();
+    regular.body.validate_interface_orientation().unwrap();
+    let automatic = blind_pocket(&source, &request, &pocket_frame).unwrap();
+    assert_eq!(
+        automatic.construction,
+        PocketConstruction::RegularNine {
+            fallback_reason: "blind_pocket_compact_coefficients_exceed_storage",
+        }
+    );
+    assert_eq!(automatic.body.parents.len(), 9);
+    assert_eq!(source, baseline);
+}
+
+fn is_compact_candidate_or_capacity_failure(reason: &str) -> bool {
+    reason.contains("compact_jacobian_negative")
+        || reason.contains("compact_jacobian_indeterminate")
+        || reason.contains("compact_weight_negative")
+        || reason.contains("compact_weight_indeterminate")
+        || reason.contains("coefficients_exceed_storage")
+        || reason.contains("frame_overflow")
+}
+
+#[test]
 #[ignore = "manual export of Rust-generated comparison bodies for the IGA benchmark"]
 fn write_owner_iga_comparison_bodies() {
     let output = std::env::var_os("SCT_BLIND_POCKET_IGA_OUT")

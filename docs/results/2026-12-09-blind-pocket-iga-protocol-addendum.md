@@ -15,8 +15,8 @@ by Rust `blind_pocket_with_mode`, using the same source recipe and request:
 - regular `RegularOnly`: 9 parents, 16 interfaces; SHA-256
   `e1936a0eb200d194df3f668331ef3afa17c92a6716557e5995ad01f3fdf70e76`.
 
-The Rust generator source is commit
-`b422ed44b1993b66b5c718ac8ed15ca1fdd8a664` (tree
+The Rust generator source is final commit
+`b664a4e0f8775c1962a72847dfa69ac63ad87b07` (tree
 `b2d1feeb27ac0b722e5c850a7d1e9c3640d5650e`). The source recipe
 `tests/blind_pocket.rs` has SHA-256
 `2a7fcc6c587f9818408ed253057df416eadbed9532cf773d0d7bcb2205aa7829`; the

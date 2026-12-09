@@ -7,7 +7,9 @@ baseline. It does not claim that any candidate is already integrated in
 ## Git state
 
 - Published `main` stayed at `4b18dac7d505254195e0f63120e79c419f67c7e6`.
-- No changes were made to the user's existing dirty worktree.
+- No source, documentation or model writes were made in the user's existing
+  dirty worktree. Edits and test artifacts for this checkpoint are isolated
+  in dedicated `/tmp` worktrees.
 - Every candidate below is a pushed review branch; none was merged into
   `main`.
 
@@ -42,6 +44,10 @@ Branch [`luna/compact-blind-pocket`](https://github.com/jeffwitz/SolidCraftTriva
   checks passed. A read-only review confirmed the seed matches deterministic
   search case 19, all existing assertions remain, and the new equality check
   is a meaningful strengthening. It changes no production code.
+- A separate static review of the Coons construction, its certificates and
+  fallback classification found no blocker. It also noted that independent
+  volume validation remains limited to one FreeCAD/OCCT witness; generated
+  corpus tests primarily check construction structure and interfaces.
 - A Rust-generated compact STEP witness was imported independently by FreeCAD
   26.3/OCCT as one valid closed solid. The analytic volume discrepancy was
   `1.295e-7` relative on that one witness only.
@@ -83,9 +89,16 @@ Branch [`luna/s43-band-selector`](https://github.com/jeffwitz/SolidCraftTrivaria
   assumption. It does not alter editor/plugin defaults or persistence.
 - The focused test passed 1/1, 182.00 s cold wall including compilation and
   6.47 s warm. The seeded T3 test passed 50/50 poses in 166.09 s.
-- `cargo fmt --all -- --check` and `git diff --check` passed. The full
-  `s43_compact_field` target, `make check-integration`, and plugin/history
-  integration were not run.
+- The complete target was subsequently run on `9df3ff4`:
+
+  ```bash
+  rtk cargo test --profile iter --locked --offline --test s43_compact_field
+  ```
+
+  Result: 3 passed, 5 ignored; 57.32 s active test time and 258.74 s cold
+  command wall. The 50-pose generated case was run separately. Formatting and
+  diff checks passed. `make check-integration` and plugin/history integration
+  were not run.
 
 ### IGA analysis of compact and regular fills
 
@@ -128,26 +141,42 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
 ### Blind-pocket opening rim and operation history
 
 - Branch [`codex/pocket-opening-rim`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/codex/pocket-opening-rim)
-  is at `7b3f1911b56511d043334c3dba952d868a09cf91`, based on connected-pocket
+  is at `fef41f75950822fb1a9a09ea2c0ca6c4b1ad642c`, based on connected-pocket
   code tree `f4a702bc9d52f8fe4ea618701665ef5708031fee`. Its public kernel
   adapter maps the body exactly into the pocket's right-handed frame, calls
   the existing native cap editor, and maps only changed parents back. The
   blind floor, connected neighbor and exact interface maps remain unchanged.
-- The admitted test class is limited to circular blind-pocket openings on
-  connected two-parent prism bodies, at the preselected size ratio `r/16`.
-  A fixed-seed generator covers 50 excentered/centered requests, dimensions,
-  depths, entry caps, scales, translations and six signed right-handed axis
-  frames. All 100 fillet/chamfer edits passed; a same-witness metamorphic
-  check confirmed exact normalized controls under translation, signed axis
-  permutation and uniform scale `×2`. The complete test target passed 4/4 in
-  19.70 s test time / 21.92 s warm wall.
+- The tested class is limited to circular blind-pocket openings on connected
+  two-parent prism bodies. At `r/16`, a fixed-seed generator covers 50
+  excentered/centered requests, dimensions, depths, entry caps, scales,
+  translations and six signed right-handed axis frames. All 100
+  fillet/chamfer edits passed; same-witness metamorphic checks confirmed exact
+  normalized controls under translation, signed axis permutation and uniform
+  scale `×2`.
+- At the separately tested discrete ratios `r/12` and `r/8`, an ignored-by-
+  default T3 test checks the same 50 seeds for fillet and symmetric chamfer
+  (200 native certificates total). These points do not establish continuous
+  size acceptance or monotonicity. The exact T3 command on `fef41f7` was:
+
+  ```bash
+  rtk cargo test --profile iter --locked --offline --test pocket_opening_rim opening_rim_accepts_r12_and_r8_on_fifty_seeded_connected_bodies -- --exact --ignored
+  ```
+
+  Result: 1 passed, 5 filtered out; 36.17 s.
+- The latest combined connected-pocket/opening-rim target on `fef41f7` was:
+
+  ```bash
+  rtk cargo test --profile iter --locked --offline --test connected_blind_pocket --test pocket_opening_rim
+  ```
+
+  Result: 9 passed, 2 ignored; 22.00 s test time. Case index 7 (state seed
+  `0xadcac756ddb7562b`) at `3r/16 = 0.5 mm` is atomically refused as
+  `native_cap_cell_folds`; the exact Jacobian certificate returned `Negative`,
+  so this is a certified fold, not a size-limit result. No continuous upper
+  limit or monotone size range is claimed.
 - The complete shared `tests/section_patches.rs` target passed 41 tests, with
   29 diagnostics ignored and 0 failures, in 82.57 s test time / 82.68 s wall.
-  Formatting and `git diff --check` passed. Case index 7 (state seed
-  `0xadcac756ddb7562b`) at `3r/16 = 0.5 mm` is atomically refused as
-  `native_cap_cell_folds`; the exact
-  Jacobian certificate returned `Negative`, so this is a certified fold, not
-  a size-limit result. No admission above `r/16` is claimed.
+  Formatting and `git diff --check` passed.
 - The production addition is kernel-only. It does not add a SolidCraft plugin
   route, NativeHistory variant, sidecar field or persistent schema change.
 - A read-only review found no production defect; the generated tests were
@@ -169,9 +198,51 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
   lose the parametric definition and would not satisfy replacement/reopen
   semantics.
 
+A read-only review of the NativeHistory proposal confirms it is documentation
+only and explicitly unapproved. The owner decision is to approve or reject an
+additive `blind_pocket` operation and its replay payload: stable profile and
+entry-face identity, exact local circle, direction and depth, plus whether the
+compact/regular construction choice is replay context or persisted metadata.
+Until approval, do not add a persistent feature, sidecar codec or user-facing
+plugin route. Safe preparatory work remains possible for selection lineage,
+clear refusal messages and transient adapter/atomicity tests that do not alter
+the persistence contract.
+
+### Connected blind-pocket STEP export blocker
+
+The ignored regression `connected_blind_pocket_and_opening_rim_export_split_step`
+was run explicitly on `fef41f7`:
+
+```bash
+rtk cargo test --profile iter --locked --offline --test pocket_opening_rim connected_blind_pocket_and_opening_rim_export_split_step -- --exact --ignored --nocapture
+```
+
+It failed as expected (0 passed, 1 failed, 0.58 s). Split-edge export reports
+`nonmanifold split boundary edge` for the source, pocket, fillet and chamfer
+bodies, including before any pocket edit. The temporary legacy exporter emits
+STEP for source, pocket and chamfer, but refuses the fillet with
+`legacy view incidence: invalid block net`. The regression should remain
+ignored until topology is fixed; this is not a qualified STEP path.
+
+Temporary artifacts for generated case 0 at `r/16` were read by FreeCAD
+26.3/OCCT: source, pocket and chamfer each imported as one valid closed solid
+with one shell. Source volume was 28,512 mm³. OCCT measured the pocket at
+25,616.70822986487 mm³ versus the Rust oracle 25,616.707640198714 mm³
+(relative difference `2.3018811e-8`), and the chamfer at 25,610.294130586
+mm³ versus 25,610.29355930238 mm³ (relative difference `2.2306797e-8`). No
+fillet STEP artifact was available. These are one-witness checks only and do
+not resolve the split-edge failure.
+
+The error in `split_shell::sew` is specifically a boundary edge whose use
+count differs from two. The separate `inconsistent split boundary winding`
+error handles two uses with the same orientation and was not observed. Keep
+the topology regression as a concrete blocker; do not suppress the check or
+interpret a valid native body as proof that the STEP shell is closed.
+
 ## Not run or not claimed
 
-- No candidate branch was merged into `main`.
+- No candidate branch was merged into `main`; remote `main` remains at
+  `4b18dac7d505254195e0f63120e79c419f67c7e6`.
 - No full repository `make check`, `make check-published-geometry`,
   `make check-full`, SolidCraft GUI reception or end-to-end plugin pocket
   workflow was run.
@@ -182,10 +253,13 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
 
 ## Next actions
 
-1. Finish the frozen Duffy refinements 4/6 if resource use remains safe; then
-   correct the nonconverged norm serialization and finalize the claim report.
-2. Finish the native blind-pocket rim investigation on a generic geometric
-   class; preserve a typed atomic refusal if the lineage boundary blocks it.
-3. Review the NativeHistory proposal with the owner before changing any format.
+1. Review the candidate branches and decide the additive `BlindPocket`
+   NativeHistory/sidecar contract before any persistent SolidCraft route is
+   implemented.
+2. Fix connected-body split-shell STEP incidence in its own capability branch,
+   retaining the current failing regression until coedge topology is correct.
+3. Keep the opening-rim size claim discrete at `r/16`, `r/12` and `r/8`; the
+   strict fold at `3r/16` remains a negative certificate, not an estimated
+   size threshold.
 4. Present the candidate branches for owner review. Keep `main` unchanged until
    integration is explicitly approved.

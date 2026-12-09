@@ -78,6 +78,16 @@ Branch [`luna/connected-compact-pocket`](https://github.com/jeffwitz/SolidCraftT
 - The connected fallback case returns ten parents for a two-parent source
   (`N+8`), preserves the exact neighbor and interface, and leaves refusals
   atomic. Opposite-cap interfaces remain explicitly unsupported.
+- A graph-first read-only review found two independent axial-cap assumptions.
+  The connected adapter rejects `BoundaryRegion.axis == 2`; the standalone
+  pocket builder also assumes one full-unit-square opposite-cap boundary and
+  clones it to the central fill parents. `VolumeInterface` currently pairs
+  axis-aligned rectangular parameter domains, while the pocket creates disk
+  and annular-sector cap regions. Removing the guard alone would not represent
+  the required curved trim or preserve exact side coverage. The smallest safe
+  next class is an exact rectangular cap patch wholly within one unchanged
+  ring-sector map, disjoint from the pocket disk and not crossing a sector
+  seam. No code or tests were changed for this review.
 - This is a kernel API candidate, not a plugin or history capability.
 
 ### S4.3 compact cap-band selector

@@ -87,6 +87,7 @@ fn request(feature: &NativeFeature, depth: Q) -> BlindPocketRequest {
 fn pocket_definition_persists_and_rim_replays_after_depth_replacement() {
     let mut feature = NativeFeature::new("native-pocket-history-a".into(), recipe()).unwrap();
     let mut first_request = request(&feature, q(2, 1));
+    first_request.entry_region = Some("stale-entry-region".into());
     first_request.target_parent_hint = Some("stale-parent-identity".into());
     let first = feature.blind_pocket(first_request).unwrap();
     assert_eq!(first.construction, PocketConstruction::CompactCoons);
@@ -98,6 +99,10 @@ fn pocket_definition_persists_and_rim_replays_after_depth_replacement() {
         .unwrap()
         .clone();
     assert!(saved_request.entry_region.is_some());
+    assert_ne!(
+        saved_request.entry_region.as_deref(),
+        Some("stale-entry-region")
+    );
     assert!(saved_request.target_parent_hint.is_some());
     assert_eq!(
         feature

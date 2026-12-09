@@ -17,8 +17,11 @@ not claimed by this capability record.
   section, and has exact positive clearance from every parent side.
 - The circle centre lies on one cap. The positive rational depth is less
   than the parent height; the pocket stops at a planar floor.
-- The body has exactly one parent, no interfaces and no embedded design
-  edges. Inputs connected to other parents are refused.
+- For the standalone `blind_pocket` API, the body has exactly one parent, no
+  interfaces and no embedded design edges. The NativeHistory route also admits
+  one target parent in a connected body when the restrictions in
+  [connected blind pockets](connected-blind-pocket.md) hold; all non-target
+  parents remain byte-identical.
 
 ## Construction
 
@@ -55,9 +58,11 @@ existing `native_feature_v1` sidecar. The persisted request contains the exact
 circle, depth and entry side, frame, sketch dependencies, the serialized host
 face anchor, and the canonical design-face identity returned by the kernel's
 host-ordinal resolver. The first successful application also stores the
-resolved design entry region and a semantic parent-id hint. Replay verifies
-lineage and re-resolves the unique admissible parent; the hint is never an
-array index or a blind lookup.
+resolved design entry region and a semantic parent-id hint. On replay both are
+preferences only: the kernel verifies face lineage and entry side, then
+re-resolves the unique admissible parent, preferring the stored region and
+parent when still valid. Stale preferences do not block valid re-resolution;
+neither hint is an array index or a blind lookup.
 
 The compact/regular construction choice is not persisted. It is reported only
 in the transaction result. The pocket policy version is included in the

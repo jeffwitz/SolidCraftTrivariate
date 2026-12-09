@@ -11,9 +11,11 @@ Persist the geometric definition of a blind pocket as an additive
 circle, depth, entry direction, sketch dependencies, exact frame, persistent
 host face anchor, and the canonical design-face identity derived from the
 host-face ordinal through kernel lineage. On first application the kernel
-normalizes the entry-region identity and semantic parent hint. Replay resolves
-and verifies the face lineage, frame, region and unique admissible parent
-again; a parent hint is never an array ordinal or a trusted lookup.
+normalizes the entry-region identity and semantic parent hint. On replay both
+are preferences only: the kernel resolves and verifies the face lineage,
+entry side, frame and unique admissible parent again, preferring the recorded
+region and parent when they remain valid. A stale preference does not block a
+valid re-resolution, and neither hint is an array ordinal or a trusted lookup.
 
 The representation strategy is not part of the design definition. The kernel
 chooses the certified compact five-parent construction first and may use the

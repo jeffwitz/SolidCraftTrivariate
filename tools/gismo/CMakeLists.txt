@@ -23,7 +23,7 @@ add_executable(gismo_xml_audit geometry_xml_audit.cpp)
 target_compile_features(gismo_xml_audit PRIVATE cxx_std_14)
 target_link_libraries(gismo_xml_audit PRIVATE PkgConfig::GISMO)
 
-set(GS_ELASTICITY_SOURCE_DIR "" CACHE PATH "Optional pinned gsElasticity source directory")
+set(GS_ELASTICITY_SOURCE_DIR "" CACHE PATH "Pinned gsElasticity source directory for the optional pilot")
 if(IS_DIRECTORY "${GS_ELASTICITY_SOURCE_DIR}/src")
     get_filename_component(GISMO_OPTIONAL_SOURCE_DIR "${GS_ELASTICITY_SOURCE_DIR}" DIRECTORY)
     add_executable(gismo_elasticity_preflight elasticity_preflight.cpp)
@@ -37,3 +37,22 @@ target_compile_features(fieldcraft_elasticity PRIVATE cxx_std_14)
 target_include_directories(fieldcraft_elasticity PRIVATE "${Boost_INCLUDE_DIRS}")
 target_link_libraries(fieldcraft_elasticity PRIVATE PkgConfig::GISMO PkgConfig::JSONCPP OpenSSL::Crypto)
 target_compile_definitions(fieldcraft_elasticity PRIVATE SCT_GISMO_SHA="${SCT_GISMO_SOURCE_SHA}")
+
+if(NOT IS_DIRECTORY "${GS_ELASTICITY_SOURCE_DIR}/src")
+    message(FATAL_ERROR "Set GS_ELASTICITY_SOURCE_DIR to the pinned gsElasticity checkout to build the gated mechanics driver")
+endif()
+get_filename_component(GISMO_OPTIONAL_SOURCE_DIR "${GS_ELASTICITY_SOURCE_DIR}" DIRECTORY)
+set(SCT_GSELASTICITY_EXPECTED_SHA "48967e96d7c38ec84df62f6cedae275c11a75570")
+execute_process(COMMAND git -C "${GS_ELASTICITY_SOURCE_DIR}" rev-parse HEAD
+    OUTPUT_VARIABLE SCT_GSELASTICITY_SOURCE_SHA OUTPUT_STRIP_TRAILING_WHITESPACE
+    RESULT_VARIABLE SCT_GSELASTICITY_GIT_STATUS)
+if(NOT SCT_GSELASTICITY_GIT_STATUS EQUAL 0 OR NOT SCT_GSELASTICITY_SOURCE_SHA STREQUAL SCT_GSELASTICITY_EXPECTED_SHA)
+    message(FATAL_ERROR "gsElasticity source must be pinned at ${SCT_GSELASTICITY_EXPECTED_SHA}")
+endif()
+target_sources(fieldcraft_elasticity PRIVATE
+    fieldcraft_elasticity_solver.cpp
+    fieldcraft_pilot_authorization.cpp)
+target_include_directories(fieldcraft_elasticity PRIVATE "${GISMO_OPTIONAL_SOURCE_DIR}")
+target_compile_definitions(fieldcraft_elasticity PRIVATE
+    SCT_SOURCE_ROOT="${PROJECT_SOURCE_DIR}/../.."
+    SCT_GSELASTICITY_SHA="${SCT_GSELASTICITY_SOURCE_SHA}")

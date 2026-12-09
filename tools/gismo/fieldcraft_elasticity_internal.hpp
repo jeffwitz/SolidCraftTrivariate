@@ -16,6 +16,7 @@ using Geometry = gismo::gsTensorNurbs<3>;
 constexpr int kPatchCount=10, kInterfaceCount=11, kBoundaryCount=38;
 constexpr int kLocalScalarDofs=27, kGlobalScalarDofs=171, kComponents=3;
 constexpr double kYoungsModulusMpa=210000.0, kPoissonsRatio=0.3, kTractionMpa=6.25;
+index_t mapperLocalIndex(int nativeLocal);
 
 struct Side {
     index_t patch=-1, axis=-1;
@@ -41,7 +42,8 @@ struct Bundle {
 };
 
 struct Arguments {
-    std::string bundle, output;
+    std::string bundle, output, mode, supplement_sha;
+    std::vector<std::string> argv;
     int quadrature_order=0;
 };
 
@@ -53,5 +55,7 @@ Json parseJson(const std::string &path);
 Bundle loadBundle(const Arguments &args);
 JsonOut validationOutput(const Bundle &bundle, const Arguments &args, const std::string &binaryPath);
 void writeOutput(const std::string &filename, const JsonOut &value);
+void requireFrozenPilotGate(const Arguments &args, const std::string &binaryPath);
+void runFrozenPilot(Bundle &bundle, const Arguments &args, const std::string &binaryPath);
 Arguments parseArguments(int argc, char **argv);
 } // namespace fieldcraft

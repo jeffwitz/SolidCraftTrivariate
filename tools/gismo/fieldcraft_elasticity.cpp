@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <limits.h>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -625,23 +626,32 @@ void writeOutput(const std::string &filename, const JsonOut &value) {
 Arguments parseArguments(int argc, char **argv) {
     Arguments args;
     bool validateOnly = false;
+    bool runPilot = false;
+    args.argv.push_back(argv[0]);
     for (int i = 1; i < argc; ++i) {
         const std::string option = argv[i];
+        args.argv.push_back(option);
         auto next = [&](const std::string &name) -> std::string {
             if (i + 1 >= argc) throw std::runtime_error("missing value after " + name);
+            args.argv.push_back(argv[i + 1]);
             return argv[++i];
         };
         if (option == "--bundle") args.bundle = next(option);
         else if (option == "--output") args.output = next(option);
         else if (option == "--quadrature-order") args.quadrature_order = std::stoi(next(option));
-        else if (option == "--validate-only") validateOnly = true;
+        else if (option == "--validate-only") { validateOnly = true; args.mode = "validate-only"; }
+        else if (option == "--run-frozen-pilot") {
+            runPilot = true;
+            args.mode = "run-frozen-pilot";
+            args.supplement_sha = next(option);
+        }
         else throw std::runtime_error("unknown option: " + option);
     }
     if (args.bundle.empty() || args.output.empty())
-        throw std::runtime_error("usage: fieldcraft_elasticity --bundle DIR --quadrature-order 16|32 --output FILE --validate-only");
+        throw std::runtime_error("usage: fieldcraft_elasticity --bundle DIR --quadrature-order 16|32 --output FILE [--validate-only | --run-frozen-pilot SUPPLEMENT_SHA]");
     if (args.quadrature_order != 16 && args.quadrature_order != 32)
         throw std::runtime_error("quadrature order must be 16 or 32");
-    if (!validateOnly) throw std::runtime_error("this validator accepts only --validate-only");
+    if (validateOnly == runPilot) throw std::runtime_error("select exactly one of --validate-only or --run-frozen-pilot");
     return args;
 }
 
@@ -650,11 +660,21 @@ Arguments parseArguments(int argc, char **argv) {
 int main(int argc, char **argv) {
     try {
         const fieldcraft::Arguments args = fieldcraft::parseArguments(argc, argv);
-        const std::string binaryPath = argv[0];
+        char resolved[PATH_MAX];
+        if (!realpath(argv[0], resolved))
+            throw std::runtime_error("cannot resolve the invoked fieldcraft_elasticity executable path");
+        const std::string binaryPath = resolved;
+        if (args.mode == "run-frozen-pilot")
+            fieldcraft::requireFrozenPilotGate(args, binaryPath);
         fieldcraft::Bundle bundle = fieldcraft::loadBundle(args);
-        fieldcraft::writeOutput(args.output, fieldcraft::validationOutput(bundle, args, binaryPath));
-        std::cout << "validated frozen FieldCraft h0 bundle; q" << args.quadrature_order
-                  << "; no mechanics assembly or solve performed\n";
+        if (args.mode == "validate-only") {
+            fieldcraft::writeOutput(args.output, fieldcraft::validationOutput(bundle, args, binaryPath));
+            std::cout << "validated frozen FieldCraft h0 bundle; q" << args.quadrature_order
+                      << "; no mechanics assembly or solve performed\n";
+        } else {
+            fieldcraft::runFrozenPilot(bundle, args, binaryPath);
+            std::cout << "FieldCraft h0 pilot result written to " << args.output << "\n";
+        }
         return 0;
     } catch (const std::exception &error) {
         std::cerr << "fieldcraft_elasticity: " << error.what() << "\n";

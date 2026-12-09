@@ -19,3 +19,5 @@ same blend after depth replacement. The source-only site now includes a
 manual entry page with direct published Sphinx/RTD and source links. The
 packager can replace it with a complete built manual and zip the full site.
 No claim is made that the complete manual has been built in the connector.
+
+The published gh-pages manual was checked at `4ff4c33`; seven construction-guide HTML paths were not present there. They now link to the current RST sources. The public home page and the full-manual entry link to the existing published manual root. An HTML-only preview archive can preserve that existing manual snapshot separately from the unbuilt review sources.

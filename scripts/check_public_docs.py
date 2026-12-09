@@ -27,6 +27,7 @@ REQUIRED = (
     "manual/reference/native-feature-history.html",
     "manual/reference/current-capabilities.html",
     "manual/api/solidcraft_trivariate/index.html",
+    "manual/api/index.html",
     "manual/_static/mathjax/tex-mml-svg.js", "experiments.json",
 )
 FRAGMENTS_SKIP = ("manual/api/",)
@@ -117,33 +118,49 @@ def static_audit(root: Path) -> dict:
             if not target.is_file():
                 missing.append(f"{source.relative_to(root)} -> {reference}")
 
-    # Gallery manifests carry assets that are fetched dynamically by WebGL UIs.
+    # Gallery index and audit manifests carry assets fetched dynamically by
+    # WebGL views. Only explicit asset-valued fields are interpreted as paths;
+    # descriptive commands and prose may contain filename-like text.
     data_targets: set[Path] = set()
-    for source in root.rglob("*.json"):
+    manifest_paths = {root / "experiments.json", root / "comparison-data.json"}
+    manifest_paths.update(root.rglob("manifest.json"))
+    manifest_paths.update(root.rglob("*.manifest.json"))
+    manifest_paths.update(root.rglob("audit.json"))
+    manifest_paths.update(root.rglob("*.audit.json"))
+    asset_keys = {
+        "path", "href", "src", "url", "audit", "model", "recipe", "step",
+        "representation", "patches", "asset", "file", "download", "manifest",
+        "comparison", "nurbs",
+    }
+
+    def manifest_strings(value, key=""):
+        if isinstance(value, dict):
+            for name, child in value.items():
+                yield from manifest_strings(child, str(name).lower())
+        elif isinstance(value, list):
+            for child in value:
+                yield from manifest_strings(child, key)
+        elif isinstance(value, str) and (key in asset_keys or
+                                         key.endswith(("_path", "_file", "_asset"))):
+            yield value
+
+    for source in sorted(manifest_paths):
+        if not source.is_file():
+            continue
         try:
             payload = json.loads(source.read_text(encoding="utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             continue
-        stack = [payload]
-        while stack:
-            value = stack.pop()
-            if isinstance(value, dict):
-                stack.extend(value.values())
-            elif isinstance(value, list):
-                stack.extend(value)
-            elif isinstance(value, str):
-                candidate = value.strip()
-                url = urlsplit(candidate)
-                if url.scheme or url.netloc or ".." not in candidate and not url.path:
-                    continue
-                if Path(url.path).suffix.lower() not in DATA_SUFFIXES:
-                    continue
-                target, _ = target_for(root, source, candidate)
-                if target is not None:
-                    if not target.is_file():
-                        missing.append(f"{source.relative_to(root)} manifest -> {candidate}")
-                    else:
-                        data_targets.add(target)
+        for candidate in manifest_strings(payload):
+            url = urlsplit(candidate.strip())
+            if url.scheme or url.netloc or Path(url.path).suffix.lower() not in DATA_SUFFIXES:
+                continue
+            target, _ = target_for(root, source, candidate)
+            if target is not None:
+                if not target.is_file():
+                    missing.append(f"{source.relative_to(root)} manifest -> {candidate}")
+                else:
+                    data_targets.add(target)
     if missing:
         raise ValueError("Missing local references (first 30):\n" + "\n".join(missing[:30])
                          + f"\nTotal missing: {len(missing)}")
@@ -246,6 +263,8 @@ def archive_audit(archive: Path, expected_site: Path) -> tuple[Path, Path]:
         if corrupt:
             raise ValueError(f"corrupt ZIP member: {corrupt}")
         names = z.namelist()
+        if any(not name.startswith("SolidCraftTrivariate-Site/") for name in names):
+            raise ValueError("archive contains a path outside the single site root")
         prefixes = {name.split("/", 1)[0] for name in names if "/" in name}
         if prefixes != {"SolidCraftTrivariate-Site"}:
             raise ValueError(f"archive must contain one site root, found: {sorted(prefixes)}")
@@ -255,6 +274,12 @@ def archive_audit(archive: Path, expected_site: Path) -> tuple[Path, Path]:
     with zipfile.ZipFile(archive) as z:
         z.extractall(temp)
     extracted = temp / "SolidCraftTrivariate-Site"
+    expected_files = {p.relative_to(expected_site).as_posix() for p in expected_site.rglob("*") if p.is_file()}
+    extracted_files = {p.relative_to(extracted).as_posix() for p in extracted.rglob("*") if p.is_file()}
+    if extracted_files != expected_files:
+        missing = sorted(expected_files - extracted_files)
+        extra = sorted(extracted_files - expected_files)
+        raise ValueError(f"ZIP file set differs from packaged tree; missing={missing[:10]}, extra={extra[:10]}")
     for source in expected_site.rglob("*"):
         if source.is_file():
             rel = source.relative_to(expected_site)

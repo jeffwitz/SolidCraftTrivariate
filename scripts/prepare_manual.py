@@ -74,6 +74,37 @@ def catalogue(replay):
 
 def add_api_project_navigation(api_root):
     """Add project return links to generated Rustdoc without hand-editing output."""
+    # `cargo doc --lib` has no crate-list landing page, but its shared help and
+    # settings pages link to ./index.html. Provide a maintained local entry.
+    landing = SOURCES / "templates/api-index.html"
+    (api_root / "index.html").write_text(landing.read_text(encoding="utf-8"), encoding="utf-8")
+
+    # Rustdoc 1.99 emits one implementor-loader reference for a public
+    # re-exported trait even when the only implementation is on a private
+    # helper type. In that case it omits the corresponding empty registry JS.
+    # Reuse an empty registry emitted by this exact Rustdoc build so the page
+    # remains valid and the Implementors list stays correctly empty.
+    import re
+    empty_registry = next((p for p in (api_root / "trait.impl").rglob("*.js")
+                           if 'Object.fromEntries([["solidcraft_trivariate",[]]])' in
+                           p.read_text(encoding="utf-8")), None)
+    if empty_registry is None:
+        raise ValueError("Rustdoc output has no empty implementor registry template")
+    empty_text = empty_registry.read_text(encoding="utf-8")
+    repaired = set()
+    for page in sorted(api_root.rglob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        for src in re.findall(r'<script\b[^>]*\bsrc=["\']([^"\']+)["\']', text):
+            if "trait.impl/" not in src:
+                continue
+            path = (page.parent / src.split("?", 1)[0].split("#", 1)[0]).resolve()
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(empty_text, encoding="utf-8")
+                repaired.add(path)
+    if repaired:
+        print(f"Recreated {len(repaired)} empty Rustdoc implementor registry resource(s).")
+
     for page in sorted(api_root.rglob("*.html")):
         text = page.read_text(encoding="utf-8")
         if "sct-project-navigation" in text:

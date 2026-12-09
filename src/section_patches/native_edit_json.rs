@@ -5,9 +5,9 @@
 
 use super::native_cap::NativeCapSelection;
 use super::native_history::{
-    EditEngine, NativeEdit, NativeOperation, PartitionChange, ThroughCutRequest,
+    BlindPocketRequest, EditEngine, NativeEdit, NativeOperation, PartitionChange, ThroughCutRequest,
 };
-use super::through_cut::ThroughCut;
+use super::through_cut::{CircularBlindPocket, PocketEntry, PocketFrame, ThroughCut};
 use crate::exact::bezier::Q;
 use crate::json::{object, Json};
 
@@ -33,6 +33,29 @@ fn q_from_json(v: &Json) -> Result<Q> {
         return Err("native_feature_invalid_rational");
     }
     Ok(Q::new(int("numerator")?, d))
+}
+
+fn q_vec_json(values: &[Q]) -> Json {
+    Json::Array(values.iter().map(q_json).collect())
+}
+
+fn q_vec_from<const N: usize>(value: &Json) -> Result<[Q; N]> {
+    let items = value.items()?;
+    if items.len() != N {
+        return Err("native_feature_invalid_pocket_vector");
+    }
+    let values = items.iter().map(q_from_json).collect::<Result<Vec<_>>>()?;
+    values
+        .try_into()
+        .map_err(|_| "native_feature_invalid_pocket_vector")
+}
+
+fn optional_string(value: &Json) -> Result<Option<String>> {
+    match value {
+        Json::Null => Ok(None),
+        Json::String(text) => Ok(Some(text.clone())),
+        _ => Err("native_feature_invalid_optional_string"),
+    }
 }
 
 fn strings(v: &Json) -> Result<Vec<String>> {
@@ -137,6 +160,142 @@ fn cut_request_from_json(v: &Json) -> Result<ThroughCutRequest> {
     })
 }
 
+fn blind_pocket_request_json(r: &BlindPocketRequest) -> Json {
+    object([
+        ("sketch_feature", Json::String(r.sketch_feature.clone())),
+        (
+            "entities",
+            Json::Array(r.entities.iter().cloned().map(Json::String).collect()),
+        ),
+        (
+            "source",
+            object([
+                ("host_entry_face", Json::String(r.host_entry_face.clone())),
+                (
+                    "entry_face_identity",
+                    Json::String(r.entry_face_identity.clone()),
+                ),
+                (
+                    "entry_region",
+                    r.entry_region.clone().map_or(Json::Null, Json::String),
+                ),
+                (
+                    "target_parent_hint",
+                    r.target_parent_hint
+                        .clone()
+                        .map_or(Json::Null, Json::String),
+                ),
+            ]),
+        ),
+        (
+            "profile",
+            object([
+                ("kind", Json::String("circle".into())),
+                ("centre", q_vec_json(&r.pocket.centre)),
+                ("radius", q_json(&r.pocket.radius)),
+            ]),
+        ),
+        (
+            "frame",
+            object([
+                ("origin", q_vec_json(&r.frame.origin)),
+                ("x_axis", q_vec_json(&r.frame.x_axis)),
+                ("y_axis", q_vec_json(&r.frame.y_axis)),
+                ("normal", q_vec_json(&r.frame.normal)),
+            ]),
+        ),
+        ("direction", Json::String("into_material".into())),
+        (
+            "extent",
+            object([
+                ("kind", Json::String("blind".into())),
+                ("depth", q_json(&r.pocket.depth)),
+            ]),
+        ),
+        (
+            "pocket",
+            object([
+                ("contour", Json::String(r.pocket.contour.clone())),
+                ("operation_id", Json::String(r.pocket.operation_id.clone())),
+                ("entity", Json::String(r.pocket.entity.clone())),
+                (
+                    "entry",
+                    Json::String(
+                        match r.pocket.entry {
+                            PocketEntry::Upper => "end",
+                            PocketEntry::Lower => "start",
+                        }
+                        .into(),
+                    ),
+                ),
+            ]),
+        ),
+    ])
+}
+
+fn blind_pocket_request_from_json(v: &Json) -> Result<BlindPocketRequest> {
+    v.keys(&[
+        "sketch_feature",
+        "entities",
+        "source",
+        "profile",
+        "frame",
+        "direction",
+        "extent",
+        "pocket",
+    ])?;
+    let source = v.field("source")?;
+    source.keys(&[
+        "host_entry_face",
+        "entry_face_identity",
+        "entry_region",
+        "target_parent_hint",
+    ])?;
+    let profile = v.field("profile")?;
+    profile.keys(&["kind", "centre", "radius"])?;
+    if profile.field("kind")?.text()? != "circle" {
+        return Err("native_feature_unknown_blind_pocket_profile");
+    }
+    let frame = v.field("frame")?;
+    frame.keys(&["origin", "x_axis", "y_axis", "normal"])?;
+    let extent = v.field("extent")?;
+    extent.keys(&["kind", "depth"])?;
+    if v.field("direction")?.text()? != "into_material" || extent.field("kind")?.text()? != "blind"
+    {
+        return Err("native_feature_unknown_blind_pocket_extent");
+    }
+    let pocket = v.field("pocket")?;
+    pocket.keys(&["contour", "operation_id", "entity", "entry"])?;
+    let entry = match pocket.field("entry")?.text()? {
+        "end" => PocketEntry::Upper,
+        "start" => PocketEntry::Lower,
+        _ => return Err("native_feature_unknown_blind_pocket_entry"),
+    };
+    Ok(BlindPocketRequest {
+        pocket: CircularBlindPocket {
+            contour: pocket.field("contour")?.text()?.to_owned(),
+            operation_id: pocket.field("operation_id")?.text()?.to_owned(),
+            entity: pocket.field("entity")?.text()?.to_owned(),
+            centre: q_vec_from(profile.field("centre")?)?,
+            radius: q_from_json(profile.field("radius")?)?,
+            depth: q_from_json(extent.field("depth")?)?,
+            entry,
+        },
+        frame: PocketFrame {
+            origin: q_vec_from(frame.field("origin")?)?,
+            x_axis: q_vec_from(frame.field("x_axis")?)?,
+            y_axis: q_vec_from(frame.field("y_axis")?)?,
+            normal: q_vec_from(frame.field("normal")?)?,
+        },
+        sketch_feature: v.field("sketch_feature")?.text()?.to_owned(),
+        entities: strings(v.field("entities")?)?,
+        host_entry_face: source.field("host_entry_face")?.text()?.to_owned(),
+        entry_face_identity: source.field("entry_face_identity")?.text()?.to_owned(),
+        entry_region: optional_string(source.field("entry_region")?)?,
+        target_parent_hint: optional_string(source.field("target_parent_hint")?)?,
+    })
+}
+
 fn engine_json(engine: &EditEngine) -> Json {
     match engine {
         EditEngine::NativeParentEdit => {
@@ -199,6 +358,10 @@ pub(super) fn edit_json(e: &NativeEdit) -> Json {
             ("kind", Json::String("through_cut".into())),
             ("request", cut_request_json(request)),
         ],
+        NativeOperation::BlindPocket { request } => vec![
+            ("kind", Json::String("blind_pocket".into())),
+            ("request", blind_pocket_request_json(request)),
+        ],
     };
     fields.extend([
         ("engine", engine_json(&e.engine)),
@@ -249,6 +412,19 @@ pub(super) fn edit_from_json(v: &Json) -> Result<NativeEdit> {
             ])?;
             NativeOperation::ThroughCut {
                 request: cut_request_from_json(v.field("request")?)?,
+            }
+        }
+        Some("blind_pocket") => {
+            v.keys(&[
+                "kind",
+                "request",
+                "engine",
+                "partition_change",
+                "changed",
+                "deleted",
+            ])?;
+            NativeOperation::BlindPocket {
+                request: blind_pocket_request_from_json(v.field("request")?)?,
             }
         }
         Some(_) => return Err("native_feature_unknown_operation_kind"),

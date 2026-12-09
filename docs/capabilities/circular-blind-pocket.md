@@ -1,8 +1,9 @@
 # Capability: circular blind pocket in an untreated NURBS parent
 
-Kind: Capability. The current candidate adds a compact native construction;
-this capability still does not claim `NativeHistory`, sidecar persistence, or a
-SolidCraft plugin route.
+Kind: Capability. The kernel candidate includes a typed `NativeHistory`
+operation and immutable `native_feature_v1` sidecar persistence. The
+SolidCraft adapter is being integrated separately; a shipped plugin route is
+not claimed by this capability record.
 
 ## Admitted class
 
@@ -16,8 +17,11 @@ SolidCraft plugin route.
   section, and has exact positive clearance from every parent side.
 - The circle centre lies on one cap. The positive rational depth is less
   than the parent height; the pocket stops at a planar floor.
-- The body has exactly one parent, no interfaces and no embedded design
-  edges. Inputs connected to other parents are refused.
+- For the standalone `blind_pocket` API, the body has exactly one parent, no
+  interfaces and no embedded design edges. The NativeHistory route also admits
+  one target parent in a connected body when the restrictions in
+  [connected blind pockets](connected-blind-pocket.md) hold; all non-target
+  parents remain byte-identical.
 
 ## Construction
 
@@ -46,6 +50,40 @@ bounded certificate, or a coefficient/frame storage overflow. Invalid input
 and internal trace, knot-layout, or interface invariants are not hidden by
 fallback; they are refused. `CompactOnly` and `RegularOnly` modes are exposed
 for deterministic tests and comparisons, not as user-facing settings.
+
+## Native history and persistence
+
+`NativeFeature` stores the pocket as a `blind_pocket` operation in the
+existing `native_feature_v1` sidecar. The persisted request contains the exact
+circle, depth and entry side, frame, sketch dependencies, the serialized host
+face anchor, and the canonical design-face identity returned by the kernel's
+host-ordinal resolver. The first successful application also stores the
+resolved design entry region and a semantic parent-id hint. On replay both are
+preferences only: the kernel verifies face lineage and entry side, then
+re-resolves the unique admissible parent, preferring the stored region and
+parent when still valid. Stale preferences do not block valid re-resolution;
+neither hint is an array index or a blind lookup.
+
+The compact/regular construction choice is not persisted. It is reported only
+in the transaction result. The pocket policy version is included in the
+validation context for revisions containing pockets; revisions without a
+pocket retain their prior context. Sidecar revisions remain immutable and
+content addressed. Replacing the radius or depth replays every later edit on a
+temporary history and commits only if the complete replay succeeds.
+
+`NativeFeature::wall_feature_of` recognizes the pocket wall as
+`feature/<contour>/wall`; its floor is
+`feature/<contour>/floor`. Reopen validation checks both identities and their
+operation/entity lineage. A later opening-rim cap treatment is routed through
+`edit_blind_pocket_opening_rim`, using the persisted frame after validating
+the entry region and wall provenance. If changing a pocket makes that rim
+treatment invalid, the replacement refuses atomically.
+
+Section-path reconstruction after a pocket is not supported yet. A fallback
+that cannot reproduce the pocket definition is refused atomically; it never
+drops or converts the operation. The host plugin must pass a persistent face
+anchor and obtain its semantic identity from the kernel resolver; it must not
+inspect volume controls or construct pocket geometry itself.
 
 ## Certificates and tolerance
 
@@ -143,7 +181,15 @@ external auditing. The one-witness OCCT import and volume comparison above
 do not independently import every generated STEP output or compare the full
 corpus against the analytic stock-minus-cylinder oracle.
 
+The standalone operator tests do not by themselves qualify every planner
+extrusion representation. Native history is covered by the targeted
+`native_blind_pocket_history` regression, including compact five-parent
+construction, sidecar round-trip, opening-rim replay after a depth change,
+and atomic refusal. This test is a workflow regression, not a 50-instance
+qualification of the history adapter.
+
 This capability does not claim non-circular profiles, multi-span input
-parents, pockets through treated parents, multi-parent cuts, preservation of
-interfaces to neighboring parents, `NativeHistory`/plugin integration, or
-general IGA admissibility of boundary-singular maps.
+parents outside the exact admitted extrusion class, pockets through treated
+parents, multi-parent cuts, every connected-body interface class, section
+rebuild after a pocket, SolidCraft plugin availability, or general IGA
+admissibility of boundary-singular maps.

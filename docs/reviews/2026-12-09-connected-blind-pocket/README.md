@@ -8,7 +8,7 @@ has no `NativeHistory`, sidecar or SolidCraft plugin route.
 
 - Base: Codex prototype `952fc422b69946dcc0681b59cb9483a575f811a9`.
 - Branch: `luna/night-connected-pocket`.
-- Code commit: `cfd279cf2a8beb91e29fb6ea46dce98ee26e03a9` (local, not pushed).
+- Code commit: `59208bd1a3e9a683d68544a9ed537880943485d9` (local, not pushed).
 - One untreated target parent in a valid connected `NurbsBody` is replaced by
   the existing nine-parent pocket result; all other parents retain exact
   `NurbsVolume` equality.
@@ -38,8 +38,10 @@ This is a demonstrated class, not a fully qualified production capability.
 The focused generated test has 50 deterministic instances varying prism
 dimensions, circle radius, pocket depth, upper/lower entry, exact rigid
 orientation, translation and uniform integer scale. Every generated instance
-has one partial lateral interface. No claim is made for all possible
-multi-parent complexes or for arbitrary interface decompositions.
+has one partial lateral interface. A separate three-parent case treats two
+distinct target faces; one interface uses an axis swap and a parameter
+reversal. No claim is made for all possible multi-parent complexes or for
+arbitrary interface decompositions.
 
 ## Construction and checks
 
@@ -74,8 +76,9 @@ CARGO_TARGET_DIR=/tmp/sct-cargo-connected-debug rtk cargo test --locked --offlin
   --test connected_blind_pocket -- --nocapture
 ```
 
-Result: **2 passed**, including all 50 admitted generated instances and the
-atomic near-miss cases; test runtime **47.20 s** in the debug profile.
+Result: **3 passed**, including all 50 admitted generated instances, the
+two-face swapped/flipped interface case, and the atomic near-miss cases; final
+test runtime **47.57 s** in the debug profile.
 
 Also passed:
 
@@ -84,9 +87,11 @@ rtk cargo fmt --all -- --check
 rtk git diff --check
 ```
 
-The focused acceptance test compares the original and resulting partial
-interface maps against the same byte-identical neighbor parent, verifies the
-neighbor `NurbsVolume` is unchanged, and audits the entire output body.
+The focused acceptance tests compare each original and resulting interface
+map against the same byte-identical neighbor parent, verify every non-target
+`NurbsVolume` is unchanged, and audit the entire output body. Parent-count and
+created-ID checks derive from the delegated edit result and do not assume a
+fixed fill-parent count.
 
 An earlier iteration had a test-helper compile error and a wrong assertion
 about which of the four ring parents carries a side. Both were corrected before

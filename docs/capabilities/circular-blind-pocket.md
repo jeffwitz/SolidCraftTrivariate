@@ -1,7 +1,8 @@
 # Capability: circular blind pocket in an untreated NURBS parent
 
-Kind: Capability. Initial kernel operator; no SolidCraft history or plugin
-route is claimed by this capability.
+Kind: Capability. The current candidate adds a compact native construction;
+this capability still does not claim `NativeHistory`, sidecar persistence, or a
+SolidCraft plugin route.
 
 ## Admitted class
 
@@ -20,45 +21,56 @@ route is claimed by this capability.
 
 ## Construction
 
-The four exact annular parents from `section_patches::through_cut::ring`
-retain their full height and their original outer-side parameterization. A
-floor knot is inserted into each parent to make the wall's restricted span an
-explicit Bézier cell; this refines the parameterization without changing the
-four persistent parent identities or their geometry.
-Below the floor (or above it for a pocket entering from the lower cap), four
-sector parents fill the circular disk outside the inscribed quadrilateral,
-and one bilinear core fills that quadrilateral. Thus one parent is replaced
-by nine persistent NURBS parents: four annular parents and five floor-fill
-parents. This increase is required to represent the cavity wall and the
-material retained beneath the floor with conforming volume interfaces.
+The operator first constructs four exact annular parents using
+`section_patches::through_cut::ring`. They retain their full height and their
+original outer-side parameterization. A floor knot is inserted into each
+parent so the wall's restricted span is explicit; this refines the parameter
+representation without changing the persistent parent count or geometry.
 
-The sector outer traces copy the exact rational circle arcs from the annular
-parents, including their internal knot spans. Each opposite trace is a
-monotone piecewise representation of one straight chord, with positive
-constant weights. The four chords form a convex quadrilateral; a bilinear
-core covers it. The circle's four arcs and the four chords partition the disk
-into four simple circular segments and the core quadrilateral. No collapsed
-face or approximation is introduced.
+The nominal floor fill is one tensor-product rational Coons disk. Its four
+boundary curves are the exact inner circle traces extracted from those four
+annular parents; the constructor does not regenerate the arcs independently.
+Opposite boundary knot breaks are combined by exact union and each resulting
+cell is a temporary construction/certification cell, not a persistent
+volume. Thus the nominal result has five persistent parents: four annular
+parents and one central floor-fill parent. The central rational map has four
+declared singular parameter corners, extended through the pocket depth as
+four singular boundary edges. These are parameterization singularities, not
+additional design edges or physical edges.
+
+The regular construction remains available as an automatic fallback. It
+fills the disk with four sector parents and one bilinear core, resulting in
+nine persistent parents total. The default operator selects this path only
+when the compact candidate has a proven negative Jacobian, an inconclusive
+bounded certificate, or a coefficient/frame storage overflow. Invalid input
+and internal trace, knot-layout, or interface invariants are not hidden by
+fallback; they are refused. `CompactOnly` and `RegularOnly` modes are exposed
+for deterministic tests and comparisons, not as user-facing settings.
 
 ## Certificates and tolerance
 
-- Exact circle clearance and side visibility, using the existing through-cut
+- Exact circle clearance and side visibility use the existing through-cut
   predicates.
-- Exact planar Bernstein Jacobian certificates for all annular spans, each
-  disk-sector Bézier span, and the core; positive extrusion height preserves
-  their orientation in 3D.
-- Exact interface comparison and complete face coverage through
-  `NurbsBody::validate_structure`.
-- Boundary-shell closure through the native split-edge STEP view. A
-  representative STEP was independently read by FreeCAD/Open CASCADE as one
-  valid closed solid. Its volume agreed with the analytical stock-minus-
-  cylinder volume within `3.9e-5 mm^3`.
-- Independent volume target: removed material is exactly a circular
-  cylinder, `pi * radius^2 * depth`. The generated Rust suite checks the
-  native topology and a separate ignored witness test exports STEP for the
-  FreeCAD/Open CASCADE volume audit.
-- Tolerance: none; exact on the quantized input. Analysis admissibility is
-  not qualified.
+- The compact map checks positive rational weights and exact planar
+  Bernstein Jacobian numerators. Its only allowed zeros are the four declared
+  boundary corners; no zero or negative interior is accepted. A bounded
+  subdivision that cannot prove the obligation is inconclusive, not success.
+- Each boundary arc is checked against the exact circle identity and for
+  strict angular monotonicity. The ordered arcs form a simple counterclockwise
+  boundary with winding number one. Together with positive interior
+  Jacobians and exact shared traces, the degree argument establishes unique
+  coverage of the disk. Extrusion height is strictly positive.
+- Exact interface comparison and complete face coverage are audited through
+  `NurbsBody::validate_structure` and
+  `NurbsBody::validate_interface_orientation`.
+- Tolerance: none; construction is exact on the quantized input. Analysis
+  admissibility of the singular compact map is **not qualified** by this
+  capability.
+- A test that checks only that serialized STEP text contains `CLOSED_SHELL`
+  is a serialization smoke test, not an independent closure or volume oracle.
+  An external OCCT audit of the compact output is still required. The prior
+  regular nine-parent prototype has a separate external volume audit; that
+  result does not transfer to the compact map.
 
 ## Refusals
 
@@ -67,19 +79,42 @@ or depth, a depth reaching or exceeding the opposite cap, a non-orthonormal
 or left-handed frame, a non-extruded or multi-span parent, a circle outside
 the material, insufficient exact clearance, an unsupported ring subdivision,
 an occupied cap interface, an embedded edge, a split cap provenance region,
-uncertified sector/core Jacobian, coefficient overflow, duplicate parent
-identity, or a final interface/boundary audit failure.
+an invalid compact boundary layout, uncertified geometry, coefficient
+overflow, duplicate parent identity, or a final interface/boundary audit
+failure. A regular fallback is permitted only for the compact-candidate
+failure classes stated above; it cannot make an invalid pocket request
+acceptable.
 
-## Qualification plan
+## Qualification
 
-The integration test includes a deterministic seeded family of 50 admitted
-convex prisms and circles, translations, exact axis-permutation rotations,
-and uniform rescalings. It also checks near-miss refusals and byte-identical
-preservation of the input on refusal. Each accepted result passes exact
-structure and interface-orientation audits; three representative results
-also pass split-edge STEP closure. One separate STEP witness is volume-checked
-by FreeCAD/Open CASCADE against the analytic stock-minus-cylinder value.
+The candidate test suite contains a seeded 50-case centered family with
+translations, exact axis-permutation rotations/sign changes, uniform scales,
+and upper/lower entry. A second deterministic 50-case family varies
+off-center locations, radii, depths independently, transforms, and scales.
+Both families require the compact five-parent result and exact structural and
+interface-orientation audits; they are generated tests, not a claim that the
+class is mechanically admissible. A named 6 x 8 x 5 mm witness with center
+(3, 4) mm, radius 2 mm, and depth 2 mm also requires five parents. Forced
+regular construction gives nine parents for comparison. No naturally
+occurring fallback case has yet been observed in these admitted corpora; a
+test checks fallback classification, but does not claim a geometric case
+uses it.
 
-This prototype does not claim non-circular profiles, multi-span input
+An ignored Rust test writes the complete Rust-generated compact and regular
+`NurbsBody` JSON for the named witness under `/tmp` for an independent IGA
+workflow. The owner-provided `proof.py` and `iga_pocket_benchmark.py` archive
+was not present in the accessible workspace during this qualification. The
+IGA patch test, manufactured solution, mechanical loading, quadrature study,
+and energy/convergence thresholds therefore remain unqualified. Do not infer
+mechanical admissibility from positive interior Jacobians or from the
+independent algebraic witness alone.
+
+An ignored STEP export test remains available for an external OCCT audit of
+the compact output. The current candidate tests do not independently import
+all STEP outputs or compare compact volume against the analytic stock-minus-
+cylinder oracle.
+
+This capability does not claim non-circular profiles, multi-span input
 parents, pockets through treated parents, multi-parent cuts, preservation of
-interfaces to neighboring parents, or `NativeHistory`/plugin integration.
+interfaces to neighboring parents, `NativeHistory`/plugin integration, or
+general IGA admissibility of boundary-singular maps.

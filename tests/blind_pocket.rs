@@ -5,7 +5,8 @@ use solidcraft_trivariate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
 use solidcraft_trivariate::nurbs_interface::BoundaryRegion;
 use solidcraft_trivariate::nurbs_volume::NurbsVolume;
 use solidcraft_trivariate::section_patches::{
-    blind_pocket, CircularBlindPocket, PocketEntry, PocketFrame,
+    blind_pocket, blind_pocket_with_mode, CircularBlindPocket, PocketConstruction,
+    PocketConstructionMode, PocketEntry, PocketFrame,
 };
 
 fn q(n: i64, d: i64) -> Q {
@@ -113,8 +114,14 @@ fn circular_blind_pocket_accepts_fifty_seeded_prisms_with_invariances() {
         let result = blind_pocket(&source, &request, &frame(origin, axes))
             .unwrap_or_else(|error| panic!("seeded case {case} refused: {error}"));
         assert_eq!(source, baseline, "source mutated for case {case}");
-        assert_eq!(result.body.parents.len(), 9, "case {case}");
-        assert_eq!(result.created.len(), 9, "case {case}");
+        assert_eq!(
+            result.construction,
+            PocketConstruction::CompactCoons,
+            "seeded case {case} used regular fallback: {:?}",
+            result.construction
+        );
+        assert_eq!(result.body.parents.len(), 5, "case {case}");
+        assert_eq!(result.created.len(), 5, "case {case}");
         assert!(result.body.validate_structure().is_ok(), "case {case}");
         assert!(
             result.body.validate_interface_orientation().is_ok(),
@@ -133,6 +140,141 @@ fn circular_blind_pocket_accepts_fifty_seeded_prisms_with_invariances() {
         accepted += 1;
     }
     assert_eq!(accepted, 50);
+}
+
+#[test]
+fn circular_blind_pocket_compact_generator_varies_centres_radii_and_depths() {
+    let frames = [
+        [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+        [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
+        [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+        [[1, 0, 0], [0, -1, 0], [0, 0, -1]],
+        [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+    ];
+    let centre_offsets = [q(-3, 4), q(-1, 2), q(0, 1), q(1, 2), q(3, 4)];
+    let radius_denominators = [3, 4, 5, 6];
+    let depth_ratios = [(1, 5), (1, 3), (1, 2), (4, 5)];
+    let mut seed = 0xc011_5eed_u64;
+    for case in 0..50 {
+        seed = seed
+            .wrapping_mul(2862933555777941757)
+            .wrapping_add(3037000493);
+        let scale = if case % 2 == 0 { 1 } else { 2 };
+        let width = (4 + ((seed >> 10) % 5) as i64) * scale;
+        let height = (5 + ((seed >> 19) % 5) as i64) * scale;
+        let depth = (4 + ((seed >> 28) % 4) as i64) * scale;
+        let radius = q(width.min(height), radius_denominators[case % 4]);
+        let margin = q(width.min(height), 20);
+        let x_room = q(width, 2) - &radius - &margin;
+        let y_room = q(height, 2) - &radius - &margin;
+        assert!(x_room > q(0, 1) && y_room > q(0, 1), "case {case}");
+        let centre = [
+            q(width, 2) + &x_room * &centre_offsets[case % 5],
+            q(height, 2) + &y_room * &centre_offsets[(case * 3 + 1) % 5],
+        ];
+        let axes = frames[case % frames.len()];
+        let origin = [
+            case as i64 * 5 - 100,
+            23 - case as i64 * 2,
+            9 + case as i64 % 7,
+        ];
+        let source = rectangle_prism(width, height, depth, axes, origin);
+        let baseline = source.clone();
+        let (depth_num, depth_den) = depth_ratios[case % depth_ratios.len()];
+        let request = CircularBlindPocket {
+            contour: format!("eccentric-pocket-{case}"),
+            operation_id: format!("eccentric-op-{case}"),
+            entity: format!("eccentric-circle-{case}"),
+            centre,
+            radius,
+            depth: q(depth * depth_num, depth_den),
+            entry: if case % 2 == 0 {
+                PocketEntry::Upper
+            } else {
+                PocketEntry::Lower
+            },
+        };
+        let result = blind_pocket(&source, &request, &frame(origin, axes))
+            .unwrap_or_else(|error| panic!("eccentric case {case} refused: {error}"));
+        assert_eq!(source, baseline, "source mutated for case {case}");
+        assert_eq!(
+            result.construction,
+            PocketConstruction::CompactCoons,
+            "eccentric case {case} used fallback: {:?}",
+            result.construction
+        );
+        assert_eq!(result.body.parents.len(), 5, "case {case}");
+        assert!(result.body.validate_structure().is_ok(), "case {case}");
+        assert!(
+            result.body.validate_interface_orientation().is_ok(),
+            "case {case}"
+        );
+    }
+}
+
+#[test]
+fn symmetric_owner_witness_uses_five_persistent_parents() {
+    let axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let origin = [0, 0, 0];
+    let source = rectangle_prism(6, 8, 5, axes, origin);
+    let request = CircularBlindPocket {
+        contour: "pocket-symmetric-witness".into(),
+        operation_id: "op-symmetric-witness".into(),
+        entity: "circle-symmetric-witness".into(),
+        centre: [q(3, 1), q(4, 1)],
+        radius: q(2, 1),
+        depth: q(2, 1),
+        entry: PocketEntry::Upper,
+    };
+    let result = blind_pocket(&source, &request, &frame(origin, axes)).unwrap();
+    assert_eq!(result.construction, PocketConstruction::CompactCoons);
+    assert_eq!(result.body.parents.len(), 5);
+    assert_eq!(result.created.len(), 5);
+    assert!(result.body.validate_structure().is_ok());
+    assert!(result.body.validate_interface_orientation().is_ok());
+}
+
+#[test]
+#[ignore = "manual export of Rust-generated comparison bodies for the IGA benchmark"]
+fn write_owner_iga_comparison_bodies() {
+    let output = std::env::var_os("SCT_BLIND_POCKET_IGA_OUT")
+        .expect("set SCT_BLIND_POCKET_IGA_OUT to an output directory under /tmp");
+    let output = std::path::PathBuf::from(output);
+    std::fs::create_dir_all(&output).unwrap();
+    let axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let origin = [0, 0, 0];
+    let source = rectangle_prism(6, 8, 5, axes, origin);
+    let request = CircularBlindPocket {
+        contour: "pocket-iga-witness".into(),
+        operation_id: "op-iga-witness".into(),
+        entity: "circle-iga-witness".into(),
+        centre: [q(3, 1), q(4, 1)],
+        radius: q(2, 1),
+        depth: q(2, 1),
+        entry: PocketEntry::Upper,
+    };
+    for (name, mode, expected) in [
+        ("compact", PocketConstructionMode::CompactOnly, 5),
+        ("regular", PocketConstructionMode::RegularOnly, 9),
+    ] {
+        let result = blind_pocket_with_mode(&source, &request, &frame(origin, axes), mode)
+            .unwrap_or_else(|error| panic!("{name} construction refused: {error}"));
+        assert_eq!(result.body.parents.len(), expected, "{name} parent count");
+        std::fs::write(
+            output.join(format!("{name}-body.json")),
+            result.body.to_json().to_string(),
+        )
+        .unwrap();
+    }
+    std::fs::write(
+        output.join("README.md"),
+        "# Rust-generated blind pocket IGA witness\n\n\
+         Source: 6 x 8 x 5 mm rectangular prism; circular pocket center (3, 4) mm, radius 2 mm, depth 2 mm from the upper face.\n\
+         `compact-body.json` and `regular-body.json` were generated directly by `blind_pocket_with_mode` from the current Rust source.\n\
+         Both files contain the full audited `NurbsBody` JSON and are not Python reconstructions.\n",
+    )
+    .unwrap();
 }
 
 #[test]

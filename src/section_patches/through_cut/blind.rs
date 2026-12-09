@@ -54,6 +54,69 @@ pub struct BlindPocketEdit {
     pub replaced: String,
     pub created: Vec<String>,
     pub certified_cells: usize,
+    pub construction: PocketConstruction,
+}
+
+/// Floor fill selected by the native blind-pocket constructor.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PocketConstruction {
+    CompactCoons,
+    RegularNine { fallback_reason: &'static str },
+}
+
+/// Deterministic construction selection for differential validation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PocketConstructionMode {
+    PreferCompact,
+    CompactOnly,
+    RegularOnly,
+}
+
+enum FloorGeometry {
+    Compact {
+        patch: PlanarPatch,
+        certified_cells: usize,
+    },
+    Regular {
+        fill: DiskFill,
+        fallback_reason: &'static str,
+    },
+}
+
+impl FloorGeometry {
+    fn patches(&self) -> Vec<&PlanarPatch> {
+        match self {
+            Self::Compact { patch, .. } => vec![patch],
+            Self::Regular { fill, .. } => fill.sectors.iter().chain([&fill.core]).collect(),
+        }
+    }
+
+    fn certified_cells(&self) -> usize {
+        match self {
+            Self::Compact {
+                certified_cells, ..
+            } => *certified_cells,
+            Self::Regular { fill, .. } => fill.certified_cells,
+        }
+    }
+
+    fn construction(&self) -> PocketConstruction {
+        match self {
+            Self::Compact { .. } => PocketConstruction::CompactCoons,
+            Self::Regular {
+                fallback_reason, ..
+            } => PocketConstruction::RegularNine {
+                fallback_reason: fallback_reason,
+            },
+        }
+    }
+
+    fn fill_ids(&self, parent: &str, feature: &str) -> Vec<String> {
+        match self {
+            Self::Compact { .. } => vec![format!("{parent}.{feature}.floor-compact")],
+            Self::Regular { .. } => fill_ids(parent, feature),
+        }
+    }
 }
 
 /// Construct a native blind pocket in one untreated quadrilateral prism.
@@ -61,6 +124,16 @@ pub fn blind_pocket(
     body: &NurbsBody,
     pocket: &CircularBlindPocket,
     frame: &PocketFrame,
+) -> Result<BlindPocketEdit> {
+    blind_pocket_with_mode(body, pocket, frame, PocketConstructionMode::PreferCompact)
+}
+
+/// Construct a pocket with a forced path for comparative and regression tests.
+pub fn blind_pocket_with_mode(
+    body: &NurbsBody,
+    pocket: &CircularBlindPocket,
+    frame: &PocketFrame,
+    mode: PocketConstructionMode,
 ) -> Result<BlindPocketEdit> {
     validate_request(body, pocket, frame)?;
     let local = local_body(body, frame)?;
@@ -83,9 +156,35 @@ pub fn blind_pocket(
     };
     let ring_body = refine_ring_at_floor(&ring_edit.body, &ring_edit.created, &floor_parameter)?;
     let ring_patches = ring::ring(&section, &pocket.centre, &pocket.radius)?;
-    let geometry = disk_fill(&ring_patches, &section, &pocket.centre)?;
+    let geometry = floor_geometry(
+        &ring_patches,
+        &section,
+        &pocket.centre,
+        &pocket.radius,
+        &fill,
+        &source.id,
+        &pocket.contour,
+        frame,
+        mode,
+    )?;
+    finish_pocket(
+        body, pocket, frame, source, &fill, &cavity, &ring_edit, &ring_body, geometry,
+    )
+}
+
+fn finish_pocket(
+    body: &NurbsBody,
+    pocket: &CircularBlindPocket,
+    frame: &PocketFrame,
+    source: &NurbsVolume,
+    fill: &[Q; 2],
+    cavity: &[Q; 2],
+    ring_edit: &super::ThroughCutEdit,
+    ring_body: &NurbsBody,
+    geometry: FloorGeometry,
+) -> Result<BlindPocketEdit> {
     let ring_ids = ring_edit.created.clone();
-    let fill_ids = fill_ids(&source.id, &pocket.contour);
+    let fill_ids = geometry.fill_ids(&source.id, &pocket.contour);
     let occupied = ring_edit
         .body
         .parents
@@ -96,12 +195,10 @@ pub fn blind_pocket(
     }
     let mut created = Vec::new();
     let mut parents = ring_body.parents.clone();
-    for (patch, id) in geometry.sectors.iter().zip(&fill_ids[..4]) {
+    for (patch, id) in geometry.patches().into_iter().zip(&fill_ids) {
         parents.push(extrude_patch(id, patch, &fill)?);
         created.push(id.clone());
     }
-    parents.push(extrude_patch(&fill_ids[4], &geometry.core, &fill)?);
-    created.push(fill_ids[4].clone());
     let mut out = ring_body.clone();
     out.parents = parents;
     out.interfaces.extend(pocket_interfaces(
@@ -130,8 +227,80 @@ pub fn blind_pocket(
         body: world,
         replaced: body.parents[0].id.clone(),
         created: ring_ids.into_iter().chain(created).collect(),
-        certified_cells: ring_edit.certified_cells + geometry.certified_cells,
+        certified_cells: ring_edit.certified_cells + geometry.certified_cells(),
+        construction: geometry.construction(),
     })
+}
+
+fn floor_geometry(
+    ring_patches: &[ring::RingPatch],
+    section: &ring::Section,
+    centre: &[Q; 2],
+    radius: &Q,
+    fill_heights: &[Q; 2],
+    source_id: &str,
+    feature: &str,
+    frame: &PocketFrame,
+    mode: PocketConstructionMode,
+) -> Result<FloorGeometry> {
+    if mode != PocketConstructionMode::RegularOnly {
+        match fill::compact_disk(ring_patches, centre, radius) {
+            Ok((patch, certified_cells)) => {
+                let id = format!("{source_id}.{feature}.floor-compact");
+                match extrude_patch(&id, &patch, fill_heights)
+                    .and_then(|candidate| world_volume(&candidate, frame).map(|_| candidate))
+                {
+                    Ok(_) => {
+                        return Ok(FloorGeometry::Compact {
+                            patch,
+                            certified_cells,
+                        });
+                    }
+                    Err("blind_pocket_coefficients_exceed_storage")
+                    | Err("blind_pocket_frame_overflow")
+                        if mode == PocketConstructionMode::PreferCompact =>
+                    {
+                        let fill = disk_fill(ring_patches, section, centre)?;
+                        return Ok(FloorGeometry::Regular {
+                            fill,
+                            fallback_reason: "blind_pocket_compact_coefficients_exceed_storage",
+                        });
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+            Err(error) if mode == PocketConstructionMode::CompactOnly => {
+                return Err(compact_failure_reason(error));
+            }
+            Err(error) => match compact_fallback_reason(&error) {
+                Some(fallback_reason) => {
+                    let fill = disk_fill(ring_patches, section, centre)?;
+                    return Ok(FloorGeometry::Regular {
+                        fill,
+                        fallback_reason,
+                    });
+                }
+                None => return Err(compact_failure_reason(error)),
+            },
+        }
+    }
+    Ok(FloorGeometry::Regular {
+        fill: disk_fill(ring_patches, section, centre)?,
+        fallback_reason: "forced_regular_comparison",
+    })
+}
+
+fn compact_failure_reason(error: fill::CompactFailure) -> &'static str {
+    match error {
+        fill::CompactFailure::Candidate(reason) | fill::CompactFailure::Invariant(reason) => reason,
+    }
+}
+
+fn compact_fallback_reason(error: &fill::CompactFailure) -> Option<&'static str> {
+    match error {
+        fill::CompactFailure::Candidate(reason) => Some(reason),
+        fill::CompactFailure::Invariant(_) => None,
+    }
 }
 
 fn refine_ring_at_floor(body: &NurbsBody, ring_ids: &[String], floor: &Q) -> Result<NurbsBody> {
@@ -374,34 +543,66 @@ fn unit_range() -> [Ratio; 2] {
 fn pocket_interfaces(
     ring_ids: &[String],
     fill_ids: &[String],
-    geometry: &DiskFill,
+    geometry: &FloorGeometry,
     fill_parameter: &[Q; 2],
 ) -> Result<Vec<VolumeInterface>> {
     let ring_z = q_range(fill_parameter)?;
     let fill_z = unit_range();
     let mut out = Vec::new();
-    for k in 0..4 {
-        let along = ring::along_axis(k);
-        let radial = 1 - along;
-        let ring_upper = !ring::outer_at_one(k);
-        out.push(VolumeInterface {
-            first: side_region(&ring_ids[k], radial, ring_upper, unit_range(), ring_z),
-            second: side_region(
-                &fill_ids[k],
-                radial,
-                geometry.sectors[k].arc_upper,
-                unit_range(),
-                fill_z,
-            ),
-            orientation: Orientation {
-                swap: false,
-                flip_first: geometry.sectors[k].arc_reversed,
-                flip_second: false,
-            },
-        });
+    match geometry {
+        FloorGeometry::Compact { .. } => {
+            let central_sides = [(1, false), (0, true), (1, true), (0, false)];
+            for k in 0..4 {
+                let along = ring::along_axis(k);
+                let radial = 1 - along;
+                out.push(VolumeInterface {
+                    first: side_region(
+                        &ring_ids[k],
+                        radial,
+                        !ring::outer_at_one(k),
+                        unit_range(),
+                        ring_z,
+                    ),
+                    second: side_region(
+                        &fill_ids[0],
+                        central_sides[k].0,
+                        central_sides[k].1,
+                        unit_range(),
+                        fill_z,
+                    ),
+                    orientation: Orientation {
+                        swap: false,
+                        flip_first: false,
+                        flip_second: false,
+                    },
+                });
+            }
+        }
+        FloorGeometry::Regular { fill, .. } => {
+            for k in 0..4 {
+                let along = ring::along_axis(k);
+                let radial = 1 - along;
+                let ring_upper = !ring::outer_at_one(k);
+                out.push(VolumeInterface {
+                    first: side_region(&ring_ids[k], radial, ring_upper, unit_range(), ring_z),
+                    second: side_region(
+                        &fill_ids[k],
+                        radial,
+                        fill.sectors[k].arc_upper,
+                        unit_range(),
+                        fill_z,
+                    ),
+                    orientation: Orientation {
+                        swap: false,
+                        flip_first: fill.sectors[k].arc_reversed,
+                        flip_second: false,
+                    },
+                });
+            }
+            out.extend(sector_seams(fill_ids, &fill.sectors, &fill_z));
+            out.extend(core_interfaces(fill_ids, fill, &fill_z));
+        }
     }
-    out.extend(sector_seams(fill_ids, &geometry.sectors, &fill_z));
-    out.extend(core_interfaces(fill_ids, geometry, &fill_z));
     Ok(out)
 }
 
@@ -539,4 +740,31 @@ fn pocket_regions(
         });
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{compact_fallback_reason, fill::CompactFailure};
+
+    #[test]
+    fn only_a_compact_candidate_failure_selects_the_regular_fallback() {
+        assert_eq!(
+            compact_fallback_reason(&CompactFailure::Candidate(
+                "blind_pocket_compact_jacobian_negative"
+            )),
+            Some("blind_pocket_compact_jacobian_negative")
+        );
+        assert_eq!(
+            compact_fallback_reason(&CompactFailure::Candidate(
+                "blind_pocket_compact_jacobian_indeterminate"
+            )),
+            Some("blind_pocket_compact_jacobian_indeterminate")
+        );
+        assert_eq!(
+            compact_fallback_reason(&CompactFailure::Invariant(
+                "blind_pocket_compact_circle_identity_unavailable"
+            )),
+            None
+        );
+    }
 }

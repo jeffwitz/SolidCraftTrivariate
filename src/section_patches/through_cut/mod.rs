@@ -33,7 +33,10 @@ mod isolate;
 mod ring;
 mod subregion;
 
-pub use blind::{blind_pocket, BlindPocketEdit, CircularBlindPocket, PocketEntry, PocketFrame};
+pub use blind::{
+    blind_pocket, blind_pocket_with_mode, BlindPocketEdit, CircularBlindPocket, PocketConstruction,
+    PocketConstructionMode, PocketEntry, PocketFrame,
+};
 pub use isolate::SlabSplit;
 
 use super::jacobian::{circle_clearance, Clearance};

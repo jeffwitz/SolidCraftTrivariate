@@ -114,17 +114,7 @@ fn region_surface(
     [Vec<crate::constraint_system::Ratio>; 2],
 )> {
     use crate::nurbs_volume::rational;
-    let mut v = parent.clone();
-    for (k, &t) in tangents.iter().enumerate() {
-        for bound in &domain[k] {
-            let ends = v.domain().map_err(|_| "parent domain")?[t];
-            if *bound != ends[0] && *bound != ends[1] {
-                v = v
-                    .insert_knot(t, *bound, v.degrees[t])
-                    .map_err(|_| "region bound insertion")?;
-            }
-        }
-    }
+    let v = parent;
     let mut ranges = [[0usize; 2]; 2];
     let mut knots: [Vec<crate::constraint_system::Ratio>; 2] = [Vec::new(), Vec::new()];
     for (k, &t) in tangents.iter().enumerate() {
@@ -163,6 +153,47 @@ fn region_surface(
     ))
 }
 
+/// Refine a temporary parent so every boundary-region rectangle is aligned
+/// with extracted Bezier cells. Persistent parents and their interfaces are
+/// left unchanged.
+fn refine_boundary_region_limits(
+    parent: &crate::nurbs_volume::NurbsVolume,
+    regions: &[&super::DesignBoundaryRegion],
+) -> Result<crate::nurbs_volume::NurbsVolume> {
+    use crate::nurbs_volume::rational;
+    let mut refined = parent.clone();
+    let domain = refined.domain().map_err(|_| "parent domain")?;
+    for region in regions {
+        let r = &region.region;
+        let tangents: [usize; 2] = match r.axis {
+            0 => [1, 2],
+            1 => [0, 2],
+            _ => [0, 1],
+        };
+        for (k, &axis) in tangents.iter().enumerate() {
+            for bound in &r.domain[k] {
+                let value = rational(*bound);
+                if value < rational(domain[axis][0]) || value > rational(domain[axis][1]) {
+                    return Err("boundary region outside parent domain");
+                }
+                if value == rational(domain[axis][0]) || value == rational(domain[axis][1]) {
+                    continue;
+                }
+                let multiplicity = refined.knots[axis]
+                    .iter()
+                    .filter(|knot| rational(**knot) == value)
+                    .count();
+                if multiplicity < refined.degrees[axis] {
+                    refined = refined
+                        .insert_knot(axis, *bound, refined.degrees[axis])
+                        .map_err(|_| "boundary region limit insertion")?;
+                }
+            }
+        }
+    }
+    Ok(refined)
+}
+
 impl NurbsBody {
     /// Closed boundary shell of the design regions, one face per Bézier
     /// cell of each region's parent, T junctions split on straight sides.
@@ -182,7 +213,13 @@ impl NurbsBody {
         use crate::nurbs_volume::rational;
         let mut raw = Vec::new();
         for parent in &self.parents {
-            let cells = parent
+            let parent_regions: Vec<_> = self
+                .boundary_regions
+                .iter()
+                .filter(|region| region.region.parent_id == parent.id)
+                .collect();
+            let refined = refine_boundary_region_limits(parent, &parent_regions)?;
+            let cells = refined
                 .extract_bezier()
                 .map_err(|_| "parent Bezier extraction")?;
             for (index, region) in self
@@ -213,10 +250,17 @@ impl NurbsBody {
                     members.push((c, d, extract(&cell.block, r.axis, r.upper)));
                 }
                 if members.is_empty() {
-                    continue;
+                    return Err("boundary region has no extracted cells");
                 }
                 let lo = [rational(r.domain[0][0]), rational(r.domain[1][0])];
                 let hi = [rational(r.domain[0][1]), rational(r.domain[1][1])];
+                let covered = members.iter().fold(Q::zero(), |sum, (_, d, _)| {
+                    sum + (&d[0][1] - &d[0][0]) * (&d[1][1] - &d[1][0])
+                });
+                let expected = (&hi[0] - &lo[0]) * (&hi[1] - &lo[1]);
+                if covered != expected {
+                    return Err("boundary region cell coverage is incomplete");
+                }
                 // Boundary pieces in loop order: v = lo along u, u = hi along
                 // v, v = hi backwards, u = lo backwards.
                 let mut ring = Vec::new();
@@ -264,7 +308,7 @@ impl NurbsBody {
                     )
                 } else {
                     let (degrees, controls, knots) =
-                        region_surface(parent, r.axis, r.upper, tangents, &r.domain)?;
+                        region_surface(&refined, r.axis, r.upper, tangents, &r.domain)?;
                     (
                         degrees,
                         controls,

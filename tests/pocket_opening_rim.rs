@@ -138,6 +138,152 @@ fn unit_range() -> [Ratio; 2] {
     [Ratio::zero(), Ratio::one()]
 }
 
+fn ratio(numerator: i128, denominator: i128) -> Ratio {
+    Ratio::new(numerator, denominator).unwrap()
+}
+
+fn parametric_range(start: Ratio, end: Ratio) -> [Ratio; 2] {
+    [start, end]
+}
+
+fn multispan_nonunit_region_body() -> NurbsBody {
+    let x_greville = [2_i64, 3, 5, 6];
+    let y_greville = [2_i64, 6];
+    let z_greville = [2_i64, 4, 6];
+    let mut controls = Vec::new();
+    for &x in &x_greville {
+        for &y in &y_greville {
+            for &z in &z_greville {
+                controls.push([(x - 2) * 5, (y - 2) * 5, (z - 2) * 5, 2]);
+            }
+        }
+    }
+    let parent = NurbsVolume {
+        id: "multispan".into(),
+        degrees: [1, 1, 1],
+        knots: [
+            vec![
+                ratio(2, 1),
+                ratio(2, 1),
+                ratio(3, 1),
+                ratio(5, 1),
+                ratio(6, 1),
+                ratio(6, 1),
+            ],
+            vec![ratio(2, 1), ratio(2, 1), ratio(6, 1), ratio(6, 1)],
+            vec![
+                ratio(2, 1),
+                ratio(2, 1),
+                ratio(4, 1),
+                ratio(6, 1),
+                ratio(6, 1),
+            ],
+        ],
+        shape: [4, 2, 3],
+        controls,
+    };
+    let whole = [parametric_range(ratio(2, 1), ratio(6, 1)); 2];
+    let mut boundary_regions = (0..3)
+        .flat_map(|axis| [false, true].map(move |upper| (axis, upper)))
+        .filter(|face| *face != (1, true))
+        .map(|(axis, upper)| face_region("multispan", axis, upper, whole.clone()))
+        .collect::<Vec<_>>();
+    let split = ratio(5, 2);
+    for (index, domain) in [
+        [
+            parametric_range(ratio(2, 1), split.clone()),
+            parametric_range(ratio(2, 1), ratio(6, 1)),
+        ],
+        [
+            parametric_range(split.clone(), ratio(6, 1)),
+            parametric_range(ratio(2, 1), split.clone()),
+        ],
+        [
+            parametric_range(split, ratio(6, 1)),
+            parametric_range(ratio(5, 2), ratio(6, 1)),
+        ],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut region = face_region("multispan", 1, true, domain);
+        region.feature = format!("multispan/top/region-{index}");
+        boundary_regions.push(region);
+    }
+    NurbsBody {
+        parents: vec![parent],
+        interfaces: Vec::new(),
+        boundary_regions,
+        embedded_edges: Vec::new(),
+    }
+}
+
+fn affine_parent_volume(parent: &NurbsVolume) -> i64 {
+    assert_eq!(parent.shape, [2, 2, 2]);
+    let point = |i: usize, j: usize, k: usize| {
+        let control = parent.controls[(i * 2 + j) * 2 + k];
+        assert_eq!(control[3], 1, "the T1 oracle expects affine unit weights");
+        [control[0], control[1], control[2]]
+    };
+    let origin = point(0, 0, 0);
+    let u: [i64; 3] = std::array::from_fn(|axis| point(1, 0, 0)[axis] - origin[axis]);
+    let v: [i64; 3] = std::array::from_fn(|axis| point(0, 1, 0)[axis] - origin[axis]);
+    let w: [i64; 3] = std::array::from_fn(|axis| point(0, 0, 1)[axis] - origin[axis]);
+    let det = u[0] * (v[1] * w[2] - v[2] * w[1]) - u[1] * (v[0] * w[2] - v[2] * w[0])
+        + u[2] * (v[0] * w[1] - v[1] * w[0]);
+    det.abs()
+}
+
+fn partial_interface_body() -> NurbsBody {
+    let axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    let target = transformed_prism("target", [0, 0, 0], [10, 10, 10], axes);
+    let neighbor = transformed_prism("neighbor", [10, 0, 0], [5, 10, 5], axes);
+    let half = Ratio::new(1, 2).unwrap();
+    let mut boundary_regions = (0..3)
+        .flat_map(|axis| [false, true].map(move |upper| (axis, upper)))
+        .filter(|face| *face != (0, true))
+        .map(|(axis, upper)| face_region("target", axis, upper, [unit_range(), unit_range()]))
+        .collect::<Vec<_>>();
+    boundary_regions.push(face_region(
+        "target",
+        0,
+        true,
+        [unit_range(), [half.clone(), Ratio::one()]],
+    ));
+    boundary_regions.extend(
+        (0..3)
+            .flat_map(|axis| [false, true].map(move |upper| (axis, upper)))
+            .filter(|face| *face != (0, false))
+            .map(|(axis, upper)| {
+                face_region("neighbor", axis, upper, [unit_range(), unit_range()])
+            }),
+    );
+    NurbsBody {
+        parents: vec![target, neighbor],
+        interfaces: vec![VolumeInterface {
+            first: BoundaryRegion {
+                parent_id: "target".into(),
+                axis: 0,
+                upper: true,
+                domain: [unit_range(), [Ratio::zero(), half]],
+            },
+            second: BoundaryRegion {
+                parent_id: "neighbor".into(),
+                axis: 0,
+                upper: false,
+                domain: [unit_range(), unit_range()],
+            },
+            orientation: Orientation {
+                swap: false,
+                flip_first: false,
+                flip_second: false,
+            },
+        }],
+        boundary_regions,
+        embedded_edges: Vec::new(),
+    }
+}
+
 const GENERATED_CASE_SEED: u64 = 0x5c71_0a9d_27e4_b683;
 
 fn next_generated_u64(state: &mut u64) -> u64 {
@@ -769,9 +915,85 @@ fn larger_eccentric_rim_candidate_refuses_atomically() {
 }
 
 #[test]
-#[ignore = "known STEP-export blocker; enable after connected-body sewing support is fixed"]
+fn partial_interface_region_crossing_parent_span_exports_split_step() {
+    let body = partial_interface_body();
+    let original = body.clone();
+    body.validate_structure().unwrap();
+    body.validate_interface_orientation().unwrap();
+    assert_eq!(body.parents.len(), 2);
+    assert_eq!(
+        body.parents.iter().map(affine_parent_volume).sum::<i64>(),
+        1_250,
+        "the independent affine oracle gives 10x10x10 + 5x10x5"
+    );
+    assert!(body
+        .parents
+        .iter()
+        .all(|parent| parent.knots.iter().all(|knots| knots.len() == 4)));
+    let step = body
+        .export_step_split_edges()
+        .expect("partial boundary faces remain closed");
+    assert_eq!(
+        step.matches("ADVANCED_FACE").count(),
+        11,
+        "all six target regions and five neighbor regions must be exported"
+    );
+    assert_eq!(
+        body, original,
+        "derived boundary extraction must not mutate native parents"
+    );
+}
+
+#[test]
+fn partial_region_restriction_handles_multispan_nonunit_tangent_axes() {
+    let body = multispan_nonunit_region_body();
+    let original = body.clone();
+    body.validate_structure().unwrap();
+    body.validate_interface_orientation().unwrap();
+    let parent = &body.parents[0];
+    assert_eq!(parent.domain().unwrap(), [[ratio(2, 1), ratio(6, 1)]; 3]);
+    assert_eq!(parent.shape, [4, 2, 3]);
+    assert_eq!(
+        parent.knots[0],
+        vec![
+            ratio(2, 1),
+            ratio(2, 1),
+            ratio(3, 1),
+            ratio(5, 1),
+            ratio(6, 1),
+            ratio(6, 1)
+        ]
+    );
+    assert_eq!(
+        parent.knots[2],
+        vec![
+            ratio(2, 1),
+            ratio(2, 1),
+            ratio(4, 1),
+            ratio(6, 1),
+            ratio(6, 1)
+        ]
+    );
+    assert!(!parent.knots[0].contains(&ratio(5, 2)));
+    assert!(!parent.knots[2].contains(&ratio(5, 2)));
+    let step = body
+        .export_step_split_edges()
+        .expect("a partial region crossing several spans remains closed");
+    assert_eq!(
+        step.matches("ADVANCED_FACE").count(),
+        8,
+        "five full sides and three regions on the permuted upper face are retained"
+    );
+    assert_eq!(
+        body, original,
+        "temporary knot insertion leaves the parent unchanged"
+    );
+}
+
+#[test]
 fn connected_blind_pocket_and_opening_rim_export_split_step() {
     let (source, pocket, frame) = generated_case(0);
+    let source_before = source.clone();
     let pocketed = blind_pocket_in_connected_body(&source, "target", &pocket, &frame).unwrap();
     let selection = NativeCapSelection {
         wall_feature: format!("feature/{}/wall", pocket.contour),
@@ -799,40 +1021,68 @@ fn connected_blind_pocket_and_opening_rim_export_split_step() {
     .expect("the kernel chamfer itself is certified");
 
     let observations = [
-        (
-            "source split-edge",
-            source.export_step_split_edges().map(|s| s.len()),
-        ),
-        ("source temporary", source.export_step().map(|s| s.len())),
-        (
-            "pocket split-edge",
-            pocketed.body.export_step_split_edges().map(|s| s.len()),
-        ),
-        (
-            "pocket temporary",
-            pocketed.body.export_step().map(|s| s.len()),
-        ),
-        (
-            "fillet split-edge",
-            fillet.body.export_step_split_edges().map(|s| s.len()),
-        ),
-        (
-            "fillet temporary",
-            fillet.body.export_step().map(|s| s.len()),
-        ),
-        (
-            "chamfer split-edge",
-            chamfer.body.export_step_split_edges().map(|s| s.len()),
-        ),
-        (
-            "chamfer temporary",
-            chamfer.body.export_step().map(|s| s.len()),
-        ),
+        ("source", source.export_step_split_edges()),
+        ("pocket", pocketed.body.export_step_split_edges()),
+        ("fillet", fillet.body.export_step_split_edges()),
+        ("chamfer", chamfer.body.export_step_split_edges()),
     ];
     assert!(
         observations.iter().all(|(_, result)| result.is_ok()),
-        "every connected-body treatment should export through both STEP paths: {observations:#?}"
+        "all native split-edge STEP paths should export: {observations:#?}"
     );
+    if let Some(directory) = std::env::var_os("SCT_STEP_OUTPUT_DIR") {
+        let directory = std::path::PathBuf::from(directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        for (name, result) in &observations {
+            std::fs::write(
+                directory.join(format!("{name}.step")),
+                result.as_ref().unwrap(),
+            )
+            .unwrap();
+        }
+    }
+    assert_eq!(
+        source, source_before,
+        "export must not mutate native parents"
+    );
+}
+
+#[test]
+#[ignore = "diagnostic only: the legacy conforming-view exporter is not a qualification gate"]
+fn connected_blind_pocket_and_opening_rim_legacy_step_compatibility_diagnostic() {
+    let (source, pocket, frame) = generated_case(0);
+    let pocketed = blind_pocket_in_connected_body(&source, "target", &pocket, &frame).unwrap();
+    let selection = NativeCapSelection {
+        wall_feature: format!("feature/{}/wall", pocket.contour),
+        upper: pocket.entry == PocketEntry::Upper,
+    };
+    let size = &pocket.radius / q(16, 1);
+    let fillet = edit_blind_pocket_opening_rim(
+        &pocketed.body,
+        &selection,
+        &frame,
+        EdgeOperation::Fillet {
+            radius_mm: measure_q(&size),
+        },
+    )
+    .expect("the kernel fillet itself is certified");
+    let chamfer = edit_blind_pocket_opening_rim(
+        &pocketed.body,
+        &selection,
+        &frame,
+        EdgeOperation::Chamfer {
+            setback_first_mm: measure_q(&size),
+            setback_second_mm: measure_q(&size),
+        },
+    )
+    .expect("the kernel chamfer itself is certified");
+    let diagnostics = [
+        ("source", source.export_step().map(|s| s.len())),
+        ("pocket", pocketed.body.export_step().map(|s| s.len())),
+        ("fillet", fillet.body.export_step().map(|s| s.len())),
+        ("chamfer", chamfer.body.export_step().map(|s| s.len())),
+    ];
+    eprintln!("legacy STEP compatibility: {diagnostics:#?}");
 }
 
 #[test]

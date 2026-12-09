@@ -69,13 +69,21 @@ environment tests pass 6/6 in 1.311 s, and the manifest checker passes in
 variables unset; a metadata-only child probe applies the protocol's four
 thread variables and single highest-capacity CPU without changing the parent
 or host. The existing G+Smo C++ preflight only solves a synthetic affine
-case; there is not yet a FieldCraft x64-y64 h0/q16 comparative driver. The
+case; there is not yet a FieldCraft x64-y64 h0/q16 comparative solve. The
 existing Rust-only FieldCraft script is not a substitute because it also runs
-q8/q24/q32 and does not compare the G+Smo solution. A manifest-to-G+Smo h0
-bundle converter is now being implemented; a G+Smo mechanics entry point and
-the pilot sequence remain to be built and pinned. Do not run the protocol's
-x64-y64 h0/q16 agreement pilot or start the corpus campaign until those gates
-are explicitly recorded and pass.
+q8/q24/q32 and does not compare the G+Smo solution. The h0 bundle converter
+has been implemented on `claim/gismo-h0-bundle` (`4bce9117`): its seven tests
+pass, q16/q32 bundles were generated, and it performs no mechanics. External
+G+Smo XML readback remains pending. A Rust h0 Q2 matrix/load example has been
+added on this candidate and compiles; it exposes canonical K/F only and has
+not been run. A separate C++ FieldCraft mechanics driver is in progress with
+a validate-only mode and a fail-closed pilot mode. The ordered x64-y64 h0
+q16/q32 sequence is documented in
+`docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md`; it must be frozen
+with the driver and refreshed executable/environment hashes before any
+FieldCraft assembly or solve. Do not run the x64-y64 agreement pilot or start
+the corpus campaign until the prerequisites are explicitly recorded and
+pass.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

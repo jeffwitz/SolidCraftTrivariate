@@ -122,3 +122,42 @@ quantitative mechanics claim. No FieldCraft model, Rust/G+Smo energy or
 compliance comparison, convergence result, or performance benchmark was run.
 The affine smoke gates do not establish equality of the two engines'
 analysis spaces or global DOF orderings.
+
+## Follow-up: worktree-specific CMake cache
+
+The first integration rerun exposed a reproducibility issue: the shared
+`/tmp/gismo-s51-pinned/reader-build/CMakeCache.txt` recorded the reader source
+directory from a different worktree. The build script now derives a 16-hex
+cache key from the absolute `tools/gismo` source path and uses
+`reader-builds/<key>`. It does not delete or reconfigure the old unkeyed cache.
+
+On this worktree the exact command and path were:
+
+```sh
+/usr/bin/time -p tools/gismo/build_pinned.sh /tmp/gismo-s51-pinned
+```
+
+```text
+-- Build files have been written to: /tmp/gismo-s51-pinned/reader-builds/820a0cf0649276ec
+Built /tmp/gismo-s51-pinned/reader-builds/820a0cf0649276ec/gismo_xml_audit
+Run it with: /tmp/gismo-s51-pinned/reader-builds/820a0cf0649276ec/gismo_xml_audit /path/to/geometry.xml
+real 1.61
+```
+
+The XML/oracle and explicit-boundary-map checker was rerun using the new
+worktree-specific binaries:
+
+```sh
+/usr/bin/time -p python3 tools/gismo/check_asymmetric_witness.py \
+  --reader /tmp/gismo-s51-pinned/reader-builds/820a0cf0649276ec/gismo_xml_audit \
+  --preflight /tmp/gismo-s51-pinned/reader-builds/820a0cf0649276ec/gismo_elasticity_preflight \
+  /tmp/sct-s51-gismo-export/tests/references/gismo/geometry.xml \
+  /tmp/sct-s51-gismo-export/tests/references/gismo/geometry-map.json \
+  /tmp/sct-s51-gismo-export/tests/references/gismo/boundary-map.json \
+  /tmp/sct-s51-gismo-export/tests/references/gismo/asymmetric_exact_values.json
+```
+
+It passed again with the same geometry/oracle and C0 gate values; elapsed
+`50.74 s` (`user 49.89`, `sys 0.62`). The integration worktree rerun against
+this commit is being performed separately by the coordinator; its result is
+not inferred from this run.

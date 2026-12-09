@@ -180,6 +180,81 @@ PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest \
   discover -s tests/references/gismo_elasticity -p 'test_boundary_load_audit.py' -v
 ```
 
+## Campaign runtime environment snapshot
+
+`campaign_environment.py` captures and checks the host, compiler/runtime
+versions, CMake and Cargo build settings, thread controls, process limits,
+memory, executable hashes, and frozen input hashes. Its capture and check
+modes only read metadata and hashes; they do not call a mechanical solver.
+The recorded JSON contains 44 input hashes, both Rust and pinned G+Smo
+toolchain evidence, and the hashes of the read-only G+Smo mapper and surface
+integral utilities. It records that the G+Smo campaign mechanics executable
+has not yet been pinned.
+
+Capture the present host snapshot:
+
+```bash
+rtk python3 scripts/benchmarking/gismo_fieldcraft/campaign_environment.py capture \
+  --root /tmp/sct-s51-elasticity-protocol \
+  --rust-binary /tmp/sct-s51-rust-target/release/solidcraft-trivariate \
+  --mapper-binary /tmp/gismo-s51-pinned/mapper-build/gsdof_mapper_audit \
+  --surface-binary /tmp/gismo-s51-pinned/mapper-build/gsdof_surface_integral_audit \
+  --gismo-source /tmp/gismo-s51-pinned \
+  --gselasticity-source /tmp/gismo-s51-pinned/optional/gsElasticity \
+  --gismo-build /tmp/gismo-s51-pinned/build \
+  --mapper-build /tmp/gismo-s51-pinned/mapper-build \
+  --gismo-install /tmp/gismo-s51-pinned/install \
+  --manifest tests/references/gismo_elasticity/campaign_environment.json
+```
+
+Verify it against the current read-only capture with the same arguments and
+`check` in place of `capture`:
+
+```bash
+rtk python3 scripts/benchmarking/gismo_fieldcraft/campaign_environment.py check \
+  --root /tmp/sct-s51-elasticity-protocol \
+  --rust-binary /tmp/sct-s51-rust-target/release/solidcraft-trivariate \
+  --mapper-binary /tmp/gismo-s51-pinned/mapper-build/gsdof_mapper_audit \
+  --surface-binary /tmp/gismo-s51-pinned/mapper-build/gsdof_surface_integral_audit \
+  --gismo-source /tmp/gismo-s51-pinned \
+  --gselasticity-source /tmp/gismo-s51-pinned/optional/gsElasticity \
+  --gismo-build /tmp/gismo-s51-pinned/build \
+  --mapper-build /tmp/gismo-s51-pinned/mapper-build \
+  --gismo-install /tmp/gismo-s51-pinned/install \
+  --manifest tests/references/gismo_elasticity/campaign_environment.json
+```
+
+The embedded manifest SHA-256 is
+`be7193a05ab006bf42b1dc76656c6eb1d1592c6aefe92e4f6fb7a7bebb0d6a82`; the
+JSON file SHA-256 is
+`d65aa713e74556258250a5ff954595596433cf1973b10d7bf75d9e06cefb7dcb`.
+All frozen compiler and runtime versions match. The present process can run
+on CPUs 0–7; kernel capacity identifies CPUs 0–3 as the highest-capacity
+class. The recorded governor is `powersave`, and the ambient required
+single-thread variables are unset. The process-local wrapper supplies the
+protocol values and pins its child to CPU 0 without changing the parent
+affinity or governor. Its metadata-only probe passed. The owner reported the
+`fieldcraft_nurbs_h1` raw-NURBS gate passing on the integration tree (1/1,
+8.06 s); that test was not rerun on this branch. The G+Smo mechanics driver
+and approved h0 pilot sequence are not recorded, so the pilot remains blocked.
+The h0 q16 agreement is the pilot output needed before the corpus campaign.
+
+Run a metadata-only child through the process-local wrapper:
+
+```bash
+rtk python3 scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py \
+  --manifest tests/references/gismo_elasticity/campaign_environment.json \
+  --cpu 0 -- python3 -c 'import os; print(sorted(os.sched_getaffinity(0))); print(*(f"{name}={os.environ[name]}" for name in ("OMP_NUM_THREADS", "OMP_DYNAMIC", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")), sep="\n")'
+```
+
+Verify the locked environment artifact and deterministic serializer without
+rerunning the native audit utilities:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest \
+  discover -s tests/references/gismo_elasticity -p 'test_campaign_environment.py' -v
+```
+
 ## Pre-run gate status
 
 ### Closed by pinned artifacts and audits
@@ -204,15 +279,15 @@ PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest \
   error `2.22e-16`, position error `2.842e-14`, and derivative error
   `7.105e-14`. This remains a wrapper/API witness only.
 
-### Still open before a FieldCraft solve
+### Still open before a FieldCraft pilot
 
-- The raw-NURBS Rust path test has not been run, and the FieldCraft h0 q16
-  agreement has not been run. Neither is inferred from synthetic SciPy tests,
-  mapper correspondence, or the geometric surface-integral audit.
-- The complete campaign runtime manifest is not frozen. Record CPU model and
-  stepping, microcode, OS/kernel, compiler and build flags, CPU affinity,
-  clock governor, memory and process/thread limits, plus executable and input
-  hashes before a campaign run.
+- The raw-NURBS Rust path gate was reported as passing on the integration tree;
+  its command/artifact has not been independently captured on this branch.
+- The G+Smo h0 mechanics executable is not yet pinned, and the owner-approved
+  h0 pilot sequence is not recorded. The environment wrapper has been tested
+  with CPU 0 and the frozen thread variables in a child process.
+- The h0 q16 agreement has not been run. It is the proposed first pilot result
+  and is required before the corpus campaign, not before that pilot.
 - SciPy is frozen at CPython 3.12.3, NumPy 2.4.4 and SciPy 1.17.1 in
   [`python-version.txt`](python-version.txt),
   [`requirements-oracle.lock`](requirements-oracle.lock), and
@@ -228,7 +303,7 @@ PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest \
   interface IDs and traces, and traction area/resultant/moment. They do not
   qualify the FieldCraft reference solve.
 
-The manifest, synthetic SciPy, mapper, and support/load artifact checks can be
+The manifest, synthetic SciPy, mapper, support/load, and environment checks can be
 run together with:
 
 ```bash
@@ -238,14 +313,17 @@ PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest discover -s tests/references/g
 The G+Smo mapper audit itself took 2.515 s across all 15 manifests, and the
 support/load geometry audit took 17.846 s across all 15 cases. These are
 pre-run audit durations, not solver timings. The combined structural,
-synthetic, mapper, and boundary-audit suite passed 16 tests in 30.705 s. It
+synthetic, mapper, boundary-audit, and environment suite passed 22 tests in
+29.894 s. The six environment tests pass in 1.311 s; the metadata-only wrapper
+probe took 0.169 s. It
 includes a single rational affine patch, two adjacent rational patches sharing nine C0
 trace IDs with a non-unit constant face-weight ratio, and a unit-area constant
 traction face. The affine tests check coefficient recovery, strain energy,
 free residual, and force/moment equilibrium. The total is a test duration, not
 a FieldCraft performance observation. The recorded Python/NumPy/SciPy versions
-match the protocol; the campaign machine and full runtime manifest remain a
-pre-run gate.
+match the protocol. The committed campaign environment snapshot records the
+current machine; its affinity and thread settings are not yet qualified for a
+campaign run.
 
 Reproduce the neutral files from the repository root with:
 

@@ -53,19 +53,30 @@ pinned surface-integral audit now matches Rust and G+Smo support/load face
 sets on all 15 manifests; q16 gives 320 mm², a +2000 N x-resultant, and the
 expected moment within the frozen tolerance. Its artifact SHA-256 is
 `de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524`; the
-rerun took 19.08 s and the combined Python suite passes 16/16 in 30.27 s.
+rerun took 19.08 s; the combined Python suite now passes 22/22 in 32.09 s.
 The frozen raw-NURBS gate passes: `cargo test --locked --offline --test
 fieldcraft_nurbs_h1` passed 1/1 (8.06 s test time, 9.84 s wall). It exercises
 the fixed Rust regression path only and is not a Rust-versus-G+Smo
-observation. No FieldCraft cross-solver solve has run. The complete campaign
-runtime manifest is still being finalized. The existing G+Smo C++ preflight
-only solves a synthetic affine case; there is not yet a FieldCraft
+observation. No FieldCraft cross-solver solve has run. The frozen campaign
+environment manifest now covers 44 input hashes and records the exact
+compiler/runtime/build versions, binaries, CPU and kernel details, affinity,
+governor, memory/process limits, and thread settings. Its file SHA-256 is
+`d65aa713e74556258250a5ff954595596433cf1973b10d7bf75d9e06cefb7dcb`; the
+embedded canonical SHA-256 is
+`be7193a05ab006bf42b1dc76656c6eb1d1592c6aefe92e4f6fb7a7bebb0d6a82`. The
+environment tests pass 6/6 in 1.311 s, and the manifest checker passes in
+0.879 s. The recorded host is on `powersave` with the required thread
+variables unset; a metadata-only child probe applies the protocol's four
+thread variables and single highest-capacity CPU without changing the parent
+or host. The existing G+Smo C++ preflight only solves a synthetic affine
+case; there is not yet a FieldCraft
 x64-y64 h0/q16 comparative driver. The existing Rust-only FieldCraft script
 is not a substitute because it also runs q8/q24/q32 and does not compare the
-G+Smo solution. A dedicated pilot driver is being implemented. After that
-driver and the runtime manifest are reviewed, run only the protocol's
-x64-y64 h0/q16 agreement pilot against the independent oracle. Do not start
-the corpus campaign unless that pilot passes.
+G+Smo solution. A dedicated pilot driver is being implemented; its
+G+Smo h0 mechanics executable must be built and pinned, and the exact pilot
+sequence must be recorded before running the protocol's x64-y64 h0/q16
+agreement pilot against the independent oracle. Do not start the corpus
+campaign unless that pilot passes.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

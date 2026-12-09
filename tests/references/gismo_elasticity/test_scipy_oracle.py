@@ -235,7 +235,7 @@ class ScipyOracleTests(unittest.TestCase):
         np.testing.assert_allclose(np.sum(load.vector.reshape(-1, 3), axis=0), traction, atol=2e-14, rtol=2e-14)
 
     def test_fieldcraft_reference_solve_remains_gate_locked(self) -> None:
-        with self.assertRaisesRegex(oracle.FieldCraftGateError, "raw-NURBS"):
+        with self.assertRaisesRegex(oracle.FieldCraftGateError, "h0 q16"):
             oracle.solve_fieldcraft_reference()
         status = json.loads(
             (Path(__file__).resolve().parent / "fieldcraft_pre_run_gate_status.json").read_text()

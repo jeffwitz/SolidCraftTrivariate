@@ -28,8 +28,8 @@
     },
     "combined_structural_and_scipy_tests": {
       "status": "passed",
-      "tests": 16,
-      "duration_seconds": 30.705,
+      "tests": 22,
+      "duration_seconds": 29.894,
       "command": "PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest discover -s tests/references/gismo_elasticity -p 'test_*.py' -v"
     },
     "synthetic_affine_patch_energy_residual_and_equilibrium": {
@@ -109,12 +109,39 @@
       "artifact_validation_tests": 3,
       "artifact_validation_duration_seconds": 10.680,
       "mechanical_assembly_or_solve": false
+    },
+    "campaign_environment_snapshot": {
+      "status": "captured; campaign execution remains blocked",
+      "evidence": "campaign_environment.json",
+      "file_sha256": "d65aa713e74556258250a5ff954595596433cf1973b10d7bf75d9e06cefb7dcb",
+      "embedded_manifest_sha256": "be7193a05ab006bf42b1dc76656c6eb1d1592c6aefe92e4f6fb7a7bebb0d6a82",
+      "hash_count": 44,
+      "frozen_compiler_and_runtime_pins_match": true,
+      "recorded_cpu": "Intel Core Ultra 5 228V; family 6, model 189, stepping 1; microcode 0x125",
+      "highest_capacity_logical_cpu_ids": [0, 1, 2, 3],
+      "current_process_affinity_cpu_ids": [0, 1, 2, 3, 4, 5, 6, 7],
+      "clock_governors": ["powersave"],
+      "required_single_thread_variables_match": false,
+      "process_local_wrapper_verified": true,
+      "process_local_wrapper_sets_only_child_affinity_and_variables": true,
+      "environment_test_count": 6,
+      "environment_test_duration_seconds": 1.311,
+      "wrapper_child_probe_duration_seconds": 0.169,
+      "ambient_host_governor_was_changed": false,
+      "gismo_campaign_mechanics_binary_pinned": false,
+      "campaign_launch_allowed": false,
+      "mechanical_assembly_or_solve": false
+    },
+    "raw_nurbs_rust_path_test": {
+      "status": "owner_reported_pass",
+      "evidence": "frozen fieldcraft_nurbs_h1 test on integration tree; owner reported 1/1 pass in 8.06 s",
+      "independently_run_on_claim_branch": false
     }
   },
   "pending": {
-    "raw_nurbs_rust_path_test": "not run",
-    "fieldcraft_h0_q16_cross_check": "not run",
-    "complete_campaign_runtime_manifest": "not frozen; record CPU model/stepping, microcode, OS/kernel, compiler/build flags, CPU affinity, clock governor, memory, process/thread limits, executable/input hashes before campaign"
+    "fieldcraft_h0_q16_cross_check": "not run; this is the proposed first pilot result and remains required before the corpus campaign",
+    "campaign_mechanics_executable": "G+Smo h0 mechanics driver is not yet pinned",
+    "approved_h0_pilot_sequence": "not recorded"
   },
   "gismo_wrapper_witness_reported_by_owner": {
     "patches": 2,
@@ -130,9 +157,9 @@
     "qualification_limit": "does not verify gsDofMapper numbering for the 15 FieldCraft manifests"
   },
   "fieldcraft_solve_block_reasons": [
-    "raw-NURBS Rust path test has not been run",
     "FieldCraft h0 q16 agreement has not been run",
-    "complete campaign runtime manifest is not frozen"
+    "G+Smo campaign mechanics executable is not pinned",
+    "approved h0 pilot sequence is not recorded"
   ],
   "fieldcraft_mechanics_benchmark_run_performed_by_this_checkpoint": false,
   "gismo_geometric_mapper_audit_performed_by_this_checkpoint": true

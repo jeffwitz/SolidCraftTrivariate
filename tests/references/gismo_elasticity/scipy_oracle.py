@@ -24,9 +24,9 @@ LOCKED_NUMPY = "2.4.4"
 LOCKED_SCIPY = "1.17.1"
 FROZEN_CASES = {"x64_y64", "x40_y80", "x80_y40", "x50_y74", "x51_y74"}
 FIELDCRAFT_BLOCKED_GATES = (
-    "raw-NURBS Rust reference path test",
     "FieldCraft h0 q16 agreement with the qualified independent oracle",
-    "complete campaign runtime manifest",
+    "pinned G+Smo h0 mechanics executable",
+    "approved h0 pilot sequence",
 )
 
 

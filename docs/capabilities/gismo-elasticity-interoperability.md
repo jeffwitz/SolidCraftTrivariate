@@ -85,7 +85,9 @@ FieldCraft geometry inputs and independent oracle pass their frozen
 structural checks. Exact support/load face-set mapping and q16 area,
 resultant, and moment checks now pass for all 15 manifests. The cross-solver
 FieldCraft claim remains gated on a complete runtime environment manifest,
-then the x64-y64 h0/q16 pilot. The frozen raw-path gate now passes
+then the G+Smo h0 mechanics executable pin and an explicit x64-y64 h0/q16
+pilot sequence. The runtime manifest is now frozen, but those solver/pilot
+artifacts are not yet available. The frozen raw-path gate now passes
 (`fieldcraft_nurbs_h1`, 1/1); this is a Rust regression test, not a
 Rust-versus-G+Smo observation. No FieldCraft cross-solver solve has run. The
 software remains an external optional

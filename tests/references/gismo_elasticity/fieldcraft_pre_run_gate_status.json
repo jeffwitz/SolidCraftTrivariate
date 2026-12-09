@@ -144,6 +144,7 @@
       "external_gismo_reader_used": true,
       "external_gismo_reader_validation": {
         "status": "passed_validate_only_no_mechanics",
+        "evidence": "docs/reviews/2026-12-10-gismo-h0-bundle-readback/README.md",
         "binary": "/tmp/sct-gismo-final-build/fieldcraft_elasticity",
         "binary_sha256": "7154ae0dee3ffd323341da8b9208a99840a8acc4c83acf2f88e6eaf249c1b71e",
         "q16_command": "fieldcraft_elasticity --bundle /tmp/sct-gismo-h0-bundle-root-q16 --quadrature-order 16 --output /tmp/sct-gismo-validate-q16.json --validate-only",

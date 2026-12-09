@@ -87,7 +87,8 @@ mechanics assembly and solve both false. The binary SHA-256 is
 `7154ae0dee3ffd323341da8b9208a99840a8acc4c83acf2f88e6eaf249c1b71e`; the
 q16 and q32 validation output hashes are `72361df82553ecfe74f695d3e2edfd1b74e04c0c69d3817fb7face64dfbcc4dd`
 and `27fda20684089afb5c4440b48c0d68c50c664abd5411aa5074a9cf2035d0b981`.
-The commands and hashes are recorded in `fieldcraft_pre_run_gate_status.json`.
+The commands and hashes are recorded in `fieldcraft_pre_run_gate_status.json`
+and [the readback report](reviews/2026-12-10-gismo-h0-bundle-readback/README.md).
 A Rust h0 Q2 matrix/load example is gated
 by the pre-run record, pins the exact manifest bytes and sequence hash, and
 compiles; it exposes canonical K/F only. Its attempted invocation was refused

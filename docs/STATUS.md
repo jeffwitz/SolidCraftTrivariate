@@ -11,16 +11,19 @@ parents. A planner-built connected L-profile host witness also passes for a
 single-span side parent adjacent to a partial lateral interface, preserving
 the other parent byte-identically; a multi-span core target refuses
 atomically. An isolated desktop GUI workflow passes pocket creation, depth
-increase, fillet replacement, Undo/Redo, save/reopen and audit.
+replacement in both directions, fillet replacement, in-session Undo/Redo,
+save/reopen and audit. The saved native pocket and sidecar survive reopen;
+the host Undo stack across restart is not qualified.
 
 A follow-up plugin guard correction is under review on branch
 `codex/s44-pocket-depth-decrease`, based on `78ea9c2`. The old guard compared a
 shallower replacement with the already-pocketed body and rejected the valid
 volume increase. The corrected headless workflow replaces depth 2 mm with
 1.5 mm after a native opening fillet, replays the fillet, and reproduces the
-direct construction exactly. The change remains candidate-only until its
-dependent PR is reviewed. The GUI pass on `78ea9c2` did not include a
-shallower replacement. See the [S4.4 closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md),
+direct construction exactly. The corrected package also passes an isolated
+GUI replacement from 2.5 mm to 2.25 mm after an opening fillet, followed by
+Undo/Redo, save and reopen. The change remains candidate-only until its
+dependent PR is reviewed. See the [S4.4 closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md),
 the [connected host report](reviews/2026-12-09-connected-pocket-host/README.md),
 and the [depth replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
 

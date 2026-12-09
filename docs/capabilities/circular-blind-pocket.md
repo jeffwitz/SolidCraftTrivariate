@@ -100,9 +100,10 @@ shorter than the resolved support height. It calls the native kernel and keeps
 the body `native`; no host Boolean is used. A headless acceptance run covers
 creation, the five-parent compact result, an opening fillet, depth replacement
 with the fillet replayed, Undo/Redo, save/reopen, sidecar audit and native
-split-edge STEP export. An isolated desktop GUI workflow also covers pocket
-creation, depth increase, fillet replacement, Undo/Redo and save/reopen. One
-planner-built connected L-profile host witness admits a pocket on its
+split-edge STEP export. Isolated desktop GUI workflows cover pocket creation,
+depth increase and decrease with an opening fillet, Undo/Redo in-session,
+save/reopen and audit. The host Undo stack across application restart is not
+qualified. One planner-built connected L-profile host witness admits a pocket on its
 single-span side parent while preserving its partial-interface neighbor; a
 multi-span target remains an atomic refusal. These witnesses do not qualify
 general connected-body selection or nonuniform local frames.

@@ -49,7 +49,7 @@ identical native STEP data. FreeCAD/Open CASCADE reads one valid closed solid.
 | `cargo fmt --all -- --check`, `git diff --check`, Python syntax check | Passed | 5.32 s for integration format step; < 1 s each for the other checks |
 | Fresh WASM/package build | Passed with shipped plugin limits | 1 min 36 s; WASM SHA-256 `781e79ebda6e11f9928e7c0d2c8753702b445b5160678be08459124fa34a615e`, ZIP SHA-256 `5993fd75a84b83097d0208d3f73843ebfebb94e0112795b6539439dd34574ee3` |
 | Updated headless SolidCraft pocket workflow | Passed; 2.0 mm to 1.5 mm after a native opening fillet, replayed direct-body digest and native STEP data exactly, OCCT valid closed solid | 21.6 s |
-| Desktop GUI | Old `78ea9c2` package: deeper replacement passed; shallower replacement exposed the defect. Fixed package GUI replay is in progress. |
+| Desktop GUI with corrected package | Passed in a fresh SolidCraft instance: 2.5 mm to 2.25 mm after a 0.1875 mm opening fillet, native, closed, five parents; Undo/Redo in-session and save/reopen passed | Operation sequence completed in a few seconds; kernel-only time not isolated |
 
 The desktop test ran in an isolated profile and on a copy. Its saved document
 and user files were not modified. The candidate GUI document was
@@ -69,6 +69,37 @@ The native STEP SHA-256 is
 FreeCAD/Open CASCADE reports one valid closed solid with volume
 `331.28227063692486 mm^3`.
 
+The corrected package was also received in an isolated desktop profile. The
+GUI replaced a 2.5 mm pocket with a 2.25 mm pocket after an opening fillet of
+0.1875 mm. The result remained native and closed, used five parents, and
+reported volume `307.6288725765 mm^3`; its opening fillet was replayed. Undo
+restored `304.4872799229 mm^3`, and Redo restored the pocket result. The
+document was saved, the application closed, and the document reopened with
+the expected volume, timeline, plugin and sidecar revision.
+
+The GUI copy is
+`/tmp/sct-depth-decrease-acceptance/gui-reception/project/depth-decrease-2p25.sc`
+(SHA-256
+`9d02566f86b2bbdeb14214063bffb6b2cfeb5c664e08eda3fc4e693a41be3c44`). Its
+active sidecar records pocket depth `9/4 mm`, opening fillet radius
+`187500/1000000 mm`, and body digest
+`sha256:df936ee721fc573bb46df24660521a21f7ddf077b2524a3027f0c6703a9042ca`.
+The source document SHA-256 is
+`b659650778e20fe965cf1550a62525ed035ff8f42cb49ed1cef66217c046f2e3`; it was
+not modified. The post-reopen screenshot is
+`/tmp/sct-depth-decrease-acceptance/gui-reception/depth-decrease-2p25-after-reopen.png`
+(SHA-256
+`956f84021bc3873faedae86335b4f15228403860a9ba025e22c698be78a2b785`).
+The installed ZIP SHA-256 was
+`5993fd75a84b83097d0208d3f73843ebfebb94e0112795b6539439dd34574ee3`;
+`solidcraft-cli plugin check` accepted it with an SVG icon warning only.
+
+Undo/Redo of the depth replacement was verified in the creation session. After
+restart, the highest Undo entry belonged to a host Show/Hide action; the
+persisted undo stack itself was not qualified across application restart. The
+native pocket definition, replayed fillet, saved document and sidecar were
+verified after reopen.
+
 The integrated command was:
 
 ```bash
@@ -85,8 +116,7 @@ checks passed, and the complete plugin test suite passed (52/52, one ignored;
 
 ## Limits
 
-The fixed shallower-replacement path has headless evidence. GUI replay of the
-fixed package is still in progress. This does not qualify non-circular
-profiles, arbitrary connected-body local frames, or reconstruction fallback
-after a pocket. The S4.4 stack and this fix remain unmerged; `main` was not
-changed.
+This does not qualify non-circular profiles, arbitrary connected-body local
+frames, reconstruction fallback after a pocket, or persistence of the host
+Undo stack across application restart. The S4.4 stack and this fix remain
+unmerged; `main` was not changed.

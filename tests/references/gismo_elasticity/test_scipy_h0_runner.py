@@ -22,13 +22,19 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def synthetic_manifest() -> bytes:
+def synthetic_manifest(source_model_sha: str = "a" * 64, source_recipe_sha: str = "b" * 64) -> bytes:
     return json.dumps(
         {
             "schema": "fieldcraft_rational_q2_c0_manifest_v1",
             "case": "x64_y64",
             "frozen_protocol_commit": runner.PROTOCOL_COMMIT,
             "frozen_input_revision": runner.INPUT_REVISION,
+            "source": {
+                "model_path": runner.SOURCE_MODEL_RELATIVE.as_posix(),
+                "model_sha256": source_model_sha,
+                "recipe_path": runner.SOURCE_RECIPE_RELATIVE.as_posix(),
+                "recipe_sha256": source_recipe_sha,
+            },
             "space": {"level": 0},
         },
         sort_keys=True,
@@ -109,12 +115,19 @@ def authorization_fixture(manifest_sha: str, sequence_sha: str, current_hashes: 
 
 def synthetic_git_repository(root: Path) -> tuple[Path, Path, Path, Path]:
     """Create a committed, synthetic pre-run input tree; no model is solved."""
-    manifest_bytes = synthetic_manifest()
     sequence_bytes = b"synthetic frozen q16/q32 procedure\n"
     for label, relative in runner.TRACKED_INPUTS.items():
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(f"synthetic {label}\n".encode())
+
+    model_path = root / runner.SOURCE_MODEL_RELATIVE
+    recipe_path = root / runner.SOURCE_RECIPE_RELATIVE
+    model_bytes = b"synthetic source model"
+    recipe_bytes = b"synthetic source recipe"
+    model_path.write_bytes(model_bytes)
+    recipe_path.write_bytes(recipe_bytes)
+    manifest_bytes = synthetic_manifest(digest(model_bytes), digest(recipe_bytes))
 
     manifest_path = root / runner.MANIFEST_RELATIVE
     sequence_path = root / runner.SEQUENCE_RELATIVE
@@ -162,6 +175,29 @@ def synthetic_git_repository(root: Path) -> tuple[Path, Path, Path, Path]:
     return manifest_path, sequence_path, authorization_path, output_path
 
 
+def synthetic_bundle_bytes(
+    order: int, filename: str, source_digest: str, index_digest: str
+) -> bytes:
+    if filename in {
+        "geometry.xml",
+        "geometry-map.json",
+        "boundary-map.json",
+    }:
+        return f"synthetic invariant {filename}".encode()
+    if filename == "source-manifest.json":
+        return b'{"schema":"synthetic_source_manifest_v1"}'
+    quadrature = {"family": "Gauss-Legendre", "qA": 0, "qB": order, "requested_order": order}
+    payload = {
+        "source_manifest_sha256": source_digest,
+        "manifest_index_sha256": index_digest,
+        "quadrature_request": quadrature,
+    }
+    if filename == "analysis-map.json":
+        return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    payload["mechanics_assembled_or_solved"] = False
+    return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+
+
 def authorize_synthetic_repository(root: Path, authorized_argv: list[str]) -> None:
     manifest_path = root / runner.MANIFEST_RELATIVE
     sequence_path = root / runner.SEQUENCE_RELATIVE
@@ -176,6 +212,27 @@ def authorize_synthetic_repository(root: Path, authorized_argv: list[str]) -> No
         digest(manifest_path.read_bytes()), digest(sequence_path.read_bytes()), current_hashes
     )
     authorization["commands"]["scipy_q16"] = authorized_argv
+    for order in runner.ALLOWED_QUADRATURE_ORDERS:
+        bundle_name = f"q{order}"
+        bundle_directory = root / "synthetic-bundles" / bundle_name
+        bundle_directory.mkdir(parents=True, exist_ok=True)
+        file_hashes = {}
+        for filename in runner.REQUIRED_BUNDLE_FILES:
+            contents = synthetic_bundle_bytes(
+                order,
+                filename,
+                digest(b'{"schema":"synthetic_source_manifest_v1"}'),
+                current_hashes["manifest_index"],
+            )
+            (bundle_directory / filename).write_bytes(contents)
+            file_hashes[filename] = digest(contents)
+        authorization["bundle_file_sha256"][bundle_name] = file_hashes
+        authorization["commands"][f"gismo_{bundle_name}"] = [
+            "gismo-driver",
+            "pilot",
+            "--bundle",
+            str(bundle_directory),
+        ]
     (root / runner.AUTHORIZATION_RELATIVE).write_text(
         json.dumps(authorization, sort_keys=True, separators=(",", ":")), encoding="utf-8"
     )
@@ -189,6 +246,41 @@ def authorize_synthetic_repository(root: Path, authorized_argv: list[str]) -> No
 
 
 class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
+    def test_shared_tracked_input_key_path_map_is_exact(self) -> None:
+        expected = {
+            "manifest": "tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json",
+            "manifest_index": "tests/references/gismo_elasticity/manifests/index.json",
+            "pilot_sequence": "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md",
+            "pre_run_gate": "tests/references/gismo_elasticity/fieldcraft_pre_run_gate_status.json",
+            "campaign_environment": "tests/references/gismo_elasticity/campaign_environment.json",
+            "oracle_environment": "tests/references/gismo_elasticity/oracle_environment.json",
+            "gismo_mapper_audit": "tests/references/gismo_elasticity/gismo_mapper_audit.json",
+            "boundary_load_audit": "tests/references/gismo_elasticity/boundary_load_audit.json",
+            "scipy_oracle": "tests/references/gismo_elasticity/scipy_oracle.py",
+            "structural_oracle": "tests/references/gismo_elasticity/oracle.py",
+            "oracle_lock": "tests/references/gismo_elasticity/requirements-oracle.lock",
+            "python_version": "tests/references/gismo_elasticity/python-version.txt",
+            "pilot_protocol": "docs/results/rust-gismo-fieldcraft-elasticity-protocol.md",
+            "campaign_capture_script": "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py",
+            "runner": "scripts/benchmarking/gismo_fieldcraft/run_scipy_h0_reference.py",
+            "rust_runner": "scripts/benchmarking/gismo_fieldcraft/run_rust_h0_reference.py",
+            "mechanical_job": "tests/references/mechanical_jobs/fieldcraft_bracket_hex_pa5.json",
+            "source_model": "docs/site/data/fieldcraft_x64_y64/fieldcraft_x64_y64.model.json",
+            "source_recipe": "docs/site/data/fieldcraft_x64_y64/fieldcraft_x64_y64.recipe.json",
+            "campaign_wrapper": "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py",
+            "rust_h0_assembly_source": "examples/gismo_fieldcraft_h0_assembly.rs",
+            "gismo_validator_source": "tools/gismo/fieldcraft_elasticity.cpp",
+            "gismo_solver_source": "tools/gismo/fieldcraft_elasticity_solver.cpp",
+            "gismo_internal_header": "tools/gismo/fieldcraft_elasticity_internal.hpp",
+            "gismo_cmake": "tools/gismo/CMakeLists.txt",
+            "gismo_pilot_authorization_source": "tools/gismo/fieldcraft_pilot_authorization.cpp",
+            "bundle_converter": "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py",
+        }
+        self.assertEqual(
+            {name: path.as_posix() for name, path in runner.TRACKED_INPUTS.items()}, expected
+        )
+        self.assertEqual(len(expected), 27)
+
     def test_synthetic_frozen_input_guard_accepts_only_q16_and_q32(self) -> None:
         manifest_bytes = synthetic_manifest()
         sequence_bytes = b"synthetic frozen q16/q32 procedure\n"
@@ -435,12 +527,30 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
                 contents = f"synthetic {name}".encode()
                 path.write_bytes(contents)
                 records[name] = {"path": str(path), "sha256": digest(contents)}
-            payload = {"campaign_executables": records}
-            canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
-            payload["manifest_sha256"] = digest(canonical)
+            wrapper_path = root / runner.CAMPAIGN_WRAPPER_RELATIVE
+            wrapper_path.parent.mkdir(parents=True, exist_ok=True)
+            wrapper_bytes = b"synthetic pinned campaign wrapper"
+            wrapper_path.write_bytes(wrapper_bytes)
+            payload = {
+                "campaign_executables": records,
+                "process_local_protocol_wrapper": {
+                    "path": runner.CAMPAIGN_WRAPPER_RELATIVE.as_posix(),
+                    "sha256": digest(wrapper_bytes),
+                },
+            }
+
+            def save_payload() -> None:
+                unsigned = dict(payload)
+                unsigned.pop("manifest_sha256", None)
+                canonical = json.dumps(
+                    unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+                ).encode("ascii")
+                payload["manifest_sha256"] = digest(canonical)
+                environment_path.write_text(json.dumps(payload), encoding="utf-8")
+
             environment_path = root / runner.ENVIRONMENT_RELATIVE
             environment_path.parent.mkdir(parents=True)
-            environment_path.write_text(json.dumps(payload), encoding="utf-8")
+            save_payload()
             actual, _ = runner._read_pinned_campaign_binaries(root)
             self.assertEqual(
                 actual,
@@ -452,6 +562,22 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
             )
             binaries["gismo_campaign_mechanics_driver"].write_bytes(b"replaced")
             with self.assertRaisesRegex(runner.PreRunAuthorizationError, "absent or changed"):
+                runner._read_pinned_campaign_binaries(root)
+
+            binaries["gismo_campaign_mechanics_driver"].write_bytes(
+                f"synthetic gismo_campaign_mechanics_driver".encode()
+            )
+            payload["process_local_protocol_wrapper"]["path"] = "scripts/other-wrapper.py"
+            save_payload()
+            with self.assertRaisesRegex(runner.PreRunAuthorizationError, "different process-local wrapper"):
+                runner._read_pinned_campaign_binaries(root)
+
+            payload["process_local_protocol_wrapper"]["path"] = (
+                runner.CAMPAIGN_WRAPPER_RELATIVE.as_posix()
+            )
+            payload["process_local_protocol_wrapper"]["sha256"] = "0" * 64
+            save_payload()
+            with self.assertRaisesRegex(runner.PreRunAuthorizationError, "process-local wrapper is absent or changed"):
                 runner._read_pinned_campaign_binaries(root)
 
     def test_disabled_tracked_gate_stops_before_solver_or_output(self) -> None:
@@ -585,6 +711,87 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
             load_manifest.assert_not_called()
             verify_environment.assert_not_called()
             self.assertFalse(output_path.exists())
+
+    def test_tampered_gismo_bundle_stops_before_scipy_assembly_or_output(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest_path, sequence_path, authorization_path, output_path = (
+                synthetic_git_repository(root)
+            )
+            authorized_argv = ["runner.py", "--quadrature-order", "16", "--output", "approved.json"]
+            authorize_synthetic_repository(root, authorized_argv)
+            authorization = json.loads(authorization_path.read_bytes())
+            verified = runner._verify_authorized_bundle_directories(root, authorization)
+            self.assertEqual(set(verified), {"q16", "q32"})
+            bundle_directory = Path(verified["q32"])
+            (bundle_directory / "geometry.xml").write_bytes(b"changed after authorization")
+            manifest_sha = digest(manifest_path.read_bytes())
+            sequence_sha = digest(sequence_path.read_bytes())
+            current_hashes = runner._current_input_hashes(root)
+            with (
+                patch.object(runner, "ROOT", root),
+                patch.object(runner, "MANIFEST_SHA256", manifest_sha),
+                patch.object(runner, "PILOT_SEQUENCE_SHA256", sequence_sha),
+                patch.object(runner, "MANIFEST_INDEX_SHA256", current_hashes["manifest_index"]),
+                patch.object(runner, "MAPPER_AUDIT_SHA256", current_hashes["gismo_mapper_audit"]),
+                patch.object(runner, "BOUNDARY_AUDIT_SHA256", current_hashes["boundary_load_audit"]),
+                patch.object(
+                    runner,
+                    "_solve_authorized_h0",
+                    side_effect=AssertionError("SciPy oracle called"),
+                ) as solve,
+                patch.object(
+                    runner.structural_oracle,
+                    "load_manifest",
+                    side_effect=AssertionError("structural oracle called"),
+                ) as load_manifest,
+                patch.object(
+                    runner.reference,
+                    "verify_environment",
+                    side_effect=AssertionError("SciPy environment/oracle called"),
+                ) as verify_environment,
+                self.assertRaisesRegex(
+                    runner.PreRunAuthorizationError,
+                    "q32 bundle file hash mismatch: geometry.xml",
+                ),
+            ):
+                runner.run_authorized_reference(
+                    manifest_path=manifest_path,
+                    sequence_path=sequence_path,
+                    authorization_path=authorization_path,
+                    quadrature_order=16,
+                    output_path=output_path,
+                    invocation_argv=authorized_argv,
+                )
+            solve.assert_not_called()
+            load_manifest.assert_not_called()
+            verify_environment.assert_not_called()
+            self.assertFalse(output_path.exists())
+
+    def test_q32_analysis_map_must_name_q32(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _manifest, _sequence, authorization_path, _output = synthetic_git_repository(root)
+            authorize_synthetic_repository(
+                root, ["runner.py", "--quadrature-order", "16", "--output", "approved.json"]
+            )
+            authorization = json.loads(authorization_path.read_bytes())
+            q32_directory = Path(authorization["commands"]["gismo_q32"][-1])
+            analysis_path = q32_directory / "analysis-map.json"
+            analysis = json.loads(analysis_path.read_bytes())
+            analysis["quadrature_request"]["qB"] = 16
+            analysis["quadrature_request"]["requested_order"] = 16
+            analysis_bytes = json.dumps(
+                analysis, sort_keys=True, separators=(",", ":")
+            ).encode()
+            analysis_path.write_bytes(analysis_bytes)
+            authorization["bundle_file_sha256"]["q32"]["analysis-map.json"] = digest(
+                analysis_bytes
+            )
+            with self.assertRaisesRegex(
+                runner.PreRunAuthorizationError, "q32 analysis map does not match"
+            ):
+                runner._verify_authorized_bundle_directories(root, authorization)
 
 
 if __name__ == "__main__":

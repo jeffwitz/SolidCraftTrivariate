@@ -64,7 +64,25 @@ PYTHON_VERSION_RELATIVE = Path("tests/references/gismo_elasticity/python-version
 CAMPAIGN_CAPTURE_SCRIPT_RELATIVE = Path(
     "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py"
 )
+CAMPAIGN_WRAPPER_RELATIVE = Path(
+    "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py"
+)
 RUNNER_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/run_scipy_h0_reference.py")
+RUST_RUNNER_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/run_rust_h0_reference.py")
+MECHANICAL_JOB_RELATIVE = Path(
+    "tests/references/mechanical_jobs/fieldcraft_bracket_hex_pa5.json"
+)
+SOURCE_MODEL_RELATIVE = Path("docs/site/data/fieldcraft_x64_y64/fieldcraft_x64_y64.model.json")
+SOURCE_RECIPE_RELATIVE = Path("docs/site/data/fieldcraft_x64_y64/fieldcraft_x64_y64.recipe.json")
+RUST_ASSEMBLY_SOURCE_RELATIVE = Path("examples/gismo_fieldcraft_h0_assembly.rs")
+GISMO_VALIDATOR_SOURCE_RELATIVE = Path("tools/gismo/fieldcraft_elasticity.cpp")
+GISMO_SOLVER_SOURCE_RELATIVE = Path("tools/gismo/fieldcraft_elasticity_solver.cpp")
+GISMO_INTERNAL_HEADER_RELATIVE = Path("tools/gismo/fieldcraft_elasticity_internal.hpp")
+GISMO_CMAKE_RELATIVE = Path("tools/gismo/CMakeLists.txt")
+GISMO_PILOT_AUTHORIZATION_SOURCE_RELATIVE = Path(
+    "tools/gismo/fieldcraft_pilot_authorization.cpp"
+)
+BUNDLE_CONVERTER_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py")
 
 MANIFEST_SHA256 = "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36"
 MANIFEST_INDEX_SHA256 = "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7"
@@ -119,6 +137,18 @@ TRACKED_INPUTS = {
     "pilot_protocol": Path("docs/results/rust-gismo-fieldcraft-elasticity-protocol.md"),
     "campaign_capture_script": CAMPAIGN_CAPTURE_SCRIPT_RELATIVE,
     "runner": RUNNER_RELATIVE,
+    "rust_runner": RUST_RUNNER_RELATIVE,
+    "mechanical_job": MECHANICAL_JOB_RELATIVE,
+    "source_model": SOURCE_MODEL_RELATIVE,
+    "source_recipe": SOURCE_RECIPE_RELATIVE,
+    "campaign_wrapper": CAMPAIGN_WRAPPER_RELATIVE,
+    "rust_h0_assembly_source": RUST_ASSEMBLY_SOURCE_RELATIVE,
+    "gismo_validator_source": GISMO_VALIDATOR_SOURCE_RELATIVE,
+    "gismo_solver_source": GISMO_SOLVER_SOURCE_RELATIVE,
+    "gismo_internal_header": GISMO_INTERNAL_HEADER_RELATIVE,
+    "gismo_cmake": GISMO_CMAKE_RELATIVE,
+    "gismo_pilot_authorization_source": GISMO_PILOT_AUTHORIZATION_SOURCE_RELATIVE,
+    "bundle_converter": BUNDLE_CONVERTER_RELATIVE,
 }
 
 
@@ -299,6 +329,95 @@ def validate_authorized_scipy_argv(
         )
 
 
+def _bundle_directory_from_gismo_argv(root: Path, argv: list[str], order: int) -> Path:
+    positions = [index for index, argument in enumerate(argv) if argument == "--bundle"]
+    if len(positions) != 1 or positions[0] + 1 >= len(argv):
+        raise PreRunAuthorizationError(
+            f"authorized gismo_q{order} argv must contain exactly one --bundle DIR"
+        )
+    bundle_argument = Path(argv[positions[0] + 1])
+    bundle_directory = bundle_argument if bundle_argument.is_absolute() else root / bundle_argument
+    bundle_directory = bundle_directory.resolve()
+    if not bundle_directory.is_dir():
+        raise PreRunAuthorizationError(f"authorized gismo_q{order} bundle directory is missing")
+    return bundle_directory
+
+
+def _verify_authorized_bundle_directories(
+    root: Path, authorization: dict[str, Any]
+) -> dict[str, str]:
+    """Verify actual q16/q32 bundle contents against authorization pins."""
+    commands = authorization["commands"]
+    bundle_hashes = authorization["bundle_file_sha256"]
+    resolved: dict[str, str] = {}
+    actual_hashes: dict[str, dict[str, str]] = {}
+    actual_bytes: dict[str, dict[str, bytes]] = {}
+    for order in ALLOWED_QUADRATURE_ORDERS:
+        name = f"q{order}"
+        directory = _bundle_directory_from_gismo_argv(
+            root, commands[f"gismo_{name}"], order
+        )
+        if directory.as_posix() in resolved.values():
+            raise PreRunAuthorizationError("q16 and q32 commands must name distinct bundle directories")
+        actual_hashes[name] = {}
+        actual_bytes[name] = {}
+        for filename in REQUIRED_BUNDLE_FILES:
+            path = directory / filename
+            if not path.is_file():
+                raise PreRunAuthorizationError(f"{name} bundle file is missing: {filename}")
+            contents = path.read_bytes()
+            actual = sha256(contents)
+            expected = bundle_hashes[name][filename]
+            if actual != expected:
+                raise PreRunAuthorizationError(f"{name} bundle file hash mismatch: {filename}")
+            actual_hashes[name][filename] = actual
+            actual_bytes[name][filename] = contents
+        resolved[name] = directory.as_posix()
+    invariant_files = (
+        "geometry.xml",
+        "geometry-map.json",
+        "boundary-map.json",
+        "source-manifest.json",
+    )
+    for filename in invariant_files:
+        if actual_hashes["q16"][filename] != actual_hashes["q32"][filename]:
+            raise PreRunAuthorizationError(
+                f"q16 and q32 bundles differ in invariant geometry/source file: {filename}"
+            )
+    _validate_bundle_quadrature_records(authorization, actual_bytes)
+    return resolved
+
+
+def _validate_bundle_quadrature_records(
+    authorization: dict[str, Any], bundle_bytes: dict[str, dict[str, bytes]]
+) -> None:
+    """Tie each analysis map and export audit to its named q-specific bundle."""
+    index_digest = authorization["input_sha256"]["manifest_index"]
+    for order in ALLOWED_QUADRATURE_ORDERS:
+        name = f"q{order}"
+        source_digest = sha256(bundle_bytes[name]["source-manifest.json"])
+        analysis = _read_json_bytes(
+            bundle_bytes[name]["analysis-map.json"], f"{name} analysis map"
+        )
+        audit = _read_json_bytes(bundle_bytes[name]["export-audit.json"], f"{name} export audit")
+        request = analysis.get("quadrature_request", {})
+        if (
+            request.get("requested_order") != order
+            or request.get("qA") != 0
+            or request.get("qB") != order
+            or analysis.get("source_manifest_sha256") != source_digest
+            or analysis.get("manifest_index_sha256") != index_digest
+        ):
+            raise PreRunAuthorizationError(f"{name} analysis map does not match the frozen bundle inputs")
+        if (
+            audit.get("quadrature_request") != request
+            or audit.get("source_manifest_sha256") != source_digest
+            or audit.get("manifest_index_sha256") != index_digest
+            or audit.get("mechanics_assembled_or_solved") is not False
+        ):
+            raise PreRunAuthorizationError(f"{name} export audit does not match its analysis map")
+
+
 def _current_input_hashes(root: Path) -> dict[str, str]:
     return {name: sha256((root / relative).read_bytes()) for name, relative in TRACKED_INPUTS.items()}
 
@@ -353,6 +472,19 @@ def _read_pinned_campaign_binaries(root: Path) -> tuple[dict[str, str], dict[str
     canonical = json.dumps(digest_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
     if declared_digest != sha256(canonical):
         raise PreRunAuthorizationError("campaign environment's embedded manifest hash is invalid")
+
+    wrapper = environment.get("process_local_protocol_wrapper")
+    wrapper_target = (root / CAMPAIGN_WRAPPER_RELATIVE).resolve()
+    if not isinstance(wrapper, dict) or not isinstance(wrapper.get("path"), str):
+        raise PreRunAuthorizationError("campaign environment is missing its process-local wrapper")
+    recorded_wrapper_path = Path(wrapper["path"])
+    if not recorded_wrapper_path.is_absolute():
+        recorded_wrapper_path = root / recorded_wrapper_path
+    if recorded_wrapper_path.resolve() != wrapper_target:
+        raise PreRunAuthorizationError("campaign environment pins a different process-local wrapper")
+    wrapper_hash = _require_digest(wrapper.get("sha256"), "campaign process-local wrapper hash")
+    if not wrapper_target.is_file() or sha256(wrapper_target.read_bytes()) != wrapper_hash:
+        raise PreRunAuthorizationError("campaign process-local wrapper is absent or changed")
 
     records = environment.get("campaign_executables", {})
     fields = {
@@ -560,6 +692,7 @@ def run_authorized_reference(
         quadrature_order,
         list(sys.argv if invocation_argv is None else invocation_argv),
     )
+    verified_bundle_directories = _verify_authorized_bundle_directories(root, authorization)
     current_binaries, _environment = _read_pinned_campaign_binaries(root)
     validate_authorization_record(
         authorization,
@@ -583,6 +716,9 @@ def run_authorized_reference(
     latest_binaries, _ = _read_pinned_campaign_binaries(root)
     if latest_binaries != current_binaries:
         raise PreRunAuthorizationError("campaign executable changed during pre-run validation")
+    latest_bundle_directories = _verify_authorized_bundle_directories(root, authorization)
+    if latest_bundle_directories != verified_bundle_directories:
+        raise PreRunAuthorizationError("authorized G+Smo bundle directories changed during pre-run validation")
 
     result = _solve_authorized_h0(manifest_path, index_path, manifest, quadrature_order)
     result["pilot_sequence_sha256"] = sequence_digest
@@ -590,6 +726,7 @@ def run_authorized_reference(
     result["campaign_environment_sha256"] = current_hashes["campaign_environment"]
     result["oracle_environment_sha256"] = current_hashes["oracle_environment"]
     result["bundle_file_sha256"] = authorization["bundle_file_sha256"]
+    result["verified_bundle_directories"] = verified_bundle_directories
     result["binary_sha256"] = authorization["binary_sha256"]
     result["source_revision"] = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=root, text=True

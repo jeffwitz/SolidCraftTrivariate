@@ -16,10 +16,13 @@ and derivatives. The separate claim branch has frozen the comparison protocol
 at `17cb84e` and committed 15 neutral h0-h2 manifests; four structural tests
 pass and their index SHA-256 is
 `79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7`. These
-are inputs, not measured solver results; actual `gsDofMapper` correspondence
-is still an open pre-run gate. The optional G+Smo elasticity preflight driver
-is under development; no FieldCraft solve or Rust/G+Smo comparison has been
-run. See the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md).
+are inputs, not measured solver results. On the documentation/integration
+branch with production sources unchanged from `8f9639e`, all five frozen
+FieldCraft recipes rebuilt to byte-identical model JSON; no mechanics were
+run. Actual `gsDofMapper` correspondence is still an open pre-run gate. The
+optional G+Smo elasticity preflight driver is under development; no FieldCraft
+solve or Rust/G+Smo comparison has been run. See the [FieldCraft comparison
+protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md).
 G+Smo must remain optional and must not become a dependency of the Rust
 kernel or WASM plugin. The graphical/manual site does not imply a public
 G+Smo capability until the exporter and solver are qualified. Active specification:

@@ -32,18 +32,44 @@ numbering.** Before any solve, the G+Smo adapter must export its actual
 and show that all cells, interface constraints, vector components, support
 faces, and load faces agree. A count match by itself does not pass that gate.
 
-`oracle.py` currently reads the manifests and checks schemas, source/protocol
-revisions, file and mapping hashes, local cell shapes, C0 identifications, and
-boundary-set presence. Its assembly and solve entry points deliberately raise
-until the frozen pre-run gates are approved and the independent SciPy oracle is
+`oracle.py` is the structural front end for the independent SciPy oracle. It
+checks the frozen source hashes, independently degree-elevates and subdivides
+the source homogeneous controls with exact rational arithmetic, derives child
+interfaces from source incidence/orientation, reconstructs the canonical C0
+union map, verifies projective interface traces and boundary sets, and checks
+manifest/index hashes. Its assembly and solve entry points deliberately raise
+until the frozen pre-run gates are approved and the numerical SciPy oracle is
 implemented and qualified. This checkpoint includes no stiffness assembly,
 solution, energy, or benchmark measurements.
 
+## Completed recipe-to-model gate
+
+The recipe-to-model gate was rerun with the frozen Rust source tree and a
+versioned checker. Build the binary with:
+
+```bash
+CARGO_TARGET_DIR=/tmp/sct-s51-rust-target rtk cargo build --release --locked --offline --bin solidcraft-trivariate
+```
+
+Then run:
+
+```bash
+rtk python3 scripts/benchmarking/gismo_fieldcraft/verify_recipe_rebuild.py --binary /tmp/sct-s51-rust-target/release/solidcraft-trivariate --report tests/references/gismo_elasticity/prerun_recipe_rebuild.json
+```
+
+The checker pins binary SHA-256
+`55c179ac42c3880682c80de843b745b35fda41b4f0aa4138924eba7189238ed8`, verifies
+that `src/`, `plugins/`, and `Cargo.lock` match the frozen source revision,
+rebuilds each recipe into a temporary directory, and compares the output bytes
+and hashes with the tracked model. All five cases passed; per-case hashes and
+rebuild durations are in
+[`prerun_recipe_rebuild.json`](prerun_recipe_rebuild.json). This verifies
+fixture reproducibility only. It is not a mechanical measurement and does not
+run `solve-job`.
+
 ## Pre-run gates still open
 
-- The manifest generator checks the frozen recipe and model hashes, but the
-  recipe-to-model rebuild and independent geometry-oracle audit have not been
-  rerun in this checkpoint.
+- The separate independent geometry-oracle audit has not yet been rerun.
 - The protocol pins G+Smo release `v26.09.0` at
   `0cf223f37f1ccb367dd7253937cee01c22ef881e` and gsElasticity release
   `v26.09.0` at `48967e96d7c38ec84df62f6cedae275c11a75570`. Configure explicit

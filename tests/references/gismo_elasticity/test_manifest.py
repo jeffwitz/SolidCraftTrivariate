@@ -63,7 +63,7 @@ class ManifestStructureTests(unittest.TestCase):
                         manifest.sha256_bytes(manifest.canonical_json(mapping)),
                     )
 
-    def test_frozen_manifest_files_match_index_and_oracle_reader(self) -> None:
+    def test_frozen_manifests_pass_independent_source_oracle(self) -> None:
         directory = Path(__file__).resolve().parent / "manifests"
         index_path = directory / "index.json"
         index = oracle.load_index(index_path)
@@ -73,6 +73,12 @@ class ManifestStructureTests(unittest.TestCase):
                 value = oracle.load_manifest(directory / entry["path"], index_path)
                 self.assertEqual(value["case"], entry["case"])
                 self.assertEqual(value["space"]["level"], entry["level"])
+
+    def test_scipy_assembly_and_solve_remain_locked(self) -> None:
+        with self.assertRaisesRegex(RuntimeError, "pre-run gates"):
+            oracle.assemble_reference()
+        with self.assertRaisesRegex(RuntimeError, "frozen protocol"):
+            oracle.solve_reference()
 
 
 if __name__ == "__main__":

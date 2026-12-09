@@ -41,6 +41,17 @@ if [[ "$actual_elasticity_sha" != "$elasticity_sha" ]]; then
     exit 1
 fi
 
+verify_pins() {
+    actual_gismo_sha="$(git -C "$gismo_source" rev-parse HEAD)"
+    actual_elasticity_sha="$(git -C "$elasticity_source" rev-parse HEAD)"
+    if [[ "$actual_gismo_sha" != "$gismo_sha" || "$actual_elasticity_sha" != "$elasticity_sha" ]]; then
+        echo "Pinned source changed during the build:" >&2
+        echo "  G+Smo: expected $gismo_sha, found $actual_gismo_sha" >&2
+        echo "  gsElasticity: expected $elasticity_sha, found $actual_elasticity_sha" >&2
+        exit 1
+    fi
+}
+
 cmake -S "$gismo_source" -B "$gismo_build" \
     -DCMAKE_BUILD_TYPE=Release \
     -DGISMO_OPTIONAL=gsElasticity \
@@ -48,16 +59,23 @@ cmake -S "$gismo_source" -B "$gismo_build" \
     -DGISMO_BUILD_EXAMPLES=OFF \
     -DGISMO_BUILD_UNITTESTS=OFF \
     -DGISMO_BUILD_LIB=ON \
-    -DGISMO_WITH_OPENMP=OFF
+    -DGISMO_WITH_OPENMP=OFF \
+    -DGISMO_WITH_PARDISO=OFF
+verify_pins
 cmake --build "$gismo_build" --target gismo --parallel "$jobs"
+verify_pins
 cmake --install "$gismo_build" --prefix "$install_prefix"
+verify_pins
 
 pkg_config_paths="$install_prefix/lib/pkgconfig:$install_prefix/lib64/pkgconfig"
 PKG_CONFIG_PATH="$pkg_config_paths" cmake \
     -S "$script_dir" \
     -B "$reader_build" \
-    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_BUILD_TYPE=Release \
+    -DGS_ELASTICITY_SOURCE_DIR="$elasticity_source"
+verify_pins
 cmake --build "$reader_build" --parallel "$jobs"
+verify_pins
 
 if [[ $# -ge 2 ]]; then
     "$reader_build/gismo_xml_audit" "$2"

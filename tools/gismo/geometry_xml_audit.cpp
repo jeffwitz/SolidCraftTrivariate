@@ -26,7 +26,7 @@ void audit_geometry(const Geometry &geometry, std::size_t ordinal) {
     gsVector<index_t, 3> control_shape;
     geometry.basis().source().size_cwise(control_shape);
 
-    std::cout << "patch ordinal=" << ordinal << " xml_id=" << geometry.id() << "\n";
+    std::cout << "patch ordinal=" << ordinal << "\n";
     std::cout << "  degrees=[" << geometry.degree(0) << ", " << geometry.degree(1)
               << ", " << geometry.degree(2) << "]\n";
     print_vector("  control_shape", control_shape);

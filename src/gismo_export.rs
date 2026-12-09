@@ -113,7 +113,7 @@ fn gismo_control_order(parent: &NurbsVolume) -> impl Iterator<Item = [i64; 4]> +
     })
 }
 
-fn append_geometry(
+pub(crate) fn append_geometry(
     output: &mut String,
     gismo_id: u32,
     parent: &NurbsVolume,

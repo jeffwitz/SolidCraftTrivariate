@@ -62,9 +62,23 @@ reported separately from exact source geometry.
 
 ## Current status
 
-Work started from `main` at `8f9639ebc8ab888918dc3722b052476c25911287`.
-G+Smo and gsElasticity are not installed locally at the time of task start.
-No XML export, G+Smo readback, geometry comparison, or mechanical result has
-yet been qualified. Exact dependency revisions and license notices remain a
-pre-run gate. Do not describe this capability as integrated or validated
-until the export audit and independent solver checks pass.
+Candidate work is on `luna/gismo-elasticity-interoperability`, based on
+`main` at `8f9639ebc8ab888918dc3722b052476c25911287`. The `native-parents`
+export has a 50-case seeded Rust test and an asymmetric rational witness read
+by the pinned G+Smo parser. A temporary `conforming_view()` serialization
+prototype also exists for a two-parent partial interface: it preserves source
+parents and explicit incidence/provenance, and refuses unequal tangent
+degrees. Its Rust tests pass, but this view has not yet been read by G+Smo and
+has no qualified analysis basis, `gsDofMapper`, injectivity, material
+coverage, or analysis-admissibility result. The public CLI continues to
+refuse `conforming-analysis`.
+
+Pinned G+Smo/gsElasticity and the native exporter pass an asymmetric geometry
+transfer check and a synthetic affine C0 preflight. The FieldCraft geometry
+inputs and independent oracle pass their frozen structural checks. The
+cross-solver FieldCraft claim remains gated on a G+Smo-to-Rust DOF permutation
+and identical support/load face mapping; no FieldCraft solve has run. The
+software remains an external optional development tool. Local pinned builds
+are used without redistribution; gsElasticity source/binary redistribution
+is blocked pending clarification of license coverage. Do not describe this
+capability as generally integrated or mechanically validated.

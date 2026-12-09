@@ -35,6 +35,7 @@
 //! vertical column with its own planar weight) with C0 Bézier knots. Other
 //! curves (splines) are the next class (certified approximation).
 
+mod compact_selector;
 mod contour;
 mod spans;
 
@@ -88,6 +89,10 @@ pub struct CompactCapEdit {
     pub edit: NativeCapEdit,
     pub banded: BTreeMap<String, [bool; 2]>,
 }
+
+pub use compact_selector::{
+    edit_cap_compact_auto, AutoCompactCapEdit, CompactBandAttempt, CompactBandSelectionError,
+};
 
 /// Experimental (S4.3 pilot, opt-in; the default `edit_cap` is unchanged):
 /// the same cap edit with displacement and localization fields of compact

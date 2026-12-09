@@ -23,8 +23,8 @@ pocket with a 1.5 mm pocket after an opening fillet, replays the fillet and
 reproduces the direct construction exactly. The corrected package also passes
 an isolated GUI replacement from 2.5 mm to 2.25 mm after an opening fillet,
 followed by in-session Undo/Redo, save and reopen. The host Undo stack across
-restart is not qualified. The generated quadrilateral tests and connected
-host evidence are prepared in a dependent coverage branch. See the [S4.4
+restart is not qualified. Generated quadrilateral tests and connected-host
+evidence are in dependent draft PR #45. See the [S4.4
 closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md),
 the [connected host report](reviews/2026-12-09-connected-pocket-host/README.md),
 and the [depth replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
@@ -130,19 +130,24 @@ two parents with a partial lateral interface, and applies a compact pocket
 to the single-span side parent; the other parent is byte-identical and the
 body remains native. The multi-span core parent is currently refused with
 `connected_blind_pocket_target_not_single_span_prism`. OCCT reads the result
-STEP as one closed solid and agrees in volume to `9.34e-9` relative, but its
-reported X bounding box differs from SolidCraft's and remains under
-investigation. The plugin adapter still uses overall section height, so
-connected bodies with different local frames or extents are not admitted by
-this evidence. Isolated desktop GUI acceptance is tracked separately.
+STEP as one closed solid and agrees in volume to `9.34e-9` relative. The
+default `BRepBndLib::Add` box overshoots on one B-spline face; `AddOptimal`,
+FreeCAD `optimalBoundingBox`, and edge boxes agree at `15.0000001 mm`, but an
+exact mathematical bound is not claimed. The plugin adapter still uses
+overall section height, so connected bodies with different local frames or
+extents are not admitted by this evidence. The isolated GUI workflow is
+documented in the closeout report; connected-body GUI selection remains
+unqualified.
 
 This remains a candidate, not a capability integrated in `main`. The
-production qualification checkpoint is `78ea9c2`; test-coverage head
-`2f55969` adds 50 skewed quadrilateral cases and strengthens the fallback
-identity assertion. Its full `blind_pocket` integration test passed: 6 tests,
-3 ignored. The original nine-parent construction remains an explicit
-certified fallback. A dependent PR stack is being prepared from the existing
-commits; the first regular-constructor PR is 909 net production lines and
+production qualification checkpoint is `78ea9c2`; dependent draft PRs #36–#45
+preserve the existing stack. PR #44 fixes the host guard for shallower depth
+replacement; PR #45 adds 50 skewed quadrilateral cases, strengthens the
+fallback body-identity assertion, and records the connected-host witness and
+limits. The complete `blind_pocket` integration test passed on test source
+`2aaddcb`: 6 passed, 0 failed, 3 ignored (3.51 s test time; 3 min 29 s
+build). The original nine-parent construction remains an explicit certified
+fallback. The first regular-constructor PR is 909 net production lines and
 requires the owner's explicit exception to the ~800-line guideline. The
 compact portion is split at an existing checkpoint into 145 and 702 line
 PRs. Full scope and commands are in the [closeout

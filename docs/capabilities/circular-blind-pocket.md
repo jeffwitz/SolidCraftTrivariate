@@ -194,10 +194,11 @@ orientation, and atomic near-miss refusals; it does not provide an independent
 per-case volume oracle. The one-witness FreeCAD/OCCT audit above remains the
 only independent volume comparison recorded here.
 
-On test-coverage head `2f55969`, the full `blind_pocket` integration test file
-passed: 6 passed, 0 failed, 3 ignored. The run included all three generated
-50-case families and the deterministic regular-fallback identity regression.
-The test binary ran in 3.84 s after a 2 min 50 s build in the `iter` profile.
+On test source `2aaddcb` rebased on the depth-replacement fix, the full
+`blind_pocket` integration test file passed: 6 passed, 0 failed, 3 ignored.
+The run included all three generated 50-case families and the deterministic
+regular-fallback identity regression. The test binary ran in 3.51 s after a
+3 min 29 s build in the `iter` profile.
 The ignored bounded fallback search, IGA body export, and external STEP
 volume-audit export did not run. This execution does not qualify IGA
 admissibility, external volume accuracy for the generated skew family,

@@ -10,11 +10,10 @@ STEP result through SolidCraft's own STEP importer.
 The current native section route owns the complete volumetric result in Rust.
 SolidCraft provides sketch input, semantic selection, display and timeline.
 Accepted edits publish a derived STEP and immutable native sidecar revision;
-unsupported native operations refuse atomically. Main at `4b18dac` supports
-admitted extrusion, cap treatments and circular through cuts with typed replay.
-The S4.4 pocket/fillet/depth-replacement witness at [`78ea9c2`](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md) is an
-unmerged headless candidate. Connected host and desktop pocket acceptance
-remain open. See [current capabilities](../../docs/rtd/reference/current-capabilities.rst)
+unsupported native operations refuse atomically. Main at `89c1078` supports admitted extrusion, cap treatments, circular
+through cuts and compact circular blind pockets with typed replay.
+Isolated-stock GUI and headless acceptance and one connected headless
+witness are qualified; general connected GUI remains open. See [current capabilities](../../docs/rtd/reference/current-capabilities.rst)
 and [native feature history](../../docs/rtd/reference/native-feature-history.rst).
 
 The installation and bracket-kit instructions below refer to the earlier

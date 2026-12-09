@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-09",
-  "main": "4b18dac7d505254195e0f63120e79c419f67c7e6",
+  "main": "89c1078ea58447d36885259af8063320e31bcf65",
   "s44_review": "78ea9c25089febc319b97990389af2b90202ff0d",
   "columns": [
     "Capability",
@@ -36,20 +36,20 @@
     [
       "Exact STEP boundary",
       "Integrated",
-      "Qualified on published corpus",
-      "Sewing and orientation; S4.4 adds partial-region extraction fix on review branch."
+      "Qualified, bounded scope",
+      "Sewing, orientation and partial-region extraction; native parents unchanged."
     ],
     [
       "Compact circular blind pocket",
-      "S4.4 review",
-      "Isolated-stock headless",
-      "Five parents first; nine-parent certified fallback; connected kernel qualified separately."
+      "Integrated",
+      "Isolated GUI; connected headless witness",
+      "Five parents first; nine-parent certified fallback; multi-span targets excluded."
     ],
     [
       "Pocket opening treatment / depth replacement",
-      "S4.4 review",
-      "Isolated-stock headless fillet",
-      "Connected-body plugin and desktop GUI remain unqualified."
+      "Integrated",
+      "Isolated GUI and headless",
+      "Depth increase/decrease and replay; connected GUI remains unqualified."
     ],
     [
       "Compact support of cap edits",
@@ -71,15 +71,15 @@
     ]
   ],
   "evidence": [
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/STATUS.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/embedded-edge-treatments.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/through-cut-untreated-parent.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/decisions/2026-12-07-typed-native-operations.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/reviews/2026-12-08-step-face-orientations/README.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/capabilities/circular-blind-pocket.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/plans/2026-12-07-s43-compact-cap-field.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/results/continuity-followup/README.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/STATUS.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/capabilities/embedded-edge-treatments.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/capabilities/through-cut-untreated-parent.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/decisions/2026-12-07-typed-native-operations.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-connected-pocket-host/README.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/plans/2026-12-07-s43-compact-cap-field.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/results/continuity-followup/README.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/tree/c6ab7759122ac55cd45cb7318f47932ebf02401e"
   ]
 }

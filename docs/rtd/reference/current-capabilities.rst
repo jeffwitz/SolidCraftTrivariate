@@ -1,9 +1,9 @@
 Current capabilities
 ====================
 
-Snapshot: 9 December 2026. Main is assessed at ``4b18dac``; the
-S4.4 native blind-pocket demonstration is a separate, unmerged
-`review candidate <https://github.com/jeffwitz/SolidCraftTrivariate/tree/78ea9c25089febc319b97990389af2b90202ff0d>`_.
+Snapshot: 9 December 2026. Main is assessed at ``89c1078``, including
+S4.4, the isolated GUI workflow and one connected headless witness.
+The original S4.4 witness was ``78ea9c2``.
 A library capability is not automatically a qualified host operation.
 Headless acceptance is not desktop GUI acceptance. A geometric certificate
 is not an IGA convergence proof.
@@ -18,39 +18,39 @@ is not an IGA convergence proof.
      - Kernel / integration
      - SolidCraft
      - Scope
-   * - `Native extrusion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/STATUS.md>`_
+   * - `Native extrusion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/STATUS.md>`_
      - Integrated
      - Qualified native path
      - Admitted sketch/recipe families; no universal sketch arrangement.
-   * - `Prepared fillets and chamfers <https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/embedded-edge-treatments.md>`_
+   * - `Prepared fillets and chamfers <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/capabilities/embedded-edge-treatments.md>`_
      - Integrated
      - Qualified, bounded scope
      - Vertical edges and complete cap contours; not all partial or interacting rims.
-   * - `Circular through cut / replay <https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/through-cut-untreated-parent.md>`_
+   * - `Circular through cut / replay <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/capabilities/through-cut-untreated-parent.md>`_
      - Integrated
      - Qualified D10 headless path
      - Local replacement or explicitly certified section rebuild.
-   * - `Native feature history <https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/decisions/2026-12-07-typed-native-operations.md>`_
+   * - `Native feature history <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/decisions/2026-12-07-typed-native-operations.md>`_
      - Integrated
      - Qualified, bounded scope
      - Immutable sidecar, replace/replay, atomic refusal; no universal feature tree.
-   * - `Exact STEP boundary <https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/reviews/2026-12-08-step-face-orientations/README.md>`_
+   * - `Exact STEP boundary <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md>`_
      - Integrated
-     - Qualified on published corpus
-     - Sewing and orientation; S4.4 adds partial-region extraction fix on review branch.
-   * - `Compact circular blind pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/capabilities/circular-blind-pocket.md>`_
-     - S4.4 review
-     - Isolated-stock headless
-     - Five parents first; nine-parent certified fallback; connected kernel qualified separately.
-   * - `Pocket opening treatment / depth replacement <https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md>`_
-     - S4.4 review
-     - Isolated-stock headless fillet
-     - Connected-body plugin and desktop GUI remain unqualified.
-   * - `Compact support of cap edits <https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/plans/2026-12-07-s43-compact-cap-field.md>`_
+     - Qualified, bounded scope
+     - Sewing, orientation and partial-region extraction; native parents unchanged.
+   * - `Compact circular blind pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-connected-pocket-host/README.md>`_
+     - Integrated
+     - Isolated GUI; connected headless witness
+     - Five parents first; nine-parent certified fallback; multi-span targets excluded.
+   * - `Pocket opening treatment / depth replacement <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md>`_
+     - Integrated
+     - Isolated GUI and headless
+     - Depth increase/decrease and replay; connected GUI remains unqualified.
+   * - `Compact support of cap edits <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/plans/2026-12-07-s43-compact-cap-field.md>`_
      - Experimental in main
      - Not qualified
      - Opt-in field pilot; automatic band selector on separate review branch.
-   * - `Linear elasticity / higher continuity / THB <https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/results/continuity-followup/README.md>`_
+   * - `Linear elasticity / higher continuity / THB <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/results/continuity-followup/README.md>`_
      - Integrated, named studies
      - FieldCraft, named jobs
      - Separate analysis qualification; no general IGA solver coverage.
@@ -64,10 +64,11 @@ is not an IGA convergence proof.
 Evidence
 --------
 
-* `Main status at 4b18dac <https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/STATUS.md>`_.
+* `Main status at 89c1078 <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/STATUS.md>`_.
 * `S4.4 closeout <https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md>`_ and its
   `headless acceptance source <https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/scripts/headless_plugin/blind_pocket.py>`_.
 * `Compact pocket IGA study <https://github.com/jeffwitz/SolidCraftTrivariate/tree/luna/night-pocket-iga>`_.
+* `Connected host witness <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-connected-pocket-host/README.md>`_ and `depth replacement <https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md>`_.
 * :doc:`proof-contract`, :doc:`native-feature-history`, and
   :doc:`verification`.
 

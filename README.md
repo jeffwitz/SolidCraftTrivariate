@@ -8,7 +8,7 @@ A Rust research kernel for constructing and editing material directly as persist
 
 ![Native feature construction tree: changing the depth of a blind pocket replays its opening fillet](docs/site/illustrations/construction-tree.svg)
 
-*Illustrated S4.4 review witness: the isolated-stock path was demonstrated headlessly on [`78ea9c2`](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md), not yet integrated into main at the status snapshot below. The section drawings are analytic illustrations of the documented dimensions, not measured kernel renders.*
+*S4.4 is integrated in main. The tree illustrates the validated replay sequence using a deliberately larger, unqualified 0.75 mm fillet to make its geometry visible; the original headless witness uses 0.0625 mm.*
 
 ## Architecture
 
@@ -21,20 +21,20 @@ A Rust research kernel for constructing and editing material directly as persist
 
 ## Current capabilities
 
-Snapshot **9 December 2026**: main [`4b18dac`](https://github.com/jeffwitz/SolidCraftTrivariate/commit/4b18dac7d505254195e0f63120e79c419f67c7e6), S4.4 review candidate [`78ea9c2`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/78ea9c25089febc319b97990389af2b90202ff0d). The candidate is not a main-branch or desktop-GUI release.
+Snapshot **9 December 2026**: main [`89c1078`](https://github.com/jeffwitz/SolidCraftTrivariate/commit/89c1078ea58447d36885259af8063320e31bcf65) includes S4.4 (original witness `78ea9c2`), isolated GUI and a connected headless witness. See the [current status](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/STATUS.md).
 
 <!-- capabilities:start -->
 | Capability | Kernel / integration | SolidCraft | Scope |
 | --- | --- | --- | --- |
-| [Native extrusion](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/STATUS.md) | Integrated | Qualified native path | Admitted sketch/recipe families; no universal sketch arrangement. |
-| [Prepared fillets and chamfers](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/embedded-edge-treatments.md) | Integrated | Qualified, bounded scope | Vertical edges and complete cap contours; not all partial or interacting rims. |
-| [Circular through cut / replay](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/through-cut-untreated-parent.md) | Integrated | Qualified D10 headless path | Local replacement or explicitly certified section rebuild. |
-| [Native feature history](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/decisions/2026-12-07-typed-native-operations.md) | Integrated | Qualified, bounded scope | Immutable sidecar, replace/replay, atomic refusal; no universal feature tree. |
-| [Exact STEP boundary](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/reviews/2026-12-08-step-face-orientations/README.md) | Integrated | Qualified on published corpus | Sewing and orientation; S4.4 adds partial-region extraction fix on review branch. |
-| [Compact circular blind pocket](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/capabilities/circular-blind-pocket.md) | S4.4 review | Isolated-stock headless | Five parents first; nine-parent certified fallback; connected kernel qualified separately. |
-| [Pocket opening treatment / depth replacement](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md) | S4.4 review | Isolated-stock headless fillet | Connected-body plugin and desktop GUI remain unqualified. |
-| [Compact support of cap edits](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/plans/2026-12-07-s43-compact-cap-field.md) | Experimental in main | Not qualified | Opt-in field pilot; automatic band selector on separate review branch. |
-| [Linear elasticity / higher continuity / THB](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/results/continuity-followup/README.md) | Integrated, named studies | FieldCraft, named jobs | Separate analysis qualification; no general IGA solver coverage. |
+| [Native extrusion](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/STATUS.md) | Integrated | Qualified native path | Admitted sketch/recipe families; no universal sketch arrangement. |
+| [Prepared fillets and chamfers](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/capabilities/embedded-edge-treatments.md) | Integrated | Qualified, bounded scope | Vertical edges and complete cap contours; not all partial or interacting rims. |
+| [Circular through cut / replay](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/capabilities/through-cut-untreated-parent.md) | Integrated | Qualified D10 headless path | Local replacement or explicitly certified section rebuild. |
+| [Native feature history](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/decisions/2026-12-07-typed-native-operations.md) | Integrated | Qualified, bounded scope | Immutable sidecar, replace/replay, atomic refusal; no universal feature tree. |
+| [Exact STEP boundary](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md) | Integrated | Qualified, bounded scope | Sewing, orientation and partial-region extraction; native parents unchanged. |
+| [Compact circular blind pocket](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-connected-pocket-host/README.md) | Integrated | Isolated GUI; connected headless witness | Five parents first; nine-parent certified fallback; multi-span targets excluded. |
+| [Pocket opening treatment / depth replacement](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md) | Integrated | Isolated GUI and headless | Depth increase/decrease and replay; connected GUI remains unqualified. |
+| [Compact support of cap edits](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/plans/2026-12-07-s43-compact-cap-field.md) | Experimental in main | Not qualified | Opt-in field pilot; automatic band selector on separate review branch. |
+| [Linear elasticity / higher continuity / THB](https://github.com/jeffwitz/SolidCraftTrivariate/blob/89c1078ea58447d36885259af8063320e31bcf65/docs/results/continuity-followup/README.md) | Integrated, named studies | FieldCraft, named jobs | Separate analysis qualification; no general IGA solver coverage. |
 | [IGA on singular compact pocket](https://github.com/jeffwitz/SolidCraftTrivariate/tree/c6ab7759122ac55cd45cb7318f47932ebf02401e) | Separate research branch | Not qualified | One Rust-generated witness; M1/M3 pass; fixed M2 indeterminate, Duffy reference converges. |
 <!-- capabilities:end -->
 
@@ -66,7 +66,7 @@ This recipe workflow is a reproducible construction example, not the complete in
 
 ![Comparison of nine and five persistent parents below the floor of a circular blind pocket](docs/site/illustrations/compact-pocket.svg)
 
-S4.4's review candidate selects a single certified Coons disk fill first (five parents total), with a regular nine-parent construction as a certified fallback. Its independent mechanical study is limited to a frozen witness; it does not establish general admissibility of every singular map.
+Integrated S4.4 selects a single certified Coons disk fill first (five parents total), with a regular nine-parent construction as a certified fallback. Its independent mechanical study is limited to a frozen witness; it does not establish general admissibility of every singular map.
 
 ## Validation and research
 

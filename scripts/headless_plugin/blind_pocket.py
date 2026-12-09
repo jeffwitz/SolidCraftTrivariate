@@ -145,6 +145,24 @@ def audit_native_document(doc, name):
     return json.loads(audit.read_text())
 
 
+def require_pocket_then_cap_audit(audit, label):
+    bodies = audit.get("bodies", [])
+    require(len(bodies) == 1, f"{label} audit must report one native body: {audit}")
+    operations = bodies[0].get("operations", [])
+    pocket_index = next(
+        (i for i, operation in enumerate(operations) if operation.startswith("blind_pocket ")),
+        None,
+    )
+    cap_index = next(
+        (i for i, operation in enumerate(operations) if operation.startswith("cap_treatment ")),
+        None,
+    )
+    require(
+        pocket_index is not None and cap_index is not None and pocket_index < cap_index,
+        f"{label} sidecar audit must report blind_pocket before its cap_treatment: {operations}",
+    )
+
+
 def embedded_native_step(doc, destination):
     request = {
         "commands": [
@@ -367,6 +385,8 @@ reopened = volume_in(str(replaced_doc), "blind-pocket-reopen")
 require(abs(reopened - EXPECTED_FINAL_VOLUME) < 1e-5, "saved document changed after reopening")
 audit = audit_native_document(replaced_doc, "blind-pocket-final")
 direct_audit = audit_native_document(direct_final, "blind-pocket-direct-final")
+require_pocket_then_cap_audit(audit, "replayed final")
+require_pocket_then_cap_audit(direct_audit, "direct final")
 replayed_body_digest = audit["bodies"][0]["body_digest"]
 direct_body_digest = direct_audit["bodies"][0]["body_digest"]
 require(replayed_body_digest == direct_body_digest, "depth replacement plus fillet replay differs from the direct native body")

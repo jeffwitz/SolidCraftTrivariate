@@ -411,6 +411,8 @@ fn probe_fallback_case(input: &FallbackSearchCase) -> FallbackSearchOutcome {
 
 #[test]
 fn compact_storage_overflow_selects_valid_regular_fallback() {
+    // This is the first natural compact-capacity fallback found by the bounded
+    // search (case 19, seed 0x29a0b9fb2aff5848); keep it as a fixed regression.
     let axes = [[0, 1, 0], [0, 0, 1], [1, 0, 0]];
     let origin = [-67, 0, 12];
     let source = rectangle_prism(8, 7, 13, axes, origin);
@@ -452,6 +454,7 @@ fn compact_storage_overflow_selects_valid_regular_fallback() {
         }
     );
     assert_eq!(automatic.body.parents.len(), 9);
+    assert_eq!(automatic.body, regular.body);
     assert_eq!(source, baseline);
 }
 

@@ -49,8 +49,11 @@ support/load face-set mapping plus load-integral checks for all five cases.
 Then run only the protocol's x64-y64 h0/q16 agreement pilot against the
 independent oracle. Do not start the corpus campaign unless that pilot passes.
 The pinned research build uses external source checkouts and does not
-redistribute gsElasticity; its file-level license review remains open before
-any binary or source distribution. `NurbsBody::conforming_view()` is an exact temporary
+redistribute gsElasticity. The audit supports local optional development use,
+but no gsElasticity source or linked binary may be redistributed until the
+coverage of files lacking notices is clarified; see the [upstream/build
+audit](reviews/2026-12-09-gismo-s51-upstream-audit/README.md).
+`NurbsBody::conforming_view()` is an exact temporary
 geometry view that may help with partial interfaces; it is not an analysis
 basis and has no general multi-neighbor T-junction or mechanical qualification.
 G+Smo remains optional and must not become a Rust-kernel or WASM dependency.

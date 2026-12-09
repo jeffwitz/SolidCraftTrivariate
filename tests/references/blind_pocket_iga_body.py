@@ -126,6 +126,89 @@ def elevate_geometry_to_quadratic(parent):
     return out
 
 
+def basis_exact_degree(U, degree, t):
+    values=[F(0)]*(len(U)-1)
+    domain_end=U[len(U)-degree-1]
+    span=None
+    if t == domain_end:
+        candidates=[i for i in range(len(U)-1) if U[i] < U[i+1] and U[i+1] == t]
+        if candidates: span=candidates[-1]
+    if span is None:
+        candidates=[i for i in range(len(U)-1) if U[i] <= t < U[i+1]]
+        if candidates: span=candidates[0]
+    if span is None: raise ValueError(f'parameter {t} is outside exact knot domain')
+    values[span]=F(1)
+    for k in range(1,degree+1):
+        next_values=[F(0)]*(len(values)-1)
+        for i in range(len(next_values)):
+            left_den=U[i+k]-U[i]
+            right_den=U[i+k+1]-U[i+1]
+            if left_den: next_values[i]+=(t-U[i])/left_den*values[i]
+            if right_den: next_values[i]+=(U[i+k+1]-t)/right_den*values[i+1]
+        values=next_values
+    low=basis_exact_degree_values(U,degree-1,t)
+    deriv=[]
+    for i in range(len(U)-degree-1):
+        left_den=U[i+degree]-U[i]
+        right_den=U[i+degree+1]-U[i+1]
+        left=degree*low[i]/left_den if left_den else F(0)
+        right=degree*low[i+1]/right_den if right_den else F(0)
+        deriv.append(left-right)
+    return values,deriv
+
+
+def basis_exact_degree_values(U, degree, t):
+    values=[F(0)]*(len(U)-1)
+    domain_end=U[len(U)-degree-1]
+    span=None
+    if t == domain_end:
+        candidates=[i for i in range(len(U)-1) if U[i] < U[i+1] and U[i+1] == t]
+        if candidates: span=candidates[-1]
+    if span is None:
+        candidates=[i for i in range(len(U)-1) if U[i] <= t < U[i+1]]
+        if candidates: span=candidates[0]
+    if span is None: raise ValueError(f'parameter {t} is outside exact knot domain')
+    values[span]=F(1)
+    for k in range(1,degree+1):
+        next_values=[F(0)]*(len(values)-1)
+        for i in range(len(next_values)):
+            ld=U[i+k]-U[i]; rd=U[i+k+1]-U[i+1]
+            if ld: next_values[i]+=(t-U[i])/ld*values[i]
+            if rd: next_values[i]+=(U[i+k+1]-t)/rd*values[i+1]
+        values=next_values
+    return values
+
+
+def exact_jacobian_determinant(parent, uvw):
+    basis=[basis_exact_degree(U,p,t) for U,p,t in zip(parent.knots_exact,parent.degree,uvw)]
+    H=parent.h_exact; W=F(0); Xh=[F(0)]*3; dW=[F(0)]*3; dXh=[[F(0)]*3 for _ in range(3)]
+    for i in range(parent.shape[0]):
+        for j in range(parent.shape[1]):
+            for k in range(parent.shape[2]):
+                idx=(i,j,k); b=basis[0][0][i]*basis[1][0][j]*basis[2][0][k]
+                db=[basis[0][1][i]*basis[1][0][j]*basis[2][0][k],
+                    basis[0][0][i]*basis[1][1][j]*basis[2][0][k],
+                    basis[0][0][i]*basis[1][0][j]*basis[2][1][k]]
+                h=H[idx]; W+=b*h[3]
+                for c in range(3): Xh[c]+=b*h[c]
+                for a in range(3):
+                    dW[a]+=db[a]*h[3]
+                    for c in range(3): dXh[c][a]+=db[a]*h[c]
+    if W <= 0: raise ValueError(f'nonpositive exact weight in {parent.id}')
+    x=[v/W for v in Xh]
+    J=[[ (dXh[c][a]-x[c]*dW[a])/W for a in range(3)] for c in range(3)]
+    return J[0][0]*(J[1][1]*J[2][2]-J[1][2]*J[2][1])-J[0][1]*(J[1][0]*J[2][2]-J[1][2]*J[2][0])+J[0][2]*(J[1][0]*J[2][1]-J[1][1]*J[2][0])
+
+
+def exact_transverse_singular_corners(parent):
+    corners=[]
+    for u in (F(0),F(1)):
+        for v in (F(0),F(1)):
+            if exact_jacobian_determinant(parent,(u,v,F(1,2))) == 0:
+                corners.append((u,v))
+    return corners
+
+
 def span_intervals(U, p):
     nctrl = len(U) - p - 1
     return [(i, U[i], U[i + 1]) for i in range(p, nctrl) if U[i] < U[i + 1]]
@@ -445,6 +528,209 @@ def assemble_elasticity(data, parents, control_ids, order, young, poisson, body_
     return K,force,signs,jac_range
 
 
+def axis_cell_data(U, p, order, lo, hi):
+    """Basis data for a subinterval contained in one nonzero knot span."""
+    if not lo < hi:
+        raise ValueError(f'empty parameter interval [{lo}, {hi}]')
+    span = next((i for i in range(p, len(U)-p-1)
+                 if U[i] < U[i+1] and U[i] <= lo and hi <= U[i+1]), None)
+    if span is None:
+        raise ValueError(f'quadrature interval [{lo}, {hi}] crosses a knot span')
+    nctrl = len(U)-p-1
+    spline = BSpline(np.array([float(x) for x in U]), np.eye(nctrl), p, extrapolate=False)
+    points01, weights01 = quadrature(order)
+    points = float(lo) + (float(hi)-float(lo))*points01
+    active = np.arange(span-p, span+1, dtype=int)
+    return {'active': active, 'N': np.asarray(spline(points)[:,active], dtype=float),
+            'dN': np.asarray(spline.derivative()(points)[:,active], dtype=float),
+            'weights': weights01*(float(hi)-float(lo))}
+
+
+def exact_error_integral_cell(parent, control_ids, solution, intervals, order, young, poisson):
+    axes = [axis_cell_data(parent.knots_exact[a], parent.degree[a], order, *intervals[a])
+            for a in range(3)]
+    ev = tensor_quadrature_element(parent, axes)
+    if not np.isfinite(ev['det']).all() or np.any(ev['det'] == 0):
+        raise ValueError(f'zero/nonfinite Jacobian in error integral for {parent.id}')
+    local = solution[control_ids[parent.id].ravel()[ev['active']]]
+    uh = ev['R'] @ local
+    grad_uh = np.einsum('ic,qib->qcb', local, ev['grad'])
+    eps_h = .5*(grad_uh + np.swapaxes(grad_uh, 1, 2))
+    grad_exact = manufactured_gradient(ev['X'])
+    eps_exact = .5*(grad_exact + np.swapaxes(grad_exact, 1, 2))
+    de = eps_h-eps_exact
+    trace = np.trace(de, axis1=1, axis2=2)
+    mu=young/(2*(1+poisson)); lam=young*poisson/((1+poisson)*(1-2*poisson))
+    energy_error = lam*trace**2 + 2*mu*np.einsum('qij,qij->q',de,de)
+    trace_exact = np.trace(eps_exact, axis1=1, axis2=2)
+    exact_energy = lam*trace_exact**2 + 2*mu*np.einsum('qij,qij->q',eps_exact,eps_exact)
+    du = uh-manufactured_displacement(ev['X'])
+    w = ev['weights']*np.abs(ev['det'])
+    return np.array([np.dot(w,np.einsum('qi,qi->q',du,du)),
+                     np.dot(w,energy_error), np.dot(w,exact_energy)],dtype=float)
+
+
+def corners_on_cell(corners, u_interval, v_interval):
+    return [(u,v) for u,v in corners if u in u_interval and v in v_interval]
+
+
+def adaptive_corner_cell(parent, control_ids, solution, intervals, corners, depth, order, young, poisson):
+    base = exact_error_integral_cell(parent,control_ids,solution,intervals,order,young,poisson)
+    estimates = [base]
+    if depth == 0 or not corners:
+        return np.repeat(np.asarray(estimates), depth+1, axis=0)
+    um=(intervals[0][0]+intervals[0][1])/2
+    vm=(intervals[1][0]+intervals[1][1])/2
+    cells=[]
+    for ua,ub in ((intervals[0][0],um),(um,intervals[0][1])):
+        for va,vb in ((intervals[1][0],vm),(vm,intervals[1][1])):
+            child=list(intervals); child[0]=(ua,ub); child[1]=(va,vb)
+            child_corners=corners_on_cell(corners,(ua,ub),(va,vb))
+            if child_corners:
+                series=adaptive_corner_cell(parent,control_ids,solution,child,child_corners,
+                                            depth-1,order,young,poisson)
+            else:
+                val=exact_error_integral_cell(parent,control_ids,solution,child,order,young,poisson)
+                series=np.repeat(val[None,:],depth,axis=0)
+            cells.append(series)
+    for level in range(depth): estimates.append(np.sum([x[level] for x in cells],axis=0))
+    return np.asarray(estimates)
+
+
+def error_integral_estimates(parents, control_ids, solution, order=20, max_depth=8, young=210000., poisson=.3):
+    total=np.zeros((max_depth+1,3),dtype=float)
+    for parent in parents.values():
+        singular=exact_transverse_singular_corners(parent)
+        spans=[[(a,b) for _,a,b in span_intervals(parent.knots_exact[i],parent.degree[i])]
+               for i in range(3)]
+        for u in spans[0]:
+            for v in spans[1]:
+                local_corners=corners_on_cell(singular,u,v)
+                for w in spans[2]:
+                    intervals=[u,v,w]
+                    series=adaptive_corner_cell(parent,control_ids,solution,intervals,local_corners,
+                                                max_depth,order,young,poisson)
+                    total+=series
+    return total
+
+
+def solve_dirichlet(K, Fload, fixed_ids, fixed_values):
+    from scipy.sparse.linalg import spsolve
+    n=K.shape[0]
+    fixed=np.asarray(fixed_ids,dtype=int)
+    values=np.asarray(fixed_values,dtype=float)
+    if len(set(fixed.tolist())) != len(fixed): raise ValueError('duplicate fixed dof')
+    free=np.setdiff1d(np.arange(n,dtype=int),fixed,assume_unique=False)
+    u=np.zeros(n,dtype=float); u[fixed]=values
+    Kff=K[free,:][:,free].tocsr()
+    rhs=Fload[free]-K[free,:][:,fixed]@values
+    u[free]=spsolve(Kff,rhs)
+    if not np.isfinite(u).all(): raise ValueError('nonfinite displacement solution')
+    residual=K@u-Fload
+    relative=float(np.linalg.norm(residual[free])/max(np.linalg.norm(Fload[free]),np.linalg.norm((K@u)[free]),1.))
+    reactions=np.zeros(n,dtype=float); reactions[fixed]=residual[fixed]
+    return u,relative,reactions,free
+
+
+def run_m2_case(body_path, refinement, order, reference_order=20, max_depth=8, verbose=True):
+    data,parents,maps,_=build_analysis_mesh(body_path,refinement,verbose=False)
+    ndof=1+max(int(m.max()) for m in maps.values())
+    boundary_ids,boundary_values=project_boundary_values(data,parents,maps,manufactured_displacement,order=20)
+    fixed=np.asarray([3*int(i)+c for i in boundary_ids for c in range(3)],dtype=int)
+    values=boundary_values[boundary_ids].reshape(-1)
+    K,Fload,signs,jrange=assemble_elasticity(data,parents,maps,order,210000.,.3,
+                                             body_force=manufactured_body_force)
+    solution,free_residual,reactions,free=solve_dirichlet(K,Fload,fixed,values)
+    estimates=error_integral_estimates(parents,maps,solution,reference_order,max_depth)
+    chosen=None; depth_used=None; convergence=None
+    for depth in range(1,len(estimates)):
+        rel_e=abs(estimates[depth,1]-estimates[depth-1,1])/max(abs(estimates[depth,1]),1e-300)
+        rel_u=abs(estimates[depth,0]-estimates[depth-1,0])/max(abs(estimates[depth,0]),1e-300)
+        if rel_e <= 1e-8 and rel_u <= 1e-8:
+            chosen=estimates[depth]; depth_used=depth; convergence={'energy_relative_change':rel_e,'displacement_relative_change':rel_u}; break
+    if chosen is None:
+        chosen=estimates[-1]; depth_used=max_depth
+        convergence={'energy_relative_change':float(abs(estimates[-1,1]-estimates[-2,1])/max(abs(estimates[-1,1]),1e-300)),
+                     'displacement_relative_change':float(abs(estimates[-1,0]-estimates[-2,0])/max(abs(estimates[-1,0]),1e-300))}
+    resultant=Fload.reshape(-1,3).sum(axis=0)+reactions.reshape(-1,3).sum(axis=0)
+    force_scale=max(float(np.sum(np.linalg.norm(Fload.reshape(-1,3),axis=1))),1e-300)
+    result={'case':'M2_manufactured_solution','body_sha256':__import__('hashlib').sha256(Path(body_path).read_bytes()).hexdigest(),
+            'parents':len(parents),'refinement':refinement,'quadrature':order,'reference_quadrature':reference_order,
+            'reference_adaptive_depth':depth_used,'reference_converged':depth_used<max_depth or all(v<=1e-8 for v in convergence.values()),
+            'reference_relative_change':convergence,'scalar_dofs':ndof,'fixed_scalar_dofs':len(boundary_ids),
+            'free_system_relative_residual':free_residual,'relative_force_imbalance':float(np.linalg.norm(resultant)/force_scale),
+            'displacement_error_l2':float(np.sqrt(max(chosen[0],0.))),
+            'energy_error_norm':float(np.sqrt(max(chosen[1],0.))),
+            'exact_energy_norm':float(np.sqrt(max(chosen[2],0.))),
+            'relative_energy_error':float(np.sqrt(max(chosen[1],0.))/max(np.sqrt(max(chosen[2],0.)),1e-300)),
+            'jacobian_signs':{k:int(v) for k,v in signs.items()},'jacobian_abs_range':jrange}
+    if verbose: print(json.dumps(result,sort_keys=True,indent=2))
+    return result
+
+
+def region_face_controls(parent, region):
+    normal=int(region['axis']); tangents=tangent_axes(normal)
+    domains=[[ratio(x) for x in interval] for interval in region['domain']]
+    ids0=active_indices(parent.knots_exact[tangents[0]],parent.degree[tangents[0]],*domains[0])
+    ids1=active_indices(parent.knots_exact[tangents[1]],parent.degree[tangents[1]],*domains[1])
+    normal_index=parent.shape[normal]-1 if region['upper'] else 0
+    result=[]
+    for i in ids0:
+        for j in ids1:
+            idx=[0,0,0]; idx[normal]=normal_index; idx[tangents[0]]=i; idx[tangents[1]]=j
+            result.append(tuple(idx))
+    return result
+
+
+def constant_z_boundary_regions(data,parents,z_value,normal_axis=2):
+    accepted=[]
+    for region in unique_boundary_regions(data):
+        if int(region['axis']) != normal_axis: continue
+        p=parents[region['parent']]
+        controls=[p.h_exact[idx] for idx in region_face_controls(p,region)]
+        if controls and all(h[2]/h[3] == z_value for h in controls): accepted.append(region)
+    return accepted
+
+
+def boundary_global_ids(regions,parents,control_ids):
+    found=set()
+    for region in regions:
+        p=parents[region['parent']]
+        found.update(map(int,control_ids[p.id].ravel()[[flat_index(*idx,p.shape) for idx in region_face_controls(p,region)]]))
+    return np.asarray(sorted(found),dtype=int)
+
+
+def run_m3_case(body_path,refinement,order,verbose=True):
+    data,parents,maps,_=build_analysis_mesh(body_path,refinement,verbose=False)
+    top=constant_z_boundary_regions(data,parents,F(5))
+    bottom=constant_z_boundary_regions(data,parents,F(0))
+    if len(top)!=4: raise ValueError(f'expected four exact top annular regions, found {len(top)}')
+    if not bottom: raise ValueError('no exact bottom clamp regions were identified')
+    top_keys={(r['parent'],int(r['axis']),bool(r['upper']),str(r['domain'])) for r in top}
+    def pressure(region,X,area):
+        key=(region['parent'],int(region['axis']),bool(region['upper']),str(region['domain']))
+        return -area if key in top_keys else np.zeros_like(area)
+    K,Fload,signs,jrange=assemble_elasticity(data,parents,maps,order,210000.,.3,boundary_traction=pressure)
+    fixed_scalar=boundary_global_ids(bottom,parents,maps)
+    fixed=np.asarray([3*int(i)+c for i in fixed_scalar for c in range(3)],dtype=int)
+    solution,free_residual,reactions,free=solve_dirichlet(K,Fload,fixed,np.zeros(len(fixed)))
+    ext=Fload.reshape(-1,3).sum(axis=0); react=reactions.reshape(-1,3).sum(axis=0)
+    imbalance=float(np.linalg.norm(ext+react)/max(np.linalg.norm(ext),1e-300))
+    energy=float(.5*solution.dot(K@solution)); compliance=float(solution.dot(Fload))
+    expected=48.-4.*np.pi
+    load_error=float(np.linalg.norm(ext-np.array([0.,0.,-expected]))/expected)
+    result={'case':'M3_top_pressure_bottom_clamp','body_sha256':__import__('hashlib').sha256(Path(body_path).read_bytes()).hexdigest(),
+            'parents':len(parents),'refinement':refinement,'quadrature':order,'scalar_dofs':1+max(int(m.max()) for m in maps.values()),
+            'top_regions':len(top),'bottom_regions':len(bottom),'fixed_scalar_dofs':len(fixed_scalar),
+            'free_system_relative_residual':free_residual,'compliance_n_mm':compliance,'strain_energy_n_mm':energy,
+            'external_force_resultant_n':ext.tolist(),'support_reaction_resultant_n':react.tolist(),
+            'analytic_pressure_resultant_n':[0.,0.,-expected],'relative_pressure_resultant_error':load_error,
+            'relative_global_force_imbalance':imbalance,'jacobian_signs':{k:int(v) for k,v in signs.items()},
+            'jacobian_abs_range':jrange,'max_displacement_mm':float(np.max(np.linalg.norm(solution.reshape(-1,3),axis=1)))}
+    if verbose: print(json.dumps(result,sort_keys=True,indent=2))
+    return result
+
+
 def run_affine_patch(body_path, refinement=1, order=12, verbose=True):
     """M1: affine reproduction and exact-traction patch residual on Rust JSON."""
     young, poisson = 210000., .3
@@ -545,6 +831,11 @@ if __name__ == '__main__':
     ap.add_argument('--refinements', nargs='+', type=int, default=[1, 2, 4, 6])
     ap.add_argument('--m1-order', type=int, help='run the affine patch experiment at this Gauss order')
     ap.add_argument('--m1-refinement', type=int, default=1)
+    ap.add_argument('--m2', action='store_true', help='run the manufactured-solution experiment')
+    ap.add_argument('--m3', action='store_true', help='run the top-pressure/bottom-clamp experiment')
+    ap.add_argument('--orders', nargs='+', type=int, default=[5,8,12])
+    ap.add_argument('--reference-order', type=int, default=20)
+    ap.add_argument('--reference-max-depth', type=int, default=8)
     args = ap.parse_args()
     for path in args.bodies:
         raw = Path(path).read_bytes()
@@ -557,3 +848,12 @@ if __name__ == '__main__':
         if args.m1_order:
             print('M1_AFFINE_PATCH')
             run_affine_patch(path, refinement=args.m1_refinement, order=args.m1_order)
+        for level in args.refinements:
+            if args.m2:
+                for order in args.orders:
+                    print(f'M2_MANUFACTURED refinement={level} quadrature={order}')
+                    run_m2_case(path,level,order,args.reference_order,args.reference_max_depth)
+            if args.m3:
+                for order in args.orders:
+                    print(f'M3_PRESSURE refinement={level} quadrature={order}')
+                    run_m3_case(path,level,order)

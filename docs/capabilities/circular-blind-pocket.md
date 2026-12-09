@@ -114,6 +114,21 @@ compact refusal, regular validity, default fallback reason, and source
 atomicity. Its request has exact clearance `14/2525 mm` and remaining depth
 `13/100 mm`; no production special case is used.
 
+Recorded execution on tree `55bd84f8614cc22c0292f1fee6e96d6064b6adbd`,
+from `/tmp/sct-compact-occt-doc`:
+
+```bash
+env CARGO_TARGET_DIR=/tmp/sct-compact-blind-pocket/target /usr/bin/time -p rtk cargo test --profile iter --locked --offline --test blind_pocket
+```
+
+Result: 5 passed, 0 failed, 3 ignored; test runtime 3.05 s. Wall time was
+184.12 s including the cold library build. The run included both active
+generated tests above, each exercising 50 cases and requiring the compact
+five-parent result. The ignored tests were `bounded_compact_fallback_search`,
+`write_owner_iga_comparison_bodies`, and
+`circular_blind_pocket_exports_step_for_external_volume_audit`; none ran in
+this command. The direct fallback regression was among the five passing tests.
+
 An ignored Rust test writes the complete Rust-generated compact and regular
 `NurbsBody` JSON for the named witness under `/tmp` for an independent IGA
 workflow. The owner-provided `proof.py` and `iga_pocket_benchmark.py` archive

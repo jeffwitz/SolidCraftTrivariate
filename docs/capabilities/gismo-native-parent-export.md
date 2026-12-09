@@ -16,9 +16,10 @@ G+Smo tensor NURBS geometry, and the separate boundary map allows a reader to
 connect exact whole-side interfaces as a `gsMultiPatch`.
 
 The input native body remains the exact source. `gismo_geometry_map_v1`
-preserves each parent ID and its numeric G+Smo geometry ID. Numeric G+Smo IDs
-are zero-based, contiguous ordinals assigned by sorting persistent parent
-IDs. No project-specific attribute is added to a G+Smo XML element.
+preserves each parent ID and its zero-based XML geometry ordinal. Ordinals are
+assigned by sorting persistent parent IDs. The boundary map uses the same
+ordinals as G+Smo patch indices. No project-specific attribute is added to a
+G+Smo XML element.
 
 ## Representation and conversion
 
@@ -36,12 +37,13 @@ arithmetic.
 The four derived outputs are kept distinct:
 
 1. `geometry.xml`: standard G+Smo geometry XML.
-2. `geometry-map.json` (`gismo_geometry_map_v1`): geometry IDs, native IDs, axes, degrees, knot
-   vectors, active domains, lattice dimensions and control-order conventions.
-3. `boundary-map.json` (`gismo_boundary_map_v1`): exact interface sides and orientation, external
-   sides, and semantic boundary regions.
-4. `export-audit.json` (`gismo_export_audit_v1`): structural counts, scalar-conversion policy and
-   explicit qualification statuses.
+2. `geometry-map.json` (`gismo_geometry_map_v1`): XML geometry ordinals, native
+   IDs, axes, degrees, knot vectors, active domains, lattice dimensions and
+   control-order conventions.
+3. `boundary-map.json` (`gismo_boundary_map_v1`): exact interface sides and
+   orientation, external sides, and semantic boundary regions.
+4. `export-audit.json` (`gismo_export_audit_v1`): structural counts,
+   scalar-conversion policy and explicit qualification statuses.
 
 No maximum physical deviation is claimed for binary64 conversion. The exact
 input native body remains authoritative.
@@ -82,8 +84,34 @@ admissibility. Those remain separate contracts.
   scaled before export.
 - Invalid weights and control-lattice dimensions refuse without mutating the
   input. A partial interface refuses.
-- An independent pinned G+Smo reader checks XML loading,
-  parent-to-geometry ordering, `gsMultiPatch` interfaces, and
-  position/derivative values against an independently generated
-  exact-rational witness. This candidate is not complete until that reader
-  check passes.
+- The pinned G+Smo v26.09.0 reader loaded the asymmetric XML as two
+  `TensorNurbs3` patches with degrees `[1,2,3]`, shape `[3,4,5]`, and the
+  expected knot vectors and domains. Its four sample positions and derivative
+  matrices differ from the independent Fraction oracle by at most
+  `2.842e-14` and `7.105e-14`, respectively (acceptance threshold `1e-10`).
+  The map ordinal order is 0=`alpha-parent`, 1=`zeta-parent`.
+- The independent `gismo_boundary_map_v1` checker built one explicit
+  `gsMultiPatch` interface from ordinal 1, axis 2 upper to ordinal 0, axis 2
+  lower, with no tangent swap or flips; it did not call `computeTopology`.
+  The C0 topology preflight found 396 free vector degrees of freedom versus
+  432 when unconnected, verified 90 paired trace entries shared global
+  indices, and passed an affine patch test using Gauss-Legendre order 16 with
+  trace jump `2.22045e-16` and residual `7.73962e-11`. These are integration
+  preflight diagnostics, not a comparative elasticity measurement.
+- In this pinned reader, `Geometry.id()` reports 0 for both objects even
+  though their XML `id` attributes are 0 and 1. Native identity therefore
+  comes from the XML order and the explicit sidecar ordinal mapping, not that
+  runtime property.
+
+Reproduce the external checks after building the optional pinned reader:
+
+```sh
+tools/gismo/build_pinned.sh /tmp/gismo-s51-pinned
+/usr/bin/time -p python3 tools/gismo/check_asymmetric_witness.py \
+  --reader /tmp/gismo-s51-pinned/reader-build/gismo_xml_audit \
+  --preflight /tmp/gismo-s51-pinned/reader-build/gismo_elasticity_preflight \
+  tests/references/gismo/geometry.xml \
+  tests/references/gismo/geometry-map.json \
+  tests/references/gismo/boundary-map.json \
+  tests/references/gismo/asymmetric_exact_values.json
+```

@@ -10,7 +10,11 @@ import json
 from pathlib import Path
 import re
 import shutil
+import select
+import subprocess
+import sys
 import tempfile
+import time
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -264,6 +268,46 @@ def http_audit(root: Path) -> dict:
         thread.join(timeout=3)
 
 
+def launcher_audit(site: Path, extraction_root: Path) -> dict:
+    process = subprocess.Popen(
+        [sys.executable, str(site / "LANCER-LE-SITE.py"), "--no-browser"],
+        cwd=extraction_root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, bufsize=1)
+    lines = []
+    base = None
+    deadline = time.monotonic() + 10
+    try:
+        while time.monotonic() < deadline and process.poll() is None:
+            readable, _, _ = select.select([process.stdout], [], [], 0.25)
+            if not readable:
+                continue
+            line = process.stdout.readline()
+            if not line:
+                break
+            lines.append(line.rstrip())
+            match = re.search(r"URL: (http://127\.0\.0\.1:\d+/)", line)
+            if match:
+                base = match.group(1)
+                break
+        if not base:
+            raise ValueError("site launcher did not start from a different working directory: "
+                             + " | ".join(lines))
+        with urlopen(base, timeout=5) as response:
+            body = response.read().decode("utf-8", errors="replace")
+            if response.status != 200 or "project-home-" not in body:
+                raise ValueError("launcher root did not serve the revision-stamped project home")
+            if "no-store" not in response.headers.get("Cache-Control", ""):
+                raise ValueError("launcher response does not disable cache reuse")
+        return {"launcher_url": base, "launcher_cwd": str(extraction_root)}
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=3)
+
+
 def archive_audit(archive: Path, expected_site: Path) -> tuple[Path, Path]:
     if not archive.is_file():
         raise ValueError(f"archive missing: {archive}")
@@ -327,6 +371,7 @@ def main():
         # proves that its complete file set and bytes match the build tree.
         static = static_audit(extracted)
         http = http_audit(extracted)
+        launcher = launcher_audit(extracted, extracted_root)
         receipt = (
             "SOLIDCRAFT TRIVARIATE — VERIFIED OFFLINE HTML ARCHIVE\n\n"
             f"Source revision: {(site / 'BUILD-REVISION.txt').read_text(encoding='utf-8').splitlines()[0]}\n"
@@ -335,6 +380,7 @@ def main():
             f"{static['static_fragments']} static fragments checked; {static['rustdoc_fragment_skips']} Rustdoc dynamic fragments excluded.\n"
             f"PASS T3 — {static['manifest_assets']} distinct manifest-referenced assets; {static['manifest_asset_bytes']} bytes; package files match extracted ZIP.\n"
             f"PASS T4 — {http['http_gets']} local HTTP GETs returned expected content and no-cache headers; {http['http_bytes']} bytes.\n"
+            f"PASS T4 launcher — started from a different working directory at {launcher['launcher_url']}.\n"
             f"Downloads checked: {', '.join(http['downloads']) or 'none found'}.\n"
             "T5 — Browser rendering is reported separately; HTTP checks do not claim visual acceptance.\n"
             "External web links and dynamic WebGL rendering are not part of this static/HTTP audit.\n"

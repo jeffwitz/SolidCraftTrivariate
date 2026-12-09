@@ -172,8 +172,37 @@ regular path produced a valid nine-parent body; the default operator selected
 that fallback. The other two cases remained refusals. The regression
 `compact_storage_overflow_selects_valid_regular_fallback` checks the forced
 compact refusal, regular validity, default fallback reason, and source
-atomicity. Its request has exact clearance `14/2525 mm` and remaining depth
-`13/100 mm`; no production special case is used.
+atomicity, and now also checks that the default fallback body exactly equals
+the forced regular body. Its request has exact clearance `14/2525 mm` and
+remaining depth `13/100 mm`; no production special case is used.
+
+A third seeded family,
+`circular_blind_pocket_compact_generator_accepts_skewed_quadrilateral_prisms`,
+contains 50 strictly convex, non-rectangular quadrilateral prisms. It varies
+section width and height, lateral shear and upper-corner skew, uniform scale,
+translation, exact right-handed signed axis-permutation frames, upper/lower
+entry, and pocket depth. Each circle centre is an exact positive barycentric
+combination of the four corners; its radius is one third of a conservative
+rational lower bound on the centre-to-side clearance. Every generated request
+must use the compact construction and produce exactly five parents, pass
+`validate_structure` and `validate_interface_orientation`, and leave the
+source unchanged. For each case, a radius strictly greater than a rational
+upper bound on the minimum side clearance must be refused as
+`through_cut_crosses_parent_boundary`, again with the source unchanged. The
+50-case family checks accepted structure, exact interface compatibility and
+orientation, and atomic near-miss refusals; it does not provide an independent
+per-case volume oracle. The one-witness FreeCAD/OCCT audit above remains the
+only independent volume comparison recorded here.
+
+On test-coverage head `2f55969`, the full `blind_pocket` integration test file
+passed: 6 passed, 0 failed, 3 ignored. The run included all three generated
+50-case families and the deterministic regular-fallback identity regression.
+The test binary ran in 3.84 s after a 2 min 50 s build in the `iter` profile.
+The ignored bounded fallback search, IGA body export, and external STEP
+volume-audit export did not run. This execution does not qualify IGA
+admissibility, external volume accuracy for the generated skew family,
+connected-parent support, multi-span input parents, or history/plugin
+integration.
 
 Recorded execution on tree `55bd84f8614cc22c0292f1fee6e96d6064b6adbd`,
 from `/tmp/sct-compact-occt-doc`:

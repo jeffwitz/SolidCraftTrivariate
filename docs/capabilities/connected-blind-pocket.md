@@ -4,8 +4,10 @@ Kind: Capability candidate. `section_patches::blind_pocket_in_connected_body`
 composes the circular blind-pocket constructor with lateral interfaces in a
 connected `NurbsBody`. Candidate `luna/close-native-blind-pocket` registers
 the adapter in typed native history. Kernel/history tests qualify the
-admitted lateral-interface class; a SolidCraft document that creates and
-edits this connected input has not been qualified.
+admitted lateral-interface class. A headless SolidCraft run now qualifies a
+planner-built, two-parent L-profile extrusion with a partial lateral
+interface when the selected target is its single-span side arm. This does not
+qualify a pocket in the multi-span core parent or arbitrary connected bodies.
 
 ## Admitted class
 
@@ -63,9 +65,9 @@ The connected tests assert the actual construction mode and its matching
 parent count. On the compact-stack derivative, all 50 seeded two-parent cases
 used `CompactCoons` (50/50) with six result parents (`N + 4`); none fell back
 to `RegularNine`. The three-parent, two-neighbor witness also used
-`CompactCoons` and produced seven parents (`N + 4`). Native history, persistent
-recipes, replacement/replay, and the SolidCraft plugin route are pending.
-Analysis admissibility remains unqualified by this adapter.
+`CompactCoons` and produced seven parents (`N + 4`). The candidate's typed
+native history dispatches connected requests to this adapter. Analysis
+admissibility remains unqualified by this adapter.
 
 ## Exactness and regularity
 
@@ -131,10 +133,40 @@ and refuses a boundary-crossing near miss atomically.
 The current tests do not yet qualify arbitrary interface decompositions,
 nontrivial groups of several neighbors per face, or all possible body
 topologies. Typed history dispatches to this adapter when a connected native
-body and a unique admissible target are available. The plugin route is
-qualified only for the isolated uniform-prism scenario; no host-side recipe
-currently constructs the two-parent partial-interface witness for an
-end-to-end plugin test. Cap interfaces remain an explicit atomic refusal.
+body and a unique admissible target are available. The headless script
+`scripts/headless_plugin/connected_l_profile.py` builds a connected L prism
+through the native ring planner, creates its two-parent stock with one
+partial lateral interface, and applies a 2 mm compact pocket to the one-span
+side arm. It verifies `native_topology_edit`, six result parents, the exact
+analytic volume, sidecar audit, native STEP export and OCCT solid closure.
+The other, multi-span parent remains byte-identical (299 serialized bytes;
+SHA-256 `0ce4cb6dd57070e920c662b61028c0112ae6580325e7243a1fac7959bb9d11fd`).
+A core-target request is atomically refused as
+`connected_blind_pocket_target_not_single_span_prism`; this documents the
+current geometric limit rather than qualifying that target.
 
-The connected plugin gap is recorded in the
-[S4.4 closeout report](../reviews/2026-12-09-s4-4-pocket-closeout/README.md).
+In this witness the extrusion thickness is uniform and aligned with the
+global frame. The plugin's current `native_cut_input` still uses the overall
+`SectionHistory` height to recognize a top or bottom sketch plane and
+classify the cut direction. That agrees with this admitted witness but does
+not establish a selected target's local entry face, axis or available depth
+when connected parents have different frames or extents. Before admitting
+those bodies, resolve the support from the selected native design face and
+target parent, then let the kernel determine local depth admissibility. Cap
+interfaces remain an explicit atomic refusal.
+
+OCCT reads the connected witness STEP as one valid, closed solid and its
+volume differs from the host measure by about `9.34e-9` relative. The default
+OCCT/FreeCAD bounding box reports X maximum `16.0714286 mm`; OCCT
+`AddOptimal`, FreeCAD `optimalBoundingBox`, and all edge optimal boxes report
+`15.0000001 mm`. The only oversized default box is for a B-spline face whose
+optimal box ends at `13.5000001 mm` over UV/support domain `[0,1] x [0,1]`.
+This is a conservative support-surface bound, not evidence that the trimmed
+solid exceeds its stock. The numerical envelope is about `1e-7 mm`; no exact
+bounding-box equality is claimed. The two independent diagnostics are
+`scripts/headless_plugin/step_bbox_diagnostic.cpp` and
+`scripts/headless_plugin/step_bbox_freecad.FCMacro`.
+
+The host witness and its remaining limits are recorded in the
+[connected pocket host report](../reviews/2026-12-09-connected-pocket-host/README.md)
+and the broader [S4.4 closeout report](../reviews/2026-12-09-s4-4-pocket-closeout/README.md).

@@ -3,8 +3,8 @@ use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::json::Json;
 use solidcraft_trivariate::section_patches::CircularBlindPocket;
 use solidcraft_trivariate::section_patches::{
-    reference_from_json, reference_json, verified_revision, BlindPocketRequest, NativeFeature,
-    PocketConstruction, PocketEntry, PocketFrame,
+    reference_from_json, reference_json, verified_revision, BlindPocketRequest, CapPick,
+    NativeFeature, PocketConstruction, PocketEntry, PocketFrame,
 };
 
 type Q = BigRational;
@@ -198,6 +198,40 @@ fn invalid_entry_face_refuses_without_changing_the_feature() {
         "blind_pocket_entry_region_not_found"
     );
     assert_eq!(feature.revision(), before);
+}
+
+#[test]
+fn blind_pocket_cap_wall_edge_resolves_to_its_native_contour() {
+    let mut feature = NativeFeature::new("native-pocket-cap-pick".into(), recipe()).unwrap();
+    let pocket_request = request(&feature, q(2, 1));
+    feature.blind_pocket(pocket_request).unwrap();
+    let body = feature.body();
+    let faces = body.split_edge_face_regions().unwrap();
+    let role = |index: usize| {
+        body.boundary_regions[faces[index]]
+            .lineage
+            .field("role")
+            .and_then(Json::text)
+    };
+    let cap_end = (0..faces.len())
+        .find(|&index| role(index) == Ok("cap_end"))
+        .unwrap();
+    let blind_wall = (0..faces.len())
+        .find(|&index| role(index) == Ok("blind_wall"))
+        .unwrap();
+
+    assert_eq!(
+        feature
+            .pick_resolver()
+            .unwrap()
+            .resolve_cap([cap_end, blind_wall])
+            .unwrap(),
+        CapPick {
+            contour: "pocket-a".into(),
+            upper: true,
+            entity: "circle-a".into(),
+        }
+    );
 }
 
 #[test]

@@ -552,6 +552,10 @@ def exact_error_integral_cell(parent, control_ids, solution, intervals, order, y
     axes = [axis_cell_data(parent.knots_exact[a], parent.degree[a], order, *intervals[a])
             for a in range(3)]
     ev = tensor_quadrature_element(parent, axes)
+    return error_integral_from_element(parent,control_ids,solution,ev,young,poisson)
+
+
+def error_integral_from_element(parent, control_ids, solution, ev, young, poisson):
     if not np.isfinite(ev['det']).all() or np.any(ev['det'] == 0):
         raise ValueError(f'zero/nonfinite Jacobian in error integral for {parent.id}')
     local = solution[control_ids[parent.id].ravel()[ev['active']]]
@@ -570,6 +574,99 @@ def exact_error_integral_cell(parent, control_ids, solution, intervals, order, y
     w = ev['weights']*np.abs(ev['det'])
     return np.array([np.dot(w,np.einsum('qi,qi->q',du,du)),
                      np.dot(w,energy_error), np.dot(w,exact_energy)],dtype=float)
+
+
+def basis_at_points(U,p,interval,points):
+    lo,hi=interval
+    span=next((i for i in range(p,len(U)-p-1)
+              if U[i] < U[i+1] and U[i] <= lo and hi <= U[i+1]),None)
+    if span is None: raise ValueError(f'point interval [{lo},{hi}] crosses a knot span')
+    nctrl=len(U)-p-1
+    spline=BSpline(np.array([float(x) for x in U]),np.eye(nctrl),p,extrapolate=False)
+    derivative=spline.derivative()
+    active=np.arange(span-p,span+1,dtype=int)
+    return active,np.asarray(spline(points)[:,active],dtype=float),np.asarray(derivative(points)[:,active],dtype=float)
+
+
+def arbitrary_point_element(parent,intervals,points,param_weights):
+    axis_data=[basis_at_points(parent.knots_exact[a],parent.degree[a],intervals[a],points[:,a])
+               for a in range(3)]
+    active=[x[0] for x in axis_data]
+    N=[x[1] for x in axis_data]; dN=[x[2] for x in axis_data]
+    P=np.einsum('qi,qj,qk->qijk',N[0],N[1],N[2],optimize=True).reshape(len(points),-1)
+    dP=[np.einsum('qi,qj,qk->qijk',dN[0],N[1],N[2],optimize=True).reshape(P.shape),
+        np.einsum('qi,qj,qk->qijk',N[0],dN[1],N[2],optimize=True).reshape(P.shape),
+        np.einsum('qi,qj,qk->qijk',N[0],N[1],dN[2],optimize=True).reshape(P.shape)]
+    local_indices=np.array([flat_index(i,j,k,parent.shape) for i in active[0] for j in active[1] for k in active[2]],dtype=int)
+    H=np.asarray(parent.h_exact,dtype=float).reshape(-1,4)[local_indices]
+    w=H[:,3]; den=P@w
+    if not np.isfinite(den).all() or np.any(den<=0): raise ValueError(f'nonpositive quadrature weight in {parent.id}')
+    R=P*w[None,:]/den[:,None]
+    X=(P@H[:,:3])/den[:,None]
+    dR=np.empty((len(points),len(w),3),dtype=float); dX=np.empty((len(points),3,3),dtype=float)
+    for axis in range(3):
+        dden=dP[axis]@w
+        dR[:,:,axis]=(dP[axis]*w[None,:]-R*dden[:,None])/den[:,None]
+        dX[:,:,axis]=(dP[axis]@H[:,:3]-X*dden[:,None])/den[:,None]
+    det=np.linalg.det(dX)
+    if not np.isfinite(det).all() or np.any(det==0): raise ValueError(f'zero/nonfinite Jacobian in Duffy oracle for {parent.id}')
+    inv=np.linalg.inv(dX)
+    grad=np.einsum('qia,qab->qib',dR,inv)
+    return {'active':local_indices,'R':R,'X':X,'grad':grad,'det':det,'weights':param_weights}
+
+
+def duffy_corner_error_integral(parent,control_ids,solution,intervals,corner,order,young,poisson):
+    r,wr=quadrature(order); t,wt=quadrature(order); z,wz=quadrature(order)
+    u0,u1=intervals[0]; v0,v1=intervals[1]; w0,w1=intervals[2]
+    hu=float(u1-u0); hv=float(v1-v0); hw=float(w1-w0)
+    su=1. if corner[0]==u0 else -1.
+    sv=1. if corner[1]==v0 else -1.
+    if corner[0] not in (u0,u1) or corner[1] not in (v0,v1):
+        raise ValueError('declared singular point is not a corner of its integration cell')
+    rr,tt,zz=np.meshgrid(r,t,z,indexing='ij')
+    rweights,tweights, zweights=np.meshgrid(wr,wt,wz,indexing='ij')
+    wpoints=float(w0)+hw*zz
+    param_weights=(rweights*tweights*zweights)*(hu*hv*hw*rr)
+    combined=np.zeros(3,dtype=float)
+    for first in (True,False):
+        if first:
+            up=float(corner[0])+su*hu*rr
+            vp=float(corner[1])+sv*hv*rr*tt
+        else:
+            up=float(corner[0])+su*hu*rr*tt
+            vp=float(corner[1])+sv*hv*rr
+        points=np.column_stack((up.ravel(),vp.ravel(),wpoints.ravel()))
+        ev=arbitrary_point_element(parent,intervals,points,param_weights.ravel())
+        combined+=error_integral_from_element(parent,control_ids,solution,ev,young,poisson)
+    return combined
+
+
+def duffy_error_cell(parent,control_ids,solution,intervals,corners,order,young,poisson):
+    if not corners: return exact_error_integral_cell(parent,control_ids,solution,intervals,order,young,poisson)
+    if len(corners)==1:
+        return duffy_corner_error_integral(parent,control_ids,solution,intervals,corners[0],order,young,poisson)
+    um=(intervals[0][0]+intervals[0][1])/2; vm=(intervals[1][0]+intervals[1][1])/2
+    total=np.zeros(3,dtype=float)
+    for ua,ub in ((intervals[0][0],um),(um,intervals[0][1])):
+        for va,vb in ((intervals[1][0],vm),(vm,intervals[1][1])):
+            child=list(intervals); child[0]=(ua,ub); child[1]=(va,vb)
+            child_corners=corners_on_cell(corners,(ua,ub),(va,vb))
+            total+=duffy_error_cell(parent,control_ids,solution,child,child_corners,order,young,poisson)
+    return total
+
+
+def duffy_error_integral(parents,control_ids,solution,order,young=210000.,poisson=.3):
+    total=np.zeros(3,dtype=float)
+    for parent in parents.values():
+        singular=exact_transverse_singular_corners(parent)
+        spans=[[(a,b) for _,a,b in span_intervals(parent.knots_exact[i],parent.degree[i])]
+               for i in range(3)]
+        for u in spans[0]:
+            for v in spans[1]:
+                local_corners=corners_on_cell(singular,u,v)
+                for w in spans[2]:
+                    total+=duffy_error_cell(parent,control_ids,solution,[u,v,w],local_corners,order,young,poisson)
+    return total
 
 
 def corners_on_cell(corners, u_interval, v_interval):
@@ -634,7 +731,7 @@ def solve_dirichlet(K, Fload, fixed_ids, fixed_values):
     return u,relative,reactions,free
 
 
-def run_m2_case(body_path, refinement, order, reference_order=20, max_depth=8, verbose=True):
+def run_m2_case(body_path, refinement, order, reference_order=20, max_depth=8, verbose=True, duffy=False):
     data,parents,maps,_=build_analysis_mesh(body_path,refinement,verbose=False)
     ndof=1+max(int(m.max()) for m in maps.values())
     boundary_ids,boundary_values=project_boundary_values(data,parents,maps,manufactured_displacement,order=20)
@@ -644,22 +741,35 @@ def run_m2_case(body_path, refinement, order, reference_order=20, max_depth=8, v
                                              body_force=manufactured_body_force)
     solution,free_residual,reactions,free=solve_dirichlet(K,Fload,fixed,values)
     solution=solution.reshape(-1,3)
-    estimates=error_integral_estimates(parents,maps,solution,reference_order,max_depth)
-    chosen=None; depth_used=None; convergence=None
-    for depth in range(1,len(estimates)):
-        rel_e=abs(estimates[depth,1]-estimates[depth-1,1])/max(abs(estimates[depth,1]),1e-300)
-        rel_u=abs(estimates[depth,0]-estimates[depth-1,0])/max(abs(estimates[depth,0]),1e-300)
-        if rel_e <= 1e-8 and rel_u <= 1e-8:
-            chosen=estimates[depth]; depth_used=depth; convergence={'energy_relative_change':rel_e,'displacement_relative_change':rel_u}; break
-    if chosen is None:
-        chosen=estimates[-1]; depth_used=max_depth
-        convergence={'energy_relative_change':float(abs(estimates[-1,1]-estimates[-2,1])/max(abs(estimates[-1,1]),1e-300)),
-                     'displacement_relative_change':float(abs(estimates[-1,0]-estimates[-2,0])/max(abs(estimates[-1,0]),1e-300))}
+    if duffy:
+        estimate20=duffy_error_integral(parents,maps,solution,20)
+        estimate24=duffy_error_integral(parents,maps,solution,24)
+        rel_e=float(abs(estimate24[1]-estimate20[1])/max(abs(estimate24[1]),1e-300))
+        rel_u=float(abs(estimate24[0]-estimate20[0])/max(abs(estimate24[0]),1e-300))
+        chosen=estimate24; depth_used=None
+        convergence={'energy_relative_change':rel_e,'displacement_relative_change':rel_u}
+        reference_converged=rel_e<=1e-8 and rel_u<=1e-8
+        reference_method='duffy_q20_q24'
+    else:
+        estimates=error_integral_estimates(parents,maps,solution,reference_order,max_depth)
+        chosen=None; depth_used=None; convergence=None
+        for depth in range(1,len(estimates)):
+            rel_e=abs(estimates[depth,1]-estimates[depth-1,1])/max(abs(estimates[depth,1]),1e-300)
+            rel_u=abs(estimates[depth,0]-estimates[depth-1,0])/max(abs(estimates[depth,0]),1e-300)
+            if rel_e <= 1e-8 and rel_u <= 1e-8:
+                chosen=estimates[depth]; depth_used=depth; convergence={'energy_relative_change':rel_e,'displacement_relative_change':rel_u}; break
+        if chosen is None:
+            chosen=estimates[-1]; depth_used=max_depth
+            convergence={'energy_relative_change':float(abs(estimates[-1,1]-estimates[-2,1])/max(abs(estimates[-1,1]),1e-300)),
+                         'displacement_relative_change':float(abs(estimates[-1,0]-estimates[-2,0])/max(abs(estimates[-1,0]),1e-300))}
+        reference_converged=depth_used<max_depth or all(v<=1e-8 for v in convergence.values())
+        reference_method='subdivided_fixed_gauss20'
     resultant=Fload.reshape(-1,3).sum(axis=0)+reactions.reshape(-1,3).sum(axis=0)
     force_scale=max(float(np.sum(np.linalg.norm(Fload.reshape(-1,3),axis=1))),1e-300)
     result={'case':'M2_manufactured_solution','body_sha256':__import__('hashlib').sha256(Path(body_path).read_bytes()).hexdigest(),
-            'parents':len(parents),'refinement':refinement,'quadrature':order,'reference_quadrature':reference_order,
-            'reference_adaptive_depth':depth_used,'reference_converged':depth_used<max_depth or all(v<=1e-8 for v in convergence.values()),
+            'parents':len(parents),'refinement':refinement,'quadrature':order,
+            'reference_quadrature':reference_order,'reference_quadratures':[20,24] if duffy else [reference_order],
+            'reference_method':reference_method,'reference_adaptive_depth':depth_used,'reference_converged':reference_converged,
             'reference_relative_change':convergence,'scalar_dofs':ndof,'fixed_scalar_dofs':len(boundary_ids),
             'free_system_relative_residual':free_residual,'relative_force_imbalance':float(np.linalg.norm(resultant)/force_scale),
             'displacement_error_l2':float(np.sqrt(max(chosen[0],0.))),
@@ -835,6 +945,7 @@ if __name__ == '__main__':
     ap.add_argument('--m1-order', type=int, help='run the affine patch experiment at this Gauss order')
     ap.add_argument('--m1-refinement', type=int, default=1)
     ap.add_argument('--m2', action='store_true', help='run the manufactured-solution experiment')
+    ap.add_argument('--m2-duffy', action='store_true', help='run M2 with the separately preregistered Duffy reference rule')
     ap.add_argument('--m3', action='store_true', help='run the top-pressure/bottom-clamp experiment')
     ap.add_argument('--orders', nargs='+', type=int, default=[5,8,12])
     ap.add_argument('--reference-order', type=int, default=20)
@@ -852,10 +963,10 @@ if __name__ == '__main__':
             print('M1_AFFINE_PATCH')
             run_affine_patch(path, refinement=args.m1_refinement, order=args.m1_order)
         for level in args.refinements:
-            if args.m2:
+            if args.m2 or args.m2_duffy:
                 for order in args.orders:
-                    print(f'M2_MANUFACTURED refinement={level} quadrature={order}')
-                    run_m2_case(path,level,order,args.reference_order,args.reference_max_depth)
+                    print(f'M2_MANUFACTURED refinement={level} quadrature={order} duffy={args.m2_duffy}')
+                    run_m2_case(path,level,order,args.reference_order,args.reference_max_depth,duffy=args.m2_duffy)
             if args.m3:
                 for order in args.orders:
                     print(f'M3_PRESSURE refinement={level} quadrature={order}')

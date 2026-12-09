@@ -77,3 +77,6 @@ The packager writes `build/solidcraft-trivariate-html.zip`, with
 gallery. It refuses to present a missing or incomplete Sphinx build as the
 complete manual. For a smaller source-only preview, run the same script
 with `--source-only` (it retains the local manual entry page).
+
+Chapters not yet present in the published Sphinx build link directly to the
+matching RST source instead of an unavailable HTML path.

@@ -31,11 +31,19 @@ jobs:
           path: build/manual
           include-hidden-files: true
 
+      - name: Package complete HTML preview
+        run: python3 scripts/package_public_docs.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solidcraft-trivariate-html
+          path: build/public-html
+          include-hidden-files: true
+
       - name: Stage gallery entry and native covers
         working-directory: docs/site
         run: |
           mkdir -p ../../build/manual-gallery-links
-          cp --parents index.html box-cylinder/tall/manifest.json box-cylinder/tall/*.patches.json ../../build/manual-gallery-links/
+          cp --parents index.html project.css capabilities.json illustrations/*.svg illustrations/README.md box-cylinder/tall/manifest.json box-cylinder/tall/*.patches.json ../../build/manual-gallery-links/
       - uses: actions/upload-artifact@v4
         with:
           name: manual-gallery-links
@@ -70,8 +78,11 @@ jobs:
           rsync -a --delete "$RUNNER_TEMP/manual/" manual/
           test -s "$RUNNER_TEMP/gallery-links/index.html"
           cp "$RUNNER_TEMP/gallery-links/index.html" index.html
+          cp "$RUNNER_TEMP/gallery-links/project.css" "$RUNNER_TEMP/gallery-links/capabilities.json" ./
+          mkdir -p illustrations
+          cp "$RUNNER_TEMP/gallery-links/illustrations/"* illustrations/
           cp "$RUNNER_TEMP/gallery-links/box-cylinder/tall/"*.json box-cylinder/tall/
-          git add -f -- manual index.html box-cylinder/tall/manifest.json box-cylinder/tall/*.patches.json
+          git add -f -- manual index.html project.css capabilities.json illustrations box-cylinder/tall/manifest.json box-cylinder/tall/*.patches.json
           if ! git diff --cached --quiet; then
             git commit -m "Publish scientific manual from ${GITHUB_SHA}"
             git pull --rebase origin gh-pages

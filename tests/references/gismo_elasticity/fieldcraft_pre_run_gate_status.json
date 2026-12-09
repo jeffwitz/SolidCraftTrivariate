@@ -141,7 +141,23 @@
         "only_analysis_differences": "quadrature metadata",
         "audit_differences": "quadrature metadata and dependent payload hashes"
       },
-      "external_gismo_reader_used": false,
+      "external_gismo_reader_used": true,
+      "external_gismo_reader_validation": {
+        "status": "passed_validate_only_no_mechanics",
+        "binary": "/tmp/sct-gismo-final-build/fieldcraft_elasticity",
+        "binary_sha256": "7154ae0dee3ffd323341da8b9208a99840a8acc4c83acf2f88e6eaf249c1b71e",
+        "q16_command": "fieldcraft_elasticity --bundle /tmp/sct-gismo-h0-bundle-root-q16 --quadrature-order 16 --output /tmp/sct-gismo-validate-q16.json --validate-only",
+        "q16_output_sha256": "72361df82553ecfe74f695d3e2edfd1b74e04c0c69d3817fb7face64dfbcc4dd",
+        "q32_command": "fieldcraft_elasticity --bundle /tmp/sct-gismo-h0-bundle-root-q32 --quadrature-order 32 --output /tmp/sct-gismo-validate-q32.json --validate-only",
+        "q32_output_sha256": "27fda20684089afb5c4440b48c0d68c50c664abd5411aa5074a9cf2035d0b981",
+        "validated_patch_count": 10,
+        "validated_interface_count": 11,
+        "validated_scalar_dofs": 171,
+        "validated_vector_dofs": 513,
+        "q16_quadrature_nodes_per_direction": 16,
+        "q32_quadrature_nodes_per_direction": 32,
+        "mechanical_assembly_or_solve": false
+      },
       "mechanical_assembly_or_solve": false
     },
     "rust_h0_matrix_load_driver_build": {
@@ -206,7 +222,6 @@
   "pending": {
     "fieldcraft_h0_q16_cross_check": "not run; this is the proposed first pilot result and remains required before the corpus campaign",
     "campaign_mechanics_executable": "G+Smo h0 mechanics driver is in development and not yet pinned",
-    "external_gismo_xml_readback_for_h0_bundle": "not run",
     "refreshed_campaign_environment_after_mechanics_driver_build": "not captured"
   },
   "gismo_wrapper_witness_reported_by_owner": {
@@ -223,7 +238,6 @@
     "qualification_limit": "does not verify gsDofMapper numbering for the 15 FieldCraft manifests"
   },
   "fieldcraft_solve_block_reasons": [
-    "FieldCraft h0 q16 agreement has not been run",
     "G+Smo campaign mechanics executable is not pinned",
     "Campaign environment has not been refreshed with the mechanics executable"
   ],

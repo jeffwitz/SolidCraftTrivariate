@@ -48,6 +48,29 @@ Branch [`luna/compact-blind-pocket`](https://github.com/jeffwitz/SolidCraftTriva
   fallback classification found no blocker. It also noted that independent
   volume validation remains limited to one FreeCAD/OCCT witness; generated
   corpus tests primarily check construction structure and interfaces.
+- A separate test-only follow-up branch,
+  [`codex/quadrilateral-blind-pocket-generator`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/codex/quadrilateral-blind-pocket-generator),
+  is based on `d09ac04` and is at `35cab564ce017b82b1ad389b6b9559d51997a3ed`.
+  It adds 50 seeded strictly convex, non-rectangular quadrilateral prisms
+  varying shear/skew, scale, translation, exact right-handed frame
+  permutations, entry side and depth. Every case requires `CompactCoons`, five
+  parents, exact structural/interface-orientation audits and an unchanged
+  source. Fifty paired near-miss requests must return
+  `through_cut_crosses_parent_boundary` atomically. The generator uses exact
+  rational clearance bounds; it has no independent per-case volume oracle.
+  No production file changes.
+
+  Exact focused command rerun on the final code tree:
+
+  ```bash
+  env CARGO_TARGET_DIR=/tmp/sct-compact-blind-pocket/target rtk cargo test --profile iter --locked --offline --test blind_pocket
+  ```
+
+  Result: 6 passed, 3 ignored; 3.55 s test time. `cargo fmt --all -- --check`
+  and `git diff --check` passed. The first cold compile attempt exposed two
+  missing test-only rational helper references; both were fixed before the
+  successful run. No full qualification or generated-family volume audit was
+  run.
 - A Rust-generated compact STEP witness was imported independently by FreeCAD
   26.3/OCCT as one valid closed solid. The analytic volume discrepancy was
   `1.295e-7` relative on that one witness only.

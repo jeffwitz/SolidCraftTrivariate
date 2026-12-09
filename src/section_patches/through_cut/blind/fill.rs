@@ -4,6 +4,7 @@ use super::super::ring::{self, RingPatch};
 use super::super::Result;
 use super::H2;
 use crate::exact::bezier::Q;
+use crate::exact::tensor_jacobian::TensorBernstein;
 use num_traits::{One, Signed, Zero};
 
 #[derive(Clone)]
@@ -20,6 +21,401 @@ pub(super) struct DiskFill {
     pub(super) sectors: Vec<PlanarPatch>,
     pub(super) core: PlanarPatch,
     pub(super) certified_cells: usize,
+}
+
+pub(super) enum CompactFailure {
+    Candidate(&'static str),
+    Invariant(&'static str),
+}
+
+struct CompactBoundary {
+    corners: Vec<H2>,
+    u_breaks: Vec<Q>,
+    v_breaks: Vec<Q>,
+    bottom: Vec<Vec<H2>>,
+    top: Vec<Vec<H2>>,
+    left: Vec<Vec<H2>>,
+    right: Vec<Vec<H2>>,
+}
+
+impl From<&'static str> for CompactFailure {
+    fn from(reason: &'static str) -> Self {
+        Self::Invariant(reason)
+    }
+}
+
+/// Build one tensor Coons disk directly from the four exact inner traces of
+/// the annular parents. The traces remain the same rational curves; only the
+/// derived floor representation is compacted.
+pub(super) fn compact_disk(
+    patches: &[RingPatch],
+    centre: &[Q; 2],
+    radius: &Q,
+) -> std::result::Result<(PlanarPatch, usize), CompactFailure> {
+    let boundary = prepare_compact_boundary(patches, centre, radius)?;
+    let (shape, net, certified_cells) = assemble_compact_net(&boundary)?;
+    Ok((
+        PlanarPatch {
+            degrees: [2, 2],
+            breaks: [boundary.u_breaks, boundary.v_breaks],
+            shape,
+            net,
+            arc_upper: false,
+            arc_reversed: false,
+        },
+        certified_cells,
+    ))
+}
+
+fn prepare_compact_boundary(
+    patches: &[RingPatch],
+    centre: &[Q; 2],
+    radius: &Q,
+) -> std::result::Result<CompactBoundary, CompactFailure> {
+    if patches.len() != 4 {
+        return Err(CompactFailure::Invariant(
+            "blind_pocket_compact_ring_partition_unsupported",
+        ));
+    }
+    let arcs = (0..4)
+        .map(|side| inner_arc(&patches[side], side))
+        .collect::<Result<Vec<_>>>()?;
+    let corners = circle_corners(&arcs)?;
+    let breaks = (0..4)
+        .map(|side| patches[side].breaks[ring::along_axis(side)].clone())
+        .collect::<Vec<_>>();
+    let u_breaks = merged_breaks(&breaks[0], &breaks[2])?;
+    let v_breaks = merged_breaks(&breaks[3], &breaks[1])?;
+    let bottom = restrict_curve_spans(&arcs[0], &breaks[0], &u_breaks)?;
+    let top = restrict_curve_spans(&arcs[2], &breaks[2], &u_breaks)?;
+    let left = restrict_curve_spans(&arcs[3], &breaks[3], &v_breaks)?;
+    let right = restrict_curve_spans(&arcs[1], &breaks[1], &v_breaks)?;
+    check_coons_corners(&bottom, &top, &left, &right)?;
+    certify_circle_arcs(&arcs, &breaks, centre, radius)?;
+    certify_circle_sweep(&arcs, &corners, centre)?;
+    Ok(CompactBoundary {
+        corners,
+        u_breaks,
+        v_breaks,
+        bottom,
+        top,
+        left,
+        right,
+    })
+}
+
+fn assemble_compact_net(
+    boundary: &CompactBoundary,
+) -> std::result::Result<([usize; 2], Vec<H2>, usize), CompactFailure> {
+    let [nu, nv] = [boundary.u_breaks.len() - 1, boundary.v_breaks.len() - 1];
+    let shape = [2 * nu + 1, 2 * nv + 1];
+    let mut net = vec![None; shape[0] * shape[1]];
+    let mut certified_cells = 0;
+    for i in 0..nu {
+        for j in 0..nv {
+            let cell = coons_cell(
+                &boundary.bottom[i],
+                &boundary.top[i],
+                &boundary.left[j],
+                &boundary.right[j],
+                [&boundary.u_breaks[i], &boundary.u_breaks[i + 1]],
+                [&boundary.v_breaks[j], &boundary.v_breaks[j + 1]],
+                [
+                    &boundary.corners[0],
+                    &boundary.corners[1],
+                    &boundary.corners[2],
+                    &boundary.corners[3],
+                ],
+            )?;
+            let singular = compact_cell_corners(i, j, nu, nv);
+            certify_compact_cell(&cell, &singular)?;
+            certified_cells += 1;
+            for a in 0..3 {
+                for b in 0..3 {
+                    let target = (2 * i + a) * shape[1] + 2 * j + b;
+                    if let Some(previous) = &net[target] {
+                        if previous != &cell[a * 3 + b] {
+                            return Err(CompactFailure::Invariant(
+                                "blind_pocket_compact_span_mismatch",
+                            ));
+                        }
+                    } else {
+                        net[target] = Some(cell[a * 3 + b].clone());
+                    }
+                }
+            }
+        }
+    }
+    let net = net
+        .into_iter()
+        .collect::<Option<Vec<_>>>()
+        .ok_or("blind_pocket_compact_span_mismatch")?;
+    // Every cell has an exact positive Jacobian numerator in its open
+    // interior; shared knot rows are exactly equal. The four outer circle
+    // arcs are exact, strictly monotone, and follow the ring's ordered corner
+    // sweep, so the boundary has winding number one. For each point inside
+    // the circle, topological degree is therefore one. All interior
+    // preimages have positive local degree, hence there is exactly one.
+    // Points outside have degree zero and no preimages; local openness rules
+    // out an interior preimage of the boundary. This proves coverage and
+    // injectivity without sampling or pairwise collision tests.
+    Ok((shape, net, certified_cells))
+}
+
+fn merged_breaks(first: &[Q], second: &[Q]) -> Result<Vec<Q>> {
+    if first.len() < 2
+        || second.len() < 2
+        || first[0] != Q::zero()
+        || second[0] != Q::zero()
+        || first.last() != Some(&Q::one())
+        || second.last() != Some(&Q::one())
+    {
+        return Err("blind_pocket_compact_break_domain_invalid");
+    }
+    let mut merged = first.iter().chain(second).cloned().collect::<Vec<_>>();
+    merged.sort();
+    merged.dedup();
+    Ok(merged)
+}
+
+fn restrict_curve_spans(curve: &[H2], source: &[Q], target: &[Q]) -> Result<Vec<Vec<H2>>> {
+    if source.len() < 2 || curve.len() != 2 * (source.len() - 1) + 1 {
+        return Err("blind_pocket_compact_arc_layout_invalid");
+    }
+    target
+        .windows(2)
+        .map(|interval| {
+            let source_span = (0..source.len() - 1)
+                .find(|&span| source[span] <= interval[0] && interval[1] <= source[span + 1])
+                .ok_or("blind_pocket_compact_arc_layout_invalid")?;
+            let width = &source[source_span + 1] - &source[source_span];
+            let a = (&interval[0] - &source[source_span]) / &width;
+            let b = (&interval[1] - &source[source_span]) / width;
+            crate::exact::bezier::restrict(&curve[2 * source_span..=2 * source_span + 2], &a, &b)
+                .map_err(|_| "blind_pocket_compact_arc_restriction_failed")
+        })
+        .collect()
+}
+
+fn check_coons_corners(
+    bottom: &[Vec<H2>],
+    top: &[Vec<H2>],
+    left: &[Vec<H2>],
+    right: &[Vec<H2>],
+) -> Result<()> {
+    let first = bottom
+        .first()
+        .ok_or("blind_pocket_compact_boundary_empty")?;
+    let last = bottom.last().ok_or("blind_pocket_compact_boundary_empty")?;
+    let top_first = top.first().ok_or("blind_pocket_compact_boundary_empty")?;
+    let top_last = top.last().ok_or("blind_pocket_compact_boundary_empty")?;
+    let left_first = left.first().ok_or("blind_pocket_compact_boundary_empty")?;
+    let left_last = left.last().ok_or("blind_pocket_compact_boundary_empty")?;
+    let right_first = right.first().ok_or("blind_pocket_compact_boundary_empty")?;
+    let right_last = right.last().ok_or("blind_pocket_compact_boundary_empty")?;
+    if first[0] != left_first[0]
+        || last[2] != right_first[0]
+        || top_first[0] != left_last[2]
+        || top_last[2] != right_last[2]
+    {
+        return Err("blind_pocket_compact_corner_gauge_mismatch");
+    }
+    Ok(())
+}
+
+fn certify_circle_arcs(
+    arcs: &[Vec<H2>],
+    source_breaks: &[Vec<Q>],
+    centre: &[Q; 2],
+    radius: &Q,
+) -> Result<()> {
+    if arcs.len() != 4
+        || source_breaks.len() != 4
+        || source_breaks.iter().any(|breaks| breaks.len() < 2)
+    {
+        return Err("blind_pocket_compact_boundary_invalid");
+    }
+    // The annular constructor's half-angle split gives spans shorter than
+    // pi and angularly ordered corner intervals. Verify exact circle
+    // identity and strict monotonicity on every actual stored span.
+    for (side, (arc, breaks)) in arcs.iter().zip(source_breaks).enumerate() {
+        if arc.len() != 2 * (breaks.len() - 1) + 1 {
+            return Err("blind_pocket_compact_arc_layout_invalid");
+        }
+        for span in 0..breaks.len() - 1 {
+            let piece = &arc[2 * span..=2 * span + 2];
+            let expected_ccw = side < 2;
+            if !homogeneous_circle_identity(piece, &centre[0], &centre[1], radius) {
+                return Err("blind_pocket_compact_circle_identity_unavailable");
+            }
+            match crate::section_patches::jacobian::certify_circle_arc_direction(
+                piece,
+                centre,
+                expected_ccw,
+            ) {
+                crate::section_patches::jacobian::CertificateStatus::Certified => {}
+                crate::section_patches::jacobian::CertificateStatus::Negative => {
+                    return Err("blind_pocket_compact_boundary_orientation_negative");
+                }
+                crate::section_patches::jacobian::CertificateStatus::Indeterminate => {
+                    return Err("blind_pocket_compact_boundary_orientation_indeterminate");
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn certify_circle_sweep(arcs: &[Vec<H2>], corners: &[H2], centre: &[Q; 2]) -> Result<()> {
+    if arcs.len() != 4 || corners.len() != 4 {
+        return Err("blind_pocket_compact_boundary_invalid");
+    }
+    let wedges = [(0, 1), (1, 2), (2, 3), (3, 0)];
+    for (side, (start, end)) in wedges.into_iter().enumerate() {
+        let start_ray = radial_vector(&corners[start], centre);
+        let end_ray = radial_vector(&corners[end], centre);
+        if !cross2(&start_ray, &end_ray).is_positive() {
+            return Err("blind_pocket_compact_corner_order_invalid");
+        }
+        let arc = &arcs[side];
+        for joint in (0..arc.len()).step_by(2) {
+            let point = &arc[joint];
+            if point == &corners[start] || point == &corners[end] {
+                continue;
+            }
+            let ray = radial_vector(point, centre);
+            if !cross2(&start_ray, &ray).is_positive() || !cross2(&ray, &end_ray).is_positive() {
+                return Err("blind_pocket_compact_circle_sweep_not_simple");
+            }
+        }
+    }
+    // Four successive positive corner turns are all strictly below pi.
+    // Their sum is a positive multiple of 2pi and less than 4pi, hence it is
+    // exactly 2pi. Together with the per-span strict angular monotonicity and
+    // the exact wedge membership above, the boundary has degree one.
+    Ok(())
+}
+
+fn radial_vector(point: &H2, centre: &[Q; 2]) -> [Q; 2] {
+    [
+        &point[0] - &centre[0] * &point[2],
+        &point[1] - &centre[1] * &point[2],
+    ]
+}
+
+fn cross2(first: &[Q; 2], second: &[Q; 2]) -> Q {
+    &first[0] * &second[1] - &first[1] * &second[0]
+}
+
+fn homogeneous_circle_identity(piece: &[H2], centre_x: &Q, centre_y: &Q, radius: &Q) -> bool {
+    if piece.len() < 2 {
+        return false;
+    }
+    let degree = piece.len() - 1;
+    let scalar = |coordinate: &dyn Fn(&H2) -> Q| {
+        TensorBernstein::new([degree, 0, 0], piece.iter().map(coordinate).collect())
+    };
+    let (Ok(x), Ok(y), Ok(w)) = (
+        scalar(&|h| &h[0] - centre_x * &h[2]),
+        scalar(&|h| &h[1] - centre_y * &h[2]),
+        scalar(&|h| radius * &h[2]),
+    ) else {
+        return false;
+    };
+    let (Ok(xx), Ok(yy), Ok(ww)) = (x.product(&x), y.product(&y), w.product(&w)) else {
+        return false;
+    };
+    xx.values
+        .iter()
+        .zip(&yy.values)
+        .zip(&ww.values)
+        .all(|((x, y), w)| x + y == *w)
+}
+
+fn coons_cell(
+    bottom: &[H2],
+    top: &[H2],
+    left: &[H2],
+    right: &[H2],
+    u: [&Q; 2],
+    v: [&Q; 2],
+    corners: [&H2; 4],
+) -> Result<Vec<H2>> {
+    if [bottom, top, left, right]
+        .iter()
+        .any(|curve| curve.len() != 3)
+    {
+        return Err("blind_pocket_compact_cell_boundary_invalid");
+    }
+    let half = Q::new(1.into(), 2.into());
+    let mut net = Vec::with_capacity(9);
+    for i in 0..3 {
+        let u = u[0] + (u[1] - u[0]) * &half * Q::from_integer(i.into());
+        for j in 0..3 {
+            let v = v[0] + (v[1] - v[0]) * &half * Q::from_integer(j.into());
+            let mut value = [Q::zero(), Q::zero(), Q::zero()];
+            for axis in 0..3 {
+                value[axis] = (&Q::one() - &v) * &bottom[i][axis]
+                    + &v * &top[i][axis]
+                    + (&Q::one() - &u) * &left[j][axis]
+                    + &u * &right[j][axis];
+                let blend = (&Q::one() - &u) * (&Q::one() - &v) * &corners[0][axis]
+                    + &u * (&Q::one() - &v) * &corners[1][axis]
+                    + (&Q::one() - &u) * &v * &corners[3][axis]
+                    + &u * &v * &corners[2][axis];
+                value[axis] -= blend;
+            }
+            net.push(value);
+        }
+    }
+    Ok(net)
+}
+
+fn compact_cell_corners(i: usize, j: usize, nu: usize, nv: usize) -> Vec<[bool; 2]> {
+    let mut corners = Vec::with_capacity(1);
+    if i == 0 && j == 0 {
+        corners.push([false, false]);
+    }
+    if i == 0 && j + 1 == nv {
+        corners.push([false, true]);
+    }
+    if i + 1 == nu && j == 0 {
+        corners.push([true, false]);
+    }
+    if i + 1 == nu && j + 1 == nv {
+        corners.push([true, true]);
+    }
+    corners
+}
+
+fn certify_compact_cell(
+    net: &[H2],
+    singular: &[[bool; 2]],
+) -> std::result::Result<(), CompactFailure> {
+    let weights = net.iter().map(|point| point[2].clone()).collect::<Vec<_>>();
+    match crate::section_patches::jacobian::certify_scalar_positive([2, 2], &weights) {
+        crate::section_patches::jacobian::CertificateStatus::Certified => {}
+        crate::section_patches::jacobian::CertificateStatus::Negative => {
+            return Err(CompactFailure::Candidate(
+                "blind_pocket_compact_weight_negative",
+            ));
+        }
+        crate::section_patches::jacobian::CertificateStatus::Indeterminate => {
+            return Err(CompactFailure::Candidate(
+                "blind_pocket_compact_weight_indeterminate",
+            ));
+        }
+    }
+    let homogeneous = net.iter().cloned().collect::<Vec<_>>();
+    match crate::section_patches::jacobian::certify_with_corners([2, 2], &homogeneous, singular) {
+        crate::section_patches::jacobian::CertificateStatus::Certified => Ok(()),
+        crate::section_patches::jacobian::CertificateStatus::Negative => Err(
+            CompactFailure::Candidate("blind_pocket_compact_jacobian_negative"),
+        ),
+        crate::section_patches::jacobian::CertificateStatus::Indeterminate => Err(
+            CompactFailure::Candidate("blind_pocket_compact_jacobian_indeterminate"),
+        ),
+    }
 }
 
 pub(super) fn disk_fill(

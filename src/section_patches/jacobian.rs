@@ -281,6 +281,56 @@ pub(crate) fn certify_scalar_positive(
     )
 }
 
+/// Certify strict angular monotonicity of a rational planar Bézier curve
+/// about `centre`. Positive weights are assumed and separately certified.
+/// The returned sign is the exact sign of `cross(C-centre, C')`.
+pub(crate) fn certify_circle_arc_direction(
+    controls: &[H],
+    centre: &[Q; 2],
+    counterclockwise: bool,
+) -> CertificateStatus {
+    if controls.len() < 2 {
+        return CertificateStatus::Indeterminate;
+    }
+    let p = controls.len() - 1;
+    let component = |axis: usize| Poly {
+        p,
+        q: 0,
+        c: controls.iter().map(|h| h[axis].clone()).collect(),
+    };
+    let (x, y, w) = (component(0), component(1), component(2));
+    let relative_x = Poly {
+        p,
+        q: 0,
+        c: controls
+            .iter()
+            .map(|h| &h[0] - &centre[0] * &h[2])
+            .collect(),
+    };
+    let relative_y = Poly {
+        p,
+        q: 0,
+        c: controls
+            .iter()
+            .map(|h| &h[1] - &centre[1] * &h[2])
+            .collect(),
+    };
+    let dx = derivative(&x, 0)
+        .product(&w)
+        .add(&x.product(&derivative(&w, 0)), -1);
+    let dy = derivative(&y, 0)
+        .product(&w)
+        .add(&y.product(&derivative(&w, 0)), -1);
+    let mut angular = relative_x.product(&dy).add(&relative_y.product(&dx), -1);
+    if !counterclockwise {
+        angular
+            .c
+            .iter_mut()
+            .for_each(|value| *value = -value.clone());
+    }
+    check(&angular, &[], MAX_DEPTH)
+}
+
 /// Certify the planar homogeneous map while admitting zeros at any declared
 /// set of parameter-cell corners. Every other point must have positive
 /// Jacobian numerator.
@@ -476,6 +526,30 @@ mod tests {
         assert_eq!(
             certify_with_corners([1, 1], &[h(0, 0)], &[]),
             CertificateStatus::Indeterminate
+        );
+    }
+
+    #[test]
+    fn rational_circle_arc_has_exactly_certified_orientation() {
+        // Rational quadratic circle arc from (1, 0) to (-7/25, 24/25).
+        let q = |n: i64, d: i64| Q::new(n.into(), d.into());
+        let arc = [
+            [Q::one(), Q::zero(), Q::one()],
+            [q(3, 5), q(4, 5), q(3, 5)],
+            [q(-7, 25), q(24, 25), Q::one()],
+        ];
+        assert_eq!(
+            certify_circle_arc_direction(&arc, &[Q::zero(), Q::zero()], true),
+            CertificateStatus::Certified
+        );
+        let reversed = [arc[2].clone(), arc[1].clone(), arc[0].clone()];
+        assert_eq!(
+            certify_circle_arc_direction(&reversed, &[Q::zero(), Q::zero()], false),
+            CertificateStatus::Certified
+        );
+        assert_eq!(
+            certify_circle_arc_direction(&arc, &[Q::zero(), Q::zero()], false),
+            CertificateStatus::Negative
         );
     }
 }

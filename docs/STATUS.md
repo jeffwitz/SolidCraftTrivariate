@@ -23,6 +23,16 @@ The capability matrix below describes the state already integrated in
 `main`; candidate-only behavior is identified separately until reviewed and
 merged.
 
+**Public documentation integration candidate (2026-12-09, branch
+`luna/integrate-public-documentation`, based on `b187558`).** The project
+overview, complete Sphinx/Rustdoc manual, local MathJax bundle, capability
+registry, site launcher and single-root ZIP are generated from maintained
+sources. T1 archive integrity, T2 static link/anchor checks, T3 manifest asset
+checks and T4 HTTP/launcher checks passed on the candidate build. T5 graphical
+browser reception is still open because the computer-use browser host was
+unavailable; no visual acceptance is claimed. The candidate has not been
+published to `gh-pages`. See the [public documentation review](reviews/2026-12-09-public-documentation/README.md).
+
 **Active contract (2026-12-06): embedded cap treatments.** Read
 [plans/2026-12-06-embedded-cap-contract.md](plans/2026-12-06-embedded-cap-contract.md)
 first: problems found in SolidCraft on the owner's spline part (P1-P6),

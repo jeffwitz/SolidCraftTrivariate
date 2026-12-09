@@ -374,9 +374,10 @@ def main():
         static = static_audit(extracted)
         http = http_audit(extracted)
         launcher = launcher_audit(extracted, extracted_root)
+        revision_line = (site / "BUILD-REVISION.txt").read_text(encoding="utf-8").splitlines()[0]
         receipt = (
             "SOLIDCRAFT TRIVARIATE — VERIFIED OFFLINE HTML ARCHIVE\n\n"
-            f"Source revision: {(site / 'BUILD-REVISION.txt').read_text(encoding='utf-8').splitlines()[0]}\n"
+            f"{revision_line}\n"
             f"PASS T1 — ZIP CRC and safe one-directory extraction; {sum(1 for _ in extracted.rglob('*') if _.is_file())} files.\n"
             f"PASS T2 — {static['html_pages']} HTML pages; {static['local_references']} local HTML/CSS references; "
             f"{static['static_fragments']} static fragments checked; {static['rustdoc_fragment_skips']} Rustdoc dynamic fragments excluded.\n"

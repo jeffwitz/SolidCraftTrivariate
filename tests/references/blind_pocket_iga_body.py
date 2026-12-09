@@ -643,6 +643,7 @@ def run_m2_case(body_path, refinement, order, reference_order=20, max_depth=8, v
     K,Fload,signs,jrange=assemble_elasticity(data,parents,maps,order,210000.,.3,
                                              body_force=manufactured_body_force)
     solution,free_residual,reactions,free=solve_dirichlet(K,Fload,fixed,values)
+    solution=solution.reshape(-1,3)
     estimates=error_integral_estimates(parents,maps,solution,reference_order,max_depth)
     chosen=None; depth_used=None; convergence=None
     for depth in range(1,len(estimates)):

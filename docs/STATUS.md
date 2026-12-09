@@ -53,11 +53,14 @@ pinned surface-integral audit now matches Rust and G+Smo support/load face
 sets on all 15 manifests; q16 gives 320 mm², a +2000 N x-resultant, and the
 expected moment within the frozen tolerance. Its artifact SHA-256 is
 `de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524`; the
-rerun took 19.08 s and the combined Python suite passes 16/16 in 32.72 s.
-No FieldCraft production solve has run. Still required before the h0 pilot:
-the frozen raw-NURBS Rust-path test and a complete campaign runtime manifest.
-Then run only the protocol's x64-y64 h0/q16 agreement pilot against the
-independent oracle. Do not start the corpus campaign unless that pilot passes.
+rerun took 19.08 s and the combined Python suite passes 16/16 in 30.27 s.
+The frozen raw-NURBS gate passes: `cargo test --locked --offline --test
+fieldcraft_nurbs_h1` passed 1/1 (8.06 s test time, 9.84 s wall). It exercises
+the fixed Rust regression path only and is not a Rust-versus-G+Smo
+observation. No FieldCraft cross-solver solve has run. The complete campaign
+runtime manifest is the remaining h0 pilot prerequisite. Then run only the
+protocol's x64-y64 h0/q16 agreement pilot against the independent oracle. Do
+not start the corpus campaign unless that pilot passes.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

@@ -235,7 +235,7 @@ class ScipyOracleTests(unittest.TestCase):
         np.testing.assert_allclose(np.sum(load.vector.reshape(-1, 3), axis=0), traction, atol=2e-14, rtol=2e-14)
 
     def test_fieldcraft_reference_solve_remains_gate_locked(self) -> None:
-        with self.assertRaisesRegex(oracle.FieldCraftGateError, "support/load"):
+        with self.assertRaisesRegex(oracle.FieldCraftGateError, "raw-NURBS"):
             oracle.solve_fieldcraft_reference()
         status = json.loads(
             (Path(__file__).resolve().parent / "fieldcraft_pre_run_gate_status.json").read_text()
@@ -244,7 +244,11 @@ class ScipyOracleTests(unittest.TestCase):
         self.assertNotIn("actual_gismo_mapper_permutation_for_all_15_manifests", status["pending"])
         self.assertEqual(status["passed"]["actual_gismo_mapper_permutation_for_all_15_manifests"]["status"], "passed")
         self.assertEqual(status["passed"]["independent_analytic_geometry_oracle_for_five_fixtures"]["status"], "passed_by_pinned_artifact")
-        self.assertIn("fieldcraft_support_load_design_face_mapping_and_q16_geometry", status["pending"])
+        self.assertNotIn("fieldcraft_support_load_design_face_mapping_and_q16_geometry", status["pending"])
+        self.assertEqual(
+            status["passed"]["fieldcraft_support_load_design_face_mapping_and_q16_geometry"]["status"],
+            "passed",
+        )
         self.assertIn("fieldcraft_h0_q16_cross_check", status["pending"])
         self.assertEqual(status["passed"]["gismo_wrapper_asymmetric_xml_witness"]["status"], "owner_reported_pass")
         self.assertIn("not FieldCraft mapper qualification", status["passed"]["gismo_wrapper_asymmetric_xml_witness"]["scope"])

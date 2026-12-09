@@ -29,8 +29,9 @@ reconstructed from the Rust topology and child ordering. The
 target for the adapter. It is not a measurement of G+Smo's native DOF numbering.
 The pinned native mapper audit below now exports the actual `gsDofMapper`
 permutation for every manifest and checks every C0 trace pair and component.
-The support/load design-face mapping and independent q16 surface integration
-gate remains separate and open; a mapper count match does not close it.
+The support/load mapping and independent q16 surface integral gate is
+reported separately in `boundary_load_audit.json`; a mapper count match alone
+does not close it.
 
 `oracle.py` is the structural front end. It checks the frozen source hashes,
 independently degree-elevates and subdivides source homogeneous controls with
@@ -124,8 +125,60 @@ PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest \
   discover -s tests/references/gismo_elasticity -p 'test_gismo_mapper.py' -v
 ```
 
-This verifies native numbering and C0 glue only. It does not qualify support
-and load faces, FieldCraft mechanics, or the q16 h0 comparison.
+This verifies native numbering and C0 glue only. Support and load face
+selection and geometric load integration are checked by the separate audit
+below; this mapper artifact does not qualify FieldCraft mechanics or the q16
+h0 comparison.
+
+## Support/load and q16 geometric audit
+
+`gsdof_surface_integral_audit.cpp` imports the frozen Q2 geometry into the
+pinned G+Smo build and integrates only the selected boundary geometry using
+its q16 Gauss rule. It has no elasticity assembler and emits area, resultant,
+and moment for a constant traction. `audit_boundary_loads.py` reproduces the
+Rust feature-plus-exact-homogeneous-plane selector, verifies its selected
+faces against both the frozen manifest sets and the exact h0-to-h2 child
+partition, maps selected scalar and three-component vector IDs through the
+committed native `gsDofMapper` permutation, and compares SciPy and G+Smo
+surface integrals. It does not assemble a stiffness matrix or solve.
+
+Build the read-only geometry integral utility:
+
+```bash
+PKG_CONFIG_PATH=/tmp/gismo-s51-pinned/install/lib/pkgconfig rtk cmake \
+  -S tests/references/gismo_elasticity \
+  -B /tmp/gismo-s51-pinned/mapper-build -DCMAKE_BUILD_TYPE=Release
+rtk cmake --build /tmp/gismo-s51-pinned/mapper-build --parallel 2
+```
+
+Run the all-manifest gate and generate its frozen artifact:
+
+```bash
+rtk python3 scripts/benchmarking/gismo_fieldcraft/audit_boundary_loads.py \
+  --binary /tmp/gismo-s51-pinned/mapper-build/gsdof_surface_integral_audit \
+  --gismo-source /tmp/gismo-s51-pinned \
+  --gselasticity-source /tmp/gismo-s51-pinned/optional/gsElasticity \
+  --gismo-build /tmp/gismo-s51-pinned/build \
+  --gismo-install /tmp/gismo-s51-pinned/install \
+  --output tests/references/gismo_elasticity/boundary_load_audit.json
+```
+
+All 15 manifests passed. The Rust selector gives support/load face counts
+`5/1`, `20/4`, and `80/16` at h0, h1, and h2. Its scalar and vector IDs match
+the pinned native G+Smo mapping for every selected face. Independent SciPy
+and G+Smo geometry integrals agree with each other and the frozen target
+(area `320 mm^2`, resultant `[2000,0,0] N`, moment `[0,40000,-100000] N mm`)
+within `1e-10` relative error. The report SHA-256 is
+`de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524`; the
+surface utility SHA-256 is
+`674bffc242f73fce55bdb09e3e0d86c623dd35592a95d7f8b9c04d0d66d7f6d4`.
+The audit took 17.846 s across all 15 manifest cases. Verify the committed
+artifact and the exact face expansion without rerunning G+Smo with:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest \
+  discover -s tests/references/gismo_elasticity -p 'test_boundary_load_audit.py' -v
+```
 
 ## Pre-run gate status
 
@@ -140,6 +193,11 @@ and load faces, FieldCraft mechanics, or the q16 h0 comparison.
   permutation for all 15 manifests are now verified in
   [`gismo_mapper_audit.json`](gismo_mapper_audit.json). The SHA check and
   component/C0 assertions are also covered by `test_gismo_mapper.py`.
+- The support/load face mapping and q16 geometric integral gate for all 15
+  manifests is now verified in [`boundary_load_audit.json`](boundary_load_audit.json).
+  `test_boundary_load_audit.py` checks the frozen selectors, exact refinement
+  expansion, G+Smo scalar/vector ID correspondence, integral values, and
+  report SHA. This closes the geometric load gate only.
 - The owner-reported asymmetric XML wrapper witness passed for two patches and
   one interface: 396 free DOFs with the interface versus 432 without it, 90
   trace pairs at identical indices, q16 affine residual `7.73962e-11`, trace
@@ -148,14 +206,13 @@ and load faces, FieldCraft mechanics, or the q16 h0 comparison.
 
 ### Still open before a FieldCraft solve
 
-- Mapping the frozen support/load design-face sets into both implementations
-  and independently checking their q16 areas, resultants, and moments remains
-  open. The mapper audit above does not map boundary conditions or loads.
-- The existing Rust raw-NURBS test is source evidence only in this checkpoint;
-  it has not been run. The FieldCraft h0 q16 agreement has not been run.
-  Neither is inferred from synthetic SciPy tests or mapper correspondence.
-- The complete campaign Python/runtime manifest is not frozen. Record the
-  platform and numerical-library build details before any campaign run.
+- The raw-NURBS Rust path test has not been run, and the FieldCraft h0 q16
+  agreement has not been run. Neither is inferred from synthetic SciPy tests,
+  mapper correspondence, or the geometric surface-integral audit.
+- The complete campaign runtime manifest is not frozen. Record CPU model and
+  stepping, microcode, OS/kernel, compiler and build flags, CPU affinity,
+  clock governor, memory and process/thread limits, plus executable and input
+  hashes before a campaign run.
 - SciPy is frozen at CPython 3.12.3, NumPy 2.4.4 and SciPy 1.17.1 in
   [`python-version.txt`](python-version.txt),
   [`requirements-oracle.lock`](requirements-oracle.lock), and
@@ -171,17 +228,18 @@ and load faces, FieldCraft mechanics, or the q16 h0 comparison.
   interface IDs and traces, and traction area/resultant/moment. They do not
   qualify the FieldCraft reference solve.
 
-The manifest, synthetic SciPy, and committed G+Smo mapper-artifact checks can
-be run together with:
+The manifest, synthetic SciPy, mapper, and support/load artifact checks can be
+run together with:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest discover -s tests/references/gismo_elasticity -p 'test_*.py' -v
 ```
 
-The G+Smo mapper audit itself took 2.515 s across all 15 manifests. It records
-numbering evidence, not solver timings. The combined structural, synthetic,
-and mapper-artifact suite passed 13 tests in 24.502 s. It includes a
-single rational affine patch, two adjacent rational patches sharing nine C0
+The G+Smo mapper audit itself took 2.515 s across all 15 manifests, and the
+support/load geometry audit took 17.846 s across all 15 cases. These are
+pre-run audit durations, not solver timings. The combined structural,
+synthetic, mapper, and boundary-audit suite passed 16 tests in 30.705 s. It
+includes a single rational affine patch, two adjacent rational patches sharing nine C0
 trace IDs with a non-unit constant face-weight ratio, and a unit-area constant
 traction face. The affine tests check coefficient recovery, strain energy,
 free residual, and force/moment equilibrium. The total is a test duration, not

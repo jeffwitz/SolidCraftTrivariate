@@ -76,7 +76,14 @@ class GismoDofMapperAuditTests(unittest.TestCase):
         mapper_gate = gate["passed"]["actual_gismo_mapper_permutation_for_all_15_manifests"]
         self.assertEqual(mapper_gate["sha256"], AUDIT_SHA256)
         self.assertTrue(mapper_gate["all_c0_pairs_equal_for_all_three_components"])
-        self.assertIn("fieldcraft_support_load_design_face_mapping_and_q16_geometry", gate["pending"])
+        boundary_gate = gate["passed"]["fieldcraft_support_load_design_face_mapping_and_q16_geometry"]
+        self.assertEqual(boundary_gate["status"], "passed")
+        self.assertEqual(
+            boundary_gate["sha256"],
+            "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524",
+        )
+        self.assertFalse(boundary_gate["mechanical_assembly_or_solve"])
+        self.assertIn("fieldcraft_h0_q16_cross_check", gate["pending"])
 
     def test_all_native_maps_are_bijective_and_match_rust_canonical_ids(self) -> None:
         for indexed in self.index["entries"]:

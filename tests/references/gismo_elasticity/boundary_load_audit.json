@@ -1,0 +1,4001 @@
+{
+  "effective_selector": {
+    "feature": "outer/profile",
+    "load_plane": {
+      "axis": 1,
+      "coordinate_mm": 50
+    },
+    "support_plane": {
+      "axis": 1,
+      "coordinate_mm": 0
+    },
+    "traction_mpa": [
+      6.25,
+      0.0,
+      0.0
+    ]
+  },
+  "entries": {
+    "x40_y80_h0": {
+      "load": {
+        "canonical_vector_ids_sha256": "fb8281742afec009c56bde189426dee379314f1b1722a15a1c847448dde0c29e",
+        "face_count": 1,
+        "faces": [
+          {
+            "patch": "wing_north_east",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1364395908fca50605d2519c8cfd31de528bcdae2b1e060c64423b36431b84b9",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "802854884775f738672c94aa05630b0cfae4e1b882c7bc0f9c4f7835c436eb4e",
+        "scalar_dof_count": 9,
+        "vector_dof_count": 27
+      },
+      "manifest_sha256": "c1ea71e9baa20e7efd2d711e008a2b26f932b57363a953b3ab2341770af1bf33",
+      "patch_count": 10,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000002,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000015,
+            -100000.00000000004
+          ],
+          "resultant_n": [
+            2000.0000000000014,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 7.105427357601002e-16,
+            "moment_relative_error": 4.3655745685100557e-16,
+            "resultant_relative_error": 6.821210263296962e-16
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 1.7763568394002488e-16,
+            "moment_relative_error": 2.91038304567337e-16,
+            "resultant_relative_error": 1.1368683772161593e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 8.881784197001252e-16,
+            "moment_relative_error": 1.4551915228366853e-16,
+            "resultant_relative_error": 7.958078640513122e-16
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.0000000000003,
+          "moment_n_mm": [
+            0.0,
+            39999.99999999999,
+            -100000.00000000001
+          ],
+          "resultant_n": [
+            2000.0000000000016,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2501e7b3626c8a5563412261a22f118443bb48d17b9b7d991cd27670e40854b2",
+        "face_count": 5,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1287e4c5920cbf9a8f41f7df1b71d84f9a777f508d65b88bf6eea7c8133d10ac",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "3455d9f8e1fd87c6582794bc8ec7f48c42fb2ca9b2b802feb4a4127c5069af3e",
+        "scalar_dof_count": 30,
+        "vector_dof_count": 90
+      }
+    },
+    "x40_y80_h1": {
+      "load": {
+        "canonical_vector_ids_sha256": "94554c09e0e84350155f53ad72c6cacb96f2439dadb4d4bf593747ef72389f1f",
+        "face_count": 4,
+        "faces": [
+          {
+            "patch": "wing_north_east/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "e675a872d679550e1e994462e6325d5f607b6327246dc512ea467c08ca89e48c",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "066c5d202354d195033c560e11ff34c1501f87313a5b509594d43a17713fb38a",
+        "scalar_dof_count": 25,
+        "vector_dof_count": 75
+      },
+      "manifest_sha256": "e73ef05dbea0a3440629d8aaafcd89eab81acf266675d7e00d6ef4770707f572",
+      "patch_count": 80,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000012,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000001,
+            -99999.9999999998
+          ],
+          "resultant_n": [
+            1999.9999999999911,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 3.730349362740526e-15,
+            "moment_relative_error": 2.037268131971359e-15,
+            "resultant_relative_error": 4.433786671143025e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 1.7763568394002442e-16,
+            "moment_relative_error": 1.1641532182693492e-15,
+            "resultant_relative_error": 1.3642420526593965e-15
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 3.552713678800501e-15,
+            "moment_relative_error": 8.731149137020111e-16,
+            "resultant_relative_error": 3.0695446184836328e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.00000000000114,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000001,
+            -99999.99999999991
+          ],
+          "resultant_n": [
+            1999.9999999999939,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2cfe67e935ad6d7a32e254780db5c635c789b28b7eb51f3affa2074c789342e8",
+        "face_count": 20,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "8b08f4e69b334edb64560720a4d22391d859568339df84c540a9e4c2c516832a",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "c708e5ac1df74cdd8b812cf8873c801f2db7a0d6ad61becfc9e0f972c47a0d5b",
+        "scalar_dof_count": 100,
+        "vector_dof_count": 300
+      }
+    },
+    "x40_y80_h2": {
+      "load": {
+        "canonical_vector_ids_sha256": "7eaca144d7578d80726582df8122e4fcf5debac689802708bb8e7009126554c7",
+        "face_count": 16,
+        "faces": [
+          {
+            "patch": "wing_north_east/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "847fd55ac5a04fffb45211ca02b19d77ba8ff6d8249eb65d095e3e00bc9b1083",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "7207f0915f8b8a95391b373dd7441b0f8713d1554d18006fcad00a448431c837",
+        "scalar_dof_count": 81,
+        "vector_dof_count": 243
+      },
+      "manifest_sha256": "2f111b24da82b581f7f7fcbd0709ca4cd988a8627a87cdd87db8eede72ec067d",
+      "patch_count": 640,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 319.9999999999995,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000023,
+            -99999.99999999996
+          ],
+          "resultant_n": [
+            1999.9999999999873,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 1.5987211554602255e-15,
+            "moment_relative_error": 2.3283064365386965e-15,
+            "resultant_relative_error": 6.366462912410498e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 3.907985046680573e-15,
+            "moment_relative_error": 5.820766091346747e-16,
+            "resultant_relative_error": 3.4106051316485017e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 5.5067062021407766e-15,
+            "moment_relative_error": 2.546585164964199e-15,
+            "resultant_relative_error": 6.0254023992456494e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 319.99999999999824,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000255,
+            -99999.9999999999
+          ],
+          "resultant_n": [
+            1999.999999999988,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "6572e7cbfd3acc12a242ef35e7f766aa3e1740d194396084a33ce89a72173ebe",
+        "face_count": 80,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "96c6958a23e726acbefb0f6c5b6ad14037a6f60092ef8474efb33395ba859e04",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "dfe36554aa8b68510492724667c0635657b9d4aeb60a19a76694e892a6cd8c82",
+        "scalar_dof_count": 360,
+        "vector_dof_count": 1080
+      }
+    },
+    "x50_y74_h0": {
+      "load": {
+        "canonical_vector_ids_sha256": "fb8281742afec009c56bde189426dee379314f1b1722a15a1c847448dde0c29e",
+        "face_count": 1,
+        "faces": [
+          {
+            "patch": "wing_north_east",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1364395908fca50605d2519c8cfd31de528bcdae2b1e060c64423b36431b84b9",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "802854884775f738672c94aa05630b0cfae4e1b882c7bc0f9c4f7835c436eb4e",
+        "scalar_dof_count": 9,
+        "vector_dof_count": 27
+      },
+      "manifest_sha256": "6671fe52c2b9ce8f990b49879c7f483aac2cd1aa4483f088cc10191d2e3e483c",
+      "patch_count": 10,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000002,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000015,
+            -100000.00000000004
+          ],
+          "resultant_n": [
+            2000.0000000000014,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 7.105427357601002e-16,
+            "moment_relative_error": 4.3655745685100557e-16,
+            "resultant_relative_error": 6.821210263296962e-16
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 1.7763568394002488e-16,
+            "moment_relative_error": 2.91038304567337e-16,
+            "resultant_relative_error": 1.1368683772161593e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 8.881784197001252e-16,
+            "moment_relative_error": 1.4551915228366853e-16,
+            "resultant_relative_error": 7.958078640513122e-16
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.0000000000003,
+          "moment_n_mm": [
+            0.0,
+            39999.99999999999,
+            -100000.00000000001
+          ],
+          "resultant_n": [
+            2000.0000000000016,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2501e7b3626c8a5563412261a22f118443bb48d17b9b7d991cd27670e40854b2",
+        "face_count": 5,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1287e4c5920cbf9a8f41f7df1b71d84f9a777f508d65b88bf6eea7c8133d10ac",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "3455d9f8e1fd87c6582794bc8ec7f48c42fb2ca9b2b802feb4a4127c5069af3e",
+        "scalar_dof_count": 30,
+        "vector_dof_count": 90
+      }
+    },
+    "x50_y74_h1": {
+      "load": {
+        "canonical_vector_ids_sha256": "94554c09e0e84350155f53ad72c6cacb96f2439dadb4d4bf593747ef72389f1f",
+        "face_count": 4,
+        "faces": [
+          {
+            "patch": "wing_north_east/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "e675a872d679550e1e994462e6325d5f607b6327246dc512ea467c08ca89e48c",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "066c5d202354d195033c560e11ff34c1501f87313a5b509594d43a17713fb38a",
+        "scalar_dof_count": 25,
+        "vector_dof_count": 75
+      },
+      "manifest_sha256": "9b93144cacd1a0ee6fef50414ad8d50b37f7e1fead59ea6436a62bc39e14e222",
+      "patch_count": 80,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000012,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000001,
+            -99999.99999999981
+          ],
+          "resultant_n": [
+            1999.9999999999914,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 3.730349362740526e-15,
+            "moment_relative_error": 1.8917489796876906e-15,
+            "resultant_relative_error": 4.320099833421409e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 0.0,
+            "moment_relative_error": 2.910383045673375e-16,
+            "resultant_relative_error": 1.1368683772161639e-15
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 3.730349362740526e-15,
+            "moment_relative_error": 1.6007106751203538e-15,
+            "resultant_relative_error": 3.183231456205249e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.0000000000012,
+          "moment_n_mm": [
+            0.0,
+            39999.99999999999,
+            -99999.99999999984
+          ],
+          "resultant_n": [
+            1999.9999999999936,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2cfe67e935ad6d7a32e254780db5c635c789b28b7eb51f3affa2074c789342e8",
+        "face_count": 20,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "8b08f4e69b334edb64560720a4d22391d859568339df84c540a9e4c2c516832a",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "c708e5ac1df74cdd8b812cf8873c801f2db7a0d6ad61becfc9e0f972c47a0d5b",
+        "scalar_dof_count": 100,
+        "vector_dof_count": 300
+      }
+    },
+    "x50_y74_h2": {
+      "load": {
+        "canonical_vector_ids_sha256": "7eaca144d7578d80726582df8122e4fcf5debac689802708bb8e7009126554c7",
+        "face_count": 16,
+        "faces": [
+          {
+            "patch": "wing_north_east/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "847fd55ac5a04fffb45211ca02b19d77ba8ff6d8249eb65d095e3e00bc9b1083",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "7207f0915f8b8a95391b373dd7441b0f8713d1554d18006fcad00a448431c837",
+        "scalar_dof_count": 81,
+        "vector_dof_count": 243
+      },
+      "manifest_sha256": "8fbdaf8667bcd4309e397e7e8a40b1d46df61df393b5f031f047b4f714cba706",
+      "patch_count": 640,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 319.9999999999997,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000226,
+            -99999.99999999994
+          ],
+          "resultant_n": [
+            1999.9999999999873,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 8.881784197001252e-16,
+            "moment_relative_error": 2.255546860396862e-15,
+            "resultant_relative_error": 6.366462912410498e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 3.552713678800517e-15,
+            "moment_relative_error": 7.275957614183435e-16,
+            "resultant_relative_error": 3.4106051316485017e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 4.440892098500626e-15,
+            "moment_relative_error": 2.3283064365386965e-15,
+            "resultant_relative_error": 6.0254023992456494e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 319.9999999999986,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000023,
+            -99999.99999999987
+          ],
+          "resultant_n": [
+            1999.999999999988,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "6572e7cbfd3acc12a242ef35e7f766aa3e1740d194396084a33ce89a72173ebe",
+        "face_count": 80,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "96c6958a23e726acbefb0f6c5b6ad14037a6f60092ef8474efb33395ba859e04",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "dfe36554aa8b68510492724667c0635657b9d4aeb60a19a76694e892a6cd8c82",
+        "scalar_dof_count": 360,
+        "vector_dof_count": 1080
+      }
+    },
+    "x51_y74_h0": {
+      "load": {
+        "canonical_vector_ids_sha256": "fb8281742afec009c56bde189426dee379314f1b1722a15a1c847448dde0c29e",
+        "face_count": 1,
+        "faces": [
+          {
+            "patch": "wing_north_east",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1364395908fca50605d2519c8cfd31de528bcdae2b1e060c64423b36431b84b9",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "802854884775f738672c94aa05630b0cfae4e1b882c7bc0f9c4f7835c436eb4e",
+        "scalar_dof_count": 9,
+        "vector_dof_count": 27
+      },
+      "manifest_sha256": "d0118d76dcc283551dd0a8777fb238c662c18937e9290f135a66b4676c596d47",
+      "patch_count": 10,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000002,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000015,
+            -100000.00000000004
+          ],
+          "resultant_n": [
+            2000.0000000000014,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 7.105427357601002e-16,
+            "moment_relative_error": 4.3655745685100557e-16,
+            "resultant_relative_error": 6.821210263296962e-16
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 1.7763568394002488e-16,
+            "moment_relative_error": 2.91038304567337e-16,
+            "resultant_relative_error": 1.1368683772161593e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 8.881784197001252e-16,
+            "moment_relative_error": 1.4551915228366853e-16,
+            "resultant_relative_error": 7.958078640513122e-16
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.0000000000003,
+          "moment_n_mm": [
+            0.0,
+            39999.99999999999,
+            -100000.00000000001
+          ],
+          "resultant_n": [
+            2000.0000000000016,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2501e7b3626c8a5563412261a22f118443bb48d17b9b7d991cd27670e40854b2",
+        "face_count": 5,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1287e4c5920cbf9a8f41f7df1b71d84f9a777f508d65b88bf6eea7c8133d10ac",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "3455d9f8e1fd87c6582794bc8ec7f48c42fb2ca9b2b802feb4a4127c5069af3e",
+        "scalar_dof_count": 30,
+        "vector_dof_count": 90
+      }
+    },
+    "x51_y74_h1": {
+      "load": {
+        "canonical_vector_ids_sha256": "94554c09e0e84350155f53ad72c6cacb96f2439dadb4d4bf593747ef72389f1f",
+        "face_count": 4,
+        "faces": [
+          {
+            "patch": "wing_north_east/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "e675a872d679550e1e994462e6325d5f607b6327246dc512ea467c08ca89e48c",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "066c5d202354d195033c560e11ff34c1501f87313a5b509594d43a17713fb38a",
+        "scalar_dof_count": 25,
+        "vector_dof_count": 75
+      },
+      "manifest_sha256": "47f050a1335ffcbfb5516ae0dd9ee56700259daa1bfec4ecbcfc950b36aef9b9",
+      "patch_count": 80,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000012,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000001,
+            -99999.99999999981
+          ],
+          "resultant_n": [
+            1999.9999999999914,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 3.730349362740526e-15,
+            "moment_relative_error": 1.8917489796876906e-15,
+            "resultant_relative_error": 4.320099833421409e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 0.0,
+            "moment_relative_error": 2.910383045673375e-16,
+            "resultant_relative_error": 1.1368683772161639e-15
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 3.730349362740526e-15,
+            "moment_relative_error": 1.6007106751203538e-15,
+            "resultant_relative_error": 3.183231456205249e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.0000000000012,
+          "moment_n_mm": [
+            0.0,
+            39999.99999999999,
+            -99999.99999999984
+          ],
+          "resultant_n": [
+            1999.9999999999936,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2cfe67e935ad6d7a32e254780db5c635c789b28b7eb51f3affa2074c789342e8",
+        "face_count": 20,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "8b08f4e69b334edb64560720a4d22391d859568339df84c540a9e4c2c516832a",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "c708e5ac1df74cdd8b812cf8873c801f2db7a0d6ad61becfc9e0f972c47a0d5b",
+        "scalar_dof_count": 100,
+        "vector_dof_count": 300
+      }
+    },
+    "x51_y74_h2": {
+      "load": {
+        "canonical_vector_ids_sha256": "7eaca144d7578d80726582df8122e4fcf5debac689802708bb8e7009126554c7",
+        "face_count": 16,
+        "faces": [
+          {
+            "patch": "wing_north_east/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "847fd55ac5a04fffb45211ca02b19d77ba8ff6d8249eb65d095e3e00bc9b1083",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "7207f0915f8b8a95391b373dd7441b0f8713d1554d18006fcad00a448431c837",
+        "scalar_dof_count": 81,
+        "vector_dof_count": 243
+      },
+      "manifest_sha256": "e6af0752a689d4ad69b1e3145122ed63cc8f833dd4a32f667ec849659ec635e8",
+      "patch_count": 640,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 319.9999999999997,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000226,
+            -99999.99999999994
+          ],
+          "resultant_n": [
+            1999.9999999999873,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 8.881784197001252e-16,
+            "moment_relative_error": 2.255546860396862e-15,
+            "resultant_relative_error": 6.366462912410498e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 3.552713678800517e-15,
+            "moment_relative_error": 7.275957614183435e-16,
+            "resultant_relative_error": 3.4106051316485017e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 4.440892098500626e-15,
+            "moment_relative_error": 2.3283064365386965e-15,
+            "resultant_relative_error": 6.0254023992456494e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 319.9999999999986,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000023,
+            -99999.99999999987
+          ],
+          "resultant_n": [
+            1999.999999999988,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "6572e7cbfd3acc12a242ef35e7f766aa3e1740d194396084a33ce89a72173ebe",
+        "face_count": 80,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "96c6958a23e726acbefb0f6c5b6ad14037a6f60092ef8474efb33395ba859e04",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "dfe36554aa8b68510492724667c0635657b9d4aeb60a19a76694e892a6cd8c82",
+        "scalar_dof_count": 360,
+        "vector_dof_count": 1080
+      }
+    },
+    "x64_y64_h0": {
+      "load": {
+        "canonical_vector_ids_sha256": "fb8281742afec009c56bde189426dee379314f1b1722a15a1c847448dde0c29e",
+        "face_count": 1,
+        "faces": [
+          {
+            "patch": "wing_north_east",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1364395908fca50605d2519c8cfd31de528bcdae2b1e060c64423b36431b84b9",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "802854884775f738672c94aa05630b0cfae4e1b882c7bc0f9c4f7835c436eb4e",
+        "scalar_dof_count": 9,
+        "vector_dof_count": 27
+      },
+      "manifest_sha256": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36",
+      "patch_count": 10,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000002,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000015,
+            -100000.00000000004
+          ],
+          "resultant_n": [
+            2000.0000000000014,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 7.105427357601002e-16,
+            "moment_relative_error": 4.3655745685100557e-16,
+            "resultant_relative_error": 6.821210263296962e-16
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 1.7763568394002488e-16,
+            "moment_relative_error": 2.91038304567337e-16,
+            "resultant_relative_error": 1.1368683772161593e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 8.881784197001252e-16,
+            "moment_relative_error": 1.4551915228366853e-16,
+            "resultant_relative_error": 7.958078640513122e-16
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.0000000000003,
+          "moment_n_mm": [
+            0.0,
+            39999.99999999999,
+            -100000.00000000001
+          ],
+          "resultant_n": [
+            2000.0000000000016,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2501e7b3626c8a5563412261a22f118443bb48d17b9b7d991cd27670e40854b2",
+        "face_count": 5,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1287e4c5920cbf9a8f41f7df1b71d84f9a777f508d65b88bf6eea7c8133d10ac",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "3455d9f8e1fd87c6582794bc8ec7f48c42fb2ca9b2b802feb4a4127c5069af3e",
+        "scalar_dof_count": 30,
+        "vector_dof_count": 90
+      }
+    },
+    "x64_y64_h1": {
+      "load": {
+        "canonical_vector_ids_sha256": "94554c09e0e84350155f53ad72c6cacb96f2439dadb4d4bf593747ef72389f1f",
+        "face_count": 4,
+        "faces": [
+          {
+            "patch": "wing_north_east/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "e675a872d679550e1e994462e6325d5f607b6327246dc512ea467c08ca89e48c",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "066c5d202354d195033c560e11ff34c1501f87313a5b509594d43a17713fb38a",
+        "scalar_dof_count": 25,
+        "vector_dof_count": 75
+      },
+      "manifest_sha256": "da50b25fd366a2b008b69250a2ea985e95cfc7cfd934dff325b6005d8adbea00",
+      "patch_count": 80,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000012,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000001,
+            -99999.99999999981
+          ],
+          "resultant_n": [
+            1999.9999999999914,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 3.730349362740526e-15,
+            "moment_relative_error": 1.8917489796876906e-15,
+            "resultant_relative_error": 4.320099833421409e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 0.0,
+            "moment_relative_error": 2.910383045673375e-16,
+            "resultant_relative_error": 1.1368683772161639e-15
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 3.730349362740526e-15,
+            "moment_relative_error": 1.6007106751203538e-15,
+            "resultant_relative_error": 3.183231456205249e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.0000000000012,
+          "moment_n_mm": [
+            0.0,
+            39999.99999999999,
+            -99999.99999999984
+          ],
+          "resultant_n": [
+            1999.9999999999936,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2cfe67e935ad6d7a32e254780db5c635c789b28b7eb51f3affa2074c789342e8",
+        "face_count": 20,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "8b08f4e69b334edb64560720a4d22391d859568339df84c540a9e4c2c516832a",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "c708e5ac1df74cdd8b812cf8873c801f2db7a0d6ad61becfc9e0f972c47a0d5b",
+        "scalar_dof_count": 100,
+        "vector_dof_count": 300
+      }
+    },
+    "x64_y64_h2": {
+      "load": {
+        "canonical_vector_ids_sha256": "7eaca144d7578d80726582df8122e4fcf5debac689802708bb8e7009126554c7",
+        "face_count": 16,
+        "faces": [
+          {
+            "patch": "wing_north_east/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "847fd55ac5a04fffb45211ca02b19d77ba8ff6d8249eb65d095e3e00bc9b1083",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "7207f0915f8b8a95391b373dd7441b0f8713d1554d18006fcad00a448431c837",
+        "scalar_dof_count": 81,
+        "vector_dof_count": 243
+      },
+      "manifest_sha256": "45b4c801dff61b989699ba33c9dd7b00ae9441189e1f16bb69fe2eda5f625d34",
+      "patch_count": 640,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 319.9999999999997,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000226,
+            -99999.99999999994
+          ],
+          "resultant_n": [
+            1999.9999999999873,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 8.881784197001252e-16,
+            "moment_relative_error": 2.255546860396862e-15,
+            "resultant_relative_error": 6.366462912410498e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 3.552713678800517e-15,
+            "moment_relative_error": 7.275957614183435e-16,
+            "resultant_relative_error": 3.4106051316485017e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 4.440892098500626e-15,
+            "moment_relative_error": 2.3283064365386965e-15,
+            "resultant_relative_error": 6.0254023992456494e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 319.9999999999986,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000023,
+            -99999.99999999987
+          ],
+          "resultant_n": [
+            1999.999999999988,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "6572e7cbfd3acc12a242ef35e7f766aa3e1740d194396084a33ce89a72173ebe",
+        "face_count": 80,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "96c6958a23e726acbefb0f6c5b6ad14037a6f60092ef8474efb33395ba859e04",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "dfe36554aa8b68510492724667c0635657b9d4aeb60a19a76694e892a6cd8c82",
+        "scalar_dof_count": 360,
+        "vector_dof_count": 1080
+      }
+    },
+    "x80_y40_h0": {
+      "load": {
+        "canonical_vector_ids_sha256": "fb8281742afec009c56bde189426dee379314f1b1722a15a1c847448dde0c29e",
+        "face_count": 1,
+        "faces": [
+          {
+            "patch": "wing_north_east",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1364395908fca50605d2519c8cfd31de528bcdae2b1e060c64423b36431b84b9",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "802854884775f738672c94aa05630b0cfae4e1b882c7bc0f9c4f7835c436eb4e",
+        "scalar_dof_count": 9,
+        "vector_dof_count": 27
+      },
+      "manifest_sha256": "51b8bb477f1121195fac6d8de5939a005f86b5ee40da890ec7e07f1ea9fe61ae",
+      "patch_count": 10,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000002,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000015,
+            -100000.00000000004
+          ],
+          "resultant_n": [
+            2000.0000000000014,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 7.105427357601002e-16,
+            "moment_relative_error": 4.3655745685100557e-16,
+            "resultant_relative_error": 6.821210263296962e-16
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 1.7763568394002488e-16,
+            "moment_relative_error": 2.91038304567337e-16,
+            "resultant_relative_error": 1.1368683772161593e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 8.881784197001252e-16,
+            "moment_relative_error": 1.4551915228366853e-16,
+            "resultant_relative_error": 7.958078640513122e-16
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.0000000000003,
+          "moment_n_mm": [
+            0.0,
+            39999.99999999999,
+            -100000.00000000001
+          ],
+          "resultant_n": [
+            2000.0000000000016,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2501e7b3626c8a5563412261a22f118443bb48d17b9b7d991cd27670e40854b2",
+        "face_count": 5,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "1287e4c5920cbf9a8f41f7df1b71d84f9a777f508d65b88bf6eea7c8133d10ac",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "3455d9f8e1fd87c6582794bc8ec7f48c42fb2ca9b2b802feb4a4127c5069af3e",
+        "scalar_dof_count": 30,
+        "vector_dof_count": 90
+      }
+    },
+    "x80_y40_h1": {
+      "load": {
+        "canonical_vector_ids_sha256": "94554c09e0e84350155f53ad72c6cacb96f2439dadb4d4bf593747ef72389f1f",
+        "face_count": 4,
+        "faces": [
+          {
+            "patch": "wing_north_east/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "e675a872d679550e1e994462e6325d5f607b6327246dc512ea467c08ca89e48c",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "066c5d202354d195033c560e11ff34c1501f87313a5b509594d43a17713fb38a",
+        "scalar_dof_count": 25,
+        "vector_dof_count": 75
+      },
+      "manifest_sha256": "a72f8093e8ee82baa6b59fe5789bb387cdcab24cc231bb27c85b4497a73dc4c1",
+      "patch_count": 80,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 320.0000000000012,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000001,
+            -99999.9999999998
+          ],
+          "resultant_n": [
+            1999.9999999999911,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 3.730349362740526e-15,
+            "moment_relative_error": 2.037268131971359e-15,
+            "resultant_relative_error": 4.433786671143025e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 1.7763568394002442e-16,
+            "moment_relative_error": 1.1641532182693492e-15,
+            "resultant_relative_error": 1.3642420526593965e-15
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 3.552713678800501e-15,
+            "moment_relative_error": 8.731149137020111e-16,
+            "resultant_relative_error": 3.0695446184836328e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 320.00000000000114,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000001,
+            -99999.99999999991
+          ],
+          "resultant_n": [
+            1999.9999999999939,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "2cfe67e935ad6d7a32e254780db5c635c789b28b7eb51f3affa2074c789342e8",
+        "face_count": 20,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "8b08f4e69b334edb64560720a4d22391d859568339df84c540a9e4c2c516832a",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "c708e5ac1df74cdd8b812cf8873c801f2db7a0d6ad61becfc9e0f972c47a0d5b",
+        "scalar_dof_count": 100,
+        "vector_dof_count": 300
+      }
+    },
+    "x80_y40_h2": {
+      "load": {
+        "canonical_vector_ids_sha256": "7eaca144d7578d80726582df8122e4fcf5debac689802708bb8e7009126554c7",
+        "face_count": 16,
+        "faces": [
+          {
+            "patch": "wing_north_east/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_north_east/101/101",
+            "side": "v0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "847fd55ac5a04fffb45211ca02b19d77ba8ff6d8249eb65d095e3e00bc9b1083",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "7207f0915f8b8a95391b373dd7441b0f8713d1554d18006fcad00a448431c837",
+        "scalar_dof_count": 81,
+        "vector_dof_count": 243
+      },
+      "manifest_sha256": "e14cf2089f8b1eddaa7eaa30ff37fe9eb17c4472281b2b9f2bf27c65e26384ab",
+      "patch_count": 640,
+      "q16_surface_integral": {
+        "all_relative_errors_le_1e-10": true,
+        "expected": {
+          "area_mm2": 320.0,
+          "moment_n_mm": [
+            0.0,
+            40000.0,
+            -100000.0
+          ],
+          "resultant_n": [
+            2000.0,
+            0.0,
+            0.0
+          ]
+        },
+        "gismo_geometry": {
+          "area_mm2": 319.9999999999995,
+          "moment_n_mm": [
+            0.0,
+            40000.00000000023,
+            -99999.99999999996
+          ],
+          "resultant_n": [
+            1999.9999999999873,
+            0.0,
+            0.0
+          ]
+        },
+        "relative_errors": {
+          "gismo_vs_expected": {
+            "area_relative_error": 1.5987211554602255e-15,
+            "moment_relative_error": 2.3283064365386965e-15,
+            "resultant_relative_error": 6.366462912410498e-15
+          },
+          "gismo_vs_scipy": {
+            "area_relative_error": 3.907985046680573e-15,
+            "moment_relative_error": 5.820766091346747e-16,
+            "resultant_relative_error": 3.4106051316485017e-16
+          },
+          "scipy_vs_expected": {
+            "area_relative_error": 5.5067062021407766e-15,
+            "moment_relative_error": 2.546585164964199e-15,
+            "resultant_relative_error": 6.0254023992456494e-15
+          }
+        },
+        "rule": "Gauss-Legendre 16x16 per selected boundary span",
+        "scipy_independent": {
+          "area_mm2": 319.99999999999824,
+          "moment_n_mm": [
+            0.0,
+            40000.000000000255,
+            -99999.9999999999
+          ],
+          "resultant_n": [
+            1999.999999999988,
+            0.0,
+            0.0
+          ]
+        },
+        "traction_mpa": [
+          6.25,
+          0.0,
+          0.0
+        ]
+      },
+      "support": {
+        "canonical_vector_ids_sha256": "6572e7cbfd3acc12a242ef35e7f766aa3e1740d194396084a33ce89a72173ebe",
+        "face_count": 80,
+        "faces": [
+          {
+            "patch": "elbow_east_fillet/000/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/000/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/001/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/000",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/001",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/100/101",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/100",
+            "side": "v0"
+          },
+          {
+            "patch": "elbow_east_fillet/101/101",
+            "side": "v0"
+          },
+          {
+            "patch": "wing_east_east/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_east/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_north/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_south/110/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/000/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/010/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/000",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/010",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/100/110",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/100",
+            "side": "w0"
+          },
+          {
+            "patch": "wing_east_west/110/110",
+            "side": "w0"
+          }
+        ],
+        "gismo_native_scalar_ids_sha256": "96c6958a23e726acbefb0f6c5b6ad14037a6f60092ef8474efb33395ba859e04",
+        "rust_gismo_scalar_sets_equal": true,
+        "rust_gismo_vector_sets_equal": true,
+        "rust_scalar_ids_sha256": "dfe36554aa8b68510492724667c0635657b9d4aeb60a19a76694e892a6cd8c82",
+        "scalar_dof_count": 360,
+        "vector_dof_count": 1080
+      }
+    }
+  },
+  "expected_q16_load_integral": {
+    "area_mm2": 320.0,
+    "moment_n_mm": [
+      0.0,
+      40000.0,
+      -100000.0
+    ],
+    "resultant_n": [
+      2000.0,
+      0.0,
+      0.0
+    ]
+  },
+  "fieldcraft_stiffness_assembled_or_solved": false,
+  "frozen_input_revision": "8f9639ebc8ab888918dc3722b052476c25911287",
+  "frozen_protocol_commit": "17cb84e39a15d44f8fa58e248790ad2de18fdeba",
+  "gismo_build": {
+    "cmake_cache_sha256": "2ff5196e28b703783e3e6d81ffac6a0a255e00381b8a33f5d3040087f4524287",
+    "configuration": {
+      "GISMO_OPTIONAL": "gsElasticity",
+      "GISMO_OPTIONAL_HEAD": "OFF",
+      "GISMO_WITH_OPENMP": "OFF",
+      "GISMO_WITH_PARDISO": "OFF"
+    },
+    "gismo_library_sha256": "99cd2e2281565e76657b5fa5a427b3f1495462eef349379b401877146487f110",
+    "gismo_source_sha": "0cf223f37f1ccb367dd7253937cee01c22ef881e",
+    "gismo_version": "26.9.0",
+    "gselasticity_source_sha": "48967e96d7c38ec84df62f6cedae275c11a75570",
+    "pkg_config_sha256": "1c5c1de012dae9da4c0cfb0f531262a5e3fba8a98dcf17e6fe0e3fe2bdb770fc",
+    "resolved_gismo_link": "libgismo.so.26 => /tmp/gismo-s51-pinned/install/lib/libgismo.so.26",
+    "surface_integral_binary_sha256": "674bffc242f73fce55bdb09e3e0d86c623dd35592a95d7f8b9c04d0d66d7f6d4"
+  },
+  "historical_job_fixture": {
+    "effective_protocol_feature": "outer/profile",
+    "effective_surface_order": 16,
+    "load_plane": {
+      "axis": 1,
+      "coordinate_mm": 50
+    },
+    "sha256": "880fc30e248a832fdc7084dbec4353e262e2e4d5e839fc9e5625de37de72b295",
+    "source_feature": "outer/outline",
+    "source_order": 8,
+    "support_plane": {
+      "axis": 1,
+      "coordinate_mm": 0
+    },
+    "traction_mpa": [
+      6.25,
+      0.0,
+      0.0
+    ]
+  },
+  "manifest_index_sha256": "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7",
+  "mapper_audit_sha256": "df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a",
+  "qualification": "neutral_Rust_selector_and_native_Gismo_geometry_q16; no stiffness_assembly_no_solve",
+  "relative_tolerance": 1e-10,
+  "rust_source_sha256": {
+    "src/boundary_traction.rs": "8cfe91044b8ce9e511f595f1d2386cbdb5aa7e174cb7c9d98d469700668c561d",
+    "src/mechanical_job.rs": "e63f7cd9a765a59a6332335c428f55ba6777e5d9c32c2822532e4ae1af4310c0"
+  },
+  "schema": "fieldcraft_rust_gismo_support_load_audit_v1",
+  "scipy_environment": {
+    "numpy": "2.4.4",
+    "python": "3.12.3",
+    "scipy": "1.17.1"
+  }
+}

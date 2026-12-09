@@ -7,3 +7,7 @@ pkg_check_modules(GISMO REQUIRED IMPORTED_TARGET gismo)
 add_executable(gsdof_mapper_audit gsdof_mapper_audit.cpp)
 target_compile_features(gsdof_mapper_audit PRIVATE cxx_std_17)
 target_link_libraries(gsdof_mapper_audit PRIVATE PkgConfig::GISMO)
+
+add_executable(gsdof_surface_integral_audit gsdof_surface_integral_audit.cpp)
+target_compile_features(gsdof_surface_integral_audit PRIVATE cxx_std_17)
+target_link_libraries(gsdof_surface_integral_audit PRIVATE PkgConfig::GISMO)

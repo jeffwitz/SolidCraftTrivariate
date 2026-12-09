@@ -28,8 +28,8 @@
     },
     "combined_structural_and_scipy_tests": {
       "status": "passed",
-      "tests": 10,
-      "duration_seconds": 17.920,
+      "tests": 16,
+      "duration_seconds": 30.705,
       "command": "PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest discover -s tests/references/gismo_elasticity -p 'test_*.py' -v"
     },
     "synthetic_affine_patch_energy_residual_and_equilibrium": {
@@ -87,13 +87,34 @@
     "gismo_wrapper_asymmetric_xml_witness": {
       "status": "owner_reported_pass",
       "scope": "two-patch C0 witness only; not FieldCraft mapper qualification"
+    },
+    "fieldcraft_support_load_design_face_mapping_and_q16_geometry": {
+      "status": "passed",
+      "evidence": "boundary_load_audit.json",
+      "sha256": "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524",
+      "manifest_count": 15,
+      "support_face_counts_by_level": {
+        "h0": 5,
+        "h1": 20,
+        "h2": 80
+      },
+      "load_face_counts_by_level": {
+        "h0": 1,
+        "h1": 4,
+        "h2": 16
+      },
+      "rust_gismo_scalar_and_vector_sets_equal": true,
+      "q16_area_resultant_moment_relative_tolerance": 1e-10,
+      "audit_duration_seconds": 17.846,
+      "artifact_validation_tests": 3,
+      "artifact_validation_duration_seconds": 10.680,
+      "mechanical_assembly_or_solve": false
     }
   },
   "pending": {
-    "fieldcraft_support_load_design_face_mapping_and_q16_geometry": "not verified; dedicated pre-run audit is next",
     "raw_nurbs_rust_path_test": "not run",
     "fieldcraft_h0_q16_cross_check": "not run",
-    "complete_campaign_python_runtime_manifest": "not frozen; record platform and numerical-library build details before campaign"
+    "complete_campaign_runtime_manifest": "not frozen; record CPU model/stepping, microcode, OS/kernel, compiler/build flags, CPU affinity, clock governor, memory, process/thread limits, executable/input hashes before campaign"
   },
   "gismo_wrapper_witness_reported_by_owner": {
     "patches": 2,
@@ -109,7 +130,6 @@
     "qualification_limit": "does not verify gsDofMapper numbering for the 15 FieldCraft manifests"
   },
   "fieldcraft_solve_block_reasons": [
-    "FieldCraft support/load design-face mapping and q16 geometric load checks remain open",
     "raw-NURBS Rust path test has not been run",
     "FieldCraft h0 q16 agreement has not been run",
     "complete campaign runtime manifest is not frozen"

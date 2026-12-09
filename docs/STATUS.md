@@ -23,6 +23,19 @@ The capability matrix below describes the state already integrated in
 `main`; candidate-only behavior is identified separately until reviewed and
 merged.
 
+**S5.1 optional G+Smo preflight candidate (2026-12-09, branch
+`codex/s51-gismo-reader`).** A pinned external G+Smo/gsElasticity build,
+`gsFileData` XML reader, independent asymmetric rational geometry oracle and
+q16 affine elasticity preflight pass on one two-patch full-side interface
+witness. Synthetic `computeTopology()` smoke tests are reported separately
+from the real XML plus explicit `boundary_map` path. This is not a
+Rust/G+Smo comparison claim: partial interfaces, common analysis spaces and
+DOF ordering, a 50-case generator, FieldCraft, convergence and performance
+remain unqualified. The upstream C++ sources are not vendored, and
+gsElasticity file-level license terms remain under review. See the [S5.1
+preflight report](reviews/2026-12-09-gismo-s51-preflight/README.md) and
+[candidate capability scope](capabilities/gismo-geometry-preflight.md).
+
 **Public documentation integration candidate (2026-12-09, branch
 `luna/integrate-public-documentation`, based on `b187558`).** The project
 overview, complete Sphinx/Rustdoc manual, local MathJax bundle, capability

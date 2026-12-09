@@ -1,7 +1,23 @@
 # Project status
 
-Resuming the edge-treatment work: read the
-[resumption guide](plans/2026-12-04-hard-problems-handoff.md) first.
+**Current candidate, not integrated in `main` (2026-12-09):** branch
+`luna/close-native-blind-pocket`, based on `4b18dac`. It fixes STEP export of
+partial design-boundary regions by restricting a temporary copy of the NURBS
+parent before boundary extraction; the persistent parent remains unchanged.
+It also adds typed native blind-pocket history and a headless SolidCraft route
+for a circular pocket in an isolated uniform rectangular extrusion. The
+nominal `CompactCoons` result has five parents. The verified chain covers
+pocket creation, opening fillet, depth replacement with fillet replay,
+Undo/Redo, save/reopen, native sidecar audit, split-edge STEP export and
+FreeCAD/Open CASCADE readback. The candidate's connected kernel API is tested
+on partial lateral interfaces, but a connected-body plugin document has not
+been qualified. `CHECK_PLUGIN=1 make check-integration` and
+`make check-published-geometry` pass on the candidate. See
+[the closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md).
+
+The capability matrix below describes the state already integrated in
+`main`; candidate-only behavior is identified separately until reviewed and
+merged.
 
 **Active contract (2026-12-06): embedded cap treatments.** Read
 [plans/2026-12-06-embedded-cap-contract.md](plans/2026-12-06-embedded-cap-contract.md)
@@ -85,21 +101,21 @@ oracles exact; saved documents audited. Report
 [reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). General blind
 holes remain open.
 
-**Circular blind pocket prototype (2026-12-08, branch
-`codex/native-blind-pocket`, based on `4b18dac`).** A standalone library
-operator constructs a circular blind pocket in one untreated, single-span
-quadrilateral prism. It replaces that parent with four annular parents and
-five regular floor-fill parents; insertion of the floor knot refines the four
-existing parents without adding more. The focused test covers 50 seeded
-dimensions, translations, exact axis permutations/sign changes, uniform
-scales, upper/lower entry and atomic refusals. All 50 passed the exact body
-and interface audits; three representative STEP exports were closed. An
-independent FreeCAD/Open CASCADE read of one STEP produced one valid closed
-solid, with volume `299.0560877 mm^3` versus the analytic
-`299.0560490 mm^3`. This is a branch prototype only: no `NativeHistory`,
-sidecar, plugin route, connected-parent support or full qualification is
-claimed. The test and capability contract are on the branch, not yet in
-`main`.
+**Circular blind pocket candidate (2026-12-09, branch
+`luna/close-native-blind-pocket`).** The standalone exact constructor now has
+typed `NativeHistory` persistence, immutable sidecar revisions, a connected
+body adapter for a single untreated target with lateral interfaces, and a
+headless SolidCraft route for the isolated uniform-prism class. The connected
+kernel tests require five-parent compact construction on 50 generated
+partial-interface cases and verify unchanged neighbors. The headless host
+scenario verifies five parents, exact analytic volume, opening fillet,
+replacement of pocket depth with the fillet replayed, Undo/Redo, save/reopen,
+sidecar audit and native STEP readback by FreeCAD/Open CASCADE. This remains a
+candidate, not a capability integrated in `main`; the connected-body plugin
+route and desktop GUI are not qualified. The original nine-parent construction
+remains an explicit certified fallback. Full scope and commands are in the
+[closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md) and
+[pocket capability](capabilities/circular-blind-pocket.md).
 
 **D10 cut fallback (2026-12-08, library and headless plugin).** A through cut that cannot be built
 locally (circle in a parent moved by a treatment, crossing its parent's

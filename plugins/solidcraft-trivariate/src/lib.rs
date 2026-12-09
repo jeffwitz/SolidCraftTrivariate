@@ -2,6 +2,7 @@ wit_bindgen::generate!({ path: "wit", world: "command-plugin" });
 
 use craft::plugin::files;
 use craft::plugin::types::{FieldFailure, PluginError};
+use solidcraft_trivariate::section_patches::REFERENCE_SCHEMA;
 mod commands;
 use exports::craft::plugin::entry::Guest;
 use serde_json::{Value, json};
@@ -529,6 +530,8 @@ fn insert_section_history(
         serde_json::from_str(&inserted).map_err(|e| invalid("timeline.add", e))?;
     result["planner"] = json!("rings");
     result["body_status"] = json!("native");
+    result["kernel"] = json!("trivariate");
+    result["operand_schema"] = json!(REFERENCE_SCHEMA);
     Ok(Ok(result))
 }
 

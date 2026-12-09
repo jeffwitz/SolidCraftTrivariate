@@ -559,7 +559,7 @@ pub struct CapPick {
     pub entity: String,
 }
 
-const WALLS: [&str; 3] = ["lateral", "through_wall", "pocket_wall"];
+const WALLS: [&str; 4] = ["lateral", "through_wall", "pocket_wall", "blind_wall"];
 const CAP_SURFACES: [&str; 2] = ["cap_fillet", "cap_chamfer"];
 
 impl SectionHistory {

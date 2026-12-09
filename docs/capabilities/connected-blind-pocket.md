@@ -1,10 +1,11 @@
 # Circular blind pocket in a connected NURBS body
 
-Kind: Capability prototype. The library API
-`section_patches::blind_pocket_in_connected_body` composes the existing
-circular blind-pocket constructor with lateral interfaces in a connected
-`NurbsBody`. It is available on the candidate branch; history, persistence
-and plugin routing are not included.
+Kind: Capability candidate. `section_patches::blind_pocket_in_connected_body`
+composes the circular blind-pocket constructor with lateral interfaces in a
+connected `NurbsBody`. Candidate `luna/close-native-blind-pocket` registers
+the adapter in typed native history. Kernel/history tests qualify the
+admitted lateral-interface class; a SolidCraft document that creates and
+edits this connected input has not been qualified.
 
 ## Admitted class
 
@@ -129,6 +130,11 @@ and refuses a boundary-crossing near miss atomically.
 
 The current tests do not yet qualify arbitrary interface decompositions,
 nontrivial groups of several neighbors per face, or all possible body
-topologies. The kernel API is available on this candidate branch, but the
-adapter is not integrated into NativeHistory, persistent recipes or the
-SolidCraft plugin route.
+topologies. Typed history dispatches to this adapter when a connected native
+body and a unique admissible target are available. The plugin route is
+qualified only for the isolated uniform-prism scenario; no host-side recipe
+currently constructs the two-parent partial-interface witness for an
+end-to-end plugin test. Cap interfaces remain an explicit atomic refusal.
+
+The connected plugin gap is recorded in the
+[S4.4 closeout report](../reviews/2026-12-09-s4-4-pocket-closeout/README.md).

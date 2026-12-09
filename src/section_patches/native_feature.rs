@@ -431,8 +431,8 @@ impl NativeFeature {
         self.section_change(|s| s.replace(index, operation))
     }
 
-    /// Pick resolution on the current native state: the recipe contours
-    /// and the holes created by through cuts.
+    /// Pick resolution on the current native state: the recipe contours,
+    /// through-cut holes and blind-pocket walls.
     pub fn pick_resolver(&self) -> Result<PickResolver> {
         let mut resolver = self.section.resolver_for(self.body())?;
         for e in self.edits() {

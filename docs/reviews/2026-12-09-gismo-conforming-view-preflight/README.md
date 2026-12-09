@@ -11,10 +11,11 @@ transfer and the reader's explicit interface path. It does not enable the
 
 The optional binaries used here were built from G+Smo
 `0cf223f37f1ccb367dd7253937cee01c22ef881e` (v26.09.0) and gsElasticity
-`48967e96d7c38ec84df62f6cedae275c11a75570`. The reader-support source and
-build script are maintained in the companion commit
-`2236de72290004e6a4c9d21f3295f1723749c264` on `codex/s51-gismo-reader`;
-they are optional and add no required C++ dependency to SolidCraft.
+`48967e96d7c38ec84df62f6cedae275c11a75570`. The optional reader-support
+source, build script, and checks are integrated in this candidate at commit
+`1ecad3cd`; the original isolated implementation was commit
+`2236de72290004e6a4c9d21f3295f1723749c264`. They add no required C++
+dependency to SolidCraft.
 
 The mapped preflight also assembles and solves its small affine patch test
 through `gsElasticityAssembler` to exercise the explicit C0 constraint path.

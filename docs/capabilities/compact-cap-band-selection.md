@@ -75,7 +75,8 @@ outside-band map remains exactly the original extrusion, and parents outside
 the edit support remain exactly unchanged. These tests are in
 `tests/s43_compact_field.rs`.
 
-On the isolated `luna/s43-band-selector` worktree, the focused witness passed:
+On the original isolated `luna/s43-band-selector` worktree, the focused
+witness passed:
 
 ```bash
 CARGO_TARGET_DIR=/tmp/sct-cargo-s43-band-selector rtk cargo test \
@@ -98,3 +99,17 @@ Result: **1 passed** (50/50 generated poses), cargo runtime **165.95 s**,
 wall time **166.09 s** (`real 166.09`, `user 165.89`, `sys 0.05`). Every case
 selected `1/8` after the `1/16` candidate was rejected with
 `native_cap_cell_folds`. Mechanical admissibility is not claimed.
+
+Revalidation after rebasing the capability onto S4.4 `main` (`89c1078`),
+source commit `0223ce1`:
+
+```bash
+CARGO_TARGET_DIR=/tmp/sct-s43-integrate-target rtk cargo test --profile iter --locked --offline --test s43_compact_field
+CARGO_TARGET_DIR=/tmp/sct-s43-integrate-target rtk cargo test --profile iter --locked --offline --test s43_compact_field compact_band_selector_is_invariant_on_fifty_seeded_poses -- --exact --ignored --nocapture
+```
+
+The complete test file passed: **3 passed, 5 ignored**, cargo test runtime
+**74.04 s**. The explicitly run T3 generator passed **50/50** cases in
+**200.91 s**; every case selected `1/8` after `1/16` was rejected by an exact
+fold witness. `cargo fmt --all -- --check` and `git diff --check` also passed
+on that source tree. Mechanical admissibility is not claimed.

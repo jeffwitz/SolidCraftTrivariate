@@ -105,6 +105,11 @@ load and compare it with the analytic resultant
 `48 - 4*pi` N. Use the same quadrature order for volume and pressure
 assembly, and report its resultant error separately from force balance.
 
+For the preregistered phrase "intermediate refinement" in the q8/q12
+compliance sensitivity gate, use subdivision level 2 (two subdivisions per
+original nonzero span). This choice is fixed before M3 measurements; it does
+not alter the `1e-5` threshold.
+
 ## Adapter and environment
 
 The read-only adapter is `tests/references/blind_pocket_iga_body.py`. Exact

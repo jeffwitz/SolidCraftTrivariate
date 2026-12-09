@@ -21,6 +21,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r docs/rtd/requirements.txt
+      - name: Fetch locked Rust dependencies for offline build
+        run: cargo fetch --locked
       - run: make docs
       - if: github.ref == 'refs/heads/main'
         run: python3 scripts/prepare_manual.py --replay

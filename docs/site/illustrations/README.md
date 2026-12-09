@@ -14,3 +14,5 @@ The construction tree now includes paired magnified details of the sharp
 and rounded opening rim, and repeats the rounded detail after depth replay.
 The true full-section fillet radius remains 1/16 mm; orange denotes the
 material removed by the opening fillet, not the pocket floor.
+
+The construction tree uses a pedagogical opening fillet of radius 0.75 mm in the full sections as well as the details. This larger radius is not a tested kernel input. The original headless witness and separate pocket-opening figure use 0.0625 mm.

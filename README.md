@@ -4,7 +4,7 @@
 
 A Rust research kernel for constructing and editing material directly as persistent rational trivariate NURBS volumes. Rather than starting with a B-Rep and reconstructing its interior for every calculation, the kernel maintains the volumetric model during admitted CAD operations. The STEP boundary is a derived presentation; the native geometry and feature history remain authoritative.
 
-[Scientific manual](https://jeffwitz.github.io/SolidCraftTrivariate/manual/) · [Interactive gallery](https://jeffwitz.github.io/SolidCraftTrivariate/) · [Plugin](plugins/solidcraft-trivariate/README.md) · [Technical workflows and historical studies](docs/reference-workflows.md)
+[Scientific manual (Sphinx / RTD)](https://jeffwitz.github.io/SolidCraftTrivariate/manual/) · [Manual source](docs/rtd/index.rst) · [Local HTML manual index](docs/site/manual/index.html) · [Interactive gallery](https://jeffwitz.github.io/SolidCraftTrivariate/) · [Plugin](plugins/solidcraft-trivariate/README.md) · [Technical workflows and historical studies](docs/reference-workflows.md)
 
 ![Native feature construction tree: changing the depth of a blind pocket replays its opening fillet](docs/site/illustrations/construction-tree.svg)
 

@@ -151,7 +151,7 @@ check-local-thb:
 	python3 scripts/check_thb_function_values.py build/thb-mechanics/extraction.json --model build/thb-mechanics/model.json > build/thb-mechanics/function-values.json
 	python3 scripts/check_thb_traction.py
 
-.PHONY: docs docs-inputs docs-html docs-figures check-docs-figures
+.PHONY: docs docs-inputs docs-html docs-figures check-docs-figures docs-preview
 SPHINXBUILD ?= sphinx-build
 docs-figures:
 	python3 scripts/generate_kernel_figures.py
@@ -166,6 +166,9 @@ docs: docs-inputs
 docs-html: check-docs-figures
 	$(SPHINXBUILD) -E -a -W --keep-going -b html docs/rtd build/manual
 	python3 scripts/check_manual.py
+
+docs-preview: docs
+	python3 scripts/package_public_docs.py
 
 .PHONY: check-continuity-followup
 check-continuity-followup:

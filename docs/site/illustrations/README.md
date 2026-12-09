@@ -9,3 +9,8 @@ These SVGs are editable, standalone educational diagrams, not measured kernel re
 The [acceptance source](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/scripts/headless_plugin/blind_pocket.py) defines RIM_FILLET = RADIUS / 16 (0.0625 mm). The [closeout prose](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md) says 0.25 mm; the figures deliberately follow the executable source. Neither the figure nor this documentation change is a new kernel certificate or GUI acceptance.
 
 When the feature scope or demonstration changes, update the diagrams and captions together. Main and candidate status must remain distinct.
+
+The construction tree now includes paired magnified details of the sharp
+and rounded opening rim, and repeats the rounded detail after depth replay.
+The true full-section fillet radius remains 1/16 mm; orange denotes the
+material removed by the opening fillet, not the pocket floor.

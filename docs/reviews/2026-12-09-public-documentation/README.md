@@ -21,3 +21,7 @@ packager can replace it with a complete built manual and zip the full site.
 No claim is made that the complete manual has been built in the connector.
 
 The published gh-pages manual was checked at `4ff4c33`; seven construction-guide HTML paths were not present there. They now link to the current RST sources. The public home page and the full-manual entry link to the existing published manual root. An HTML-only preview archive can preserve that existing manual snapshot separately from the unbuilt review sources.
+
+## Legibility and current integration
+
+The construction tree now uses a visible 0.75 mm illustrative radius in both full sections and details; the actual headless witness remains 0.0625 mm. Main at `89c1078` includes S4.4, isolated GUI and a connected headless witness. The documentation branch includes that main revision, preserving the production tree. The scoped branch build prepares locked Rust dependencies before the offline compilation; the public publish job remains restricted to main.

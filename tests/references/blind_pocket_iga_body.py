@@ -55,8 +55,8 @@ def insert_curve_once(P, U, p, u):
     n = len(P) - 1
     k = next(i for i in range(p, n + 1) if U[i] <= u < U[i + 1])
     s = sum(x == u for x in U)
-    if s >= p:
-        raise ValueError(f'knot multiplicity {s} already reaches degree {p}')
+    if s > p:
+        raise ValueError(f'knot multiplicity {s} already reaches full multiplicity {p + 1}')
     Q = [None] * (n + 2)
     for i in range(0, k - p + 1): Q[i] = P[i].copy()
     for i in range(k - s + 1, n + 2): Q[i] = P[i - 1].copy()
@@ -85,6 +85,45 @@ def insert_volume_knot(parent, axis, u):
     axis_knots = list(parent.knots_exact)
     axis_knots[axis] = new_U
     parent.knots_exact = tuple(axis_knots)
+
+
+def elevate_linear_axis(parent, axis):
+    """Exactly elevate one degree-1 tensor direction to degree 2."""
+    if parent.degree[axis] != 1: return
+    original = parent.knots_exact[axis]
+    internal = sorted(set(u for u in original if original[0] < u < original[-1]))
+    for u in internal:
+        while sum(x == u for x in parent.knots_exact[axis]) < 2:
+            insert_volume_knot(parent, axis, u)
+    U = parent.knots_exact[axis]
+    spans = span_intervals(U, 1)
+    arr = np.moveaxis(parent.h_exact, axis, 0)
+    tail = arr.shape[1:]
+    flat = arr.reshape(arr.shape[0], -1, 4)
+    elevated = np.empty((2*len(spans)+1, flat.shape[1], 4), dtype=object)
+    for line in range(flat.shape[1]):
+        controls=[]
+        for _, a, b in spans:
+            i = next(k for k in range(1, len(U)-1) if U[k] == a and U[k+1] == b)
+            p0, p1 = flat[i-1,line], flat[i,line]
+            quad=[p0.copy(), (p0+p1)/2, p1.copy()]
+            controls.extend(quad if not controls else quad[1:])
+        elevated[:,line] = controls
+    breaks = sorted(set([U[0], U[-1]] + [x for x in U if U[0] < x < U[-1]]))
+    new_U = [breaks[0]]*3
+    for u in breaks[1:-1]: new_U.extend([u,u])
+    new_U.extend([breaks[-1]]*3)
+    shape=list(parent.shape); shape[axis]=elevated.shape[0]
+    parent.h_exact=np.moveaxis(elevated.reshape((elevated.shape[0],)+tail),0,axis)
+    parent.shape=tuple(shape)
+    degrees=list(parent.degree); degrees[axis]=2; parent.degree=tuple(degrees)
+    knots=list(parent.knots_exact); knots[axis]=new_U; parent.knots_exact=tuple(knots)
+
+
+def elevate_geometry_to_quadratic(parent):
+    out=parent.clone()
+    for axis in range(3): elevate_linear_axis(out,axis)
+    return out
 
 
 def span_intervals(U, p):
@@ -131,7 +170,7 @@ def axis_element_data(U, p, order):
 
 def build_analysis_mesh(body_path, refinement=1, verbose=True):
     data = json.loads(Path(body_path).read_text())
-    parents = {p['id']: refine_parent(Parent.parse(p), refinement) for p in data['parents']}
+    parents = {p['id']: refine_parent(elevate_geometry_to_quadratic(Parent.parse(p)), refinement) for p in data['parents']}
     dsu = DSU()
     for parent in parents.values():
         for i in range(int(np.prod(parent.shape))): dsu.find((parent.id, i))

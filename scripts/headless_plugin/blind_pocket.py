@@ -107,8 +107,15 @@ def circular_cap_edges(doc, centre, radius, z, name):
         if any(point is None for point in points):
             continue
         on_cap = all(abs(point[2] - z) < 1e-6 for point in points)
-        on_circle = all(abs(math.hypot(point[0] - centre[0], point[1] - centre[1]) - radius) < 1e-4 for point in points)
-        if on_cap and on_circle:
+        endpoints_on_circle = all(
+            abs(math.hypot(point[0] - centre[0], point[1] - centre[1]) - radius) < 1e-4
+            for point in points[:2]
+        )
+        chord = math.dist(points[0][:2], points[1][:2])
+        is_curved = edge.get("length", chord) > chord + 1e-4
+        # SolidCraft reports a tessellated point for `mid`; it is suitable for
+        # cap-plane membership but may lie outside the exact circle envelope.
+        if on_cap and endpoints_on_circle and is_curved:
             selected.append({"type": "edge", "body": body["name"], "index": edge["index"]})
     return selected, body["name"]
 

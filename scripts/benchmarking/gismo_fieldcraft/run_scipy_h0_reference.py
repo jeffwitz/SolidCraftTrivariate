@@ -226,6 +226,10 @@ def validate_authorization_record(
         raise PreRunAuthorizationError("explicit pre-run record does not authorize this frozen pilot")
 
     evidence = authorization.get("evidence", {})
+    if not isinstance(evidence, dict) or set(evidence) != set(REQUIRED_EVIDENCE):
+        raise PreRunAuthorizationError(
+            "pre-run record evidence must contain exactly the eight required keys"
+        )
     missing = [name for name in REQUIRED_EVIDENCE if evidence.get(name) is not True]
     if missing:
         raise PreRunAuthorizationError(

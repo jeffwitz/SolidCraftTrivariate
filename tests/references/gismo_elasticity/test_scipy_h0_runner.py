@@ -279,6 +279,29 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
                 },
             )
 
+    def test_synthetic_authorization_requires_exact_evidence_keys(self) -> None:
+        manifest_sha = "a" * 64
+        sequence_sha = "b" * 64
+        current_hashes = synthetic_hashes(manifest_sha, sequence_sha)
+        authorization, gate = authorization_fixture(manifest_sha, sequence_sha, current_hashes)
+        for mutation in ("missing", "extra"):
+            corrupted = copy.deepcopy(authorization)
+            if mutation == "missing":
+                corrupted["evidence"].pop(next(iter(corrupted["evidence"])))
+            else:
+                corrupted["evidence"]["unfrozen_extra"] = True
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(
+                runner.PreRunAuthorizationError, "exactly the eight required keys"
+            ):
+                runner.validate_authorization_record(
+                    corrupted,
+                    gate,
+                    manifest_sha256=manifest_sha,
+                    sequence_sha256=sequence_sha,
+                    quadrature_order=16,
+                    current_input_sha256=current_hashes,
+                )
+
     def test_synthetic_gate_refuses_changed_sequence_manifest_or_campaign_hash(self) -> None:
         manifest_sha = "a" * 64
         sequence_sha = "b" * 64

@@ -114,6 +114,37 @@ compact refusal, regular validity, default fallback reason, and source
 atomicity. Its request has exact clearance `14/2525 mm` and remaining depth
 `13/100 mm`; no production special case is used.
 
+A third seeded family,
+`circular_blind_pocket_compact_generator_accepts_skewed_quadrilateral_prisms`,
+contains 50 strictly convex, non-rectangular quadrilateral prisms. It varies
+section width and height, lateral shear and upper-corner skew, uniform scale,
+translation, exact right-handed signed axis-permutation frames, upper/lower
+entry, and pocket depth. Each circle centre is an exact positive barycentric
+combination of the four corners; its radius is one third of a conservative
+rational lower bound on the centre-to-side clearance. Every generated request
+must use the compact construction and produce exactly five parents, pass
+`validate_structure` and `validate_interface_orientation`, and leave the
+source unchanged. For each case, a radius strictly greater than a rational
+upper bound on the minimum side clearance must be refused as
+`through_cut_crosses_parent_boundary`, again with the source unchanged. The
+50-case family therefore checks accepted geometry structure, exact interface
+compatibility/orientation, and atomic near-miss refusals; it does **not** have
+an independent per-case volume oracle. The one-witness FreeCAD/OCCT audit
+above remains the only independent volume comparison recorded here.
+
+Focused validation on test-code commit
+`e22118456ea5ddac6c97d7866fe63841d9767b6d`:
+
+```bash
+env CARGO_TARGET_DIR=/tmp/sct-compact-blind-pocket/target /usr/bin/time -p rtk cargo test --profile iter --locked --offline --test blind_pocket
+```
+
+Result: 6 passed, 0 failed, 3 ignored; test runtime 3.48 s and wall time
+3.59 s. The three ignored tests remain the bounded fallback search, owner IGA
+body export, and external STEP volume-audit export. This validation does not
+qualify IGA admissibility, external volume accuracy for the generated family,
+connected-parent support, multi-span parents, or history/plugin integration.
+
 Recorded execution on tree `55bd84f8614cc22c0292f1fee6e96d6064b6adbd`,
 from `/tmp/sct-compact-occt-doc`:
 

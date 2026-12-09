@@ -85,21 +85,29 @@ oracles exact; saved documents audited. Report
 [reviews/2026-12-07-s4-2](reviews/2026-12-07-s4-2/README.md). General blind
 holes remain open.
 
-**Circular blind pocket prototype (2026-12-08, branch
-`codex/native-blind-pocket`, based on `4b18dac`).** A standalone library
+**Circular blind pocket candidate (2026-12-09; compact implementation on
+`luna/compact-blind-pocket`, plus generated-test follow-up on
+`codex/quadrilateral-blind-pocket-generator`).** The standalone library
 operator constructs a circular blind pocket in one untreated, single-span
-quadrilateral prism. It replaces that parent with four annular parents and
-five regular floor-fill parents; insertion of the floor knot refines the four
-existing parents without adding more. The focused test covers 50 seeded
-dimensions, translations, exact axis permutations/sign changes, uniform
-scales, upper/lower entry and atomic refusals. All 50 passed the exact body
-and interface audits; three representative STEP exports were closed. An
-independent FreeCAD/Open CASCADE read of one STEP produced one valid closed
-solid, with volume `299.0560877 mm^3` versus the analytic
-`299.0560490 mm^3`. This is a branch prototype only: no `NativeHistory`,
-sidecar, plugin route, connected-parent support or full qualification is
-claimed. The test and capability contract are on the branch, not yet in
-`main`.
+convex quadrilateral prism. Its nominal path replaces the source with four
+annular parents and one compact Coons floor-fill parent; the regular nine-parent
+fill remains an automatic fallback for classified compact-candidate failures.
+The focused tests include the existing centered and off-center 50-case
+families, and a new 50-case family of strictly convex non-rectangular
+quadrilateral prisms with varied skew, scale, translation, exact signed-axis
+permutation frames, entry side and depth. All 50 new accepted cases require
+the compact five-parent result and pass structural/interface-orientation
+audits; 50 corresponding near-miss circles are required to refuse atomically
+with `through_cut_crosses_parent_boundary`. These generated assertions cover
+structure, interfaces/orientation and atomicity, not independent per-case
+volume. One earlier witness has an independent FreeCAD/Open CASCADE STEP read
+and analytic volume comparison (`299.0560877 mm^3` versus
+`299.0560490 mm^3`); that is not a corpus oracle. This remains a branch
+candidate, not a main capability release: IGA admissibility, connected-parent
+support, multi-span parents, `NativeHistory`, sidecar persistence and plugin
+integration are not qualified. The focused `blind_pocket` target passed 6
+tests with 3 ignored on test-code commit `e221184`; full qualification was not
+run.
 
 **D10 cut fallback (2026-12-08, library and headless plugin).** A through cut that cannot be built
 locally (circle in a parent moved by a treatment, crossing its parent's

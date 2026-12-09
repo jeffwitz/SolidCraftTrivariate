@@ -24,10 +24,10 @@ LOCKED_NUMPY = "2.4.4"
 LOCKED_SCIPY = "1.17.1"
 FROZEN_CASES = {"x64_y64", "x40_y80", "x80_y40", "x50_y74", "x51_y74"}
 FIELDCRAFT_BLOCKED_GATES = (
-    "independent analytic geometry-oracle audit for the five fixtures",
-    "explicit pinned G+Smo and gsElasticity build",
-    "actual gsDofMapper to canonical permutation for all 15 manifests",
+    "FieldCraft support/load design-face mapping and q16 geometric load audit",
+    "raw-NURBS Rust reference path test",
     "FieldCraft h0 q16 agreement with the qualified independent oracle",
+    "complete campaign runtime manifest",
 )
 
 

@@ -46,7 +46,7 @@ The campaign checkpoint and exact branch/test table are in
 - The original compact M2 q20/adaptive-depth-8 error reference remains indeterminate. Duffy integration is a separate preregistered method; do not merge the two result sets or relax either convergence gate.
 - Connected pockets currently refuse interfaces on either target cap. Multiple arbitrary neighbors per face and general body topologies are not qualified.
 - The pocket opening-rim kernel constructor now exists on a review branch, but no NativeHistory or plugin route is available. Never route it through SolidCore.
-- Connected-pocket/rim STEP export remains blocked: the split-shell exporter reports `nonmanifold split boundary edge` even for the source witness; legacy export can read the pocket/chamfer witness but rejects the fillet witness as an invalid block net. This is a boundary-representation limitation, not evidence that the native edit is invalid.
+- Connected-pocket/rim STEP export remains blocked: on the untouched two-parent source, split-shell `edge 6` has one use at the upper-cap/side intersection; legacy export succeeds. The exact raw-ring mate or subdivision mismatch is not yet isolated. After pocket/rim edits, split-shell also reports a one-use edge; legacy export rejects the fillet block net. This is a boundary-representation limitation, not evidence that the native edit is invalid.
 - No blind-pocket operation is persisted or exposed in the SolidCraft plugin. An additive NativeHistory proposal is published at `f7ddfb7`; the owner must approve a format/sidecar decision before implementation.
 - All candidate branches remain separate from `main`. No desktop acceptance, `make check`, or `make check-full` is claimed by this campaign.
 

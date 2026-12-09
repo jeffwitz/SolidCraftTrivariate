@@ -174,9 +174,15 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
   `native_cap_cell_folds`; the exact Jacobian certificate returned `Negative`,
   so this is a certified fold, not a size-limit result. No continuous upper
   limit or monotone size range is claimed.
-- The complete shared `tests/section_patches.rs` target passed 41 tests, with
-  29 diagnostics ignored and 0 failures, in 82.57 s test time / 82.68 s wall.
-  Formatting and `git diff --check` passed.
+- The complete shared `tests/section_patches.rs` target was rerun on the final
+  code/test branch tip `fef41f7`:
+
+  ```bash
+  rtk cargo test --profile iter --locked --offline --test section_patches
+  ```
+
+  Result: 41 passed, 29 diagnostics ignored, 0 failed; 83.73 s test time.
+  Formatting and `git diff --check` had also passed on this branch.
 - The production addition is kernel-only. It does not add a SolidCraft plugin
   route, NativeHistory variant, sidecar field or persistent schema change.
 - A read-only review found no production defect; the generated tests were
@@ -238,6 +244,23 @@ count differs from two. The separate `inconsistent split boundary winding`
 error handles two uses with the same orientation and was not observed. Keep
 the topology regression as a concrete blocker; do not suppress the check or
 interpret a valid native body as proof that the STEP shell is closed.
+
+A temporary detached-worktree instrument identified the first source-body
+use-count failure: `edge 6` has vertices `[12, 5]`, homogeneous endpoints
+`[[-30,-42,55,1],[-48,-42,55,1]]`, and one use: face 1, block `target#0`,
+feature `target/face/1/false`, side `v0`, forward, loop side 1. Geometrically,
+this straight edge lies at the intersection with the target's upper cap, but
+the corresponding cap coedge is absent from the use list. The first failures
+after the pocket edit are also one-use edges: edge 2 on pocket, fillet and
+chamfer, with endpoints `[28,2]` (renumbered `[36,2]` on edited variants) and
+homogeneous controls `[[-30,-42,55,1],[-168,-210,275,5]]`. These diagnostics
+localize the failure to missing boundary incidence on the derived raw rings;
+they do not yet distinguish an omitted cap coedge from an unsplit T-junction.
+The temporary instrumentation and its detached worktree were removed. No
+production correction has been implemented. A follow-up raw-ring enumeration
+was stopped before the test ran when Cargo began rebuilding dependencies; it
+produced no additional evidence, so whether the cap curve is absent or merely
+subdivided differently remains unresolved.
 
 ## Not run or not claimed
 

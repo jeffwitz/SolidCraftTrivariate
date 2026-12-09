@@ -33,6 +33,13 @@ Branch [`luna/compact-blind-pocket`](https://github.com/jeffwitz/SolidCraftTriva
   Result: 5 passed, 3 ignored; 3.05 s test runtime, 184.12 s wall including a
   cold build. This command and provenance are recorded in the capability
   specification. A bounded search found one valid regular fallback witness.
+- A test-only follow-up branch [`codex/pocket-fallback-regression`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/codex/pocket-fallback-regression)
+  at `6ed17dbf331d724ac32169317e312bd7b22c2bf8`, based on `d09ac04`, records
+  a deterministic fallback seed (`0x29a0b9fb2aff5848`, case 19) and
+  strengthens the existing active fallback regression by requiring exact
+  equality with a separately forced `RegularOnly` construction. Its focused
+  test passed 1/1 (0.91 s test time; 2.66 s warm wall), formatting and diff
+  checks passed. It changes no production code.
 - A Rust-generated compact STEP witness was imported independently by FreeCAD
   26.3/OCCT as one valid closed solid. The analytic volume discrepancy was
   `1.295e-7` relative on that one witness only.
@@ -102,12 +109,13 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
   For refinements 1 and 2, all 12 compact/regular × q5/q8/q12 cases pass q20
   versus q24 convergence (largest energy-integral relative difference about
   `3.0e-9`); energy-error norms decrease with refinement for both bodies.
-  Refinements 4 and 6 are still running at this report checkpoint. Compact
-  refinement 6, q5 has completed with q20/q24 energy-reference change
-  `1.13e-14`, displacement change `7.55e-15`, and manufactured energy-error
-  norm `0.00173552`. The remaining r4/r6 cases are still running. A separate
-  read-only reviewer found no Duffy coverage/Jacobian-weight defect for these
-  frozen bodies. Results remain limited to this one witness.
+  For the compact body, all six r4/r6 × q5/q8/q12 cases are now complete and
+  pass q20/q24; the r4 q5 energy-error norm is `0.00448706`, and the r6 q5
+  norm is `0.00173552`. The regular body has completed r4/q5; its q20/q24
+  energy change is `9.55e-15`. Regular r4/q8 and the remaining regular r4/r6
+  cases are still running. A separate read-only reviewer found no Duffy
+  coverage/Jacobian-weight defect for these frozen bodies. Results remain
+  limited to this one witness.
 - A reporting defect was found: nonconverged error norms were still serialized
   as numbers. The adapter will be corrected after the current matrix finishes;
   the current converged Duffy r1/r2 values are unaffected. The final claim
@@ -129,6 +137,14 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
   `luna/propose-blind-pocket-native-history`. It proposes an additive pocket
   operation but does not implement a sidecar/schema change. Owner review is
   required before any persistent or plugin route is added.
+- A read-only audit at `b715e287f6cb72710be1fd6a94250eb523124bf0` confirms
+  that existing `NativeOperation` variants cover only cap treatment and
+  through-cut; the latter serializes `through_all` and has no depth field.
+  The plugin likewise refuses a partial depth in its current through-cut
+  route. A persistent pocket therefore needs an owner-approved additive
+  operation, codec, replay, sidecar and plugin route. A transient export would
+  lose the parametric definition and would not satisfy replacement/reopen
+  semantics.
 
 ## Not run or not claimed
 

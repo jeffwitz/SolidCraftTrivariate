@@ -31,7 +31,7 @@ use solidcraft_trivariate::section_patches::{
 mod corpus;
 #[path = "references/s4_plates.rs"]
 mod plates;
-use plates::{spline_and_square_plate, wall_feature};
+use plates::{spline_and_square_plate, spline_and_square_plate_posed, wall_feature};
 
 fn rq(r: &Ratio) -> Q {
     Q::new(r.numerator().into(), r.denominator().into())
@@ -521,6 +521,151 @@ fn print_cuts_in_untreated_spline_ring() {
                     through_cut(&body, &cut).map(|e| e.created.len())
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn compact_band_selector_returns_smallest_certified_candidate() {
+    let body = load(&spline_and_square_plate(1.0));
+    let (feature, _) = wall_feature(&body, "sk-hole2-op");
+    let selection = NativeCapSelection {
+        wall_feature: feature,
+        upper: true,
+    };
+    let operation = op("fillet", 1, 2);
+    let before = body.clone();
+    let selected = section_patches::edit_cap_compact_auto(&body, &selection, operation).unwrap();
+    assert_eq!(body, before);
+    assert_eq!(selected.selected_band, q(1, 8));
+    assert_eq!(selected.attempts.len(), 2);
+    assert_eq!(selected.attempts[0].band, q(1, 16));
+    assert_eq!(selected.attempts[0].refusal, Some("native_cap_cell_folds"));
+    assert_eq!(selected.attempts[1].band, selected.selected_band);
+    assert_eq!(selected.attempts[1].refusal, None);
+
+    let global = edit_cap(&body, &selection, operation).unwrap();
+    for id in &selected.edit.edit.changed {
+        let edited = selected
+            .edit
+            .edit
+            .body
+            .parents
+            .iter()
+            .find(|parent| &parent.id == id)
+            .unwrap();
+        let original = body.parents.iter().find(|parent| &parent.id == id).unwrap();
+        let reference = global
+            .body
+            .parents
+            .iter()
+            .find(|parent| &parent.id == id)
+            .unwrap();
+        assert!(same_physical_boundary(
+            &selected.edit.edit.body,
+            edited,
+            reference
+        ));
+        let (cells, equal) = isolated(
+            original,
+            edited,
+            &selected.selected_band,
+            selected.edit.banded[id],
+        );
+        assert!(cells > 0);
+        assert_eq!(cells, equal, "{id}: map differs outside selected support");
+    }
+    assert_eq!(
+        selected,
+        section_patches::edit_cap_compact_auto(&body, &selection, operation).unwrap(),
+        "band search and result must be deterministic"
+    );
+
+    let mut invalid = selection.clone();
+    invalid.wall_feature = "missing-wall".into();
+    let refusal = section_patches::edit_cap_compact_auto(&body, &invalid, operation).unwrap_err();
+    assert_eq!(refusal.reason, "native_cap_unknown_wall");
+    assert_eq!(refusal.attempts.len(), 1);
+    assert_eq!(refusal.attempts[0].refusal, Some("native_cap_unknown_wall"));
+    assert_eq!(body, before, "a near-miss refusal must be atomic");
+}
+
+#[test]
+#[ignore = "T3 seeded rigid-motion and scale invariance campaign"]
+fn compact_band_selector_is_invariant_on_fifty_seeded_poses() {
+    let mut expected_band = None;
+    for seed in 0..50 {
+        let scale_quarters = 4 + (seed % 5) as i64;
+        let scale = scale_quarters as f64 / 4.0;
+        let turn = seed % 4;
+        let translation = [
+            ((seed * 7) % 19) as f64 - 9.0,
+            ((seed * 11) % 17) as f64 - 8.0,
+        ];
+        let recipe = spline_and_square_plate_posed(scale, turn, translation);
+        let body = load(&recipe);
+        let (feature, _) = wall_feature(&body, "sk-hole2-op");
+        let selection = NativeCapSelection {
+            wall_feature: feature,
+            upper: true,
+        };
+        let operation = op("fillet", i128::from(scale_quarters), 8);
+        let before = body.clone();
+        let selected = section_patches::edit_cap_compact_auto(&body, &selection, operation)
+            .unwrap_or_else(|error| panic!("seed {seed}: {error:?}"));
+
+        assert_eq!(body, before, "seed {seed}: input mutated");
+        assert_eq!(selected.selected_band, q(1, 8), "seed {seed}: band changed");
+        assert_eq!(
+            selected.attempts.len(),
+            2,
+            "seed {seed}: search bound changed"
+        );
+        assert_eq!(selected.attempts[0].band, q(1, 16));
+        assert_eq!(selected.attempts[0].refusal, Some("native_cap_cell_folds"));
+        assert_eq!(selected.attempts[1].band, selected.selected_band);
+        assert_eq!(selected.attempts[1].refusal, None);
+        selected.edit.edit.body.validate_structure().unwrap();
+        selected
+            .edit
+            .edit
+            .body
+            .validate_interface_orientation()
+            .unwrap();
+
+        for original in &body.parents {
+            if !selected.edit.edit.changed.contains(&original.id) {
+                assert_eq!(
+                    selected.edit.edit.body.parent(&original.id).unwrap(),
+                    original,
+                    "seed {seed}: parent outside support changed"
+                );
+            }
+        }
+
+        for id in &selected.edit.edit.changed {
+            let edited = selected
+                .edit
+                .edit
+                .body
+                .parents
+                .iter()
+                .find(|parent| &parent.id == id)
+                .unwrap();
+            let original = body.parents.iter().find(|parent| &parent.id == id).unwrap();
+            let (cells, equal) = isolated(
+                original,
+                edited,
+                &selected.selected_band,
+                selected.edit.banded[id],
+            );
+            assert!(cells > 0, "seed {seed}, {id}: no isolated cells");
+            assert_eq!(cells, equal, "seed {seed}, {id}: nonlocal map change");
+        }
+        if let Some(band) = &expected_band {
+            assert_eq!(&selected.selected_band, band, "seed {seed}: not invariant");
+        } else {
+            expected_band = Some(selected.selected_band);
         }
     }
 }

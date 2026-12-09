@@ -1,11 +1,11 @@
 # Capability: circular blind pocket in an untreated NURBS parent
 
-Kind: Capability. Candidate branch `luna/close-native-blind-pocket` includes a
-typed `NativeHistory` operation, immutable `native_feature_v1` sidecar
-persistence, and a headless SolidCraft route for the isolated uniform-prism
-class below. It is not yet integrated in `main`. A planner-built connected
-host witness and an isolated-stock desktop GUI workflow are also recorded in
-the closeout; their admitted limits are stated below.
+Kind: Capability. Integrated in `main` at `6b31b00` (qualified production
+tree `c90090f`). The implementation includes typed `NativeHistory`
+persistence, immutable `native_feature_v1` sidecar revisions, and a SolidCraft
+route for the isolated uniform-prism class below. A planner-built connected
+host witness and an isolated-stock desktop GUI workflow are also qualified
+within the limits stated below.
 
 ## Admitted class
 
@@ -94,7 +94,7 @@ drops or converts the operation. The host plugin must pass a persistent face
 anchor and obtain its semantic identity from the kernel resolver; it must not
 inspect volume controls or construct pocket geometry itself.
 
-The candidate SolidCraft route admits a circular profile on the horizontal
+The SolidCraft route admits a circular profile on the horizontal
 cap of an isolated, uniform rectangular extrusion and a finite positive depth
 shorter than the resolved support height. It calls the native kernel and keeps
 the body `native`; no host Boolean is used. A headless acceptance run covers
@@ -155,7 +155,7 @@ acceptable.
 
 ## Qualification
 
-The candidate test suite contains a seeded 50-case centered family with
+The generated qualification contains a seeded 50-case centered family with
 translations, exact axis-permutation rotations/sign changes, uniform scales,
 and upper/lower entry. A second deterministic 50-case family varies
 off-center locations, radii, depths independently, transforms, and scales.
@@ -194,8 +194,8 @@ orientation, and atomic near-miss refusals; it does not provide an independent
 per-case volume oracle. The one-witness FreeCAD/OCCT audit above remains the
 only independent volume comparison recorded here.
 
-On test source `2aaddcb` rebased on the depth-replacement fix, the full
-`blind_pocket` integration test file passed: 6 passed, 0 failed, 3 ignored.
+On integrated test source `c90090f`, the full `blind_pocket` integration test
+file passed: 6 passed, 0 failed, 3 ignored.
 The run included all three generated 50-case families and the deterministic
 regular-fallback identity regression. The test binary ran in 3.51 s after a
 3 min 29 s build in the `iter` profile.
@@ -244,7 +244,9 @@ qualification of the history adapter.
 This capability does not claim non-circular profiles, multi-span input
 parents outside the exact admitted extrusion class, pockets through treated
 parents, every connected-body interface class, section rebuild after a
-pocket, a connected-body plugin workflow, desktop GUI qualification, or
-general IGA admissibility of boundary-singular maps. The candidate's plugin
-acceptance report is
+pocket, general connected-body selection or GUI operation, or general IGA
+admissibility of boundary-singular maps. Isolated-stock desktop GUI operation
+is qualified, including in-session Undo/Redo and save/reopen; persistence of
+the host Undo stack across an application restart is not qualified. The
+plugin acceptance report is
 [`2026-12-09-s4-4-pocket-closeout`](../reviews/2026-12-09-s4-4-pocket-closeout/README.md).

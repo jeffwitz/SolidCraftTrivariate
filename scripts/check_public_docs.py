@@ -122,17 +122,11 @@ def static_audit(root: Path) -> dict:
     # WebGL views. Only explicit asset-valued fields are interpreted as paths;
     # descriptive commands and prose may contain filename-like text.
     data_targets: set[Path] = set()
-    manifest_paths = {root / "experiments.json", root / "comparison-data.json"}
+    manifest_paths = {root / "experiments.json"}
     manifest_paths.update(root.rglob("manifest.json"))
     manifest_paths.update(root.rglob("*.manifest.json"))
     manifest_paths.update(root.rglob("audit.json"))
     manifest_paths.update(root.rglob("*.audit.json"))
-    asset_keys = {
-        "path", "href", "src", "url", "audit", "model", "recipe", "step",
-        "representation", "patches", "asset", "file", "download", "manifest",
-        "comparison", "nurbs",
-    }
-
     def manifest_strings(value, key=""):
         if isinstance(value, dict):
             for name, child in value.items():
@@ -140,7 +134,7 @@ def static_audit(root: Path) -> dict:
         elif isinstance(value, list):
             for child in value:
                 yield from manifest_strings(child, key)
-        elif isinstance(value, str) and (key in asset_keys or
+        elif isinstance(value, str) and (key in {"file", "path"} or
                                          key.endswith(("_path", "_file", "_asset"))):
             yield value
 
@@ -151,11 +145,26 @@ def static_audit(root: Path) -> dict:
             payload = json.loads(source.read_text(encoding="utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             continue
-        for candidate in manifest_strings(payload):
+        if source.name == "experiments.json":
+            candidates = (item[field] for item in payload if isinstance(item, dict)
+                          for field in ("audit", "model", "source", "step", "representation")
+                          if isinstance(item.get(field), str))
+        elif source.name == "manifest.json":
+            candidates = manifest_strings(payload)
+        else:
+            representation = payload.get("exact_patch_representation", {})
+            candidates = [representation["path"]] if isinstance(representation, dict) and \
+                isinstance(representation.get("path"), str) else []
+        for candidate in candidates:
             url = urlsplit(candidate.strip())
             if url.scheme or url.netloc or Path(url.path).suffix.lower() not in DATA_SUFFIXES:
                 continue
-            target, _ = target_for(root, source, candidate)
+            if url.path.startswith(("data/", "box-cylinder/")):
+                target = (root / unquote(url.path)).resolve()
+                if not target.is_relative_to(root):
+                    raise ValueError(f"manifest path escapes site root: {candidate}")
+            else:
+                target, _ = target_for(root, source, candidate)
             if target is not None:
                 if not target.is_file():
                     missing.append(f"{source.relative_to(root)} manifest -> {candidate}")

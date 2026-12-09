@@ -9,6 +9,7 @@ use crate::exact::bezier::Q;
 use crate::exact::polynomial::rational_sqrt;
 use crate::json::Json;
 use crate::nurbs_body::NurbsBody;
+use crate::nurbs_interface::BoundaryRegion;
 use crate::nurbs_volume::{rational, NurbsVolume};
 use crate::section_patches::geometry::{affine, exact_circle, H};
 use crate::section_patches::offset_fit;
@@ -239,6 +240,10 @@ pub(super) struct Piece {
     pub(super) range: [Q; 2],
     /// Height of the parent's free span at the treated cap.
     pub(super) cap: Q,
+    /// Physical wall depth available before a blind-pocket floor. Present
+    /// only when this piece is a blind wall whose design region reaches the
+    /// selected opening cap.
+    pub(super) available_height: Option<Q>,
     pub(super) a: P,
     pub(super) b: P,
     pub(super) kind: Kind,
@@ -284,11 +289,16 @@ pub(super) fn treated_pieces(
     cap_upper: bool,
 ) -> Result<Vec<Piece>> {
     let mut out = Vec::new();
+    let mut blind_wall_seen = false;
+    let mut blind_wall_at_cap = false;
+    let mut blind_wall_missed_cap = false;
     for region in &body.boundary_regions {
         let role = region.lineage.field("role").and_then(Json::text).ok();
         if region.feature != feature || !role.is_some_and(|r| WALLS.contains(&r)) {
             continue;
         }
+        let is_blind_wall = role == Some("blind_wall");
+        blind_wall_seen |= is_blind_wall;
         let r = &region.region;
         if r.axis > 1 {
             return Err("native_cap_wall_not_vertical");
@@ -299,80 +309,26 @@ pub(super) fn treated_pieces(
             .find(|p| p.id == r.parent_id)
             .ok_or("native_cap_unknown_parent")?;
         let e = Extrusion::read(parent)?;
-        let free = 1 - r.axis;
-        let degree = parent.degrees[free];
-        let [s0, s1] = [
-            rational(r.domain[0][0].clone()),
-            rational(r.domain[0][1].clone()),
-        ];
-        for m in 0..e.breaks[free].len() - 1 {
-            let (b0, b1) = (&e.breaks[free][m], &e.breaks[free][m + 1]);
-            if b0 < &s0 || b1 > &s1 {
+        let available_height = if is_blind_wall {
+            let Some(height) = blind_wall_height(&e, r, cap_upper)? else {
+                blind_wall_missed_cap = true;
                 continue;
-            }
-            let idx: Vec<usize> = (0..=degree).map(|l| m * degree + l).collect();
-            let controls = side_controls(&e, r.axis, r.upper, &idx);
-            let points: Vec<P> = controls.iter().map(affine).collect();
-            let (a, b) = (points[0].clone(), points[degree].clone());
-            // Into the material: along the parent's cut from an end of the
-            // piece (next control row; the first end where it is not
-            // tangent to the side).
-            let row = if r.upper { parent.shape[r.axis] - 2 } else { 1 };
-            let inward: Vec<(P, P)> = [(idx[0], &a), (idx[degree], &b)]
-                .into_iter()
-                .map(|(m, end)| {
-                    let inner = if r.axis == 0 {
-                        e.point(row, m)
-                    } else {
-                        e.point(m, row)
-                    };
-                    (end.clone(), sub(&inner, end))
-                })
-                .collect();
-            let side = |normal: &dyn Fn(&P) -> P| -> Result<bool> {
-                inward
-                    .iter()
-                    .map(|(end, v)| dot(&normal(end), v))
-                    .find(|v| !v.is_zero())
-                    .map(|v| v.is_positive())
-                    .ok_or("native_cap_material_side")
             };
-            let d = sub(&b, &a);
-            let kind = if points.iter().all(|p| cross(&d, &sub(p, &a)).is_zero()) {
-                let len = rational_sqrt(&dot(&d, &d)).ok_or("native_cap_irrational_edge_normal")?;
-                let n: P = [-&d[1] / &len, &d[0] / &len];
-                if side(&|_| n.clone())? {
-                    Kind::Line(n)
-                } else {
-                    Kind::Line([-n[0].clone(), -n[1].clone()])
-                }
-            } else if let Some((c, rho)) = exact_circle(&controls) {
-                let s = if side(&|p| sub(p, &c))? {
-                    Q::one()
-                } else {
-                    -Q::one()
-                };
-                Kind::Arc { c, rho, s }
-            } else {
-                // Left normals of the forward end tangents.
-                let [(pa, ta), (_, tb)] = offset_fit::end_tangents(&controls);
-                let left = side(&|p| {
-                    let t = if p == &pa { &ta } else { &tb };
-                    [-t[1].clone(), t[0].clone()]
-                })?;
-                Kind::Curve { controls, left }
-            };
-            out.push(Piece {
-                parent: parent.id.clone(),
-                axis: r.axis,
-                upper: r.upper,
-                range: [b0.clone(), b1.clone()],
-                cap: e.z[usize::from(cap_upper)].clone(),
-                a,
-                b,
-                kind,
-            });
-        }
+            blind_wall_at_cap = true;
+            Some(height)
+        } else {
+            None
+        };
+        out.extend(classify_region_pieces(
+            parent,
+            &e,
+            r,
+            cap_upper,
+            available_height.as_ref(),
+        )?);
+    }
+    if blind_wall_seen && (!blind_wall_at_cap || blind_wall_missed_cap) {
+        return Err("native_cap_blind_wall_not_at_selected_cap");
     }
     // Layered bodies: only the wall pieces at the body's cap are treated.
     let cap = if cap_upper {
@@ -384,6 +340,131 @@ pub(super) fn treated_pieces(
     .clone();
     out.retain(|p| p.cap == cap);
     Ok(out)
+}
+
+fn blind_wall_height(e: &Extrusion, region: &BoundaryRegion, cap_upper: bool) -> Result<Option<Q>> {
+    let z0 = rational(region.domain[1][0].clone());
+    let z1 = rational(region.domain[1][1].clone());
+    let cap_w = &e.w_breaks[if cap_upper { e.w_breaks.len() - 1 } else { 0 }];
+    let reaches_cap = if cap_upper {
+        &z1 == cap_w
+    } else {
+        &z0 == cap_w
+    };
+    if !reaches_cap {
+        return Ok(None);
+    }
+    let available = if cap_upper {
+        &e.z[1] - e.z_of(&z0)
+    } else {
+        e.z_of(&z1) - &e.z[0]
+    };
+    if !available.is_positive() {
+        return Err("native_cap_blind_wall_domain_invalid");
+    }
+    Ok(Some(available))
+}
+
+fn classify_region_pieces(
+    parent: &NurbsVolume,
+    e: &Extrusion,
+    region: &BoundaryRegion,
+    cap_upper: bool,
+    available_height: Option<&Q>,
+) -> Result<Vec<Piece>> {
+    let mut out = Vec::new();
+    let free = 1 - region.axis;
+    let degree = parent.degrees[free];
+    let [s0, s1] = [
+        rational(region.domain[0][0].clone()),
+        rational(region.domain[0][1].clone()),
+    ];
+    for m in 0..e.breaks[free].len() - 1 {
+        let (b0, b1) = (&e.breaks[free][m], &e.breaks[free][m + 1]);
+        if b0 < &s0 || b1 > &s1 {
+            continue;
+        }
+        let idx: Vec<usize> = (0..=degree).map(|l| m * degree + l).collect();
+        let controls = side_controls(e, region.axis, region.upper, &idx);
+        let points: Vec<P> = controls.iter().map(affine).collect();
+        let (a, b) = (points[0].clone(), points[degree].clone());
+        let kind = classify_piece_kind(parent, e, region, &idx, &points, &controls)?;
+        out.push(Piece {
+            parent: parent.id.clone(),
+            axis: region.axis,
+            upper: region.upper,
+            range: [b0.clone(), b1.clone()],
+            cap: e.z[usize::from(cap_upper)].clone(),
+            available_height: available_height.cloned(),
+            a,
+            b,
+            kind,
+        });
+    }
+    Ok(out)
+}
+
+fn classify_piece_kind(
+    parent: &NurbsVolume,
+    e: &Extrusion,
+    region: &BoundaryRegion,
+    idx: &[usize],
+    points: &[P],
+    controls: &[H],
+) -> Result<Kind> {
+    let degree = points.len() - 1;
+    let (a, b) = (points[0].clone(), points[degree].clone());
+    let row = if region.upper {
+        parent.shape[region.axis] - 2
+    } else {
+        1
+    };
+    let inward: Vec<(P, P)> = [(idx[0], &a), (idx[degree], &b)]
+        .into_iter()
+        .map(|(m, end)| {
+            let inner = if region.axis == 0 {
+                e.point(row, m)
+            } else {
+                e.point(m, row)
+            };
+            (end.clone(), sub(&inner, end))
+        })
+        .collect();
+    let side = |normal: &dyn Fn(&P) -> P| -> Result<bool> {
+        inward
+            .iter()
+            .map(|(end, v)| dot(&normal(end), v))
+            .find(|v| !v.is_zero())
+            .map(|v| v.is_positive())
+            .ok_or("native_cap_material_side")
+    };
+    let d = sub(&b, &a);
+    if points.iter().all(|p| cross(&d, &sub(p, &a)).is_zero()) {
+        let len = rational_sqrt(&dot(&d, &d)).ok_or("native_cap_irrational_edge_normal")?;
+        let n: P = [-&d[1] / &len, &d[0] / &len];
+        return Ok(if side(&|_| n.clone())? {
+            Kind::Line(n)
+        } else {
+            Kind::Line([-n[0].clone(), -n[1].clone()])
+        });
+    }
+    if let Some((c, rho)) = exact_circle(controls) {
+        let s = if side(&|p| sub(p, &c))? {
+            Q::one()
+        } else {
+            -Q::one()
+        };
+        return Ok(Kind::Arc { c, rho, s });
+    }
+    let [(pa, ta), (_, tb)] = offset_fit::end_tangents(controls);
+    let left = side(&|p| {
+        let t = if p == &pa { &ta } else { &tb };
+        [-t[1].clone(), t[0].clone()]
+    })?;
+    Ok(Kind::Curve {
+        controls: controls.to_vec(),
+        left,
+    })
 }
 
 /// Displacement per unit offset at the nodes of the treated contour: the

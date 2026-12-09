@@ -347,10 +347,9 @@ require(replacement_report.get("treatment") == "replaced", f"depth change did no
 require(replacement_report.get("construction") == "CompactCoons" and replacement_report.get("parents") == 5, f"replacement did not reselect the compact construction: {replacement_report}")
 require(replacement_report.get("kernel") == "trivariate" and replacement_report.get("body_status") == "native", f"depth replacement left the native kernel: {replacement_report}")
 require(replacement_report.get("native_edits") == 2, f"later opening fillet was not retained: {replacement_report}")
-require(replacement_report.get("identity") == report.get("identity"), f"depth replacement changed native sidecar identity state: {replacement_report}")
-require(replacement_report.get("identity") != "duplicated", f"depth replacement duplicated the native sidecar: {replacement_report}")
-require(replacement_report.get("uuid") == report.get("uuid"), "depth replacement changed the native sidecar UUID")
-require(replacement_report.get("parents") == report.get("parents"), "depth replacement changed the persistent parent count")
+require(replacement_report.get("identity") == "kept", f"depth replacement did not keep the active native sidecar: {replacement_report}")
+require(replacement_report.get("uuid") == fillet_report.get("uuid"), "depth replacement changed the active native sidecar UUID")
+require(replacement_report.get("parents") == fillet_report.get("parents"), "depth replacement changed the persistent parent count")
 require(replacement_report.get("target_parent") == report.get("target_parent"), "depth replacement changed the resolved pocket support parent")
 replacement_volumes = [row["bodies"][0]["volume_mm3"] for row in replacement_results if isinstance(row, dict) and row.get("bodies")]
 require(len(replacement_volumes) == 3, f"depth replacement undo/redo snapshots missing: {replacement_volumes}")

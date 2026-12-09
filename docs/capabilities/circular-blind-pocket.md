@@ -1,9 +1,10 @@
 # Capability: circular blind pocket in an untreated NURBS parent
 
-Kind: Capability. The kernel candidate includes a typed `NativeHistory`
-operation and immutable `native_feature_v1` sidecar persistence. The
-SolidCraft adapter is being integrated separately; a shipped plugin route is
-not claimed by this capability record.
+Kind: Capability. Candidate branch `luna/close-native-blind-pocket` includes a
+typed `NativeHistory` operation, immutable `native_feature_v1` sidecar
+persistence, and a headless SolidCraft route for the isolated uniform-prism
+class below. It is not yet integrated in `main`. The connected-body plugin
+route and desktop GUI are not qualified.
 
 ## Admitted class
 
@@ -84,6 +85,15 @@ that cannot reproduce the pocket definition is refused atomically; it never
 drops or converts the operation. The host plugin must pass a persistent face
 anchor and obtain its semantic identity from the kernel resolver; it must not
 inspect volume controls or construct pocket geometry itself.
+
+The candidate SolidCraft route admits a circular profile on the horizontal
+cap of an isolated, uniform rectangular extrusion and a finite positive depth
+shorter than the resolved support height. It calls the native kernel and keeps
+the body `native`; no host Boolean is used. A headless acceptance run covers
+creation, the five-parent compact result, an opening fillet, depth replacement
+with the fillet replayed, Undo/Redo, save/reopen, sidecar audit and native
+split-edge STEP export. This does not qualify plugin selection and editing of
+a connected multi-parent stock, nor a desktop GUI workflow.
 
 ## Certificates and tolerance
 
@@ -190,6 +200,8 @@ qualification of the history adapter.
 
 This capability does not claim non-circular profiles, multi-span input
 parents outside the exact admitted extrusion class, pockets through treated
-parents, multi-parent cuts, every connected-body interface class, section
-rebuild after a pocket, SolidCraft plugin availability, or general IGA
-admissibility of boundary-singular maps.
+parents, every connected-body interface class, section rebuild after a
+pocket, a connected-body plugin workflow, desktop GUI qualification, or
+general IGA admissibility of boundary-singular maps. The candidate's plugin
+acceptance report is
+[`2026-12-09-s4-4-pocket-closeout`](../reviews/2026-12-09-s4-4-pocket-closeout/README.md).

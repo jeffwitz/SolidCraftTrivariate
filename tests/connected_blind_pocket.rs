@@ -1,9 +1,5 @@
 pub use solidcraft_trivariate::{json, nurbs_body, nurbs_interface, section_patches};
 
-#[path = "../src/section_patches/connected_blind_pocket.rs"]
-mod connected_blind_pocket;
-
-use connected_blind_pocket::blind_pocket_in_connected_body;
 use solidcraft_trivariate::constraint_system::Ratio;
 use solidcraft_trivariate::exact::bezier::Q;
 use solidcraft_trivariate::incidence::Orientation;
@@ -12,7 +8,8 @@ use solidcraft_trivariate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
 use solidcraft_trivariate::nurbs_interface::{BoundaryRegion, VolumeInterface};
 use solidcraft_trivariate::nurbs_volume::NurbsVolume;
 use solidcraft_trivariate::section_patches::{
-    CircularBlindPocket, PocketConstruction, PocketEntry, PocketFrame,
+    blind_pocket_in_connected_body, blind_pocket_with_mode, CircularBlindPocket,
+    PocketConstruction, PocketConstructionMode, PocketEntry, PocketFrame,
 };
 use std::collections::BTreeSet;
 
@@ -388,6 +385,47 @@ fn multiple_lateral_interfaces_body() -> NurbsBody {
     }
 }
 
+fn connected_storage_fallback_case() -> (NurbsBody, NurbsBody, CircularBlindPocket, PocketFrame) {
+    let axes = [[0, 1, 0], [0, 0, 1], [1, 0, 0]];
+    let origin = [-67, 0, 12];
+    let target = prism("target", origin, [8, 7, 13], axes);
+    let neighbor_origin = std::array::from_fn(|axis| origin[axis] - 2 * axes[0][axis]);
+    let neighbor = prism("neighbor", neighbor_origin, [2, 7, 13], axes);
+    let mut boundary_regions = all_faces_except("target", &[(0, false)]);
+    boundary_regions.extend(all_faces_except("neighbor", &[(0, true)]));
+    let interface = VolumeInterface {
+        first: region("neighbor", 0, true, [unit(), unit()]),
+        second: region("target", 0, false, [unit(), unit()]),
+        orientation: Orientation {
+            swap: false,
+            flip_first: false,
+            flip_second: false,
+        },
+    };
+    let body = NurbsBody {
+        parents: vec![neighbor, target.clone()],
+        interfaces: vec![interface],
+        boundary_regions,
+        embedded_edges: Vec::new(),
+    };
+    let isolated = NurbsBody {
+        parents: vec![target],
+        interfaces: Vec::new(),
+        boundary_regions: all_faces_except("target", &[]),
+        embedded_edges: Vec::new(),
+    };
+    let request = CircularBlindPocket {
+        contour: "pocket-storage-fallback".into(),
+        operation_id: "op-storage-fallback".into(),
+        entity: "circle-storage-fallback".into(),
+        centre: [q(752, 101), q(413, 101)],
+        radius: q(1386, 2525),
+        depth: q(1287, 100),
+        entry: PocketEntry::Upper,
+    };
+    (body, isolated, request, frame_at(origin, axes))
+}
+
 fn target_last_with_reversed_interfaces(mut body: NurbsBody) -> NurbsBody {
     let parents = body.parents.clone();
     body.parents = vec![parents[1].clone(), parents[2].clone(), parents[0].clone()];
@@ -515,6 +553,49 @@ fn connected_blind_pocket_handles_nonzero_target_as_second_interface_side() {
     for neighbor in &neighbors {
         assert_eq!(edit.body.parent(&neighbor.id).unwrap(), neighbor);
     }
+    edit.body.validate_structure().unwrap();
+    edit.body.validate_interface_orientation().unwrap();
+
+    let mut near_miss = request;
+    near_miss.centre[0] = q(1, 10);
+    assert_eq!(
+        blind_pocket_in_connected_body(&source, "target", &near_miss, &frame),
+        Err("through_cut_crosses_parent_boundary")
+    );
+    assert_eq!(source, baseline, "near-miss refusal mutated its input");
+}
+
+#[test]
+fn connected_blind_pocket_preserves_neighbor_on_regular_storage_fallback() {
+    let (source, isolated, request, frame) = connected_storage_fallback_case();
+    source.validate_structure().unwrap();
+    source.validate_interface_orientation().unwrap();
+    let baseline = source.clone();
+    let neighbor = source.parent("neighbor").unwrap().clone();
+
+    assert!(matches!(
+        blind_pocket_with_mode(
+            &isolated,
+            &request,
+            &frame,
+            PocketConstructionMode::CompactOnly,
+        ),
+        Err("blind_pocket_coefficients_exceed_storage")
+    ));
+    let edit = blind_pocket_in_connected_body(&source, "target", &request, &frame)
+        .unwrap_or_else(|error| panic!("connected regular fallback: {error}"));
+
+    assert_eq!(source, baseline, "accepted operation mutated its input");
+    assert_eq!(
+        edit.construction,
+        PocketConstruction::RegularNine {
+            fallback_reason: "blind_pocket_compact_coefficients_exceed_storage",
+        }
+    );
+    assert_replacement_counts(&baseline, &edit);
+    assert_eq!(edit.body.parents.len(), baseline.parents.len() + 8);
+    assert_preserved_interfaces(&baseline, &edit, "target");
+    assert_eq!(edit.body.parent("neighbor").unwrap(), &neighbor);
     edit.body.validate_structure().unwrap();
     edit.body.validate_interface_orientation().unwrap();
 

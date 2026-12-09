@@ -16,6 +16,7 @@
 mod cap_parent;
 mod caps;
 mod conforming;
+mod connected_blind_pocket;
 mod coons;
 mod cut_rebuild;
 mod cuts;
@@ -35,6 +36,7 @@ mod through_cut;
 mod treatments;
 
 pub use caps::CapTreatment;
+pub use connected_blind_pocket::blind_pocket_in_connected_body;
 pub use history::{
     is_history, CapPick, CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep,
     SCHEMA as HISTORY_SCHEMA,

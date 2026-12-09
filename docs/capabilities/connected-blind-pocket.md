@@ -1,9 +1,10 @@
 # Circular blind pocket in a connected NURBS body
 
-Kind: Capability prototype. This adapter composes the existing circular
-blind-pocket constructor with lateral interfaces in a connected
-`NurbsBody`. The source module is branch-local and is not yet registered in
-the public module tree.
+Kind: Capability prototype. The library API
+`section_patches::blind_pocket_in_connected_body` composes the existing
+circular blind-pocket constructor with lateral interfaces in a connected
+`NurbsBody`. It is available on the candidate branch; history, persistence
+and plugin routing are not included.
 
 ## Admitted class
 
@@ -119,6 +120,15 @@ test verifies exact interface maps and orientation certificates, byte-identical
 neighbor volumes, the compact `N + 4` parent count, and an atomic near-miss
 refusal from this nonzero target position.
 
+A connected two-parent witness reuses a compact-only coefficient-storage
+refusal from the single-parent constructor while placing the lateral neighbor
+on the opposite side of the nearly limiting circle. The public connected
+entry point selects `RegularNine` with the explicit storage fallback reason,
+produces `N + 8` parents, preserves the neighbor volume and exact interface,
+and refuses a boundary-crossing near miss atomically.
+
 The current tests do not yet qualify arbitrary interface decompositions,
 nontrivial groups of several neighbors per face, or all possible body
-topologies. The adapter is not yet a publicly routed production capability.
+topologies. The kernel API is available on this candidate branch, but the
+adapter is not integrated into NativeHistory, persistent recipes or the
+SolidCraft plugin route.

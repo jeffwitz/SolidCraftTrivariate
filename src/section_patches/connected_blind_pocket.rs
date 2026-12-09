@@ -23,8 +23,20 @@ struct InterfacePlaceholder {
     feature: String,
 }
 
-/// Apply a blind pocket to one untreated parent while preserving its lateral
-/// interfaces with all neighboring parents.
+/// Construct a circular blind pocket in one untreated parent of a connected body.
+///
+/// The target must be an unmodified, single-span, degree-one quadrilateral
+/// prism. All incident interfaces must be lateral and their target-side
+/// regions must be representable exactly by the delegated constructor. The
+/// target's cap faces must
+/// remain complete design boundaries; cap interfaces, self-interfaces and
+/// target parents with embedded design edges are refused. Other parents and
+/// their interface-side parameter maps are preserved exactly. The returned
+/// [`BlindPocketEdit`] reports the delegated compact or regular construction.
+///
+/// Refusals are returned as stable error codes. See
+/// `docs/capabilities/connected-blind-pocket.md` for the admitted class and
+/// current limitations.
 pub fn blind_pocket_in_connected_body(
     body: &NurbsBody,
     target_parent_id: &str,

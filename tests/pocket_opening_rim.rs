@@ -138,6 +138,86 @@ fn unit_range() -> [Ratio; 2] {
     [Ratio::zero(), Ratio::one()]
 }
 
+fn ratio(numerator: i128, denominator: i128) -> Ratio {
+    Ratio::new(numerator, denominator).unwrap()
+}
+
+fn parametric_range(start: Ratio, end: Ratio) -> [Ratio; 2] {
+    [start, end]
+}
+
+fn multispan_nonunit_region_body() -> NurbsBody {
+    let x_greville = [2_i64, 3, 5, 6];
+    let y_greville = [2_i64, 6];
+    let z_greville = [2_i64, 4, 6];
+    let mut controls = Vec::new();
+    for &x in &x_greville {
+        for &y in &y_greville {
+            for &z in &z_greville {
+                controls.push([(x - 2) * 5, (y - 2) * 5, (z - 2) * 5, 2]);
+            }
+        }
+    }
+    let parent = NurbsVolume {
+        id: "multispan".into(),
+        degrees: [1, 1, 1],
+        knots: [
+            vec![
+                ratio(2, 1),
+                ratio(2, 1),
+                ratio(3, 1),
+                ratio(5, 1),
+                ratio(6, 1),
+                ratio(6, 1),
+            ],
+            vec![ratio(2, 1), ratio(2, 1), ratio(6, 1), ratio(6, 1)],
+            vec![
+                ratio(2, 1),
+                ratio(2, 1),
+                ratio(4, 1),
+                ratio(6, 1),
+                ratio(6, 1),
+            ],
+        ],
+        shape: [4, 2, 3],
+        controls,
+    };
+    let whole = [parametric_range(ratio(2, 1), ratio(6, 1)); 2];
+    let mut boundary_regions = (0..3)
+        .flat_map(|axis| [false, true].map(move |upper| (axis, upper)))
+        .filter(|face| *face != (1, true))
+        .map(|(axis, upper)| face_region("multispan", axis, upper, whole.clone()))
+        .collect::<Vec<_>>();
+    let split = ratio(5, 2);
+    for (index, domain) in [
+        [
+            parametric_range(ratio(2, 1), split.clone()),
+            parametric_range(ratio(2, 1), ratio(6, 1)),
+        ],
+        [
+            parametric_range(split.clone(), ratio(6, 1)),
+            parametric_range(ratio(2, 1), split.clone()),
+        ],
+        [
+            parametric_range(split, ratio(6, 1)),
+            parametric_range(ratio(5, 2), ratio(6, 1)),
+        ],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut region = face_region("multispan", 1, true, domain);
+        region.feature = format!("multispan/top/region-{index}");
+        boundary_regions.push(region);
+    }
+    NurbsBody {
+        parents: vec![parent],
+        interfaces: Vec::new(),
+        boundary_regions,
+        embedded_edges: Vec::new(),
+    }
+}
+
 fn affine_parent_volume(parent: &NurbsVolume) -> i64 {
     assert_eq!(parent.shape, [2, 2, 2]);
     let point = |i: usize, j: usize, k: usize| {
@@ -861,6 +941,52 @@ fn partial_interface_region_crossing_parent_span_exports_split_step() {
     assert_eq!(
         body, original,
         "derived boundary extraction must not mutate native parents"
+    );
+}
+
+#[test]
+fn partial_region_restriction_handles_multispan_nonunit_tangent_axes() {
+    let body = multispan_nonunit_region_body();
+    let original = body.clone();
+    body.validate_structure().unwrap();
+    body.validate_interface_orientation().unwrap();
+    let parent = &body.parents[0];
+    assert_eq!(parent.domain().unwrap(), [[ratio(2, 1), ratio(6, 1)]; 3]);
+    assert_eq!(parent.shape, [4, 2, 3]);
+    assert_eq!(
+        parent.knots[0],
+        vec![
+            ratio(2, 1),
+            ratio(2, 1),
+            ratio(3, 1),
+            ratio(5, 1),
+            ratio(6, 1),
+            ratio(6, 1)
+        ]
+    );
+    assert_eq!(
+        parent.knots[2],
+        vec![
+            ratio(2, 1),
+            ratio(2, 1),
+            ratio(4, 1),
+            ratio(6, 1),
+            ratio(6, 1)
+        ]
+    );
+    assert!(!parent.knots[0].contains(&ratio(5, 2)));
+    assert!(!parent.knots[2].contains(&ratio(5, 2)));
+    let step = body
+        .export_step_split_edges()
+        .expect("a partial region crossing several spans remains closed");
+    assert_eq!(
+        step.matches("ADVANCED_FACE").count(),
+        8,
+        "five full sides and three regions on the permuted upper face are retained"
+    );
+    assert_eq!(
+        body, original,
+        "temporary knot insertion leaves the parent unchanged"
     );
 }
 

@@ -10,6 +10,8 @@ their own geometry and field contracts.
 .. toctree::
    :maxdepth: 2
 
+   current-capabilities
+   native-feature-history
    kernel-philosophy
    catalog
    construction

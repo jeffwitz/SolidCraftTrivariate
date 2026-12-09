@@ -49,5 +49,6 @@
   "solve-job": "Dispatch an elasticity job to the compatible model or saved field space.",
   "differentiate-job": "Differentiate an admitted job along the prescribed direction within one fixed regime.",
   "crossed-bending": "Solve the ten-chart crossed-tool bending study using the specified transverse and thickness subdivisions and Gauss order.",
-  "conforming-bending": "Solve the recorded 22-chart fitted S2 elasticity control with the selected refinement, Gauss order and C0 or interior C1 field continuity."
+  "conforming-bending": "Solve the recorded 22-chart fitted S2 elasticity control with the selected refinement, Gauss order and C0 or interior C1 field continuity.",
+  "audit-native-feature": "Verify an immutable native feature sidecar, replay its typed definition, export the native split-edge STEP boundary and report the operation history and audit."
 }

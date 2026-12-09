@@ -1,9 +1,14 @@
-name: Scientific manual
+name: Public documentation site
+
 on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: manual-${{ github.ref }}
+  group: public-docs-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -17,33 +22,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r docs/rtd/requirements.txt
-      - run: make docs
-      - run: python3 scripts/prepare_manual.py --replay
-      - name: Check the manual and API entry points
-        run: |
-          test -s build/manual/index.html
-          test -s build/manual/reference/catalog.html
-          test -s build/manual/api/solidcraft_trivariate/index.html
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install pinned documentation requirements
+        run: python -m pip install -r docs/rtd/requirements.txt
+      - name: Build and verify the complete offline site
+        run: make docs-preview SPHINXBUILD=sphinx-build
       - uses: actions/upload-artifact@v4
         with:
-          name: scientific-manual
-          path: build/manual
+          name: solidcraft-public-site
+          path: build/public-html/SolidCraftTrivariate-Site
           include-hidden-files: true
-
-      - name: Stage gallery entry and native covers
-        working-directory: docs/site
-        run: |
-          mkdir -p ../../build/manual-gallery-links
-          cp --parents index.html box-cylinder/tall/manifest.json box-cylinder/tall/*.patches.json ../../build/manual-gallery-links/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: manual-gallery-links
-          path: build/manual-gallery-links
+          name: solidcraft-public-site-zip
+          path: build/SolidCraftTrivariate-Site-*.zip
+          if-no-files-found: error
 
   publish:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -54,60 +52,50 @@ jobs:
           ref: gh-pages
       - uses: actions/download-artifact@v4
         with:
-          name: scientific-manual
-          path: ${{ runner.temp }}/manual
-      - uses: actions/download-artifact@v4
-        with:
-          name: manual-gallery-links
-          path: ${{ runner.temp }}/gallery-links
-      - name: Publish the manual beside the gallery
+          name: solidcraft-public-site
+          path: ${{ runner.temp }}/public-site
+      - name: Overlay the complete site while retaining unrelated historical files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          mkdir -p manual
-          rsync -a --delete "$RUNNER_TEMP/manual/" manual/
-          test -s "$RUNNER_TEMP/gallery-links/index.html"
-          cp "$RUNNER_TEMP/gallery-links/index.html" index.html
-          cp "$RUNNER_TEMP/gallery-links/box-cylinder/tall/"*.json box-cylinder/tall/
-          git add -f -- manual index.html box-cylinder/tall/manifest.json box-cylinder/tall/*.patches.json
+          rsync -a "$RUNNER_TEMP/public-site/" ./
+          git add -f -A -- .
           if ! git diff --cached --quiet; then
-            git commit -m "Publish scientific manual from ${GITHUB_SHA}"
+            git commit -m "Publish public documentation from ${GITHUB_SHA}"
             git pull --rebase origin gh-pages
             git push origin HEAD:gh-pages
           fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
-      - name: Verify public manual, API and a downloadable recipe
+      - name: Verify the deployed public entry points against the built site
         env:
-          MANUAL_SOURCE: ${{ runner.temp }}/manual
+          SITE_SOURCE: ${{ runner.temp }}/public-site
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           python3 - <<'PY'
           import hashlib
           import os
           import time
-          import urllib.error
           import urllib.request
           from pathlib import Path
 
-          root = Path(os.environ["MANUAL_SOURCE"])
+          root = Path(os.environ["SITE_SOURCE"])
           owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
-          base = f"https://{owner.lower()}.github.io/{repo}/manual/"
-          recipe = next(root.glob("_downloads/*/nurbs_sketch_strip_v1.json"))
-          paths = ["index.html", "reference/continuity-experiments.html", "_images/continuity-errors.svg",
-                   "_images/curved-pocket-fields.svg", "reference/automatic-continuity.html", "_images/pocket-load.svg",
-                   "_images/interface-joins.svg", "_images/curved-pocket-sections.svg",
-                   "_images/parameter-lines.png", "_images/mixed-sizes.svg", "_images/fieldcraft-bracket-pa5-energy-dof.svg",
-                   "reference/catalog.html", "api/solidcraft_trivariate/index.html",
-                   recipe.relative_to(root).as_posix()]
+          base = f"https://{owner.lower()}.github.io/{repo}/"
+          paths = ["index.html", "project.css", "illustrations/construction-tree.svg",
+                   "manual/index.html", "manual/reference/native-feature-history.html",
+                   "manual/reference/current-capabilities.html", "manual/search.html",
+                   "manual/api/solidcraft_trivariate/index.html", "experiments.json"]
           expected = {p: hashlib.sha256((root / p).read_bytes()).digest() for p in paths}
           for attempt in range(36):
               try:
                   for path in paths:
-                      with urllib.request.urlopen(base + path + "?revision=" + os.environ["GITHUB_SHA"], timeout=15) as reply:
-                          if hashlib.sha256(reply.read()).digest() != expected[path]:
-                              raise ValueError(f"Deployment still serves other bytes at {path}")
-                  print("Public pages match the source artifact:", *paths, sep="\n")
+                      with urllib.request.urlopen(base + path + "?revision=" + os.environ["GITHUB_SHA"], timeout=15) as response:
+                          body = response.read()
+                          if hashlib.sha256(body).digest() != expected[path]:
+                              raise ValueError(f"Deployed content differs at {path}")
+                  print("Deployed public pages match the verified site artifact:", *paths, sep="\n")
                   break
               except (ValueError, OSError) as error:
                   if attempt == 35:

@@ -151,21 +151,31 @@ check-local-thb:
 	python3 scripts/check_thb_function_values.py build/thb-mechanics/extraction.json --model build/thb-mechanics/model.json > build/thb-mechanics/function-values.json
 	python3 scripts/check_thb_traction.py
 
-.PHONY: docs docs-inputs docs-html docs-figures check-docs-figures
+.PHONY: docs docs-inputs docs-html docs-figures check-docs-figures docs-preview check-docs-status
 SPHINXBUILD ?= sphinx-build
 docs-figures:
 	python3 scripts/generate_kernel_figures.py
 check-docs-figures:
 	python3 scripts/generate_kernel_figures.py --check
+check-docs-status:
+	python3 scripts/sync_public_overview.py
 docs-inputs: docs-figures
+	cargo fetch --locked
 	cargo build --locked --offline --bin solidcraft-trivariate
 	RUSTDOCFLAGS="-D rustdoc::broken_intra_doc_links" cargo doc --locked --offline --no-deps --lib --target-dir build/docs-cargo
 	python3 scripts/prepare_manual.py
 docs: docs-inputs
 	$(MAKE) docs-html SPHINXBUILD="$(SPHINXBUILD)"
 docs-html: check-docs-figures
+	python3 scripts/check_mathjax_asset.py
+	rm -rf build/manual
 	$(SPHINXBUILD) -E -a -W --keep-going -b html docs/rtd build/manual
+	python3 scripts/postprocess_manual.py
 	python3 scripts/check_manual.py
+
+docs-preview: check-docs-status docs
+	python3 scripts/package_public_docs.py
+	python3 scripts/check_public_docs.py --site build/public-html/SolidCraftTrivariate-Site --write-receipt
 
 .PHONY: check-continuity-followup
 check-continuity-followup:

@@ -1,12 +1,15 @@
 SolidCraft Trivariate
 =====================
 
-SolidCraft Trivariate builds solids from sketch and feature recipes. Its Rust
-kernel represents material with rational volume maps. You can inspect their
-interfaces and export the boundary to STEP. The native editing route retains
-NURBS parent volumes through knot refinement and admitted feature edits.
-The analysis chapters qualify field spaces and elasticity solves for their
-named geometry families; that qualification is separate from CAD validity.
+SolidCraft Trivariate is a native volumetric CAD research kernel, built for
+isogeometric analysis. Its Rust implementation constructs and edits material
+as persistent rational NURBS volumes. The STEP boundary is a derived view;
+feature history and exact volume maps remain authoritative. Geometry and
+analysis are qualified separately, on explicitly admitted families.
+
+Start with :doc:`reference/current-capabilities` for the dated implementation
+status, and :doc:`reference/native-feature-history` for an illustrated
+construction tree and replay example.
 
 **Start with** :doc:`reference/kernel-philosophy` **to understand the kernel.**
 Its illustrated guide explains why construction begins with sketches and
@@ -30,3 +33,8 @@ to compare Bézier cells and NURBS covers of the same parts. For an application
 that calls the crate directly, open the `Rust API <api/solidcraft_trivariate/index.html>`_.
 The figures in the construction guide have a
 :doc:`reproducible source workflow <reference/illustration-workflow>`.
+
+The `published Sphinx / RTD manual <https://jeffwitz.github.io/SolidCraftTrivariate/manual/>`_ is also linked from the
+project overview. For an offline combined gallery and full manual build,
+see the packaging instructions in the
+`site README <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/site/README.md>`_.

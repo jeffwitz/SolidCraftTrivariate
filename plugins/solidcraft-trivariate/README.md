@@ -5,6 +5,22 @@ SolidCraft timeline for the native `solidcraft-trivariate` companion, displays a
 companion-produced native sketch preview on explicit request, and inserts the companion's
 STEP result through SolidCraft's own STEP importer.
 
+## Current native workflow (9 December 2026)
+
+The current native section route owns the complete volumetric result in Rust.
+SolidCraft provides sketch input, semantic selection, display and timeline.
+Accepted edits publish a derived STEP and immutable native sidecar revision;
+unsupported native operations refuse atomically. Main at `b187558` supports admitted extrusion, cap treatments, circular
+through cuts and compact circular blind pockets with typed replay.
+Isolated-stock GUI and headless acceptance and one connected headless
+witness are qualified; general connected GUI remains open. See [current capabilities](../../docs/rtd/reference/current-capabilities.rst)
+and [native feature history](../../docs/rtd/reference/native-feature-history.rst).
+
+The installation and bracket-kit instructions below refer to the earlier
+workstation kit and its pinned SolidCraft 0.48.1 interface. The recent native
+acceptance used SolidCraft 0.52; use a package matched to the reviewed revision.
+Do not infer that a historical tool-only result is a complete native body.
+
 ## Install the desktop analysis kit
 
 For the integrated workflow on Linux x86-64, download the
@@ -134,7 +150,7 @@ constrain them, and finish or cancel. SolidCraft retains its dropdown menus and
 command search. The extrusion dialog accepts a single closed profile, including a periodic cubic spline.
 
 Five modeling buttons occupy the plugin group. Extrusion reads an existing
-sketch. Choose Add or Remove on a planar face and enter the depth. Admitted profiles on rectangular stock with a certified outer partition produce a full trivariate result; on FieldCraft the trivariate tool is combined by the host. See [the face extrusion contract](../../docs/face-sketch-extrusion.md). Drill replaces a matching box with a centered through-bore. For a box
+sketch. Choose Add or Remove on a planar face and enter the depth. Admitted profiles on rectangular stock with a certified outer partition produce a full trivariate result; historical FieldCraft tool-only experiments used a host combination, not a qualified native-body edit. See [the face extrusion contract](../../docs/face-sketch-extrusion.md). Drill replaces a matching box with a centered through-bore. For a box
 created by sketch extrusion, enter its source sketch ID and extrusion height.
 Boolean edits the box and suppresses the selected cylinder. The qualified
 Boolean operand pair is the tall box/cylinder example. Fillet and Chamfer require a complete native operand and replace its displayed
@@ -163,8 +179,10 @@ Use **Edit → Undo** (Ctrl+Z) to return to the preceding shape and **Edit →
 Redo** to restore the edit. A new edit from an earlier state starts a new
 history branch.
 
-The import carries its edited native operand with the boundary. Reopening the
-saved document recovers that operand. For an original import built with an
+The older bracket import carries its edited operand with the boundary. The
+current typed section route instead references a checked immutable sidecar;
+see the native history contract above. Reopening requires the corresponding
+native record. For an original import built with an
 older plugin, its matching source model must be available in the companion
 directory. Bodies without a current trivariate operand are refused. The regression protocol lists the specific bracket selections
 and dimensions used for qualification.

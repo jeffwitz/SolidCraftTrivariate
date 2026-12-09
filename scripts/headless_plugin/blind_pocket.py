@@ -28,8 +28,8 @@ from runop import plugin, run
 
 H = 5.25  # A non-integral height routes the stock through the ring planner.
 WIDTH = 8.0
-INITIAL_DEPTH = 1.5
-REPLACED_DEPTH = 2.0
+INITIAL_DEPTH = 2.0
+REPLACED_DEPTH = 1.5
 RADIUS = 1.0
 RIM_FILLET = RADIUS / 16.0
 CENTRE = [4.0, 4.0]

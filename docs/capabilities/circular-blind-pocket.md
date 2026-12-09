@@ -3,8 +3,9 @@
 Kind: Capability. Candidate branch `luna/close-native-blind-pocket` includes a
 typed `NativeHistory` operation, immutable `native_feature_v1` sidecar
 persistence, and a headless SolidCraft route for the isolated uniform-prism
-class below. It is not yet integrated in `main`. The connected-body plugin
-route and desktop GUI are not qualified.
+class below. It is not yet integrated in `main`. A planner-built connected
+host witness and an isolated-stock desktop GUI workflow are also recorded in
+the closeout; their admitted limits are stated below.
 
 ## Admitted class
 
@@ -72,6 +73,13 @@ pocket retain their prior context. Sidecar revisions remain immutable and
 content addressed. Replacing the radius or depth replays every later edit on a
 temporary history and commits only if the complete replay succeeds.
 
+A shallower depth replacement can increase the output volume relative to the
+currently published pocket. The plugin permits that increase only when the
+native history reports an authenticated `blind_pocket` replacement; new cut
+operations still require a strictly smaller output than their current stock.
+The replacement is rebuilt from the state before the pocket, then later
+operations are replayed atomically.
+
 `NativeFeature::wall_feature_of` recognizes the pocket wall as
 `feature/<contour>/wall`; its floor is
 `feature/<contour>/floor`. Reopen validation checks both identities and their
@@ -92,8 +100,12 @@ shorter than the resolved support height. It calls the native kernel and keeps
 the body `native`; no host Boolean is used. A headless acceptance run covers
 creation, the five-parent compact result, an opening fillet, depth replacement
 with the fillet replayed, Undo/Redo, save/reopen, sidecar audit and native
-split-edge STEP export. This does not qualify plugin selection and editing of
-a connected multi-parent stock, nor a desktop GUI workflow.
+split-edge STEP export. An isolated desktop GUI workflow also covers pocket
+creation, depth increase, fillet replacement, Undo/Redo and save/reopen. One
+planner-built connected L-profile host witness admits a pocket on its
+single-span side parent while preserving its partial-interface neighbor; a
+multi-span target remains an atomic refusal. These witnesses do not qualify
+general connected-body selection or nonuniform local frames.
 
 ## Certificates and tolerance
 

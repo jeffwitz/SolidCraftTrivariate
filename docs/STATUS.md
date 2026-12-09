@@ -1,19 +1,28 @@
 # Project status
 
-**Current candidate, not integrated in `main` (2026-12-09):** branch
-`luna/close-native-blind-pocket`, based on `4b18dac`. It fixes STEP export of
-partial design-boundary regions by restricting a temporary copy of the NURBS
-parent before boundary extraction; the persistent parent remains unchanged.
-It also adds typed native blind-pocket history and a headless SolidCraft route
-for a circular pocket in an isolated uniform rectangular extrusion. The
-nominal `CompactCoons` result has five parents. The verified chain covers
-pocket creation, opening fillet, depth replacement with fillet replay,
-Undo/Redo, save/reopen, native sidecar audit, split-edge STEP export and
-FreeCAD/Open CASCADE readback. The candidate's connected kernel API is tested
-on partial lateral interfaces, but a connected-body plugin document has not
-been qualified. `CHECK_PLUGIN=1 make check-integration` and
-`make check-published-geometry` pass on the candidate. See
-[the closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md).
+**Current candidate, not integrated in `main` (2026-12-09):** the S4.4 PR
+stack ends at `luna/close-native-blind-pocket` (`78ea9c2`, based on
+`4b18dac`). It fixes STEP export of partial design-boundary regions by
+restricting a temporary copy of the NURBS parent before boundary extraction;
+the persistent parent remains unchanged. It adds typed native blind-pocket
+history and a headless SolidCraft route for circular pockets in an isolated
+uniform rectangular extrusion. The nominal `CompactCoons` result has five
+parents. A planner-built connected L-profile host witness also passes for a
+single-span side parent adjacent to a partial lateral interface, preserving
+the other parent byte-identically; a multi-span core target refuses
+atomically. An isolated desktop GUI workflow passes pocket creation, depth
+increase, fillet replacement, Undo/Redo, save/reopen and audit.
+
+A follow-up plugin guard correction is under review on branch
+`codex/s44-pocket-depth-decrease`, based on `78ea9c2`. The old guard compared a
+shallower replacement with the already-pocketed body and rejected the valid
+volume increase. The corrected headless workflow replaces depth 2 mm with
+1.5 mm after a native opening fillet, replays the fillet, and reproduces the
+direct construction exactly. The change remains candidate-only until its
+dependent PR is reviewed. The GUI pass on `78ea9c2` did not include a
+shallower replacement. See the [S4.4 closeout report](reviews/2026-12-09-s4-4-pocket-closeout/README.md),
+the [connected host report](reviews/2026-12-09-connected-pocket-host/README.md),
+and the [depth replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
 
 The capability matrix below describes the state already integrated in
 `main`; candidate-only behavior is identified separately until reviewed and

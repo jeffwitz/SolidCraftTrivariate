@@ -7,8 +7,11 @@ owner requested a direct transfer of persistent SolidCraft NURBS volumes to
 optional G+Smo/gsElasticity analysis, beginning with C0 interfaces and the
 FieldCraft bracket. Geometry transfer, the G+Smo driver and the quantitative
 Rust/G+Smo comparison are being developed as separate workstreams. No
-G+Smo installation, XML readback, or mechanical comparison has yet been
-qualified in this branch. The pre-measurement protocol is committed at
+SolidCraft XML readback or mechanical comparison has yet been qualified in
+this branch. A pinned external G+Smo/gsElasticity source build and a
+`gsFileData` readback smoke-test on G+Smo's upstream `muscleBeam.xml` passed;
+this does not validate the SolidCraft exporter or tensor order. The
+pre-measurement protocol is committed at
 `17cb84e`; its pinned corpus, exact C0 Q2 space and pass thresholds are frozen,
 while its pre-run gates remain open. No comparative solve has been run. See
 the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md).

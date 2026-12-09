@@ -64,8 +64,8 @@ others' implementation files.
   The pinned source build of target `gismo` with `gsElasticity` completed
   successfully in 526.34 s (CMake configure: 2 s; four build jobs; GCC 13.3,
   CMake 3.28.3; OpenMP/Pardiso off). This is an external `/tmp` build, not a
-  system installation or a geometry/solver qualification. A `gsFileData`
-  reader smoke-test successfully loaded the upstream 3D rational
+  system installation or a geometry/solver qualification. A compiled
+  `gsFileData` reader smoke-test successfully loaded the upstream 3D rational
   `muscleBeam.xml` (one patch, degree (2,2,2), 3x3x3 controls, points and
   derivatives evaluated). This symmetric upstream sample does not qualify
   SolidCraft's axis/order convention; the asymmetric exported witness remains

@@ -352,6 +352,51 @@ def affine_values(parent, control_ids, global_count, gradient, shift):
     return values
 
 
+def project_boundary_values(data, parents, control_ids, field, order=20):
+    """L2 project exact boundary data onto the shared rational C0 trace space."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.linalg import spsolve
+    ndof=1+max(int(m.max()) for m in control_ids.values())
+    rr=[]; cc=[]; vv=[]; rhs=np.zeros((ndof,3),dtype=float); boundary=set()
+    for region in unique_boundary_regions(data):
+        p=parents[region['parent']]
+        for indices,R,X,area,qw in boundary_elements(p,region,order,1.):
+            scalar=control_ids[p.id].ravel()[indices]
+            boundary.update(map(int,scalar))
+            wsurf=qw*np.linalg.norm(area,axis=1)
+            M=np.einsum('qi,qj,q->ij',R,R,wsurf,optimize=True)
+            b=np.einsum('qi,qc,q->ic',R,field(X),wsurf,optimize=True)
+            rr.append(np.repeat(scalar,len(scalar))); cc.append(np.tile(scalar,len(scalar))); vv.append(M.ravel())
+            np.add.at(rhs,scalar,b)
+    ids=np.array(sorted(boundary),dtype=int)
+    M=coo_matrix((np.concatenate(vv),(np.concatenate(rr),np.concatenate(cc))),shape=(ndof,ndof)).tocsr()
+    coefficients=spsolve(M[ids,:][:,ids],rhs[ids,:])
+    if not np.isfinite(coefficients).all(): raise ValueError('nonfinite manufactured boundary projection')
+    out=np.zeros((ndof,3),dtype=float); out[ids]=coefficients
+    return ids,out
+
+
+def manufactured_displacement(X):
+    x=X[:,0]-3.; y=X[:,1]-4.; z=X[:,2]; c=1e-3
+    return c*z[:,None]*np.column_stack((1.+.2*x+.05*y*y, .1*y+.02*x*x, .3+.07*z+.03*x*y))
+
+
+def manufactured_gradient(X):
+    x=X[:,0]-3.; y=X[:,1]-4.; z=X[:,2]; c=1e-3
+    G=np.empty((len(X),3,3),dtype=float)
+    G[:,0,0]=c*.2*z; G[:,0,1]=c*.1*y*z; G[:,0,2]=c*(1.+.2*x+.05*y*y)
+    G[:,1,0]=c*.04*x*z; G[:,1,1]=c*.1*z; G[:,1,2]=c*(.1*y+.02*x*x)
+    G[:,2,0]=c*.03*y*z; G[:,2,1]=c*.03*x*z; G[:,2,2]=c*(.3+.14*z+.03*x*y)
+    return G
+
+
+def manufactured_body_force(X,young=210000.,poisson=.3):
+    x=X[:,0]-3.; y=X[:,1]-4.; z=X[:,2]; c=1e-3
+    mu=young/(2*(1+poisson)); lam=young*poisson/((1+poisson)*(1-2*poisson))
+    return -c*(mu*np.column_stack((.1*z,.04*z,np.full(len(X),.14)))+
+               (lam+mu)*np.column_stack((.03*y,.03*x,np.full(len(X),.44))))
+
+
 def assemble_elasticity(data, parents, control_ids, order, young, poisson, body_force=None,
                         boundary_traction=None):
     """Assemble K and F from the actual rational parent maps and C0 interface DOFs."""

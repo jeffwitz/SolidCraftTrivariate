@@ -5,20 +5,24 @@
 `8f9639ebc8ab888918dc3722b052476c25911287`): G+Smo interoperability.** The
 owner requested a direct transfer of persistent SolidCraft NURBS volumes to
 optional G+Smo/gsElasticity analysis, beginning with C0 interfaces and the
-FieldCraft bracket. Geometry transfer, the G+Smo driver and the quantitative
-Rust/G+Smo comparison are being developed as separate workstreams. No
-SolidCraft XML readback or mechanical comparison has yet been qualified in
-this branch. A pinned external G+Smo/gsElasticity source build and a
-`gsFileData` readback smoke-test on G+Smo's upstream `muscleBeam.xml` passed;
-this does not validate the SolidCraft exporter or tensor order. The
-pre-measurement protocol is committed at
-`17cb84e`; its pinned corpus, exact C0 Q2 space and pass thresholds are frozen,
-while its pre-run gates remain open. No comparative solve has been run. See
-the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md).
-G+Smo must
-remain optional and must not become a dependency of the Rust kernel or WASM
-plugin. The graphical/manual site does not imply a public G+Smo capability
-until the exporter and solver are qualified. Active specification:
+FieldCraft bracket. The pinned G+Smo v26.09.0 and gsElasticity v26.09.0
+sources were built externally under `/tmp`; the `gsFileData` smoke reader
+loaded G+Smo's upstream `muscleBeam.xml`. This is not a SolidCraft export
+readback. The isolated exporter branch has five Rust tests passing, including
+50 seeded transformed parents, an asymmetric tensor witness, exact native
+roundtrip and atomic partial-interface refusal. The actual pinned G+Smo reader
+has not yet loaded that exported asymmetric witness or checked its positions
+and derivatives. The separate claim branch has frozen the comparison protocol
+at `17cb84e` and committed 15 neutral h0-h2 manifests; four structural tests
+pass and their index SHA-256 is
+`79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7`. These
+are inputs, not measured solver results; actual `gsDofMapper` correspondence
+is still an open pre-run gate. The optional G+Smo elasticity preflight driver
+is under development; no FieldCraft solve or Rust/G+Smo comparison has been
+run. See the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md).
+G+Smo must remain optional and must not become a dependency of the Rust
+kernel or WASM plugin. The graphical/manual site does not imply a public
+G+Smo capability until the exporter and solver are qualified. Active specification:
 [G+Smo interoperability](capabilities/gismo-elasticity-interoperability.md);
 sequencing plan: [S5.1](plans/2026-12-09-s5-1-gismo-interoperability.md).
 

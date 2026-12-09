@@ -25,7 +25,7 @@ use std::collections::BTreeMap;
 
 type Result<T> = std::result::Result<T, &'static str>;
 
-fn ratio(value: &Q) -> Result<Ratio> {
+pub(super) fn ratio(value: &Q) -> Result<Ratio> {
     stored(value)
 }
 

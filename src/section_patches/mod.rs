@@ -56,7 +56,10 @@ pub use native_history::{
     Rebuilt, Source, ThroughCutRequest,
 };
 pub use sketch_input::section_recipe_from_spans;
-pub use through_cut::{through_cut, SlabSplit, ThroughCut, ThroughCutEdit};
+pub use through_cut::{
+    blind_pocket, through_cut, BlindPocketEdit, CircularBlindPocket, PocketEntry, PocketFrame,
+    SlabSplit, ThroughCut, ThroughCutEdit,
+};
 pub use treatments::{treat_vertex, VertexTreatment};
 
 use crate::exact::bezier::Q;

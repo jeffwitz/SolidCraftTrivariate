@@ -31,10 +31,12 @@ It is expected to fail until the export blocker is fixed. On candidate code tip
 | Pocket + fillet | `nonmanifold split boundary edge` | `legacy view incidence: invalid block net` |
 | Pocket + chamfer | `nonmanifold split boundary edge` | Exported |
 
-The split-edge path reaches `split_shell::sew`, which rejects any edge whose
-boundary-use count is not exactly two (or whose two uses have inconsistent
-winding). The public error does not identify the offending edge or faces; the
-specific incidence mismatch has not yet been localized.
+The split-edge path reaches `split_shell::sew`. The observed
+`nonmanifold split boundary edge` branch means that the offending edge has a
+boundary-use count other than two. The separate
+`inconsistent split boundary winding` error was not observed. The public
+nonmanifold error does not identify the offending edge or faces, so the exact
+incidence mismatch has not yet been localized.
 
 ## Independent import of available files
 

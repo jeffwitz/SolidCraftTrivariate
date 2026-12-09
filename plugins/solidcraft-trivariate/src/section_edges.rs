@@ -12,9 +12,10 @@
 use super::*;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
-    CornerTarget, EditEngine, FeatureReference, NativeFeature, REFERENCE_SCHEMA, ThroughCut,
-    ThroughCutRequest, TreatmentStep, allocate_uuid, identity_json, identity_path, is_history,
-    is_reference, reference_from_json, reference_json, revision_path, verified_revision,
+    BlindPocketRequest, CircularBlindPocket, CornerTarget, EditEngine, FeatureReference,
+    NativeFeature, PocketEntry, PocketFrame, REFERENCE_SCHEMA, ThroughCut, ThroughCutRequest,
+    TreatmentStep, allocate_uuid, identity_json, identity_path, is_history, is_reference,
+    reference_from_json, reference_json, revision_path, verified_revision,
 };
 
 pub(super) struct SectionImport {
@@ -160,6 +161,91 @@ pub(super) fn section_import(body: &str) -> Result<Option<SectionImport>, Plugin
         feature: native,
         reference,
     }))
+}
+
+/// Authenticate that an explicitly selected current body is the native
+/// descendant that already contains this sketch's blind pocket.
+pub(crate) fn existing_blind_pocket_matches_sketch(
+    body: &str,
+    sketch: &Value,
+    sketch_id: u64,
+    host_entry_face: &str,
+) -> Result<bool, PluginError> {
+    let Some(import) = section_import(body)? else {
+        return Ok(false);
+    };
+    let (curve, _, _) = sketch_circle(sketch)?;
+    let contour = format!("F{sketch_id}-{curve}");
+    let Some(index) = import.feature.blind_pocket_index(&contour) else {
+        return Ok(false);
+    };
+    let request = import.feature.edits()[index]
+        .operation
+        .blind_pocket()
+        .ok_or_else(|| bad("model", "blind-pocket contour index is inconsistent"))?;
+    Ok(request.host_entry_face == host_entry_face
+        && request.sketch_feature == sketch_id.to_string()
+        && request.pocket.entity == curve
+        && request.entities.len() == 1
+        && request.entities[0] == curve
+        && request.entry_region.is_some()
+        && request.target_parent_hint.is_some()
+        && !request.entry_face_identity.is_empty())
+}
+
+/// Allow the legacy cut route only when a complete body inventory proves the
+/// target is not native. Missing inventory is a refusal, never permission to
+/// fall through to a host Boolean.
+pub(crate) fn ensure_host_cut_fallback_allowed(body: &str) -> Result<(), PluginError> {
+    let raw = commands::run("model.body_features", "{}")?;
+    let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
+    ensure_host_cut_fallback_allowed_from_inventory(&data, body)
+}
+
+fn ensure_host_cut_fallback_allowed_from_inventory(
+    data: &Value,
+    body: &str,
+) -> Result<(), PluginError> {
+    let rows = data["bodies"].as_array().ok_or_else(|| {
+        bad(
+            "selection",
+            "body inventory is incomplete; host cut fallback refused",
+        )
+    })?;
+    let row = rows.iter().find(|row| row["body"] == body).ok_or_else(|| {
+        bad(
+            "target_body",
+            "selected body is absent from the complete inventory; host cut fallback refused",
+        )
+    })?;
+    let features = row["features"].as_array().ok_or_else(|| {
+        bad(
+            "selection",
+            "body feature inventory is incomplete; host cut fallback refused",
+        )
+    })?;
+    if has_native_section_import(features)? {
+        return Err(bad(
+            "target_body",
+            "this body contains a native trivariate import but has no supported native cut route; no host Boolean was attempted",
+        ));
+    }
+    Ok(())
+}
+
+fn has_native_section_import(features: &[Value]) -> Result<bool, PluginError> {
+    for feature in features {
+        let Some(step) = feature.get("step").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(model) = step_embedded_model(step)? else {
+            continue;
+        };
+        if is_history(&model) || is_reference(&model) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Host face ordinal from a face name `F<feature>:face:<ordinal>` of this
@@ -437,7 +523,7 @@ fn quantized_q(
     if !n.is_finite() || (n / scale as f64 - value).abs() > 5e-10 {
         return Err(bad(
             field,
-            "a native through cut accepts at most six decimal places in millimetres",
+            "a native circular cut accepts at most six decimal places in millimetres",
         ));
     }
     Ok(solidcraft_trivariate::exact::bezier::Q::new(
@@ -446,20 +532,28 @@ fn quantized_q(
     ))
 }
 
-/// A circular through cut drawn on a cap of a native feature (S4.2): the
-/// circle and its plane are read from the sketch and the host frame, checked
-/// against the native body (plane of one cap, through the whole height),
-/// quantized, and cut by `NativeFeature::through_cut` (a native topology
-/// edit: one untreated parent replaced locally). Returns the STEP of the new
-/// revision (reference not yet bound to a host feature: the caller inserts
-/// it as a new import) and the report; `None` when the body is not a native
-/// feature. No host Boolean.
+struct NativeCutInput {
+    curve: String,
+    centre: [solidcraft_trivariate::exact::bezier::Q; 2],
+    radius: solidcraft_trivariate::exact::bezier::Q,
+    depth: solidcraft_trivariate::exact::bezier::Q,
+    body_height: solidcraft_trivariate::exact::bezier::Q,
+    height_mm: f64,
+    entry_origin_z: f64,
+    upper: bool,
+}
+
+/// Route a circular cut to the native trivariate kernel, never to a host
+/// Boolean. The plugin translates the exact request and publishes the kernel
+/// result; construction and support validation remain in the library.
 pub(crate) fn native_through_cut(
     body: &str,
     sketch: &Value,
     sketch_id: u64,
     frame: [[f64; 3]; 4],
     depth: f64,
+    host_entry_face: Option<String>,
+    host_face_name: Option<String>,
 ) -> Result<Option<(String, Value)>, PluginError> {
     let Some(SectionImport {
         feature_id,
@@ -469,7 +563,71 @@ pub(crate) fn native_through_cut(
     else {
         return Ok(None);
     };
-    let (curve, centre, radius) = sketch_circle(sketch)?;
+    let input = native_cut_input(&feature, sketch, frame, depth)?;
+    let contour = format!("F{sketch_id}-{}", input.curve);
+    let operation_id = format!("{contour}-op");
+    let identity = bind_feature_identity(&mut feature, &reference, feature_id)?;
+    let existing = feature.blind_pocket_index(&contour);
+    if is_blind_pocket_depth(&input.depth, &input.body_height) {
+        let (request, replacing, entry_face_identity) = prepare_blind_pocket_request(
+            &feature,
+            &input,
+            sketch_id,
+            &contour,
+            operation_id,
+            host_entry_face,
+            host_face_name,
+            existing,
+            feature_id,
+        )?;
+        return apply_blind_pocket(
+            &mut feature,
+            request,
+            replacing,
+            &contour,
+            input.upper,
+            identity,
+            entry_face_identity,
+            feature_id,
+        )
+        .map(Some);
+    }
+    if existing.is_some() {
+        return Err(bad(
+            "height_mm",
+            "changing a native blind pocket into a through cut is not supported by this edit route",
+        ));
+    }
+    let request = ThroughCutRequest {
+        cut: ThroughCut {
+            contour: contour.clone(),
+            operation_id,
+            entity: format!("F{sketch_id}:{}", input.curve),
+            centre: input.centre.clone(),
+            radius: input.radius,
+        },
+        sketch_feature: sketch_id.to_string(),
+        entities: vec![input.curve],
+        upper: input.upper,
+    };
+    apply_through_cut(
+        &mut feature,
+        request,
+        &contour,
+        input.upper,
+        identity,
+        feature_id,
+    )
+    .map(Some)
+}
+
+fn native_cut_input(
+    feature: &NativeFeature,
+    sketch: &Value,
+    frame: [[f64; 3]; 4],
+    depth: f64,
+) -> Result<NativeCutInput, PluginError> {
+    let (curve, local_centre, radius) = sketch_circle(sketch)?;
     let envelope =
         solidcraft_trivariate::tolerance::host_match(solidcraft_trivariate::tolerance::QUANTUM)
             .map_err(|e| bad("plane", e))?;
@@ -478,11 +636,11 @@ pub(crate) fn native_through_cut(
     if (normal[2].abs() - 1.0).abs() > 1e-9 || normal[0].abs() > 1e-9 || normal[1].abs() > 1e-9 {
         return Err(bad(
             "plane",
-            "a native through cut is drawn on a top or bottom face of the native body",
+            "a native circular cut is drawn on a top or bottom face of the native body",
         ));
     }
-    let height = feature.section().height_mm().map_err(|e| bad("model", e))?;
-    let upper = if (origin[2] - height).abs() <= envelope {
+    let height_mm = feature.section().height_mm().map_err(|e| bad("model", e))?;
+    let upper = if (origin[2] - height_mm).abs() <= envelope {
         true
     } else if origin[2].abs() <= envelope {
         false
@@ -492,60 +650,184 @@ pub(crate) fn native_through_cut(
             "the sketch plane is not a top or bottom face of the native body",
         ));
     };
-    if depth < height - envelope {
-        return Err(bad(
-            "height_mm",
-            format!(
-                "a native cut goes through the whole body ({height} mm); blind cuts are not supported yet"
-            ),
-        ));
-    }
-    let world = |k: usize| origin[k] + centre[0] * x[k] + centre[1] * y[k];
-    let contour = format!("F{sketch_id}-{curve}");
-    let request = ThroughCutRequest {
-        cut: ThroughCut {
-            contour: contour.clone(),
-            operation_id: format!("{contour}-op"),
-            entity: format!("F{sketch_id}:{curve}"),
-            centre: [
-                quantized_q(world(0), "contour")?,
-                quantized_q(world(1), "contour")?,
-            ],
-            radius: quantized_q(radius, "contour")?,
-        },
-        sketch_feature: sketch_id.to_string(),
-        entities: vec![curve],
+    let world = |axis: usize| origin[axis] + local_centre[0] * x[axis] + local_centre[1] * y[axis];
+    Ok(NativeCutInput {
+        curve,
+        centre: [
+            quantized_q(world(0), "contour")?,
+            quantized_q(world(1), "contour")?,
+        ],
+        radius: quantized_q(radius, "contour")?,
+        depth: quantized_q(depth, "height_mm")?,
+        body_height: quantized_q(height_mm, "height_mm")?,
+        height_mm,
+        entry_origin_z: origin[2],
         upper,
-    };
-    // Identity (D-S3.3): a reference bound to another host feature is never
-    // edited in place.
+    })
+}
+
+fn bind_feature_identity(
+    feature: &mut NativeFeature,
+    reference: &FeatureReference,
+    feature_id: u64,
+) -> Result<&'static str, PluginError> {
     let identity = match reference.host_feature {
-        Some(h) if h == feature_id => "kept",
+        Some(host) if host == feature_id => "kept",
         Some(_) => "duplicated",
         None => "bound",
     };
     if identity == "duplicated" {
         let seed = format!("{}|{feature_id}", reference.uuid);
-        feature = feature.duplicate(claim_uuid(&seed)?);
+        *feature = feature.duplicate(claim_uuid(&seed)?);
     }
-    let r = feature.through_cut(request).map_err(|e| {
+    Ok(identity)
+}
+
+fn prepare_blind_pocket_request(
+    feature: &NativeFeature,
+    input: &NativeCutInput,
+    sketch_id: u64,
+    contour: &str,
+    operation_id: String,
+    host_entry_face: Option<String>,
+    host_face_name: Option<String>,
+    existing_index: Option<usize>,
+    feature_id: u64,
+) -> Result<(BlindPocketRequest, bool, String), PluginError> {
+    if let Some(index) = existing_index {
+        return replace_blind_pocket_request(feature, index, input, sketch_id, host_entry_face);
+    }
+    let host_entry_face = host_entry_face.ok_or_else(|| {
         bad(
-            "contour",
-            format!("the trivariate kernel refused the through cut ({e}); the body is unchanged"),
+            "face",
+            "a native blind pocket requires an attached sketch with a persistent entry-face anchor",
         )
     })?;
-    let (step, revision, _) = publish(&feature, None)?;
-    let (engine, reason) = engine_report(&r.edit.engine);
+    let host_face_name = host_face_name.ok_or_else(|| {
+        bad(
+            "face",
+            "a native blind pocket requires an attached sketch with a persistent entry-face identity",
+        )
+    })?;
+    let face_index = face_ordinal(&host_face_name, feature_id)?;
+    let entry_face_identity = feature
+        .entry_face_identity_for_host_ordinal(face_index)
+        .map_err(|e| {
+            bad(
+                "face",
+                format!("could not resolve the selected cap lineage ({e})"),
+            )
+        })?;
+    let pocket_frame = native_pocket_frame(input)?;
+    let request = BlindPocketRequest {
+        host_entry_face,
+        pocket: CircularBlindPocket {
+            contour: contour.to_owned(),
+            operation_id,
+            entity: input.curve.clone(),
+            centre: input.centre.clone(),
+            radius: input.radius.clone(),
+            depth: input.depth.clone(),
+            entry: pocket_entry(input.upper),
+        },
+        frame: pocket_frame,
+        sketch_feature: sketch_id.to_string(),
+        entities: vec![input.curve.clone()],
+        entry_face_identity: entry_face_identity.clone(),
+        entry_region: None,
+        target_parent_hint: None,
+    };
+    Ok((request, false, entry_face_identity))
+}
+
+fn replace_blind_pocket_request(
+    feature: &NativeFeature,
+    index: usize,
+    input: &NativeCutInput,
+    sketch_id: u64,
+    host_entry_face: Option<String>,
+) -> Result<(BlindPocketRequest, bool, String), PluginError> {
+    let existing = feature.edits()[index]
+        .operation
+        .blind_pocket()
+        .ok_or_else(|| bad("model", "blind-pocket history entry is inconsistent"))?;
+    if host_entry_face.as_deref() != Some(existing.host_entry_face.as_str()) {
+        return Err(bad(
+            "face",
+            "the sketch no longer references the persistent entry face used by this pocket",
+        ));
+    }
+    let mut request = existing.clone();
+    request.pocket.centre = input.centre.clone();
+    request.pocket.radius = input.radius.clone();
+    request.pocket.depth = input.depth.clone();
+    request.pocket.entry = pocket_entry(input.upper);
+    request.sketch_feature = sketch_id.to_string();
+    request.entities = vec![input.curve.clone()];
+    request.pocket.entity = input.curve.clone();
+    Ok((request.clone(), true, request.entry_face_identity.clone()))
+}
+
+fn native_pocket_frame(input: &NativeCutInput) -> Result<PocketFrame, PluginError> {
+    let lower_z = if input.upper {
+        input.entry_origin_z - input.height_mm
+    } else {
+        input.entry_origin_z
+    };
+    let q = |value: i64| solidcraft_trivariate::exact::bezier::Q::from_integer(value.into());
+    Ok(PocketFrame {
+        origin: [q(0), q(0), quantized_q(lower_z, "plane")?],
+        x_axis: [q(1), q(0), q(0)],
+        y_axis: [q(0), q(1), q(0)],
+        normal: [q(0), q(0), q(1)],
+    })
+}
+
+fn pocket_entry(upper: bool) -> PocketEntry {
+    if upper {
+        PocketEntry::Upper
+    } else {
+        PocketEntry::Lower
+    }
+}
+
+fn apply_blind_pocket(
+    feature: &mut NativeFeature,
+    request: BlindPocketRequest,
+    replacing: bool,
+    contour: &str,
+    upper: bool,
+    identity: &str,
+    entry_face_identity: String,
+    feature_id: u64,
+) -> Result<(String, Value), PluginError> {
+    let result = if replacing {
+        feature.replace_blind_pocket(contour, request)
+    } else {
+        feature.blind_pocket(request)
+    }
+    .map_err(|e| {
+        bad(
+            "contour",
+            format!("the trivariate kernel refused the blind pocket ({e}); the body is unchanged"),
+        )
+    })?;
+    let (step, revision, _) = publish(feature, None)?;
+    let (engine, reason) = engine_report(&result.edit.engine);
     let report = json!({
-        "treatment": "added",
-        "operation": "through_cut",
+        "treatment": if replacing { "replaced" } else { "added" },
+        "operation": "blind_pocket",
         "edit_engine": engine,
-        "partition_change": r.edit.partition_change.name(),
+        "partition_change": result.edit.partition_change.name(),
         "fallback_reason": reason,
+        "construction": format!("{:?}", result.construction),
+        "entry_region": result.entry_region,
+        "entry_face_identity": entry_face_identity,
+        "target_parent": result.target_parent,
         "contour": contour,
         "cap": if upper { "end" } else { "start" },
-        "deleted_parents": r.edit.deleted,
-        "created_parents": r.edit.changed,
+        "deleted_parents": result.edit.deleted,
+        "created_parents": result.edit.changed,
         "parents": feature.body().parents.len(),
         "native_edits": feature.edits().len(),
         "uuid": feature.uuid(),
@@ -557,7 +839,54 @@ pub(crate) fn native_through_cut(
         "body_status": "native",
         "operand_schema": REFERENCE_SCHEMA,
     });
-    Ok(Some((step, report)))
+    Ok((step, report))
+}
+
+fn apply_through_cut(
+    feature: &mut NativeFeature,
+    request: ThroughCutRequest,
+    contour: &str,
+    upper: bool,
+    identity: &str,
+    feature_id: u64,
+) -> Result<(String, Value), PluginError> {
+    let result = feature.through_cut(request).map_err(|e| {
+        bad(
+            "contour",
+            format!("the trivariate kernel refused the through cut ({e}); the body is unchanged"),
+        )
+    })?;
+    let (step, revision, _) = publish(feature, None)?;
+    let (engine, reason) = engine_report(&result.edit.engine);
+    let report = json!({
+        "treatment": "added",
+        "operation": "through_cut",
+        "edit_engine": engine,
+        "partition_change": result.edit.partition_change.name(),
+        "fallback_reason": reason,
+        "contour": contour,
+        "cap": if upper { "end" } else { "start" },
+        "deleted_parents": result.edit.deleted,
+        "created_parents": result.edit.changed,
+        "parents": feature.body().parents.len(),
+        "native_edits": feature.edits().len(),
+        "uuid": feature.uuid(),
+        "revision": revision,
+        "identity": identity,
+        "source_feature_id": feature_id,
+        "kernel": "trivariate",
+        "planner": "rings",
+        "body_status": "native",
+        "operand_schema": REFERENCE_SCHEMA,
+    });
+    Ok((step, report))
+}
+
+fn is_blind_pocket_depth(
+    depth: &solidcraft_trivariate::exact::bezier::Q,
+    body_height: &solidcraft_trivariate::exact::bezier::Q,
+) -> bool {
+    depth < body_height
 }
 
 /// The reported engine of an edit and the reason of a fallback.
@@ -660,6 +989,55 @@ mod tests {
         assert_eq!(face_ordinal("F3:face:12", 3).unwrap(), 12);
         assert!(face_ordinal("F4:face:12", 3).is_err());
         assert!(face_ordinal("F3:face:x", 3).is_err());
+    }
+
+    #[test]
+    fn finite_depth_classification_uses_exact_quantized_comparison() {
+        use solidcraft_trivariate::exact::bezier::Q;
+
+        let body_height = Q::new(5_000_000.into(), 1_000_000.into());
+        let just_short = Q::new(4_999_999.into(), 1_000_000.into());
+        let exactly_full = Q::new(5_000_000.into(), 1_000_000.into());
+        let past_full = Q::new(5_000_001.into(), 1_000_000.into());
+
+        assert!(is_blind_pocket_depth(&just_short, &body_height));
+        assert!(!is_blind_pocket_depth(&exactly_full, &body_height));
+        assert!(!is_blind_pocket_depth(&past_full, &body_height));
+    }
+
+    #[test]
+    fn host_cut_fallback_refuses_incomplete_or_native_body_inventory() {
+        let native_reference =
+            solidcraft_trivariate::json::parse(&format!(r#"{{"schema":"{}"}}"#, REFERENCE_SCHEMA))
+                .unwrap();
+        let step = embed_model_in_step(
+            "ISO-10303-21;\nDATA;\n#1=THING();\nENDSEC;\n",
+            &native_reference,
+        )
+        .unwrap();
+        let native_inventory = json!({"bodies":[{"body":"target","features":[{"step":step}]}]});
+        let plain_inventory = json!({"bodies":[{"body":"target","features":[]}]});
+        assert!(
+            ensure_host_cut_fallback_allowed_from_inventory(&native_inventory, "target")
+                .unwrap_err()
+                .to_string()
+                .contains("no host Boolean was attempted")
+        );
+        assert!(
+            ensure_host_cut_fallback_allowed_from_inventory(&plain_inventory, "target").is_ok()
+        );
+        assert!(ensure_host_cut_fallback_allowed_from_inventory(&json!({}), "target").is_err());
+        assert!(
+            ensure_host_cut_fallback_allowed_from_inventory(&json!({"bodies":[]}), "target")
+                .is_err()
+        );
+        assert!(
+            ensure_host_cut_fallback_allowed_from_inventory(
+                &json!({"bodies":[{"body":"target"}]}),
+                "target"
+            )
+            .is_err()
+        );
     }
 
     #[test]

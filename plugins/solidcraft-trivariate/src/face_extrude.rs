@@ -105,6 +105,19 @@ fn face_reference(plane: &Value, depth: usize) -> Option<&Value> {
     }
 }
 
+fn host_face_identity_name(face: &Value) -> Result<Option<String>, PluginError> {
+    let anchored = face.pointer("/anchor/target/name").and_then(Value::as_str);
+    let direct = face.get("name").and_then(Value::as_str);
+    match (anchored, direct) {
+        (Some(a), Some(b)) if a != b => Err(invalid(
+            "face",
+            "the persistent entry-face anchor and face reference name disagree",
+        )),
+        (Some(name), _) | (_, Some(name)) => Ok(Some(name.to_owned())),
+        (None, None) => Ok(None),
+    }
+}
+
 fn one_selected_body(value: &Value) -> Option<&str> {
     let selection = match value {
         Value::Array(rows) if rows.len() == 1 => &rows[0],
@@ -114,6 +127,29 @@ fn one_selected_body(value: &Value) -> Option<&str> {
     (selection["type"] == "body")
         .then(|| selection["name"].as_str())
         .flatten()
+}
+
+fn resolve_attached_cut_target(
+    anchor_body: &str,
+    requested_target: Option<&str>,
+    authenticated_pocket_replacement: bool,
+) -> Result<String, PluginError> {
+    if anchor_body.is_empty() {
+        return Err(invalid(
+            "face",
+            "attached cut plane has no persistent source body",
+        ));
+    }
+    if let Some(requested) = requested_target {
+        if requested != anchor_body && !authenticated_pocket_replacement {
+            return Err(invalid(
+                "target_body",
+                "selected body differs from the sketch anchor and does not contain its authenticated native blind pocket",
+            ));
+        }
+        return Ok(requested.to_owned());
+    }
+    Ok(anchor_body.to_owned())
 }
 
 fn flip(frame: &mut Frame, spans: &mut [Vec<V>]) {
@@ -482,21 +518,72 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     // A cut of a native feature (S4.2): the kernel's local through cut, a
     // native topology edit committed as a new import (no host Boolean).
     if operation == "cut" {
-        let cut_target = if attached {
-            face_reference(plane, 0)
-                .and_then(|r| r["anchor"].pointer("/target/body"))
-                .and_then(Value::as_str)
+        let face_reference = if attached {
+            Some(face_reference(plane, 0).ok_or_else(|| {
+                invalid("face", "attached plane has no persistent face reference")
+            })?)
         } else {
-            params.get("target_body").and_then(one_selected_body)
+            None
+        };
+        let host_entry_face = face_reference
+            .map(|reference| {
+                serde_json::to_string(reference).map_err(|e| {
+                    invalid(
+                        "face",
+                        format!("could not preserve the entry-face anchor: {e}"),
+                    )
+                })
+            })
+            .transpose()?;
+        let host_face_name = face_reference
+            .map(host_face_identity_name)
+            .transpose()?
+            .flatten();
+        let cut_target = if let Some(reference) = face_reference {
+            let anchor_body = reference
+                .pointer("/anchor/target/body")
+                .and_then(Value::as_str)
+                .ok_or_else(|| invalid("face", "persistent face anchor has no source body"))?;
+            let requested = params.get("target_body").and_then(one_selected_body);
+            let authenticated_replacement = match (requested, host_entry_face.as_deref()) {
+                (Some(target), Some(anchor))
+                    if target != anchor_body
+                        && ribbon::existing_blind_pocket_matches_sketch(
+                            target,
+                            &sketch["sketch"],
+                            id,
+                            anchor,
+                        )? =>
+                {
+                    true
+                }
+                _ => false,
+            };
+            Some(resolve_attached_cut_target(
+                anchor_body,
+                requested,
+                authenticated_replacement,
+            )?)
+        } else {
+            params
+                .get("target_body")
+                .and_then(one_selected_body)
+                .map(str::to_owned)
         };
         if let Some(target) = cut_target {
-            let initial_volume = volume(target)?;
-            if let Some((step, report)) =
-                ribbon::native_through_cut(target, &sketch["sketch"], id, frame, depth)?
-            {
+            let initial_volume = volume(&target)?;
+            if let Some((step, report)) = ribbon::native_through_cut(
+                &target,
+                &sketch["sketch"],
+                id,
+                frame,
+                depth,
+                host_entry_face,
+                host_face_name,
+            )? {
                 let reference = ribbon::step_embedded_model(&step)?
                     .ok_or_else(|| invalid("native cut", "the new revision has no reference"))?;
-                let published = publish_cut_step(target, initial_volume, id, &step, &reference)?;
+                let published = publish_cut_step(&target, initial_volume, id, &step, &reference)?;
                 let mut out: Value =
                     serde_json::from_str(&published).map_err(|e| invalid("native cut", e))?;
                 if let (Value::Object(out), Value::Object(report)) = (&mut out, report) {
@@ -504,6 +591,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                 }
                 return Ok(out.to_string());
             }
+            ribbon::ensure_host_cut_fallback_allowed(&target)?;
         }
     }
     let (mut spans, entity_ids) =
@@ -728,6 +816,45 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn attached_face_identity_uses_anchor_or_reference_name_without_guessing() {
+        let anchored = json!({"anchor":{"target":{"name":"F3:face:2"}}});
+        let direct = json!({"name":"F3:face:2"});
+        let matching = json!({"name":"F3:face:2","anchor":{"target":{"name":"F3:face:2"}}});
+        let conflicting = json!({"name":"F3:face:3","anchor":{"target":{"name":"F3:face:2"}}});
+
+        assert_eq!(
+            host_face_identity_name(&anchored).unwrap().as_deref(),
+            Some("F3:face:2")
+        );
+        assert_eq!(
+            host_face_identity_name(&direct).unwrap().as_deref(),
+            Some("F3:face:2")
+        );
+        assert_eq!(
+            host_face_identity_name(&matching).unwrap().as_deref(),
+            Some("F3:face:2")
+        );
+        assert!(host_face_identity_name(&conflicting).is_err());
+    }
+
+    #[test]
+    fn attached_cut_target_mismatch_requires_authenticated_blind_pocket() {
+        assert_eq!(
+            resolve_attached_cut_target("source", None, false).unwrap(),
+            "source"
+        );
+        assert_eq!(
+            resolve_attached_cut_target("source", Some("source"), false).unwrap(),
+            "source"
+        );
+        assert!(resolve_attached_cut_target("source", Some("other"), false).is_err());
+        assert_eq!(
+            resolve_attached_cut_target("source", Some("current-pocket"), true).unwrap(),
+            "current-pocket"
+        );
+    }
 
     /// Diagnostic: the homogeneous spans the cut entry extracts from an
     /// exported sketch feature (`SKETCH_FEATURE_JSON`).

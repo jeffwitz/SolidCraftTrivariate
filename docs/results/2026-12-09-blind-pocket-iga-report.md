@@ -10,12 +10,14 @@ not rebuild either geometry. The supplied archive
 of that archive's exact implementation.
 
 The protocol-compliant affine patch test and the pressure/clamp experiment
-passed for both Rust-generated bodies. The original manufactured-solution
-reference procedure (`q20`, adaptive subdivision to depth 8) remains
-**indeterminate for every tested compact case** because its energy integral
-did not meet the frozen `1e-8` convergence gate. This is retained as a failed
-gate; its thresholds and results were not changed. A separately frozen
-Duffy-reference protocol then passed its q20/q24 gate for all 24 combinations
+passed for both Rust-generated bodies. For the compact cases whose original
+manufactured-solution error integral was actually computed, the reference
+procedure (`q20`, adaptive subdivision to depth 8) remains **indeterminate**
+because the energy integral did not meet the frozen `1e-8` convergence gate.
+Compact r6/q8 was interrupted during factorization before integration, and
+r6/q12 was not run. This failed gate applies to the computed cases; its
+thresholds and results were not changed. A separately frozen Duffy-reference
+protocol then passed its q20/q24 gate for all 24 combinations
 (two bodies, refinements 1/2/4/6, assembly q5/q8/q12), and the reported
 energy-error norm decreased across all four refinements for each body and
 assembly order. This additional result supports analysis admissibility only
@@ -47,6 +49,18 @@ The body files are in the external artifact directory
 `/tmp/sct-compact-iga-witness-final2/`; the canonical request is in
 `/tmp/sct-compact-iga-witness-final-20261209/request.json`. They are not
 versioned in this branch. Their hashes above identify the exact tested bytes.
+
+The named test writes `compact-body.json` and `regular-body.json` directly
+from `blind_pocket_with_mode`; these are the two expected filenames. To
+regenerate the witnesses from the recorded Rust source revision:
+
+```bash
+git switch --detach b664a4e0f8775c1962a72847dfa69ac63ad87b07
+SCT_BLIND_POCKET_IGA_OUT=/tmp/repro cargo test --profile iter --locked --offline \
+  --test blind_pocket write_owner_iga_comparison_bodies \
+  -- --exact --ignored --nocapture
+sha256sum /tmp/repro/compact-body.json /tmp/repro/regular-body.json
+```
 
 The M1/M2/M3 measurement matrix completed on adapter tree `c48d97d`, before
 the reporting-only serialization fix in `4bef66e`. That fix changes only how
@@ -116,13 +130,14 @@ energy-reference gate:
 | 1 | 5.187e-6 | 5.067e-6 | 5.020e-6 | Indeterminate at depth 8 |
 | 2 | 1.212e-6 | 1.180e-6 | 1.170e-6 | Indeterminate at depth 8 |
 | 4 | 1.577e-7 | 1.444e-7 | 1.407e-7 | Indeterminate at depth 8 |
-| 6 | 5.744e-8 | Not completed | Not run | Indeterminate at depth 8 |
+| 6 | 5.744e-8 (indeterminate) | Interrupted before integration | Not run | Partial: q5 indeterminate; q8 interrupted; q12 not run |
 
-The compact displacement integral had zero reported last-depth change, but
-that does not cure the failed energy-integral gate. Compact r6/q8 was
-interrupted during the SuperLU factorization after 571.80 s for the partial
-command; r6/q12 and the remaining regular r4/r6 original-reference cases were
-not run. The compact r1/r2/r4/r6-q5 error norms retained in the pre-fix raw
+For the compact integrals that completed, the displacement integral had zero
+reported last-depth change, but that does not cure the failed energy-integral
+gate. Compact r6/q8 was interrupted during the SuperLU factorization after
+571.80 s for the partial command, before its error integral was evaluated;
+r6/q12 and the remaining regular r4/r6 original-reference cases were not
+run. The compact r1/r2/r4/r6-q5 error norms retained in the pre-fix raw
 logs are diagnostic estimates only and are not qualified M2 results.
 
 After the reporting correction below, a targeted rerun explicitly serialized
@@ -147,20 +162,22 @@ refinement 1 to 2 to 4 to 6.
 
 | Parents | Level | Scalar DOFs | q5 / q8 / q12 relative energy error | Max q20/q24 energy change | Max q20/q24 displacement change |
 | ---: | ---: | ---: | --- | ---: | ---: |
-| 5 | 1 | 123 | 4.59986e-2 / 4.59726e-2 / 4.59714e-2 | 2.76e-9 | 3.96e-13 |
-| 5 | 2 | 352 | 3.26079e-2 / 3.26065e-2 / 3.26063e-2 | 8.99e-15 | 6.35e-16 |
+| 5 | 1 | 123 | 4.59986e-2 / 4.59726e-2 / 4.59714e-2 | 2.75e-9 | 3.96e-13 |
+| 5 | 2 | 352 | 3.26079e-2 / 3.26065e-2 / 3.26063e-2 | 8.98e-15 | 6.35e-16 |
 | 5 | 4 | 1416 | 4.48706e-3 / 4.48697e-3 / 4.48696e-3 | 9.44e-15 | 2.91e-15 |
-| 5 | 6 | 3648 | 1.73552e-3 / 1.73550e-3 / 1.73550e-3 | 1.19e-14 | 8.99e-15 |
-| 9 | 1 | 171 | 4.37979e-2 / 4.37823e-2 / 4.37822e-2 | 2.99e-9 | 3.76e-13 |
-| 9 | 2 | 496 | 3.12461e-2 / 3.12461e-2 / 3.12461e-2 | 9.46e-15 | 2.86e-16 |
-| 9 | 4 | 2016 | 4.17121e-3 / 4.17121e-3 / 4.17121e-3 | 9.56e-15 | 4.46e-15 |
+| 5 | 6 | 3648 | 1.73552e-3 / 1.73550e-3 / 1.73550e-3 | 1.18e-14 | 8.98e-15 |
+| 9 | 1 | 171 | 4.37979e-2 / 4.37823e-2 / 4.37822e-2 | 2.99e-9 | 3.75e-13 |
+| 9 | 2 | 496 | 3.12461e-2 / 3.12461e-2 / 3.12461e-2 | 9.45e-15 | 2.85e-16 |
+| 9 | 4 | 2016 | 4.17121e-3 / 4.17121e-3 / 4.17121e-3 | 9.55e-15 | 4.45e-15 |
 | 9 | 6 | 5216 | 1.63188e-3 / 1.63188e-3 / 1.63188e-3 | 1.14e-14 | 1.15e-14 |
 
 Every M2 solve had finite outputs; free-system relative residuals were at most
 1.46e-14, and relative force imbalances were at most 1.17e-14. The Duffy
 integration gate passes for this witness. The q20/depth-8 method remains
-indeterminate for compact cases, and the Duffy result is reported as a
-separate, pre-registered method rather than a retroactive replacement.
+indeterminate for each compact case whose error integral completed in the
+partial original-method run; the interrupted and unrun cells are listed
+separately above. The Duffy result is reported as a separate, pre-registered
+method rather than a retroactive replacement.
 
 ### Duffy command and execution record
 
@@ -274,9 +291,10 @@ have converged references and numeric norms. `py_compile` and `git diff
 ## Unrun, interrupted and qualification limits
 
 - The supplied external benchmark archive was unavailable.
-- Original compact q20/depth-8 M2 did not satisfy its convergence gate; the
-  r6/q8 solve was interrupted after 571.80 s, r6/q12 was not run, and the
-  original-reference r4/r6 regular matrix was not run.
+- The compact q20/depth-8 cases whose error integrals completed did not
+  satisfy their convergence gate; r6/q8 was interrupted before integration
+  after 571.80 s, r6/q12 was not run, and the original-reference r4/r6
+  regular matrix was not run.
 - The long Duffy r4/r6 process yielded all 12 expected results and timing,
   but its exact exit code was lost when the command session disappeared.
 - No generated or held-out geometry corpus was run. No claim is made for

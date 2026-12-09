@@ -1,6 +1,6 @@
 # Reference workflows and earlier experiments
 
-This page preserves the detailed recipe-oriented project README at main revision `4b18dac`. Its measurements and examples retain their original scope; use the [current project overview](../README.md) and [capability status](../rtd/reference/current-capabilities.rst) for the current editing route.
+This page preserves the detailed recipe-oriented project README at main revision `4b18dac`. Its measurements and examples retain their original scope; use the [current project overview](../README.md) and [capability status](rtd/reference/current-capabilities.rst) for the current editing route.
 
 [Scientific manual and Rust API](https://jeffwitz.github.io/SolidCraftTrivariate/manual/) · [Documentation source](../docs/rtd/index.rst)
 

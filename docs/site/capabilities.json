@@ -43,7 +43,7 @@
       "Compact circular blind pocket",
       "S4.4 review",
       "Isolated-stock headless",
-      "Five parents first; nine-parent certified fallback; connected kernel path only."
+      "Five parents first; nine-parent certified fallback; connected kernel qualified separately."
     ],
     [
       "Pocket opening treatment / depth replacement",
@@ -67,7 +67,19 @@
       "IGA on singular compact pocket",
       "Separate research branch",
       "Not qualified",
-      "One Rust-generated witness; M1/M3 pass, Duffy reference converges; not general."
+      "One Rust-generated witness; M1/M3 pass; fixed M2 indeterminate, Duffy reference converges."
     ]
+  ],
+  "evidence": [
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/STATUS.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/embedded-edge-treatments.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/through-cut-untreated-parent.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/decisions/2026-12-07-typed-native-operations.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/reviews/2026-12-08-step-face-orientations/README.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/capabilities/circular-blind-pocket.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/plans/2026-12-07-s43-compact-cap-field.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/results/continuity-followup/README.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/tree/c6ab7759122ac55cd45cb7318f47932ebf02401e"
   ]
 }

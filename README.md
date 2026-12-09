@@ -26,16 +26,16 @@ Snapshot **9 December 2026**: main [`4b18dac`](https://github.com/jeffwitz/Solid
 <!-- capabilities:start -->
 | Capability | Kernel / integration | SolidCraft | Scope |
 | --- | --- | --- | --- |
-| Native extrusion | Integrated | Qualified native path | Admitted sketch/recipe families; no universal sketch arrangement. |
-| Prepared fillets and chamfers | Integrated | Qualified, bounded scope | Vertical edges and complete cap contours; not all partial or interacting rims. |
-| Circular through cut / replay | Integrated | Qualified D10 headless path | Local replacement or explicitly certified section rebuild. |
-| Native feature history | Integrated | Qualified, bounded scope | Immutable sidecar, replace/replay, atomic refusal; no universal feature tree. |
-| Exact STEP boundary | Integrated | Qualified on published corpus | Sewing and orientation; S4.4 adds partial-region extraction fix on review branch. |
-| Compact circular blind pocket | S4.4 review | Isolated-stock headless | Five parents first; nine-parent certified fallback; connected kernel path only. |
-| Pocket opening treatment / depth replacement | S4.4 review | Isolated-stock headless fillet | Connected-body plugin and desktop GUI remain unqualified. |
-| Compact support of cap edits | Experimental in main | Not qualified | Opt-in field pilot; automatic band selector on separate review branch. |
-| Linear elasticity / higher continuity / THB | Integrated, named studies | FieldCraft, named jobs | Separate analysis qualification; no general IGA solver coverage. |
-| IGA on singular compact pocket | Separate research branch | Not qualified | One Rust-generated witness; M1/M3 pass, Duffy reference converges; not general. |
+| [Native extrusion](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/STATUS.md) | Integrated | Qualified native path | Admitted sketch/recipe families; no universal sketch arrangement. |
+| [Prepared fillets and chamfers](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/embedded-edge-treatments.md) | Integrated | Qualified, bounded scope | Vertical edges and complete cap contours; not all partial or interacting rims. |
+| [Circular through cut / replay](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/capabilities/through-cut-untreated-parent.md) | Integrated | Qualified D10 headless path | Local replacement or explicitly certified section rebuild. |
+| [Native feature history](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/decisions/2026-12-07-typed-native-operations.md) | Integrated | Qualified, bounded scope | Immutable sidecar, replace/replay, atomic refusal; no universal feature tree. |
+| [Exact STEP boundary](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/reviews/2026-12-08-step-face-orientations/README.md) | Integrated | Qualified on published corpus | Sewing and orientation; S4.4 adds partial-region extraction fix on review branch. |
+| [Compact circular blind pocket](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/capabilities/circular-blind-pocket.md) | S4.4 review | Isolated-stock headless | Five parents first; nine-parent certified fallback; connected kernel qualified separately. |
+| [Pocket opening treatment / depth replacement](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md) | S4.4 review | Isolated-stock headless fillet | Connected-body plugin and desktop GUI remain unqualified. |
+| [Compact support of cap edits](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/plans/2026-12-07-s43-compact-cap-field.md) | Experimental in main | Not qualified | Opt-in field pilot; automatic band selector on separate review branch. |
+| [Linear elasticity / higher continuity / THB](https://github.com/jeffwitz/SolidCraftTrivariate/blob/4b18dac7d505254195e0f63120e79c419f67c7e6/docs/results/continuity-followup/README.md) | Integrated, named studies | FieldCraft, named jobs | Separate analysis qualification; no general IGA solver coverage. |
+| [IGA on singular compact pocket](https://github.com/jeffwitz/SolidCraftTrivariate/tree/c6ab7759122ac55cd45cb7318f47932ebf02401e) | Separate research branch | Not qualified | One Rust-generated witness; M1/M3 pass; fixed M2 indeterminate, Duffy reference converges. |
 <!-- capabilities:end -->
 
 See the [capability reference](docs/rtd/reference/current-capabilities.rst), [development status](docs/STATUS.md) and [S4.4 report](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md). The 68 published gallery shapes include historical studies with different construction contracts; they are not a claim of universal feature support.

@@ -14,7 +14,8 @@ establish that both engines use the same rational analysis space. G+Smo must
 remain optional and must not become a dependency of the Rust kernel or WASM
 plugin. The graphical/manual site does not imply a public G+Smo capability
 until the exporter and solver are qualified. Active specification:
-[G+Smo interoperability](capabilities/gismo-elasticity-interoperability.md).
+[G+Smo interoperability](capabilities/gismo-elasticity-interoperability.md);
+sequencing plan: [S5.1](plans/2026-12-09-s5-1-gismo-interoperability.md).
 
 **Public documentation integration (2026-12-09, merged PR #48 at
 `8f9639ebc8ab888918dc3722b052476c25911287`).** Maintained sources now build

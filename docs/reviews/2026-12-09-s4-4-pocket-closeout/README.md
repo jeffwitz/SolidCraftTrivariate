@@ -8,6 +8,7 @@ Kind: Capability. Candidate branch `luna/close-native-blind-pocket`.
 - Qualified production source for the package and headless run: `08aed004d1d39599d847b649b8a916643de8b9b6`.
 - The candidate is not integrated in `main`.
 - The connected kernel/history path and isolated-stock plugin path are distinct qualifications. The plugin did not receive the two-parent partial-interface witness; its end-to-end connected-body route remains open.
+- The pushed branch is an integration stack over earlier pocket, connected-adapter, rim-treatment and history work. Its diff from `main` contains 3,526 net production lines across 21 production files, above the repository's roughly 800-line per-PR guideline. Treat it as a tested integration branch; split the reviewed stack into dependency-ordered PRs before merging. Nothing was pushed to `main`.
 
 The STEP defect was in `split_raw_faces`: extraction selected only Bezier cells wholly inside each design-boundary region. A valid partial region whose bound crossed a parent span could therefore be omitted. The fix inserts missing region bounds into a temporary copy of the parent before extracting cells, then uses that same restricted representation for the region surface and its boundary curves. Empty or incomplete region coverage now refuses explicitly. Persistent parent controls, knots and identities are unchanged.
 

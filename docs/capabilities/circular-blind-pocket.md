@@ -66,11 +66,18 @@ for deterministic tests and comparisons, not as user-facing settings.
 - Tolerance: none; construction is exact on the quantized input. Analysis
   admissibility of the singular compact map is **not qualified** by this
   capability.
-- A test that checks only that serialized STEP text contains `CLOSED_SHELL`
-  is a serialization smoke test, not an independent closure or volume oracle.
-  An external OCCT audit of the compact output is still required. The prior
-  regular nine-parent prototype has a separate external volume audit; that
-  result does not transfer to the compact map.
+- An independent FreeCAD/OCCT audit was run on one Rust-generated compact
+  witness (8 x 8 x 5 mm stock, radius 2 mm, depth 5/3 mm). FreeCAD 26.3.0
+  imported one valid closed solid with volume `299.05608769475043 mm^3`; the
+  analytic stock-minus-cylinder volume is `299.056048976068 mm^3` (relative
+  difference `1.295e-7`). The audited STEP SHA-256 was
+  `70ff92c17b92e3426568f3fea8b0a5646176e036f67f1524eaba3ecc525316d9`.
+  Reproduce the export with the ignored
+  `circular_blind_pocket_exports_step_for_external_volume_audit` test and read
+  it with FreeCAD's `Part.read` in console mode. This is a one-witness
+  serialization and volume check, not an external audit of the generated
+  corpus. The Rust test's `CLOSED_SHELL` text check remains only a
+  serialization smoke test.
 
 ## Refusals
 

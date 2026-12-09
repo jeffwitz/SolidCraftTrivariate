@@ -118,6 +118,9 @@ fn capabilities() -> Result<Json, String> {
     let Json::Object(fields) = &mut result else {
         return Err("invalid capabilities".into());
     };
+    if let Some(Json::Array(commands)) = fields.get_mut("commands") {
+        commands.push(Json::String("export-gismo".into()));
+    }
     let families = [
         "affine_pair_v1",
         "annular_pair_v1",
@@ -796,6 +799,84 @@ fn run(args: &[String]) -> Result<Json, String> {
                 ("schema", package.field("schema")?.clone()),
             ]))
         }
+        [cmd, model_path, mode, geometry_path, native_body_path, geometry_map_path, boundary_map_path, audit_path]
+            if cmd == "export-gismo" =>
+        {
+            if mode == "conforming-analysis" {
+                return Err("refused:gismo_conforming_analysis_export_not_implemented: analysis space, trace constraints, quadrature and field qualification are separate contracts".into());
+            }
+            if mode != "native-parents" {
+                return Err(
+                    "export-gismo mode must be native-parents or conforming-analysis".into(),
+                );
+            }
+            let paths = [
+                model_path,
+                geometry_path,
+                native_body_path,
+                geometry_map_path,
+                boundary_map_path,
+                audit_path,
+            ];
+            if (0..paths.len())
+                .any(|first| (first + 1..paths.len()).any(|second| paths[first] == paths[second]))
+            {
+                return Err("export-gismo input and output paths must be distinct".into());
+            }
+            let body = solidcraft_trivariate::nurbs_body::NurbsBody::from_json(&read(model_path)?)
+                .map_err(str::to_owned)?;
+            let exported =
+                solidcraft_trivariate::gismo_export::export_native_parent_representation(&body)
+                    .map_err(|reason| reason.to_owned())?;
+            publish(Path::new(geometry_path), &exported.geometry_xml)
+                .map_err(|error| error.to_string())?;
+            publish(
+                Path::new(native_body_path),
+                &exported.native_body_json.to_string(),
+            )
+            .map_err(|error| error.to_string())?;
+            publish(
+                Path::new(geometry_map_path),
+                &exported.geometry_map_json.to_string(),
+            )
+            .map_err(|error| error.to_string())?;
+            publish(
+                Path::new(boundary_map_path),
+                &exported.boundary_map_json.to_string(),
+            )
+            .map_err(|error| error.to_string())?;
+            publish(
+                Path::new(audit_path),
+                &exported.export_audit_json.to_string(),
+            )
+            .map_err(|error| error.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("mode", Json::String("native-parents".into())),
+                ("geometry_format", Json::String("G+Smo XML".into())),
+                (
+                    "native_body_schema",
+                    exported.native_body_json.field("schema")?.clone(),
+                ),
+                (
+                    "geometry_map_schema",
+                    exported.geometry_map_json.field("schema")?.clone(),
+                ),
+                (
+                    "boundary_map_schema",
+                    exported.boundary_map_json.field("schema")?.clone(),
+                ),
+                (
+                    "audit_schema",
+                    exported.export_audit_json.field("schema")?.clone(),
+                ),
+                ("parent_count", Json::Number(body.parents.len().to_string())),
+                (
+                    "interface_count",
+                    Json::Number(body.interfaces.len().to_string()),
+                ),
+            ]))
+        }
         [cmd, path, order, target] if cmd == "export-sketch-analysis" => {
             let package = solidcraft_trivariate::solver_package::export_sketch_analysis(
                 &read(path)?,
@@ -887,7 +968,7 @@ fn run(args: &[String]) -> Result<Json, String> {
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     if matches!(args.as_slice(), [flag] if flag == "--help" || flag == "-h") {
-        println!("{USAGE}");
+        println!("{USAGE} | export-gismo NATIVE_BODY native-parents|conforming-analysis GEOMETRY.xml NATIVE_BODY.json GEOMETRY_MAP.json BOUNDARY_MAP.json EXPORT_AUDIT.json");
         return ExitCode::SUCCESS;
     }
     let report = run(&args).unwrap_or_else(|e| {
@@ -895,7 +976,11 @@ fn main() -> ExitCode {
             (
                 "status",
                 Json::String(
-                    if e.ends_with("_indeterminate_bernstein") || e.starts_with("indeterminate:") {
+                    if e.starts_with("refused:") {
+                        "refused"
+                    } else if e.ends_with("_indeterminate_bernstein")
+                        || e.starts_with("indeterminate:")
+                    {
                         "indeterminate"
                     } else {
                         "error"

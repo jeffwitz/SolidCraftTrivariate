@@ -51,6 +51,7 @@ All Rust commands were run on the same candidate worktree. Cold compilation time
 | Command | Result | Duration |
 | --- | --- | ---: |
 | `cargo test --profile iter --locked --offline --test pocket_opening_rim --test native_blind_pocket_history --test s4_typed_history` | 15 passed, 2 ignored; pocket/rim 7 passed, history 5 passed, typed-history 3 passed | 188.80 s wall; test runtimes 0.91 s, 19.89 s and 1.75 s |
+| `cargo test --profile iter --locked --offline --test pocket_opening_rim partial_interface_region_crossing_parent_span_exports_split_step -- --exact --nocapture` | 1 passed; two-parent affine witness has analytic volume `1,250 mm^3`, exports 11 faces and leaves both parents byte-identical | 3.81 s wall |
 | `CARGO_DEV_TARGET_DIR=/tmp/sct-close-native-pocket-root/target/integration CHECK_PLUGIN=1 make check-integration` | Passed; includes format, native policy, fast Rust subset, reduced edge sweeps, replacement/atomicity checks and plugin tests (51 passed, 1 ignored) | 495.45 s wall |
 | `CARGO_TARGET_DIR=/tmp/sct-close-native-pocket-root/target make check-published-geometry` | Passed; 67 fresh builds/audits/STEP exports, one historical publication, 301 downloads, 38 geometry-parity checks and 243 recipe replays | 451.98 s wall |
 | `cargo test --profile iter --locked --offline --test connected_blind_pocket -- --nocapture` with `CARGO_TARGET_DIR=/tmp/sct-close-native-pocket-root/target/integration` | 5 passed | 183.06 s wall including compile; test runtime 2.78 s |

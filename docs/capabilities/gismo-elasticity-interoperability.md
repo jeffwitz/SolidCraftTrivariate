@@ -11,10 +11,14 @@ SolidCraft WASM plugin.
 
 ## Admitted class
 
-The initial geometry class is an audited multipatch `NurbsBody` whose
-positive-weight rational tensor-product parents and certified C0 interfaces
-can be represented by the selected export mode. The primary analysis witness
-is the repository's FieldCraft bracket geometry. Transfers are explicit
+The initial geometry class is a `NurbsBody` whose positive-weight rational
+tensor-product parents and certified C0 interfaces can be represented by the
+selected export mode. The primary analysis witness is the repository's
+FieldCraft bracket geometry, whose source recipe/model audit is retained.
+`NurbsBody::validate_structure` checks parent data, exact interfaces and full
+side coverage; it does not prove global injectivity or material coverage.
+The exporter must report those proof states separately and cannot promote
+structural validity into a geometry-valid claim. Transfers are explicit
 floating-point analysis views of the exact rational source; the source body
 must remain byte-identical.
 

@@ -24,6 +24,13 @@ the SolidCraft WASM plugin.
    and floating-point conversion. They are analysis artifacts, not SolidCraft
    document state or a new native-history/sidecar schema. Any persistent
    storage or host-document format change requires a separate owner decision.
+   For this requested export, the derived filenames are `geometry.xml`,
+   `geometry-map.json`, `boundary-map.json`, and `export-audit.json`, with
+   generated artifact discriminants `gismo_geometry_map_v1`,
+   `gismo_boundary_map_v1`, and `gismo_export_audit_v1`. The XML remains in
+   G+Smo's standard format. These artifact names and versions are covered by
+   the owner's explicit S5.1 request; they do not become persisted design
+   formats.
 4. The first comparison uses C0 displacement continuity only. Mortar/Nitsche
    coupling and higher-continuity transfer are outside this milestone.
 5. G+Smo and gsElasticity are optional external dependencies with exact
@@ -42,5 +49,8 @@ the SolidCraft WASM plugin.
   oracle; parsing the generated XML with a local serializer is insufficient.
 - Exact rational source geometry and its floating-point analysis export are
   reported separately, including transfer error bounds.
+- Structural boundary validation, global geometric validity and analysis
+  admissibility remain separate statuses; the exporter does not invent a
+  global injectivity certificate.
 - Unsupported interfaces, ambiguous orientation or invalid conversion cause
   explicit refusal rather than geometric repair.

@@ -60,6 +60,16 @@ input native body remains authoritative.
   view, interface constraints, quadrature and field qualification remain
   open. It currently returns a typed refusal and writes no files.
 
+A geometry-only conforming-view prototype also exists in the candidate branch.
+It serializes exact temporary Bezier restrictions with source-parent/domain
+provenance and explicit whole-cell interface maps. The pinned G+Smo reader
+loaded the three cells of the existing two-parent partial-interface witness;
+its explicit boundary-map preflight applied both interfaces, and one rational
+position/derivative sample matched the independent affine oracle. This is a
+named geometry-transfer preflight only. It does not enable the CLI mode or
+qualify a `gsMultiBasis`, global DOF ordering, or analysis space. See the
+[conforming-view preflight report](../reviews/2026-12-09-gismo-conforming-view-preflight/README.md).
+
 Refusals write no output artifacts. The CLI reports a typed `refused` status
 and exits unsuccessfully.
 

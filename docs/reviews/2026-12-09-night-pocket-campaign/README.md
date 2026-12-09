@@ -89,7 +89,7 @@ Branch [`luna/s43-band-selector`](https://github.com/jeffwitz/SolidCraftTrivaria
 
 ### IGA analysis of compact and regular fills
 
-Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/luna/night-pocket-iga), current measurement implementation tip at this checkpoint `c48d97d05662bfbdd0aa68bdd52416b6b3bdaed5`.
+Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/luna/night-pocket-iga), final report tip `c6ab7759122ac55cd45cb7318f47932ebf02401e`; measurement code `c48d97d05662bfbdd0aa68bdd52416b6b3bdaed5`.
 
 - The Rust-generated compact (5 parent) and regular (9 parent) body JSON
   hashes are recorded in the frozen protocol. The owner-provided Python
@@ -105,36 +105,55 @@ Branch [`luna/night-pocket-iga`](https://github.com/jeffwitz/SolidCraftTrivariat
   `9.363e-5`. Maximum free residual and global force imbalance were
   `2.71e-14` and `4.25e-15`.
 - The original compact M2 fixed-Gauss-20/adaptive-depth-8 error reference is
-  indeterminate: it does not reach the frozen `1e-8` convergence gate. This
-  failure is preserved and not reinterpreted.
+  indeterminate for completed compact cases: it does not reach the frozen
+  `1e-8` convergence gate. Compact r6/q8 was interrupted during factorization
+  before its integral, and compact r6/q12 was not run. The failed and missing
+  cases remain distinct.
 - A separate Duffy quadrature protocol was committed before its measurements.
   For refinements 1 and 2, all 12 compact/regular × q5/q8/q12 cases pass q20
   versus q24 convergence (largest energy-integral relative difference about
   `3.0e-9`); energy-error norms decrease with refinement for both bodies.
-  For the compact body, all six r4/r6 × q5/q8/q12 cases are now complete and
-  pass q20/q24; the r4 q5 energy-error norm is `0.00448706`, and the r6 q5
-  norm is `0.00173552`. The regular body has completed r4/q5; its q20/q24
-  energy change is `9.55e-15`. Regular r4/q8 and the remaining regular r4/r6
-  cases are still running. A separate read-only reviewer found no Duffy
-  coverage/Jacobian-weight defect for these frozen bodies. Results remain
-  limited to this one witness.
-- A reporting defect was found: nonconverged error norms were still serialized
-  as numbers. The adapter will be corrected after the current matrix finishes;
-  the current converged Duffy r1/r2 values are unaffected. The final claim
-  report must record exact adapter SHA, command, environment and logs.
+  The completed r4/r6 matrix brings the total to 24/24 combinations, all
+  passing q20/q24. The exact error norms, degrees of freedom, protocol and
+  execution record are in the claim report. The r4/r6 command took 3710.47 s
+  real; the result session disappeared before its process exit code could be
+  recovered, so no successful exit code is claimed. A read-only review
+  confirmed the integration method and corrected minor table rounding. The
+  report distinguishes measurement code `c48d97d` from the later reporting
+  correction `c6ab775`; unconverged q20 norms now serialize as `null`.
+- The Rust-generated body files were not checked into the branch, but the
+  report now gives the command to recreate them from the frozen source commit
+  and verify their hashes. The claim remains limited to one frozen witness.
 
 ### Blind-pocket opening rim and operation history
 
-- The earlier rim probe failed in a request classifier before reaching a
-  geometric constructor because the legacy edge-operation path does not accept
-  this persistent-body representation. A fresh kernel-only investigation is
-  underway from the public connected-pocket tree `f4a702b`. The focused test
-  now reaches the public `edit_cap` route and reproduces a typed
-  `native_cap_unknown_wall` refusal on `feature/pocket/wall`, upper rim,
-  `Fillet(1/2 mm)`. The cause is the native cap role filter excluding
-  `blind_wall`; no production change has been made, and geometric preservation
-  obligations are still under investigation. No rim operation is currently
-  qualified.
+- Branch [`codex/pocket-opening-rim`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/codex/pocket-opening-rim)
+  is at `7b3f1911b56511d043334c3dba952d868a09cf91`, based on connected-pocket
+  code tree `f4a702bc9d52f8fe4ea618701665ef5708031fee`. Its public kernel
+  adapter maps the body exactly into the pocket's right-handed frame, calls
+  the existing native cap editor, and maps only changed parents back. The
+  blind floor, connected neighbor and exact interface maps remain unchanged.
+- The admitted test class is limited to circular blind-pocket openings on
+  connected two-parent prism bodies, at the preselected size ratio `r/16`.
+  A fixed-seed generator covers 50 excentered/centered requests, dimensions,
+  depths, entry caps, scales, translations and six signed right-handed axis
+  frames. All 100 fillet/chamfer edits passed; a same-witness metamorphic
+  check confirmed exact normalized controls under translation, signed axis
+  permutation and uniform scale `×2`. The complete test target passed 4/4 in
+  19.70 s test time / 21.92 s warm wall.
+- The complete shared `tests/section_patches.rs` target passed 41 tests, with
+  29 diagnostics ignored and 0 failures, in 82.57 s test time / 82.68 s wall.
+  Formatting and `git diff --check` passed. Case index 7 (state seed
+  `0xadcac756ddb7562b`) at `3r/16 = 0.5 mm` is atomically refused as
+  `native_cap_cell_folds`; the exact
+  Jacobian certificate returned `Negative`, so this is a certified fold, not
+  a size-limit result. No admission above `r/16` is claimed.
+- The production addition is kernel-only. It does not add a SolidCraft plugin
+  route, NativeHistory variant, sidecar field or persistent schema change.
+- A read-only review found no production defect; the generated tests were
+  expanded afterward to include excentric centers and explicit same-witness
+  invariance checks. A second read-only review of that test/docs-only follow-up
+  confirmed the generator coverage and found no blocking issue; it ran no tests.
 - The doc-only NativeHistory proposal is available on
   [`luna/propose-blind-pocket-native-history`](https://github.com/jeffwitz/SolidCraftTrivariate/tree/luna/propose-blind-pocket-native-history)
   at `f7ddfb791d45596dea67f811558fb364257a1c5c` (parent `b719aa2`). It records

@@ -70,7 +70,7 @@ pub struct NativeCapEdit {
     pub certified_cells: usize,
 }
 
-pub(super) const WALLS: [&str; 3] = ["lateral", "through_wall", "pocket_wall"];
+pub(super) const WALLS: [&str; 4] = ["lateral", "through_wall", "pocket_wall", "blind_wall"];
 
 /// Edit the support parents of a cap treatment of one contour.
 pub fn edit_cap(
@@ -212,6 +212,14 @@ fn edit_cap_with(
         return Err("native_cap_contour_already_treated");
     }
     let pieces = treated_pieces(body, &selection.wall_feature, upper)?;
+    if pieces.iter().any(|piece| {
+        piece
+            .available_height
+            .as_ref()
+            .is_some_and(|height| &b >= height)
+    }) {
+        return Err("native_cap_blind_floor_clearance");
+    }
     // The treatment must fit in the layer of every treated wall (checked
     // before any curve fit: the geometric reason, cheaply).
     for piece in &pieces {

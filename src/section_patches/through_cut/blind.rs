@@ -350,7 +350,7 @@ fn validate_request(
     Ok(())
 }
 
-fn validate_frame(frame: &PocketFrame) -> Result<()> {
+pub(in crate::section_patches) fn validate_frame(frame: &PocketFrame) -> Result<()> {
     let dot = |a: &[Q; 3], b: &[Q; 3]| (0..3).map(|i| &a[i] * &b[i]).sum::<Q>();
     if dot(&frame.x_axis, &frame.x_axis) != Q::one()
         || dot(&frame.y_axis, &frame.y_axis) != Q::one()
@@ -387,7 +387,10 @@ fn local_body(body: &NurbsBody, frame: &PocketFrame) -> Result<NurbsBody> {
     Ok(out)
 }
 
-fn local_volume(parent: &NurbsVolume, frame: &PocketFrame) -> Result<NurbsVolume> {
+pub(in crate::section_patches) fn local_volume(
+    parent: &NurbsVolume,
+    frame: &PocketFrame,
+) -> Result<NurbsVolume> {
     let controls = parent
         .controls
         .iter()
@@ -413,7 +416,10 @@ fn local_volume(parent: &NurbsVolume, frame: &PocketFrame) -> Result<NurbsVolume
     .map_err(|_| "blind_pocket_frame_overflow")
 }
 
-fn world_volume(parent: &NurbsVolume, frame: &PocketFrame) -> Result<NurbsVolume> {
+pub(in crate::section_patches) fn world_volume(
+    parent: &NurbsVolume,
+    frame: &PocketFrame,
+) -> Result<NurbsVolume> {
     let controls = parent
         .controls
         .iter()

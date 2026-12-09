@@ -1,0 +1,79 @@
+{
+  "schema": "fieldcraft_elasticity_pre_run_gate_status_v1",
+  "frozen_protocol_commit": "17cb84e39a15d44f8fa58e248790ad2de18fdeba",
+  "frozen_input_revision": "8f9639ebc8ab888918dc3722b052476c25911287",
+  "fieldcraft_solve_enabled": false,
+  "passed": {
+    "recipe_to_model_byte_rebuild": {
+      "status": "passed",
+      "evidence": "prerun_recipe_rebuild.json"
+    },
+    "neutral_manifest_source_restriction_and_c0_map": {
+      "status": "passed",
+      "evidence": "test_manifest.py"
+    },
+    "scipy_oracle_environment_lock": {
+      "status": "passed",
+      "evidence": "python-version.txt, requirements-oracle.lock, and oracle_environment.json",
+      "python": "CPython 3.12.3",
+      "numpy": "2.4.4",
+      "scipy": "1.17.1",
+      "matches_protocol_observed_versions": true
+    },
+    "synthetic_scipy_qualification_suite": {
+      "status": "passed",
+      "tests": 5,
+      "duration_seconds": 4.009,
+      "evidence": "test_scipy_oracle.py"
+    },
+    "combined_structural_and_scipy_tests": {
+      "status": "passed",
+      "tests": 10,
+      "duration_seconds": 17.920,
+      "command": "PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest discover -s tests/references/gismo_elasticity -p 'test_*.py' -v"
+    },
+    "synthetic_affine_patch_energy_residual_and_equilibrium": {
+      "status": "passed",
+      "evidence": "test_scipy_oracle.py"
+    },
+    "synthetic_two_patch_c0_trace_and_assembly": {
+      "status": "passed",
+      "evidence": "test_scipy_oracle.py"
+    },
+    "synthetic_surface_traction_area_resultant_and_moment": {
+      "status": "passed",
+      "evidence": "test_scipy_oracle.py"
+    },
+    "gismo_wrapper_asymmetric_xml_witness": {
+      "status": "owner_reported_pass",
+      "scope": "two-patch C0 witness only; not FieldCraft mapper qualification"
+    }
+  },
+  "pending": {
+    "independent_analytic_geometry_oracle_for_five_fixtures": "not rerun",
+    "explicit_pinned_gismo_gselasticity_configuration_and_build": "not verified",
+    "actual_gismo_mapper_permutation_for_all_15_manifests": "not verified",
+    "fieldcraft_h0_q16_cross_check": "not run",
+    "complete_campaign_python_runtime_manifest": "not frozen; record platform and numerical-library build details before campaign"
+  },
+  "gismo_wrapper_witness_reported_by_owner": {
+    "patches": 2,
+    "interfaces": 1,
+    "free_dofs_with_interface": 396,
+    "free_dofs_without_interface": 432,
+    "trace_pairs_same_indices": 90,
+    "quadrature": "q16 affine witness",
+    "relative_residual": 7.73962e-11,
+    "trace_max_error": 2.22e-16,
+    "position_max_error": 2.842e-14,
+    "derivative_max_error": 7.105e-14,
+    "qualification_limit": "does not verify gsDofMapper numbering for the 15 FieldCraft manifests"
+  },
+  "fieldcraft_solve_block_reasons": [
+    "G+Smo and gsElasticity are not yet explicitly built from the full frozen SHAs",
+    "actual gsDofMapper permutation has not been exported for all 15 manifests",
+    "independent geometry-oracle audit for the five fixtures has not been rerun",
+    "FieldCraft h0 q16 agreement has not been run"
+  ],
+  "fieldcraft_rust_or_gismo_or_benchmark_run_performed_by_this_checkpoint": false
+}

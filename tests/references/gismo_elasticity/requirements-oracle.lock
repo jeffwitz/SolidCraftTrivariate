@@ -1,0 +1,4 @@
+# Frozen protocol SciPy oracle runtime dependencies.
+# Python ABI is pinned separately in python-version.txt.
+numpy==2.4.4
+scipy==1.17.1

@@ -1,5 +1,30 @@
 # Project status
 
+**Active capability and claim (2026-12-09, branch
+`luna/gismo-elasticity-interoperability`, based on `main` at
+`8f9639ebc8ab888918dc3722b052476c25911287`): G+Smo interoperability.** The
+owner requested a direct transfer of persistent SolidCraft NURBS volumes to
+optional G+Smo/gsElasticity analysis, beginning with C0 interfaces and the
+FieldCraft bracket. Geometry transfer, the G+Smo driver and the quantitative
+Rust/G+Smo comparison are being developed as separate workstreams. No
+G+Smo installation, XML readback, or mechanical comparison has yet been
+qualified in this branch. Before any quantitative comparison, commit a
+frozen protocol, pin compatible G+Smo and gsElasticity revisions, and
+establish that both engines use the same rational analysis space. G+Smo must
+remain optional and must not become a dependency of the Rust kernel or WASM
+plugin. The graphical/manual site does not imply a public G+Smo capability
+until the exporter and solver are qualified. Active specification:
+[G+Smo interoperability](capabilities/gismo-elasticity-interoperability.md).
+
+**Public documentation integration (2026-12-09, merged PR #48 at
+`8f9639ebc8ab888918dc3722b052476c25911287`).** Maintained sources now build
+the overview, Sphinx/Rustdoc manual, local MathJax, capability registry,
+launcher and single-root archive. Archive checks T1–T4 and CI passed before
+merge. T5 graphical browser reception remains incomplete because the browser
+access host was unavailable; no visual acceptance is claimed. The change is
+not published to `gh-pages`. See the
+[documentation review](reviews/2026-12-09-public-documentation/README.md).
+
 **S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
 tree `c90090f`):** circular blind pockets use the certified five-parent
 `CompactCoons` construction by default, with the regular nine-parent

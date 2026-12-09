@@ -1,0 +1,66 @@
+# G+Smo elasticity interoperability
+
+## Purpose
+
+Transfer audited persistent SolidCraft NURBS volumes to the optional
+G+Smo/gsElasticity analysis stack, and compare independent 3D linear
+elasticity solves on the same geometry and rational approximation space.
+SolidCraft remains the source of design geometry. G+Smo is an optional
+external analysis engine; it is not linked into the Rust kernel or the
+SolidCraft WASM plugin.
+
+## Admitted class
+
+The initial geometry class is an audited multipatch `NurbsBody` whose
+positive-weight rational tensor-product parents and certified C0 interfaces
+can be represented by the selected export mode. The primary analysis witness
+is the repository's FieldCraft bracket geometry. Transfers are explicit
+floating-point analysis views of the exact rational source; the source body
+must remain byte-identical.
+
+Two modes are intended:
+
+- `native-parents`: export the persistent parent patches and their exact
+  interface lineage where the G+Smo topology can express it directly.
+- `conforming-analysis`: export a temporary, exactly restricted/refined
+  analysis view when partial interfaces or T-junctions require a common C0
+  patch partition. This view must not replace or mutate persistent parents.
+
+The mode may not silently change the geometry or the analysis space. Any
+unsupported interface, invalid parent, unrepresentable finite value, or
+unresolved orientation must result in a typed refusal.
+
+## Required transfer data
+
+For each patch, export degree, knot vectors, control-net dimensions, physical
+control coordinates, rational weights, parameter-domain mapping and stable
+parent identity. Export certified interface identities, face pairing,
+tangential-axis permutation and reversals. Keep mappings and audit data beside
+the G+Smo XML. The floating-point conversion and its error bound must be
+reported separately from exact source geometry.
+
+## Qualification requirements
+
+- Asymmetric tensor-product fixtures detect axis-order and control-net
+  transposition errors.
+- Geometry, first derivatives, Jacobian orientation, interfaces, volume and
+  selected boundary measures are checked against independent Rust
+  evaluations.
+- Tests include rigid motions, axis permutations and uniform rescaling, plus
+  near-miss invalid interfaces and atomic refusals.
+- Mechanical comparison is a separate quantitative claim. Its protocol,
+  corpus, held-out cases, solver versions, rational spaces, constraints,
+  loads, quadrature, observables and thresholds must be frozen before
+  measurement.
+- C0 continuity is the only interpatch continuity admitted in this milestone.
+  Partial interfaces and T-junctions require an exact conforming analysis view
+  or a refusal; mortar/Nitsche methods and higher continuity are out of scope.
+
+## Current status
+
+Work started from `main` at `8f9639ebc8ab888918dc3722b052476c25911287`.
+G+Smo and gsElasticity are not installed locally at the time of task start.
+No XML export, G+Smo readback, geometry comparison, or mechanical result has
+yet been qualified. Exact dependency revisions and license notices remain a
+pre-run gate. Do not describe this capability as integrated or validated
+until the export audit and independent solver checks pass.

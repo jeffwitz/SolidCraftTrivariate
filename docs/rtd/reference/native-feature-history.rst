@@ -13,7 +13,9 @@ geometric obligations.
    Analytic construction-tree illustration of the isolated S4.4 review
    witness. The branch is not integrated into main at the dated snapshot.
    The arrows describe dependencies and application order, not multiple
-   simultaneous physical solids.
+   simultaneous physical solids. The sharp and rounded opening rims are
+   shown with equally scaled enlarged details. Orange identifies material
+   removed by the fillet; the bottom of the pocket remains flat.
 
 Three distinct representations
 -------------------------------

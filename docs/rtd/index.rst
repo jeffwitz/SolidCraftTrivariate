@@ -33,3 +33,8 @@ to compare Bézier cells and NURBS covers of the same parts. For an application
 that calls the crate directly, open the `Rust API <api/solidcraft_trivariate/index.html>`_.
 The figures in the construction guide have a
 :doc:`reproducible source workflow <reference/illustration-workflow>`.
+
+The `published Sphinx / RTD manual <https://jeffwitz.github.io/SolidCraftTrivariate/manual/>`_ is also linked from the
+project overview. For an offline combined gallery and full manual build,
+see the packaging instructions in the
+`site README <https://github.com/jeffwitz/SolidCraftTrivariate/blob/docs/native-cad-overview/docs/site/README.md>`_.

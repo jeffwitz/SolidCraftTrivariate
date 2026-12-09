@@ -54,3 +54,26 @@ For each of the 46 polygon benchmarks, the catalogue compares the two qualified 
 For a curved model, or a selected polygon layout consisting entirely of single-span volumes, the gallery also tests joining adjacent compatible cells in pairs. Where available, download the **NURBS representation** alongside the native model. The representation supplies the homogeneous control lattice, knot vectors, and source-cell parameter maps. The replay checks every elevated control coefficient and evaluates rational witnesses on both sides of a seam. Internal knots may retain C0 continuity. Connections to neighbouring volumes are recorded on the original cell faces, which can be subfaces of a combined volume. This geometry check does not qualify a new conforming IGA analysis space.
 
 The new overview figures are standalone authored SVGs with their own [scope and provenance](illustrations/README.md). Preview the static site from the repository root with `python3 -m http.server 8765 --directory docs/site`; build the manual separately with the documented Sphinx workflow.
+
+## Local HTML and the complete scientific manual
+
+A checkout or GitHub source ZIP contains `docs/site/manual/index.html`, a
+standalone entry page with chapter links to the published Sphinx/RTD manual
+and to the RST sources in the documentation review branch. It is not a
+compiled copy of every manual page. The full published manual is
+[available online](https://jeffwitz.github.io/SolidCraftTrivariate/manual/).
+
+To package both the gallery and the **complete local** Sphinx manual:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r docs/rtd/requirements.txt
+make docs SPHINXBUILD=.venv/bin/sphinx-build
+python3 scripts/package_public_docs.py
+python3 -m http.server 8765 --directory build/public-html
+```
+The packager writes `build/solidcraft-trivariate-html.zip`, with
+`index.html` at the archive root and the full `manual/` alongside the
+gallery. It refuses to present a missing or incomplete Sphinx build as the
+complete manual. For a smaller source-only preview, run the same script
+with `--source-only` (it retains the local manual entry page).

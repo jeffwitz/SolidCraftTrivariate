@@ -10,3 +10,12 @@ Documentation-only branch based on main 4b18dac7d505254195e0f63120e79c419f67c7e6
 Review on a local checkout with the static HTTP server, then run `make check-docs-figures` and `make docs-html` if manual build inputs are installed. This branch does not claim that a browser visual review or Sphinx build has been executed remotely.
 
 The capability tables are generated from `docs/site/capabilities.json`; each row links to its evidence. Run `python3 scripts/sync_public_overview.py` to check the three published copies, or pass `--write` to regenerate them. The generator also checks that the abbreviated main and S4.4 revisions appear in each page.
+
+## Local preview correction
+
+The construction tree now includes genuine circular rim details at an enlarged,
+equal scale: sharp corner, removed material and quarter-circle blend, and the
+same blend after depth replacement. The source-only site now includes a
+manual entry page with direct published Sphinx/RTD and source links. The
+packager can replace it with a complete built manual and zip the full site.
+No claim is made that the complete manual has been built in the connector.

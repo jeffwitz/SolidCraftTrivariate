@@ -188,6 +188,7 @@ fn solve(body: &NurbsBody, job: &Json) -> Result<Json> {
     )?;
     let order = job.field("order")?.number::<usize>()?;
     let plan = parse_refinement_plan(job.field("plan")?)?;
+    body.validate_interface_orientation()?;
     let space = space::build(body)?;
     if !plan.steps.is_empty() || space.cells.len() > plan.max_cells {
         return Err("independent field requires an unrefined plan within the cell budget");

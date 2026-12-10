@@ -88,7 +88,7 @@ fn box_pair(seed: u32) -> (NurbsBody, Json, f64, Vector) {
                     })
                     .into(),
                     lineage: Json::Null,
-                    metadata: Json::Null,
+                    metadata: object([]),
                 });
             }
         }

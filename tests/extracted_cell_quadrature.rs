@@ -89,3 +89,39 @@ fn invalid_local_rule_fails_even_with_a_regular_map() {
         assert!(assemble(1, |_, _| Ok(points.clone())).is_err());
     }
 }
+
+#[test]
+fn duffy_stiffness_matches_the_closed_integral_on_a_simple_singular_map() {
+    // X=(u²/2+uv,v,w). The gradient of field u in physical coordinates is
+    // (1,-u,0)/(u+v). The zz entry for its z displacement is therefore
+    // mu times the integral of (1+u²)/(u+v) over the unit square.
+    let rails: [Rail; 1] = [[(0, false), (1, false)]];
+    let matrix = assemble_sampled_weighted(
+        1,
+        1,
+        1.,
+        1.,
+        12,
+        |_, q| cell_points(q, &rails),
+        |_, [u, v, w]| {
+            let det = u + v;
+            Ok((
+                ElementGeometrySample {
+                    position: [u * u / 2. + u * v, v, w],
+                    jacobian_columns: [[det, 0., 0.], [u, 1., 0.], [0., 0., 1.]],
+                    determinant: det,
+                },
+                ElementBasisSample {
+                    dofs: vec![0],
+                    values: vec![u],
+                    physical_gradients: vec![[1. / det, -u / det, 0.]],
+                },
+            ))
+        },
+        |_| [0.; 3],
+    )
+    .unwrap();
+    let expected = (8. * std::f64::consts::LN_2 - 0.5) / 3.;
+    assert!((matrix.stiffness.values[0][2][2] - expected).abs() < 2e-13);
+    assert!((matrix.stiffness.integrated_volume - 1.).abs() < 1e-13);
+}

@@ -234,3 +234,6 @@ fn build_space(body: &NurbsBody, budget: Option<usize>) -> Result<Space> {
         components,
     })
 }
+
+#[cfg(test)]
+mod partial_tests;

@@ -431,7 +431,10 @@ def capture_sources(root: Path, gismo: Path, gselasticity: Path) -> dict[str, An
         sources["gsEigen_submodule"] = {"present": False}
     nested_clone = gismo / "gismo"
     if (nested_clone / ".git").exists():
-        sources["unselected_nested_gismo_checkout"] = git_source_record(nested_clone)
+        sources["unselected_nested_gismo_checkout"] = git_source_record(
+            nested_clone,
+            exclude_paths=("optional/gsElasticity/",),
+        )
     else:
         sources["unselected_nested_gismo_checkout"] = {"present": False}
     return {

@@ -227,6 +227,38 @@ class CampaignEnvironmentTests(unittest.TestCase):
             fixed = campaign_environment.fixed_input_paths(root)
             self.assertTrue(set(campaign_environment.PILOT_COMPARATOR_RELATIVES).issubset(fixed))
 
+    def test_nested_checkout_can_exclude_separately_pinned_source(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
+            (root / "tracked.txt").write_text("pinned checkout\n")
+            subprocess.run(["git", "-C", str(root), "add", "tracked.txt"], check=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "-c",
+                    "user.name=Campaign Test",
+                    "-c",
+                    "user.email=campaign-test@example.invalid",
+                    "commit",
+                    "-m",
+                    "fixture",
+                ],
+                check=True,
+                capture_output=True,
+            )
+            nested = root / "optional/gsElasticity"
+            nested.mkdir(parents=True)
+            (nested / "source.cpp").write_text("independently pinned source\n")
+            record = campaign_environment.git_source_record(
+                root,
+                exclude_paths=("optional/gsElasticity/",),
+            )
+        self.assertTrue(record["source_worktree_clean"])
+        self.assertEqual(record["untracked_files"], {})
+
     def test_readiness_uses_recorded_sequence_and_requires_both_adapters(self) -> None:
         pins = {"all_protocol_pins": True}
         blockers = campaign_environment.readiness_blockers(

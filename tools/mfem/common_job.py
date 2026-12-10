@@ -9,6 +9,7 @@ from pathlib import Path
 
 from export_mesh import export
 from native_cells import as_manifest
+from native_geometry import build_mesh
 from supports import verify_supports
 
 
@@ -64,23 +65,32 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--manifest", type=Path)
     source.add_argument("--native-body", type=Path)
+    source.add_argument(
+        "--polynomial-q2-body",
+        type=Path,
+        help="Audited full-side native geometry with a separate polynomial Q2 displacement per span",
+    )
     parser.add_argument("--geometry-map", type=Path)
     for key in ("job", "resolved-job", "solver", "output-dir"):
         parser.add_argument("--" + key, type=Path, required=True)
     args = parser.parse_args()
-    if args.native_body and not args.geometry_map:
-        parser.error("--native-body requires its --geometry-map")
-    manifest = (
-        as_manifest(
-            json.loads(args.native_body.read_text()),
-            json.loads(args.geometry_map.read_text()),
-        )
-        if args.native_body
-        else json.loads(args.manifest.read_text())
-    )
-    mesh, boundary = export(manifest)
+    native = args.native_body or args.polynomial_q2_body
+    if native and not args.geometry_map:
+        parser.error("native body requires its --geometry-map")
     resolved = json.loads(args.resolved_job.read_text())
-    verify_supports(manifest, resolved)
+    if native:
+        body = json.loads(native.read_text())
+        geometry_map = json.loads(args.geometry_map.read_text())
+    if args.polynomial_q2_body:
+        mesh, boundary = build_mesh(body, geometry_map, resolved)
+    else:
+        manifest = (
+            as_manifest(body, geometry_map)
+            if native
+            else json.loads(args.manifest.read_text())
+        )
+        mesh, boundary = export(manifest)
+        verify_supports(manifest, resolved)
     params = prepare(json.loads(args.job.read_text()), resolved, boundary)
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -96,7 +106,14 @@ def main():
     with tempfile.TemporaryDirectory(dir=args.output_dir) as scratch:
         candidate = Path(scratch) / output.name
         subprocess.run(
-            [args.solver.resolve(), geometry, parameters, candidate], check=True
+            [
+                args.solver.resolve(),
+                geometry,
+                parameters,
+                candidate,
+                *(["--polynomial-q2"] if args.polynomial_q2_body else []),
+            ],
+            check=True,
         )
         candidate.replace(output)
 

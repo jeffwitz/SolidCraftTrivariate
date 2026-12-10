@@ -43,10 +43,43 @@ static void write_field(std::ostream &out, GridFunction &u,
   }
   out << "],\"von_mises_mpa\":" << std::sqrt(1.5 * dev2) << "}";
 }
+// Each row uses element-local Lagrange nodes (0, 1/2, 1), w varying fastest.
+static void write_cell_samples(std::ostream &out, Mesh &mesh, GridFunction &u) {
+  out << ",\"sampled_cells\":[";
+  for (int e = 0; e < mesh.GetNE(); ++e) {
+    const int patch = mesh.NURBSext->GetElementPatch(e);
+    Array<int> ijk(3);
+    Array<const KnotVector *> kv;
+    mesh.NURBSext->GetElementIJK(e, ijk);
+    mesh.NURBSext->GetPatchKnotVectors(patch, kv);
+    if (e)
+      out << ",";
+    out << "{\"patch\":" << patch << ",\"domain\":[";
+    for (int d = 0; d < 3; ++d) {
+      const auto &knots = *kv[d];
+      const int i = ijk[d] + knots.GetOrder();
+      if (d)
+        out << ",";
+      out << "[" << knots[i] << "," << knots[i + 1] << "]";
+    }
+    out << "],\"u_mm\":[";
+    for (int i = 0; i < 27; ++i) {
+      IntegrationPoint ip;
+      ip.Set3((i / 9) * 0.5, ((i / 3) % 3) * 0.5, (i % 3) * 0.5);
+      Vector v(3);
+      u.GetVectorValue(e, ip, v);
+      if (i)
+        out << ",";
+      triple(out, {v[0], v[1], v[2]});
+    }
+    out << "]}";
+  }
+  out << "]";
+}
 static void write_maps(std::ostream &out, Mesh &mesh, GridFunction &u,
                        const IntegrationRule &gauss3, double lam,
                        double shear) {
-  out << "],\"map_samples\":[";
+  out << ",\"map_samples\":[";
   double volume = 0.0, minimum_det = std::numeric_limits<double>::infinity();
   for (int e = 0; e < mesh.GetNE(); ++e) {
     auto *tr = mesh.GetElementTransformation(e);
@@ -67,7 +100,8 @@ static void write_maps(std::ostream &out, Mesh &mesh, GridFunction &u,
       tr->SetIntPoint(&ip);
       if (e || j)
         out << ",";
-      out << "{\"patch\":" << e << ",\"uvw\":";
+      out << "{\"patch\":" << mesh.NURBSext->GetElementPatch(e)
+          << ",\"cell\":" << e << ",\"uvw\":";
       triple(out, {ip.x, ip.y, ip.z});
       out << ",\"xyz\":";
       triple(out, {x[0], x[1], x[2]});
@@ -90,7 +124,7 @@ static void write_solution(const char *output, Mesh &mesh,
                            const SparseMatrix &original_stiffness,
                            const std::set<int> &essential, int q,
                            const IntegrationRule &gauss3, double lam,
-                           double shear) {
+                           double shear, bool polynomial) {
   Vector internal(u.Size());
   original_stiffness.Mult(u, internal);
   const double energy = 0.5 * (u * internal), compliance = u * original_force;
@@ -103,14 +137,16 @@ static void write_solution(const char *output, Mesh &mesh,
     for (int d = 0; d < 3; ++d) {
       int id = fes.DofToVDof(i, d);
       applied[d] += original_force[id];
-      const int b = (d + 1) % 3, c = (d + 2) % 3;
-      const double xb = nodes[fes.DofToVDof(i, b)],
-                   xc = nodes[fes.DofToVDof(i, c)];
-      force_moment[b] += xc * original_force[id];
-      force_moment[c] -= xb * original_force[id];
-      if (essential.count(id)) {
-        reaction_moment[b] += xc * balance[id];
-        reaction_moment[c] -= xb * balance[id];
+      if (!polynomial) {
+        const int b = (d + 1) % 3, c = (d + 2) % 3;
+        const double xb = nodes[fes.DofToVDof(i, b)],
+                     xc = nodes[fes.DofToVDof(i, c)];
+        force_moment[b] += xc * original_force[id];
+        force_moment[c] -= xb * original_force[id];
+        if (essential.count(id)) {
+          reaction_moment[b] += xc * balance[id];
+          reaction_moment[c] -= xb * balance[id];
+        }
       }
       if (essential.count(id)) {
         reactions[d] += balance[id];
@@ -133,10 +169,18 @@ static void write_solution(const char *output, Mesh &mesh,
   triple(out, applied);
   out << ",\"reaction_force_n\":";
   triple(out, reactions);
-  out << ",\"applied_moment_n_mm\":";
-  triple(out, force_moment);
-  out << ",\"reaction_moment_n_mm\":";
-  triple(out, reaction_moment);
+  if (!polynomial) {
+    out << ",\"applied_moment_n_mm\":";
+    triple(out, force_moment);
+    out << ",\"reaction_moment_n_mm\":";
+    triple(out, reaction_moment);
+  }
+  if (polynomial) {
+    out << ",\"field_basis\":\"polynomial_Q2_C0\"";
+    write_cell_samples(out, mesh, u);
+    write_maps(out, mesh, u, gauss3, lam, shear);
+    return;
+  }
   out << ",\"patch_displacements_mm\":[";
   for (int e = 0; e < mesh.GetNE(); ++e) {
     Array<int> dofs;
@@ -157,5 +201,6 @@ static void write_solution(const char *output, Mesh &mesh,
     }
     out << "]";
   }
+  out << "]";
   write_maps(out, mesh, u, gauss3, lam, shear);
 }

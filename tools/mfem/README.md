@@ -52,3 +52,6 @@ non-Q2 geometry, missing sides, conflicting gauges and incompatible node
 identification are explicit refusals.
 
 See the [acceptance criteria](../../docs/reviews/mfem-native-q2/qualification.md).
+
+For a separate polynomial Q2 field on a regular higher-degree, multispan
+native NURBS geometry use [the independent-field profile](../../docs/capabilities/mfem-independent-field.md).

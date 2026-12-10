@@ -11,7 +11,8 @@ using namespace mfem;
 
 #include "fields.hpp"
 
-static int solve(const char *mesh_path, const char *input, const char *output) {
+static int solve(const char *mesh_path, const char *input, const char *output,
+                 bool polynomial) {
   std::ifstream job(input);
   job.exceptions(std::ios::badbit | std::ios::failbit);
   double E, nu;
@@ -23,7 +24,11 @@ static int solve(const char *mesh_path, const char *input, const char *output) {
   Mesh mesh(mesh_path, 1, 1, false);
   if (!mesh.NURBSext || mesh.Dimension() != 3 || mesh.SpaceDimension() != 3)
     throw std::invalid_argument("expected a 3D NURBS mesh");
-  auto &fes = *mesh.GetNodes()->FESpace();
+  H1_FECollection polynomial_basis(2, 3);
+  std::unique_ptr<FiniteElementSpace> polynomial_space;
+  if (polynomial)
+    polynomial_space.reset(new FiniteElementSpace(&mesh, &polynomial_basis, 3));
+  auto &fes = polynomial ? *polynomial_space : *mesh.GetNodes()->FESpace();
   if (fes.GetVDim() != 3 || fes.GetTrueVSize() != fes.GetVSize())
     throw std::invalid_argument("expected a conforming serial 3D vector space");
   const int attributes = mesh.bdr_attributes.Max();
@@ -102,18 +107,21 @@ static int solve(const char *mesh_path, const char *input, const char *output) {
     throw std::runtime_error("CG did not converge");
   stiffness.RecoverFEMSolution(X, force, u);
   write_solution(output, mesh, fes, u, original_force, original_stiffness,
-                 essential, q, gauss3, lambda.constant, mu.constant);
+                 essential, q, gauss3, lambda.constant, mu.constant,
+                 polynomial);
   return 0;
 }
 
 int main(int argc, char **argv) {
-  if (argc != 4) {
-    std::cerr
-        << "usage: solve_nurbs geometry.mesh parameters.txt result.json\n";
+  const bool polynomial =
+      argc == 5 && std::string(argv[4]) == "--polynomial-q2";
+  if (argc != 4 && !polynomial) {
+    std::cerr << "usage: solve_nurbs geometry.mesh parameters.txt result.json "
+                 "[--polynomial-q2]\n";
     return 2;
   }
   try {
-    return solve(argv[1], argv[2], argv[3]);
+    return solve(argv[1], argv[2], argv[3], polynomial);
   } catch (const std::exception &err) {
     std::cerr << err.what() << "\n";
     return 1;

@@ -87,6 +87,12 @@ Implementation snapshot: main ``b18755876c864c119d548ec51d56e8cc348b0461``; S4.4
      - Not qualified in SolidCraft
      - M1/M3 pass; fixed M2 inconclusive; Duffy reference converges
      - One Rust-generated witness; no general analysis admissibility claim.
+   * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/tree/95fb7107/docs/capabilities/common-mechanical-preparation.md>`_
+     - Review branches
+     - Optional external G+Smo driver
+     - Command-line analysis
+     - FieldCraft h0 and replayed native through cut
+     - Regular conforming rational Q2 analysis cells with complete compatible sides; chamfer and blind-pocket successors outside the demonstrated class.
 
 .. capabilities-end
 

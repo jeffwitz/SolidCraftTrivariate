@@ -8,7 +8,7 @@ use crate::{
     constrained_elasticity::solve_constrained,
     constraint_system::{resolve, Ratio},
     elasticity::{gauss, isotropic_lame, Vector},
-    extracted_space::assemble_sampled,
+    extracted_space::{assemble_sampled_weighted, quadrature::cell_points},
     inherited_space::val,
     json::{object, Json},
     nurbs_body::NurbsBody,
@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 type Side = (usize, usize, bool);
 
-fn select(body: &NurbsBody, space: &Space, selector: &Json) -> Result<Vec<Side>> {
+fn select(body: &NurbsBody, space: &Space, selector: &Json, partial: bool) -> Result<Vec<Side>> {
     let (feature, plane) = super::selector_parts(selector)?;
     let mut matched = BTreeSet::new();
     for r in &body.boundary_regions {
@@ -51,10 +51,30 @@ fn select(body: &NurbsBody, space: &Space, selector: &Json) -> Result<Vec<Side>>
                 continue;
             }
         }
-        if face_axes(s.axis).map(|a| space.domains[patch][a]) != s.domain {
+        let axes = face_axes(s.axis);
+        if !partial && axes.map(|a| space.domains[patch][a]) != s.domain {
             return Err("partial boundary selection requires a restricted analysis view");
         }
-        matched.insert((patch, s.axis, s.upper));
+        let end = usize::from(s.upper);
+        for (i, cell) in space.cells.iter().enumerate() {
+            if cell.patch != patch || cell.domain[s.axis][end] != space.domains[patch][s.axis][end]
+            {
+                continue;
+            }
+            use crate::nurbs_volume::rational as q;
+            let tangents = axes.map(|a| cell.domain[a]);
+            if (0..2).any(|k| {
+                q(tangents[k][1]) <= q(s.domain[k][0]) || q(s.domain[k][1]) <= q(tangents[k][0])
+            }) {
+                continue;
+            }
+            if (0..2).any(|k| {
+                q(tangents[k][0]) < q(s.domain[k][0]) || q(tangents[k][1]) > q(s.domain[k][1])
+            }) {
+                return Err("selected boundary crosses an analysis cell interior");
+            }
+            matched.insert((i, s.axis, s.upper));
+        }
     }
     if matched.is_empty() {
         return Err("empty mechanical face selection");
@@ -62,14 +82,12 @@ fn select(body: &NurbsBody, space: &Space, selector: &Json) -> Result<Vec<Side>>
     Ok(matched.into_iter().collect())
 }
 
-fn boundary_cells(space: &Space, (patch, axis, upper): Side) -> impl Iterator<Item = &Cell> {
-    let k = usize::from(upper);
-    space.cells.iter().filter(move |cell| {
-        cell.patch == patch && cell.domain[axis][k] == space.domains[patch][axis][k]
-    })
-}
-
-fn supports(body: &NurbsBody, space: &Space, entries: &Json) -> Result<[BTreeSet<usize>; 3]> {
+fn supports(
+    body: &NurbsBody,
+    space: &Space,
+    entries: &Json,
+    partial: bool,
+) -> Result<[BTreeSet<usize>; 3]> {
     let mut fixed: [BTreeSet<_>; 3] = Default::default();
     let mut faces: BTreeMap<Side, BTreeSet<usize>> = BTreeMap::new();
     for entry in entries.items()? {
@@ -83,9 +101,10 @@ fn supports(body: &NurbsBody, space: &Space, entries: &Json) -> Result<[BTreeSet
         if components.is_empty() || components.last().is_some_and(|&a| a >= 3) {
             return Err("invalid support components");
         }
-        for side in select(body, space, entry.field("select")?)? {
+        for side in select(body, space, entry.field("select")?, partial)? {
             faces.entry(side).or_default().extend(&components);
-            for cell in boundary_cells(space, side) {
+            {
+                let cell = &space.cells[side.0];
                 for (_, dof) in cell
                     .dofs
                     .iter()
@@ -102,7 +121,7 @@ fn supports(body: &NurbsBody, space: &Space, entries: &Json) -> Result<[BTreeSet
     let mounted: BTreeSet<_> = faces
         .iter()
         .filter(|(_, cs)| cs.len() == 3)
-        .map(|(s, _)| space.components[s.0])
+        .map(|(s, _)| space.components[space.cells[s.0].patch])
         .collect();
     if space.components.iter().any(|c| !mounted.contains(c)) {
         return Err("polynomial C0 requires a clamped side on each connected component");
@@ -115,15 +134,17 @@ fn boundary_force(
     space: &Space,
     entries: &Json,
     order: usize,
+    partial: bool,
 ) -> Result<Vec<f64>> {
     let q = gauss(order)?;
     let mut f = vec![0.; space.ndof * 3];
     for entry in entries.items()? {
         entry.keys(&["select", "vector_mpa"])?;
         let traction = vector(entry.field("vector_mpa")?)?;
-        for side in select(body, space, entry.field("select")?)? {
+        for side in select(body, space, entry.field("select")?, partial)? {
             let [a, b] = face_axes(side.1);
-            for cell in boundary_cells(space, side) {
+            {
+                let cell = &space.cells[side.0];
                 for &(s, ws) in &q {
                     for &(t, wt) in &q {
                         let mut uvw = [0.; 3];
@@ -146,8 +167,15 @@ fn boundary_force(
     Ok(f)
 }
 
-fn cell_output(cell: &Cell, body: &NurbsBody, u: &[f64]) -> Json {
-    object([
+fn cell_output(
+    cell: &Cell,
+    body: &NurbsBody,
+    u: &[f64],
+    diagnostic: bool,
+    lambda: f64,
+    mu: f64,
+) -> Result<Json> {
+    let mut result = object([
         ("patch", n(cell.patch)),
         ("native_parent_id", text(&body.parents[cell.patch].id)),
         (
@@ -162,10 +190,64 @@ fn cell_output(cell: &Cell, body: &NurbsBody, u: &[f64]) -> Json {
                     .into(),
             ),
         ),
-    ])
+    ]);
+    if let Json::Object(fields) = &mut result {
+        if diagnostic {
+            fields.insert("scalar_dofs".into(), numbers(cell.dofs));
+            let mut interior = Vec::new();
+            let q = gauss(2)?;
+            for &(a, _) in &q {
+                for &(b, _) in &q {
+                    for &(c, _) in &q {
+                        let uvw = [a, b, c];
+                        let (geom, basis) = cell.sample(uvw)?;
+                        let stress = crate::stress::stress_from_basis(
+                            &basis.dofs,
+                            &basis.physical_gradients,
+                            u,
+                            lambda,
+                            mu,
+                        );
+                        interior.push(object([
+                            ("uvw", numbers(uvw)),
+                            ("xyz_mm", numbers(geom.position)),
+                            ("stress_mpa", numbers(stress.iter().flatten())),
+                        ]));
+                    }
+                }
+            }
+            fields.insert("interior_samples".into(), Json::Array(interior));
+        }
+        fields.insert(
+            "rails".into(),
+            Json::Array(
+                cell.rails
+                    .iter()
+                    .map(|rail| {
+                        Json::Array(
+                            rail.iter()
+                                .map(|(axis, upper)| Json::Array(vec![n(axis), Json::Bool(*upper)]))
+                                .collect(),
+                        )
+                    })
+                    .collect(),
+            ),
+        );
+    }
+    Ok(result)
 }
 
+#[cfg(test)]
 fn solve(body: &NurbsBody, job: &Json) -> Result<Json> {
+    solve_body(body, job, None, false)
+}
+
+fn solve_body(
+    body: &NurbsBody,
+    job: &Json,
+    rule: Option<SingularQuadrature>,
+    diagnostic: bool,
+) -> Result<Json> {
     job.keys(&[
         "schema",
         "material",
@@ -189,12 +271,16 @@ fn solve(body: &NurbsBody, job: &Json) -> Result<Json> {
     let order = job.field("order")?.number::<usize>()?;
     let plan = parse_refinement_plan(job.field("plan")?)?;
     body.validate_interface_orientation()?;
-    let space = space::build(body)?;
+    let space = if rule.is_some() {
+        space::build_certified(body)?
+    } else {
+        space::build(body)?
+    };
     if !plan.steps.is_empty() || space.cells.len() > plan.max_cells {
         return Err("independent field requires an unrefined plan within the cell budget");
     }
-    let fixed = supports(body, &space, job.field("supports")?)?;
-    let force = boundary_force(body, &space, job.field("loads")?, order)?;
+    let fixed = supports(body, &space, job.field("supports")?, rule.is_some())?;
+    let force = boundary_force(body, &space, job.field("loads")?, order, rule.is_some())?;
     let lifts = fixed.each_ref().map(|ids| {
         resolve(
             space.ndof,
@@ -204,12 +290,22 @@ fn solve(body: &NurbsBody, job: &Json) -> Result<Json> {
     });
     let [x, y, z] = lifts;
     let lifts = [x?, y?, z?];
-    let assembly = assemble_sampled(
+    let assembly = assemble_sampled_weighted(
         space.ndof,
         space.cells.len(),
         lambda,
         mu,
         order,
+        |i, gauss| {
+            cell_points(
+                gauss,
+                if rule == Some(SingularQuadrature::Auto) {
+                    &space.cells[i].rails
+                } else {
+                    &[]
+                },
+            )
+        },
         |i, p| space.cells[i].sample(p),
         |_| [0.; 3],
     )?;
@@ -218,7 +314,7 @@ fn solve(body: &NurbsBody, job: &Json) -> Result<Json> {
     let residual = assembly.stiffness.equilibrium_residual(u, &force)?;
     let applied: Vector = [0, 1, 2].map(|c| force[c..].iter().step_by(3).sum());
     let reactions: Vector = [0, 1, 2].map(|c| fixed[c].iter().map(|d| -residual[3 * d + c]).sum());
-    Ok(object([
+    let mut result = object([
         ("engine", text("rust")),
         ("field_basis", text("polynomial_Q2_C0")),
         ("q", n(order)),
@@ -245,17 +341,65 @@ fn solve(body: &NurbsBody, job: &Json) -> Result<Json> {
                 space
                     .cells
                     .iter()
-                    .map(|c| cell_output(c, body, u))
-                    .collect(),
+                    .map(|c| cell_output(c, body, u, diagnostic, lambda, mu))
+                    .collect::<Result<Vec<_>>>()?,
             ),
         ),
-    ]))
+    ]);
+    if let Json::Object(fields) = &mut result {
+        fields.insert(
+            "quadrature".into(),
+            text(if rule == Some(SingularQuadrature::Auto) {
+                "certified-auto"
+            } else {
+                "tensor"
+            }),
+        );
+        if diagnostic {
+            let k = &assembly.stiffness;
+            fields.insert(
+                "stiffness".into(),
+                object([
+                    ("offsets", numbers(k.offsets.iter())),
+                    ("columns", numbers(k.columns.iter())),
+                    (
+                        "blocks",
+                        Json::Array(
+                            k.values
+                                .iter()
+                                .map(|m| numbers(m.iter().flatten()))
+                                .collect(),
+                        ),
+                    ),
+                ]),
+            );
+            fields.insert("nodal_load_n".into(), numbers(force.iter()));
+        }
+    }
+    Ok(result)
+}
+
+/// Volume integration policy for certified simple boundary rails.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SingularQuadrature {
+    Auto,
+    Tensor,
+}
+
+pub fn solve_certified_polynomial_native(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    diagnostic: bool,
+) -> Result<Json> {
+    let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
+    solve_body(&body, job, Some(rule), diagnostic)
 }
 
 /// Reconstruct the native definition and certify every geometric span before analysis.
 pub fn solve_polynomial_native(feature: &Json, job: &Json) -> Result<Json> {
     let certified = NativeFeature::from_json(feature)?.regular_analysis_parents()?;
-    solve(&certified, job)
+    solve_body(&certified, job, None, false)
 }
 
 #[cfg(test)]

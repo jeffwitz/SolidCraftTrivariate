@@ -1070,4 +1070,6 @@ fn run_job(
 }
 
 mod polynomial;
-pub use polynomial::solve_polynomial_native;
+pub use polynomial::{
+    solve_certified_polynomial_native, solve_polynomial_native, SingularQuadrature,
+};

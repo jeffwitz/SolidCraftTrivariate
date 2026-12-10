@@ -11,6 +11,27 @@ integrated into `main`. The public documentation PR #48 is integrated in
 reception T5 remains incomplete because the browser host was unavailable.
 It has not been published to `gh-pages`.
 
+**Frozen h0 pilot stopped (2026-12-10).** The authorized x64_y64/h0 sequence
+completed SciPy q16 and q32, then stopped after Rust q16 K/F assembly was
+followed by `solve-job` refusal `empty mechanical face selection`. Rust q32,
+G+Smo q16/q32 mechanics, and the cross-solver comparator were not run. No
+cross-solver result is claimed. The exact outputs and stop decision are
+preserved in [the pilot record](results/rust-gismo-fieldcraft-h0-pilot/README.md).
+The diagnosis is a stale `outer/outline` feature tag in the historical job:
+the audited x64_y64 model exposes those same support/load faces as
+`outer/profile`, and the frozen protocol already calls for that translation.
+Candidate commit `4008dca4` applies the mapping only after reconciling the
+hash-pinned audit, manifest, and source-face identities; its 24 focused runner
+and comparator tests pass. This is job-preparation work only and has not been
+used to rerun mechanics. The frozen sequence remains stopped; any new
+measurement requires a newly frozen sequence and authorization. The last
+full Python suite on this candidate (before the final audit-tamper test) ran
+78 tests: 74 passed and four campaign-environment snapshot assertions failed.
+The candidate worktree already contains an uncommitted environment snapshot
+update whose report digest and readiness differ from the old frozen assertions;
+its current readiness also says the production source/toolchain pins do not
+match. I have preserved that file and have not treated it as a valid run gate.
+
 The candidate exporter produces G+Smo XML plus geometry, boundary and audit
 maps. Its five Rust tests pass on the combined branch, including 50 seeded
 transformed parents, an asymmetric tensor witness, exact rational roundtrip,
@@ -58,7 +79,9 @@ The frozen raw-NURBS gate passes: `cargo test --locked --offline --test
 fieldcraft_nurbs_h1` passed 1/1 (8.48 s test time, 8.63 s wall on the candidate).
 It exercises
 the fixed Rust regression path only and is not a Rust-versus-G+Smo
-observation. No FieldCraft cross-solver solve has run. The frozen campaign
+observation. No FieldCraft cross-solver solve has completed. The stopped
+pilot record above contains the SciPy observations and Rust selector refusal.
+The frozen campaign
 environment manifest now covers 44 input hashes and records the exact
 compiler/runtime/build versions, binaries, CPU and kernel details, affinity,
 governor, memory/process limits, and thread settings. Its file SHA-256 is

@@ -49,3 +49,19 @@ spans exactly before numerical XML export and requires complete interfaces.
 An existing output directory is refused. The command log records each return
 code. The optional MFEM driver additionally needs its separate adapter and
 serial executable. Qualification of each engine is reported on its branch.
+
+## Source intervals on straight extruded sides
+
+An exact restriction on a derived face must carry the correct subinterval
+of the generating sketch curve. If both tangents of the parent face
+are affine translations, a straight lateral sketch trace can still be
+identified from native extrusion lineage. The lateral face must reference
+the source-domain entity, and the same parent and operation must carry two
+distinct, opposed, complete cap sides identifying the extrusion axis.
+The other tangent is the source axis. Admission uses exact data and does
+not add a geometric tolerance. A side with insufficient lineage still
+requires an explicit source parameter axis in this ambiguous case.
+
+This only identifies metadata in an exact, temporary cell restriction.
+The subsequent topology, closed-shell and mechanical regularity checks
+still apply. See the [pocket history regressions](../reviews/pocket-source-domain/README.md).

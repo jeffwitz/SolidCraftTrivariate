@@ -259,6 +259,15 @@ class CampaignEnvironmentTests(unittest.TestCase):
         self.assertTrue(record["source_worktree_clean"])
         self.assertEqual(record["untracked_files"], {})
 
+    def test_shared_library_record_does_not_require_executable_permission(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            library = Path(temporary) / "libgismo.so"
+            library.write_bytes(b"shared-library witness")
+            library.chmod(0o644)
+            record = campaign_environment.file_record(library)
+        self.assertEqual(record["sha256"], sha256(b"shared-library witness"))
+        self.assertEqual(record["size_bytes"], len(b"shared-library witness"))
+
     def test_readiness_uses_recorded_sequence_and_requires_both_adapters(self) -> None:
         pins = {"all_protocol_pins": True}
         blockers = campaign_environment.readiness_blockers(

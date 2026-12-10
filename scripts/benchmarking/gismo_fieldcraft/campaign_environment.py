@@ -26,6 +26,7 @@ from campaign_environment_support import (
     command_output,
     effective_dynamic_libraries,
     executable_record,
+    file_record,
     file_hash,
     frozen_production_state,
     git_source_record,
@@ -717,7 +718,7 @@ def build_report(root: Path, paths: dict[str, Path], context: dict[str, Any]) ->
         "gismo_installed_artifacts": {
             "gismo_version": cpp["pinned_build"]["gismo_version"],
             "configuration": cpp["pinned_build"]["configuration"],
-            "gismo_library": executable_record(library),
+            "gismo_library": file_record(library),
             "pkg_config": {
                 "path": str(pkg_config.resolve()),
                 "sha256": file_hash(pkg_config),

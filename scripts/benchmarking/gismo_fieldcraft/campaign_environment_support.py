@@ -30,6 +30,13 @@ def file_hash(path: Path) -> str:
     return sha256(path.read_bytes())
 
 
+def file_record(path: Path) -> dict[str, Any]:
+    resolved = path.resolve(strict=True)
+    if not resolved.is_file():
+        raise ValueError(f"required path is not a regular file: {resolved}")
+    return {"path": str(resolved), "sha256": file_hash(resolved), "size_bytes": resolved.stat().st_size}
+
+
 def command_output(argv: list[str]) -> str:
     return subprocess.check_output(argv, text=True, stderr=subprocess.STDOUT).strip()
 
@@ -38,7 +45,7 @@ def executable_record(path: Path) -> dict[str, Any]:
     resolved = path.resolve(strict=True)
     if not resolved.is_file() or not os.access(resolved, os.X_OK):
         raise ValueError(f"required executable is not an executable file: {resolved}")
-    return {"path": str(resolved), "sha256": file_hash(resolved), "size_bytes": resolved.stat().st_size}
+    return file_record(resolved)
 
 
 def tool_record(command: str, version_args: list[str]) -> dict[str, Any]:

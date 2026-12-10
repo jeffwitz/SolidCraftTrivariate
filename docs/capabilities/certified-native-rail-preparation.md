@@ -65,3 +65,16 @@ Named tests cover the original sharp and filleted native pockets. Generated
 exact triangular maps with Jacobian 2(u+v) exercise chart reflections, cyclic
 axis permutations, translations and uniform scalings. Negative examples
 include a double zero, an isolated vertex and a folded region.
+
+## Reception
+
+Run `cargo test --locked --offline --lib mechanical_job::polynomial::space::`.
+All five tests passed, including 50 generated simple-rail maps and 50 generated
+two-parent stocks whose interface ends strictly inside a native knot span.
+These stocks exercise oriented partial sides, translations, coordinate
+permutations, rescalings and varying height ratios. Each produced three
+temporary cells and 63 scalar DOFs while preserving both parents. Budget
+exhaustion, inconsistent traces, incomplete interface cover and the named
+Jacobian near misses were refused. On the sharp and filleted native
+histories the same preparation yielded respectively 9 and 13 cells, 4 and
+8 simple singular rails, and 123 and 171 scalar DOFs.

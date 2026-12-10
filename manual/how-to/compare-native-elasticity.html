@@ -1,0 +1,179 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compare rational displacement fields &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Technical reference" href="../reference/index.html" />
+    <link rel="prev" title="Run a native analysis and inspect it in FieldCraft" href="solidcraft-fieldcraft.html" /> 
+<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Compare rational displacement fields</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#preparing-a-job">Preparing a job</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#running-and-viewing-both-solutions">Running and viewing both solutions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#find-a-recipe-your-executable-supports">Find a recipe your executable supports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#build-a-bracket-from-its-feature-history">Build a bracket from its feature history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#run-a-bonded-solid-with-automatic-joins">Run a bonded solid with automatic joins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#test-a-continuity-change-on-an-existing-part">Test a continuity change on an existing part</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#rebuild-the-manual-and-api">Rebuild the manual and API</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">How-to guides</a></li>
+      <li class="breadcrumb-item active">Compare rational displacement fields</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/how-to/compare-native-elasticity.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="compare-rational-displacement-fields">
+<h1>Compare rational displacement fields<a class="headerlink" href="#compare-rational-displacement-fields" title="Link to this heading"></a></h1>
+<p>FieldCraft is an independently solved rational Q2 elasticity example. The h0
+comparison covers the assembled stiffness matrix, the load vector and the
+solution. The h1 and h2 comparisons cover the solutions under refinement.
+The h3 record contains a Rust result only. See the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/tree/0bb73ff6f77a67f2b8d3e4c2773b42c42cc69544/docs/results">FieldCraft reports</a>.</p>
+<section id="preparing-a-job">
+<h2>Preparing a job<a class="headerlink" href="#preparing-a-job" title="Link to this heading"></a></h2>
+<p>Set the material in MPa, the surface traction in MPa and each support’s
+constrained displacement components in a <code class="docutils literal notranslate"><span class="pre">solidcraft_mechanical_job_v1</span></code>
+file. Use the model’s design feature identity and an optional coordinate
+plane to select surfaces. The selector checks every control on a candidate
+side. An empty selection or a partial side outside the supported analysis
+class produces an error before assembly.</p>
+<p>The optional external adapter accepts single-span charts of degree at most
+two and elevates the geometry exactly to a temporary rational Q2 basis.
+Whole-side interfaces carry the parameter permutation and direction.
+Persistent model files are read-only. For the unrefined FieldCraft model,
+the regular analysis space has ten patches, 171 scalar DOFs and 423 free
+displacement DOFs after clamping.</p>
+</section>
+<section id="running-and-viewing-both-solutions">
+<h2>Running and viewing both solutions<a class="headerlink" href="#running-and-viewing-both-solutions" title="Link to this heading"></a></h2>
+<p>Build the optional <code class="docutils literal notranslate"><span class="pre">gismo_elasticity</span></code> driver and the native executable.
+With the two on PATH, run the common driver twice with the same model
+and job, choosing distinct output directories:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>--bin<span class="w"> </span>solidcraft-trivariate<span class="w"> </span>--example<span class="w"> </span>prepare_q2_body
+python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--cli<span class="w"> </span>target/release/solidcraft-trivariate<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--model<span class="w"> </span>part.model.json<span class="w"> </span>--job<span class="w"> </span>job.json<span class="w"> </span>--output<span class="w"> </span>results/rust
+python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>gismo<span class="w"> </span>--cli<span class="w"> </span>target/release/solidcraft-trivariate<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--prepare-q2<span class="w"> </span>target/release/examples/prepare_q2_body<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--model<span class="w"> </span>part.model.json<span class="w"> </span>--job<span class="w"> </span>job.json<span class="w"> </span>--output<span class="w"> </span>results/gismo
+</pre></div>
+</div>
+<p>For MFEM, build the optional serial driver under <code class="docutils literal notranslate"><span class="pre">tools/mfem</span></code>. Use the
+same input files and a separate output directory:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>mfem<span class="w"> </span>--cli<span class="w"> </span>target/release/solidcraft-trivariate<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--prepare-q2<span class="w"> </span>target/release/examples/prepare_q2_body<span class="w"> </span>--mfem<span class="w"> </span>/path/to/solve_nurbs<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--model<span class="w"> </span>part.model.json<span class="w"> </span>--job<span class="w"> </span>job.json<span class="w"> </span>--output<span class="w"> </span>results/mfem
+</pre></div>
+</div>
+<p>The FieldCraft bracket and replayed plate with a through cut have been
+solved with all three engines. A finite-depth pocket with partial sides
+requires a separately admissible analysis view.</p>
+<p>The external executable assembles its own stiffness and load from the NURBS
+geometry. When comparing fields, preserve the order of the analysis patches
+and use the same material law in both evaluations. The comparison exporter
+writes ParaView files for the two solutions and their coefficient difference.
+The stress tensor remains discontinuous across C0 interfaces. For the
+difference file, von Mises is evaluated on the difference tensor.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="solidcraft-fieldcraft.html" class="btn btn-neutral float-left" title="Run a native analysis and inspect it in FieldCraft" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../reference/index.html" class="btn btn-neutral float-right" title="Technical reference" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

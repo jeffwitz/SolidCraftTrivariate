@@ -5,6 +5,7 @@ How-to guides
    :maxdepth: 1
 
    solidcraft-fieldcraft
+   compare-native-elasticity
 
 Find a recipe your executable supports
 --------------------------------------

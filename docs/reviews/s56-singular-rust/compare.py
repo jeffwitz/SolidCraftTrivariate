@@ -12,7 +12,6 @@ from scipy.sparse import linalg
 from oracle import FEATURES, JOB, solve_fillet, write_vtu
 
 ORDERS = (("auto", 8), ("auto", 12), ("auto", 16), ("tensor", 8), ("tensor", 12))
-PROBES = np.array([[0.21, 0.32, 0.43], [0.55, 0.38, 0.76], [0.74, 0.67, 0.29]])
 GRID = np.array(list(product([0.0, 0.5, 1.0], repeat=3)))
 B2L = solve_fillet.tensor([2] * 3, GRID)[0]
 
@@ -60,9 +59,9 @@ def basis_change(cells, rust, fields):
     return change, external
 
 
-def physical_stress(c, coef, E, nu):
-    _, jac = solve_fillet.maps(c, PROBES)
-    _, deriv = solve_fillet.tensor([2] * 3, PROBES)
+def physical_stress(c, coef, E, nu, probes):
+    _, jac = solve_fillet.maps(c, probes)
+    _, deriv = solve_fillet.tensor([2] * 3, probes)
     grad = coef.T @ (np.stack(deriv, axis=2) @ np.linalg.inv(jac))
     strain = (grad + grad.swapaxes(1, 2)) / 2
     mu = E / (2 * (1 + nu))
@@ -103,20 +102,35 @@ def compare(case, scipy_dir, rust_dir, output, write_fields):
     rustu = linalg.spsolve(change, nodal)
     material = job["material"]
 
-    def stresses(u):
-        return np.array(
-            [
-                physical_stress(
-                    c,
-                    u[fields[c.id].ravel()],
-                    material["young_mpa"],
-                    material["poisson"],
-                )
-                for c in cells
-            ]
+    lookup = {key(c.parent, c.bounds): c for c in cells}
+    rust_stress = []
+    ref_stress = []
+    position_errors = []
+    for rc in rust["sampled_cells"]:
+        c = lookup[key(rc["native_parent_id"], rc["domain"])]
+        samples = rc["interior_samples"]
+        assert len(samples) == 8
+        xyz = np.array([s["uvw"] for s in samples])
+        assert np.all((xyz > 0) & (xyz < 1))
+        x, _ = solve_fillet.maps(c, xyz)
+        position_errors.extend(x - np.array([s["xyz_mm"] for s in samples]))
+        rust_stress.extend(
+            np.array([s["stress_mpa"] for s in samples]).reshape(-1, 3, 3)
         )
-
-    refstress = stresses(refu)
+        ref_stress.extend(
+            physical_stress(
+                c,
+                refu[fields[c.id].ravel()],
+                material["young_mpa"],
+                material["poisson"],
+                xyz,
+            )
+        )
+    refstress = np.asarray(ref_stress)
+    load_in_bernstein = transform.T @ np.asarray(rust["nodal_load_n"]).ravel()
+    reaction_in_bernstein = transform.T @ (
+        K @ nodal.ravel() - np.asarray(rust["nodal_load_n"]).ravel()
+    )
     expected_area = 100 - np.pi * (2.125 if case == "fillet" else 2.0) ** 2
     t = np.array(job["loads"][0]["vector_mpa"])
     area = float(np.dot(rust["applied_force_n"], t) / np.dot(t, t))
@@ -125,7 +139,12 @@ def compare(case, scipy_dir, rust_dir, output, write_fields):
     metrics = dict(
         stiffness=float(linalg.norm(Kbern - reference) / linalg.norm(reference)),
         displacement=relative(nodal - change @ refu, change @ refu),
-        interior_stress=relative(stresses(rustu) - refstress, refstress),
+        interior_stress=relative(np.asarray(rust_stress) - refstress, refstress),
+        interior_position_max_abs_mm=float(np.max(np.abs(position_errors))),
+        nodal_load=relative(load_in_bernstein - fields["force_n"], fields["force_n"]),
+        nodal_reaction=relative(
+            reaction_in_bernstein - fields["reaction_n"], fields["reaction_n"]
+        ),
         energy=abs(rust["strain_energy_n_mm"] / ref["energy_n_mm"] - 1),
         force_balance=relative(force + reactions, force),
         force=relative(force - ref["applied_force_n"], ref["applied_force_n"]),
@@ -178,6 +197,9 @@ def campaign(root, output):
                 force=1e-8,
                 reactions=1e-8,
                 relative_residual=1e-8,
+                nodal_load=1e-8,
+                nodal_reaction=1e-7,
+                interior_position_max_abs_mm=1e-9,
             ).items():
                 if m[k] > limit or not np.isfinite(m[k]):
                     failures.append([rid, k, m[k], limit])

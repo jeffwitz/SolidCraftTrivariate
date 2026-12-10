@@ -60,6 +60,47 @@ class R2RunnerSafetyTests(unittest.TestCase):
             self.assertEqual((logs / "rust_kf.stdout.log").read_text().strip(), "driver published JSON")
             self.assertEqual((logs / "rust_kf.stderr.log").read_bytes(), b"")
 
+    def test_declared_output_uses_the_pinned_command_path(self) -> None:
+        root = Path("/work/tree")
+        command = ["/bin/assembly", "--r2", "manifest.json", "q16", "docs/results/rust-kf.json"]
+        self.assertEqual(
+            runner._declared_output(root, command),
+            root / "docs/results/rust-kf.json",
+        )
+
+    def test_reused_q16_assembly_requires_exact_hash_and_metadata(self) -> None:
+        plan = {
+            "inputs": {
+                "h0_manifest": {"sha256": "m"},
+                "source_model": {"sha256": "s"},
+                "binary:rust_kf": {"sha256": "b"},
+            }
+        }
+        record = {
+            "schema": "rust_gismo_fieldcraft_h0_assembly_v1",
+            "execution_protocol": "fieldcraft_h0_r2",
+            "case": "x64_y64",
+            "level": 0,
+            "quadrature_order": 16,
+            "source_manifest_sha256": "m",
+            "source_model_sha256": "s",
+            "assembly_binary_sha256": "b",
+            "mechanics_solved": False,
+            "patch_count": 10,
+            "scalar_dof_count": 171,
+            "vector_dof_count": 513,
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / runner.OUTPUT_RELATIVE / "q16" / "rust-kf.json"
+            output.parent.mkdir(parents=True)
+            output.write_text(json.dumps(record, sort_keys=True, separators=(",", ":")))
+            (output.parent / "rust_kf.stdout.log").write_text("assembly complete\n")
+            (output.parent / "rust_kf.stderr.log").write_bytes(b"")
+            runner._verify_reused_rust_kf(root, plan, runner.sha256_file(output))
+            with self.assertRaisesRegex(runner.R2Error, "artifact differs"):
+                runner._verify_reused_rust_kf(root, plan, "0" * 64)
+
     def test_command_plan_has_fixed_orders_and_no_environment_authorization(self) -> None:
         self.assertEqual(runner.ORDERS, (16, 32))
         self.assertFalse(hasattr(runner.parse_args(["--preflight"]), "plan"))

@@ -22,7 +22,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/run_h0_r2.py")
-SEQUENCE_RELATIVE = Path("docs/results/rust-gismo-fieldcraft-h0-r2.md")
+SEQUENCE_RELATIVE = Path("docs/results/rust-gismo-fieldcraft-h0-r2-resume.md")
+PRIOR_SEQUENCE_RELATIVE = Path("docs/results/rust-gismo-fieldcraft-h0-r2.md")
 INPUT_MANIFEST_RELATIVE = Path("tests/references/gismo_elasticity/fieldcraft_h0_r2_inputs.json")
 OUTPUT_RELATIVE = Path("docs/results/rust-gismo-fieldcraft-h0-r2")
 COMPARATOR_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/compare_h0_r2.py")
@@ -371,10 +372,12 @@ def _sequence_value(sequence: bytes, field: str) -> str:
     return match.group(1).decode("ascii")
 
 
-def verify_execute_gate(root: Path, input_manifest: Path, sequence_sha256: str, input_sha256: str) -> None:
+def verify_execute_gate(root: Path, input_manifest: Path, sequence_sha256: str, input_sha256: str) -> str:
     if not re.fullmatch(r"[0-9a-f]{64}", sequence_sha256) or not re.fullmatch(r"[0-9a-f]{64}", input_sha256):
         raise R2Error("execute requires valid protocol and input-manifest SHA-256 pins")
     sequence = _committed_file(root, SEQUENCE_RELATIVE, sequence_sha256)
+    prior_sequence_sha = _sequence_value(sequence, "Prior r2 protocol SHA-256")
+    _committed_file(root, PRIOR_SEQUENCE_RELATIVE, prior_sequence_sha)
     if _sequence_value(sequence, "Input manifest SHA-256") != input_sha256:
         raise R2Error("committed r2 sequence pins a different input manifest")
     runner_sha = _sequence_value(sequence, "Runner SHA-256")
@@ -392,6 +395,49 @@ def verify_execute_gate(root: Path, input_manifest: Path, sequence_sha256: str, 
     for label in ("q16", "q32"):
         validation_sha = _sequence_value(sequence, f"G+Smo {label} validate-only SHA-256")
         _committed_file(root, OUTPUT_RELATIVE / label / "gismo-validation.json", validation_sha)
+    reused_sha = _sequence_value(sequence, "Reused q16 Rust K/F SHA-256")
+    _committed_file(root, OUTPUT_RELATIVE / "q16" / "rust-kf.json", reused_sha)
+    return reused_sha
+
+
+def _declared_output(root: Path, argv: list[str]) -> Path:
+    if "--output" in argv:
+        index = argv.index("--output")
+        if index + 1 >= len(argv):
+            raise R2Error("generated command has --output without a path")
+        raw = Path(argv[index + 1])
+    else:
+        if not argv:
+            raise R2Error("generated command is empty")
+        raw = Path(argv[-1])
+    return raw if raw.is_absolute() else root / raw
+
+
+def _verify_reused_rust_kf(root: Path, plan: dict[str, Any], expected_sha256: str) -> None:
+    output = root / OUTPUT_RELATIVE / "q16" / "rust-kf.json"
+    if not output.is_file() or output.is_symlink() or sha256_file(output) != expected_sha256:
+        raise R2Error("the committed q16 Rust K/F artifact differs from the frozen partial run")
+    record = read_json(output, "reused q16 Rust K/F result")
+    expected = {
+        "schema": "rust_gismo_fieldcraft_h0_assembly_v1",
+        "execution_protocol": "fieldcraft_h0_r2",
+        "case": "x64_y64",
+        "level": 0,
+        "quadrature_order": 16,
+        "source_manifest_sha256": plan["inputs"]["h0_manifest"]["sha256"],
+        "source_model_sha256": plan["inputs"]["source_model"]["sha256"],
+        "assembly_binary_sha256": plan["inputs"]["binary:rust_kf"]["sha256"],
+        "mechanics_solved": False,
+        "patch_count": 10,
+        "scalar_dof_count": 171,
+        "vector_dof_count": 513,
+    }
+    if any(record.get(key) != value for key, value in expected.items()):
+        raise R2Error("the q16 Rust K/F artifact is not the pinned unsolved h0 assembly")
+    logs = root / OUTPUT_RELATIVE / "q16"
+    for name in ("rust_kf.stdout.log", "rust_kf.stderr.log"):
+        if not (logs / name).is_file() or (logs / name).is_symlink():
+            raise R2Error("the q16 Rust K/F execution logs are incomplete")
 
 
 def _canonical_plan_bytes(plan: dict[str, Any]) -> bytes:
@@ -483,14 +529,18 @@ def _run_stage(root: Path, label: str, stage: str, argv: list[str], output_path:
 
 
 def _run_plan(
-    root: Path, plan: dict[str, Any], sequence_sha256: str, input_manifest_sha256: str
+    root: Path, plan: dict[str, Any], sequence_sha256: str,
+    input_manifest_sha256: str, reused_rust_kf_sha256: str,
 ) -> None:
     if plan.get("schema") != PLAN_SCHEMA or plan.get("status") != "preflight_passed_no_solver_invoked":
         raise R2Error("recomputed r2 execution plan is invalid")
     for label in ("q16", "q32"):
         for stage in ("rust_kf", "rust_solve", "gismo"):
             argv = plan["commands"][label][stage]
-            output_path = root / OUTPUT_RELATIVE / label / f"{stage}.json"
+            output_path = _declared_output(root, argv)
+            if label == "q16" and stage == "rust_kf":
+                _verify_reused_rust_kf(root, plan, reused_rust_kf_sha256)
+                continue
             _run_stage(root, label, stage, argv, output_path)
 
     output_path = root / OUTPUT_RELATIVE / "comparison.json"
@@ -511,10 +561,10 @@ def _run_plan(
     ]
     for q in ORDERS:
         label = f"q{q}"
-        for option, stage in (("scipy", "scipy"), ("rust-assembly", "rust_kf"),
-                              ("rust-solve", "rust_solve"), ("gismo", "gismo")):
-            source = Path(plan["scipy_references"][label]["path"]) if stage == "scipy" else (
-                root / OUTPUT_RELATIVE / label / f"{stage}.json"
+        for option, filename in (("scipy", None), ("rust-assembly", "rust-kf.json"),
+                                 ("rust-solve", "rust-solve.json"), ("gismo", "gismo.json")):
+            source = Path(plan["scipy_references"][label]["path"]) if filename is None else (
+                root / OUTPUT_RELATIVE / label / filename
             )
             argv.extend([f"--{option}-q{q}", str(source)])
     env = os.environ.copy()
@@ -558,10 +608,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.sequence_sha256 is None or args.input_manifest_sha256 is None:
         raise R2Error("--execute requires --sequence-sha256 and --input-manifest-sha256")
-    verify_execute_gate(root, input_manifest, args.sequence_sha256, args.input_manifest_sha256)
+    reused_rust_kf_sha = verify_execute_gate(
+        root, input_manifest, args.sequence_sha256, args.input_manifest_sha256
+    )
     plan, jobs = build_plan(root, input_manifest, args.input_manifest_sha256)
     _verify_preflight_outputs(root, root / OUTPUT_RELATIVE / "preflight-plan.json", plan, jobs)
-    _run_plan(root, plan, args.sequence_sha256, args.input_manifest_sha256)
+    _run_plan(root, plan, args.sequence_sha256, args.input_manifest_sha256, reused_rust_kf_sha)
     print(json.dumps({"status": "r2_comparison_passed", "comparison": str(root / OUTPUT_RELATIVE / "comparison.json")}))
     return 0
 

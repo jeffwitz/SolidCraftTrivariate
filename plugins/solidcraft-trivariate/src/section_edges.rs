@@ -174,6 +174,11 @@ pub(crate) fn existing_blind_pocket_matches_sketch(
     let Some(import) = section_import(body)? else {
         return Ok(false);
     };
+    if has_authored_spline(sketch) {
+        return Ok(
+            spline_cut::existing_entry(&import.feature, sketch_id, host_entry_face)?.is_some(),
+        );
+    }
     let (curve, _, _) = sketch_circle(sketch)?;
     let contour = format!("F{sketch_id}-{curve}");
     let Some(index) = import.feature.blind_pocket_index(&contour) else {
@@ -543,6 +548,18 @@ struct NativeCutInput {
     upper: bool,
 }
 
+fn has_authored_spline(sketch: &Value) -> bool {
+    let root = sketch.get("sketch").unwrap_or(sketch);
+    root["curves"].as_array().into_iter().flatten().any(|c| {
+        c["construction"] != true
+            && c.get("link").and_then(Value::as_str).is_none()
+            && c["type"] == "spline"
+    })
+}
+
+#[path = "section_spline_cut.rs"]
+mod spline_cut;
+
 /// Route a circular cut to the native trivariate kernel, never to a host
 /// Boolean. The plugin translates the exact request and publishes the kernel
 /// result; construction and support validation remain in the library.
@@ -563,6 +580,20 @@ pub(crate) fn native_through_cut(
     else {
         return Ok(None);
     };
+    if has_authored_spline(sketch) {
+        return spline_cut::apply(
+            feature,
+            &reference,
+            feature_id,
+            sketch,
+            sketch_id,
+            frame,
+            depth,
+            host_face_name.as_deref(),
+            host_entry_face.as_deref(),
+        )
+        .map(Some);
+    }
     let input = native_cut_input(&feature, sketch, frame, depth)?;
     let contour = format!("F{sketch_id}-{}", input.curve);
     let operation_id = format!("{contour}-op");

@@ -107,6 +107,35 @@ impl SectionHistory {
         Ok(history)
     }
 
+    pub(super) fn set_profile_cut(&mut self, contour: &str, operation: Json) -> Result<()> {
+        let Json::Object(base) = &mut self.base else {
+            return Err("section_history_invalid_base");
+        };
+        let Some(Json::Array(ops)) = base.get_mut("operations") else {
+            return Err("section_history_missing_operations");
+        };
+        if ops
+            .iter()
+            .any(|op| op.field("operation").and_then(Json::text) != Ok("remove"))
+        {
+            return Err("profile_cut_requires_subtractive_section");
+        }
+        if let Some(existing) = ops
+            .iter_mut()
+            .find(|op| op.field("id").and_then(Json::text) == Ok(contour))
+        {
+            if existing.field("operation_id")? != operation.field("operation_id")? {
+                return Err("profile_cut_identity_mismatch");
+            }
+            *existing = operation;
+        } else {
+            ops.push(operation);
+        }
+        crate::curved_skeleton::certify_separate_cut_loops(&self.base)?;
+        self.replay = None;
+        Ok(())
+    }
+
     pub fn steps(&self) -> &[TreatmentStep] {
         &self.steps
     }

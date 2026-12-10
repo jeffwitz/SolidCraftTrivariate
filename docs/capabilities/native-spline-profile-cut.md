@@ -1,0 +1,11 @@
+# Finite-depth subtractive extrusion of a spline profile
+
+The native section planner accepts a single simple closed contour composed of positive-weight rational Bézier spans. Extrusion uses that contour for a through opening or for a finite-depth pocket entered from either exterior cap. The stock is a native section extrusion with disjoint subtractive profiles. In SolidCraft, attach the sketch to an exterior extrusion cap and select **Extrusion → Cut**. At least one authored spline must be present for this adapter. Placed components and sketches on inclined faces are outside this adapter's current scope.
+
+The host projects the homogeneous controls onto the section axes. The kernel chains and quantizes the spans on the sketch input grid, checks separation from the stock and existing apertures, and plans the occupied axial layers. The original extrusion creates the end caps. The subtractive operation identifies its wall and, for finite depth, the planar floor. The depth is measured from the selected cap. Cutting to or beyond the opposite cap produces a through opening.
+
+For contour separation, the kernel subdivides rational spans exactly. Control hulls must isolate nonincident spans and certify separation at shared endpoints. Ordered control projections along each chord certify a simple span for positive weights. Once certified, endpoint polygons determine containment. An inconclusive separation or cell certificate refuses the candidate. A failed operation leaves the current revision intact.
+
+The section recipe persists the contour, source curve identities and occupied depth interval. A replacement rebuilds the native section, then replays supported subsequent edits. New cuts after separately recorded treatments are currently refused to preserve operation order. A section rebuild can change the parent partition. The five-parent circular pocket continues to use its specialized local operator.
+
+Qualification targets are the native integration test `native_spline_profile_cut` and the isolated-host script `scripts/headless_plugin/spline_profile_cut.py`. The latter measures closed solids before and after the cuts, reopens a saved pocket for depth replacement, and compares finite-depth material removal with the area of its through opening. Mechanical admissibility requires separate qualification.

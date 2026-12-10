@@ -87,6 +87,21 @@ fn minimum_spans(sketch: &mut input::Sketch) -> Result<(), &'static str> {
     }
 }
 
+/// Certify disjoint simple operation boundaries and their nesting in the stock
+/// by the endpoint-polygon homotopy used by the curved-section planner.
+pub(crate) fn certify_separate_cut_loops(recipe: &Json) -> Result<(), &'static str> {
+    let mut sketch = input::parse_section(recipe)?;
+    minimum_spans(&mut sketch)?;
+    loop {
+        let mut conflicts = validity::conflicts(&sketch);
+        conflicts.extend(validity::uncertified_simple_spans(&sketch));
+        if conflicts.is_empty() {
+            return validity::separate_holes(&sketch);
+        }
+        bisect(&mut sketch, &conflicts)?;
+    }
+}
+
 pub(crate) struct Section {
     pub sketch: input::Sketch,
     pub scale: num_bigint::BigInt,

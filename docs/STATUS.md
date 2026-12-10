@@ -16,12 +16,14 @@ modified. The comparison checker fix and its 13 focused tests are committed
 and pushed with this candidate. The earlier stopped r1/r2 attempts and
 comparator refusals remain preserved as historical records below.
 
-**Next active step:** extend the same FieldCraft comparison to h1 and h2 only
-after freezing a separate quantitative protocol and confirming the required
-level-specific geometry, boundary, Rust and G+Smo inputs. No h1/h2 mechanics
-have been run or claimed yet. C0 remains the qualified interface mode;
-partial-interface mechanical coupling and singular compact-pocket analysis
-remain outside this comparison.
+**Next active step:** the h1/h2 q16 comparison method and thresholds are
+frozen in [the refinement protocol](results/rust-gismo-fieldcraft-h1-h2-protocol.md)
+(SHA-256 `52a536b1a14353499591977d10685d6b760e11d3a9835be2d871be6761bd914d`).
+Per-level Rust jobs are committed. Level-specific G+Smo export/solver support
+is being prepared in isolated worktrees; no h1/h2 mechanics have run or been
+claimed. C0 remains the qualified interface mode; partial-interface
+mechanical coupling and singular compact-pocket analysis remain outside this
+comparison.
 
 The dated notes below preserve earlier checkpoints. Where they say the h0
 mechanics or comparison had not run, they describe the state at that checkpoint

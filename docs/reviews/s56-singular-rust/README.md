@@ -46,3 +46,21 @@ python3 docs/reviews/s56-singular-rust/reproduce.py reception-s56 \
 ```
 
 The [frozen protocol](protocol.md) gives the acceptance thresholds.
+
+## Independent reference
+
+The ten SciPy simulations completed. At q16 the sharp pocket has 123 scalar
+coefficients, 294 free vector coefficients and 0.03529655139573879 N·mm
+energy. The filleted pocket has 171 scalar coefficients, 438 free vector
+coefficients and 0.03451224779957796 N·mm energy. Both cases used the same
+bottom clamp and constant top traction, E=74,500 MPa and ν=0.27.
+
+| Geometry | Tensor q8 vs Duffy q16 | Tensor q12 vs Duffy q16 | Duffy q8 vs Duffy q16 | Duffy q12 vs Duffy q16 |
+|---|---:|---:|---:|---:|
+| Sharp | 4.4820e-2 | 2.1619e-2 | 7.6444e-6 | 1.8026e-8 |
+| Filleted | 3.1078e-2 | 1.4847e-2 | 1.1533e-6 | 2.2836e-9 |
+
+These are measured relative Frobenius differences between the full SciPy
+stiffness matrices assembled in polynomial Bernstein coordinates. At q12,
+the relative difference of the support trace integration vector from q24
+was 9.47e-10, and the relative error of its total area was 2.87e-10.

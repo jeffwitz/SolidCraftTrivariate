@@ -230,6 +230,57 @@ pub fn section_recipe_from_spans(
     ]))
 }
 
+/// A finite or through cut from one closed section loop, in the stock's XY
+/// coordinates. Axial endpoints are integers on the host quantization grid.
+pub(super) fn profile_cut_operation(
+    spans: &[Vec<[f64; 3]>],
+    ids: &[String],
+    name: &str,
+    height: f64,
+    depth: f64,
+    upper: bool,
+) -> Result<Json> {
+    if name.is_empty()
+        || ids.iter().any(String::is_empty)
+        || spans.len() != ids.len()
+        || spans.is_empty()
+        || spans.iter().any(|s| s.len() < 2)
+    {
+        return Err("profile_cut_invalid_sketch");
+    }
+    let scale = crate::tolerance::QUANTUM.denominator;
+    let ticks = |mm: f64| -> Result<i64> {
+        let x = (mm * scale as f64 / crate::tolerance::QUANTUM.numerator as f64).round();
+        if !x.is_finite() || !(1.0..1e15).contains(&x) {
+            return Err("profile_cut_invalid_depth");
+        }
+        Ok(x as i64)
+    };
+    let h = ticks(height)?;
+    let d = ticks(depth)?.min(h);
+    let extent = if upper { [h - d, h] } else { [0, d] };
+    let rows = spans
+        .iter()
+        .zip(ids)
+        .map(|(s, id)| Ok((quantize(s)?, id.clone())))
+        .collect::<Result<Vec<_>>>()?;
+    let chains = loops(rows)?;
+    let [chain] = chains.as_slice() else {
+        return Err("profile_cut_needs_one_closed_contour");
+    };
+    let Json::Object(mut op) = contour(name.to_owned(), chain) else {
+        unreachable!()
+    };
+    let e = exponent(scale)?;
+    op.insert("operation".into(), Json::String("remove".into()));
+    op.insert("operation_id".into(), Json::String(format!("{name}-op")));
+    op.insert(
+        "z_interval_mm".into(),
+        Json::Array(extent.map(|v| Json::Number(format!("{v}e-{e}"))).to_vec()),
+    );
+    Ok(Json::Object(op))
+}
+
 /// Decimal exponent of a power-of-ten quantum denominator.
 fn exponent(denominator: i128) -> Result<u32> {
     let mut d = denominator;

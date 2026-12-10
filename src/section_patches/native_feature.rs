@@ -408,6 +408,41 @@ impl NativeFeature {
         Ok(())
     }
 
+    /// Replan the stock section with an authored NURBS removal over the
+    /// requested axial interval. A replacement replays the native suffix.
+    /// New removals cannot move ahead of earlier edits in history.
+    pub fn set_profile_cut(
+        &mut self,
+        contour: &str,
+        spans: &[Vec<[f64; 3]>],
+        entity_ids: &[String],
+        depth_mm: f64,
+        upper: bool,
+    ) -> Result<()> {
+        let recipe = self.section.recipe()?;
+        let existing = recipe
+            .field("operations")?
+            .items()?
+            .iter()
+            .any(|op| op.field("id").and_then(Json::text) == Ok(contour));
+        if !existing
+            && (!self.edits().is_empty()
+                || !self.section.steps().is_empty()
+                || !self.section.caps().is_empty())
+        {
+            return Err("profile_cut_after_native_treatment_unsupported");
+        }
+        let operation = super::sketch_input::profile_cut_operation(
+            spans,
+            entity_ids,
+            contour,
+            self.section.height_mm()?,
+            depth_mm,
+            upper,
+        )?;
+        self.section_change(|s| s.set_profile_cut(contour, operation))
+    }
+
     /// A section change (vertical-edge step added or replaced): the base is
     /// rebuilt by the planner and every native edit replayed on it.
     fn section_change(

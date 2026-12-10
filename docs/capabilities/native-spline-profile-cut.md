@@ -1,0 +1,23 @@
+# Finite-depth subtractive extrusion of a spline profile
+
+The native section planner accepts a single simple closed contour composed of positive-weight rational Bézier spans. Extrusion uses that contour for a through opening or for a finite-depth pocket entered from either exterior cap. The stock is a native section extrusion with disjoint subtractive profiles. In SolidCraft, attach the sketch to an exterior extrusion cap and select **Extrusion → Cut**. At least one authored spline must be present for this adapter. Placed components and sketches on inclined faces are outside this adapter's current scope.
+
+The host projects the homogeneous controls onto the section axes. The kernel chains and quantizes the spans on the sketch input grid, checks separation from the stock and existing apertures, and plans the occupied axial layers. The original extrusion creates the end caps. The subtractive operation identifies its wall and, for finite depth, the planar floor. The depth is measured from the selected cap. Cutting to or beyond the opposite cap produces a through opening.
+
+For contour separation, the kernel subdivides rational spans exactly. Control hulls must isolate nonincident spans and certify separation at shared endpoints. Ordered control projections along each chord certify a simple span for positive weights. Once certified, endpoint polygons determine containment. An inconclusive separation or cell certificate refuses the candidate. A failed operation leaves the current revision intact.
+
+The section recipe persists the contour, source curve identities and occupied depth interval. A replacement rebuilds the native section, then replays supported subsequent edits. New cuts after separately recorded treatments are currently refused to preserve operation order. A section rebuild can change the parent partition. The five-parent circular pocket continues to use its specialized local operator.
+
+Qualification targets are the native integration test `native_spline_profile_cut` and the isolated-host script `scripts/headless_plugin/spline_profile_cut.py`. The latter measures closed solids before and after the cuts, reopens a saved pocket for depth replacement, and compares finite-depth material removal with the area of its through opening. Mechanical admissibility requires separate qualification.
+
+## Observed qualification
+
+On the isolated 20 × 20 × 8 mm SolidCraft stock, the same periodic fit-point spline cut at 2 mm, 3 mm and through 8 mm produced closed solids measuring 3126.8, 3090.2 and 2907.2 mm³. The initial volume was 3200 mm³. The aperture derived from the through measurement has area 36.6 mm². The other two volumes agree with the corresponding depths. The 2 mm and 3 mm cases use nine section parents on this profile. A saved document was reopened for the depth replacement. The section cut is present in the base recipe's operations, while the subsequent separate native edit list is empty for this witness.
+
+Run the four kernel tests with `cargo test --profile iter --locked --offline --test native_spline_profile_cut`. They cover a translated, scaled and rotated 50-case family, genuine nonuniform positive weights, preservation of failed revisions, exact depth replacement vs. direct construction and STEP closure. To repeat the host check, build the worktree package with `scripts/headless_plugin/build.sh WORKDIR`, create a blank `WORKDIR/empty.sc` with SolidCraft, and run `python3 scripts/headless_plugin/spline_profile_cut.py WORKDIR`.
+
+## Opening fillet and compact desktop ribbon
+
+On the isolated stock, select all eight top opening edges for a single contour fillet. The genuine saved 2 mm pocket accepted radii 0.0625, 0.125 and 0.25 mm. At 0.125 mm the measured remaining volume was 3126.72630728 mm³. Its persisted operation audits as a native parent edit with unchanged partition. A 2 mm fillet fails the strictly positive axial clearance condition. The dialog reports the known axial profile depth and asks for a smaller radius. This necessary bound alone does not certify every smaller radius.
+
+Use `python3 scripts/package_solidcraft_plugin.py STAGE OUTPUT --design-ribbon` to generate the French three-command package from a staged component. `python3 scripts/prepare_design_ribbon.py ZIP ISOLATED_PROFILE COMPANION` installs it using the host's approval and preserves current grants and other saved settings. Start SolidCraft with `XDG_DATA_HOME=ISOLATED_PROFILE/donnees` and `SOLIDCRAFT_SETTINGS_DIR=ISOLATED_PROFILE/reglages`. The Esquisse tab shows Extrusion, Congé and Chanfrein; the Model B-Rep tab is hidden in this profile. Use a separate profile while another SolidCraft session is active.

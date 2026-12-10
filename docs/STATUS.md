@@ -14,7 +14,7 @@ The optional serial MFEM 4.9 driver at `5042db83` also solved FieldCraft
 h0 with 423 free coefficients and 135.44475139054 N·mm. Fifty affine
 cases and the official NURBS beam passed. The original FieldCraft adapter
 failure during Dirichlet elimination was traced to an asymmetric pattern
-of stored zeros and is retained in the qualification evidence. The three final independent solves on the drilled plate passed. The [integrated reception report](reviews/s52-common-reception/README.md) records the six mechanical solutions and field checks. The chamfered successor exceeds the admitted Q2 class. Native circular
+of stored zeros and is retained in the qualification evidence. The three final independent solves on the drilled plate passed. The [integrated reception report](reviews/s52-common-reception/README.md) records the six mechanical solutions and field checks. G+Smo and MFEM also solved the chamfered successor on the original degree-four geometry with a polynomial Q2 displacement field and 288 free DOFs. Rust has yet to solve this chamfer. The [cross-engine reception archive](reviews/native-chamfer-gismo/chamfer-reception.zip) includes the native history, loading, both solutions, ParaView fields and an independent comparison. Native circular
 blind pockets with four partial interfaces now produce conforming views on the
 two sharp-pocket histories (34 cells for nine parents, nine for five).
 Rust solved the regular nine-parent pocket. The compact center still requires

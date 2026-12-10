@@ -105,15 +105,15 @@
       "Optional external G+Smo driver",
       "Command-line analysis",
       "FieldCraft h0 and replayed native through cut",
-      "Regular conforming rational Q2 analysis cells with complete compatible sides; chamfer and blind-pocket successors outside the demonstrated class."
+      "Rust and G+Smo share the rational Q2 reference cases. G+Smo also solves the native chamfer with a polynomial Q2 field on regular degree-four geometry. Rust separately solves the regular nine-parent sharp pocket."
     ],
     [
       "MFEM serial NURBS elasticity",
       "Integrated",
       "Optional MFEM 4.9 adapter",
       "Command-line analysis",
-      "50 affine cases, FieldCraft h0 and replayed native through cut",
-      "Rational Q2 C0 with compatible patch gauges and complete interfaces."
+      "50 affine cases, FieldCraft h0, replayed native through cut and its chamfered successor",
+      "Rational Q2 C0 with compatible patch gauges and complete interfaces. The native chamfer uses a polynomial Q2 field on the original NURBS geometry."
     ]
   ],
   "evidence": [

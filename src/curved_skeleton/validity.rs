@@ -243,6 +243,45 @@ fn inside(polygon: &[P], p: &P) -> bool {
     crossings
 }
 
+/// A positive-weight rational span is injective when its control
+/// projections along its chord are nondecreasing and its endpoints differ.
+/// This supplies the within-span obligation in addition to pair separation.
+pub(super) fn uncertified_simple_spans(sketch: &Sketch) -> BTreeSet<SpanKey> {
+    let mut result = BTreeSet::new();
+    for (l, spans) in loops(sketch).iter().enumerate() {
+        for (i, span) in spans.iter().enumerate() {
+            let points: Vec<_> = span.controls.iter().map(euclid).collect();
+            let d = sub(points.last().expect("span"), &points[0]);
+            if dot(&d, &d).is_zero()
+                || points
+                    .windows(2)
+                    .any(|p| dot(&sub(&p[1], &p[0]), &d).is_negative())
+            {
+                result.insert((l, i));
+            }
+        }
+    }
+    result
+}
+
+pub(super) fn separate_holes(sketch: &Sketch) -> Result<(), &'static str> {
+    let polys: Vec<Vec<P>> = loops(sketch)
+        .iter()
+        .map(|s| s.iter().map(|p| euclid(&p.controls[0])).collect())
+        .collect();
+    for (i, p) in polys.iter().enumerate().skip(1) {
+        if !inside(&polys[0], &p[0])
+            || polys[1..]
+                .iter()
+                .enumerate()
+                .any(|(j, other)| j + 1 != i && inside(other, &p[0]))
+        {
+            return Err("profile_cut_outside_stock_or_nested");
+        }
+    }
+    Ok(())
+}
+
 /// The planner polygons must preserve the exact endpoint-polygon nesting.
 pub(crate) fn nesting(
     sketch: &Sketch,

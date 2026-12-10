@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Run native mechanics, or prepare a complete-side native body for external analysis."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from native_analysis.resolve_job import resolve
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--job", type=Path, required=True)
+    parser.add_argument("--engine", choices=("rust","gismo","mfem"), required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--cli", default="solidcraft-trivariate")
+    parser.add_argument("--prepare-q2", default="prepare_q2_body")
+    parser.add_argument("--gismo", default="gismo_elasticity")
+    parser.add_argument("--mfem", type=Path, help="path to the serial MFEM solve_nurbs executable")
+    parser.add_argument("--mfem-adapter", type=Path, default=Path(__file__).resolve().parents[1]/"tools/mfem/common_job.py")
+    args = parser.parse_args()
+    if args.engine == "mfem" and (not args.mfem or not args.mfem_adapter.is_file()):
+        parser.error("MFEM requires its optional adapter and --mfem executable")
+    model, job = [json.loads(p.read_bytes()) for p in (args.model, args.job)]
+    if job["schema"] != "solidcraft_mechanical_job_v1":
+        parser.error("this driver takes a v1 mechanical job")
+    out = args.output
+    out.mkdir(parents=True, exist_ok=False)
+    commands = []
+    def run(argv):
+        command = list(map(str, argv))
+        env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+        proc = subprocess.run(command, capture_output=True, text=True, env=env)
+        commands.append({"argv":command,"exit_code":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr})
+        (out/"commands.json").write_text(json.dumps(commands, indent=2))
+        if proc.returncode:
+            raise SystemExit(proc.stderr or proc.stdout)
+    if args.engine == "rust":
+        run([args.cli, "solve-job", args.model, args.job, out/"result.json"])
+        return
+    if job["formulation"] != "displacement" or job["plan"]["steps"]:
+        parser.error("this external path requires displacement elasticity on the unrefined input")
+    prepared = out/"analysis-body.json"
+    run([args.prepare_q2,args.model,prepared])
+    model = json.loads(prepared.read_bytes())
+    outputs = [out/name for name in ("geometry.xml","geometry-map.json","boundary-map.json","export-audit.json")]
+    run([args.cli,"export-gismo",prepared,"native-parents",*outputs])
+    geometry, boundary = [json.loads(p.read_bytes()) for p in outputs[1:3]]
+    resolved = resolve(model,geometry,boundary,job)
+    resolved["job_sha256"] = hashlib.sha256(args.job.read_bytes()).hexdigest()
+    (out/"resolved-job.json").write_text(json.dumps(resolved, indent=2))
+    if args.engine == "mfem":
+        run([sys.executable,args.mfem_adapter,"--native-body",prepared,
+             "--geometry-map",outputs[1],"--resolved-job",out/"resolved-job.json",
+             "--job",args.job,"--solver",args.mfem,"--output-dir",out])
+        return
+    run([args.gismo,"--bundle",out,"--job",args.job,"--output",out/"result.json"])
+
+
+if __name__ == "__main__":
+    main()

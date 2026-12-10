@@ -1,5 +1,28 @@
 # Project status
 
+**S5.2–S5.4 integration (2026-12-10).** On integration revision
+`95fb7107`, the common driver ran Rust and G+Smo independently from the
+same model and v1 job on FieldCraft h0 and on a replayed extrusion with a
+through cut. The latter has four parents and 144 free displacement coefficients.
+The two solvers produced 0.0421896861412 N·mm on that history. Both delivered
+displacements, stresses and difference fields for ParaView. See the
+[common preparation contract](capabilities/common-mechanical-preparation.md).
+The optional serial MFEM 4.9 driver at `5042db83` also solved FieldCraft
+h0 with 423 free coefficients and 135.44475139054 N·mm. Fifty affine
+cases and the official NURBS beam passed. The original FieldCraft adapter
+failure during Dirichlet elimination was traced to an asymmetric pattern
+of stored zeros and is retained in the qualification evidence. The three final independent solves on the drilled plate passed. The [integrated reception report](reviews/s52-common-reception/README.md) records the six mechanical solutions and field checks. The chamfered successor exceeds the admitted Q2 class. Native circular
+blind pockets with five or nine parents each have four partial interfaces
+on the tested histories and currently fail conforming analysis preparation.
+The [historical study](https://github.com/jeffwitz/SolidCraftTrivariate/tree/0bb73ff6f77a67f2b8d3e4c2773b42c42cc69544/docs/results)
+covers Rust/G+Smo h0–h2 and a Rust-only h3. The separate
+[spline cut review](https://github.com/jeffwitz/SolidCraftTrivariate/pull/52)
+covers native blind and through spline cuts on admitted sketches.
+
+The [MFEM capability](capabilities/mfem-native-q2.md) and its [serial qualification and fields](reviews/mfem-native-q2/README.md) include all three MFEM reference jobs.
+
+**Native spline profile cuts (2026-12-10).** Attached closed spline sketches on either exterior cap of a native XY section extrusion can drive a finite-depth or through cut. Depth replacement reconstructs the native section recipe and may change its parent partition. The 50-case generator, closed STEP export, roundtrip/direct equality and positive nonuniform weights passed in the kernel. A saved SolidCraft stock with a periodic cubic spline accepted 2 mm, 3 mm and through cuts in an isolated profile. Its opening also accepted native fillets at 0.0625, 0.125 and 0.25 mm; the French design ribbon exposes Extrusion, Congé and Chanfrein. Placed components and new cuts after separately recorded edge treatments remain outside this path. [Capability and reproduction](capabilities/native-spline-profile-cut.md).
+
 **S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
 tree `c90090f`):** circular blind pockets use the certified five-parent
 `CompactCoons` construction by default, with the regular nine-parent

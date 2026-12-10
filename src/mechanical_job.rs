@@ -242,7 +242,14 @@ pub fn solve_job(model: &Json, job: &Json) -> Result<Json, &'static str> {
         return crate::spline_load::solve(model, job);
     }
     let (inner, fixed) = crate::sector_analysis::unpack(model, job)?;
-    let mut result = run_job(model, inner, None, fixed)?;
+    if model.field("schema").and_then(Json::text) == Ok(crate::section_patches::FEATURE_SCHEMA) {
+        if fixed || inner.field("schema")?.text()? != "solidcraft_mechanical_job_v1" {
+            return Err("native mechanical analysis requires a v1 displacement job");
+        }
+        let (view, audit) = native::mechanical_view(model)?;
+        return run_job(&view, inner, None, false, audit);
+    }
+    let mut result = run_job(model, inner, None, fixed, legacy_mechanical_audit(model)?)?;
     if fixed {
         crate::sector_analysis::annotate(&mut result, model, job)?;
     }
@@ -292,11 +299,51 @@ pub fn differentiate_job(model: &Json, job: &Json, direction: &Json) -> Result<J
             }
         }
     }
-    let mut result = run_job(model, job, Some(&velocity), fixed)?;
+    let mut result = run_job(
+        model,
+        job,
+        Some(&velocity),
+        fixed,
+        legacy_mechanical_audit(model)?,
+    )?;
     if fixed {
         crate::sector_analysis::annotate(&mut result, model, wrapper)?;
     }
     Ok(result)
+}
+
+/// The native sidecar carries its construction proof through reproducible
+/// planner history. Admit its analysis view only under the strict, regular
+/// closed-span rule used by this Q2 displacement solver.
+mod native;
+pub use native::native_q2_analysis_body;
+
+fn legacy_mechanical_audit(model: &Json) -> Result<Json, &'static str> {
+    let audit = interchange::audit(model)?;
+    if audit.field("status")?.text()? != "valid"
+        || !matches!(
+            audit.field("method")?.text()?,
+            "certified_fixed_extrusion_partition"
+                | "certified_ruled_similarity_sweep"
+                | "certified_coaxial_feature_program"
+                | "certified_circular_bend"
+                | "certified_orthogonal_feature_program"
+                | "certified_polygon_prism"
+                | "certified_perforated_polygon_prism"
+                | crate::rational_sector_json::METHOD
+                | crate::counterbores_json::METHOD
+                | crate::countersinks_json::METHOD
+                | crate::sketch_layers_json::METHOD
+                | crate::orthogonal_sketch_json::METHOD
+                | crate::interval_bores_json::METHOD
+                | crate::circular_polygon_json::METHOD
+                | crate::affine_image::METHOD
+                | "certified_parameterized_bracket"
+        )
+    {
+        return Err("unsupported or unaudited mechanical model");
+    }
+    Ok(audit)
 }
 
 fn run_job(
@@ -304,6 +351,7 @@ fn run_job(
     job: &Json,
     velocity: Option<&crate::affine_job_sensitivity::Velocity>,
     fixed_angular_partition: bool,
+    audit: Json,
 ) -> Result<Json, &'static str> {
     let version = job.field("schema")?.text()?;
     let mut fields = vec![
@@ -392,30 +440,6 @@ fn run_job(
         | "solidcraft_mechanical_job_v6" => true,
         _ => return Err("unknown mechanical job schema"),
     };
-    let audit = interchange::audit(model)?;
-    if audit.field("status")?.text()? != "valid"
-        || !matches!(
-            audit.field("method")?.text()?,
-            "certified_fixed_extrusion_partition"
-                | "certified_ruled_similarity_sweep"
-                | "certified_coaxial_feature_program"
-                | "certified_circular_bend"
-                | "certified_orthogonal_feature_program"
-                | "certified_polygon_prism"
-                | "certified_perforated_polygon_prism"
-                | crate::rational_sector_json::METHOD
-                | crate::counterbores_json::METHOD
-                | crate::countersinks_json::METHOD
-                | crate::sketch_layers_json::METHOD
-                | crate::orthogonal_sketch_json::METHOD
-                | crate::interval_bores_json::METHOD
-                | crate::circular_polygon_json::METHOD
-                | crate::affine_image::METHOD
-                | "certified_parameterized_bracket"
-        )
-    {
-        return Err("unsupported or unaudited mechanical model");
-    }
     let material = job.field("material")?;
     material.keys(&["young_mpa", "poisson"])?;
     let young = finite(material.field("young_mpa")?)?;

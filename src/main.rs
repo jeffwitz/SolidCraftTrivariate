@@ -74,6 +74,45 @@ fn read(path: &str) -> Result<Json, String> {
     parse(&fs::read_to_string(path).map_err(|e| e.to_string())?).map_err(str::to_owned)
 }
 
+/// Resolve existing symlinks before comparing export destinations. For new
+/// directories resolve their nearest existing ancestor. Refuse ambiguous
+/// parent traversal below a directory which has not been created yet.
+fn export_path_key(path: &Path) -> std::io::Result<std::path::PathBuf> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => fs::canonicalize(path),
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            let name = path.file_name().ok_or(e)?;
+            let parent = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            Ok(export_path_key(parent)?.join(name))
+        }
+        Err(e) => Err(e),
+    }
+}
+
+fn distinct_export_paths(paths: &[&String]) -> Result<(), String> {
+    let mut keys = std::collections::BTreeSet::new();
+    #[cfg(unix)]
+    let mut inodes = std::collections::BTreeSet::new();
+    for path in paths {
+        let path = Path::new(path);
+        let key = export_path_key(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        if !keys.insert(key) {
+            return Err("export-gismo input and output paths must be distinct".into());
+        }
+        #[cfg(unix)]
+        if let Ok(metadata) = fs::metadata(path) {
+            use std::os::unix::fs::MetadataExt;
+            if !inodes.insert((metadata.dev(), metadata.ino())) {
+                return Err("export-gismo input and output paths must be distinct".into());
+            }
+        }
+    }
+    Ok(())
+}
+
 fn publish(target: &Path, contents: &str) -> std::io::Result<()> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let dir = target
@@ -817,11 +856,7 @@ fn run(args: &[String]) -> Result<Json, String> {
                 boundary_map_path,
                 audit_path,
             ];
-            if (0..paths.len())
-                .any(|first| (first + 1..paths.len()).any(|second| paths[first] == paths[second]))
-            {
-                return Err("export-gismo input and output paths must be distinct".into());
-            }
+            distinct_export_paths(&paths)?;
             let body = solidcraft_trivariate::nurbs_body::NurbsBody::from_json(&read(model_path)?)
                 .map_err(str::to_owned)?;
             let exported =

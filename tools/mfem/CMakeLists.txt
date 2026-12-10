@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(solidcraft_mfem LANGUAGES CXX)
+find_package(MFEM 4.9 CONFIG REQUIRED)
+add_executable(solve_nurbs solve_nurbs.cpp)
+target_link_libraries(solve_nurbs PRIVATE mfem)
+target_compile_features(solve_nurbs PRIVATE cxx_std_17)

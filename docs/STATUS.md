@@ -19,6 +19,8 @@ covers Rust/G+Smo h0–h2 and a Rust-only h3. The separate
 [spline cut review](https://github.com/jeffwitz/SolidCraftTrivariate/pull/52)
 covers native blind and through spline cuts on admitted sketches.
 
+The [MFEM capability](capabilities/mfem-native-q2.md) and its [serial qualification and fields](reviews/mfem-native-q2/README.md) include all three MFEM reference jobs.
+
 **S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
 tree `c90090f`):** circular blind pockets use the certified five-parent
 `CompactCoons` construction by default, with the regular nine-parent

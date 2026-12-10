@@ -1,0 +1,176 @@
+{
+  "fieldcraft-h0": {
+    "mfem": {
+      "cells": 10,
+      "scalar_dofs": 171,
+      "vector_dofs": 513,
+      "free_dofs": 423,
+      "strain_energy_n_mm": 135.4447513905395,
+      "compliance_n_mm": 270.8895027811223,
+      "applied_force_n": [
+        2000.0000000000002,
+        0,
+        0
+      ],
+      "reaction_force_n": [
+        -2000.0000000067364,
+        -2.5571722517270246e-10,
+        7.660947431986642e-10
+      ],
+      "relative_residual": 1.4258498456221264e-12,
+      "volume_mm3": 32144.778925388768
+    },
+    "vs_rust": {
+      "passed": true,
+      "counts": {
+        "scalar_dofs": true,
+        "vector_dofs": true,
+        "free_dofs": true
+      },
+      "relative_errors": {
+        "position": 6.214908463987849e-16,
+        "derivative": 1.7884052905020905e-15,
+        "displacement_coefficients": 2.927128543371509e-12,
+        "energy": 2.6368478441339174e-12,
+        "volume": 1.584447148244555e-15,
+        "compliance": 2.769046964124639e-12,
+        "force": 3.4106051316484795e-16,
+        "force_balance": 3.392208444417844e-12,
+        "residual": 1.4258498456221264e-12
+      },
+      "limits": {
+        "position": 1e-10,
+        "derivative": 1e-10,
+        "displacement_coefficients": 1e-05,
+        "energy": 1e-06,
+        "volume": 1e-07,
+        "compliance": 1e-06,
+        "force": 1e-06,
+        "force_balance": 1e-06,
+        "residual": 1e-08
+      }
+    },
+    "vs_gismo": {
+      "source": "result.json",
+      "source_sha256": "b7db41054fb99cd0cab4d6719b6879bf47da2ed99289ffde775762a25b288dba",
+      "energy": 1.1723955140041653e-12,
+      "displacement": 1.4028850718151655e-12
+    }
+  },
+  "native-extrusion": {
+    "mfem": {
+      "cells": 1,
+      "scalar_dofs": 27,
+      "vector_dofs": 81,
+      "free_dofs": 54,
+      "strain_energy_n_mm": 0.04335418852536649,
+      "compliance_n_mm": 0.08670837705073295,
+      "applied_force_n": [
+        67.2,
+        -115.20000000000002,
+        460.80000000000007
+      ],
+      "reaction_force_n": [
+        -67.2000000000034,
+        115.20000000000088,
+        -460.7999999999937
+      ],
+      "relative_residual": 3.834327204389248e-14,
+      "volume_mm3": 959.9999999999973
+    },
+    "vs_rust": {
+      "passed": true,
+      "counts": {
+        "scalar_dofs": true,
+        "vector_dofs": true,
+        "free_dofs": true
+      },
+      "relative_errors": {
+        "position": 2.891405821256962e-16,
+        "derivative": 4.854084149021664e-16,
+        "displacement_coefficients": 1.2951695791907801e-09,
+        "energy": 9.611080107893846e-13,
+        "volume": 2.368475785867008e-16,
+        "compliance": 4.79833774578716e-13,
+        "force": 2.962372689494708e-17,
+        "force_balance": 1.51500384992832e-14,
+        "residual": 3.834327204389248e-14
+      },
+      "limits": {
+        "position": 1e-10,
+        "derivative": 1e-10,
+        "displacement_coefficients": 1e-05,
+        "energy": 1e-06,
+        "volume": 1e-07,
+        "compliance": 1e-06,
+        "force": 1e-06,
+        "force_balance": 1e-06,
+        "residual": 1e-08
+      }
+    },
+    "vs_gismo": {
+      "source": "gismo-preliminary.json",
+      "source_sha256": "faf7a69a4ae32ee421751820e93b17e7b008bd0e96b5507d49989a9113f32756",
+      "energy": 4.440892098500626e-16,
+      "displacement": 1.1605356351176122e-13
+    }
+  },
+  "native-cut": {
+    "mfem": {
+      "cells": 4,
+      "scalar_dofs": 72,
+      "vector_dofs": 216,
+      "free_dofs": 144,
+      "strain_energy_n_mm": 0.042189686141042626,
+      "compliance_n_mm": 0.08437937228208521,
+      "applied_force_n": [
+        62.80177464354631,
+        -107.66018510322223,
+        430.64074041288893
+      ],
+      "reaction_force_n": [
+        -62.801774643548484,
+        107.66018510322029,
+        -430.64074041288774
+      ],
+      "relative_residual": 4.113825033350873e-14,
+      "volume_mm3": 897.1682091935177
+    },
+    "vs_rust": {
+      "passed": true,
+      "counts": {
+        "scalar_dofs": true,
+        "vector_dofs": true,
+        "free_dofs": true
+      },
+      "relative_errors": {
+        "position": 4.670989347090982e-16,
+        "derivative": 1.0003296907964836e-15,
+        "displacement_coefficients": 5.411684200136266e-10,
+        "energy": 3.587890414902533e-12,
+        "volume": 2.534348331932344e-16,
+        "compliance": 1.7945208488229093e-12,
+        "force": 4.7547568328429765e-17,
+        "force_balance": 7.033469569511881e-15,
+        "residual": 4.113825033350873e-14
+      },
+      "limits": {
+        "position": 1e-10,
+        "derivative": 1e-10,
+        "displacement_coefficients": 1e-05,
+        "energy": 1e-06,
+        "volume": 1e-07,
+        "compliance": 1e-06,
+        "force": 1e-06,
+        "force_balance": 1e-06,
+        "residual": 1e-08
+      }
+    },
+    "vs_gismo": {
+      "source": "gismo-preliminary.json",
+      "source_sha256": "bf9df8700499a28b9f2365fedd8efbe439eea4e26fe3595a08b0d8b34ca56a32",
+      "energy": 2.220446049250313e-16,
+      "displacement": 1.8389294094240503e-13
+    }
+  }
+}

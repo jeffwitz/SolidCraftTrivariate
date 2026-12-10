@@ -156,8 +156,10 @@ def _verify_bundles(root: Path, manifest: dict[str, Any]) -> dict[str, dict[str,
                 raise R2Error(f"{name} bundle file hash mismatch: {filename}")
             actual_files[filename] = expected
         verified[name] = {"directory": str(directory.resolve()), "files": actual_files}
-    if verified["q16"]["files"] != verified["q32"]["files"]:
-        raise R2Error("q16 and q32 bundles differ in geometry or maps")
+    invariant_files = {"geometry.xml", "geometry-map.json", "boundary-map.json", "source-manifest.json"}
+    if any(verified["q16"]["files"][name] != verified["q32"]["files"][name]
+           for name in invariant_files):
+        raise R2Error("q16 and q32 bundles differ in persistent geometry or topology maps")
     return verified
 
 
@@ -181,10 +183,12 @@ def _verify_scipy_references(root: Path, manifest: dict[str, Any], bundles: dict
         ):
             raise R2Error(f"pinned SciPy {name} reference hash mismatch")
         output = read_json(path, f"SciPy {name} reference")
+        recorded_bundle_files = output.get("bundle_file_sha256")
         if (
             output.get("quadrature_order") != q
             or output.get("manifest_sha256") != expected_manifest_sha
-            or output.get("bundle_file_sha256") != bundles[name]["files"]
+            or not isinstance(recorded_bundle_files, dict)
+            or recorded_bundle_files.get(name) != bundles[name]["files"]
             or output.get("case") != "x64_y64"
             or output.get("level") != 0
             or output.get("mechanics_solved") is not True

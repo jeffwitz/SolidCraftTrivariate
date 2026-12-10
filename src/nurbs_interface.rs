@@ -110,7 +110,7 @@ fn tangent_axes(normal: usize) -> [usize; 2] {
     }
 }
 
-fn source_tangent(orientation: Orientation, output: usize) -> usize {
+pub(crate) fn source_tangent(orientation: Orientation, output: usize) -> usize {
     if orientation.swap {
         1 - output
     } else {
@@ -118,7 +118,7 @@ fn source_tangent(orientation: Orientation, output: usize) -> usize {
     }
 }
 
-fn reversed(orientation: Orientation, output: usize) -> bool {
+pub(crate) fn reversed(orientation: Orientation, output: usize) -> bool {
     if output == 0 {
         orientation.flip_first
     } else {
@@ -126,7 +126,7 @@ fn reversed(orientation: Orientation, output: usize) -> bool {
     }
 }
 
-const IDENTITY: Orientation = Orientation {
+pub(crate) const IDENTITY: Orientation = Orientation {
     swap: false,
     flip_first: false,
     flip_second: false,
@@ -183,7 +183,7 @@ fn validate_parent(parent: &NurbsVolume) -> Result<()> {
         })
 }
 
-fn normalized(value: &Q, interval: &[Ratio; 2], reverse: bool) -> Q {
+pub(crate) fn normalized(value: &Q, interval: &[Ratio; 2], reverse: bool) -> Q {
     let [lo, hi] = interval.map(q);
     let parameter = (value - &lo) / (hi - lo);
     if reverse {

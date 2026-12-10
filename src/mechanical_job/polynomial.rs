@@ -1,4 +1,4 @@
-//! Independent polynomial Q2 displacement on strictly regular, replayed native geometry.
+//! Independent polynomial Q2 displacement on replayed native geometry with certified span admission.
 mod space;
 use self::space::{index, Cell, Result, Space};
 use super::{cross, finite, n, norm, numbers, text, vector};
@@ -103,17 +103,15 @@ fn supports(
         }
         for side in select(body, space, entry.field("select")?, partial)? {
             faces.entry(side).or_default().extend(&components);
+            let cell = &space.cells[side.0];
+            for (_, dof) in cell
+                .dofs
+                .iter()
+                .enumerate()
+                .filter(|(n, _)| index(*n)[side.1] == 2 * usize::from(side.2))
             {
-                let cell = &space.cells[side.0];
-                for (_, dof) in cell
-                    .dofs
-                    .iter()
-                    .enumerate()
-                    .filter(|(n, _)| index(*n)[side.1] == 2 * usize::from(side.2))
-                {
-                    for &c in &components {
-                        fixed[c].insert(*dof);
-                    }
+                for &c in &components {
+                    fixed[c].insert(*dof);
                 }
             }
         }
@@ -143,21 +141,18 @@ fn boundary_force(
         let traction = vector(entry.field("vector_mpa")?)?;
         for side in select(body, space, entry.field("select")?, partial)? {
             let [a, b] = face_axes(side.1);
-            {
-                let cell = &space.cells[side.0];
-                for &(s, ws) in &q {
-                    for &(t, wt) in &q {
-                        let mut uvw = [0.; 3];
-                        uvw[side.1] = f64::from(side.2);
-                        uvw[a] = s;
-                        uvw[b] = t;
-                        let (g, basis) = cell.sample(uvw)?;
-                        let area =
-                            ws * wt * norm(cross(g.jacobian_columns[a], g.jacobian_columns[b]));
-                        for (&dof, v) in basis.dofs.iter().zip(basis.values) {
-                            for c in 0..3 {
-                                f[3 * dof + c] += v * area * traction[c];
-                            }
+            let cell = &space.cells[side.0];
+            for &(s, ws) in &q {
+                for &(t, wt) in &q {
+                    let mut uvw = [0.; 3];
+                    uvw[side.1] = f64::from(side.2);
+                    uvw[a] = s;
+                    uvw[b] = t;
+                    let (g, basis) = cell.sample(uvw)?;
+                    let area = ws * wt * norm(cross(g.jacobian_columns[a], g.jacobian_columns[b]));
+                    for (&dof, v) in basis.dofs.iter().zip(basis.values) {
+                        for c in 0..3 {
+                            f[3 * dof + c] += v * area * traction[c];
                         }
                     }
                 }
@@ -171,6 +166,7 @@ fn cell_output(
     cell: &Cell,
     body: &NurbsBody,
     u: &[f64],
+    certified: bool,
     diagnostic: bool,
     lambda: f64,
     mu: f64,
@@ -191,6 +187,9 @@ fn cell_output(
             ),
         ),
     ]);
+    if !certified {
+        return Ok(result);
+    }
     if let Json::Object(fields) = &mut result {
         if diagnostic {
             fields.insert("scalar_dofs".into(), numbers(cell.dofs));
@@ -341,11 +340,14 @@ fn solve_body(
                 space
                     .cells
                     .iter()
-                    .map(|c| cell_output(c, body, u, diagnostic, lambda, mu))
+                    .map(|c| cell_output(c, body, u, rule.is_some(), diagnostic, lambda, mu))
                     .collect::<Result<Vec<_>>>()?,
             ),
         ),
     ]);
+    if rule.is_none() {
+        return Ok(result);
+    }
     if let Json::Object(fields) = &mut result {
         fields.insert(
             "quadrature".into(),

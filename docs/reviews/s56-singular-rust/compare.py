@@ -108,6 +108,14 @@ def compare(case, scipy_dir, rust_dir, output, write_fields):
     position_errors = []
     for rc in rust["sampled_cells"]:
         c = lookup[key(rc["native_parent_id"], rc["domain"])]
+
+        def rails(entries):
+            return sorted(
+                tuple(sorted((a, int(upper)) for a, upper in rail)) for rail in entries
+            )
+
+        if rails(rc["rails"]) != rails(ref["report"][c.id]["rails"]):
+            raise ValueError(f"singular rails differ on {c.id}")
         samples = rc["interior_samples"]
         assert len(samples) == 8
         xyz = np.array([s["uvw"] for s in samples])

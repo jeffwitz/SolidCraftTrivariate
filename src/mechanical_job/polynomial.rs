@@ -272,7 +272,7 @@ fn solve_body(
     let plan = parse_refinement_plan(job.field("plan")?)?;
     body.validate_interface_orientation()?;
     let space = if rule.is_some() {
-        space::build_certified(body)?
+        space::build_certified(body, plan.max_cells)?
     } else {
         space::build(body)?
     };

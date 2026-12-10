@@ -113,16 +113,28 @@ fn face_nodes(
 }
 
 pub(super) fn build(body: &NurbsBody) -> Result<Space> {
-    build_space(body, false)
+    build_space(body, None)
 }
 
-pub(super) fn build_certified(body: &NurbsBody) -> Result<Space> {
-    body.validate_structure()?;
+pub(super) fn build_certified(body: &NurbsBody, max_cells: usize) -> Result<Space> {
     body.validate_interface_orientation()?;
-    build_space(body, true)
+    build_space(body, Some(max_cells))
 }
 
-fn build_space(body: &NurbsBody, certified: bool) -> Result<Space> {
+fn build_space(body: &NurbsBody, budget: Option<usize>) -> Result<Space> {
+    let certified = budget.is_some();
+    let mut by_parent = BTreeMap::<String, Vec<_>>::new();
+    if let Some(budget) = budget {
+        let views = body
+            .exact_conforming_cells(budget)
+            .map_err(|_| "native conforming span extraction failed or exceeded cell budget")?;
+        for cell in views {
+            by_parent
+                .entry(cell.parent_id.clone())
+                .or_default()
+                .push(cell);
+        }
+    }
     let mut count = 0;
     let mut cells = Vec::new();
     let mut lattices = Vec::new();
@@ -132,10 +144,16 @@ fn build_space(body: &NurbsBody, certified: bool) -> Result<Space> {
         ids.insert(&parent.id, patch);
         domains.push(parent.domain().map_err(|_| "invalid native domain")?);
         let mut nodes = Nodes::new();
-        for cell in parent
-            .extract_bezier()
-            .map_err(|_| "native span extraction failed")?
-        {
+        let views = if certified {
+            by_parent
+                .remove(&parent.id)
+                .ok_or("missing native analysis cells")?
+        } else {
+            parent
+                .extract_bezier()
+                .map_err(|_| "native span extraction failed")?
+        };
+        for cell in views {
             let coords = cell.domain.map(|[a, b]| {
                 let lo = q(a);
                 let hi = q(b);
@@ -179,18 +197,6 @@ fn build_space(body: &NurbsBody, certified: bool) -> Result<Space> {
     for interface in &body.interfaces {
         let a = ids[&interface.first.parent_id];
         let b = ids[&interface.second.parent_id];
-        if certified {
-            for (p, side) in [(a, &interface.first), (b, &interface.second)] {
-                for (axis, bounds) in face_axes(side.axis).into_iter().zip(side.domain) {
-                    if !bounds
-                        .iter()
-                        .all(|u| body.parents[p].knots[axis].contains(u))
-                    {
-                        return Err("partial interface must comprise complete native spans");
-                    }
-                }
-            }
-        }
         let left = face_nodes(
             &lattices[a],
             domains[a],

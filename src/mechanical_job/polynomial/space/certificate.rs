@@ -109,3 +109,100 @@ pub(super) fn classify(degrees: [usize; 3], controls: &[[i64; 4]]) -> Result<Vec
     prove(degrees, &coefficients, &rails, 0)?;
     Ok(rails)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        json::parse, mechanical_job::polynomial::space::build_certified, nurbs_body::NurbsBody,
+    };
+
+    #[test]
+    fn native_sharp_and_filleted_pocket_span_certificates() {
+        let cases = [
+            (
+                include_str!("../../../../tests/regressions/pocket_source_domain/compact.json"),
+                9,
+                123,
+                4,
+            ),
+            (
+                include_str!(
+                    "../../../../docs/reviews/compact-pocket-fillet-rails/native-feature.json"
+                ),
+                13,
+                171,
+                8,
+            ),
+        ];
+        for (history, cells, dofs, rails) in cases {
+            let history = parse(history).unwrap();
+            let body = NurbsBody::from_json(history.field("body").unwrap()).unwrap();
+            let original = body.to_json();
+            let space = build_certified(&body, cells).unwrap();
+            assert!(build_certified(&body, cells - 1).is_err());
+            assert_eq!(space.cells.len(), cells);
+            assert_eq!(space.ndof, dofs);
+            assert_eq!(
+                space.cells.iter().map(|c| c.rails.len()).sum::<usize>(),
+                rails
+            );
+            assert_eq!(body.to_json(), original);
+        }
+    }
+
+    // X=(u,2uv+v^2,w) has det DX=2(u+v). The oracle tracks cyclic
+    // permutations of the reference axes and independent chart reflections.
+    #[test]
+    fn generated_simple_rail_maps_in_all_chart_orientations() {
+        let mut state = 0x5ca1e_u32;
+        for seed in 0..50 {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            let scale = 1 + i64::from(state % 13);
+            let shift = seed % 3;
+            let upper = [seed % 2 != 0, seed % 4 >= 2, seed % 8 >= 4];
+            let d = std::array::from_fn(|a| [1, 2, 1][(a + shift) % 3]);
+            let mut net = Vec::new();
+            for n in 0..12 {
+                let idx = indices(d, n);
+                let mut src = [0; 3];
+                for a in 0..3 {
+                    src[(a + shift) % 3] = if upper[a] { d[a] - idx[a] } else { idx[a] } as i64;
+                }
+                let [i, j, k] = src;
+                let x = [i, i * j + i64::from(j == 2), k];
+                let p: [i64; 3] = std::array::from_fn(|a| {
+                    let sign = if upper[a] { -1 } else { 1 };
+                    i64::from(state % 41) + a as i64 + sign * scale * x[(a + shift) % 3]
+                });
+                net.push([p[0], p[1], p[2], 1]);
+            }
+            let rail: Vec<_> = (0..3)
+                .filter(|a| (a + shift) % 3 != 2)
+                .map(|a| (a, upper[a]))
+                .collect();
+            assert_eq!(classify(d, &net).unwrap(), vec![[rail[0], rail[1]]]);
+        }
+    }
+
+    #[test]
+    fn refuses_accidental_zeros_and_higher_order_singularities() {
+        let d = [2, 2, 1];
+        // Scalar numerators with a double zero, an isolated vertex or a
+        // negative subregion. All have finite values at interior Gauss nodes.
+        for f in [0, 1, 2] {
+            let net = (0..18)
+                .map(|n| {
+                    let [i, j, k] = indices(d, n);
+                    let value = match f {
+                        0 => 2 * i64::from(i == 2) + 2 * i64::from(j == 2) + i as i64 * j as i64,
+                        1 => (i + j + k) as i64,
+                        _ => (i + j) as i64 - 1,
+                    };
+                    BigRational::from_integer(value.into())
+                })
+                .collect::<Vec<_>>();
+            assert!(prove(d, &net, &detect(d, &net), 0).is_err());
+        }
+    }
+}

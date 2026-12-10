@@ -3,7 +3,7 @@
 Historical geometry regressions cover five polygon-cut recipes with and without guides, asymmetric chamfer volume and the strict prism-corner contact certificate. Run `cargo test --test automatic_convex_rings --test edge_treatment_complex`.
 The optional [annulus contact-rail probe](../scripts/experiments/annulus_singular_iga.md) runs independently of the test suite.
 
-**S5.2–S5.4 integration (2026-12-10).** On integration revision
+**S5.2–S5.4 integrated in main (2026-12-10, `4ec07deb`).** On integration revision
 `95fb7107`, the common driver ran Rust and G+Smo independently from the
 same model and v1 job on FieldCraft h0 and on a replayed extrusion with a
 through cut. The latter has four parents and 144 free displacement coefficients.

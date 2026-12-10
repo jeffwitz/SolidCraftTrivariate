@@ -9,7 +9,7 @@ certificate is not an IGA convergence proof.
 
 .. capabilities-start
 
-Implementation snapshot: main ``b18755876c864c119d548ec51d56e8cc348b0461``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-09``.
+Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-10``.
 
 .. list-table::
    :header-rows: 1
@@ -87,17 +87,17 @@ Implementation snapshot: main ``b18755876c864c119d548ec51d56e8cc348b0461``; S4.4
      - Not qualified in SolidCraft
      - M1/M3 pass; fixed M2 inconclusive; Duffy reference converges
      - One Rust-generated witness; no general analysis admissibility claim.
-   * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/tree/95fb7107/docs/capabilities/common-mechanical-preparation.md>`_
-     - Review branches
+   * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md>`_
+     - Integrated
      - Optional external G+Smo driver
      - Command-line analysis
      - FieldCraft h0 and replayed native through cut
      - Regular conforming rational Q2 analysis cells with complete compatible sides; chamfer and blind-pocket successors outside the demonstrated class.
-   * - `MFEM serial NURBS elasticity <https://github.com/jeffwitz/SolidCraftTrivariate/pull/53>`_
-     - Review branch
+   * - `MFEM serial NURBS elasticity <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md>`_
+     - Integrated
      - Optional MFEM 4.9 adapter
      - Command-line analysis
-     - 50 affine cases and FieldCraft h0
+     - 50 affine cases, FieldCraft h0 and replayed native through cut
      - Rational Q2 C0 with compatible patch gauges and complete interfaces.
 
 .. capabilities-end

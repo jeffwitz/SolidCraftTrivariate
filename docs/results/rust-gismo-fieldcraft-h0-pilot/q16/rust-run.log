@@ -1,0 +1,3 @@
+assembled Rust h0 q16; mechanics_solved=false; output=/tmp/sct-gismo-fieldcraft-frozen-pilot/docs/results/rust-gismo-fieldcraft-h0-pilot/q16/rust-assembly.json
+{"reason":"empty mechanical face selection","status":"error"}
+refused before Rust FieldCraft assembly/solve-job: pinned Rust solve-job exited with status 1

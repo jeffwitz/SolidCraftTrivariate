@@ -1,4 +1,5 @@
 //! Tensor Q2 Lagrange coefficients per native knot span, linked exclusively by native incidence.
+mod certificate;
 use super::super::{cross, dot};
 use crate::{
     analysis_space::{face_axes, UnionFind},
@@ -21,6 +22,7 @@ pub(super) struct Cell {
     pub patch: usize,
     pub domain: [[Ratio; 2]; 3],
     pub dofs: [usize; 27],
+    pub rails: Vec<[(usize, bool); 2]>,
     geometry: RationalBezierMap,
 }
 
@@ -84,15 +86,22 @@ fn face_nodes(
     domain: [[Ratio; 2]; 3],
     side: &BoundaryRegion,
     o: Orientation,
+    certified: bool,
 ) -> Result<BTreeMap<[Q; 2], usize>> {
     let axes = face_axes(side.axis);
-    if axes.map(|a| domain[a]) != side.domain {
+    if !certified && axes.map(|a| domain[a]) != side.domain {
         return Err("polynomial C0 requires complete interface sides");
     }
     let end = q(domain[side.axis][usize::from(side.upper)]);
     Ok(nodes
         .iter()
-        .filter(|(p, _)| p[side.axis] == end)
+        .filter(|(p, _)| {
+            p[side.axis] == end
+                && axes
+                    .iter()
+                    .enumerate()
+                    .all(|(k, &a)| q(side.domain[k][0]) <= p[a] && p[a] <= q(side.domain[k][1]))
+        })
         .map(|(p, id)| {
             let at = [0, 1].map(|a| {
                 let src = source_tangent(o, a);
@@ -104,6 +113,16 @@ fn face_nodes(
 }
 
 pub(super) fn build(body: &NurbsBody) -> Result<Space> {
+    build_space(body, false)
+}
+
+pub(super) fn build_certified(body: &NurbsBody) -> Result<Space> {
+    body.validate_structure()?;
+    body.validate_interface_orientation()?;
+    build_space(body, true)
+}
+
+fn build_space(body: &NurbsBody, certified: bool) -> Result<Space> {
     let mut count = 0;
     let mut cells = Vec::new();
     let mut lattices = Vec::new();
@@ -140,7 +159,13 @@ pub(super) fn build(body: &NurbsBody) -> Result<Space> {
                     .collect(),
             )
             .map_err(|_| "invalid native span map")?;
+            let rails = if certified {
+                certificate::classify(cell.block.degrees, &cell.block.controls)?
+            } else {
+                Vec::new()
+            };
             cells.push(Cell {
+                rails,
                 patch,
                 domain: cell.domain,
                 dofs,
@@ -154,12 +179,31 @@ pub(super) fn build(body: &NurbsBody) -> Result<Space> {
     for interface in &body.interfaces {
         let a = ids[&interface.first.parent_id];
         let b = ids[&interface.second.parent_id];
-        let left = face_nodes(&lattices[a], domains[a], &interface.first, IDENTITY)?;
+        if certified {
+            for (p, side) in [(a, &interface.first), (b, &interface.second)] {
+                for (axis, bounds) in face_axes(side.axis).into_iter().zip(side.domain) {
+                    if !bounds
+                        .iter()
+                        .all(|u| body.parents[p].knots[axis].contains(u))
+                    {
+                        return Err("partial interface must comprise complete native spans");
+                    }
+                }
+            }
+        }
+        let left = face_nodes(
+            &lattices[a],
+            domains[a],
+            &interface.first,
+            IDENTITY,
+            certified,
+        )?;
         let right = face_nodes(
             &lattices[b],
             domains[b],
             &interface.second,
             interface.orientation,
+            certified,
         )?;
         if left.keys().ne(right.keys()) {
             return Err("incompatible oriented polynomial Q2 trace partition");

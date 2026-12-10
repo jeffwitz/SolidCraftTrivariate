@@ -81,12 +81,12 @@ Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4
      - FieldCraft, named jobs
      - Named studies only
      - Separate analysis qualification; no general IGA solver coverage.
-   * - `IGA on singular compact pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/compact-pocket-native-stiffness.md>`_
-     - Research result, not a general capability
-     - Named witness only
-     - Not qualified in SolidCraft
-     - Native sharp pocket solved with local Duffy quadrature; same-solid five/nine-parent comparison at three refinements
-     - Witness-specific SciPy reception with exact integrability checks. The filleted pocket was also solved on thirteen temporary cells using a separate polynomial Q2 field.
+   * - `Rust mechanics on certified boundary rails <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s56-singular-rust/README.md>`_
+     - Integrated
+     - Rust polynomial Q2, C0
+     - Command-line analysis
+     - Native sharp and filleted compact pockets; full stiffness and field comparison with SciPy
+     - Automatic local Duffy quadrature for certified simple parallel rails in a cell. Inconclusive or unsupported singularities refuse the solve.
    * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md>`_
      - Integrated
      - Optional external G+Smo driver

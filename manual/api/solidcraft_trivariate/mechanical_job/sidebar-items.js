@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["differentiate_job","native_q2_analysis_body","solve_job","solve_polynomial_native"]};
+window.SIDEBAR_ITEMS = {"enum":["SingularQuadrature"],"fn":["differentiate_job","native_q2_analysis_body","solve_certified_polynomial_native","solve_job","solve_polynomial_native"]};

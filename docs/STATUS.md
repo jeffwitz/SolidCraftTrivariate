@@ -1,33 +1,36 @@
 # Project status
 
 **Latest update (2026-12-10; candidate branch `luna/gismo-elasticity-interoperability`,
-revision `ec6d1c59235cf037f44b5ad2cf1826e9095c686e`; based on `main` at
-`8f9639ebc8ab888918dc3722b052476c25911287`): S5.1 h0 Rust/G+Smo mechanics.**
-The FieldCraft x64_y64 h0 comparison has now completed for q16 and q32 using
-the same audited 10-patch, 11-interface C0 Q2 geometry (171 scalar / 513
-vector DOFs). The Rust solver, G+Smo/gsElasticity, and independent SciPy
-oracle were all evaluated. The frozen comparison reports 104/104 gates
-passing; its exact protocol, inputs, thresholds, outputs and values are in
-[the h0 comparison result](results/rust-gismo-fieldcraft-h0-r2-comparison-final.md).
-The final JSON report SHA-256 is
-`402bd075fa64367d899d2de345c42c48376403cfe6090ce018339c8e9d9ed117`.
-No solver was rerun for the final comparison-only recovery. Main has not been
-modified. The comparison checker fix and its 13 focused tests are committed
-and pushed with this candidate. The earlier stopped r1/r2 attempts and
-comparator refusals remain preserved as historical records below.
+measurements pinned to revision `2d67a5b66689566046ed65ed9ec979146e9a4180`; based on
+`main` at `8f9639ebc8ab888918dc3722b052476c25911287`): S5.1 FieldCraft h0-h2.**
+Independent Rust and G+Smo/gsElasticity solves now agree on the same audited
+FieldCraft geometry and rational C0 Q2 spaces. h0 passed 104/104 frozen gates
+at q16/q32. h1 and h2 each passed 20/20 q16 gates. At h1 (975 scalar DOFs),
+the relative energy difference was `3.861e-13`; at h2 (6,399 scalar DOFs),
+it was `2.872e-12`. Canonical displacement coefficient differences were
+`8.112e-13` and `3.389e-12`, respectively. Reports, protocols, run pins and
+losslessly compressed solver outputs are linked from the
+[h0 report](results/rust-gismo-fieldcraft-h0-r2-comparison-final.md) and
+[h1/h2 report](results/rust-gismo-fieldcraft-h1-h2/README.md). The candidate
+branch is pushed; `main` has not been modified. The candidate worktree has an
+unrelated dirty environment snapshot at
+`tests/references/gismo_elasticity/campaign_environment.json`; it is preserved
+and excluded from the measurements and commits.
 
-**Next active step:** the h1/h2 q16 comparison method and thresholds are
-frozen in [the refinement protocol](results/rust-gismo-fieldcraft-h1-h2-protocol.md)
-(SHA-256 `52a536b1a14353499591977d10685d6b760e11d3a9835be2d871be6761bd914d`).
-Per-level Rust jobs are committed. Level-specific G+Smo export/solver support
-is being prepared in isolated worktrees; no h1/h2 mechanics have run or been
-claimed. C0 remains the qualified interface mode; partial-interface
-mechanical coupling and singular compact-pocket analysis remain outside this
-comparison.
+**Next active step: prepare a separate h3 q16 claim before any h3 solve.** A
+read-only audit derived the expected h3 topology (5,120 analysis patches,
+14,144 C0 interfaces, 45,951 scalar / 137,853 vector DOFs), but the h0-h2
+manifest, exporter, mapper and C++ validator currently cap at h2. h3 needs a
+new frozen protocol, independently checked manifest/mapper/boundary inputs,
+a generated q16 Rust job, explicit output-size/storage handling, and pinned
+G+Smo readback/run artifacts before measurement. A historical Rust h3 result
+is diagnostic only, not a result for this claim. Partial-interface mechanics,
+general geometries and singular compact-pocket analysis remain outside the
+qualified scope.
 
-The dated notes below preserve earlier checkpoints. Where they say the h0
-mechanics or comparison had not run, they describe the state at that checkpoint
-and are superseded by this latest update.
+The dated notes below preserve earlier checkpoints. Statements that say h0
+or h1/h2 mechanics had not run describe those earlier checkpoints and are
+superseded by this latest update.
 
 **Active capability and claim (2026-12-09, candidate branch
 `luna/gismo-elasticity-interoperability`, based on `main` at

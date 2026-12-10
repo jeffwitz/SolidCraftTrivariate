@@ -18,14 +18,14 @@ def stage(doc, out, steps, label, install=True):
     code, seconds, rows, error = runop.run(str(doc), str(out) if out else None, steps, label, install=install)
     if code:
         raise RuntimeError(f"{label} exited {code}: {error}")
-    if label in ("stock", "pocket", "replace", "through"):
+    if label in ("stock", "pocket", "replace", "through", "convert"):
         [report] = [r["result"] for r in rows if isinstance(r.get("result"), dict) and "planner" in r["result"]]
         assert report["kernel"] == "trivariate" and report["planner"] == "rings"
         assert report["body_status"] == "native" and report["operand_schema"] == "native_feature_ref_v1"
         if label != "stock":
             assert report["construction"] == "section_rings"
-            assert report["operation"] == ("through_cut" if label == "through" else "blind_pocket")
-            assert report["treatment"] == ("replaced" if label == "replace" else "added")
+            assert report["operation"] == ("through_cut" if label in ("through", "convert") else "blind_pocket")
+            assert report["treatment"] == ("replaced" if label in ("replace", "convert") else "added")
     print(f"{label}: {seconds:.2f} s", flush=True)
     return rows
 
@@ -70,6 +70,8 @@ profile_id = [s["params"]["feature"]["id"] for s in rows[-1]["script"]["commands
 pocket = measured(stage(profile, blind, [edit(2), measure], "pocket"))
 replacement = measured(stage(blind, deeper, [edit(3, pocket["name"]), measure], "replace"))
 hole = measured(stage(profile, through, [edit(height), measure], "through"))
+converted = measured(stage(deeper, work / "converted.sc", [edit(height, replacement["name"]), measure], "convert"))
+assert abs(converted["volume_mm3"] - hole["volume_mm3"]) < 1e-7
 # Independent prismatic material balance from the physically measured through aperture.
 area = (base["volume_mm3"]-hole["volume_mm3"])/height
 assert 0 < area < 400

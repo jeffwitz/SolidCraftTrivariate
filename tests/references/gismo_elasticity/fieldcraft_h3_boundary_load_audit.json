@@ -1,0 +1,1666 @@
+{
+  "effective_selector": {
+    "feature": "outer/profile",
+    "load_plane": {
+      "axis": 1,
+      "coordinate_mm": 50
+    },
+    "support_plane": {
+      "axis": 1,
+      "coordinate_mm": 0
+    },
+    "traction_mpa": [
+      6.25,
+      0.0,
+      0.0
+    ]
+  },
+  "fieldcraft_stiffness_assembled_or_solved": false,
+  "gismo_build": {
+    "cmake_cache_sha256": "2ff5196e28b703783e3e6d81ffac6a0a255e00381b8a33f5d3040087f4524287",
+    "configuration": {
+      "GISMO_OPTIONAL": "gsElasticity",
+      "GISMO_OPTIONAL_HEAD": "OFF",
+      "GISMO_WITH_OPENMP": "OFF",
+      "GISMO_WITH_PARDISO": "OFF"
+    },
+    "gismo_library_sha256": "99cd2e2281565e76657b5fa5a427b3f1495462eef349379b401877146487f110",
+    "gismo_source_sha": "0cf223f37f1ccb367dd7253937cee01c22ef881e",
+    "gismo_version": "26.9.0",
+    "gselasticity_source_sha": "48967e96d7c38ec84df62f6cedae275c11a75570",
+    "mapper_binary_sha256": "423a08aaf6d7e719c691bacfe65f4e88153e548c96539b9fea38c82713a8e8bc",
+    "pkg_config_sha256": "1c5c1de012dae9da4c0cfb0f531262a5e3fba8a98dcf17e6fe0e3fe2bdb770fc",
+    "resolved_gismo_link": "libgismo.so.26 => /tmp/gismo-s51-pinned/install/lib/libgismo.so.26"
+  },
+  "load": {
+    "canonical_vector_ids_sha256": "50e77538d46d23e85d4bfa80cd236dc4a44a4eebd2a87eba38faa0ced7b83a0b",
+    "face_count": 64,
+    "faces": [
+      {
+        "patch": "wing_north_east/000/000/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/000/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/001/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/001/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/000/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/000/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/001/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/001/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/000/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/000/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/001/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/001/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/000/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/000/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/001/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/001/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/100/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/100/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/101/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/101/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/100/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/100/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/101/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/101/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/100/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/100/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/101/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/000/101/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/100/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/100/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/101/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/001/101/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/000/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/000/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/001/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/001/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/000/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/000/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/001/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/001/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/000/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/000/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/001/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/001/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/000/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/000/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/001/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/001/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/100/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/100/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/101/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/101/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/100/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/100/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/101/000",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/101/001",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/100/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/100/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/101/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/100/101/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/100/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/100/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/101/100",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_north_east/101/101/101",
+        "side": "v0"
+      }
+    ],
+    "gismo_native_scalar_ids_sha256": "7efffec3218921a0e784126b4bd01b9417bbb5c79d42af7934aec6915cd6c921",
+    "rust_gismo_scalar_sets_equal": true,
+    "rust_gismo_vector_sets_equal": true,
+    "rust_scalar_ids_sha256": "d0cd7813eaf774de38d2ae33bfc0d860487a2f66c081bdd90013551905fe4beb",
+    "scalar_dof_count": 289,
+    "vector_dof_count": 867
+  },
+  "manifest_index_sha256": "9b5f24346a00704a9c75d952fbb569ab103c7862bbd645e8958818adfbd4e816",
+  "manifest_sha256": "c818eaf0824926afac1ed2f474e976ef8c92755e866c84f927fb875d4b81b0b2",
+  "mapper_audit_sha256": "038ea3274d64a64b88848c5f15847ce7ab02a58e66a2f4f5a0b94829c846de8e",
+  "q16_surface_integral": {
+    "expected_analytic": {
+      "area_mm2": 320.0,
+      "moment_n_mm": [
+        0.0,
+        40000.0,
+        -100000.0
+      ],
+      "resultant_n": [
+        2000.0,
+        0.0,
+        0.0
+      ]
+    },
+    "gismo_geometry": {
+      "area_mm2": 319.9999999999829,
+      "moment_n_mm": [
+        0.0,
+        39999.99999999995,
+        -99999.99999999863
+      ],
+      "resultant_n": [
+        2000.0000000000382,
+        0.0,
+        0.0
+      ]
+    },
+    "relative_errors": {
+      "gismo_vs_analytic": {
+        "area": 5.346834086594754e-14,
+        "moment": 1.367880031466484e-14,
+        "resultant": 1.9099388737231494e-14
+      },
+      "gismo_vs_scipy": {
+        "area": 2.3092638912204543e-15,
+        "moment": 4.3655745685101163e-16,
+        "resultant": 0.0
+      },
+      "scipy_vs_analytic": {
+        "area": 5.577760475716786e-14,
+        "moment": 1.3969838619232178e-14,
+        "resultant": 1.9099388737231494e-14
+      }
+    },
+    "rule": "Gauss-Legendre 16x16 per selected boundary span",
+    "scipy_independent": {
+      "area_mm2": 319.99999999998215,
+      "moment_n_mm": [
+        0.0,
+        39999.99999999999,
+        -99999.9999999986
+      ],
+      "resultant_n": [
+        2000.0000000000382,
+        0.0,
+        0.0
+      ]
+    },
+    "tolerance": 1e-10
+  },
+  "qualification": "h3_exact_Rust_selector_actual_gsDofMapper_and_Gismo_q16_surface_integral_no_solve",
+  "schema": "fieldcraft_rust_gismo_h3_support_load_audit_v1",
+  "support": {
+    "canonical_vector_ids_sha256": "4ace53f97ee4923b2510a3b3e632ca61b3732daa28d37bbdd6f8d16b6cdbcbfe",
+    "face_count": 320,
+    "faces": [
+      {
+        "patch": "elbow_east_fillet/000/000/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/000/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/001/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/001/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/000/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/000/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/001/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/001/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/000/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/000/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/001/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/001/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/000/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/000/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/001/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/001/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/100/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/100/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/101/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/101/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/100/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/100/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/101/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/101/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/100/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/100/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/101/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/000/101/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/100/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/100/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/101/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/001/101/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/000/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/000/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/001/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/001/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/000/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/000/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/001/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/001/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/000/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/000/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/001/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/001/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/000/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/000/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/001/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/001/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/100/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/100/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/101/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/101/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/100/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/100/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/101/000",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/101/001",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/100/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/100/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/101/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/100/101/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/100/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/100/101",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/101/100",
+        "side": "v0"
+      },
+      {
+        "patch": "elbow_east_fillet/101/101/101",
+        "side": "v0"
+      },
+      {
+        "patch": "wing_east_east/000/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/000/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/010/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/100/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_east/110/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/000/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/010/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/100/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_north/110/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/000/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/010/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/100/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_south/110/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/000/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/010/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/000/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/000/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/010/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/010/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/000/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/000/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/010/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/010/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/100/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/100/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/110/000",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/110/010",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/100/110/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/100/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/100/110",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/110/100",
+        "side": "w0"
+      },
+      {
+        "patch": "wing_east_west/110/110/110",
+        "side": "w0"
+      }
+    ],
+    "gismo_native_scalar_ids_sha256": "65607a32bef70569e76020bf11d40fb3ad3265dd8e0814893cec5f853966c373",
+    "rust_gismo_scalar_sets_equal": true,
+    "rust_gismo_vector_sets_equal": true,
+    "rust_scalar_ids_sha256": "c8e476ce6f12186b28ce46fb4590581f5591f816d1fa692c512008b94ad3247a",
+    "scalar_dof_count": 1360,
+    "vector_dof_count": 4080
+  },
+  "surface_integral_binary_sha256": "674bffc242f73fce55bdb09e3e0d86c623dd35592a95d7f8b9c04d0d66d7f6d4",
+  "topology": {
+    "exterior_side_count": 2432,
+    "interface_count": 14144,
+    "patch_count": 5120
+  }
+}

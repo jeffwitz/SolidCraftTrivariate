@@ -63,35 +63,33 @@ reported separately from exact source geometry.
 ## Current status
 
 Candidate work is on `luna/gismo-elasticity-interoperability`, based on
-`main` at `8f9639ebc8ab888918dc3722b052476c25911287`. The `native-parents`
-export has a 50-case seeded Rust test and an asymmetric rational witness read
-by the pinned G+Smo parser. A temporary `conforming_view()` serialization
-prototype also exists for a two-parent partial interface: it preserves source
-parents and explicit incidence/provenance, and refuses unequal tangent
-degrees. Its Rust tests pass, and the pinned G+Smo reader and explicit C0
-preflight load the three temporary cells, apply both mapped interfaces, and
-report zero trace jump for the identity-orientation witness. A second named
-partial-interface witness now passes with `swap=true` and
-`flip_second=true`; other orientation combinations remain unverified. These
-checks cover only their explicit maps, not a qualified general analysis basis,
-injectivity, material coverage, or analysis-admissibility result. The public
-CLI continues to refuse `conforming-analysis`.
+`main` at `8f9639ebc8ab888918dc3722b052476c25911287`. The public Rust exporter
+and C++ driver remain optional development tools; no dependency was added to
+the Rust kernel or WASM plugin. The `native-parents` exporter has a 50-case
+seeded Rust test and an asymmetric rational witness read by the pinned G+Smo
+parser. It exports the persistent parents and their exact whole-side
+interfaces. The public CLI still refuses `conforming-analysis`.
 
-Pinned G+Smo/gsElasticity and the native exporter pass an asymmetric geometry
-transfer check and a synthetic affine C0 preflight. The actual `gsDofMapper`
-permutation has been audited against the Rust canonical maps for all 15 frozen
-FieldCraft h0-h2 manifests, including every oriented C0 face pair. The
-FieldCraft geometry inputs and independent oracle pass their frozen
-structural checks. Exact support/load face-set mapping and q16 area,
-resultant, and moment checks now pass for all 15 manifests. The cross-solver
-FieldCraft claim remains gated on a complete runtime environment manifest,
-then the G+Smo h0 mechanics executable pin and an explicit x64-y64 h0/q16
-pilot sequence. The runtime manifest is now frozen, but those solver/pilot
-artifacts are not yet available. The frozen raw-path gate now passes
-(`fieldcraft_nurbs_h1`, 1/1); this is a Rust regression test, not a
-Rust-versus-G+Smo observation. No FieldCraft cross-solver solve has run. The
-software remains an external optional
-development tool. Local pinned builds are used without redistribution;
-gsElasticity source/binary redistribution is blocked pending clarification
-of license coverage. Do not describe this capability as generally integrated
-or mechanically validated.
+The FieldCraft `x64_y64` h0 comparison passed at q16 and q32 (104/104 frozen
+gates). The same geometry then passed the frozen q16 Rust/G+Smo comparison at
+h1 and h2 (20/20 gates at each level). These are solver-agreement results for
+the exact Q2 C0 spaces and boundary selections in the linked protocols; they
+do not establish q16 convergence at h1/h2 or continuum convergence. The
+analysis spaces have respectively 171, 975 and 6,399 scalar DOFs at h0, h1
+and h2. See
+[`rust-gismo-fieldcraft-h0-r2-comparison-final.md`](../results/rust-gismo-fieldcraft-h0-r2-comparison-final.md)
+and the [h1/h2 report](../results/rust-gismo-fieldcraft-h1-h2/README.md).
+
+A temporary `conforming_view()` serialization prototype exists for a
+two-parent partial interface. It preserves source parents and explicit
+incidence/provenance and refuses unequal tangent degrees. Explicit G+Smo C0
+preflights passed for the identity orientation and one swap-plus-reversal
+orientation (`swap=true`, `flip_second=true`). Other orientation combinations
+remain unverified. These are geometry/topology preflights, not qualification
+of a general analysis basis or partial-interface mechanical coupling.
+
+G+Smo and gsElasticity are pinned optional external components. Their source
+or linked binary must not be redistributed pending clarification of license
+coverage. Do not describe this candidate branch as generally integrated in
+`main`; broader geometries, h3, partial-interface mechanics, higher
+continuity and general analysis admissibility remain open.

@@ -1,0 +1,108 @@
+{
+  "failures": [],
+  "gates": {
+    "displacement_coefficients_relative_l2": {
+      "limit": 2e-08,
+      "passed": true,
+      "value": 3.3887877292657575e-12
+    },
+    "energy_agreement_relative": {
+      "limit": 2e-08,
+      "passed": true,
+      "value": 2.8719185811759224e-12
+    },
+    "gismo_force_balance_relative": {
+      "limit": 1e-06,
+      "passed": true,
+      "value": 2.7855311252916158e-11
+    },
+    "gismo_load_area_relative": {
+      "limit": 1e-10,
+      "passed": true,
+      "value": 8.881784197001252e-16
+    },
+    "gismo_moment_balance_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.6996971557514426e-11
+    },
+    "gismo_moment_vs_audit_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 4.1092449286749885e-16
+    },
+    "gismo_recomputed_work_energy_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 0.0
+    },
+    "gismo_reduced_residual": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 9.713184662401807e-11
+    },
+    "gismo_resultant_vs_audit_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 9.094947017729283e-16
+    },
+    "gismo_resultant_vs_target_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 9.094947017729283e-16
+    },
+    "gismo_work_energy_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.8478279459578879e-13
+    },
+    "rust_force_balance_relative": {
+      "limit": 1e-06,
+      "passed": true,
+      "value": 2.681566153434293e-11
+    },
+    "rust_load_area_relative": {
+      "limit": 1e-10,
+      "passed": true,
+      "value": 4.263256414560601e-15
+    },
+    "rust_moment_balance_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.4779014034047616e-11
+    },
+    "rust_moment_vs_audit_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 2.1362947136902347e-15
+    },
+    "rust_recomputed_work_energy_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.3863399513284423e-13
+    },
+    "rust_reduced_residual": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 8.854056483280879e-11
+    },
+    "rust_resultant_vs_audit_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 6.252776074688882e-15
+    },
+    "rust_resultant_vs_target_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 6.252776074688882e-15
+    },
+    "rust_work_energy_relative": {
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.3863399513284423e-13
+    }
+  },
+  "level": 2,
+  "protocol_sha256": "52a536b1a14353499591977d10685d6b760e11d3a9835be2d871be6761bd914d",
+  "status": "passed"
+}

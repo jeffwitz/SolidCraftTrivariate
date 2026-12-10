@@ -80,8 +80,10 @@ static int solve(const char *mesh_path, const char *input, const char *output) {
   auto *elasticity = new ElasticityIntegrator(lambda, mu);
   elasticity->SetIntRule(&gauss3);
   stiffness.AddDomainIntegrator(elasticity);
-  stiffness.Assemble();
-  stiffness.Finalize();
+  // Essential elimination looks up each transpose slot in the finalized CSR.
+  // Keep the full element connectivity even when just one entry rounds to zero.
+  stiffness.Assemble(0);
+  stiffness.Finalize(0);
   SparseMatrix original_stiffness(stiffness.SpMat());
   GridFunction u(&fes);
   u = 0.0;

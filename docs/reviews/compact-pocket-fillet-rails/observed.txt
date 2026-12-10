@@ -1,0 +1,12 @@
+patch0_layer0.pocket-a.s0 rail 0
+inward_wall certified Bernstein lower bound on both half intervals 62267719680000
+inward_cap certified Bernstein lower bound on both half intervals 21658337280000
+patch0_layer0.pocket-a.s1 rail 0
+inward_wall certified Bernstein lower bound on both half intervals 36041334497280000
+inward_cap certified Bernstein lower bound on both half intervals 19195928156160000
+patch0_layer0.pocket-a.s2 rail 0
+inward_wall certified Bernstein lower bound on both half intervals 62267719680000
+inward_cap certified Bernstein lower bound on both half intervals 21658337280000
+patch0_layer0.pocket-a.s3 rail 0
+inward_wall certified Bernstein lower bound on both half intervals 36041334497280000
+inward_cap certified Bernstein lower bound on both half intervals 19195928156160000

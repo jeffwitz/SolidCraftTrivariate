@@ -1,11 +1,19 @@
 # Project status
 
-**S5.2 review branch.** The [common preparation adapter](capabilities/common-mechanical-preparation.md)
-resolves v1 job selectors to whole external sides and samples comparable
-Q2 fields. The earlier FieldCraft h0–h2 results and the Rust-only h3
-checkpoint remain on [the archived mechanics revision](https://github.com/jeffwitz/SolidCraftTrivariate/tree/0bb73ff6f77a67f2b8d3e4c2773b42c42cc69544/docs/results).
-There is no completed G+Smo h3 comparison. Native spline pocket replay and
-external mechanics on a second CAD history are separate development branches.
+**S5.2–S5.4 review branches (2026-12-10).** On integration revision
+`95fb7107`, the common driver ran Rust and G+Smo independently from the
+same model and v1 job on FieldCraft h0 and on a replayed extrusion with a
+through cut. The latter has four parents and 144 free displacement coefficients.
+The two solvers produced 0.0421896861412 N·mm on that history. Both delivered
+displacements, stresses and difference fields for ParaView. See the
+[common preparation contract](capabilities/common-mechanical-preparation.md).
+The chamfered successor exceeds the admitted Q2 class. Native circular
+blind pockets with five or nine parents each have four partial interfaces
+on the tested histories and currently fail conforming analysis preparation.
+The [historical study](https://github.com/jeffwitz/SolidCraftTrivariate/tree/0bb73ff6f77a67f2b8d3e4c2773b42c42cc69544/docs/results)
+covers Rust/G+Smo h0–h2 and a Rust-only h3. The separate
+[spline cut review](https://github.com/jeffwitz/SolidCraftTrivariate/pull/52)
+covers native blind and through spline cuts on admitted sketches.
 
 **S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
 tree `c90090f`):** circular blind pockets use the certified five-parent

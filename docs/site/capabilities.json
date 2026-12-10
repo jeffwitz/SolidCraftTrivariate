@@ -11,17 +11,102 @@
     "Scope and limits"
   ],
   "rows": [
-    ["Native extrusion", "Integrated", "Available", "Qualified native path", "Named sketch and recipe families", "Admitted sketch/recipe families; no universal sketch arrangement."],
-    ["Prepared fillets and chamfers", "Integrated", "Available", "Qualified, bounded scope", "Generated vertical-edge and cap-contour classes", "Vertical edges and complete cap contours; not all partial or interacting rims."],
-    ["Circular through cut / replay", "Integrated", "Available", "Qualified D10 headless path", "Generated through-cut corpus and D10 witness", "Local replacement or explicitly certified section rebuild."],
-    ["Native feature history", "Integrated", "Available", "Qualified, bounded scope", "Isolated and named connected witnesses", "Immutable sidecar, replace/replay, atomic refusal; no universal feature tree."],
-    ["Exact STEP boundary", "Integrated", "Available", "Qualified, bounded scope", "OCCT closed-shell and orientation checks", "Sewing, orientation and partial-region extraction; native parents unchanged."],
-    ["Circular blind pocket", "Integrated", "Available", "Isolated GUI; connected headless witness", "50 generated quadrilateral prisms and named connected witness", "Five parents first; nine-parent certified fallback; multi-span targets excluded."],
-    ["Pocket opening treatment / depth replacement", "Integrated", "Available", "Isolated GUI and headless", "Native history replay and isolated host acceptance", "Depth increase/decrease and replay; connected GUI remains unqualified."],
-    ["Compact support of cap edits", "Integrated, opt-in utility", "Available as library API", "Not wired to plugin or history default", "50-pose seeded invariance test; first certified band returned", "Tries normalized bands 1/16, 1/8, 1/4, 3/8 in order; no monotonicity assumption; refuses if none certify."],
-    ["G+Smo native parent export", "Integrated", "Optional CLI and library", "Offline export", "Asymmetric rational witness and whole-side interface tests", "One XML geometry per persistent parent. Partial interfaces and mechanical analysis qualification are outside the native export contract."],
-    ["Linear elasticity / higher continuity / THB", "Integrated, named studies", "Available in analysis tools", "FieldCraft, named jobs", "Named studies only", "Separate analysis qualification; no general IGA solver coverage."],
-    ["IGA on singular compact pocket", "Research result, not a general capability", "Named witness only", "Not qualified in SolidCraft", "M1/M3 pass; fixed M2 inconclusive; Duffy reference converges", "One Rust-generated witness; no general analysis admissibility claim."]
+    [
+      "Native extrusion",
+      "Integrated",
+      "Available",
+      "Qualified native path",
+      "Named sketch and recipe families",
+      "Admitted sketch/recipe families; no universal sketch arrangement."
+    ],
+    [
+      "Prepared fillets and chamfers",
+      "Integrated",
+      "Available",
+      "Qualified, bounded scope",
+      "Generated vertical-edge and cap-contour classes",
+      "Vertical edges and complete cap contours; not all partial or interacting rims."
+    ],
+    [
+      "Circular through cut / replay",
+      "Integrated",
+      "Available",
+      "Qualified D10 headless path",
+      "Generated through-cut corpus and D10 witness",
+      "Local replacement or explicitly certified section rebuild."
+    ],
+    [
+      "Native feature history",
+      "Integrated",
+      "Available",
+      "Qualified, bounded scope",
+      "Isolated and named connected witnesses",
+      "Immutable sidecar, replace/replay, atomic refusal; no universal feature tree."
+    ],
+    [
+      "Exact STEP boundary",
+      "Integrated",
+      "Available",
+      "Qualified, bounded scope",
+      "OCCT closed-shell and orientation checks",
+      "Sewing, orientation and partial-region extraction; native parents unchanged."
+    ],
+    [
+      "Circular blind pocket",
+      "Integrated",
+      "Available",
+      "Isolated GUI; connected headless witness",
+      "50 generated quadrilateral prisms and named connected witness",
+      "Five parents first; nine-parent certified fallback; multi-span targets excluded."
+    ],
+    [
+      "Pocket opening treatment / depth replacement",
+      "Integrated",
+      "Available",
+      "Isolated GUI and headless",
+      "Native history replay and isolated host acceptance",
+      "Depth increase/decrease and replay; connected GUI remains unqualified."
+    ],
+    [
+      "Compact support of cap edits",
+      "Integrated, opt-in utility",
+      "Available as library API",
+      "Not wired to plugin or history default",
+      "50-pose seeded invariance test; first certified band returned",
+      "Tries normalized bands 1/16, 1/8, 1/4, 3/8 in order; no monotonicity assumption; refuses if none certify."
+    ],
+    [
+      "G+Smo native parent export",
+      "Integrated",
+      "Optional CLI and library",
+      "Offline export",
+      "Asymmetric rational witness and whole-side interface tests",
+      "One XML geometry per persistent parent. Partial interfaces and mechanical analysis qualification are outside the native export contract."
+    ],
+    [
+      "Linear elasticity / higher continuity / THB",
+      "Integrated, named studies",
+      "Available in analysis tools",
+      "FieldCraft, named jobs",
+      "Named studies only",
+      "Separate analysis qualification; no general IGA solver coverage."
+    ],
+    [
+      "IGA on singular compact pocket",
+      "Research result, not a general capability",
+      "Named witness only",
+      "Not qualified in SolidCraft",
+      "M1/M3 pass; fixed M2 inconclusive; Duffy reference converges",
+      "One Rust-generated witness; no general analysis admissibility claim."
+    ],
+    [
+      "Common C0 mechanical job, Rust and G+Smo",
+      "Review branches",
+      "Optional external G+Smo driver",
+      "Command-line analysis",
+      "FieldCraft h0 and replayed native through cut",
+      "Regular conforming rational Q2 analysis cells with complete compatible sides; chamfer and blind-pocket successors outside the demonstrated class."
+    ]
   ],
   "evidence": [
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md",

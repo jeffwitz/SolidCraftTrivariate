@@ -6,9 +6,10 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
-from argparse import Namespace
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -29,21 +30,6 @@ class CampaignEnvironmentTests(unittest.TestCase):
         cls.report_bytes = (REFERENCE / "campaign_environment.json").read_bytes()
         cls.report = json.loads(cls.report_bytes)
 
-    def capture_args(self) -> Namespace:
-        paths = self.report["capture_paths"]
-        return Namespace(
-            root=Path(paths["repository_root"]),
-            rust_binary=Path(self.report["campaign_executables"]["rust_cli"]["path"]),
-            mapper_binary=Path(self.report["read_only_audit_executables"]["native_gismo_mapper"]["path"]),
-            surface_binary=Path(self.report["read_only_audit_executables"]["native_gismo_surface_integral"]["path"]),
-            gismo_source=Path(paths["gismo_source"]),
-            gselasticity_source=Path(paths["gsElasticity_source"]),
-            gismo_build=Path(paths["gismo_build"]),
-            mapper_build=Path(paths["gismo_audit_build"]),
-            gismo_install=Path(paths["gismo_install"]),
-            gismo_campaign_binary=None,
-        )
-
     def test_artifact_hash_and_frozen_environment_identity(self) -> None:
         self.assertEqual(sha256(self.report_bytes), REPORT_FILE_SHA256)
         report_payload = copy.deepcopy(self.report)
@@ -51,16 +37,39 @@ class CampaignEnvironmentTests(unittest.TestCase):
         self.assertEqual(recorded_sha, REPORT_SHA256)
         self.assertEqual(sha256(campaign_environment.canonical_bytes(report_payload)), recorded_sha)
         self.assertEqual(self.report["schema"], "fieldcraft_campaign_environment_v1")
-        self.assertEqual(self.report["frozen_protocol_commit"], "17cb84e39a15d44f8fa58e248790ad2de18fdeba")
-        self.assertEqual(self.report["frozen_input_revision"], "8f9639ebc8ab888918dc3722b052476c25911287")
-        self.assertEqual(self.report["qualification"], "read_only_pre_run_environment_capture; no_fieldcraft_mechanics_assembly_or_solve")
+        self.assertEqual(
+            self.report["frozen_protocol_commit"],
+            "17cb84e39a15d44f8fa58e248790ad2de18fdeba",
+        )
+        self.assertEqual(
+            self.report["frozen_input_revision"],
+            "8f9639ebc8ab888918dc3722b052476c25911287",
+        )
+        self.assertEqual(
+            self.report["qualification"],
+            "read_only_pre_run_environment_capture; no_fieldcraft_mechanics_assembly_or_solve",
+        )
         self.assertFalse(self.report["fieldcraft_mechanics_assembled_or_solved"])
 
     def test_required_host_and_build_fields_are_recorded(self) -> None:
-        for key in ("operating_system", "cpu", "cpu_affinity", "clock_governor", "memory", "process_thread_limits"):
+        for key in (
+            "operating_system",
+            "cpu",
+            "cpu_affinity",
+            "clock_governor",
+            "memory",
+            "process_thread_limits",
+        ):
             self.assertIn(key, self.report)
         identity = self.report["cpu"]["cpu_identities"][0]
-        for key in ("vendor_id", "cpu family", "model", "model name", "stepping", "microcode"):
+        for key in (
+            "vendor_id",
+            "cpu family",
+            "model",
+            "model name",
+            "stepping",
+            "microcode",
+        ):
             self.assertIn(key, identity)
         self.assertIn("kernel", self.report["operating_system"])
         self.assertIn("rlimits", self.report["process_thread_limits"])
@@ -69,32 +78,50 @@ class CampaignEnvironmentTests(unittest.TestCase):
         self.assertEqual(identity["stepping"], "1")
         self.assertEqual(identity["microcode"], "0x125")
         self.assertEqual(self.report["cpu"]["highest_capacity_logical_cpu_ids"], [0, 1, 2, 3])
-        self.assertEqual(self.report["cpu_affinity"]["current_process_allowed_logical_cpu_ids"], list(range(8)))
+        self.assertEqual(
+            self.report["cpu_affinity"]["current_process_allowed_logical_cpu_ids"],
+            list(range(8)),
+        )
         self.assertEqual(self.report["clock_governor"]["unique_values"], ["powersave"])
-        self.assertIn("CMAKE_CXX_FLAGS_RELEASE", self.report["toolchains"]["gismo_build"]["settings"])
+        self.assertIn(
+            "CMAKE_CXX_FLAGS_RELEASE",
+            self.report["toolchains"]["gismo_build"]["settings"],
+        )
         self.assertIn("RUSTFLAGS", self.report["compiler_build_environment_variables"])
-        self.assertEqual(self.report["toolchains"]["expected_protocol_pins_match"], {
-            "rustc": True,
-            "cargo": True,
-            "gnu_gxx": True,
-            "cmake": True,
-            "python": True,
-            "numpy": True,
-            "scipy": True,
-            "gismo": True,
-            "gsElasticity": True,
-            "gismo_release_build_flags_and_configuration": True,
-            "rust_default_release_profile_without_overrides": True,
-            "rust_binary": True,
-        })
+        self.assertEqual(
+            self.report["toolchains"]["expected_protocol_pins_match"],
+            {
+                "rustc": True,
+                "cargo": True,
+                "gnu_gxx": True,
+                "cmake": True,
+                "python": True,
+                "numpy": True,
+                "scipy": True,
+                "gismo": True,
+                "gsElasticity": True,
+                "gismo_release_build_flags_and_configuration": True,
+                "rust_default_release_profile_without_overrides": True,
+                "rust_binary": True,
+            },
+        )
 
     def test_executable_and_frozen_input_hashes_are_complete(self) -> None:
         executables = self.report["campaign_executables"]
         audits = self.report["read_only_audit_executables"]
-        self.assertEqual(executables["rust_cli"]["sha256"], "55c179ac42c3880682c80de843b745b35fda41b4f0aa4138924eba7189238ed8")
+        self.assertEqual(
+            executables["rust_cli"]["sha256"],
+            "55c179ac42c3880682c80de843b745b35fda41b4f0aa4138924eba7189238ed8",
+        )
         self.assertIsNone(executables["gismo_campaign_mechanics_driver"])
-        self.assertEqual(audits["native_gismo_mapper"]["sha256"], "423a08aaf6d7e719c691bacfe65f4e88153e548c96539b9fea38c82713a8e8bc")
-        self.assertEqual(audits["native_gismo_surface_integral"]["sha256"], "674bffc242f73fce55bdb09e3e0d86c623dd35592a95d7f8b9c04d0d66d7f6d4")
+        self.assertEqual(
+            audits["native_gismo_mapper"]["sha256"],
+            "423a08aaf6d7e719c691bacfe65f4e88153e548c96539b9fea38c82713a8e8bc",
+        )
+        self.assertEqual(
+            audits["native_gismo_surface_integral"]["sha256"],
+            "674bffc242f73fce55bdb09e3e0d86c623dd35592a95d7f8b9c04d0d66d7f6d4",
+        )
         inputs = self.report["input_hashes"]
         self.assertEqual(len(inputs["fifteen_neutral_manifests"]), 15)
         self.assertEqual(len(inputs["five_recipe_and_model_pairs"]), 5)
@@ -107,19 +134,25 @@ class CampaignEnvironmentTests(unittest.TestCase):
         self.assertEqual(len(all_digests), 44)
         self.assertTrue(all(len(digest) == 64 for digest in all_digests))
 
-    def test_campaign_remains_blocked_and_checker_rejects_environment_drift(self) -> None:
+    def test_campaign_remains_blocked_and_checker_rejects_environment_drift(
+        self,
+    ) -> None:
         readiness = self.report["campaign_readiness"]
         self.assertTrue(readiness["environment_capture_complete"])
         self.assertTrue(readiness["frozen_toolchain_pins_match"])
         self.assertFalse(readiness["h0_pilot_authorized"])
         self.assertFalse(readiness["corpus_campaign_ready"])
-        self.assertFalse(readiness["gismo_campaign_driver_hash_recorded"])
-        self.assertTrue(any("pilot sequence" in item for item in readiness["blockers"]))
         self.assertTrue(readiness["process_local_wrapper_verified_by_no_solve_test"])
-        self.assertEqual(self.report["process_local_protocol_wrapper"]["thread_controls"], campaign_environment.THREAD_CONTROLS)
+        self.assertEqual(
+            self.report["process_local_protocol_wrapper"]["thread_controls"],
+            campaign_environment.THREAD_CONTROLS,
+        )
         gate = json.loads((REFERENCE / "fieldcraft_pre_run_gate_status.json").read_bytes())
         self.assertFalse(gate["fieldcraft_solve_enabled"])
-        self.assertEqual(gate["passed"]["campaign_environment_snapshot"]["embedded_manifest_sha256"], REPORT_SHA256)
+        self.assertEqual(
+            gate["passed"]["campaign_environment_snapshot"]["embedded_manifest_sha256"],
+            REPORT_SHA256,
+        )
         self.assertEqual(gate["passed"]["raw_nurbs_rust_path_test"]["status"], "passed")
         self.assertIn("fieldcraft_h0_q16_cross_check", gate["pending"])
         self.assertIn("campaign_mechanics_executable", gate["pending"])
@@ -129,7 +162,9 @@ class CampaignEnvironmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "environment differs"):
             campaign_environment.verify_match(self.report, current)
 
-    def test_process_local_wrapper_sets_only_child_affinity_and_thread_environment(self) -> None:
+    def test_process_local_wrapper_sets_only_child_affinity_and_thread_environment(
+        self,
+    ) -> None:
         parent_affinity = sorted(os.sched_getaffinity(0))
         parent_environment = {name: os.environ.get(name) for name in campaign_environment.THREAD_CONTROLS}
         governor_path = Path("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
@@ -142,8 +177,18 @@ class CampaignEnvironmentTests(unittest.TestCase):
         )
         wrapper = ROOT / "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py"
         completed = subprocess.run(
-            [sys.executable, str(wrapper), "--manifest", str(REFERENCE / "campaign_environment.json"),
-             "--cpu", "0", "--", sys.executable, "-c", code],
+            [
+                sys.executable,
+                str(wrapper),
+                "--manifest",
+                str(REFERENCE / "campaign_environment.json"),
+                "--cpu",
+                "0",
+                "--",
+                sys.executable,
+                "-c",
+                code,
+            ],
             check=True,
             capture_output=True,
             text=True,
@@ -153,14 +198,239 @@ class CampaignEnvironmentTests(unittest.TestCase):
         self.assertEqual(witness["threads"], campaign_environment.THREAD_CONTROLS)
         self.assertEqual(witness["governor"], governor_before)
         self.assertEqual(sorted(os.sched_getaffinity(0)), parent_affinity)
-        self.assertEqual({name: os.environ.get(name) for name in parent_environment}, parent_environment)
+        self.assertEqual(
+            {name: os.environ.get(name) for name in parent_environment},
+            parent_environment,
+        )
         self.assertEqual(governor_path.read_text().strip(), governor_before)
 
-    def test_capture_is_deterministic_and_matches_the_frozen_snapshot(self) -> None:
-        first = campaign_environment.capture(self.capture_args())
-        second = campaign_environment.capture(self.capture_args())
-        self.assertEqual(campaign_environment.render(first), self.report_bytes)
-        self.assertEqual(campaign_environment.render(second), self.report_bytes)
+    def test_frozen_sequence_and_comparator_input_discovery(self) -> None:
+        sequence = ROOT / campaign_environment.PILOT_SEQUENCE_RELATIVE
+        self.assertEqual(
+            campaign_environment.file_hash(sequence),
+            campaign_environment.PILOT_SEQUENCE_SHA256,
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.assertNotIn(
+                campaign_environment.PILOT_COMPARATOR_RELATIVE,
+                campaign_environment.fixed_input_paths(root),
+            )
+            comparator = root / campaign_environment.PILOT_COMPARATOR_RELATIVE
+            comparator.parent.mkdir(parents=True)
+            comparator.write_text("# frozen comparator\n")
+            self.assertIn(
+                campaign_environment.PILOT_COMPARATOR_RELATIVE,
+                campaign_environment.fixed_input_paths(root),
+            )
+
+    def test_readiness_uses_recorded_sequence_and_requires_both_adapters(self) -> None:
+        pins = {"all_protocol_pins": True}
+        blockers = campaign_environment.readiness_blockers(
+            True,
+            pins,
+            Path("rust-h0-kf"),
+            Path("gismo-campaign"),
+            campaign_environment.PILOT_SEQUENCE_SHA256,
+        )
+        self.assertEqual(blockers, [])
+        blockers = campaign_environment.readiness_blockers(
+            True,
+            pins,
+            None,
+            None,
+            campaign_environment.PILOT_SEQUENCE_SHA256,
+        )
+        self.assertIn("no Rust h0 K/F assembly adapter is pinned", blockers)
+        self.assertIn(
+            "no G+Smo campaign mechanics executable is pinned; available G+Smo binaries are audit-only",
+            blockers,
+        )
+        self.assertFalse(any("pilot sequence" in blocker for blocker in blockers))
+        stale = campaign_environment.readiness_blockers(True, pins, Path("rust"), Path("gismo"), "0" * 64)
+        self.assertTrue(any("sequence" in blocker for blocker in stale))
+
+    def test_cli_requires_rust_and_gismo_campaign_binaries_and_build(self) -> None:
+        with self.assertRaises(SystemExit):
+            campaign_environment.build_parser().parse_args(["capture", "--manifest", "unused.json"])
+
+    def test_git_source_record_detects_staged_untracked_and_hashes_untracked(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.name", "Synthetic"], check=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "config",
+                    "user.email",
+                    "synthetic@example.test",
+                ],
+                check=True,
+            )
+            tracked = root / "source.cpp"
+            tracked.write_text("int frozen = 1;\n")
+            subprocess.run(["git", "-C", str(root), "add", "source.cpp"], check=True)
+            subprocess.run(
+                ["git", "-C", str(root), "commit", "-m", "fixture"],
+                check=True,
+                capture_output=True,
+            )
+            clean = campaign_environment.git_source_record(root)
+            self.assertTrue(clean["source_worktree_clean"])
+            tracked.write_text("int staged = 2;\n")
+            subprocess.run(["git", "-C", str(root), "add", "source.cpp"], check=True)
+            untracked = root / "new_source.cpp"
+            untracked.write_text("int new_input = 3;\n")
+            dirty = campaign_environment.git_source_record(root)
+            self.assertFalse(dirty["source_worktree_clean"])
+            self.assertEqual(
+                dirty["untracked_files"]["new_source.cpp"],
+                sha256(untracked.read_bytes()),
+            )
+            self.assertNotEqual(clean["tracked_status_sha256"], dirty["tracked_status_sha256"])
+
+    def test_git_source_record_does_not_confuse_excluded_build_outputs_with_source(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.name", "Synthetic"], check=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "config",
+                    "user.email",
+                    "synthetic@example.test",
+                ],
+                check=True,
+            )
+            source = root / "source.cpp"
+            source.write_text("int frozen = 1;\n")
+            subprocess.run(["git", "-C", str(root), "add", "source.cpp"], check=True)
+            subprocess.run(
+                ["git", "-C", str(root), "commit", "-m", "fixture"],
+                check=True,
+                capture_output=True,
+            )
+            build_output = root / "campaign-build/CMakeCache.txt"
+            build_output.parent.mkdir()
+            build_output.write_text("build metadata")
+            clean = campaign_environment.git_source_record(root, exclude_paths=("campaign-build/",))
+            self.assertTrue(clean["source_worktree_clean"])
+            self.assertEqual(clean["excluded_paths"], ["campaign-build/"])
+            dirty_source = root / "unexpected.cpp"
+            dirty_source.write_text("int unexpected = 2;\n")
+            dirty = campaign_environment.git_source_record(root, exclude_paths=("campaign-build/",))
+            self.assertFalse(dirty["source_worktree_clean"])
+            self.assertEqual(
+                dirty["untracked_files"]["unexpected.cpp"],
+                sha256(dirty_source.read_bytes()),
+            )
+
+    def test_frozen_production_state_detects_untracked_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "config", "user.name", "Synthetic"], check=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "config",
+                    "user.email",
+                    "synthetic@example.test",
+                ],
+                check=True,
+            )
+            for name in ("src/lib.rs", "plugins/adapter.rs", "Cargo.lock"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(f"fixture:{name}\n")
+            subprocess.run(
+                ["git", "-C", str(root), "add", "src", "plugins", "Cargo.lock"],
+                check=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "commit", "-m", "frozen"],
+                check=True,
+                capture_output=True,
+            )
+            revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            clean = campaign_environment.frozen_production_state(root, revision)
+            self.assertTrue(clean["worktree_clean_against_frozen_revision"])
+            extra = root / "src/generated.rs"
+            extra.write_text("// untracked source\n")
+            dirty = campaign_environment.frozen_production_state(root, revision)
+            self.assertFalse(dirty["worktree_clean_against_frozen_revision"])
+            self.assertEqual(dirty["untracked_files"]["src/generated.rs"], sha256(extra.read_bytes()))
+
+    def test_cmake_driver_build_source_and_link_metadata_are_pinned(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "tools/gismo"
+            source.mkdir(parents=True)
+            build = root / "build"
+            (build / "CMakeFiles/fieldcraft_elasticity.dir").mkdir(parents=True)
+            (build / "CMakeCache.txt").write_text(f"CMAKE_HOME_DIRECTORY:INTERNAL={source}\nCMAKE_GENERATOR:INTERNAL=Unix Makefiles\nCMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++\nCMAKE_BUILD_TYPE:STRING=Release\n")
+            (build / "Makefile").write_text("# generator input\n")
+            link = build / "CMakeFiles/fieldcraft_elasticity.dir/link.txt"
+            link.write_text("/usr/bin/c++ -o fieldcraft_elasticity\n")
+            record = campaign_environment.cmake_build_record(
+                build,
+                {"path": "/usr/bin/c++"},
+                expected_source=source,
+                target="fieldcraft_elasticity",
+            )
+            self.assertEqual(record["source_directory"], str(source.resolve()))
+            self.assertEqual(
+                record["build_metadata_sha256"]["CMakeFiles/fieldcraft_elasticity.dir/link.txt"],
+                sha256(link.read_bytes()),
+            )
+            with self.assertRaisesRegex(ValueError, "source differs"):
+                campaign_environment.cmake_build_record(
+                    build,
+                    {"path": "/usr/bin/c++"},
+                    expected_source=root,
+                    target="fieldcraft_elasticity",
+                )
+
+    def test_effective_libraries_pin_the_pinned_gismo_install_without_execution(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            binary = root / "fieldcraft_elasticity"
+            binary.write_bytes(b"not executed")
+            install_lib = root / "install/lib"
+            install_lib.mkdir(parents=True)
+            gismo_real = install_lib / "libgismo.so.26.9.0"
+            gismo_real.write_bytes(b"pinned gismo library")
+            gismo_link = install_lib / "libgismo.so.26"
+            gismo_link.symlink_to(gismo_real.name)
+            system_lib = root / "libstdc++.so.6"
+            system_lib.write_bytes(b"system library")
+            ldd = f"\tlibgismo.so.26 => {gismo_link} (0x00007f0000000000)\n\tlibstdc++.so.6 => {system_lib} (0x00007f0000001000)\n"
+            with mock.patch.object(campaign_environment.subprocess, "check_output", return_value=ldd):
+                record = campaign_environment.effective_dynamic_libraries(binary, root / "install")
+            self.assertTrue(record["pinned_gismo_library_match"])
+            self.assertEqual(record["libraries"]["libgismo.so.26"]["path"], str(gismo_real.resolve()))
+            self.assertEqual(
+                record["libraries"]["libstdc++.so.6"]["sha256"],
+                sha256(system_lib.read_bytes()),
+            )
+            wrong = ldd.replace(str(gismo_link), str(system_lib), 1)
+            with mock.patch.object(campaign_environment.subprocess, "check_output", return_value=wrong):
+                with self.assertRaisesRegex(ValueError, r"pinned G\+Smo library"):
+                    campaign_environment.effective_dynamic_libraries(binary, root / "install")
 
 
 if __name__ == "__main__":

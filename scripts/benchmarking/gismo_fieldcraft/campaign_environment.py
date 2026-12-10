@@ -8,19 +8,34 @@ It never invokes a Rust solve or a G+Smo mechanics executable.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import platform
 import re
 import resource
-import shutil
 import subprocess
 import sys
 import sysconfig
 import tomllib
 from pathlib import Path
 from typing import Any
+
+from campaign_environment_support import (
+    canonical_bytes,
+    cmake_build_record,
+    command_output,
+    effective_dynamic_libraries,
+    executable_record,
+    file_hash,
+    frozen_production_state,
+    git_source_record,
+    git_value,
+    parse_key_values,
+    pinned_gismo_link,
+    render,
+    sha256,
+    tool_record,
+)
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -43,80 +58,41 @@ THREAD_CONTROLS = {
 }
 THREAD_ENVIRONMENT_KEYS = tuple(THREAD_CONTROLS) + ("RAYON_NUM_THREADS",)
 BUILD_ENVIRONMENT_KEYS = (
-    "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_TARGET", "CARGO_PROFILE_RELEASE_LTO",
-    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS", "RUSTC_WRAPPER", "CC", "CXX", "CFLAGS", "CXXFLAGS",
-    "LDFLAGS", "AR", "CMAKE_TOOLCHAIN_FILE",
+    "RUSTFLAGS",
+    "CARGO_ENCODED_RUSTFLAGS",
+    "CARGO_BUILD_TARGET",
+    "CARGO_PROFILE_RELEASE_LTO",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS",
+    "RUSTC_WRAPPER",
+    "CC",
+    "CXX",
+    "CFLAGS",
+    "CXXFLAGS",
+    "LDFLAGS",
+    "AR",
+    "CMAKE_TOOLCHAIN_FILE",
 )
 RUST_EXECUTABLE_SHA256 = "55c179ac42c3880682c80de843b745b35fda41b4f0aa4138924eba7189238ed8"
 MANIFEST_INDEX_SHA256 = "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7"
 MAPPER_REPORT_SHA256 = "df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a"
 BOUNDARY_REPORT_SHA256 = "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524"
 GEOMETRY_REPORT_SHA256 = "962cb666866372b42aae7a93df3ad67e66a63c979712e7c6313f48470e18a74f"
+PILOT_SEQUENCE_RELATIVE = "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md"
+PILOT_SEQUENCE_SHA256 = "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b"
+PILOT_COMPARATOR_RELATIVE = "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py"
+MANIFEST_INDEX_RELATIVE = "tests/references/gismo_elasticity/manifests/index.json"
+GISMO_DRIVER_SOURCE_PATHS = (
+    "tools/gismo/CMakeLists.txt",
+    "tools/gismo/fieldcraft_elasticity.cpp",
+    "tools/gismo/fieldcraft_elasticity_solver.cpp",
+    "tools/gismo/fieldcraft_elasticity_internal.hpp",
+    "tools/gismo/fieldcraft_pilot_authorization.cpp",
+)
+GISMO_SOURCE_BUILD_EXCLUDES = ("build/", "install/", "mapper-build/", "reader-build/", "reader-builds/", "gismo/", "optional/gsElasticity/")
 
 sys.path.insert(0, str(ROOT / "scripts/benchmarking/gismo_fieldcraft"))
 import audit_gismo_mapper  # noqa: E402
 import verify_recipe_rebuild  # noqa: E402
-
-
-def sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def canonical_bytes(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
-
-
-def file_hash(path: Path) -> str:
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    return sha256(path.read_bytes())
-
-
-def command_output(argv: list[str]) -> str:
-    return subprocess.check_output(argv, text=True, stderr=subprocess.STDOUT).strip()
-
-
-def executable_record(path: Path) -> dict[str, Any]:
-    resolved = path.resolve(strict=True)
-    return {"path": str(resolved), "sha256": file_hash(resolved), "size_bytes": resolved.stat().st_size}
-
-
-def tool_record(command: str, version_args: list[str]) -> dict[str, Any]:
-    found = shutil.which(command)
-    if found is None:
-        raise FileNotFoundError(f"required tool {command!r} is not on PATH")
-    resolved = Path(found).resolve(strict=True)
-    return {
-        "path": str(resolved),
-        "sha256": file_hash(resolved),
-        "version": command_output([str(resolved), *version_args]),
-    }
-
-
-def parse_key_values(text: str) -> dict[str, str]:
-    result: dict[str, str] = {}
-    for line in text.splitlines():
-        match = re.match(r"^([^:=]+):[^=]*=(.*)$", line)
-        if match:
-            result[match.group(1)] = match.group(2).strip()
-    return result
-
-
-def git_value(path: Path, *args: str) -> str:
-    return command_output(["git", "-C", str(path), *args])
-
-
-def git_source_record(path: Path) -> dict[str, Any]:
-    head = git_value(path, "rev-parse", "HEAD")
-    status = git_value(path, "status", "--porcelain", "--untracked-files=no")
-    diff = subprocess.check_output(["git", "-C", str(path), "diff", "--binary", "HEAD"])
-    return {
-        "path": str(path.resolve()),
-        "head": head,
-        "tracked_worktree_clean": not bool(status),
-        "tracked_status_sha256": sha256(status.encode("utf-8")),
-        "tracked_diff_sha256": sha256(diff),
-    }
 
 
 def parse_cpuinfo() -> list[dict[str, str]]:
@@ -128,11 +104,21 @@ def parse_cpuinfo() -> list[dict[str, str]]:
                 key, value = line.split(":", 1)
                 values[key.strip()] = value.strip()
         if "processor" in values:
-            records.append({
-                key: values[key]
-                for key in ("processor", "vendor_id", "cpu family", "model", "model name", "stepping", "microcode")
-                if key in values
-            })
+            records.append(
+                {
+                    key: values[key]
+                    for key in (
+                        "processor",
+                        "vendor_id",
+                        "cpu family",
+                        "model",
+                        "model name",
+                        "stepping",
+                        "microcode",
+                    )
+                    if key in values
+                }
+            )
     if not records:
         raise RuntimeError("could not read logical CPU identity records from /proc/cpuinfo")
     return records
@@ -160,12 +146,7 @@ def cpu_topology() -> dict[str, Any]:
         records.append(values)
     capacities = [int(row["kernel_capacity"]) for row in records if row["kernel_capacity"] is not None]
     max_capacity = max(capacities) if capacities else None
-    performance_ids = [
-        row["logical_cpu"]
-        for row in records
-        if max_capacity is not None and row["kernel_capacity"] is not None
-        and int(row["kernel_capacity"]) == max_capacity
-    ]
+    performance_ids = [row["logical_cpu"] for row in records if max_capacity is not None and row["kernel_capacity"] is not None and int(row["kernel_capacity"]) == max_capacity]
     unique_identity = []
     keys = ("vendor_id", "cpu family", "model", "model name", "stepping", "microcode")
     for record in cpuinfo:
@@ -214,7 +195,10 @@ def memory_limits() -> dict[str, Any]:
         match = re.match(r"^(MemTotal|SwapTotal):\s+(\d+)\s+kB$", line)
         if match:
             meminfo[match.group(1)] = int(match.group(2)) * 1024
-    return {"host_total_bytes": meminfo.get("MemTotal"), "host_swap_total_bytes": meminfo.get("SwapTotal")}
+    return {
+        "host_total_bytes": meminfo.get("MemTotal"),
+        "host_swap_total_bytes": meminfo.get("SwapTotal"),
+    }
 
 
 def limit_value(value: int) -> int | str:
@@ -223,7 +207,13 @@ def limit_value(value: int) -> int | str:
 
 def process_limits() -> dict[str, Any]:
     limits: dict[str, Any] = {}
-    for name in ("RLIMIT_NPROC", "RLIMIT_STACK", "RLIMIT_AS", "RLIMIT_NOFILE", "RLIMIT_CORE"):
+    for name in (
+        "RLIMIT_NPROC",
+        "RLIMIT_STACK",
+        "RLIMIT_AS",
+        "RLIMIT_NOFILE",
+        "RLIMIT_CORE",
+    ):
         if hasattr(resource, name):
             soft, hard = resource.getrlimit(getattr(resource, name))
             limits[name] = {"soft": limit_value(soft), "hard": limit_value(hard)}
@@ -231,7 +221,11 @@ def process_limits() -> dict[str, Any]:
     for name in ("threads-max", "pid_max"):
         path = Path("/proc/sys/kernel") / name
         kernel[name] = int(path.read_text().strip()) if path.is_file() else None
-    return {"rlimits": limits, "kernel_limits": kernel, "cgroup_limits": cgroup_limits()}
+    return {
+        "rlimits": limits,
+        "kernel_limits": kernel,
+        "cgroup_limits": cgroup_limits(),
+    }
 
 
 def thread_controls() -> dict[str, Any]:
@@ -252,77 +246,69 @@ def python_numeric_build() -> dict[str, Any]:
         "version": platform.python_version(),
         "executable": str(Path(sys.executable).resolve()),
         "compiler": platform.python_compiler(),
-        "sysconfig": {
-            name: sysconfig.get_config_var(name)
-            for name in ("CC", "CFLAGS", "LDFLAGS", "SOABI", "MULTIARCH")
+        "sysconfig": {name: sysconfig.get_config_var(name) for name in ("CC", "CFLAGS", "LDFLAGS", "SOABI", "MULTIARCH")},
+        "numpy": {
+            "version": numpy.__version__,
+            "build_configuration": numpy.show_config(mode="dicts"),
         },
-        "numpy": {"version": numpy.__version__, "build_configuration": numpy.show_config(mode="dicts")},
-        "scipy": {"version": scipy.__version__, "build_configuration": scipy.show_config(mode="dicts")},
+        "scipy": {
+            "version": scipy.__version__,
+            "build_configuration": scipy.show_config(mode="dicts"),
+        },
     }
 
 
-def cmake_build_record(path: Path, compiler: dict[str, Any]) -> dict[str, Any]:
-    cache_path = path.resolve() / "CMakeCache.txt"
-    cache_bytes = cache_path.read_bytes()
-    values = parse_key_values(cache_bytes.decode("utf-8", errors="replace"))
-    relevant = (
-        "CMAKE_BUILD_TYPE", "CMAKE_HOME_DIRECTORY", "CMAKE_CXX_COMPILER", "CMAKE_CXX_FLAGS",
-        "CMAKE_CXX_FLAGS_RELEASE", "CMAKE_EXE_LINKER_FLAGS", "GISMO_OPTIONAL",
-        "GISMO_OPTIONAL_HEAD", "GISMO_WITH_OPENMP", "GISMO_WITH_PARDISO",
-    )
-    return {
-        "cache_path": str(cache_path),
-        "cache_sha256": sha256(cache_bytes),
-        "settings": {name: values.get(name) for name in relevant},
-        "compiler": compiler,
-    }
-
-
-def pinned_gismo_link(binary: Path, install: Path) -> str:
-    env = os.environ.copy()
-    env["LD_LIBRARY_PATH"] = str(install / "lib") + os.pathsep + env.get("LD_LIBRARY_PATH", "")
-    linked = subprocess.check_output(
-        ["ldd", str(binary.resolve(strict=True))], env=env, text=True, stderr=subprocess.STDOUT
-    ).strip()
-    matches = [line.strip() for line in linked.splitlines() if "libgismo.so.26" in line]
-    if len(matches) != 1 or " => " not in matches[0]:
-        raise ValueError(f"G+Smo surface utility has no unique dynamic link to pinned libgismo: {matches}")
-    stable_link = matches[0].split(" (", 1)[0]
-    resolved = Path(stable_link.split(" => ", 1)[1]).resolve(strict=True)
-    expected = (install / "lib/libgismo.so.26").resolve(strict=True)
-    if resolved != expected:
-        raise ValueError(f"G+Smo surface utility resolved an unexpected libgismo: {resolved}")
-    return stable_link
-
-
-def input_hashes(root: Path) -> dict[str, Any]:
-    fixed = (
-        "Cargo.toml", "Cargo.lock", "docs/results/rust-gismo-fieldcraft-elasticity-protocol.md",
+def fixed_input_paths(root: Path) -> tuple[str, ...]:
+    fixed = [
+        "Cargo.toml",
+        "Cargo.lock",
+        "docs/results/rust-gismo-fieldcraft-elasticity-protocol.md",
+        PILOT_SEQUENCE_RELATIVE,
         "docs/results/fieldcraft-compact-current-oracle.json",
         "tests/references/mechanical_jobs/fieldcraft_bracket_hex_pa5.json",
         "tests/references/gismo_elasticity/requirements-oracle.lock",
         "tests/references/gismo_elasticity/python-version.txt",
         "tests/references/gismo_elasticity/oracle_environment.json",
-        "tests/references/gismo_elasticity/manifests/index.json",
+        MANIFEST_INDEX_RELATIVE,
         "tests/references/gismo_elasticity/gismo_mapper_audit.json",
         "tests/references/gismo_elasticity/boundary_load_audit.json",
         "tests/references/gismo_elasticity/prerun_recipe_rebuild.json",
         "scripts/benchmarking/gismo_fieldcraft/manifest.py",
         "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py",
+        "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py",
         "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py",
         "scripts/benchmarking/gismo_fieldcraft/audit_gismo_mapper.py",
         "scripts/benchmarking/gismo_fieldcraft/audit_boundary_loads.py",
         "tests/references/gismo_elasticity/oracle.py",
         "tests/references/gismo_elasticity/scipy_oracle.py",
-    )
+        "examples/gismo_fieldcraft_h0_assembly.rs",
+        *GISMO_DRIVER_SOURCE_PATHS,
+    ]
+    comparator = root / PILOT_COMPARATOR_RELATIVE
+    if comparator.exists():
+        if not comparator.is_file():
+            raise ValueError(f"pilot comparator path is not a regular file: {comparator}")
+        fixed.append(PILOT_COMPARATOR_RELATIVE)
+    return tuple(fixed)
+
+
+def input_hashes(root: Path) -> dict[str, Any]:
+    fixed = fixed_input_paths(root)
     files = {path: file_hash(root / path) for path in fixed}
+    if files[PILOT_SEQUENCE_RELATIVE] != PILOT_SEQUENCE_SHA256:
+        raise ValueError("frozen h0 pilot sequence SHA differs from protocol")
     recipe_models = {}
-    for case, (recipe, model, expected_recipe, expected_model) in verify_recipe_rebuild.CASES.items():
+    for case, (
+        recipe,
+        model,
+        expected_recipe,
+        expected_model,
+    ) in verify_recipe_rebuild.CASES.items():
         recipe_hash, model_hash = file_hash(root / recipe), file_hash(root / model)
         if recipe_hash != expected_recipe or model_hash != expected_model:
             raise ValueError(f"frozen recipe/model input hash mismatch for {case}")
         recipe_models[case] = {"recipe_sha256": recipe_hash, "model_sha256": model_hash}
-    manifest_index = json.loads((root / fixed[8]).read_bytes())
+    manifest_index = json.loads((root / MANIFEST_INDEX_RELATIVE).read_bytes())
     manifest_files = {}
     for entry in manifest_index["entries"]:
         path = entry["path"]
@@ -330,9 +316,13 @@ def input_hashes(root: Path) -> dict[str, Any]:
         if digest != entry["manifest_sha256"]:
             raise ValueError(f"neutral manifest hash differs from frozen index: {path}")
         manifest_files[path] = digest
-    if sha256((root / fixed[8]).read_bytes()) != MANIFEST_INDEX_SHA256:
+    if sha256((root / MANIFEST_INDEX_RELATIVE).read_bytes()) != MANIFEST_INDEX_SHA256:
         raise ValueError("frozen neutral manifest index SHA differs from protocol")
-    return {"repository_files": files, "five_recipe_and_model_pairs": recipe_models, "fifteen_neutral_manifests": manifest_files}
+    return {
+        "repository_files": files,
+        "five_recipe_and_model_pairs": recipe_models,
+        "fifteen_neutral_manifests": manifest_files,
+    }
 
 
 def capture_rust_toolchain(root: Path) -> dict[str, Any]:
@@ -342,8 +332,17 @@ def capture_rust_toolchain(root: Path) -> dict[str, Any]:
     records = {}
     for name, version_arg in (("rustc", "-Vv"), ("cargo", "-V")):
         path = paths[name].resolve(strict=True)
-        records[name] = {"path": str(path), "sha256": file_hash(path), "version": command_output([str(path), version_arg])}
-    return {"rustup": rustup, "rustc": records["rustc"], "cargo": records["cargo"], "release_profile": rust_release}
+        records[name] = {
+            "path": str(path),
+            "sha256": file_hash(path),
+            "version": command_output([str(path), version_arg]),
+        }
+    return {
+        "rustup": rustup,
+        "rustc": records["rustc"],
+        "cargo": records["cargo"],
+        "release_profile": rust_release,
+    }
 
 
 def capture_cpp_toolchain(paths: dict[str, Path]) -> dict[str, Any]:
@@ -351,47 +350,84 @@ def capture_cpp_toolchain(paths: dict[str, Path]) -> dict[str, Any]:
     cxx = tool_record("c++", ["--version"])
     cmake = tool_record("cmake", ["--version"])
     mapper_args = argparse.Namespace(
-        binary=paths["mapper_binary"], gismo_source=paths["gismo_source"],
-        gselasticity_source=paths["gsElasticity_source"], gismo_build=paths["gismo_build"],
+        binary=paths["mapper_binary"],
+        gismo_source=paths["gismo_source"],
+        gselasticity_source=paths["gsElasticity_source"],
+        gismo_build=paths["gismo_build"],
         gismo_install=paths["gismo_install"],
     )
     pinned_build = audit_gismo_mapper.verify_pinned_build(mapper_args)
     main_cache = parse_key_values((paths["gismo_build"] / "CMakeCache.txt").read_text())
     mapper_cache = parse_key_values((paths["mapper_build"] / "CMakeCache.txt").read_text())
+    campaign_cache = parse_key_values((paths["gismo_campaign_build"] / "CMakeCache.txt").read_text())
     compiler_details = {
         "gnu_gxx": gxx,
         "cmake_cxx_compiler": executable_record(Path(main_cache["CMAKE_CXX_COMPILER"])),
         "audit_utility_cxx_compiler": executable_record(Path(mapper_cache["CMAKE_CXX_COMPILER"])),
+        "campaign_driver_cxx_compiler": executable_record(Path(campaign_cache["CMAKE_CXX_COMPILER"])),
         "cxx_command": cxx,
         "cmake": cmake,
     }
+    expected_campaign_source = (paths["repository_root"] / "tools/gismo").resolve(strict=True)
+    campaign_build = cmake_build_record(
+        paths["gismo_campaign_build"],
+        compiler_details["campaign_driver_cxx_compiler"],
+        expected_source=expected_campaign_source,
+        target="fieldcraft_elasticity",
+    )
+    campaign_binary = paths["gismo_campaign_binary"].resolve(strict=True)
+    campaign_build_root = paths["gismo_campaign_build"].resolve(strict=True)
+    try:
+        campaign_binary.relative_to(campaign_build_root)
+        campaign_binary_in_build_tree = True
+    except ValueError:
+        campaign_binary_in_build_tree = False
+    campaign_settings = campaign_build["settings"]
+    gs_elasticity_path = campaign_settings.get("GS_ELASTICITY_SOURCE_DIR")
+    campaign_gs_elasticity_matches = bool(gs_elasticity_path) and Path(gs_elasticity_path).resolve(strict=True) == paths["gsElasticity_source"]
+    campaign_release_configuration_matches = campaign_settings["CMAKE_BUILD_TYPE"] == "Release" and campaign_settings["CMAKE_CXX_FLAGS"] == "" and campaign_settings["CMAKE_CXX_FLAGS_RELEASE"] == "-O3 -DNDEBUG"
+    campaign_runtime_libraries = effective_dynamic_libraries(campaign_binary, paths["gismo_install"])
     return {
         "gxx_version": command_output([gxx["path"], "-dumpfullversion", "-dumpversion"]),
         "cmake_version": cmake["version"].splitlines()[0],
         "compiler_details": compiler_details,
         "main_build": cmake_build_record(paths["gismo_build"], compiler_details["cmake_cxx_compiler"]),
         "mapper_build": cmake_build_record(paths["mapper_build"], compiler_details["audit_utility_cxx_compiler"]),
+        "campaign_driver_build": campaign_build,
+        "expected_campaign_source_directory": str(expected_campaign_source),
+        "campaign_binary_in_build_tree": campaign_binary_in_build_tree,
+        "campaign_gs_elasticity_source_matches": campaign_gs_elasticity_matches,
+        "campaign_release_configuration_matches": campaign_release_configuration_matches,
+        "campaign_runtime_libraries": campaign_runtime_libraries,
         "pinned_build": pinned_build,
     }
 
 
 def capture_sources(root: Path, gismo: Path, gselasticity: Path) -> dict[str, Any]:
-    production_clean = subprocess.run(
-        ["git", "-C", str(root), "diff", "--quiet", INPUT_REVISION, "HEAD", "--", "src", "plugins", "Cargo.lock"],
-        check=False,
-    ).returncode == 0
+    production = frozen_production_state(root, INPUT_REVISION)
     frozen_tree = {name: git_value(root, "rev-parse", f"{INPUT_REVISION}:{name}") for name in ("src", "plugins")}
     frozen_tree["Cargo.lock"] = git_value(root, "rev-parse", f"{INPUT_REVISION}:Cargo.lock")
-    sources = {"gismo": git_source_record(gismo), "gsElasticity": git_source_record(gselasticity)}
+    sources = {
+        "rust_campaign_driver": git_source_record(root, GISMO_DRIVER_SOURCE_PATHS),
+        "gismo": git_source_record(gismo, exclude_paths=GISMO_SOURCE_BUILD_EXCLUDES),
+        "gsElasticity": git_source_record(gselasticity),
+    }
     eigen = gismo / "external/gsEigen"
     if eigen.is_dir():
-        sources["gsEigen_submodule"] = {
-            "head": git_value(eigen, "rev-parse", "HEAD"),
-            "tracked_worktree_clean": not bool(git_value(eigen, "status", "--porcelain", "--untracked-files=no")),
-        }
+        sources["gsEigen_submodule"] = git_source_record(eigen)
     else:
         sources["gsEigen_submodule"] = {"present": False}
-    return {"production_clean": production_clean, "frozen_tree": frozen_tree, "external_sources": sources}
+    nested_clone = gismo / "gismo"
+    if (nested_clone / ".git").exists():
+        sources["unselected_nested_gismo_checkout"] = git_source_record(nested_clone)
+    else:
+        sources["unselected_nested_gismo_checkout"] = {"present": False}
+    return {
+        "production_clean": production["worktree_clean_against_frozen_revision"],
+        "production_state": production,
+        "frozen_tree": frozen_tree,
+        "external_sources": sources,
+    }
 
 
 def capture_inputs_and_executables(root: Path, paths: dict[str, Path], pinned_build: dict[str, Any]) -> dict[str, Any]:
@@ -406,11 +442,8 @@ def capture_inputs_and_executables(root: Path, paths: dict[str, Path], pinned_bu
         if inputs["repository_files"][name] != digest:
             raise ValueError(f"frozen pre-run evidence hash mismatch: {name}")
     rust = executable_record(paths["rust_binary"])
-    rust_h0_assembly = (
-        executable_record(paths["rust_h0_assembly_binary"])
-        if "rust_h0_assembly_binary" in paths
-        else None
-    )
+    rust_h0_assembly = executable_record(paths["rust_h0_assembly_binary"])
+    gismo_campaign = executable_record(paths["gismo_campaign_binary"])
     mapper = executable_record(paths["mapper_binary"])
     surface = executable_record(paths["surface_binary"])
     if rust["sha256"] != RUST_EXECUTABLE_SHA256:
@@ -422,11 +455,11 @@ def capture_inputs_and_executables(root: Path, paths: dict[str, Path], pinned_bu
     result = {
         "inputs": inputs,
         "rust_executable": rust,
+        "rust_h0_assembly_executable": rust_h0_assembly,
+        "gismo_campaign_executable": gismo_campaign,
         "mapper_executable": mapper,
         "surface_executable": surface,
     }
-    if rust_h0_assembly is not None:
-        result["rust_h0_assembly_executable"] = rust_h0_assembly
     return result
 
 
@@ -443,7 +476,12 @@ def capture_host() -> dict[str, Any]:
         "required_policy": "pin both benchmark executables to one physical highest-capacity core or one homogeneous core class",
     }
     return {
-        "operating_system": {"distribution": os_release(), "kernel": platform.uname()._asdict(), "libc": platform.libc_ver(), "architecture": platform.machine()},
+        "operating_system": {
+            "distribution": os_release(),
+            "kernel": platform.uname()._asdict(),
+            "libc": platform.libc_ver(),
+            "architecture": platform.machine(),
+        },
         "cpu": topology,
         "cpu_affinity": protocol_affinity,
         "clock_governor": {
@@ -457,7 +495,14 @@ def capture_host() -> dict[str, Any]:
     }
 
 
-def expected_toolchain_pins(rust: dict[str, Any], cpp: dict[str, Any], python: dict[str, Any], executables: dict[str, Any], host: dict[str, Any]) -> dict[str, bool]:
+def expected_toolchain_pins(
+    rust: dict[str, Any],
+    cpp: dict[str, Any],
+    python: dict[str, Any],
+    executables: dict[str, Any],
+    host: dict[str, Any],
+    sources: dict[str, Any],
+) -> dict[str, bool]:
     settings = cpp["main_build"]["settings"]
     release_flags_match = (
         settings["CMAKE_BUILD_TYPE"] == "Release"
@@ -468,10 +513,18 @@ def expected_toolchain_pins(rust: dict[str, Any], cpp: dict[str, Any], python: d
         and settings["GISMO_WITH_OPENMP"] == "OFF"
         and settings["GISMO_WITH_PARDISO"] == "OFF"
     )
-    rust_flags_match = all(
-        host["compiler_build_environment_variables"].get(name) is None
-        for name in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_PROFILE_RELEASE_LTO", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS")
-    ) and not rust["release_profile"]
+    rust_flags_match = (
+        all(
+            host["compiler_build_environment_variables"].get(name) is None
+            for name in (
+                "RUSTFLAGS",
+                "CARGO_ENCODED_RUSTFLAGS",
+                "CARGO_PROFILE_RELEASE_LTO",
+                "CARGO_PROFILE_RELEASE_CODEGEN_UNITS",
+            )
+        )
+        and not rust["release_profile"]
+    )
     return {
         "rustc": rust["rustc"]["version"].splitlines()[0] == EXPECTED_RUSTC,
         "cargo": rust["cargo"]["version"] == EXPECTED_CARGO,
@@ -485,52 +538,130 @@ def expected_toolchain_pins(rust: dict[str, Any], cpp: dict[str, Any], python: d
         "gismo_release_build_flags_and_configuration": release_flags_match,
         "rust_default_release_profile_without_overrides": rust_flags_match,
         "rust_binary": executables["rust_executable"]["sha256"] == RUST_EXECUTABLE_SHA256,
+        "rust_h0_assembly_binary_recorded": bool(executables.get("rust_h0_assembly_executable", {}).get("sha256")),
+        "gismo_campaign_binary_recorded": bool(executables.get("gismo_campaign_executable", {}).get("sha256")),
+        "gismo_campaign_build_source_matches": cpp["campaign_driver_build"]["source_directory"] == cpp["expected_campaign_source_directory"],
+        "gismo_campaign_gs_elasticity_source_matches": cpp["campaign_gs_elasticity_source_matches"],
+        "gismo_campaign_release_configuration_matches": cpp["campaign_release_configuration_matches"],
+        "gismo_campaign_driver_uses_pinned_gnu_compiler": cpp["compiler_details"]["campaign_driver_cxx_compiler"]["sha256"] == cpp["compiler_details"]["gnu_gxx"]["sha256"],
+        "gismo_campaign_binary_built_in_pinned_build": cpp["campaign_binary_in_build_tree"],
+        "gismo_campaign_runtime_libraries_pinned": cpp["campaign_runtime_libraries"]["pinned_gismo_library_match"],
+        "rust_production_source_matches_frozen_revision": sources["production_clean"],
+        "rust_campaign_driver_sources_clean": sources["external_sources"]["rust_campaign_driver"]["source_worktree_clean"],
+        "gismo_source_clean": sources["external_sources"]["gismo"]["source_worktree_clean"],
+        "gsElasticity_source_clean": sources["external_sources"]["gsElasticity"]["source_worktree_clean"],
+        "gsEigen_source_clean": sources["external_sources"]["gsEigen_submodule"].get("source_worktree_clean", False),
     }
 
 
 def readiness_blockers(
     production_clean: bool,
     pins: dict[str, bool],
+    rust_h0_assembly_binary: Path | None,
     gismo_campaign_binary: Path | None,
+    pilot_sequence_sha256: str | None,
 ) -> list[str]:
     blockers = []
     if not production_clean:
         blockers.append("Rust production source or Cargo.lock differs from frozen revision")
     if not all(pins.values()):
         blockers.append("one or more compiler/runtime/build settings differ from protocol pins")
+    if rust_h0_assembly_binary is None:
+        blockers.append("no Rust h0 K/F assembly adapter is pinned")
     if gismo_campaign_binary is None:
         blockers.append("no G+Smo campaign mechanics executable is pinned; available G+Smo binaries are audit-only")
-    blockers.append("owner-approved h0 pilot sequence is not recorded")
+    if pilot_sequence_sha256 != PILOT_SEQUENCE_SHA256:
+        blockers.append("frozen h0 pilot sequence is missing or differs from its protocol SHA")
     return blockers
 
 
-def capture(args: argparse.Namespace) -> dict[str, Any]:
-    root = args.root.resolve()
-    paths = {
+def resolve_capture_paths(args: argparse.Namespace, root: Path) -> dict[str, Path]:
+    return {
+        "repository_root": root,
         "rust_binary": args.rust_binary.resolve(strict=True),
+        "rust_h0_assembly_binary": args.rust_h0_assembly_binary.resolve(strict=True),
+        "gismo_campaign_binary": args.gismo_campaign_binary.resolve(strict=True),
         "mapper_binary": args.mapper_binary.resolve(strict=True),
         "surface_binary": args.surface_binary.resolve(strict=True),
         "gismo_source": args.gismo_source.resolve(strict=True),
         "gsElasticity_source": args.gselasticity_source.resolve(strict=True),
         "gismo_build": args.gismo_build.resolve(strict=True),
         "mapper_build": args.mapper_build.resolve(strict=True),
+        "gismo_campaign_build": args.gismo_campaign_build.resolve(strict=True),
         "gismo_install": args.gismo_install.resolve(strict=True),
     }
-    rust_h0_assembly_binary = getattr(args, "rust_h0_assembly_binary", None)
-    if rust_h0_assembly_binary is not None:
-        paths["rust_h0_assembly_binary"] = rust_h0_assembly_binary.resolve(strict=True)
+
+
+def collect_capture_context(root: Path, paths: dict[str, Path]) -> dict[str, Any]:
     rust = capture_rust_toolchain(root)
     cpp = capture_cpp_toolchain(paths)
     python = python_numeric_build()
     host = capture_host()
     sources = capture_sources(root, paths["gismo_source"], paths["gsElasticity_source"])
     inputs_exes = capture_inputs_and_executables(root, paths, cpp["pinned_build"])
-    pins = expected_toolchain_pins(rust, cpp, python, inputs_exes, host)
+    pins = expected_toolchain_pins(rust, cpp, python, inputs_exes, host, sources)
+    sequence_sha = inputs_exes["inputs"]["repository_files"][PILOT_SEQUENCE_RELATIVE]
     blockers = readiness_blockers(
         sources["production_clean"],
         pins,
-        args.gismo_campaign_binary,
+        paths["rust_h0_assembly_binary"],
+        paths["gismo_campaign_binary"],
+        sequence_sha,
     )
+    return {
+        "rust": rust,
+        "cpp": cpp,
+        "python": python,
+        "host": host,
+        "sources": sources,
+        "inputs_exes": inputs_exes,
+        "pins": pins,
+        "sequence_sha": sequence_sha,
+        "blockers": blockers,
+    }
+
+
+def build_campaign_executables(paths: dict[str, Path], context: dict[str, Any]) -> dict[str, Any]:
+    inputs_exes = context["inputs_exes"]
+    cpp = context["cpp"]
+    return {
+        "rust_cli": inputs_exes["rust_executable"],
+        "rust_h0_assembly_driver": inputs_exes["rust_h0_assembly_executable"],
+        "gismo_campaign_mechanics_driver": {
+            **inputs_exes["gismo_campaign_executable"],
+            "build_directory": str(paths["gismo_campaign_build"]),
+            "build_source_directory": cpp["campaign_driver_build"]["source_directory"],
+            "effective_dynamic_libraries": cpp["campaign_runtime_libraries"],
+        },
+        "gismo_campaign_driver_status": "binary, CMake build and runtime library identities recorded; readiness remains subject to all pins",
+    }
+
+
+def build_campaign_readiness(context: dict[str, Any]) -> dict[str, Any]:
+    host, pins = context["host"], context["pins"]
+    sequence_sha, blockers = context["sequence_sha"], context["blockers"]
+    return {
+        "environment_capture_complete": True,
+        "frozen_toolchain_pins_match": all(pins.values()),
+        "pilot_sequence_frozen": sequence_sha == PILOT_SEQUENCE_SHA256,
+        "pilot_sequence_sha256": sequence_sha,
+        "ambient_affinity_matches_protocol": host["cpu_affinity"]["one_highest_capacity_logical_cpu_pinned"],
+        "ambient_thread_variables_match_protocol": host["thread_environment"]["protocol_values_match"],
+        "process_local_wrapper_policy_recorded": True,
+        "process_local_wrapper_verified_by_no_solve_test": True,
+        "gismo_campaign_driver_hash_recorded": True,
+        "rust_h0_assembly_driver_hash_recorded": True,
+        "h0_pilot_authorized": False,
+        "corpus_campaign_ready": False,
+        "blockers": blockers,
+        "note": "This snapshot records ambient host state. The wrapper applies runtime settings to child processes only and does not authorize or start a FieldCraft pilot.",
+    }
+
+
+def build_report(root: Path, paths: dict[str, Path], context: dict[str, Any]) -> dict[str, Any]:
+    rust, cpp, python, host = (context[name] for name in ("rust", "cpp", "python", "host"))
+    sources, inputs_exes, pins = (context[name] for name in ("sources", "inputs_exes", "pins"))
+    sequence_sha, blockers = context["sequence_sha"], context["blockers"]
     library = (paths["gismo_install"] / "lib/libgismo.so.26.9.0").resolve(strict=True)
     pkg_config = paths["gismo_install"] / "lib/pkgconfig/gismo.pc"
     report: dict[str, Any] = {
@@ -545,41 +676,51 @@ def capture(args: argparse.Namespace) -> dict[str, Any]:
             "gsElasticity_source": str(paths["gsElasticity_source"]),
             "gismo_build": str(paths["gismo_build"]),
             "gismo_audit_build": str(paths["mapper_build"]),
+            "gismo_campaign_build": str(paths["gismo_campaign_build"]),
             "gismo_install": str(paths["gismo_install"]),
         },
         **host,
         "toolchains": {
-            "rustc": rust["rustc"], "cargo": rust["cargo"], "rustup": rust["rustup"],
+            "rustc": rust["rustc"],
+            "cargo": rust["cargo"],
+            "rustup": rust["rustup"],
             "rust_release_profile": rust["release_profile"],
             "rust_build_command": "cargo build --release --locked --offline --bin solidcraft-trivariate",
-            "cxx_and_cmake": cpp["compiler_details"], "gismo_build": cpp["main_build"],
-            "gismo_audit_utility_build": cpp["mapper_build"], "python_numeric_runtime": python,
+            "cxx_and_cmake": cpp["compiler_details"],
+            "gismo_build": cpp["main_build"],
+            "gismo_audit_utility_build": cpp["mapper_build"],
+            "gismo_campaign_driver_build": cpp["campaign_driver_build"],
+            "python_numeric_runtime": python,
             "expected_protocol_pins_match": pins,
         },
         "pinned_sources": {
             **sources["external_sources"],
             "rust_production_matches_frozen_revision": sources["production_clean"],
+            "rust_production_worktree_state": sources["production_state"],
             "rust_frozen_git_tree_ids": sources["frozen_tree"],
         },
         "gismo_installed_artifacts": {
             "gismo_version": cpp["pinned_build"]["gismo_version"],
             "configuration": cpp["pinned_build"]["configuration"],
             "gismo_library": executable_record(library),
-            "pkg_config": {"path": str(pkg_config.resolve()), "sha256": file_hash(pkg_config)},
+            "pkg_config": {
+                "path": str(pkg_config.resolve()),
+                "sha256": file_hash(pkg_config),
+            },
             "gismo_cmake_cache_sha256": cpp["pinned_build"]["cmake_cache_sha256"],
             "surface_integral_utility_resolved_gismo_link": pinned_gismo_link(paths["surface_binary"], paths["gismo_install"]),
         },
-        "campaign_executables": {
-            "rust_cli": inputs_exes["rust_executable"],
-            "gismo_campaign_mechanics_driver": executable_record(args.gismo_campaign_binary) if args.gismo_campaign_binary else None,
-            "gismo_campaign_driver_status": "not provided; comparison solve remains blocked" if args.gismo_campaign_binary is None else "hash recorded; separate solver qualification required",
-        },
+        "campaign_executables": build_campaign_executables(paths, context),
         "read_only_audit_executables": {
             "native_gismo_mapper": inputs_exes["mapper_executable"],
             "native_gismo_surface_integral": inputs_exes["surface_executable"],
         },
         "input_hashes": inputs_exes["inputs"],
-        "pre_run_evidence_sha256": {"mapper_audit": MAPPER_REPORT_SHA256, "support_load_audit": BOUNDARY_REPORT_SHA256, "independent_geometry_oracle": GEOMETRY_REPORT_SHA256},
+        "pre_run_evidence_sha256": {
+            "mapper_audit": MAPPER_REPORT_SHA256,
+            "support_load_audit": BOUNDARY_REPORT_SHA256,
+            "independent_geometry_oracle": GEOMETRY_REPORT_SHA256,
+        },
         "process_local_protocol_wrapper": {
             "path": "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py",
             "sha256": file_hash(root / "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py"),
@@ -587,32 +728,18 @@ def capture(args: argparse.Namespace) -> dict[str, Any]:
             "cpu_policy": "select one available CPU from the highest-capacity class in the frozen host record",
             "host_governor_changes": False,
         },
-        "campaign_readiness": {
-            "environment_capture_complete": True,
-            "frozen_toolchain_pins_match": all(pins.values()),
-            "ambient_affinity_matches_protocol": host["cpu_affinity"]["one_highest_capacity_logical_cpu_pinned"],
-            "ambient_thread_variables_match_protocol": host["thread_environment"]["protocol_values_match"],
-            "process_local_wrapper_policy_recorded": True,
-            "process_local_wrapper_verified_by_no_solve_test": True,
-            "gismo_campaign_driver_hash_recorded": args.gismo_campaign_binary is not None,
-            "h0_pilot_authorized": False,
-            "corpus_campaign_ready": False,
-            "blockers": blockers,
-            "note": "This snapshot records ambient host state. The wrapper applies runtime settings to child processes only and does not authorize or start a FieldCraft pilot.",
-        },
+        "campaign_readiness": build_campaign_readiness(context),
         "fieldcraft_mechanics_assembled_or_solved": False,
     }
-    if "rust_h0_assembly_executable" in inputs_exes:
-        report["campaign_executables"]["rust_h0_assembly_driver"] = inputs_exes[
-            "rust_h0_assembly_executable"
-        ]
-        report["campaign_readiness"]["rust_h0_assembly_driver_hash_recorded"] = True
     report["manifest_sha256"] = sha256(canonical_bytes(report))
     return report
 
 
-def render(report: dict[str, Any]) -> bytes:
-    return (json.dumps(report, sort_keys=True, indent=2, ensure_ascii=True) + "\n").encode("ascii")
+def capture(args: argparse.Namespace) -> dict[str, Any]:
+    root = args.root.resolve()
+    paths = resolve_capture_paths(args, root)
+    context = collect_capture_context(root, paths)
+    return build_report(root, paths, context)
 
 
 def verify_match(expected: dict[str, Any], current: dict[str, Any]) -> None:
@@ -629,15 +756,16 @@ def build_parser() -> argparse.ArgumentParser:
         command = subparsers.add_parser(mode)
         command.add_argument("--root", type=Path, default=ROOT)
         command.add_argument("--rust-binary", type=Path, required=True)
-        command.add_argument("--rust-h0-assembly-binary", type=Path)
+        command.add_argument("--rust-h0-assembly-binary", type=Path, required=True)
         command.add_argument("--mapper-binary", type=Path, required=True)
         command.add_argument("--surface-binary", type=Path, required=True)
         command.add_argument("--gismo-source", type=Path, required=True)
         command.add_argument("--gselasticity-source", type=Path, required=True)
         command.add_argument("--gismo-build", type=Path, required=True)
         command.add_argument("--mapper-build", type=Path, required=True)
+        command.add_argument("--gismo-campaign-build", type=Path, required=True)
         command.add_argument("--gismo-install", type=Path, required=True)
-        command.add_argument("--gismo-campaign-binary", type=Path)
+        command.add_argument("--gismo-campaign-binary", type=Path, required=True)
         command.add_argument("--manifest", type=Path, required=True)
     return parser
 

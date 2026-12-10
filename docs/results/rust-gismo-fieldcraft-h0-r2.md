@@ -23,12 +23,12 @@ faces before launching either mechanics executable.
 - Rust and G+Smo adapter source commit: `d3bcf91a066a03bdb993e186fb077b50cb135c43`.
 - G+Smo source: `0cf223f37f1ccb367dd7253937cee01c22ef881e` (`v26.09.0`).
 - gsElasticity source: `48967e96d7c38ec84df62f6cedae275c11a75570`.
-Input manifest SHA-256: `17c40a6205250a1815aa6323616e99afd60fa4e0a43328d06e4c5611add08bee`
-Runner SHA-256: `e53417d44ed7537ca79ac6e8b36e9549974506ce71c3015a1323deb0fbcc9b2e`
-Comparator SHA-256: `3e19321a62366cba3d959b88cc5b712c475ba0bf267fc07ebe6d513468e6c7cc`
-Preflight plan SHA-256: `7b57e6bd0968d3e04a790b8e07ce6b870ba4cb1d0e2ada95da620dfc51bbc7f7`
-G+Smo q16 validate-only SHA-256: `79693f130ed5200d378fca4f90072558c5ec2d9435a5493c64c3410955a81a9c`
-G+Smo q32 validate-only SHA-256: `27dd2f27e19ff51d947a0abf7dc6ed36989a28a9800ea4f0f6888d46d13cad0b`
+Input manifest SHA-256: 17c40a6205250a1815aa6323616e99afd60fa4e0a43328d06e4c5611add08bee
+Runner SHA-256: e53417d44ed7537ca79ac6e8b36e9549974506ce71c3015a1323deb0fbcc9b2e
+Comparator SHA-256: 3e19321a62366cba3d959b88cc5b712c475ba0bf267fc07ebe6d513468e6c7cc
+Preflight plan SHA-256: 7b57e6bd0968d3e04a790b8e07ce6b870ba4cb1d0e2ada95da620dfc51bbc7f7
+G+Smo q16 validate-only SHA-256: 79693f130ed5200d378fca4f90072558c5ec2d9435a5493c64c3410955a81a9c
+G+Smo q32 validate-only SHA-256: 27dd2f27e19ff51d947a0abf7dc6ed36989a28a9800ea4f0f6888d46d13cad0b
 
 The input manifest pins the exact three executables, six source/audit files,
 q16/q32 G+Smo bundle payloads and SciPy result files. The SciPy q16 and q32

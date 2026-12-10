@@ -32,7 +32,7 @@ const MAPPER_AUDIT_SHA256: &str =
 const BOUNDARY_AUDIT_SHA256: &str =
     "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524";
 const AUTHORIZATION_SCHEMA: &str = "fieldcraft_h0_pilot_authorization_v1";
-const PILOT_INPUTS: [(&str, &str); 27] = [
+const PILOT_INPUTS: [(&str, &str); 32] = [
     (
         "manifest",
         "tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json",
@@ -137,6 +137,26 @@ const PILOT_INPUTS: [(&str, &str); 27] = [
     (
         "bundle_converter",
         "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py",
+    ),
+    (
+        "campaign_environment_support",
+        "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py",
+    ),
+    (
+        "pilot_comparator",
+        "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py",
+    ),
+    (
+        "pilot_comparator_cli",
+        "scripts/benchmarking/gismo_fieldcraft/h0_pilot_cli.py",
+    ),
+    (
+        "pilot_comparator_matrices",
+        "scripts/benchmarking/gismo_fieldcraft/h0_pilot_matrices.py",
+    ),
+    (
+        "pilot_comparator_provenance",
+        "scripts/benchmarking/gismo_fieldcraft/h0_pilot_provenance.py",
     ),
 ];
 const BUNDLE_FILES: [&str; 6] = [

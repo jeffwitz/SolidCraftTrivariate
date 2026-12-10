@@ -212,17 +212,20 @@ class CampaignEnvironmentTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            self.assertNotIn(
-                campaign_environment.PILOT_COMPARATOR_RELATIVE,
-                campaign_environment.fixed_input_paths(root),
+            self.assertTrue(
+                set(campaign_environment.PILOT_COMPARATOR_RELATIVES).isdisjoint(
+                    campaign_environment.fixed_input_paths(root)
+                )
             )
-            comparator = root / campaign_environment.PILOT_COMPARATOR_RELATIVE
+            comparator = root / campaign_environment.PILOT_COMPARATOR_RELATIVES[0]
             comparator.parent.mkdir(parents=True)
             comparator.write_text("# frozen comparator\n")
-            self.assertIn(
-                campaign_environment.PILOT_COMPARATOR_RELATIVE,
-                campaign_environment.fixed_input_paths(root),
-            )
+            with self.assertRaisesRegex(ValueError, "source set is incomplete"):
+                campaign_environment.fixed_input_paths(root)
+            for relative in campaign_environment.PILOT_COMPARATOR_RELATIVES[1:]:
+                (root / relative).write_text("# frozen comparator helper\n")
+            fixed = campaign_environment.fixed_input_paths(root)
+            self.assertTrue(set(campaign_environment.PILOT_COMPARATOR_RELATIVES).issubset(fixed))
 
     def test_readiness_uses_recorded_sequence_and_requires_both_adapters(self) -> None:
         pins = {"all_protocol_pins": True}

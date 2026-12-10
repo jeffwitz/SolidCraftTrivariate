@@ -79,7 +79,15 @@ BOUNDARY_REPORT_SHA256 = "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0ce
 GEOMETRY_REPORT_SHA256 = "962cb666866372b42aae7a93df3ad67e66a63c979712e7c6313f48470e18a74f"
 PILOT_SEQUENCE_RELATIVE = "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md"
 PILOT_SEQUENCE_SHA256 = "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b"
-PILOT_COMPARATOR_RELATIVE = "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py"
+PILOT_COMPARATOR_RELATIVES = (
+    "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py",
+    "scripts/benchmarking/gismo_fieldcraft/h0_pilot_cli.py",
+    "scripts/benchmarking/gismo_fieldcraft/h0_pilot_matrices.py",
+    "scripts/benchmarking/gismo_fieldcraft/h0_pilot_provenance.py",
+)
+CAMPAIGN_ENVIRONMENT_SUPPORT_RELATIVE = (
+    "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py"
+)
 MANIFEST_INDEX_RELATIVE = "tests/references/gismo_elasticity/manifests/index.json"
 GISMO_DRIVER_SOURCE_PATHS = (
     "tools/gismo/CMakeLists.txt",
@@ -275,7 +283,7 @@ def fixed_input_paths(root: Path) -> tuple[str, ...]:
         "tests/references/gismo_elasticity/prerun_recipe_rebuild.json",
         "scripts/benchmarking/gismo_fieldcraft/manifest.py",
         "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py",
-        "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py",
+        CAMPAIGN_ENVIRONMENT_SUPPORT_RELATIVE,
         "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py",
         "scripts/benchmarking/gismo_fieldcraft/audit_gismo_mapper.py",
         "scripts/benchmarking/gismo_fieldcraft/audit_boundary_loads.py",
@@ -284,11 +292,15 @@ def fixed_input_paths(root: Path) -> tuple[str, ...]:
         "examples/gismo_fieldcraft_h0_assembly.rs",
         *GISMO_DRIVER_SOURCE_PATHS,
     ]
-    comparator = root / PILOT_COMPARATOR_RELATIVE
-    if comparator.exists():
-        if not comparator.is_file():
-            raise ValueError(f"pilot comparator path is not a regular file: {comparator}")
-        fixed.append(PILOT_COMPARATOR_RELATIVE)
+    comparator_paths = tuple(root / relative for relative in PILOT_COMPARATOR_RELATIVES)
+    comparator_presence = tuple(path.exists() for path in comparator_paths)
+    if any(comparator_presence) and not all(comparator_presence):
+        raise ValueError("pilot comparator source set is incomplete")
+    if all(comparator_presence):
+        for path in comparator_paths:
+            if not path.is_file():
+                raise ValueError(f"pilot comparator path is not a regular file: {path}")
+        fixed.extend(PILOT_COMPARATOR_RELATIVES)
     return tuple(fixed)
 
 

@@ -35,7 +35,7 @@ std::string runGitOutput(const std::string &args) {
 
 const std::string kAuthorizationRelativePath =
     "tests/references/gismo_elasticity/fieldcraft_h0_pilot_authorization.json";
-const std::array<std::pair<const char *, const char *>, 27> kPinnedInputs = {{
+const std::array<std::pair<const char *, const char *>, 32> kPinnedInputs = {{
     {"manifest", "tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json"},
     {"manifest_index", "tests/references/gismo_elasticity/manifests/index.json"},
     {"pilot_sequence", "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md"},
@@ -62,7 +62,12 @@ const std::array<std::pair<const char *, const char *>, 27> kPinnedInputs = {{
     {"gismo_pilot_authorization_source", "tools/gismo/fieldcraft_pilot_authorization.cpp"},
     {"gismo_internal_header", "tools/gismo/fieldcraft_elasticity_internal.hpp"},
     {"gismo_cmake", "tools/gismo/CMakeLists.txt"},
-    {"bundle_converter", "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py"}
+    {"bundle_converter", "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py"},
+    {"campaign_environment_support", "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py"},
+    {"pilot_comparator", "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py"},
+    {"pilot_comparator_cli", "scripts/benchmarking/gismo_fieldcraft/h0_pilot_cli.py"},
+    {"pilot_comparator_matrices", "scripts/benchmarking/gismo_fieldcraft/h0_pilot_matrices.py"},
+    {"pilot_comparator_provenance", "scripts/benchmarking/gismo_fieldcraft/h0_pilot_provenance.py"}
 }};
 const std::array<const char *, 8> kEvidenceKeys = {{
     "all_pre_run_gates_passed", "q16_bundle_read_by_pinned_gismo",

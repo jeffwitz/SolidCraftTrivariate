@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -290,11 +291,34 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
             "gismo_cmake": "tools/gismo/CMakeLists.txt",
             "gismo_pilot_authorization_source": "tools/gismo/fieldcraft_pilot_authorization.cpp",
             "bundle_converter": "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py",
+            "campaign_environment_support": "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py",
+            "pilot_comparator": "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py",
+            "pilot_comparator_cli": "scripts/benchmarking/gismo_fieldcraft/h0_pilot_cli.py",
+            "pilot_comparator_matrices": "scripts/benchmarking/gismo_fieldcraft/h0_pilot_matrices.py",
+            "pilot_comparator_provenance": "scripts/benchmarking/gismo_fieldcraft/h0_pilot_provenance.py",
         }
         self.assertEqual(
             {name: path.as_posix() for name, path in runner.TRACKED_INPUTS.items()}, expected
         )
-        self.assertEqual(len(expected), 27)
+        self.assertEqual(len(expected), 32)
+
+    def test_rust_and_gismo_authorizers_pin_the_same_input_map(self) -> None:
+        root = Path(__file__).resolve().parents[3]
+        rust_source = (root / "examples/gismo_fieldcraft_h0_assembly.rs").read_text()
+        rust_table = rust_source.split("const PILOT_INPUTS:", 1)[1].split("\n];", 1)[0]
+        rust_pairs = re.findall(
+            r'\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,?\s*\)', rust_table
+        )
+
+        gismo_source = (root / "tools/gismo/fieldcraft_pilot_authorization.cpp").read_text()
+        gismo_table = gismo_source.split("kPinnedInputs = {{", 1)[1].split("\n}};", 1)[0]
+        gismo_pairs = re.findall(r'\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\}', gismo_table)
+
+        expected = {name: path.as_posix() for name, path in runner.TRACKED_INPUTS.items()}
+        self.assertEqual(len(rust_pairs), len(expected))
+        self.assertEqual(len(gismo_pairs), len(expected))
+        self.assertEqual(dict(rust_pairs), expected)
+        self.assertEqual(dict(gismo_pairs), expected)
 
     def test_synthetic_frozen_input_guard_accepts_only_q16_and_q32(self) -> None:
         manifest_bytes = synthetic_manifest()

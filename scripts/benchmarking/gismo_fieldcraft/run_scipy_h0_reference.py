@@ -83,6 +83,15 @@ GISMO_PILOT_AUTHORIZATION_SOURCE_RELATIVE = Path(
     "tools/gismo/fieldcraft_pilot_authorization.cpp"
 )
 BUNDLE_CONVERTER_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py")
+CAMPAIGN_ENVIRONMENT_SUPPORT_RELATIVE = Path(
+    "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py"
+)
+PILOT_COMPARATOR_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py")
+PILOT_COMPARATOR_CLI_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/h0_pilot_cli.py")
+PILOT_COMPARATOR_MATRICES_RELATIVE = Path("scripts/benchmarking/gismo_fieldcraft/h0_pilot_matrices.py")
+PILOT_COMPARATOR_PROVENANCE_RELATIVE = Path(
+    "scripts/benchmarking/gismo_fieldcraft/h0_pilot_provenance.py"
+)
 
 MANIFEST_SHA256 = "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36"
 MANIFEST_INDEX_SHA256 = "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7"
@@ -151,6 +160,11 @@ TRACKED_INPUTS = {
     "gismo_cmake": GISMO_CMAKE_RELATIVE,
     "gismo_pilot_authorization_source": GISMO_PILOT_AUTHORIZATION_SOURCE_RELATIVE,
     "bundle_converter": BUNDLE_CONVERTER_RELATIVE,
+    "campaign_environment_support": CAMPAIGN_ENVIRONMENT_SUPPORT_RELATIVE,
+    "pilot_comparator": PILOT_COMPARATOR_RELATIVE,
+    "pilot_comparator_cli": PILOT_COMPARATOR_CLI_RELATIVE,
+    "pilot_comparator_matrices": PILOT_COMPARATOR_MATRICES_RELATIVE,
+    "pilot_comparator_provenance": PILOT_COMPARATOR_PROVENANCE_RELATIVE,
 }
 
 

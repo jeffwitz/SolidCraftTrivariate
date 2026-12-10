@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["export_native_parent_representation"],"struct":["GismoParentRepresentation"]};

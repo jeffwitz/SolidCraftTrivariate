@@ -223,12 +223,17 @@ pub fn assemble(
     poisson: f64,
     order: usize,
 ) -> Result<Stiffness, &'static str> {
+    let (lambda, mu) = isotropic_lame(young, poisson)?;
+    assemble_lame(space, lambda, mu, order)
+}
+
+pub(crate) fn isotropic_lame(young: f64, poisson: f64) -> Result<(f64, f64), &'static str> {
     if !young.is_finite() || young <= 0. || !(-1.0 < poisson && poisson < 0.5) {
         return Err("invalid isotropic material");
     }
     let mu = young / (2. * (1. + poisson));
     let lambda = young * poisson / ((1. + poisson) * (1. - 2. * poisson));
-    assemble_lame(space, lambda, mu, order)
+    Ok((lambda, mu))
 }
 
 /// Integrate the isotropic bilinear form from its two Lamé coefficients.

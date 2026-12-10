@@ -1,0 +1,186 @@
+//! Tensor Q2 Lagrange coefficients per native knot span, linked exclusively by native incidence.
+use super::super::{cross, dot};
+use crate::{
+    analysis_space::{face_axes, UnionFind},
+    bezier::RationalBezierMap,
+    constraint_system::Ratio,
+    elasticity::Vector,
+    extracted_space::{ElementBasisSample, ElementGeometrySample},
+    incidence::Orientation,
+    nurbs_body::NurbsBody,
+    nurbs_interface::{normalized, reversed, source_tangent, BoundaryRegion, IDENTITY},
+    nurbs_volume::rational as q,
+};
+use num_rational::BigRational as Q;
+use std::collections::BTreeMap;
+
+pub(super) type Result<T> = std::result::Result<T, &'static str>;
+type Nodes = BTreeMap<[Q; 3], usize>;
+
+pub(super) struct Cell {
+    pub patch: usize,
+    pub domain: [[Ratio; 2]; 3],
+    pub dofs: [usize; 27],
+    geometry: RationalBezierMap,
+}
+
+pub(super) fn index(n: usize) -> [usize; 3] {
+    [n / 9, n / 3 % 3, n % 3]
+}
+
+impl Cell {
+    pub fn sample(&self, uvw: Vector) -> Result<(ElementGeometrySample, ElementBasisSample)> {
+        let map = self
+            .geometry
+            .evaluate(uvw)
+            .map_err(|_| "invalid native geometry evaluation")?;
+        let j = map.jacobian_columns;
+        let cof = [cross(j[1], j[2]), cross(j[2], j[0]), cross(j[0], j[1])];
+        let det = dot(j[0], cof[0]);
+        if !det.is_finite() || det <= 0. {
+            return Err("nonpositive native geometry Jacobian");
+        }
+        let b = uvw.map(|x| {
+            [
+                (1. - x) * (1. - 2. * x),
+                4. * x * (1. - x),
+                x * (2. * x - 1.),
+            ]
+        });
+        let db = uvw.map(|x| [4. * x - 3., 4. - 8. * x, 4. * x - 1.]);
+        let mut values = Vec::with_capacity(27);
+        let mut gradients = Vec::with_capacity(27);
+        for n in 0..27 {
+            let at = index(n);
+            let v = [0, 1, 2].map(|a| b[a][at[a]]);
+            let d = [0, 1, 2].map(|a| db[a][at[a]] * v[(a + 1) % 3] * v[(a + 2) % 3]);
+            values.push(v.iter().product());
+            gradients.push([0, 1, 2].map(|c| (0..3).map(|a| d[a] * cof[a][c]).sum::<f64>() / det));
+        }
+        Ok((
+            ElementGeometrySample {
+                position: map.position,
+                jacobian_columns: j,
+                determinant: det,
+            },
+            ElementBasisSample {
+                dofs: self.dofs.to_vec(),
+                values,
+                physical_gradients: gradients,
+            },
+        ))
+    }
+}
+
+pub(super) struct Space {
+    pub cells: Vec<Cell>,
+    pub ndof: usize,
+    pub components: Vec<usize>,
+    pub domains: Vec<[[Ratio; 2]; 3]>,
+}
+
+fn face_nodes(
+    nodes: &Nodes,
+    domain: [[Ratio; 2]; 3],
+    side: &BoundaryRegion,
+    o: Orientation,
+) -> Result<BTreeMap<[Q; 2], usize>> {
+    let axes = face_axes(side.axis);
+    if axes.map(|a| domain[a]) != side.domain {
+        return Err("polynomial C0 requires complete interface sides");
+    }
+    let end = q(domain[side.axis][usize::from(side.upper)]);
+    Ok(nodes
+        .iter()
+        .filter(|(p, _)| p[side.axis] == end)
+        .map(|(p, id)| {
+            let at = [0, 1].map(|a| {
+                let src = source_tangent(o, a);
+                normalized(&p[axes[src]], &side.domain[src], reversed(o, a))
+            });
+            (at, *id)
+        })
+        .collect())
+}
+
+pub(super) fn build(body: &NurbsBody) -> Result<Space> {
+    let mut count = 0;
+    let mut cells = Vec::new();
+    let mut lattices = Vec::new();
+    let mut domains = Vec::new();
+    let mut ids = BTreeMap::new();
+    for (patch, parent) in body.parents.iter().enumerate() {
+        ids.insert(&parent.id, patch);
+        domains.push(parent.domain().map_err(|_| "invalid native domain")?);
+        let mut nodes = Nodes::new();
+        for cell in parent
+            .extract_bezier()
+            .map_err(|_| "native span extraction failed")?
+        {
+            let coords = cell.domain.map(|[a, b]| {
+                let lo = q(a);
+                let hi = q(b);
+                let mid = (&lo + &hi) / num_bigint::BigInt::from(2);
+                [lo, mid, hi]
+            });
+            let dofs = std::array::from_fn(|n| {
+                let at = index(n);
+                let key = [0, 1, 2].map(|a| coords[a][at[a]].clone());
+                *nodes.entry(key).or_insert_with(|| {
+                    count += 1;
+                    count - 1
+                })
+            });
+            let geometry = RationalBezierMap::native_span(
+                cell.block.degrees,
+                cell.block
+                    .controls
+                    .iter()
+                    .map(|p| p.map(|v| v as f64))
+                    .collect(),
+            )
+            .map_err(|_| "invalid native span map")?;
+            cells.push(Cell {
+                patch,
+                domain: cell.domain,
+                dofs,
+                geometry,
+            });
+        }
+        lattices.push(nodes);
+    }
+    let mut sets = UnionFind::new(count);
+    let mut groups = UnionFind::new(lattices.len());
+    for interface in &body.interfaces {
+        let a = ids[&interface.first.parent_id];
+        let b = ids[&interface.second.parent_id];
+        let left = face_nodes(&lattices[a], domains[a], &interface.first, IDENTITY)?;
+        let right = face_nodes(
+            &lattices[b],
+            domains[b],
+            &interface.second,
+            interface.orientation,
+        )?;
+        if left.keys().ne(right.keys()) {
+            return Err("incompatible oriented polynomial Q2 trace partition");
+        }
+        for (i, j) in left.values().zip(right.values()) {
+            sets.join(*i, *j);
+        }
+        groups.join(a, b);
+    }
+    let components = (0..lattices.len()).map(|i| groups.find(i)).collect();
+    let mut compact = BTreeMap::new();
+    for cell in &mut cells {
+        for i in &mut cell.dofs {
+            let next = compact.len();
+            *i = *compact.entry(sets.find(*i)).or_insert(next);
+        }
+    }
+    Ok(Space {
+        cells,
+        ndof: compact.len(),
+        domains,
+        components,
+    })
+}

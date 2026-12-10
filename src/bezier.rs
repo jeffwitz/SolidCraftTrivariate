@@ -39,6 +39,17 @@ pub struct Evaluation {
 impl RationalBezierMap {
     /// Each control is (weight*x, weight*y, weight*z, weight).
     pub fn new(degrees: [usize; 3], controls: Vec<[f64; 4]>) -> Result<Self, MapError> {
+        if degrees.iter().any(|d| !(1..=3).contains(d)) {
+            return Err(MapError::UnsupportedDegrees);
+        }
+        Self::native_span(degrees, controls)
+    }
+
+    /// The mechanics adapter has already extracted the native tensor knot span.
+    pub(crate) fn native_span(
+        degrees: [usize; 3],
+        controls: Vec<[f64; 4]>,
+    ) -> Result<Self, MapError> {
         let count = degrees
             .iter()
             .try_fold(1usize, |n, d| n.checked_mul(d.checked_add(1)?));
@@ -51,7 +62,10 @@ impl RationalBezierMap {
         {
             return Err(MapError::InvalidControl);
         }
-        if degrees.iter().any(|d| !(1..=3).contains(d)) {
+        if degrees
+            .iter()
+            .any(|d| !(1..=crate::exact::spline::MAX_DEGREE).contains(d))
+        {
             return Err(MapError::UnsupportedDegrees);
         }
         Ok(Self { degrees, controls })
@@ -61,9 +75,9 @@ impl RationalBezierMap {
         if [u, v, w].iter().any(|x| !(0.0..=1.0).contains(x)) {
             return Err(MapError::OutsideDomain);
         }
-        let (bu, du) = basis(self.degrees[0], u);
-        let (bv, dv) = basis(self.degrees[1], v);
-        let (bw, dw) = basis(self.degrees[2], w);
+        let (bu, du) = geometry_basis(self.degrees[0], u);
+        let (bv, dv) = geometry_basis(self.degrees[1], v);
+        let (bw, dw) = geometry_basis(self.degrees[2], w);
         let w_count = self.degrees[2] + 1;
         let v_count = self.degrees[1] + 1;
         let mut h = [[0.0; 4]; 4];
@@ -106,6 +120,38 @@ impl RationalBezierMap {
             jacobian_columns,
         })
     }
+}
+
+/// Bernstein recurrence on the native degree range, including the two endpoints.
+fn geometry_basis(
+    degree: usize,
+    t: f64,
+) -> (
+    [f64; crate::exact::spline::MAX_DEGREE + 1],
+    [f64; crate::exact::spline::MAX_DEGREE + 1],
+) {
+    const N: usize = crate::exact::spline::MAX_DEGREE + 1;
+    let mut b = [0.; N];
+    let mut d = [0.; N];
+    if degree <= 3 {
+        let (v, g) = basis(degree, t);
+        b[..4].copy_from_slice(&v);
+        d[..4].copy_from_slice(&g);
+    } else {
+        b[0] = 1.;
+        for p in 1..=degree {
+            if p == degree {
+                for j in 0..=p {
+                    d[j] = p as f64 * ((if j == 0 { 0. } else { b[j - 1] }) - b[j]);
+                }
+            }
+            for j in (1..=p).rev() {
+                b[j] = (1. - t) * b[j] + t * b[j - 1];
+            }
+            b[0] *= 1. - t;
+        }
+    }
+    (b, d)
 }
 
 pub(crate) fn basis(degree: usize, t: f64) -> ([f64; 4], [f64; 4]) {

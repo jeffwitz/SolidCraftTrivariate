@@ -66,10 +66,7 @@ struct Surface<'a> {
     feature: &'a str,
     block: &'a AnalysisBlock,
 }
-fn select<'a>(
-    input: &Json,
-    faces: &'a [Surface<'a>],
-) -> Result<Vec<&'a Surface<'a>>, &'static str> {
+fn selector_parts(input: &Json) -> Result<(&str, Option<(usize, i128)>), &'static str> {
     let feature = input.field("feature")?.text()?;
     let plane = if let Ok(p) = input.field("plane") {
         input.keys(&["feature", "plane"])?;
@@ -83,6 +80,13 @@ fn select<'a>(
         input.keys(&["feature"])?;
         None
     };
+    Ok((feature, plane))
+}
+fn select<'a>(
+    input: &Json,
+    faces: &'a [Surface<'a>],
+) -> Result<Vec<&'a Surface<'a>>, &'static str> {
+    let (feature, plane) = selector_parts(input)?;
     let mut selection = Vec::new();
     for f in faces {
         if feature != "*" && f.feature != feature {
@@ -1064,3 +1068,6 @@ fn run_job(
     }
     Ok(result)
 }
+
+mod polynomial;
+pub use polynomial::solve_polynomial_native;

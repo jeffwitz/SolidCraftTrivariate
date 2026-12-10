@@ -23,6 +23,27 @@ The capability matrix below describes the state already integrated in
 `main`; candidate-only behavior is identified separately until reviewed and
 merged.
 
+**S5.1 native parent export integrated (2026-12-10).** The optional Rust
+library and `export-gismo` CLI write G+Smo XML plus explicit geometry,
+boundary and audit maps from persistent NURBS parents. Fifty seeded parents
+pass exact native roundtrip under translation, axis permutation and scaling;
+the pinned G+Smo reader and independent rational oracle pass the asymmetric
+geometry witness. Parent volumes remain authoritative and unchanged. The
+admitted class requires complete-side interfaces; partial interfaces are
+refused. This does not claim CAD validity, a generally conforming mechanics
+space, or Rust/G+Smo solver equivalence. See the [export contract](capabilities/gismo-native-parent-export.md)
+and [format decision](decisions/2026-12-10-gismo-native-export.md).
+
+**S5.1 optional mapped preflight tool (experimental, integrated).** The
+external G+Smo reader and mapped C0 preflight pass one two-patch full-side
+witness, including an affine patch test. This remains a single-witness tool,
+not a generally qualified analysis adapter. Partial interfaces, a common
+Rust/G+Smo analysis space, general mechanics boundary conditions and a 50-case
+preflight generator remain open. The upstream C++ sources are not vendored;
+the gsElasticity file-level license terms remain under review. See the [S5.1
+preflight report](reviews/2026-12-09-gismo-s51-preflight/README.md) and
+[preflight scope](capabilities/gismo-geometry-preflight.md).
+
 **Public documentation integration candidate (2026-12-09, branch
 `luna/integrate-public-documentation`, based on `b187558`).** The project
 overview, complete Sphinx/Rustdoc manual, local MathJax bundle, capability
@@ -260,6 +281,7 @@ their narrower admitted classes and qualification limits recorded above.
 | Straight exterior cap edge | The upper bound on setback comes from the editable layer and material clearance. Three generated stocks accept a first exterior treatment on the sharp aperture stock and preserve the opening, including exact replay. | [Perimeter construction](capabilities/embedded-edge-treatments.md) |
 | Adjacent exterior chamfers | Two equal-setback bevel operations may have different sizes. The witness checks exact overlap volume and replacement of the earlier operation. Mixed fillet junctions remain open. | [Perimeter construction](capabilities/embedded-edge-treatments.md) |
 | SolidCraft ribbon | Native edit, replacement, selection, Undo/Redo and save/reopen have desktop evidence on SolidCraft 0.52. An independent generated stock retained 16 parents through a 0.5 mm fillet and chamfer in the ribbon, with Undo/Redo and save/reopen verified. The delivered package at kernel revision `9a6099d` completed these desktop edits in 12.59 s and 5.81 s. | [Adapter contract](capabilities/solidcraft-embedded-vertical-edges.md) |
+| G+Smo native parent export | Optional Rust library/CLI adapter exports persistent NURBS parents as `TensorNurbs3` XML with exact identity and boundary sidecars. Fifty seeded/invariance cases and the pinned asymmetric XML reader witness pass. Full-side interfaces only; no mechanics qualification. | [Export contract](capabilities/gismo-native-parent-export.md), [format decision](decisions/2026-12-10-gismo-native-export.md) |
 | Side spline pocket after edge edits | At 1 mm the spline makes a closed pocket on rectangular comparison stock. The twelve-parent edited stock requires a conforming backing transition. At 12 mm the tool also intersects the original opening. The ribbon refuses the edited-stock cut. | [Reproduction and geometric obstruction](blockers/2026-12-03-spline-pocket-on-treated-side.md) |
 | Generality of the general edge path (in progress) | A seeded corpus of 24 planner bodies of different topologies is swept through preparation and the native transaction only. Integrated in `main`. All 24 bodies prepare (15 before). Vertical edges are admitted; the full sweep (about 20 min) has no certificate refusal and no arithmetic overflow; with planner corner supports (in `main` since `0a3f30c`, P3 note section 7) the acute gen20 vertices accept the four operations at 1/2, 1 and 2 mm through the public entry. The full sweep of `0a3f30c` (24 bodies) has no violation. Cap edges are refused (`LineageUnavailable`); they need a vertex structure and owner decisions O2-O6. | [Resumption guide](plans/2026-12-04-hard-problems-handoff.md) |
 | Cap through-cut on a treated native body (branch `claude/plugin-p3-acceptance`) | A closed profile on the top or bottom cap of a prepared sketch-layer operand is cut through the whole height: the section is rebuilt with the new removal and the recorded edge treatments are replayed; a treatment that no longer fits refuses the cut and is named. Host joints tangent within one quantum are made exactly tangent (deviation below `APPROX`). Accepted in SolidCraft on an L profile with a 0.5 mm reentrant fillet and a fit spline. Open: reentrant fold capacity after re-planning, host edits of imports carrying an attached sketch, generator and invariance tests. | [Capability](capabilities/cap-through-cut.md) |

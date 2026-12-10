@@ -74,6 +74,7 @@ def write(feature, jobfile, fields, output, n):
     out = vtk.vtkXMLUnstructuredGridWriter()
     out.SetFileName(str(output))
     out.SetInputData(grid)
+    out.SetDataModeToBinary()
     if out.Write() != 1:
         raise IOError("failed to write ParaView output")
 

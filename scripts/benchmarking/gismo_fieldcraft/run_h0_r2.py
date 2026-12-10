@@ -379,6 +379,7 @@ def verify_execute_gate(root: Path, input_manifest: Path, sequence_sha256: str, 
         raise R2Error("committed r2 sequence pins a different input manifest")
     runner_sha = _sequence_value(sequence, "Runner SHA-256")
     comparator_sha = _sequence_value(sequence, "Comparator SHA-256")
+    plan_sha = _sequence_value(sequence, "Preflight plan SHA-256")
     if runner_sha != sha256_file(root / SCRIPT_RELATIVE):
         raise R2Error("committed r2 sequence pins a different runner")
     if comparator_sha != sha256_file(root / COMPARATOR_RELATIVE):
@@ -387,6 +388,10 @@ def verify_execute_gate(root: Path, input_manifest: Path, sequence_sha256: str, 
     _committed_file(root, relative_input, input_sha256)
     _committed_file(root, SCRIPT_RELATIVE, runner_sha)
     _committed_file(root, COMPARATOR_RELATIVE, comparator_sha)
+    _committed_file(root, OUTPUT_RELATIVE / "preflight-plan.json", plan_sha)
+    for label in ("q16", "q32"):
+        validation_sha = _sequence_value(sequence, f"G+Smo {label} validate-only SHA-256")
+        _committed_file(root, OUTPUT_RELATIVE / label / "gismo-validation.json", validation_sha)
 
 
 def _canonical_plan_bytes(plan: dict[str, Any]) -> bytes:

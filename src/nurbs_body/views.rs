@@ -444,8 +444,7 @@ fn face_json(
 }
 
 fn raw_view(body: &NurbsBody, budget: usize) -> Result<Json> {
-    body.validate_structure()?;
-    let cells = extract(body, close_grid(body, budget)?)?;
+    let cells = body.exact_conforming_cells(budget)?;
     let blocks = cells
         .iter()
         .map(|cell| cell.block.clone())
@@ -494,6 +493,13 @@ fn raw_view(body: &NurbsBody, budget: usize) -> Result<Json> {
 }
 
 impl NurbsBody {
+    /// Exact temporary tensor cells, including propagated partial interface
+    /// and exterior bounds, retaining each persistent parent's parameter domain.
+    pub(crate) fn exact_conforming_cells(&self, budget: usize) -> Result<Vec<BezierCellView>> {
+        self.validate_structure()?;
+        extract(self, close_grid(self, budget)?)
+    }
+
     /// Builds and checks one closed exterior shell from temporary cell views.
     /// Multi-component/void classification and unsupported legacy trace degrees
     /// or gauges are explicit adapter refusals, not invalidation of the body.

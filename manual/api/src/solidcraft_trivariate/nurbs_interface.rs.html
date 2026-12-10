@@ -113,7 +113,7 @@
 <a href=#110 id=110 data-nosnippet>110</a>    }
 <a href=#111 id=111 data-nosnippet>111</a>}
 <a href=#112 id=112 data-nosnippet>112</a>
-<a href=#113 id=113 data-nosnippet>113</a><span class="kw">fn </span>source_tangent(orientation: Orientation, output: usize) -&gt; usize {
+<a href=#113 id=113 data-nosnippet>113</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>source_tangent(orientation: Orientation, output: usize) -&gt; usize {
 <a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">if </span>orientation.swap {
 <a href=#115 id=115 data-nosnippet>115</a>        <span class="number">1 </span>- output
 <a href=#116 id=116 data-nosnippet>116</a>    } <span class="kw">else </span>{
@@ -121,7 +121,7 @@
 <a href=#118 id=118 data-nosnippet>118</a>    }
 <a href=#119 id=119 data-nosnippet>119</a>}
 <a href=#120 id=120 data-nosnippet>120</a>
-<a href=#121 id=121 data-nosnippet>121</a><span class="kw">fn </span>reversed(orientation: Orientation, output: usize) -&gt; bool {
+<a href=#121 id=121 data-nosnippet>121</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>reversed(orientation: Orientation, output: usize) -&gt; bool {
 <a href=#122 id=122 data-nosnippet>122</a>    <span class="kw">if </span>output == <span class="number">0 </span>{
 <a href=#123 id=123 data-nosnippet>123</a>        orientation.flip_first
 <a href=#124 id=124 data-nosnippet>124</a>    } <span class="kw">else </span>{
@@ -129,7 +129,7 @@
 <a href=#126 id=126 data-nosnippet>126</a>    }
 <a href=#127 id=127 data-nosnippet>127</a>}
 <a href=#128 id=128 data-nosnippet>128</a>
-<a href=#129 id=129 data-nosnippet>129</a><span class="kw">const </span>IDENTITY: Orientation = Orientation {
+<a href=#129 id=129 data-nosnippet>129</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">const </span>IDENTITY: Orientation = Orientation {
 <a href=#130 id=130 data-nosnippet>130</a>    swap: <span class="bool-val">false</span>,
 <a href=#131 id=131 data-nosnippet>131</a>    flip_first: <span class="bool-val">false</span>,
 <a href=#132 id=132 data-nosnippet>132</a>    flip_second: <span class="bool-val">false</span>,
@@ -186,7 +186,7 @@
 <a href=#183 id=183 data-nosnippet>183</a>        })
 <a href=#184 id=184 data-nosnippet>184</a>}
 <a href=#185 id=185 data-nosnippet>185</a>
-<a href=#186 id=186 data-nosnippet>186</a><span class="kw">fn </span>normalized(value: <span class="kw-2">&amp;</span>Q, interval: <span class="kw-2">&amp;</span>[Ratio; <span class="number">2</span>], reverse: bool) -&gt; Q {
+<a href=#186 id=186 data-nosnippet>186</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>normalized(value: <span class="kw-2">&amp;</span>Q, interval: <span class="kw-2">&amp;</span>[Ratio; <span class="number">2</span>], reverse: bool) -&gt; Q {
 <a href=#187 id=187 data-nosnippet>187</a>    <span class="kw">let </span>[lo, hi] = interval.map(q);
 <a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">let </span>parameter = (value - <span class="kw-2">&amp;</span>lo) / (hi - lo);
 <a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">if </span>reverse {

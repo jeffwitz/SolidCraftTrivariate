@@ -195,25 +195,25 @@ certificate is not an IGA convergence proof.</p>
 <td><p>Named studies only</p></td>
 <td><p>Separate analysis qualification; no general IGA solver coverage.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md">IGA on singular compact pocket</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/compact-pocket-native-stiffness.md">IGA on singular compact pocket</a></p></td>
 <td><p>Research result, not a general capability</p></td>
 <td><p>Named witness only</p></td>
 <td><p>Not qualified in SolidCraft</p></td>
-<td><p>M1/M3 pass; fixed M2 inconclusive; Duffy reference converges</p></td>
-<td><p>One Rust-generated witness; no general analysis admissibility claim.</p></td>
+<td><p>Native sharp pocket solved with local Duffy quadrature; same-solid five/nine-parent comparison at three refinements</p></td>
+<td><p>Witness-specific SciPy reception with exact integrability checks. The filleted pocket was also solved on thirteen temporary cells using a separate polynomial Q2 field.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md">Common C0 mechanical job, Rust and G+Smo</a></p></td>
 <td><p>Integrated</p></td>
 <td><p>Optional external G+Smo driver</p></td>
 <td><p>Command-line analysis</p></td>
-<td><p>FieldCraft h0 and replayed native through cut</p></td>
-<td><p>Rust and G+Smo share the rational Q2 reference cases. G+Smo also solves the native chamfer with a polynomial Q2 field on regular degree-four geometry. Rust separately solves the regular nine-parent sharp pocket.</p></td>
+<td><p>FieldCraft h0, native through cut, chamfer and regular nine-parent pocket</p></td>
+<td><p>The regular pocket uses rational Q2 on 34 conforming cells. The chamfer uses polynomial Q2 on the original degree-four geometry.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md">MFEM serial NURBS elasticity</a></p></td>
 <td><p>Integrated</p></td>
 <td><p>Optional MFEM 4.9 adapter</p></td>
 <td><p>Command-line analysis</p></td>
-<td><p>50 affine cases, FieldCraft h0, replayed native through cut and its chamfered successor</p></td>
+<td><p>50 affine cases, FieldCraft h0, replayed native through cut and its chamfered successor, and regular nine-parent sharp pocket</p></td>
 <td><p>Rational Q2 C0 with compatible patch gauges and complete interfaces. The native chamfer uses a polynomial Q2 field on the original NURBS geometry.</p></td>
 </tr>
 </tbody>

@@ -1,6 +1,7 @@
 # Optional G+Smo geometry preflight
 
-**State:** candidate adapter; not generally qualified or integrated.
+**State:** experimental validation utility; integrated under `tools/gismo`,
+but not a generally qualified analysis adapter.
 
 ## Admitted input class
 
@@ -37,11 +38,11 @@ the geometry ordinals and maps. G+Smo's `Geometry::id()` is not relied on for
 the XML identifier; the reader's `getAll` ordinal is cross-checked against the
 XML IDs and geometry map.
 
-Not qualified: arbitrary generated bodies, 50-instance rigid-motion/scale
+Not qualified: arbitrary generated bodies, a 50-instance rigid-motion/scale
 invariance, partial interfaces, a common Rust/G+Smo analysis space, mechanical
 comparison claims, FieldCraft, convergence, performance, or general mechanics
-boundary conditions. Consequently this candidate must not be described as a
-generally qualified interoperability capability.
+boundary conditions. Do not describe this utility as a generally qualified
+interoperability or mechanics capability.
 
 ## Qualification still required
 

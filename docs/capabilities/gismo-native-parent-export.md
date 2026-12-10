@@ -1,10 +1,10 @@
 # Native parent representation export to G+Smo
 
 Kind: Capability.
-Status: implementation candidate on `capability/s51-gismo-xml-export`, a
-subset of the owner-approved S5.1 interoperability boundary. This is a
-representation-transfer adapter. It does not qualify a body for CAD validity
-or analysis.
+Status: integrated in `main` as an optional library and CLI export adapter.
+The output is a representation transfer; it does not qualify a body for CAD
+validity or mechanical analysis. The output schemas and conversion contract
+are owner-approved in [the format decision](../decisions/2026-12-10-gismo-native-export.md).
 
 ## Inputs and admitted class
 
@@ -102,6 +102,10 @@ admissibility. Those remain separate contracts.
   though their XML `id` attributes are 0 and 1. Native identity therefore
   comes from the XML order and the explicit sidecar ordinal mapping, not that
   runtime property.
+- The optional mapped C0 preflight tool and its current single-witness limits
+  are specified separately in
+  [`gismo-geometry-preflight.md`](gismo-geometry-preflight.md). It is not a
+  general mechanical analysis adapter.
 
 Reproduce the external checks after building the optional pinned reader:
 

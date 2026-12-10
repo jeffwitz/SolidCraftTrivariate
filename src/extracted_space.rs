@@ -6,6 +6,8 @@
 //! boundary, so a compact parent geometry can be integrated with a distinct
 //! extracted field space.
 
+pub mod quadrature;
+
 use crate::constraint_system::Ratio;
 use crate::elasticity::{gauss, Matrix, Stiffness, Vector};
 use std::collections::{BTreeMap, BTreeSet};
@@ -303,7 +305,7 @@ pub struct NativeAssembly {
     pub quadrature_points: usize,
     pub cell_count: usize,
     pub quadrature_order: usize,
-    /// Deterministic fingerprint of the ordered physical quadrature points.
+    /// Deterministic fingerprint of the ordered physical quadrature points and reference weights.
     pub quadrature_signature: u64,
 }
 
@@ -317,10 +319,40 @@ pub fn assemble_sampled<F, B>(
     lambda: f64,
     mu: f64,
     order: usize,
+    sample: F,
+    body_force: B,
+) -> Result<NativeAssembly, &'static str>
+where
+    F: FnMut(usize, Vector) -> Result<(ElementGeometrySample, ElementBasisSample), &'static str>,
+    B: FnMut(Vector) -> Vector,
+{
+    assemble_sampled_weighted(
+        ndof,
+        cell_count,
+        lambda,
+        mu,
+        order,
+        |_, rule| quadrature::cell_points(rule, &[]),
+        sample,
+        body_force,
+    )
+}
+
+/// Assemble with a rule chosen for each cell. Its positive weights measure
+/// reference volume on the local unit cube. `sample` supplies the physical
+/// geometry Jacobian on that same cube; the integrator applies it exactly once.
+pub fn assemble_sampled_weighted<Q, F, B>(
+    ndof: usize,
+    cell_count: usize,
+    lambda: f64,
+    mu: f64,
+    order: usize,
+    mut rule: Q,
     mut sample: F,
     mut body_force: B,
 ) -> Result<NativeAssembly, &'static str>
 where
+    Q: FnMut(usize, &[(f64, f64)]) -> Result<Vec<quadrature::WeightedPoint>, &'static str>,
     F: FnMut(usize, Vector) -> Result<(ElementGeometrySample, ElementBasisSample), &'static str>,
     B: FnMut(Vector) -> Vector,
 {
@@ -342,86 +374,86 @@ where
     for cell in 0..cell_count {
         let mut local_ids: Option<Vec<usize>> = None;
         let mut local = Vec::<Matrix>::new();
-        for &(u, wu) in &points {
-            for &(v, wv) in &points {
-                for &(w, ww) in &points {
-                    let (geometry, basis) = sample(cell, [u, v, w])?;
-                    if !geometry.determinant.is_finite()
-                        || geometry.determinant <= 0.
-                        || geometry.position.iter().any(|x| !x.is_finite())
-                        || basis.dofs.is_empty()
-                        || basis.values.len() != basis.dofs.len()
-                        || basis.physical_gradients.len() != basis.dofs.len()
-                        || basis.dofs.iter().any(|&d| d >= ndof)
-                        || basis.values.iter().any(|x| !x.is_finite())
-                        || basis
-                            .physical_gradients
-                            .iter()
-                            .flatten()
-                            .any(|x| !x.is_finite())
-                    {
-                        return Err("invalid geometry or basis sample");
-                    }
-                    if let Some(ids) = &local_ids {
-                        if ids != &basis.dofs {
-                            return Err("element DOF map changed across quadrature points");
-                        }
-                    } else {
-                        if basis.dofs.iter().copied().collect::<BTreeSet<_>>().len()
-                            != basis.dofs.len()
-                        {
-                            return Err("duplicate global DOF in sampled element");
-                        }
-                        local_ids = Some(basis.dofs.clone());
-                        let n = basis.dofs.len();
-                        local = vec![[[0.; 3]; 3]; n * n];
-                    }
-                    let measure = geometry.determinant * wu * wv * ww;
-                    for word in [
-                        cell as u64,
-                        u.to_bits(),
-                        v.to_bits(),
-                        w.to_bits(),
-                        geometry.determinant.to_bits(),
-                        geometry.position[0].to_bits(),
-                        geometry.position[1].to_bits(),
-                        geometry.position[2].to_bits(),
-                    ]
-                    .into_iter()
-                    .chain(
-                        geometry
-                            .jacobian_columns
-                            .iter()
-                            .flatten()
-                            .map(|x| x.to_bits()),
-                    ) {
-                        qsignature ^= word;
-                        qsignature = qsignature.wrapping_mul(0x100000001b3);
-                    }
-                    volume += measure;
-                    point_count += 1;
-                    let force_value = body_force(geometry.position);
-                    if force_value.iter().any(|x| !x.is_finite()) {
-                        return Err("nonfinite body force");
-                    }
-                    for (a, &dof) in basis.dofs.iter().enumerate() {
-                        for component in 0..3 {
-                            force[3 * dof + component] +=
-                                measure * basis.values[a] * force_value[component];
-                        }
-                    }
-                    for (i, &gi) in basis.physical_gradients.iter().enumerate() {
-                        for (j, &gj) in basis.physical_gradients.iter().enumerate().take(i + 1) {
-                            let diag = mu * dot(gi, gj);
-                            let entry = &mut local[i * basis.dofs.len() + j];
-                            for a in 0..3 {
-                                for b in 0..3 {
-                                    let value = lambda * gi[a] * gj[b]
-                                        + mu * gi[b] * gj[a]
-                                        + if a == b { diag } else { 0. };
-                                    entry[a][b] += measure * value;
-                                }
-                            }
+        for ([u, v, w], weight) in rule(cell, &points)? {
+            if !(weight.is_finite() && weight > 0.)
+                || [u, v, w].iter().any(|x| !(0.0..=1.0).contains(x))
+            {
+                return Err("invalid cell quadrature point or weight");
+            }
+            let (geometry, basis) = sample(cell, [u, v, w])?;
+            if !geometry.determinant.is_finite()
+                || geometry.determinant <= 0.
+                || geometry.position.iter().any(|x| !x.is_finite())
+                || basis.dofs.is_empty()
+                || basis.values.len() != basis.dofs.len()
+                || basis.physical_gradients.len() != basis.dofs.len()
+                || basis.dofs.iter().any(|&d| d >= ndof)
+                || basis.values.iter().any(|x| !x.is_finite())
+                || basis
+                    .physical_gradients
+                    .iter()
+                    .flatten()
+                    .any(|x| !x.is_finite())
+            {
+                return Err("invalid geometry or basis sample");
+            }
+            if let Some(ids) = &local_ids {
+                if ids != &basis.dofs {
+                    return Err("element DOF map changed across quadrature points");
+                }
+            } else {
+                if basis.dofs.iter().copied().collect::<BTreeSet<_>>().len() != basis.dofs.len() {
+                    return Err("duplicate global DOF in sampled element");
+                }
+                local_ids = Some(basis.dofs.clone());
+                let n = basis.dofs.len();
+                local = vec![[[0.; 3]; 3]; n * n];
+            }
+            let measure = geometry.determinant * weight;
+            for word in [
+                cell as u64,
+                u.to_bits(),
+                v.to_bits(),
+                w.to_bits(),
+                weight.to_bits(),
+                geometry.determinant.to_bits(),
+                geometry.position[0].to_bits(),
+                geometry.position[1].to_bits(),
+                geometry.position[2].to_bits(),
+            ]
+            .into_iter()
+            .chain(
+                geometry
+                    .jacobian_columns
+                    .iter()
+                    .flatten()
+                    .map(|x| x.to_bits()),
+            ) {
+                qsignature ^= word;
+                qsignature = qsignature.wrapping_mul(0x100000001b3);
+            }
+            volume += measure;
+            point_count += 1;
+            let force_value = body_force(geometry.position);
+            if force_value.iter().any(|x| !x.is_finite()) {
+                return Err("nonfinite body force");
+            }
+            for (a, &dof) in basis.dofs.iter().enumerate() {
+                for component in 0..3 {
+                    force[3 * dof + component] +=
+                        measure * basis.values[a] * force_value[component];
+                }
+            }
+            for (i, &gi) in basis.physical_gradients.iter().enumerate() {
+                for (j, &gj) in basis.physical_gradients.iter().enumerate().take(i + 1) {
+                    let diag = mu * dot(gi, gj);
+                    let entry = &mut local[i * basis.dofs.len() + j];
+                    for a in 0..3 {
+                        for b in 0..3 {
+                            let value = lambda * gi[a] * gj[b]
+                                + mu * gi[b] * gj[a]
+                                + if a == b { diag } else { 0. };
+                            entry[a][b] += measure * value;
                         }
                     }
                 }

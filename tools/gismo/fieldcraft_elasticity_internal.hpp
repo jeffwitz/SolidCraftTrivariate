@@ -42,7 +42,7 @@ struct Bundle {
 };
 
 struct Arguments {
-    std::string bundle, output, mode, supplement_sha;
+    std::string bundle, output, mode, supplement_sha, authorization_record_sha256;
     std::vector<std::string> argv;
     int quadrature_order=0;
 };
@@ -55,7 +55,7 @@ Json parseJson(const std::string &path);
 Bundle loadBundle(const Arguments &args);
 JsonOut validationOutput(const Bundle &bundle, const Arguments &args, const std::string &binaryPath);
 void writeOutput(const std::string &filename, const JsonOut &value);
-void requireFrozenPilotGate(const Arguments &args, const std::string &binaryPath);
+std::string requireFrozenPilotGate(const Arguments &args, const std::string &binaryPath);
 void runFrozenPilot(Bundle &bundle, const Arguments &args, const std::string &binaryPath);
 Arguments parseArguments(int argc, char **argv);
 } // namespace fieldcraft

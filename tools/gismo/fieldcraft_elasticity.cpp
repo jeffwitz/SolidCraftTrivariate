@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -13,7 +14,9 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <sys/stat.h>
 #include <tuple>
+#include <unistd.h>
 
 #ifndef SCT_GISMO_SHA
 #define SCT_GISMO_SHA "unknown"
@@ -573,6 +576,15 @@ JsonOut validationOutput(const Bundle &bundle, const Arguments &args, const std:
     out["case"] = "x64_y64";
     out["level"] = 0;
     out["quadrature_order_per_direction"] = args.quadrature_order;
+    out["command_argv"] = JsonOut(::Json::arrayValue);
+    for (const std::string &argument : args.argv) out["command_argv"].append(argument);
+    out["output_path"] = args.output;
+    if (args.authorization_record_sha256.empty())
+        out["authorization_record_sha256"] = ::Json::Value();
+    else
+        out["authorization_record_sha256"] = args.authorization_record_sha256;
+    if (args.supplement_sha.empty()) out["pilot_sequence_sha256"] = ::Json::Value();
+    else out["pilot_sequence_sha256"] = args.supplement_sha;
     out["quadrature_options"]["quA"] = 0;
     out["quadrature_options"]["quB"] = args.quadrature_order;
     out["geometry"]["patch_count"] = kPatchCount;
@@ -615,18 +627,45 @@ JsonOut validationOutput(const Bundle &bundle, const Arguments &args, const std:
 }
 
 void writeOutput(const std::string &filename, const JsonOut &value) {
-    std::ofstream output(filename.c_str(), std::ios::binary);
-    if (!output) throw std::runtime_error("cannot open output: " + filename);
     ::Json::StreamWriterBuilder builder;
     builder["indentation"] = "  ";
-    output << ::Json::writeString(builder, value) << '\n';
-    if (!output) throw std::runtime_error("failed to write output: " + filename);
+    const std::string serialized = ::Json::writeString(builder, value) + "\n";
+    std::string temporary = filename + ".tmp.XXXXXX";
+    std::vector<char> temporaryPath(temporary.begin(), temporary.end());
+    temporaryPath.push_back('\0');
+    int descriptor = mkstemp(temporaryPath.data());
+    if (descriptor < 0) throw std::runtime_error("cannot create output temporary file: " + filename);
+    bool descriptorOpen = true;
+    bool published = false;
+    try {
+        std::size_t written = 0;
+        while (written < serialized.size()) {
+            const ssize_t count = ::write(descriptor, serialized.data() + written, serialized.size() - written);
+            if (count < 0 && errno == EINTR) continue;
+            if (count <= 0) throw std::runtime_error("failed to write output temporary file: " + filename);
+            written += static_cast<std::size_t>(count);
+        }
+        if (::fsync(descriptor) != 0) throw std::runtime_error("failed to sync output temporary file: " + filename);
+        const int closeStatus = ::close(descriptor);
+        descriptorOpen = false;
+        if (closeStatus != 0) throw std::runtime_error("failed to close output temporary file: " + filename);
+        if (::link(temporaryPath.data(), filename.c_str()) != 0)
+            throw std::runtime_error("refusing to overwrite an existing output or publish output: " + filename);
+        published = true;
+    } catch (...) {
+        if (descriptorOpen) ::close(descriptor);
+        ::unlink(temporaryPath.data());
+        throw;
+    }
+    if (::unlink(temporaryPath.data()) != 0 && !published)
+        throw std::runtime_error("failed to remove output temporary file: " + filename);
 }
 
 Arguments parseArguments(int argc, char **argv) {
     Arguments args;
     bool validateOnly = false;
     bool runPilot = false;
+    bool bundleSeen = false, outputSeen = false, quadratureSeen = false, modeSeen = false;
     args.argv.push_back(argv[0]);
     for (int i = 1; i < argc; ++i) {
         const std::string option = argv[i];
@@ -636,18 +675,40 @@ Arguments parseArguments(int argc, char **argv) {
             args.argv.push_back(argv[i + 1]);
             return argv[++i];
         };
-        if (option == "--bundle") args.bundle = next(option);
-        else if (option == "--output") args.output = next(option);
-        else if (option == "--quadrature-order") args.quadrature_order = std::stoi(next(option));
-        else if (option == "--validate-only") { validateOnly = true; args.mode = "validate-only"; }
+        if (option == "--bundle") {
+            if (bundleSeen) throw std::runtime_error("repeated --bundle option");
+            bundleSeen = true;
+            args.bundle = next(option);
+        }
+        else if (option == "--output") {
+            if (outputSeen) throw std::runtime_error("repeated --output option");
+            outputSeen = true;
+            args.output = next(option);
+        }
+        else if (option == "--quadrature-order") {
+            if (quadratureSeen) throw std::runtime_error("repeated --quadrature-order option");
+            quadratureSeen = true;
+            const std::string order = next(option);
+            if (order != "16" && order != "32")
+                throw std::runtime_error("quadrature order must be exactly 16 or 32");
+            args.quadrature_order = std::stoi(order);
+        }
+        else if (option == "--validate-only") {
+            if (modeSeen) throw std::runtime_error("repeated or conflicting mode option");
+            modeSeen = true;
+            validateOnly = true;
+            args.mode = "validate-only";
+        }
         else if (option == "--run-frozen-pilot") {
+            if (modeSeen) throw std::runtime_error("repeated or conflicting mode option");
+            modeSeen = true;
             runPilot = true;
             args.mode = "run-frozen-pilot";
             args.supplement_sha = next(option);
         }
         else throw std::runtime_error("unknown option: " + option);
     }
-    if (args.bundle.empty() || args.output.empty())
+    if (!bundleSeen || !outputSeen || !quadratureSeen || args.bundle.empty() || args.output.empty())
         throw std::runtime_error("usage: fieldcraft_elasticity --bundle DIR --quadrature-order 16|32 --output FILE [--validate-only | --run-frozen-pilot SUPPLEMENT_SHA]");
     if (args.quadrature_order != 16 && args.quadrature_order != 32)
         throw std::runtime_error("quadrature order must be 16 or 32");
@@ -655,17 +716,26 @@ Arguments parseArguments(int argc, char **argv) {
     return args;
 }
 
+void requireNewOutputPath(const std::string &filename) {
+    struct stat status {};
+    if (::lstat(filename.c_str(), &status) == 0)
+        throw std::runtime_error("refusing to overwrite an existing output: " + filename);
+    if (errno != ENOENT)
+        throw std::runtime_error("cannot inspect requested output path: " + filename);
+}
+
 } // namespace fieldcraft
 
 int main(int argc, char **argv) {
     try {
-        const fieldcraft::Arguments args = fieldcraft::parseArguments(argc, argv);
+        fieldcraft::Arguments args = fieldcraft::parseArguments(argc, argv);
+        fieldcraft::requireNewOutputPath(args.output);
         char resolved[PATH_MAX];
         if (!realpath(argv[0], resolved))
             throw std::runtime_error("cannot resolve the invoked fieldcraft_elasticity executable path");
         const std::string binaryPath = resolved;
         if (args.mode == "run-frozen-pilot")
-            fieldcraft::requireFrozenPilotGate(args, binaryPath);
+            args.authorization_record_sha256 = fieldcraft::requireFrozenPilotGate(args, binaryPath);
         fieldcraft::Bundle bundle = fieldcraft::loadBundle(args);
         if (args.mode == "validate-only") {
             fieldcraft::writeOutput(args.output, fieldcraft::validationOutput(bundle, args, binaryPath));

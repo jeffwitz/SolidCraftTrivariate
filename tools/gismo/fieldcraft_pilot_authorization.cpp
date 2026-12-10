@@ -3,6 +3,7 @@
 #include "fieldcraft_elasticity_internal.hpp"
 #include <algorithm>
 #include <array>
+#include <boost/property_tree/json_parser.hpp>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -273,15 +274,25 @@ void verifyRuntimeGate(const Json &gate, const Json &environment, const Json &au
         || !gate.get<bool>("fieldcraft_solve_enabled", false))
         throw std::runtime_error("frozen pre-run gate keeps this FieldCraft pilot disabled");
     const Json &record = gate.get_child("passed.campaign_environment_snapshot");
+    const std::string environmentBytes = readBytes(rootPath(kPinnedInputs[4].second));
+    const std::string environmentSha = sha256(environmentBytes);
+    const std::string embeddedSha = environment.get<std::string>("manifest_sha256", "");
     if (!record.get<bool>("campaign_launch_allowed", false)
         || !record.get<bool>("gismo_campaign_mechanics_binary_pinned", false))
         throw std::runtime_error("frozen pre-run record has not cleared campaign launch gates");
+    if (!isSha256(embeddedSha)
+        || environmentSha != pins.get<std::string>("campaign_environment")
+        || record.get<std::string>("file_sha256", "") != environmentSha
+        || record.get<std::string>("embedded_manifest_sha256", "") != embeddedSha)
+        throw std::runtime_error("campaign environment raw or embedded SHA does not match the authorized snapshot");
     const Json &readiness = environment.get_child("campaign_readiness");
     if (!readiness.get<bool>("environment_capture_complete", false)
         || !readiness.get<bool>("frozen_toolchain_pins_match", false)
         || !readiness.get<bool>("gismo_campaign_driver_hash_recorded", false)
         || !readiness.get<bool>("rust_h0_assembly_driver_hash_recorded", false))
         throw std::runtime_error("campaign environment/executables are not fully pinned and refreshed");
+    if (!readiness.get_child("blockers").empty())
+        throw std::runtime_error("campaign environment still has readiness blockers");
     const Json &wrapper = environment.get_child("process_local_protocol_wrapper");
     if (wrapper.get<std::string>("path") != "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py"
         || wrapper.get<std::string>("sha256") != pins.get<std::string>("campaign_wrapper"))
@@ -309,11 +320,18 @@ std::map<std::string, std::vector<std::string>> readCommandPins(const Json &auth
     return result;
 }
 
-void requireFrozenPilotGate(const Arguments &args, const std::string &binaryPath) {
+std::string requireFrozenPilotGate(const Arguments &args, const std::string &binaryPath) {
     if (!isSha256(args.supplement_sha)) throw std::runtime_error("pilot sequence must be a SHA-256 value");
     const std::string authPath = rootPath(kAuthorizationRelativePath);
     const std::string sequence = readBytes(rootPath("docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md"));
-    const Json auth = parseJson(authPath), gate = parseJson(rootPath(kPinnedInputs[3].second));
+    const std::string authorizationBytes = readBytes(authPath);
+    std::istringstream authorizationStream(authorizationBytes);
+    Json auth;
+    try { boost::property_tree::read_json(authorizationStream, auth); }
+    catch (const std::exception &error) {
+        throw std::runtime_error("invalid JSON in committed authorization record: " + std::string(error.what()));
+    }
+    const Json gate = parseJson(rootPath(kPinnedInputs[3].second));
     const Json environment = parseJson(rootPath(kPinnedInputs[4].second));
     const std::string manifestSha = validateAuthorizationIdentity(auth, args, sha256(sequence));
     verifyInputAndRecordPins(auth, manifestSha, authPath);
@@ -321,6 +339,9 @@ void requireFrozenPilotGate(const Arguments &args, const std::string &binaryPath
     const auto commands = readCommandPins(auth, args);
     verifyBundlePins(auth, commands.at("gismo_q16"), commands.at("gismo_q32"), manifestSha);
     verifyBinaryPins(auth, binaryPath, environment);
+    if (readBytes(authPath) != authorizationBytes)
+        throw std::runtime_error("pre-run authorization changed while the G+Smo gate was validating it");
+    return sha256(authorizationBytes);
 }
 
 

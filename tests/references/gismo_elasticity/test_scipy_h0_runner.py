@@ -727,6 +727,72 @@ class ScipyH0RunnerAuthorizationTests(unittest.TestCase):
             verify_environment.assert_not_called()
             self.assertFalse(output_path.exists())
 
+    def test_synthetic_result_records_exact_authorized_argv_and_auth_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest_path, sequence_path, authorization_path, output_path = (
+                synthetic_git_repository(root)
+            )
+            authorized_argv = [
+                "runner.py", "--manifest", str(manifest_path), "--sequence",
+                str(sequence_path), "--authorization-record", str(authorization_path),
+                "--quadrature-order", "16", "--output", str(output_path),
+            ]
+            authorize_synthetic_repository(root, authorized_argv)
+            manifest_bytes = manifest_path.read_bytes()
+            sequence_bytes = sequence_path.read_bytes()
+            current_hashes = runner._current_input_hashes(root)
+            current_binaries = {
+                "gismo_mechanics": "1" * 64,
+                "rust_h0_assembly": "2" * 64,
+                "frozen_rust_cli": "3" * 64,
+            }
+            with (
+                patch.object(runner, "ROOT", root),
+                patch.object(runner, "MANIFEST_SHA256", digest(manifest_bytes)),
+                patch.object(runner, "PILOT_SEQUENCE_SHA256", digest(sequence_bytes)),
+                patch.object(runner, "MANIFEST_INDEX_SHA256", current_hashes["manifest_index"]),
+                patch.object(runner, "MAPPER_AUDIT_SHA256", current_hashes["gismo_mapper_audit"]),
+                patch.object(runner, "BOUNDARY_AUDIT_SHA256", current_hashes["boundary_load_audit"]),
+                patch.object(runner, "_read_pinned_campaign_binaries", return_value=(current_binaries, {})),
+                patch.object(runner, "_verify_oracle_environment"),
+                patch.object(runner.reference, "verify_environment", return_value={}),
+                patch.object(
+                    runner.structural_oracle,
+                    "load_manifest",
+                    return_value=json.loads(manifest_bytes),
+                ),
+                patch.object(
+                    runner,
+                    "_solve_authorized_h0",
+                    return_value={
+                        "schema": "fieldcraft_scipy_h0_reference_v1",
+                        "case": "x64_y64",
+                        "level": 0,
+                        "quadrature_order": 16,
+                        "mechanics_solved": True,
+                    },
+                ) as solve,
+            ):
+                receipt = runner.run_authorized_reference(
+                    manifest_path=manifest_path,
+                    sequence_path=sequence_path,
+                    authorization_path=authorization_path,
+                    quadrature_order=16,
+                    output_path=output_path,
+                    invocation_argv=authorized_argv,
+                )
+
+            self.assertEqual(receipt["command_argv"], authorized_argv)
+            self.assertEqual(receipt["authorization_record_sha256"], digest(authorization_path.read_bytes()))
+            written = json.loads(output_path.read_bytes())
+            self.assertEqual(written["command_argv"], authorized_argv)
+            self.assertEqual(
+                written["authorization_record_sha256"],
+                digest(authorization_path.read_bytes()),
+            )
+            solve.assert_called_once()
+
     def test_tampered_gismo_bundle_stops_before_scipy_assembly_or_output(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

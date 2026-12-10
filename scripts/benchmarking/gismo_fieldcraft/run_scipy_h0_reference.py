@@ -689,10 +689,11 @@ def run_authorized_reference(
         quadrature_order=quadrature_order,
         current_input_sha256=current_hashes,
     )
+    actual_argv = list(sys.argv if invocation_argv is None else invocation_argv)
     validate_authorized_scipy_argv(
         authorization["commands"],
         quadrature_order,
-        list(sys.argv if invocation_argv is None else invocation_argv),
+        actual_argv,
     )
     verified_bundle_directories = _verify_authorized_bundle_directories(root, authorization)
     current_binaries, _environment = _read_pinned_campaign_binaries(root)
@@ -725,6 +726,9 @@ def run_authorized_reference(
     result = _solve_authorized_h0(manifest_path, index_path, manifest, quadrature_order)
     result["pilot_sequence_sha256"] = sequence_digest
     result["authorization_record_sha256"] = sha256(authorization_bytes)
+    # Keep the exact process argv that was checked against the committed pin.
+    # argv[0] is included, matching the authorization command-vector contract.
+    result["command_argv"] = actual_argv
     result["campaign_environment_sha256"] = current_hashes["campaign_environment"]
     result["oracle_environment_sha256"] = current_hashes["oracle_environment"]
     result["bundle_file_sha256"] = authorization["bundle_file_sha256"]

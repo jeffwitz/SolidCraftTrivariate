@@ -5,6 +5,7 @@ import json
 from collections import defaultdict, deque
 from fractions import Fraction
 from pathlib import Path
+from native_cells import trace_classes
 
 # Local Bernstein control ordinals in source order (w fastest).
 HEX = (0, 18, 24, 6, 2, 20, 26, 8)
@@ -111,6 +112,15 @@ def export(manifest):
     if any(len(set(c["scalar_dofs"])) != 27 for c in cells):
         raise ValueError("collapsed degrees of freedom in a Q2 cell")
     gauges = patch_gauges(cells, manifest["c0_faces"])
+    classes = trace_classes([c["id"] for c in cells], manifest["c0_faces"])
+    # Disconnected, geometrically coincident controls must stay independent.
+    roots = {}
+    for c, labels in zip(cells, classes):
+        for dof, label in zip(c["scalar_dofs"], labels):
+            if roots.setdefault(dof, label) != label:
+                raise ValueError(
+                    "analysis DOF shared across disconnected native traces"
+                )
     # Deduplicate only IDs from the certified trace topology.
     vertices = sorted({c["scalar_dofs"][i] for c in cells for i in HEX})
     vertex_ids = {dof: i for i, dof in enumerate(vertices)}

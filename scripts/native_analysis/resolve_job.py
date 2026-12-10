@@ -1,5 +1,6 @@
 """Resolve semantic selectors of a mechanical job on complete exterior NURBS sides."""
 import argparse
+import hashlib
 import json
 from itertools import product
 from pathlib import Path
@@ -63,6 +64,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     inputs = (args.body, args.geometry_map, args.boundary_map, args.job)
     result = resolve(*(json.loads(path.read_text()) for path in inputs))
+    result["job_sha256"] = hashlib.sha256(args.job.read_bytes()).hexdigest()
     with args.output.open("x") as stream:
         json.dump(result, stream, indent=2)
         stream.write("\n")

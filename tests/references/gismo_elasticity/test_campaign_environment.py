@@ -14,8 +14,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 REFERENCE = Path(__file__).resolve().parent
-REPORT_SHA256 = "2a806b69324fb27aacd3f280f35babf185b0a8715f8aaab5b556e527e8e03591"
-REPORT_FILE_SHA256 = "a57694adf536f9df342503c1af07d90ef2b34fe19f0ff01b0190c4b5bf7a0bd3"
+REPORT_SHA256 = "eec1f427cc34e20cc2405c78f15f8ac7c6047dc1b397ed059ce559005ec7466d"
+REPORT_FILE_SHA256 = "14ca2890b0f2fbd0166d27a5a14ee5a9631cdce927bcd4b24fc70afb9d1d1986"
 sys.path.insert(0, str(ROOT / "scripts/benchmarking/gismo_fieldcraft"))
 import campaign_environment  # noqa: E402
 
@@ -128,7 +128,7 @@ class CampaignEnvironmentTests(unittest.TestCase):
         )
         self.assertEqual(
             executables["gismo_campaign_mechanics_driver"]["sha256"],
-            "c649ac374b90c61bc43247b8a7215b7a5f23cbd1ccacdf331405c5dbc11437d3",
+            "be139f72b6c1b7c98589d03ed661f9f990c28560c4f39b5e19103d4aafde172a",
         )
         self.assertEqual(
             audits["native_gismo_mapper"]["sha256"],

@@ -55,8 +55,8 @@
         "pinned_gismo_library_match": true
       },
       "path": "/tmp/sct-gismo-frozen-pilot-cmake/fieldcraft_elasticity",
-      "sha256": "c649ac374b90c61bc43247b8a7215b7a5f23cbd1ccacdf331405c5dbc11437d3",
-      "size_bytes": 547688
+      "sha256": "be139f72b6c1b7c98589d03ed661f9f990c28560c4f39b5e19103d4aafde172a",
+      "size_bytes": 547680
     },
     "rust_cli": {
       "path": "/tmp/sct-gismo-frozen-pilot-target/release/solidcraft-trivariate",
@@ -305,7 +305,7 @@
       "examples/gismo_fieldcraft_h0_assembly.rs": "423f533a3cb8ff2380220f8b29dcf5ca112899c8fa25386130f649448591d916",
       "scripts/benchmarking/gismo_fieldcraft/audit_boundary_loads.py": "f04106c2f268f401b1d5a89c00c89bca9e770306d2a29a8bfdd2513629df35ef",
       "scripts/benchmarking/gismo_fieldcraft/audit_gismo_mapper.py": "e58ea86697d3ae230ad4feaf6e9e5b58cf3a25400436d35258365cb2293ccc27",
-      "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py": "292e7fd29012f4d153264a1ca1fb8a37ebb8421262b29cc77fc218c1f58d27e1",
+      "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py": "934d5749515b9bdf09414d87a61f76d25f6688f98b4a05f48ec401b508bad4d9",
       "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py": "f1c273719e72cc4e1d9b3e9a31181c9edeacdca56896e5e1f225f2a978cfe070",
       "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py": "f2e05498deeff9b27271e53b84682bad1a6291934d8d0f1b6f0745946704daae",
       "scripts/benchmarking/gismo_fieldcraft/h0_pilot_cli.py": "2ea9b699030a52e07fc20c941994517d9c888f1c1cf60ee2039005e0bd65f20a",
@@ -327,10 +327,10 @@
       "tools/gismo/fieldcraft_elasticity.cpp": "bafb0810a282d7cedfd91f4a5e0f13bdce6a868a81c066df7f258d4022ba3f99",
       "tools/gismo/fieldcraft_elasticity_internal.hpp": "b8816d6eb80127dbd1bb4fe0909900d9d36b99f0d2b53dea1f9fca71b5b3eb6a",
       "tools/gismo/fieldcraft_elasticity_solver.cpp": "b9e0ca4dbcc100408ab0c13ee0eedbd03292240d80285baa411b5376322a9f28",
-      "tools/gismo/fieldcraft_pilot_authorization.cpp": "11d1a9587fc81b01798b6d04b404593b2741ed08d1b8b7cbd201b52463797d62"
+      "tools/gismo/fieldcraft_pilot_authorization.cpp": "e8f44a55a0491a99b85a2f47ea7fef7c9cfe05640a01e15c8857bb784b6c955f"
     }
   },
-  "manifest_sha256": "2a806b69324fb27aacd3f280f35babf185b0a8715f8aaab5b556e527e8e03591",
+  "manifest_sha256": "eec1f427cc34e20cc2405c78f15f8ac7c6047dc1b397ed059ce559005ec7466d",
   "memory": {
     "host_swap_total_bytes": 8589930496,
     "host_total_bytes": 33099907072
@@ -403,7 +403,7 @@
     },
     "rust_campaign_driver": {
       "excluded_paths": [],
-      "head": "3783e43d1312d8d999d66718ab5341a48e72c45b",
+      "head": "89e860e153c2e38a428910ab1a68913cb0ebd132",
       "path": "/tmp/sct-gismo-fieldcraft-frozen-pilot",
       "source_worktree_clean": true,
       "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

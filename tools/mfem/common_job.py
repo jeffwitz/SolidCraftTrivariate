@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from export_mesh import export
+from native_cells import as_manifest
 
 
 def prepare(job, resolved, boundary):
@@ -34,10 +35,18 @@ def prepare(job, resolved, boundary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("manifest", "job", "resolved-job", "solver", "output-dir"):
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--manifest", type=Path)
+    source.add_argument("--native-body", type=Path)
+    parser.add_argument("--geometry-map", type=Path)
+    for key in ("job", "resolved-job", "solver", "output-dir"):
         parser.add_argument("--"+key, type=Path, required=True)
     args = parser.parse_args()
-    mesh, boundary = export(json.loads(args.manifest.read_text()))
+    if args.native_body and not args.geometry_map:
+        parser.error("--native-body requires its --geometry-map")
+    manifest = (as_manifest(json.loads(args.native_body.read_text()), json.loads(args.geometry_map.read_text()))
+                if args.native_body else json.loads(args.manifest.read_text()))
+    mesh, boundary = export(manifest)
     params = prepare(json.loads(args.job.read_text()), json.loads(args.resolved_job.read_text()), boundary)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     def write(name, value):

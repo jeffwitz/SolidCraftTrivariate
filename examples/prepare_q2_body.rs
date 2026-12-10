@@ -10,6 +10,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let source = parse(&std::fs::read_to_string(input)?)?;
     let mut body = if source.field("schema")?.text()? == "native_nurbs_body_v1" {
         NurbsBody::from_json(&source)?
+    } else if source.field("schema")?.text()?
+        == solidcraft_trivariate::section_patches::FEATURE_SCHEMA
+    {
+        solidcraft_trivariate::mechanical_job::native_q2_analysis_body(&source)?
     } else {
         NurbsBody::from_legacy(&source)?
     };

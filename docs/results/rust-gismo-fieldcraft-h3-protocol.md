@@ -125,8 +125,15 @@ evidence is committed:
    audit pass their focused tests and their exact hashes are in `run-pins.md`.
 2. The h3 job generator reproduces the committed q16 job byte-for-byte; the
    selected supports/load resolve to the five and one source faces above.
-3. Rust's `solve-job` accepts the prepared h3 plan without invoking a solve
-   during validation. Its source and executable revisions are identified.
+3. The h3 job generator and tests validate the job schema fields used by this
+   job, q16 order, selectors, ten roots and complete 10/80/640 refinement
+   plan without invoking a solver. Independent h3 manifest, mapper and
+   boundary audits verify the same design-face selections and exact side
+   identities. There is no existing Rust no-solve command for a mechanical
+   job: `solve-job` performs assembly and solve, so it must not be used as a
+   sacrificial preflight. Freeze the exact Rust source revision and executable
+   SHA-256 in `run-pins.md` before the first Rust invocation; that first
+   `solve-job` is the actual pinned measurement, and any refusal is retained.
 4. The G+Smo exporter and C++ reader support h3; `--validate-only` confirms
    patch/interface/boundary counts, actual mapper permutations, C0 traces,
    and input hashes. `solver_invoked`, assembly and solve must all be false in
@@ -182,11 +189,14 @@ The exact commands and paths are completed in the pre-run pin commit. The
 intended order is sequential:
 
 1. Reproduce the h3 job and audit all frozen input hashes.
-2. Export the G+Smo bundle and perform a no-solve validation readback.
-3. Commit the run pins and confirm no protocol input changed afterward.
-4. Run Rust h3 q16 once.
-5. Run G+Smo/gsElasticity h3 q16 once.
-6. Compare outputs with the h1/h2 q16 observables and thresholds, and store
+2. Run the no-solve Python job tests and independent h3 manifest/mapper/
+   boundary audits.
+3. Export the G+Smo bundle and perform a no-solve validation readback.
+4. Build and hash the exact Rust and G+Smo executables; commit the run pins
+   and confirm no protocol input changed afterward.
+5. Run Rust h3 q16 once.
+6. Run G+Smo/gsElasticity h3 q16 once.
+7. Compare outputs with the h1/h2 q16 observables and thresholds, and store
    the full records plus a compact gate summary.
 
 The h0 q16/q32 report is the only present K/F matrix cross-check. The h1/h2

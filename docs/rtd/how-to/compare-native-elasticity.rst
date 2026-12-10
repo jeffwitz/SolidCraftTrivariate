@@ -40,6 +40,19 @@ and job, choosing distinct output directories:
      --prepare-q2 target/release/examples/prepare_q2_body \
      --model part.model.json --job job.json --output results/gismo
 
+For MFEM, build the optional serial driver under ``tools/mfem``. Use the
+same input files and a separate output directory:
+
+.. code-block:: sh
+
+   python3 scripts/solve_native.py --engine mfem --cli target/release/solidcraft-trivariate \
+     --prepare-q2 target/release/examples/prepare_q2_body --mfem /path/to/solve_nurbs \
+     --model part.model.json --job job.json --output results/mfem
+
+The FieldCraft bracket and replayed plate with a through cut have been
+solved with all three engines. A finite-depth pocket with partial sides
+requires a separately admissible analysis view.
+
 The external executable assembles its own stiffness and load from the NURBS
 geometry. When comparing fields, preserve the order of the analysis patches
 and use the same material law in both evaluations. The comparison exporter

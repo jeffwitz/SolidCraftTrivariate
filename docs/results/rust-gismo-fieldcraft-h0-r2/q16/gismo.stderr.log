@@ -1,0 +1,3 @@
+Ensure `it!=m_ints.end()` Invalid request (setInt): quA is not a int; it is a real (value:1).
+/tmp/gismo-s51-pinned/src/gsIO/gsOptionList.cpp, line 160 (setInt)
+fieldcraft_elasticity: GISMO_ENSURE

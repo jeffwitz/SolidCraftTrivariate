@@ -1,6 +1,6 @@
 # Preparing C0 mechanical jobs for external engines
 
-Kind: Capability (in development).
+Kind: Capability.
 
 A full-side tensor NURBS export has explicit patch ordinals and oriented
 interfaces. The source of boundary conditions is a solidcraft_mechanical_job_v1
@@ -48,7 +48,7 @@ block model and job in Rust. The external adapter degree-elevates single
 spans exactly before numerical XML export and requires complete interfaces.
 An existing output directory is refused. The command log records each return
 code. The optional MFEM driver additionally needs its separate adapter and
-serial executable. Qualification of each engine is reported on its branch.
+serial executable. Integrated solver qualifications are indexed in [project status](../STATUS.md).
 
 ## Source intervals on straight extruded sides
 
@@ -65,3 +65,7 @@ requires an explicit source parameter axis in this ambiguous case.
 This only identifies metadata in an exact, temporary cell restriction.
 The subsequent topology, closed-shell and mechanical regularity checks
 still apply. See the [pocket history regressions](../reviews/pocket-source-domain/README.md).
+
+The [three-engine regular pocket reception](../reviews/regular-pocket-three-engines/README.md)
+uses these restrictions on an actual nine-parent blind-pocket history.
+All solvers assemble the same rational Q2 field on 34 derived cells.

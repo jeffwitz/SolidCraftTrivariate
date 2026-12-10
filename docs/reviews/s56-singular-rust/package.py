@@ -9,6 +9,28 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from compare import FEATURES, ORDERS
 
 
+def vtk_field(path, expected_cells):
+    import vtk
+    from vtk.util.numpy_support import vtk_to_numpy
+    import numpy as np
+
+    reader = vtk.vtkXMLUnstructuredGridReader()
+    reader.SetFileName(str(path))
+    reader.Update()
+    grid = reader.GetOutput()
+    if grid.GetNumberOfCells() != expected_cells or grid.GetNumberOfPoints() == 0:
+        raise ValueError(f"unreadable ParaView field {path}")
+    for data, keys in (
+        (grid.GetPointData(), ["displacement_mm"]),
+        (grid.GetCellData(), ["stress_mpa", "strain", "von_mises_mpa"]),
+    ):
+        for name in keys:
+            a = data.GetArray(name)
+            if a is None or not np.isfinite(vtk_to_numpy(a)).all():
+                raise ValueError(f"invalid {name} in {path}")
+    return path
+
+
 def pack(runs, reception, target):
     digests = {}
     with ZipFile(target, "x", ZIP_DEFLATED, compresslevel=9) as archive:
@@ -41,10 +63,16 @@ def pack(runs, reception, target):
                 if q == 16:
                     add(name + "/scipy-stiffness.npz", sci / "stiffness.npz")
                     add(name + "/scipy-fields.npz", sci / "fields.npz")
-                    add(case + "/scipy.vtu", sci / "scipy.vtu")
+                    add(
+                        case + "/scipy.vtu",
+                        vtk_field(sci / "scipy.vtu", data["cells"] * 4**3),
+                    )
                     for tag in ("rust", "rust-minus-scipy"):
                         add(
-                            case + "/" + tag + ".vtu", reception / case / (tag + ".vtu")
+                            case + "/" + tag + ".vtu",
+                            vtk_field(
+                                reception / case / (tag + ".vtu"), data["cells"] * 4**3
+                            ),
                         )
         archive.writestr("sha256.json", json.dumps(digests, indent=2) + "\n")
     with ZipFile(target) as archive:

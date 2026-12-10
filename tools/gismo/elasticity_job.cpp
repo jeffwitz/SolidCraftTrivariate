@@ -64,7 +64,7 @@ SideKey selected(const J &r, const std::set<SideKey> &boundary) {
   return k;
 }
 void loadGeometry(const std::string &dir, gsMultiPatch<> &mp,
-                  std::set<SideKey> &external) {
+                  std::set<SideKey> &external, bool singleQ2) {
   gsFileData<> xml(dir + "/geometry.xml");
   auto patches = xml.getAll<gsTensorNurbs<3>>();
   require(!patches.empty(), "geometry lacks rational 3D patches");
@@ -74,9 +74,12 @@ void loadGeometry(const std::string &dir, gsMultiPatch<> &mp,
     require(p && p->geoDim() == 3 && p->coefs().allFinite() &&
                 p->weights().allFinite() && p->weights().minCoeff() > 0,
             "invalid rational solid controls");
-    for (int a = 0; a < 3; ++a)
-      require(p->degree(a) == 2, "prepared space must be rational Q2");
-    require(p->basis().size() == 27, "prepared cell must be a single Q2 span");
+    if (singleQ2) {
+      for (int a = 0; a < 3; ++a)
+        require(p->degree(a) == 2, "prepared space must be rational Q2");
+      require(p->basis().size() == 27,
+              "prepared cell must be a single Q2 span");
+    }
     mp.addPatch(*p);
   }
   J map = readJson(dir + "/boundary-map.json");
@@ -115,17 +118,33 @@ void loadGeometry(const std::string &dir, gsMultiPatch<> &mp,
         dynamic_cast<const gsTensorNurbs<3> &>(mp.patch(a.first));
     const auto &right =
         dynamic_cast<const gsTensorNurbs<3> &>(mp.patch(b.first));
+    for (int axis : x) {
+      const auto &lk = left.knots(axis);
+      const auto &rk = right.knots(permutation[axis]);
+      require(lk.degree() == rk.degree() && lk.size() == rk.size(),
+              "incompatible interface degree or knot count");
+      for (index_t j = 0; j < lk.size(); ++j) {
+        const double t = (lk[j] - lk.first()) / (lk.last() - lk.first());
+        index_t k = forward[axis] ? j : rk.size() - 1 - j;
+        const double u = (rk[k] - rk.first()) / (rk.last() - rk.first());
+        require(std::abs(t - (forward[axis] ? u : 1 - u)) <= 1e-12,
+                "incompatible interface knot partition");
+      }
+    }
     gsMatrix<index_t> ai, bi;
     left.basis().matchWith(interface, right.basis(), ai, bi);
-    require(ai.size() == 9 && bi.size() == 9, "incomplete Q2 interface trace");
+    require(ai.size() == left.basis().component(x[0]).size() *
+                             left.basis().component(x[1]).size() &&
+                bi.size() == ai.size(),
+            "incomplete interface trace");
     double aw = 0, bw = 0;
-    for (int i = 0; i < 9; ++i) {
+    for (int i = 0; i < ai.size(); ++i) {
       aw = std::max(aw, left.weights()(ai(i)));
       bw = std::max(bw, right.weights()(bi(i)));
     }
-    // Whole Q2 Bernstein traces are determined by these nine coefficients,
+    // With matching knots the trace is determined by its coefficients,
     // up to a common homogeneous gauge. Compare after XML binary64 conversion.
-    for (int i = 0; i < 9; ++i) {
+    for (int i = 0; i < ai.size(); ++i) {
       const auto x = left.coefs().row(ai(i)), y = right.coefs().row(bi(i));
       require((x - y).norm() <= 1e-12 * std::max({1.0, x.norm(), y.norm()}),
               "interface control positions differ");
@@ -196,6 +215,27 @@ void boundaryConditions(const gsMultiPatch<> &geo, const J &prepared,
   }
 }
 
+gsMultiBasis<> fieldBasis(const gsMultiPatch<> &geo, bool polynomial) {
+  if (!polynomial)
+    return gsMultiBasis<>(geo);
+  gsMultiBasis<>::BasisContainer patches;
+  for (int p = 0; p < int(geo.nPatches()); ++p) {
+    std::vector<gsKnotVector<>> axes;
+    const auto &patch = dynamic_cast<const gsTensorNurbs<3> &>(geo.patch(p));
+    for (int a = 0; a < 3; ++a) {
+      const auto &source = patch.knots(a);
+      std::vector<real_t> values;
+      for (auto k = source.ubegin(); k != source.uend(); ++k)
+        values.insert(values.end(),
+                      (*k == source.first() || *k == source.last()) ? 3 : 2,
+                      *k);
+      axes.emplace_back(2, values.begin(), values.end());
+    }
+    patches.push_back(new gsTensorBSplineBasis<3>(axes));
+  }
+  return gsMultiBasis<>(patches, geo.topology());
+}
+
 void appendMatrix(J &out, const Assembler &raw) {
   out["matrix_order"] = "G+Smo unconstrained component blocks";
   out["force_n"] = vectorJson(raw.rhs().col(0));
@@ -211,7 +251,8 @@ void appendMatrix(J &out, const Assembler &raw) {
 }
 
 void outputFields(J &out, const gsMultiPatch<> &geo, const Assembler &reduced,
-                  const Assembler &raw, const gsVector<> &u, bool matrices) {
+                  const Assembler &raw, const gsVector<> &u, bool matrices,
+                  const gsMultiBasis<> &basis, bool polynomial) {
   gsVector<> global = gsVector<>::Zero(raw.numDofs());
   std::array<int, 3> offset{}, offsetFull{};
   for (int c = 1; c < 3; ++c) {
@@ -223,8 +264,17 @@ void outputFields(J &out, const gsMultiPatch<> &geo, const Assembler &reduced,
   std::vector<bool> fixed(raw.numDofs(), false);
   for (int p = 0; p < int(geo.nPatches()); ++p) {
     J coefficients(Json::arrayValue);
-    for (int i = 0; i < 27; ++i) {
-      int j = i / 9 + 3 * ((i / 3) % 3) + 9 * (i % 3);
+    const auto &field = basis.basis(p);
+    int n[3];
+    for (int a = 0; a < 3; ++a) {
+      n[a] = field.component(a).size();
+      out["patch_field_shapes"][p].append(n[a]);
+      out["geometry_degrees"][p].append(int(geo.patch(p).degree(a)));
+      out["field_degrees"][p].append(int(field.degree(a)));
+    }
+    for (int i = 0; i < field.size(); ++i) {
+      int j = i / (n[1] * n[2]) + n[0] * ((i / n[2]) % n[1]) +
+              n[0] * n[1] * (i % n[2]);
       J xyz(Json::arrayValue);
       for (int c = 0; c < 3; ++c) {
         const auto &m = reduced.system().colMapper(c);
@@ -233,7 +283,8 @@ void outputFields(J &out, const gsMultiPatch<> &geo, const Assembler &reduced,
             offsetFull[c] + raw.system().colMapper(c).freeIndex(j, p);
         global[rawIndex] = value;
         fixed[rawIndex] = !m.is_free(j, p);
-        positions.row(rawIndex) = geo.patch(p).coefs().row(j);
+        if (!polynomial)
+          positions.row(rawIndex) = geo.patch(p).coefs().row(j);
         xyz.append(value);
       }
       coefficients.append(xyz);
@@ -258,8 +309,10 @@ void outputFields(J &out, const gsMultiPatch<> &geo, const Assembler &reduced,
         raw.rhs().col(0).segment(offsetFull[c], n).sum());
     out["reaction_force_n"].append(reactions.segment(offsetFull[c], n).sum());
   }
-  out["applied_moment_n_mm"] = vectorJson(forceMoment);
-  out["reaction_moment_n_mm"] = vectorJson(reactionMoment);
+  if (!polynomial) {
+    out["applied_moment_n_mm"] = vectorJson(forceMoment);
+    out["reaction_moment_n_mm"] = vectorJson(reactionMoment);
+  }
   double work = global.dot(raw.rhs().col(0));
   out["compliance_n_mm"] = work;
   out["strain_energy_n_mm"] = 0.5 * global.dot(raw.matrix() * global);
@@ -271,7 +324,8 @@ void outputFields(J &out, const gsMultiPatch<> &geo, const Assembler &reduced,
     appendMatrix(out, raw);
 }
 
-J run(const std::string &dir, const J &job, bool validate, bool matrices) {
+J run(const std::string &dir, const J &job, bool validate, bool matrices,
+      const std::string &field) {
   require(job["schema"] == "solidcraft_mechanical_job_v1" &&
               job["formulation"] == "displacement",
           "unsupported mechanical job");
@@ -282,14 +336,19 @@ J run(const std::string &dir, const J &job, bool validate, bool matrices) {
           "invalid material or quadrature");
   gsMultiPatch<> geo;
   std::set<SideKey> external;
-  loadGeometry(dir, geo, external);
-  gsMultiBasis<> basis(geo);
+  require(field == "rational-q2" || field == "native-isoparametric" ||
+              field == "polynomial-q2-c0",
+          "unknown field basis");
+  bool polynomial = field == "polynomial-q2-c0";
+  loadGeometry(dir, geo, external, field == "rational-q2");
+  gsMultiBasis<> basis = fieldBasis(geo, polynomial);
   J prepared = readJson(dir + "/resolved-job.json");
   gsBoundaryConditions<> constrained, full;
   std::vector<gsConstantFunction<>> tractions;
   boundaryConditions(geo, prepared, external, constrained, full, tractions);
   J out;
   out["engine"] = "gismo";
+  out["field_space"] = field;
   out["patches"] = int(geo.nPatches());
   out["quadrature_points_per_axis"] = q;
   if (validate) {
@@ -324,13 +383,13 @@ J run(const std::string &dir, const J &job, bool validate, bool matrices) {
       forceNorm ? residual.norm() / forceNorm : residual.norm();
   require(out["relative_residual"].asDouble() <= 1e-8,
           "linear solve residual exceeds 1e-8");
-  outputFields(out, geo, reduced, raw, u, matrices);
+  outputFields(out, geo, reduced, raw, u, matrices, basis, polynomial);
   return out;
 }
 } // namespace
 int main(int argc, char **argv) {
   try {
-    std::string bundle, job, output;
+    std::string bundle, job, output, field = "rational-q2";
     bool validate = false, matrices = false;
     for (int i = 1; i < argc; ++i) {
       std::string s = argv[i];
@@ -338,6 +397,8 @@ int main(int argc, char **argv) {
         validate = true;
       else if (s == "--matrices")
         matrices = true;
+      else if (s == "--field" && i + 1 < argc)
+        field = argv[++i];
       else if (s == "--bundle" && i + 1 < argc)
         bundle = argv[++i];
       else if (s == "--job" && i + 1 < argc)
@@ -349,7 +410,7 @@ int main(int argc, char **argv) {
     }
     require(!bundle.empty() && !job.empty() && !output.empty(),
             "expected --bundle DIR --job JOB.json --output RESULT.json");
-    auto result = run(bundle, readJson(job), validate, matrices);
+    auto result = run(bundle, readJson(job), validate, matrices, field);
     // Avoid truncating a mechanical input or an existing result on a mistyped
     // path.
     require(!std::ifstream(output).good(),

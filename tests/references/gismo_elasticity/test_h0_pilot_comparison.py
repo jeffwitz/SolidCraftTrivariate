@@ -216,6 +216,50 @@ class FrozenH0ComparatorTests(unittest.TestCase):
         self.assertTrue(all(gate["passed"] for gate in report["gates"].values()))
         self.assertEqual(report["runs"]["rust_solve"]["q16"]["energy_n_mm"], 1.0)
 
+    def test_rust_assembly_applied_moment_uses_force_without_solved_run_metrics(self) -> None:
+        coords = compare._coordinates(self.manifest)
+        force = np.zeros(3 * len(coords))
+        node = next(index for index, point in enumerate(coords) if all(value == 0 for value in point))
+        force[3 * node] = 2000.0
+        run = compare.Run(
+            "rust_assembly", 16, eye(len(force), format="csr"), force,
+            np.zeros_like(force), {}, np.array([], dtype=np.int64), np.arange(len(force)),
+        )
+
+        expected = [0.0, 0.0, 0.0]
+        records = {
+            "scipy": {16: {"loaded_area_mm2": 320.0, "applied_resultant_n_xyz": [2000.0, 0.0, 0.0],
+                           "applied_moment_n_mm_xyz": expected}},
+            "rust_assembly": {16: {"loaded_area_mm2": 320.0, "applied_resultant_n_xyz": [2000.0, 0.0, 0.0],
+                                   "applied_moment_n_mm_xyz": expected}},
+            "rust_solve": {16: {"applied_resultant_n": [2000.0, 0.0, 0.0], "applied_moment_n_mm": expected}},
+            "gismo": {16: {
+                "applied_resultant_n": [2000.0, 0.0, 0.0], "boundary": {
+                    "load": {"face_count": 1, "identities_verified": True, "faces": [{"patch": "p0", "side": "v1"}]},
+                    "support": {"face_count": 1, "identities_verified": True, "faces": [{"patch": "p0", "side": "u0"}]},
+                },
+            }},
+        }
+        surface = {"area_mm2": 320.0, "resultant_n": [2000.0, 0.0, 0.0], "moment_n_mm": expected}
+        audit = {"entries": {"x64_y64_h0": {
+            "manifest_sha256": "a" * 64,
+            "q16_surface_integral": {"all_relative_errors_le_1e-10": True,
+                                     "gismo_geometry": surface, "scipy_independent": surface},
+        }}}
+        runs = {"rust_assembly": {16: run}}
+        report = {"manifest_sha256": "a" * 64, "runs": {
+            engine: {"q16": {"applied_moment_n_mm_xyz": expected}}
+            for engine in ("scipy", "rust_solve", "gismo")
+        }, "gates": {}, "failures": []}
+
+        compare._compare_load_and_boundary_gates(report, self.manifest, records, runs, coords, audit, True)
+        self.assertTrue(report["gates"]["rust_assembly_q16_reported_applied_moment"]["passed"])
+
+        records["rust_assembly"][16]["applied_moment_n_mm_xyz"] = [1.0, 0.0, 0.0]
+        refused = {**report, "gates": {}, "failures": []}
+        compare._compare_load_and_boundary_gates(refused, self.manifest, records, runs, coords, audit, True)
+        self.assertFalse(refused["gates"]["rust_assembly_q16_reported_applied_moment"]["passed"])
+
     def test_missing_rust_solver_field_refuses_instead_of_skipping_a_gate(self) -> None:
         del self.records["rust_solve"][16]["analysis_blocks"]
         with self.assertRaisesRegex(compare.ComparisonError, "analysis_blocks"):

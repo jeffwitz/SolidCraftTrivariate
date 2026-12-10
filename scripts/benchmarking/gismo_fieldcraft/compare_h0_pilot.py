@@ -702,9 +702,22 @@ def _validate_gismo_boundaries(record: dict[str, Any], manifest: dict[str, Any])
             raise ComparisonError(f"G+Smo {key} boundary identities differ from the frozen manifest")
 
 
+def _computed_applied_moment(
+    engine: str, order: int, report: dict[str, Any], runs: dict[str, dict[int, Run]],
+    coords: list[tuple[Fraction, Fraction, Fraction]],
+) -> np.ndarray:
+    if engine == "rust_assembly":
+        # Assembly-only records have no solved-run metrics. Reconstruct the applied
+        # moment directly from their canonical nodal force and the frozen coordinates.
+        applied_nodes = runs[engine][order].force.reshape(-1, 3)
+        return _reaction_moments(coords, applied_nodes, np.zeros_like(applied_nodes))[0]
+    return np.asarray(report["runs"][engine][f"q{order}"]["applied_moment_n_mm_xyz"], dtype=float)
+
+
 def _compare_load_and_boundary_gates(
     report: dict[str, Any], manifest: dict[str, Any], records: dict[str, dict[int, dict[str, Any]]],
-    runs: dict[str, dict[int, Run]], boundary_audit: dict[str, Any] | None, enforce_fieldcraft: bool,
+    runs: dict[str, dict[int, Run]], coords: list[tuple[Fraction, Fraction, Fraction]],
+    boundary_audit: dict[str, Any] | None, enforce_fieldcraft: bool,
 ) -> None:
     scipy = records["scipy"][16]
     resultant = _vector(scipy.get("applied_resultant_n_xyz"), 3, "scipy.applied_resultant_n_xyz")
@@ -744,13 +757,13 @@ def _compare_load_and_boundary_gates(
         gismo_resultant = _vector(gismo.get("applied_resultant_n"), 3, "gismo.applied_resultant_n")
         _gate(report, "gismo_q16_resultant_vs_surface_audit", _vector_relative(gismo_resultant, gismo_surface_resultant), THRESHOLDS["load_resultant_relative"])
         expected_moment = _vector(gismo_surface.get("moment_n_mm"), 3, "audit.gismo.moment_n_mm")
-        computed_moment = np.asarray(report["runs"]["gismo"]["q16"]["applied_moment_n_mm_xyz"])
+        computed_moment = _computed_applied_moment("gismo", 16, report, runs, coords)
         _gate(report, "gismo_q16_moment_vs_surface_audit", _vector_relative(computed_moment, expected_moment), THRESHOLDS["moment_balance"])
         for engine in ("scipy", "rust_assembly", "rust_solve"):
             source = records[engine][16]
             field = "applied_moment_n_mm_xyz" if engine != "rust_solve" else "applied_moment_n_mm"
             reported = _vector(source.get(field), 3, f"{engine}.{field}")
-            computed = np.asarray(report["runs"][engine]["q16"]["applied_moment_n_mm_xyz"])
+            computed = _computed_applied_moment(engine, 16, report, runs, coords)
             _gate(report, f"{engine}_q16_reported_applied_moment", _vector_relative(reported, computed), THRESHOLDS["moment_balance"])
 
 
@@ -770,7 +783,7 @@ def compare_pilot(
     _compare_q16_matrices_and_displacements(report, manifest, runs)
     _compare_energy_gates(report, runs, records)
     _compare_reported_equilibrium(report, records)
-    _compare_load_and_boundary_gates(report, manifest, records, runs, boundary_audit, enforce_fieldcraft)
+    _compare_load_and_boundary_gates(report, manifest, records, runs, coords, boundary_audit, enforce_fieldcraft)
     report["status"] = "passed" if not report["failures"] else "failed"
     return report
 

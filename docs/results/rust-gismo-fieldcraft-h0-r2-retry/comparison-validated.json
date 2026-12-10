@@ -1,0 +1,10 @@
+{
+  "failures": [
+    "'rust_assembly'"
+  ],
+  "gates": {},
+  "protocol_sha256": "1d92286c013b9a2a48523494c416250bdf7013e8caae5d6ee60dd20a7413203d",
+  "r2_input_manifest_sha256": "b4e791ac6de0028214ef0423eec48ef96312c02dd55a3fc43d8ee8f102d7eaf1",
+  "schema": "fieldcraft_h0_r2_comparison_v1",
+  "status": "refused"
+}

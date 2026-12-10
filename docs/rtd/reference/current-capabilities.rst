@@ -86,7 +86,7 @@ Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4
      - Named witness only
      - Not qualified in SolidCraft
      - Native sharp pocket solved with local Duffy quadrature; same-solid five/nine-parent comparison at three refinements
-     - Witness-specific SciPy reception with exact integrability checks. The compact fillet has a local rail diagnostic.
+     - Witness-specific SciPy reception with exact integrability checks. The filleted pocket was also solved on thirteen temporary cells using a separate polynomial Q2 field.
    * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md>`_
      - Integrated
      - Optional external G+Smo driver

@@ -303,6 +303,15 @@ class FrozenH0ComparatorTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            for relative in (
+                gate_runner.SOURCE_MODEL_RELATIVE,
+                gate_runner.MANIFEST_RELATIVE,
+                gate_runner.BOUNDARY_AUDIT_RELATIVE,
+                gate_runner.MAPPER_AUDIT_RELATIVE,
+            ):
+                context_target = root / relative
+                context_target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / relative, context_target)
             manifest = ROOT / "tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json"
             index = ROOT / "tests/references/gismo_elasticity/manifests/index.json"
             sequence = ROOT / "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md"
@@ -320,7 +329,7 @@ class FrozenH0ComparatorTests(unittest.TestCase):
                 binary_paths[name] = path
                 binary_pins[name] = provenance.sha256_file(path)
             oracle_path = root / gate_runner.ORACLE_ENVIRONMENT_RELATIVE
-            oracle_path.parent.mkdir(parents=True)
+            oracle_path.parent.mkdir(parents=True, exist_ok=True)
             oracle_path.write_bytes(b'{"synthetic_oracle":true}')
             environment = {
                 "schema": "fieldcraft_campaign_environment_v1",
@@ -419,7 +428,9 @@ class FrozenH0ComparatorTests(unittest.TestCase):
                     gismo["output_path"] = str(gismo_path)
                     gismo_path.write_text(json.dumps(gismo), encoding="utf-8")
                     result_paths["gismo"][q] = gismo_path
-                    q_job = rust_runner._job_bytes_at_order(job_target.read_bytes(), q)
+                    q_job = rust_runner._job_bytes_at_order(
+                        job_target.read_bytes(), q, root=root
+                    )
                     rust_receipt = {
                         "status": "solved", "quadrature_order": q, "authorization_record_sha256": auth_sha,
                         "result_schema": solved["schema"], "result_path": str(solved_path.resolve()),

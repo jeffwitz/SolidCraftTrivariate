@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -39,7 +38,6 @@ REQUIRED_THREAD_CONTROLS = {
     "OPENBLAS_NUM_THREADS": "1",
     "MKL_NUM_THREADS": "1",
 }
-JOB_ORDER_LINE = re.compile(rb'(?m)^([ \t]*"order"[ \t]*:[ \t]*)8([ \t]*,?[ \t]*)$')
 
 
 class RustH0AuthorizationError(RuntimeError):
@@ -96,24 +94,117 @@ def _read_frozen_sources(root: Path, manifest: dict[str, Any]) -> tuple[Path, Pa
     return model_path.resolve(), recipe_path.resolve(), job_bytes
 
 
-def _job_bytes_at_order(job_bytes: bytes, quadrature_order: int) -> bytes:
-    matches = list(JOB_ORDER_LINE.finditer(job_bytes))
-    if len(matches) != 1:
-        raise RustH0AuthorizationError("frozen job must have exactly one top-level order field")
+def _selector_context(root: Path) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    audit_path = root / gate.BOUNDARY_AUDIT_RELATIVE
+    audit_bytes = audit_path.read_bytes()
+    if gate.sha256(audit_bytes) != gate.BOUNDARY_AUDIT_SHA256:
+        raise RustH0AuthorizationError("boundary-load audit differs from the frozen selector evidence")
+    audit = gate._read_json_bytes(audit_bytes, "boundary-load audit")
+    manifest_path = root / gate.MANIFEST_RELATIVE
+    manifest_bytes = manifest_path.read_bytes()
+    if gate.sha256(manifest_bytes) != gate.MANIFEST_SHA256:
+        raise RustH0AuthorizationError("selector manifest differs from the frozen h0 manifest")
+    manifest = gate._read_json_bytes(manifest_bytes, "selector manifest")
+    model_path = root / gate.SOURCE_MODEL_RELATIVE
+    model_bytes = model_path.read_bytes()
+    source = manifest.get("source", {})
+    if (
+        source.get("model_path") != gate.SOURCE_MODEL_RELATIVE.as_posix()
+        or source.get("model_sha256") != gate.sha256(model_bytes)
+    ):
+        raise RustH0AuthorizationError("selector model differs from its frozen manifest digest")
+    model = gate._read_json_bytes(model_bytes, "selector model")
+    if (
+        audit.get("schema") != "fieldcraft_rust_gismo_support_load_audit_v1"
+        or audit.get("frozen_protocol_commit") != gate.PROTOCOL_COMMIT
+        or audit.get("frozen_input_revision") != gate.INPUT_REVISION
+        or audit.get("manifest_index_sha256") != gate.MANIFEST_INDEX_SHA256
+        or audit.get("mapper_audit_sha256") != gate.MAPPER_AUDIT_SHA256
+    ):
+        raise RustH0AuthorizationError("boundary-load audit provenance differs from the frozen h0 inputs")
+    return audit, manifest, model
+
+
+def _audited_feature(
+    audit: dict[str, Any], manifest: dict[str, Any], model: dict[str, Any], kind: str,
+) -> tuple[str, set[tuple[str, str]], dict[str, Any], dict[str, Any]]:
+    historical = audit.get("historical_job_fixture", {})
+    effective = audit.get("effective_selector", {})
+    if (
+        historical.get("sha256") != MECHANICAL_JOB_SHA256
+        or historical.get("source_order") != FROZEN_JOB_ORDER
+        or historical.get("effective_protocol_feature") != effective.get("feature")
+    ):
+        raise RustH0AuthorizationError("boundary audit does not map the frozen mechanical job")
+    plane = historical.get(f"{kind}_plane")
+    if plane is None or plane != effective.get(f"{kind}_plane"):
+        raise RustH0AuthorizationError(f"boundary audit {kind} plane does not match the effective selector")
+    entry = audit.get("entries", {}).get("x64_y64_h0", {})
+    if entry.get("manifest_sha256") != gate.MANIFEST_SHA256:
+        raise RustH0AuthorizationError("boundary audit is for a different h0 manifest")
+    audited = entry.get(kind, {})
+    faces = audited.get("faces")
+    if not isinstance(faces, list) or not faces or audited.get("face_count") != len(faces):
+        raise RustH0AuthorizationError(f"boundary audit {kind} face identities are incomplete")
+    identities = {(face.get("patch"), face.get("side")) for face in faces}
+    if len(identities) != len(faces) or any(not all(identity) for identity in identities):
+        raise RustH0AuthorizationError(f"boundary audit {kind} face identities are ambiguous")
+    feature = historical.get("effective_protocol_feature")
+    design_faces = model.get("design_faces", [])
+    model_features: dict[tuple[str, str], str] = {}
+    for face in design_faces:
+        identity = (face.get("block"), face.get("side"))
+        if identity in model_features:
+            raise RustH0AuthorizationError("source model repeats a design-face identity")
+        model_features[identity] = face.get("feature")
+    if any(model_features.get(identity) != feature for identity in identities):
+        raise RustH0AuthorizationError(f"source model does not resolve every audited {kind} face")
+    manifest_faces = {
+        (face.get("patch"), face.get("side"))
+        for face in manifest.get("boundary_faces", [])
+        if face.get("feature") == feature and plane in face.get("plane_tags", [])
+    }
+    if identities != manifest_faces:
+        raise RustH0AuthorizationError(f"manifest and boundary audit disagree on {kind} faces")
+    return feature, identities, historical, effective
+
+
+def _job_bytes_at_order(
+    job_bytes: bytes, quadrature_order: int, *, root: Path | None = None,
+) -> bytes:
+    if quadrature_order not in gate.ALLOWED_QUADRATURE_ORDERS:
+        raise RustH0AuthorizationError("only frozen q16 and q32 jobs are admitted")
     original = gate._read_json_bytes(job_bytes, "frozen mechanical job")
     if original.get("order") != FROZEN_JOB_ORDER:
         raise RustH0AuthorizationError("frozen mechanical job order changed")
-    changed_bytes = JOB_ORDER_LINE.sub(
-        lambda match: match.group(1) + str(quadrature_order).encode("ascii") + match.group(2),
-        job_bytes,
-        count=1,
-    )
-    changed = gate._read_json_bytes(changed_bytes, "q-specific mechanical job")
-    expected = dict(original)
-    expected["order"] = quadrature_order
-    if changed != expected:
-        raise RustH0AuthorizationError("quadrature preparation changed more than the job order")
-    return changed_bytes
+    context_root = root or ROOT
+    audit, manifest, model = _selector_context(context_root)
+    changed = json.loads(json.dumps(original))
+    expected_source = audit["historical_job_fixture"]["source_feature"]
+    for kind, group in (("support", "supports"), ("load", "loads")):
+        feature, _identities, historical, effective = _audited_feature(
+            audit, manifest, model, kind
+        )
+        records = changed.get(group)
+        if not isinstance(records, list) or not records:
+            raise RustH0AuthorizationError(f"frozen mechanical job has no {kind} records")
+        for record in records:
+            selector = record.get("select", {})
+            if selector.get("feature") != expected_source:
+                raise RustH0AuthorizationError(f"frozen mechanical job {kind} feature differs from boundary audit")
+            if selector.get("plane") != historical.get(f"{kind}_plane"):
+                raise RustH0AuthorizationError(f"frozen mechanical job {kind} plane differs from boundary audit")
+            if kind == "load" and (
+                record.get("vector_mpa") != historical.get("traction_mpa")
+                or record.get("vector_mpa") != effective.get("traction_mpa")
+            ):
+                raise RustH0AuthorizationError("frozen mechanical job traction differs from boundary audit")
+            selector["feature"] = feature
+    changed["order"] = quadrature_order
+    payload = (json.dumps(changed, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    if gate._read_json_bytes(payload, "q-specific mechanical job") != changed:
+        raise RustH0AuthorizationError("q-specific job preparation changed an unapproved field")
+    return payload
 
 
 def _verify_campaign_process_environment(environment: dict[str, Any]) -> None:
@@ -250,7 +341,7 @@ def _load_frozen_pilot(
     if gate.sha256(index_path.read_bytes()) != gate.MANIFEST_INDEX_SHA256:
         raise RustH0AuthorizationError("manifest index SHA-256 differs from the frozen index")
     model_path, _recipe_path, frozen_job_bytes = _read_frozen_sources(root, manifest)
-    job_bytes = _job_bytes_at_order(frozen_job_bytes, quadrature_order)
+    job_bytes = _job_bytes_at_order(frozen_job_bytes, quadrature_order, root=root)
     return FrozenRustPilot(
         root=root,
         quadrature_order=quadrature_order,

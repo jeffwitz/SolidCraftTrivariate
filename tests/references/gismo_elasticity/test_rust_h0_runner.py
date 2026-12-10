@@ -29,36 +29,28 @@ def _write_frozen_inputs(root: Path) -> dict[str, Any]:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(f"synthetic frozen {label}\n".encode())
 
+    context_files = (
+        gate.SOURCE_MODEL_RELATIVE,
+        gate.SOURCE_RECIPE_RELATIVE,
+        gate.MECHANICAL_JOB_RELATIVE,
+        gate.MANIFEST_RELATIVE,
+        gate.SEQUENCE_RELATIVE,
+        gate.INDEX_RELATIVE,
+        gate.BOUNDARY_AUDIT_RELATIVE,
+        gate.MAPPER_AUDIT_RELATIVE,
+    )
+    for relative in context_files:
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((ROOT / relative).read_bytes())
+
     model_path = root / gate.SOURCE_MODEL_RELATIVE
     recipe_path = root / gate.SOURCE_RECIPE_RELATIVE
-    model_bytes = b"synthetic audited source model"
-    recipe_bytes = b"synthetic source recipe"
-    model_path.write_bytes(model_bytes)
-    recipe_path.write_bytes(recipe_bytes)
-    job_path = root / gate.MECHANICAL_JOB_RELATIVE
-    job_path.write_bytes((ROOT / gate.MECHANICAL_JOB_RELATIVE).read_bytes())
-
     manifest_path = root / gate.MANIFEST_RELATIVE
-    manifest = {
-        "schema": gate.structural_oracle.SCHEMA,
-        "case": "x64_y64",
-        "frozen_protocol_commit": gate.PROTOCOL_COMMIT,
-        "frozen_input_revision": gate.INPUT_REVISION,
-        "space": {"level": 0},
-        "source": {
-            "model_path": gate.SOURCE_MODEL_RELATIVE.as_posix(),
-            "model_sha256": sha256(model_bytes),
-            "recipe_path": gate.SOURCE_RECIPE_RELATIVE.as_posix(),
-            "recipe_sha256": sha256(recipe_bytes),
-        },
-    }
-    manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
-    manifest_path.write_bytes(manifest_bytes)
+    manifest_bytes = manifest_path.read_bytes()
     sequence_path = root / gate.SEQUENCE_RELATIVE
-    sequence_bytes = b"synthetic frozen sequence\n"
-    sequence_path.write_bytes(sequence_bytes)
+    sequence_bytes = sequence_path.read_bytes()
     index_path = root / gate.INDEX_RELATIVE
-    index_path.write_bytes(b'{"synthetic":true}')
     return {
         "model": model_path,
         "manifest_sha": sha256(manifest_bytes),
@@ -623,16 +615,77 @@ class RustH0RunnerAuthorizationTests(unittest.TestCase):
                 "q16 and q32 bundles differ in invariant geometry/source file: geometry-map.json",
             )
 
-    def test_frozen_job_order_copy_changes_only_quadrature_order(self) -> None:
+    def test_frozen_job_preparation_applies_audited_feature_and_order(self) -> None:
         raw = (ROOT / gate.MECHANICAL_JOB_RELATIVE).read_bytes()
         self.assertEqual(sha256(raw), rust_runner.MECHANICAL_JOB_SHA256)
+        audit = json.loads((ROOT / gate.BOUNDARY_AUDIT_RELATIVE).read_bytes())
+        effective_feature = audit["effective_selector"]["feature"]
         for order in gate.ALLOWED_QUADRATURE_ORDERS:
-            changed = rust_runner._job_bytes_at_order(raw, order)
+            changed = rust_runner._job_bytes_at_order(raw, order, root=ROOT)
             original_object = json.loads(raw)
             changed_object = json.loads(changed)
             expected = dict(original_object)
             expected["order"] = order
+            for group in ("supports", "loads"):
+                for record in expected[group]:
+                    record["select"]["feature"] = effective_feature
             self.assertEqual(changed_object, expected)
+
+    def test_frozen_job_preparation_refuses_selector_plane_drift(self) -> None:
+        original = json.loads((ROOT / gate.MECHANICAL_JOB_RELATIVE).read_bytes())
+        original["supports"][0]["select"]["plane"]["coordinate_mm"] += 1
+        with self.assertRaisesRegex(
+            rust_runner.RustH0AuthorizationError,
+            "frozen mechanical job support plane differs from boundary audit",
+        ):
+            rust_runner._job_bytes_at_order(
+                json.dumps(original).encode(), 16, root=ROOT
+            )
+
+    def test_frozen_job_preparation_refuses_tampered_selector_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _write_frozen_inputs(root)
+            audit_path = root / gate.BOUNDARY_AUDIT_RELATIVE
+            audit_path.write_bytes(audit_path.read_bytes() + b" ")
+            job_path = root / gate.MECHANICAL_JOB_RELATIVE
+            with self.assertRaisesRegex(
+                rust_runner.RustH0AuthorizationError,
+                "boundary-load audit differs from the frozen selector evidence",
+            ):
+                rust_runner._job_bytes_at_order(job_path.read_bytes(), 16, root=root)
+
+    def test_audited_selector_refuses_source_face_feature_mismatch(self) -> None:
+        audit = json.loads((ROOT / gate.BOUNDARY_AUDIT_RELATIVE).read_bytes())
+        manifest = json.loads((ROOT / gate.MANIFEST_RELATIVE).read_bytes())
+        model = json.loads((ROOT / gate.SOURCE_MODEL_RELATIVE).read_bytes())
+        support = audit["entries"]["x64_y64_h0"]["support"]["faces"][0]
+        target = next(
+            face for face in model["design_faces"]
+            if face["block"] == support["patch"] and face["side"] == support["side"]
+        )
+        target["feature"] = "tampered-feature"
+        with self.assertRaisesRegex(
+            rust_runner.RustH0AuthorizationError,
+            "source model does not resolve every audited support face",
+        ):
+            rust_runner._audited_feature(audit, manifest, model, "support")
+
+    def test_audited_selector_refuses_manifest_face_tag_mismatch(self) -> None:
+        audit = json.loads((ROOT / gate.BOUNDARY_AUDIT_RELATIVE).read_bytes())
+        manifest = json.loads((ROOT / gate.MANIFEST_RELATIVE).read_bytes())
+        model = json.loads((ROOT / gate.SOURCE_MODEL_RELATIVE).read_bytes())
+        support = audit["entries"]["x64_y64_h0"]["support"]["faces"][0]
+        target = next(
+            face for face in manifest["boundary_faces"]
+            if face["patch"] == support["patch"] and face["side"] == support["side"]
+        )
+        target["plane_tags"] = []
+        with self.assertRaisesRegex(
+            rust_runner.RustH0AuthorizationError,
+            "manifest and boundary audit disagree on support faces",
+        ):
+            rust_runner._audited_feature(audit, manifest, model, "support")
 
 
 if __name__ == "__main__":

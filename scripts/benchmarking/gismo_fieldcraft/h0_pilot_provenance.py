@@ -150,7 +150,7 @@ def _validate_receipt(
     import run_scipy_h0_reference as gate_runner  # pylint: disable=import-outside-toplevel
 
     job_path = root / gate_runner.MECHANICAL_JOB_RELATIVE
-    q_job = rust_runner._job_bytes_at_order(job_path.read_bytes(), order)
+    q_job = rust_runner._job_bytes_at_order(job_path.read_bytes(), order, root=root)
     if receipt.get("job_sha256") != sha256_bytes(q_job):
         raise ProvenanceError(f"Rust q{order} receipt job SHA differs from frozen q{order} job bytes")
     if result.get("schema") != receipt.get("result_schema"):

@@ -1,5 +1,12 @@
 # Project status
 
+**S5.2 review branch.** The [common preparation adapter](capabilities/common-mechanical-preparation.md)
+resolves v1 job selectors to whole external sides and samples comparable
+Q2 fields. The earlier FieldCraft h0–h2 results and the Rust-only h3
+checkpoint remain on [the archived mechanics revision](https://github.com/jeffwitz/SolidCraftTrivariate/tree/0bb73ff6f77a67f2b8d3e4c2773b42c42cc69544/docs/results).
+There is no completed G+Smo h3 comparison. Native spline pocket replay and
+external mechanics on a second CAD history are separate development branches.
+
 **S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
 tree `c90090f`):** circular blind pockets use the certified five-parent
 `CompactCoons` construction by default, with the regular nine-parent

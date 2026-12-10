@@ -628,7 +628,9 @@ JsonOut validationOutput(const Bundle &bundle, const Arguments &args, const std:
 
 void writeOutput(const std::string &filename, const JsonOut &value) {
     ::Json::StreamWriterBuilder builder;
-    builder["indentation"] = "  ";
+    // Compact JSON avoids the trailing spaces JsonCpp emits before wrapped
+    // nested values, keeping captured evidence byte-clean for version control.
+    builder["indentation"] = "";
     const std::string serialized = ::Json::writeString(builder, value) + "\n";
     std::string temporary = filename + ".tmp.XXXXXX";
     std::vector<char> temporaryPath(temporary.begin(), temporary.end());

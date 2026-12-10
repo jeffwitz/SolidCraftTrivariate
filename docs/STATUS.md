@@ -84,9 +84,9 @@ readback of these refreshed bundles now passes for both q16 and q32 using the
 pinned `fieldcraft_elasticity` driver's `--validate-only` path. Each output
 reports 10 patches, 11 interfaces, 171 scalar DOFs and 513 vector DOFs, with
 mechanics assembly and solve both false. The binary SHA-256 is
-`7154ae0dee3ffd323341da8b9208a99840a8acc4c83acf2f88e6eaf249c1b71e`; the
-q16 and q32 validation output hashes are `72361df82553ecfe74f695d3e2edfd1b74e04c0c69d3817fb7face64dfbcc4dd`
-and `27fda20684089afb5c4440b48c0d68c50c664abd5411aa5074a9cf2035d0b981`.
+`7094ea6557fdbed6df61febd14c424bcb1aa1809f79bf12770ef8783e518b536`; the
+q16 and q32 validation output hashes are `8095a02f987bd99b101aebabe9e53483032244245ceb2ff751e22e61614edf2d`
+and `d89fc3d7dd0cb7b3c6783b6d3d465256f295cd9b0856e1d935fcb7a0b3b3a997`.
 The commands and hashes are recorded in `fieldcraft_pre_run_gate_status.json`
 and [the readback report](reviews/2026-12-10-gismo-h0-bundle-readback/README.md).
 A Rust h0 Q2 matrix/load example is gated

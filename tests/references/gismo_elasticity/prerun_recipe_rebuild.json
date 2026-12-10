@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "byte_identical": true,
+      "case": "x64_y64",
+      "rebuild_seconds": 0.44440100400242954,
+      "rebuilt_model_sha256": "82fb0d3f7a0977a47c705886d13632900dc62429be572231fc4f152a38688e09",
+      "recipe_sha256": "5dc34f4b0a41efe68a4bb7886695b7a2c36d7edc41686956591a486412ff6971",
+      "tracked_model_sha256": "82fb0d3f7a0977a47c705886d13632900dc62429be572231fc4f152a38688e09"
+    },
+    {
+      "byte_identical": true,
+      "case": "x40_y80",
+      "rebuild_seconds": 0.45385785604594275,
+      "rebuilt_model_sha256": "ea1b7b4c23f053824dbaf50624a7d4842f6333181806bba2ca8e99f5383faa08",
+      "recipe_sha256": "7cd26167c2354110dd867709e80a97bb472a8220d54f8a4a51a2c16ee44be2cb",
+      "tracked_model_sha256": "ea1b7b4c23f053824dbaf50624a7d4842f6333181806bba2ca8e99f5383faa08"
+    },
+    {
+      "byte_identical": true,
+      "case": "x80_y40",
+      "rebuild_seconds": 0.43689687602454796,
+      "rebuilt_model_sha256": "0550567e45d3a33d8a0b1c0d0b80b70706047e78507b590662ef069ad5ea3a9a",
+      "recipe_sha256": "56b129e5557f9980045f34b7abf1d7ff84f962f11864e5fe14d4daf75e07f6ea",
+      "tracked_model_sha256": "0550567e45d3a33d8a0b1c0d0b80b70706047e78507b590662ef069ad5ea3a9a"
+    },
+    {
+      "byte_identical": true,
+      "case": "x50_y74",
+      "rebuild_seconds": 0.4658135990030132,
+      "rebuilt_model_sha256": "c30d5f13dd53b3aa9e239b6ce02989269e50d905962cbfa727ac79e6cc46eb39",
+      "recipe_sha256": "c60db6b353933a7055386cfe7d2ebc153be54d534357e04573a265513187173f",
+      "tracked_model_sha256": "c30d5f13dd53b3aa9e239b6ce02989269e50d905962cbfa727ac79e6cc46eb39"
+    },
+    {
+      "byte_identical": true,
+      "case": "x51_y74",
+      "rebuild_seconds": 0.4132397119537927,
+      "rebuilt_model_sha256": "a8235e58da852af1e949f4a4c73bf0440fa5c219c1880495e9248e43d6f6ac15",
+      "recipe_sha256": "b33b5b247294ce177dbcffe5510eba0f35a4314d205e0e1df121653a486fe7a4",
+      "tracked_model_sha256": "a8235e58da852af1e949f4a4c73bf0440fa5c219c1880495e9248e43d6f6ac15"
+    }
+  ],
+  "frozen_input_revision": "8f9639ebc8ab888918dc3722b052476c25911287",
+  "mechanical_solve_performed": false,
+  "production_sources_match_frozen_revision": true,
+  "rust_binary_sha256": "55c179ac42c3880682c80de843b745b35fda41b4f0aa4138924eba7189238ed8",
+  "status": "recipe_rebuild_gate_passed"
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "gismo_conforming_view_exact_sample_v1",
+  "temporary_block_id": "large-parent::bezier:0:0:0",
+  "sample_index": 0,
+  "fraction": [[271, 1000], [419, 1000], [683, 1000]],
+  "parameter": [[271, 1000], [419, 2000], [683, 1000]],
+  "position": [[271, 1000], [419, 1000], [683, 1000]],
+  "dX_dparam": [
+    [[1, 1], [0, 1], [0, 1]],
+    [[0, 1], [2, 1], [0, 1]],
+    [[0, 1], [0, 1], [1, 1]]
+  ],
+  "oracle_note": "Independent affine map X=(u,2v,w) on the lower large-parent cell."
+}

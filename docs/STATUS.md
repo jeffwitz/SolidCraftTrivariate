@@ -1,5 +1,154 @@
 # Project status
 
+**Active capability and claim (2026-12-09, candidate branch
+`luna/gismo-elasticity-interoperability`, based on `main` at
+`8f9639ebc8ab888918dc3722b052476c25911287`): G+Smo interoperability.** The
+owner requested direct transfer of persistent SolidCraft NURBS volumes to
+optional G+Smo/gsElasticity analysis, with C0 interfaces and a FieldCraft
+bracket comparison. This remains candidate work; nothing from S5.1 is yet
+integrated into `main`. The public documentation PR #48 is integrated in
+`main` at `8f9639e`; its archive passed T1-T4 and CI, while graphical browser
+reception T5 remains incomplete because the browser host was unavailable.
+It has not been published to `gh-pages`.
+
+The candidate exporter produces G+Smo XML plus geometry, boundary and audit
+maps. Its five Rust tests pass on the combined branch, including 50 seeded
+transformed parents, an asymmetric tensor witness, exact rational roundtrip,
+and atomic refusal for partial interfaces. The native-parents mode currently
+supports whole-side interfaces only; `conforming-analysis` remains a refusal.
+The asymmetric witness has degrees `[1,2,3]`, shape `[3,4,5]`, nonunit
+domains and nonuniform rational weights. Pinned G+Smo v26.09.0 read it from
+XML. Four independent rational evaluations matched with maximum position
+error `2.842e-14` and parameter-derivative error `7.105e-14`. Runtime
+`geometry.id()` is not stable across imported objects; mappings therefore use
+XML order and sidecar ordinals.
+
+Pinned G+Smo and gsElasticity were built from explicit revisions in the
+integration worktree. The integrated build took 27.25 s. The mapped-export
+preflight explicitly applied one complete-side interface from
+`boundary-map`, without `computeTopology`: two patches, one interface, 396
+free vector DOFs versus 432 uncoupled, 90 shared trace pairs, q16 residual
+`7.73962e-11`, and interface jump `2.22045e-16`. Four independent samples
+matched positions and parameter derivatives within `2.842e-14` and
+`7.105e-14`; the integrated checker rerun took 52.36 s. This is a geometry
+transfer and synthetic affine preflight, not a cross-solver comparison.
+The targeted exporter suite passes 5/5 (0.06 s), and the combined frozen
+manifest/SciPy oracle suite passes 10/10 (18.975 s).
+
+The separate claim branch froze the protocol before measurements and built
+15 neutral h0-h2 manifests (index SHA-256
+`79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7`). All
+five recipe rebuilds on the frozen production revision were byte-identical.
+The separately pinned geometry oracle matches the protocol SHA and reports
+all five cases valid, each with a closed one-solid OCCT STEP readback and the
+expected 10 blocks/11 interfaces. This closes the frozen geometric-input
+gate; it is not a mechanics result. The actual pinned G+Smo `gsDofMapper`
+permutation now passes all 15 manifests: 10/80/640 patches, 171/975/6,399
+scalar DOFs, bijective per-component maps, and every oriented C0 pair equal
+for x/y/z. The audit artifact SHA-256 is
+`df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a`; its
+deterministic rerun took 2.68 s, and the combined manifest/oracle/mapper suite
+passes 13/13 in 18.554 s. The SciPy oracle passes its synthetic tests. The
+pinned surface-integral audit now matches Rust and G+Smo support/load face
+sets on all 15 manifests; q16 gives 320 mm², a +2000 N x-resultant, and the
+expected moment within the frozen tolerance. Its artifact SHA-256 is
+`de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524`; the
+rerun took 19.08 s; the combined Python suite now passes 22/22 in 32.09 s.
+The frozen raw-NURBS gate passes: `cargo test --locked --offline --test
+fieldcraft_nurbs_h1` passed 1/1 (8.48 s test time, 8.63 s wall on the candidate).
+It exercises
+the fixed Rust regression path only and is not a Rust-versus-G+Smo
+observation. No FieldCraft cross-solver solve has run. The frozen campaign
+environment manifest now covers 44 input hashes and records the exact
+compiler/runtime/build versions, binaries, CPU and kernel details, affinity,
+governor, memory/process limits, and thread settings. Its file SHA-256 is
+`d65aa713e74556258250a5ff954595596433cf1973b10d7bf75d9e06cefb7dcb`; the
+embedded canonical SHA-256 is
+`be7193a05ab006bf42b1dc76656c6eb1d1592c6aefe92e4f6fb7a7bebb0d6a82`. The
+environment tests pass 6/6 in 1.311 s, and the manifest checker passes in
+0.879 s. The recorded host is on `powersave` with the required thread
+variables unset; a metadata-only child probe applies the protocol's four
+thread variables and single highest-capacity CPU without changing the parent
+or host. The existing G+Smo C++ preflight only solves a synthetic affine
+case; there is not yet a FieldCraft x64-y64 h0/q16 comparative solve. The
+existing Rust-only FieldCraft script is not a substitute because it also runs
+q8/q24/q32 and does not compare the G+Smo solution. The h0 bundle converter
+has been cherry-picked into the candidate at `d571a5f6` from
+`claim/gismo-h0-bundle` (`4bce9117`), with the source-gauge weight-ratio
+clarification at `91b45c1c`: its eight tests pass on the combined tree
+(0.203 s). A new test verifies that q16/q32 exports share identical geometry,
+source, boundary and geometry maps, differing only in quadrature metadata and
+the dependent analysis-map hash. The converter performs no mechanics. q16/q32
+bundles were regenerated with recorded file hashes. External G+Smo XML
+readback of these refreshed bundles now passes for both q16 and q32 using the
+pinned `fieldcraft_elasticity` driver's `--validate-only` path. Each output
+reports 10 patches, 11 interfaces, 171 scalar DOFs and 513 vector DOFs, with
+mechanics assembly and solve both false. The binary SHA-256 is
+`7094ea6557fdbed6df61febd14c424bcb1aa1809f79bf12770ef8783e518b536`; the
+q16 and q32 validation output hashes are `8095a02f987bd99b101aebabe9e53483032244245ceb2ff751e22e61614edf2d`
+and `d89fc3d7dd0cb7b3c6783b6d3d465256f295cd9b0856e1d935fcb7a0b3b3a997`.
+The commands and hashes are recorded in `fieldcraft_pre_run_gate_status.json`
+and [the readback report](reviews/2026-12-10-gismo-h0-bundle-readback/README.md).
+A Rust h0 Q2 matrix/load example is gated
+by the pre-run record, pins the exact manifest bytes and sequence hash, and
+compiles; it exposes canonical K/F only. Its attempted invocation was refused
+by the disabled gate before assembly and created no output. The independent
+raw-NURBS Rust test passed 1/1 on this candidate (8.48 s test time; 8.63 s
+wall); this remains a Rust-only regression, not a paired observation. The h0 q16/q32
+procedure is frozen in
+`docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md` (SHA-256
+`f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b`). A
+separate C++ FieldCraft mechanics driver and fail-closed pilot gate are
+integrated in this candidate. The refreshed environment manifest and final
+executable/input pins remain pending, as does the result comparator. Do not
+run the x64-y64 agreement pilot or start the corpus campaign until those
+prerequisites are explicitly recorded and pass.
+The campaign environment is an intentionally pre-authorization capture and
+keeps `h0_pilot_authorized=false`; the separate pre-run gate and shared
+authorization record control execution. The C++ gate also requires the Rust
+h0 assembly-driver hash to be recorded alongside the G+Smo campaign binary.
+The authorization command object has eight exact keys, including the Rust
+h0 K/F assembly commands for q16 and q32; the C++ driver compares its actual
+argv only against its matching `gismo_q16` or `gismo_q32` entry.
+The isolated claim branch `claim/gismo-h0-pilot-comparator` adds a strict
+post-run comparison CLI for SciPy, Rust K/F, Rust `solve-job`, and G+Smo q16/q32
+outputs. Ten synthetic tests pass, including authorization, runner receipts,
+cross-energy, matrix, equilibrium, and boundary-audit gates. No FieldCraft
+assembly or solve was run. The comparator fails closed unless SciPy and G+Smo
+outputs carry the frozen authorization/argv attestations and Rust provides its
+hash-bound solve/K/F receipt; its digest is an authorization input.
+The pinned research build uses external source checkouts and does not
+redistribute gsElasticity. The audit supports local optional development use,
+but no gsElasticity source or linked binary may be redistributed until the
+coverage of files lacking notices is clarified; see the [upstream/build
+audit](reviews/2026-12-09-gismo-s51-upstream-audit/README.md).
+`NurbsBody::conforming_view()` is an exact temporary geometry view. On the
+two-parent partial-interface witness, the pinned G+Smo reader imports its
+three cells and the explicit C0 preflight reports zero jump for the identity
+orientation. A second witness now verifies one swap-plus-reversal case
+(`swap=true`, `flip_first=false`, `flip_second=true`), with exact sample
+position/parameter matches, `dX` error `1.11e-16`, 54 paired trace entries,
+and a `4.34e-19` interface jump. The targeted Rust tests pass 3/3 (0.05 s
+test time). A clean-source pinned build passed in 590.80 s and the identity
+witness rerun passed in 118.04 s; the non-identity checker passed in 3.50 s.
+Other orientation combinations, general multi-neighbor T-junctions, and
+analysis-basis/mechanical qualification remain open. The mapped preflight
+also runs a synthetic affine smoke solve; no FieldCraft solve has run.
+G+Smo remains optional and must not become a Rust-kernel or WASM dependency.
+See the [FieldCraft comparison protocol](results/rust-gismo-fieldcraft-elasticity-protocol.md),
+[preflight report](reviews/2026-12-09-gismo-s51-preflight/README.md),
+[capability spec](capabilities/gismo-elasticity-interoperability.md), and
+[S5.1 plan](plans/2026-12-09-s5-1-gismo-interoperability.md).
+
+**Public documentation integration (2026-12-09, merged PR #48 at
+`8f9639ebc8ab888918dc3722b052476c25911287`).** Maintained sources now build
+the overview, Sphinx/Rustdoc manual, local MathJax, capability registry,
+launcher and single-root archive. Archive checks T1–T4 and CI passed before
+merge. T5 graphical browser reception remains incomplete because the browser
+access host was unavailable; no visual acceptance is claimed. The change is
+not published to `gh-pages`. See the
+[documentation review](reviews/2026-12-09-public-documentation/README.md).
+
 **S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
 tree `c90090f`):** circular blind pockets use the certified five-parent
 `CompactCoons` construction by default, with the regular nine-parent
@@ -22,16 +171,6 @@ replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md)
 The capability matrix below describes the state already integrated in
 `main`; candidate-only behavior is identified separately until reviewed and
 merged.
-
-**Public documentation integration candidate (2026-12-09, branch
-`luna/integrate-public-documentation`, based on `b187558`).** The project
-overview, complete Sphinx/Rustdoc manual, local MathJax bundle, capability
-registry, site launcher and single-root ZIP are generated from maintained
-sources. T1 archive integrity, T2 static link/anchor checks, T3 manifest asset
-checks and T4 HTTP/launcher checks passed on the candidate build. T5 graphical
-browser reception is still open because the computer-use browser host was
-unavailable; no visual acceptance is claimed. The candidate has not been
-published to `gh-pages`. See the [public documentation review](reviews/2026-12-09-public-documentation/README.md).
 
 **Active contract (2026-12-06): embedded cap treatments.** Read
 [plans/2026-12-06-embedded-cap-contract.md](plans/2026-12-06-embedded-cap-contract.md)

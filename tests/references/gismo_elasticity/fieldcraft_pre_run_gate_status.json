@@ -1,0 +1,247 @@
+{
+  "schema": "fieldcraft_elasticity_pre_run_gate_status_v1",
+  "frozen_protocol_commit": "17cb84e39a15d44f8fa58e248790ad2de18fdeba",
+  "frozen_input_revision": "8f9639ebc8ab888918dc3722b052476c25911287",
+  "pilot_sequence_sha256": "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b",
+  "fieldcraft_solve_enabled": false,
+  "passed": {
+    "recipe_to_model_byte_rebuild": {
+      "status": "passed",
+      "evidence": "prerun_recipe_rebuild.json"
+    },
+    "neutral_manifest_source_restriction_and_c0_map": {
+      "status": "passed",
+      "evidence": "test_manifest.py"
+    },
+    "scipy_oracle_environment_lock": {
+      "status": "passed",
+      "evidence": "python-version.txt, requirements-oracle.lock, and oracle_environment.json",
+      "python": "CPython 3.12.3",
+      "numpy": "2.4.4",
+      "scipy": "1.17.1",
+      "matches_protocol_observed_versions": true
+    },
+    "synthetic_scipy_qualification_suite": {
+      "status": "passed",
+      "tests": 5,
+      "duration_seconds": 4.009,
+      "evidence": "test_scipy_oracle.py"
+    },
+    "combined_structural_and_scipy_tests": {
+      "status": "passed",
+      "tests": 22,
+      "duration_seconds": 29.894,
+      "command": "PYTHONDONTWRITEBYTECODE=1 rtk python3 -m unittest discover -s tests/references/gismo_elasticity -p 'test_*.py' -v"
+    },
+    "synthetic_affine_patch_energy_residual_and_equilibrium": {
+      "status": "passed",
+      "evidence": "test_scipy_oracle.py"
+    },
+    "synthetic_two_patch_c0_trace_and_assembly": {
+      "status": "passed",
+      "evidence": "test_scipy_oracle.py"
+    },
+    "synthetic_surface_traction_area_resultant_and_moment": {
+      "status": "passed",
+      "evidence": "test_scipy_oracle.py"
+    },
+    "independent_analytic_geometry_oracle_for_five_fixtures": {
+      "status": "passed_by_pinned_artifact",
+      "evidence": "docs/results/fieldcraft-compact-current-oracle.json",
+      "sha256": "962cb666866372b42aae7a93df3ad67e66a63c979712e7c6313f48470e18a74f",
+      "cases": 5,
+      "valid_rebuild_source_certificates": 5,
+      "step_qualification_passes": 5,
+      "verification": "read-only hash and case-status audit; no geometry rebuild or mechanics run"
+    },
+    "explicit_pinned_gismo_gselasticity_configuration_and_build": {
+      "status": "passed",
+      "evidence": "gismo_mapper_audit.json",
+      "gismo_sha": "0cf223f37f1ccb367dd7253937cee01c22ef881e",
+      "gselasticity_sha": "48967e96d7c38ec84df62f6cedae275c11a75570",
+      "gismo_version": "26.9.0",
+      "optional": "gsElasticity",
+      "openmp": false,
+      "pardiso": false
+    },
+    "actual_gismo_mapper_permutation_for_all_15_manifests": {
+      "status": "passed",
+      "evidence": "gismo_mapper_audit.json",
+      "sha256": "df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a",
+      "mapper_binary_sha256": "423a08aaf6d7e719c691bacfe65f4e88153e548c96539b9fea38c82713a8e8bc",
+      "manifest_count": 15,
+      "patch_counts_by_level": {
+        "h0": 10,
+        "h1": 80,
+        "h2": 640
+      },
+      "scalar_dofs_by_level": {
+        "h0": 171,
+        "h1": 975,
+        "h2": 6399
+      },
+      "component_maps_bijective_to_rust_canonical": true,
+      "all_c0_pairs_equal_for_all_three_components": true,
+      "vector_mapping_rule": "canonical_vector_id=3*canonical_scalar_id+component_xyz",
+      "mechanical_assembly_or_solve": false
+    },
+    "gismo_wrapper_asymmetric_xml_witness": {
+      "status": "owner_reported_pass",
+      "scope": "two-patch C0 witness only; not FieldCraft mapper qualification"
+    },
+    "fieldcraft_support_load_design_face_mapping_and_q16_geometry": {
+      "status": "passed",
+      "evidence": "boundary_load_audit.json",
+      "sha256": "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524",
+      "manifest_count": 15,
+      "support_face_counts_by_level": {
+        "h0": 5,
+        "h1": 20,
+        "h2": 80
+      },
+      "load_face_counts_by_level": {
+        "h0": 1,
+        "h1": 4,
+        "h2": 16
+      },
+      "rust_gismo_scalar_and_vector_sets_equal": true,
+      "q16_area_resultant_moment_relative_tolerance": 1e-10,
+      "audit_duration_seconds": 17.846,
+      "artifact_validation_tests": 3,
+      "artifact_validation_duration_seconds": 10.680,
+      "mechanical_assembly_or_solve": false
+    },
+    "h0_bundle_export_without_mechanics": {
+      "status": "passed",
+      "converter": "scripts/benchmarking/gismo_fieldcraft/export_h0_bundle.py",
+      "converter_sha256": "feb0aca367e89106eee33969de0cf3575a3cff5b00b6305de8db1d65f1f7b099",
+      "test_command": "rtk python3 tests/references/gismo_elasticity/test_h0_gismo_bundle.py",
+      "test_count": 8,
+      "test_duration_seconds": 0.203,
+      "test_source_sha256": "f8c6e98c7b5f0faa35f71e8e2a608283a6923c51a9d7ee351714269d20548a31",
+      "q16_manifest_sha256": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36",
+      "q16_geometry_xml_sha256": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
+      "q16_analysis_map_sha256": "807388ded9125ee2f4a67a3522115e134adc3367e63d7be120ce252e554f7569",
+      "q16_boundary_map_sha256": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
+      "q16_export_audit_sha256": "c925db224f70107799f3059bcea44496c555a69326fa544016fdb879ca8a6fd6",
+      "q32_geometry_xml_sha256": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
+      "q32_analysis_map_sha256": "cb15a57e48f4f77728d56709f344dc7baff2a3aacc5648e24fd59fa882fd2d1a",
+      "q32_boundary_map_sha256": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
+      "q32_export_audit_sha256": "75529bfcacf0335c68e764740f601d63a34a3094669c257611447f2557a7f258",
+      "source_gauge_weight_ratio_key": "source_weight_ratio_first_over_second",
+      "q16_q32_bundle_equivalence": {
+        "status": "passed",
+        "test": "test_q16_q32_bundles_share_geometry_and_only_change_quadrature",
+        "identical_files": [
+          "geometry.xml",
+          "source-manifest.json",
+          "boundary-map.json",
+          "geometry-map.json"
+        ],
+        "only_analysis_differences": "quadrature metadata",
+        "audit_differences": "quadrature metadata and dependent payload hashes"
+      },
+      "external_gismo_reader_used": true,
+      "external_gismo_reader_validation": {
+        "status": "passed_validate_only_no_mechanics",
+        "evidence": "docs/reviews/2026-12-10-gismo-h0-bundle-readback/README.md",
+        "binary": "/tmp/sct-gismo-final-build/fieldcraft_elasticity",
+        "binary_sha256": "7094ea6557fdbed6df61febd14c424bcb1aa1809f79bf12770ef8783e518b536",
+        "q16_command": "fieldcraft_elasticity --bundle /tmp/sct-gismo-h0-bundle-root-q16 --quadrature-order 16 --output /tmp/sct-gismo-validate-v3-q16.json --validate-only",
+        "q16_output_sha256": "8095a02f987bd99b101aebabe9e53483032244245ceb2ff751e22e61614edf2d",
+        "q32_command": "fieldcraft_elasticity --bundle /tmp/sct-gismo-h0-bundle-root-q32 --quadrature-order 32 --output /tmp/sct-gismo-validate-v3-q32.json --validate-only",
+        "q32_output_sha256": "d89fc3d7dd0cb7b3c6783b6d3d465256f295cd9b0856e1d935fcb7a0b3b3a997",
+        "validated_patch_count": 10,
+        "validated_interface_count": 11,
+        "validated_scalar_dofs": 171,
+        "validated_vector_dofs": 513,
+        "q16_quadrature_nodes_per_direction": 16,
+        "q32_quadrature_nodes_per_direction": 32,
+        "mechanical_assembly_or_solve": false
+      },
+      "mechanical_assembly_or_solve": false
+    },
+    "rust_h0_matrix_load_driver_build": {
+      "status": "passed_compile_only",
+      "source": "examples/gismo_fieldcraft_h0_assembly.rs",
+      "source_sha256": "678c7b891b2cb8dd0b6aa918cece777adc5993108ff3e86335daf862a47a3870",
+      "command": "rtk proxy /usr/bin/time -p env CARGO_TARGET_DIR=/tmp/sct-gismo-rust-target cargo check --locked --offline --example gismo_fieldcraft_h0_assembly",
+      "duration_seconds": 0.26,
+      "pre_run_gate_enforced": true,
+      "frozen_manifest_bytes_enforced": true,
+      "mechanical_assembly_or_solve": false
+    },
+    "rust_h0_assembly_gate_negative_test": {
+      "status": "passed_fail_closed",
+      "command": "rtk cargo run --locked --offline --example gismo_fieldcraft_h0_assembly -- tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json q16 /tmp/fieldcraft-h0-rust-must-not-exist.json f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b",
+      "expected_refusal": "FieldCraft mechanics assembly is still blocked by pre-run gates",
+      "output_file_created": false,
+      "mechanical_assembly_or_solve": false
+    },
+    "rust_h0_sequence_hash_negative_test": {
+      "status": "passed_fail_closed",
+      "command": "rtk cargo run --locked --offline --example gismo_fieldcraft_h0_assembly -- tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json q16 /tmp/fieldcraft-h0-rust-wrong-sequence.json 0000000000000000000000000000000000000000000000000000000000000000",
+      "expected_refusal": "pilot sequence SHA-256 does not match the recorded gate",
+      "output_file_created": false,
+      "mechanical_assembly_or_solve": false
+    },
+    "frozen_h0_pilot_sequence": {
+      "status": "recorded_before_any_fieldcraft_mechanics",
+      "evidence": "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md",
+      "sha256": "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b",
+      "scope": "x64_y64 h0 q16 comparison and q32 quadrature adequacy only; no timing or corpus claim"
+    },
+    "campaign_environment_snapshot": {
+      "status": "captured; campaign execution remains blocked",
+      "evidence": "campaign_environment.json",
+      "file_sha256": "d65aa713e74556258250a5ff954595596433cf1973b10d7bf75d9e06cefb7dcb",
+      "embedded_manifest_sha256": "be7193a05ab006bf42b1dc76656c6eb1d1592c6aefe92e4f6fb7a7bebb0d6a82",
+      "hash_count": 44,
+      "frozen_compiler_and_runtime_pins_match": true,
+      "recorded_cpu": "Intel Core Ultra 5 228V; family 6, model 189, stepping 1; microcode 0x125",
+      "highest_capacity_logical_cpu_ids": [0, 1, 2, 3],
+      "current_process_affinity_cpu_ids": [0, 1, 2, 3, 4, 5, 6, 7],
+      "clock_governors": ["powersave"],
+      "required_single_thread_variables_match": false,
+      "process_local_wrapper_verified": true,
+      "process_local_wrapper_sets_only_child_affinity_and_variables": true,
+      "environment_test_count": 6,
+      "environment_test_duration_seconds": 1.311,
+      "wrapper_child_probe_duration_seconds": 0.169,
+      "ambient_host_governor_was_changed": false,
+      "gismo_campaign_mechanics_binary_pinned": false,
+      "campaign_launch_allowed": false,
+      "mechanical_assembly_or_solve": false
+    },
+    "raw_nurbs_rust_path_test": {
+      "status": "passed",
+      "evidence": "cargo test --locked --offline --test fieldcraft_nurbs_h1 on candidate; 1/1 pass, 8.48 s test time, 8.63 s wall",
+      "independently_run_on_claim_branch": true,
+      "mechanical_engine": "Rust only; not a Rust-versus-G+Smo observation"
+    }
+  },
+  "pending": {
+    "fieldcraft_h0_q16_cross_check": "not run; this is the proposed first pilot result and remains required before the corpus campaign",
+    "campaign_mechanics_executable": "G+Smo h0 mechanics driver is in development and not yet pinned",
+    "refreshed_campaign_environment_after_mechanics_driver_build": "not captured"
+  },
+  "gismo_wrapper_witness_reported_by_owner": {
+    "patches": 2,
+    "interfaces": 1,
+    "free_dofs_with_interface": 396,
+    "free_dofs_without_interface": 432,
+    "trace_pairs_same_indices": 90,
+    "quadrature": "q16 affine witness",
+    "relative_residual": 7.73962e-11,
+    "trace_max_error": 2.22e-16,
+    "position_max_error": 2.842e-14,
+    "derivative_max_error": 7.105e-14,
+    "qualification_limit": "does not verify gsDofMapper numbering for the 15 FieldCraft manifests"
+  },
+  "fieldcraft_solve_block_reasons": [
+    "G+Smo campaign mechanics executable is not pinned",
+    "Campaign environment has not been refreshed with the mechanics executable"
+  ],
+  "fieldcraft_mechanics_benchmark_run_performed_by_this_checkpoint": false,
+  "gismo_geometric_mapper_audit_performed_by_this_checkpoint": true
+}

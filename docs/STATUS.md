@@ -1,5 +1,13 @@
 # Project status
 
+**MFEM candidate (S5.3, PR #53).** The optional serial MFEM 4.9 adapter
+solved FieldCraft h0 and the native extrusion/through-cut sequence on the
+same rational C0 Q2 analysis space as Rust and G+Smo. The qualification
+covers whole-side Q2 cells and 50 generated affine solids. See the
+[capability contract](capabilities/mfem-native-q2.md) and
+[results and VTU archive](reviews/mfem-native-q2/README.md).
+
+
 **S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
 tree `c90090f`):** circular blind pockets use the certified five-parent
 `CompactCoons` construction by default, with the regular nine-parent

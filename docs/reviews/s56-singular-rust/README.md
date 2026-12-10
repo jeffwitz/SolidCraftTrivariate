@@ -64,3 +64,29 @@ These are measured relative Frobenius differences between the full SciPy
 stiffness matrices assembled in polynomial Bernstein coordinates. At q12,
 the relative difference of the support trace integration vector from q24
 was 9.47e-10, and the relative error of its total area was 2.87e-10.
+
+## Production Rust results
+
+All ten matched-rule comparisons passed. At q16, with automatic cellwise
+Duffy selection, the results were:
+
+| Geometry | Energy Rust (N·mm) | Energy SciPy (N·mm) | Full K relative difference | Nodal displacement relative difference | Interior stress relative difference |
+|---|---:|---:|---:|---:|---:|
+| Sharp | 0.03529655139573975 | 0.03529655139573879 | 6.18e-15 | 1.63e-13 | 3.81e-13 |
+| Filleted | 0.03451224779957799 | 0.03451224779957796 | 6.04e-15 | 1.74e-12 | 2.15e-12 |
+
+Across all ten runs the largest full stiffness discrepancy was 1.23e-14.
+At q16 on the fillet, the relative residual was 7.03e-13. The full nodal
+traction and reaction vectors agreed to 9.14e-16 and 1.44e-12 respectively.
+Each of the 104 comparisons of the Rust stress tensor in the fillet used the
+corresponding interior point of the same native parent and parametric cell.
+
+[Complete comparisons, boundary weights, native histories, six ParaView
+fields and stiffness pairs at q16](reception.zip). Field files use local
+subcell-center stresses, three physical displacement components and the
+original Cartesian coordinates. SHA-256 digests are inside the archive.
+
+The ten Rust commands used the common driver and a debug solver built from
+`349f75e186f13bcaac60420e9337ccbb4b598974`. The executable SHA-256 was
+`9ecfb72cd70a72936c2102171163b2a2e0f832b33977ce872662a15351b618d7`.
+The original SciPy/reference and comparison setup was frozen in `c88a3d23`.

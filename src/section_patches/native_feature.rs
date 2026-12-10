@@ -180,6 +180,34 @@ impl NativeFeature {
         }
     }
 
+    /// Rebuild the design and prove strict orientation on each closed Bézier span.
+    /// This analysis admission preserves the persistent parent parameterizations.
+    pub fn regular_analysis_parents(&self) -> Result<NurbsBody> {
+        let rebuilt = self.definition_body()?;
+        if rebuilt.to_json() != self.body().to_json() {
+            return Err("native mechanical definition does not reproduce the stored body");
+        }
+        rebuilt.validate_structure()?;
+        for parent in &rebuilt.parents {
+            for cell in parent
+                .extract_bezier()
+                .map_err(|_| "native analysis span extraction failed")?
+            {
+                use super::jacobian3::{verdict, Verdict};
+                match verdict(cell.block.degrees, &cell.block.controls, &[]) {
+                    Verdict::Certified => {}
+                    Verdict::Negative(_) => return Err("negative native analysis span Jacobian"),
+                    Verdict::Inconclusive => {
+                        return Err(
+                            "native analysis span lacks a strict positive Jacobian certificate",
+                        )
+                    }
+                }
+            }
+        }
+        Ok(rebuilt)
+    }
+
     /// The current native body.
     pub fn body(&self) -> &NurbsBody {
         self.history.body()

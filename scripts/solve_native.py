@@ -19,12 +19,16 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cli", default="solidcraft-trivariate")
     parser.add_argument("--prepare-q2", default="prepare_q2_body")
+    parser.add_argument("--field", choices=("rational-q2", "native-isoparametric", "polynomial-q2-c0"), default="rational-q2")
+    parser.add_argument("--prepare-regular", default="prepare_regular_parents")
     parser.add_argument("--gismo", default="gismo_elasticity")
     parser.add_argument("--mfem", type=Path, help="path to the serial MFEM solve_nurbs executable")
     parser.add_argument("--mfem-adapter", type=Path, default=Path(__file__).resolve().parents[1]/"tools/mfem/common_job.py")
     args = parser.parse_args()
     if args.engine == "mfem" and (not args.mfem or not args.mfem_adapter.is_file()):
         parser.error("MFEM requires its optional adapter and --mfem executable")
+    if args.field != "rational-q2" and args.engine != "gismo":
+        parser.error("this field selection requires G+Smo")
     model, job = [json.loads(p.read_bytes()) for p in (args.model, args.job)]
     if job["schema"] != "solidcraft_mechanical_job_v1":
         parser.error("this driver takes a v1 mechanical job")
@@ -45,7 +49,7 @@ def main():
     if job["formulation"] != "displacement" or job["plan"]["steps"]:
         parser.error("this external path requires displacement elasticity on the unrefined input")
     prepared = out/"analysis-body.json"
-    run([args.prepare_q2,args.model,prepared])
+    run([args.prepare_q2 if args.field == "rational-q2" else args.prepare_regular,args.model,prepared])
     model = json.loads(prepared.read_bytes())
     outputs = [out/name for name in ("geometry.xml","geometry-map.json","boundary-map.json","export-audit.json")]
     run([args.cli,"export-gismo",prepared,"native-parents",*outputs])
@@ -58,7 +62,8 @@ def main():
              "--geometry-map",outputs[1],"--resolved-job",out/"resolved-job.json",
              "--job",args.job,"--solver",args.mfem,"--output-dir",out])
         return
-    run([args.gismo,"--bundle",out,"--job",args.job,"--output",out/"result.json"])
+    run([args.gismo,"--bundle",out,"--job",args.job,"--output",out/"result.json",
+         *(["--field",args.field] if args.field != "rational-q2" else [])])
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ def side(patch, axis, upper):
     }
 
 
-def witness(path, case):
+def witness(path, case, field="rational-q2"):
     rng = random.Random(13829 + case)
     lengths = [rng.randrange(4, 20) * 2.0 ** (case % 4) for _ in range(3)]
     origin = [rng.randint(-90, 90) for _ in range(3)]
@@ -43,25 +43,57 @@ def witness(path, case):
         geom = ET.SubElement(root, "Geometry", type="TensorNurbs3", id=str(patch))
         nurbs = ET.SubElement(geom, "Basis", type="TensorNurbsBasis3")
         basis = ET.SubElement(nurbs, "Basis", type="TensorBSplineBasis3")
+        native = field != "rational-q2"
+        field_nodes, geom_nodes = [], []
         for a in range(3):
+            degree = 4 if native and a == 0 else 2
+            knots = (
+                [0.0] * (degree + 1)
+                + ([0.375] * degree if native and a == 0 else [])
+                + [1.0] * (degree + 1)
+            )
+            geom_nodes.append(
+                [
+                    sum(knots[i + 1 : i + degree + 1]) / degree
+                    for i in range(len(knots) - degree - 1)
+                ]
+            )
+            field_nodes.append(
+                [0.0, 0.1875, 0.375, 0.6875, 1.0]
+                if field == "polynomial-q2-c0" and a == 0
+                else geom_nodes[-1]
+            )
             b = ET.SubElement(basis, "Basis", type="BSplineBasis", index=str(a))
-            ET.SubElement(b, "KnotVector", degree="2").text = "0 0 0 1 1 1"
-        patch_controls = {}
+            ET.SubElement(b, "KnotVector", degree=str(degree)).text = " ".join(
+                map(str, knots)
+            )
         weights, coords = [], []
-        for k, j, i in itertools.product(range(3), repeat=3):
-            t = [i / 2, j / 2, k / 2] if patch == 0 else [i / 2, k / 2, 1 - j / 2]
+
+        def physical(i, j, k):
+            t = [i, j, k] if patch == 0 else [i, k, 1 - j]
             t[0] = (patch + t[0]) / 2
             pt = origin.copy()
             for a in range(3):
                 pt[axes[a]] += lengths[a] * t[a]
-            patch_controls[i, j, k] = pt
+            return pt, t
+
+        for k, j, i in itertools.product(*reversed(geom_nodes)):
+            pt, t = physical(i, j, k)
             # A nonconstant rational reparametrization. The second parent
             # uses a different homogeneous gauge on its common trace.
-            weights.append(str((1 + patch) * (1 + 0.04 * t[1] * (1 - t[1]))))
+            weights.append(
+                str(
+                    (1 + patch)
+                    * (
+                        1
+                        + (0.0 if field == "polynomial-q2-c0" else 0.04)
+                        * t[1]
+                        * (1 - t[1])
+                    )
+                )
+            )
             coords.append(" ".join(map(str, pt)))
-        controls.append(
-            [patch_controls[p] for p in itertools.product(range(3), repeat=3)]
-        )
+        controls.append([physical(*p)[0] for p in itertools.product(*field_nodes)])
         ET.SubElement(nurbs, "weights").text = " ".join(weights)
         ET.SubElement(geom, "coefs", geoDim="3").text = "\n".join(coords)
         for a, end in itertools.product(range(3), range(2)):
@@ -144,13 +176,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("--cases", type=int, default=50)
+    parser.add_argument(
+        "--field",
+        choices=("rational-q2", "native-isoparametric", "polynomial-q2-c0"),
+        default="rational-q2",
+    )
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)
         for case in range(args.cases):
             (path / "result.json").unlink(missing_ok=True)
-            energy, coefficients = witness(path, case)
-            run = invoke(args.executable.resolve(), path)
+            energy, coefficients = witness(path, case, args.field)
+            run = invoke(args.executable.resolve(), path, "--field", args.field)
             if run.returncode:
                 raise RuntimeError(f"case {case}: {run.stderr}")
             r = json.loads((path / "result.json").read_text())
@@ -164,11 +201,14 @@ def main():
             )
             scale = max(abs(x) for patch in coefficients for p in patch for x in p)
             assert max_error / scale < 1e-8, (case, "coefficients", max_error / scale)
-            assert r["scalar_dofs"] == 45
+            expected = sum(len(patch) for patch in coefficients) - 9
+            assert r["scalar_dofs"] == expected
         bm = json.loads((path / "boundary-map.json").read_text())
         bm["interfaces"][0]["first"]["domain"][0][1] = [1, 2]
         write_json(path / "boundary-map.json", bm)
-        failure = invoke(args.executable.resolve(), path, "--validate")
+        failure = invoke(
+            args.executable.resolve(), path, "--validate", "--field", args.field
+        )
         assert failure.returncode and "partial interface" in failure.stderr, (
             failure.stderr
         )
@@ -178,7 +218,9 @@ def main():
         topo = json.loads((path / "boundary-map.json").read_text())
         topo["external_sides"].pop()
         write_json(path / "boundary-map.json", topo)
-        failure = invoke(args.executable.resolve(), path, "--validate")
+        failure = invoke(
+            args.executable.resolve(), path, "--validate", "--field", args.field
+        )
         assert failure.returncode and "incomplete multipatch" in failure.stderr, (
             failure.stderr
         )
@@ -189,7 +231,9 @@ def main():
         values[0] = str(1.1 * float(values[0]))
         weights.text = " ".join(values)
         geo.write(path / "geometry.xml")
-        failure = invoke(args.executable.resolve(), path, "--validate")
+        failure = invoke(
+            args.executable.resolve(), path, "--validate", "--field", args.field
+        )
         assert failure.returncode and "trace spaces differ" in failure.stderr, (
             failure.stderr
         )

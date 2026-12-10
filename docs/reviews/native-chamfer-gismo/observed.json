@@ -1,0 +1,524 @@
+[
+  {
+    "field_space": "native-isoparametric",
+    "quadrature_points_per_axis": 16,
+    "patches": 4,
+    "geometry_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "field_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "patch_field_shapes": [
+      [
+        5,
+        3,
+        3
+      ],
+      [
+        3,
+        5,
+        3
+      ],
+      [
+        5,
+        3,
+        3
+      ],
+      [
+        3,
+        5,
+        3
+      ]
+    ],
+    "scalar_dofs": 144,
+    "vector_dofs": 432,
+    "free_dofs": 288,
+    "strain_energy_n_mm": 0.03980552885622462,
+    "compliance_n_mm": 0.07961105771244929,
+    "relative_residual": 8.57433681326033e-15,
+    "applied_force_n": [
+      61.633490516920816,
+      -105.65741231472137,
+      422.6296492588855
+    ],
+    "reaction_force_n": [
+      -61.63349051692309,
+      105.6574123147269,
+      -422.6296492588991
+    ]
+  },
+  {
+    "field_space": "native-isoparametric",
+    "quadrature_points_per_axis": 24,
+    "patches": 4,
+    "geometry_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "field_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "patch_field_shapes": [
+      [
+        5,
+        3,
+        3
+      ],
+      [
+        3,
+        5,
+        3
+      ],
+      [
+        5,
+        3,
+        3
+      ],
+      [
+        3,
+        5,
+        3
+      ]
+    ],
+    "scalar_dofs": 144,
+    "vector_dofs": 432,
+    "free_dofs": 288,
+    "strain_energy_n_mm": 0.03980552885629188,
+    "compliance_n_mm": 0.07961105771258395,
+    "relative_residual": 7.50427052285897e-15,
+    "applied_force_n": [
+      61.63349051692058,
+      -105.657412314721,
+      422.629649258884
+    ],
+    "reaction_force_n": [
+      -61.6334905169315,
+      105.65741231474468,
+      -422.62964925892896
+    ]
+  },
+  {
+    "field_space": "native-isoparametric",
+    "quadrature_points_per_axis": 8,
+    "patches": 4,
+    "geometry_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "field_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "patch_field_shapes": [
+      [
+        5,
+        3,
+        3
+      ],
+      [
+        3,
+        5,
+        3
+      ],
+      [
+        5,
+        3,
+        3
+      ],
+      [
+        3,
+        5,
+        3
+      ]
+    ],
+    "scalar_dofs": 144,
+    "vector_dofs": 432,
+    "free_dofs": 288,
+    "strain_energy_n_mm": 0.03980552548695652,
+    "compliance_n_mm": 0.07961105097391315,
+    "relative_residual": 1.1842929238421943e-14,
+    "applied_force_n": [
+      61.633495439027186,
+      -105.65742075261804,
+      422.62968301047215
+    ],
+    "reaction_force_n": [
+      -61.63349543902741,
+      105.65742075261835,
+      -422.62968301047164
+    ]
+  },
+  {
+    "field_space": "polynomial-q2-c0",
+    "quadrature_points_per_axis": 16,
+    "patches": 4,
+    "geometry_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "field_degrees": [
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ]
+    ],
+    "patch_field_shapes": [
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ]
+    ],
+    "scalar_dofs": 120,
+    "vector_dofs": 360,
+    "free_dofs": 288,
+    "strain_energy_n_mm": 0.04087694114040664,
+    "compliance_n_mm": 0.08175388228081304,
+    "relative_residual": 1.3753729324722174e-14,
+    "applied_force_n": [
+      61.63349051692081,
+      -105.6574123147214,
+      422.6296492588856
+    ],
+    "reaction_force_n": [
+      -61.63349051692545,
+      105.6574123147272,
+      -422.62964925888997
+    ]
+  },
+  {
+    "field_space": "polynomial-q2-c0",
+    "quadrature_points_per_axis": 24,
+    "patches": 4,
+    "geometry_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "field_degrees": [
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ]
+    ],
+    "patch_field_shapes": [
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ]
+    ],
+    "scalar_dofs": 120,
+    "vector_dofs": 360,
+    "free_dofs": 288,
+    "strain_energy_n_mm": 0.04087694114008862,
+    "compliance_n_mm": 0.0817538822801773,
+    "relative_residual": 1.5809040816865168e-14,
+    "applied_force_n": [
+      61.633490516920574,
+      -105.657412314721,
+      422.629649258884
+    ],
+    "reaction_force_n": [
+      -61.63349051692332,
+      105.65741231473599,
+      -422.6296492589423
+    ]
+  },
+  {
+    "field_space": "polynomial-q2-c0",
+    "quadrature_points_per_axis": 8,
+    "patches": 4,
+    "geometry_degrees": [
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ],
+      [
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        4,
+        1
+      ]
+    ],
+    "field_degrees": [
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2
+      ]
+    ],
+    "patch_field_shapes": [
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        3,
+        3,
+        5
+      ]
+    ],
+    "scalar_dofs": 120,
+    "vector_dofs": 360,
+    "free_dofs": 288,
+    "strain_energy_n_mm": 0.04087696695595826,
+    "compliance_n_mm": 0.08175393391191664,
+    "relative_residual": 1.1124797217468077e-14,
+    "applied_force_n": [
+      61.633495439027186,
+      -105.65742075261804,
+      422.62968301047215
+    ],
+    "reaction_force_n": [
+      -61.63349543902726,
+      105.65742075261701,
+      -422.6296830104715
+    ]
+  }
+]

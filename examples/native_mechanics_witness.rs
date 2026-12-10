@@ -9,13 +9,21 @@ use solidcraft_trivariate::{
 use std::fs;
 use std::path::Path;
 
-fn emit(dir: &Path, feature: &NativeFeature) -> Result<(), Box<dyn std::error::Error>> {
+fn emit(
+    dir: &Path,
+    feature: &NativeFeature,
+    native_parents: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(dir)?;
     let (definition, revision) = feature.revision();
     fs::write(dir.join("feature.json"), definition)?;
     fs::write(dir.join("revision.sha256"), revision)?;
     fs::write(dir.join("body.json"), feature.body().to_json().to_string())?;
-    let analysis = native_q2_analysis_body(&feature.to_json())?;
+    let analysis = if native_parents {
+        feature.regular_analysis_parents()?
+    } else {
+        native_q2_analysis_body(&feature.to_json())?
+    };
     let xml = export_native_parent_representation(&analysis)?;
     for (name, value) in [
         ("geometry-map", xml.geometry_map_json),
@@ -80,5 +88,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else if stage != "extrusion" {
         return Err("unknown witness stage".into());
     }
-    emit(Path::new(output), &f)
+    emit(Path::new(output), &f, stage == "chamfer")
 }

@@ -1,0 +1,6630 @@
+{
+  "schema": "solidcraft_mechanical_job_v1",
+  "material": {
+    "young_mpa": 210000.0,
+    "poisson": 0.3
+  },
+  "formulation": "displacement",
+  "order": 16,
+  "plan": {
+    "schema": "adaptive_refinement_plan_v1",
+    "max_depth": 3,
+    "max_cells": 10240,
+    "steps": [
+      {
+        "refine": [
+          {
+            "root": "elbow_east_fillet",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 0,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "refine": [
+          {
+            "root": "elbow_east_fillet",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 1,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 1,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 1,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 1,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "refine": [
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "elbow_east_fillet",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "elbow_north_fillet",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_east",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_north",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_south",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_east_west",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_east",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_north",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_south",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              0,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              0,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              1,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              2,
+              3
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              0
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              2
+            ]
+          },
+          {
+            "root": "wing_north_west",
+            "level": 2,
+            "index": [
+              3,
+              3,
+              3
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "supports": [
+    {
+      "select": {
+        "feature": "outer/profile",
+        "plane": {
+          "axis": 1,
+          "coordinate_mm": 0
+        }
+      },
+      "components": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "loads": [
+    {
+      "select": {
+        "feature": "outer/profile",
+        "plane": {
+          "axis": 1,
+          "coordinate_mm": 50
+        }
+      },
+      "vector_mpa": [
+        6.25,
+        0,
+        0
+      ]
+    }
+  ]
+}

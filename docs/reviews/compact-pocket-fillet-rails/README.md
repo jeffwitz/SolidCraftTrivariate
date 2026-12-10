@@ -20,3 +20,11 @@ locally integrable.
 The result concerns the four cap contact rails of this stored history. It
 does not certify every span of the fillet, the conformity of the mechanical
 traces, a global discretization, or a solved filleted pocket.
+
+## Whole-body reception
+
+The [filleted pocket solve](../compact-pocket-fillet-mechanics/README.md) checks
+all thirteen cells. A further Duffy q16 solve gave 0.03451224779957796 N·mm
+with 438 free coefficients and relative residual 2.45e-14. The integrated
+loaded area was 85.8137456736338 mm², compared with 100 − π(2.125)² mm².
+The [reception archive](../compact-pocket-fillet-mechanics/reception.zip) includes the coefficients, results, and a ParaView field. Stresses are sampled inside visualization cells to preserve interface jumps and avoid evaluating inverse Jacobians on singular rails.

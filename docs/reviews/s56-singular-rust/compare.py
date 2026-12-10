@@ -176,7 +176,7 @@ def compare(case, scipy_dir, rust_dir, output, write_fields):
                 4,
             )
             path.unlink()
-    return metrics, Kbern
+    return metrics, Kbern, K
 
 
 def campaign(root, output):
@@ -184,11 +184,12 @@ def campaign(root, output):
     failures = []
     for case in FEATURES:
         kmats = {}
+        nodal_matrices = {}
         metrics = {}
         for rule, q in ORDERS:
             rid = f"{case}-{rule}-{q}"
             directory = root / rid
-            metrics[rid], kmats[rid] = compare(
+            metrics[rid], kmats[rid], nodal_matrices[rid] = compare(
                 case,
                 root / "oracle" / rid,
                 directory,
@@ -217,6 +218,11 @@ def campaign(root, output):
         for rid, K in kmats.items():
             metrics[rid]["stiffness_sensitivity_vs_auto16"] = float(
                 linalg.norm(K - ref) / linalg.norm(ref)
+            )
+        nodal_reference = nodal_matrices[f"{case}-auto-16"]
+        for rid, K in nodal_matrices.items():
+            metrics[rid]["nodal_stiffness_sensitivity_vs_auto16"] = float(
+                linalg.norm(K - nodal_reference) / linalg.norm(nodal_reference)
             )
         results[case] = metrics
     output.mkdir(exist_ok=True, parents=True)

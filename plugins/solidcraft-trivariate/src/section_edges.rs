@@ -12,10 +12,10 @@
 use super::*;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
-    BlindPocketRequest, CircularBlindPocket, CornerTarget, EditEngine, FeatureReference,
-    NativeFeature, PocketEntry, PocketFrame, REFERENCE_SCHEMA, ThroughCut, ThroughCutRequest,
-    TreatmentStep, allocate_uuid, identity_json, identity_path, is_history, is_reference,
-    reference_from_json, reference_json, revision_path, verified_revision,
+    allocate_uuid, identity_json, identity_path, is_history, is_reference, reference_from_json,
+    reference_json, revision_path, verified_revision, BlindPocketRequest, CircularBlindPocket,
+    CornerTarget, EditEngine, FeatureReference, NativeFeature, PocketEntry, PocketFrame,
+    ThroughCut, ThroughCutRequest, TreatmentStep, REFERENCE_SCHEMA,
 };
 
 pub(super) struct SectionImport {
@@ -421,9 +421,23 @@ pub(super) fn apply(
         }
         None => {
             let (contour, upper) = cap_target(&feature, &resolver, &picked)?;
-            let r = feature
-                .cap_edit(&contour, upper, operation)
-                .map_err(|e| refused(e))?;
+            let r = feature.cap_edit(&contour, upper, operation).map_err(|e| {
+                if matches!(e, "native_cap_treatment_exceeds_layer" | "native_cap_blind_floor_clearance") {
+                    let limit = feature.section().recipe().ok().and_then(|recipe| {
+                        let ops = recipe.field("operations").ok()?.items().ok()?;
+                        let cut = ops.iter().find(|op| op.field("id").and_then(|id| id.text()) == Ok(&contour))?;
+                        let interval = cut.field("z_interval_mm").ok()?.items().ok()?;
+                        let [a, b] = interval else { return None };
+                        let d = b.to_string().parse::<f64>().ok()? - a.to_string().parse::<f64>().ok()?;
+                        (d.is_finite() && d > 0.0).then_some(d)
+                    });
+                    let parameter = if entry == "fillet" { "rayon" } else { "distance" };
+                    let ceiling = limit.map(|d| format!(" La profondeur axiale de ce profil est de {d} mm.")).unwrap_or_default();
+                    bad("selection", format!("Le {parameter} demandé dépasse la place disponible sur le bord sélectionné.{ceiling} Saisissez un {parameter} strictement inférieur à la hauteur de la couche, puis validez à nouveau."))
+                } else {
+                    refused(e)
+                }
+            })?;
             let (engine, reason) = engine_report(&r.edit.engine);
             let partition = r.edit.partition_change.name();
             json!({
@@ -1062,13 +1076,11 @@ mod tests {
             ensure_host_cut_fallback_allowed_from_inventory(&json!({"bodies":[]}), "target")
                 .is_err()
         );
-        assert!(
-            ensure_host_cut_fallback_allowed_from_inventory(
-                &json!({"bodies":[{"body":"target"}]}),
-                "target"
-            )
-            .is_err()
-        );
+        assert!(ensure_host_cut_fallback_allowed_from_inventory(
+            &json!({"bodies":[{"body":"target"}]}),
+            "target"
+        )
+        .is_err());
     }
 
     #[test]

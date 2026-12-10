@@ -30,6 +30,14 @@ def run_frozen_pilot(binary: pathlib.Path, bundle: pathlib.Path, output: pathlib
     )
 
 
+def run_r2(binary: pathlib.Path, bundle: pathlib.Path, order: int, output: pathlib.Path):
+    return subprocess.run(
+        [str(binary), "--bundle", str(bundle), "--quadrature-order", str(order),
+         "--output", str(output), "--run-r2"],
+        check=False, capture_output=True, text=True,
+    )
+
+
 def check_command_contract(repository: pathlib.Path):
     source = (repository / "tools/gismo/fieldcraft_pilot_authorization.cpp").read_text()
     driver = (repository / "tools/gismo/fieldcraft_elasticity.cpp").read_text()
@@ -50,6 +58,9 @@ def check_command_contract(repository: pathlib.Path):
     assert 'record.get<std::string>("embedded_manifest_sha256", "") != embeddedSha' in source
     assert 'if (!readiness.get_child("blockers").empty())' in source
     assert "args.authorization_record_sha256 = fieldcraft::requireFrozenPilotGate(args, binaryPath)" in driver
+    assert 'if (args.mode == "run-frozen-pilot")' in driver
+    assert 'if (args.mode == "run-r2") out["pilot_protocol"] = "fieldcraft_h0_r2";' in driver
+    assert 'if (args.mode == "run-r2")\n                std::cout << "running FieldCraft h0 mechanics under protocol r2; q"' in driver
     assert 'out["command_argv"] = JsonOut(::Json::arrayValue)' in driver
     assert 'out["command_argv"].append(argument)' in driver
     assert 'out["authorization_record_sha256"]' in driver
@@ -103,6 +114,11 @@ def main() -> int:
         mismatch = run(binary, q16, 32, mismatch_output)
         assert mismatch.returncode != 0
         assert not mismatch_output.exists()
+        r2_bad_order_output = root / "r2-bad-order.json"
+        r2_bad_order = run_r2(binary, q16, 8, r2_bad_order_output)
+        assert r2_bad_order.returncode != 0
+        assert "quadrature order must be exactly 16 or 32" in r2_bad_order.stderr
+        assert not r2_bad_order_output.exists()
         sequence = (repository / "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md").read_bytes()
         sequence_sha = hashlib.sha256(sequence).hexdigest()
         blocked_output = root / "blocked-pilot.json"

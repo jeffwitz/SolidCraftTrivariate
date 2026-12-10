@@ -579,6 +579,7 @@ JsonOut validationOutput(const Bundle &bundle, const Arguments &args, const std:
     out["command_argv"] = JsonOut(::Json::arrayValue);
     for (const std::string &argument : args.argv) out["command_argv"].append(argument);
     out["output_path"] = args.output;
+    if (args.mode == "run-r2") out["pilot_protocol"] = "fieldcraft_h0_r2";
     if (args.authorization_record_sha256.empty())
         out["authorization_record_sha256"] = ::Json::Value();
     else
@@ -667,6 +668,7 @@ Arguments parseArguments(int argc, char **argv) {
     Arguments args;
     bool validateOnly = false;
     bool runPilot = false;
+    bool runR2 = false;
     bool bundleSeen = false, outputSeen = false, quadratureSeen = false, modeSeen = false;
     args.argv.push_back(argv[0]);
     for (int i = 1; i < argc; ++i) {
@@ -708,13 +710,20 @@ Arguments parseArguments(int argc, char **argv) {
             args.mode = "run-frozen-pilot";
             args.supplement_sha = next(option);
         }
+        else if (option == "--run-r2") {
+            if (modeSeen) throw std::runtime_error("repeated or conflicting mode option");
+            modeSeen = true;
+            runR2 = true;
+            args.mode = "run-r2";
+        }
         else throw std::runtime_error("unknown option: " + option);
     }
     if (!bundleSeen || !outputSeen || !quadratureSeen || args.bundle.empty() || args.output.empty())
-        throw std::runtime_error("usage: fieldcraft_elasticity --bundle DIR --quadrature-order 16|32 --output FILE [--validate-only | --run-frozen-pilot SUPPLEMENT_SHA]");
+        throw std::runtime_error("usage: fieldcraft_elasticity --bundle DIR --quadrature-order 16|32 --output FILE [--validate-only | --run-frozen-pilot SUPPLEMENT_SHA | --run-r2]");
     if (args.quadrature_order != 16 && args.quadrature_order != 32)
         throw std::runtime_error("quadrature order must be 16 or 32");
-    if (validateOnly == runPilot) throw std::runtime_error("select exactly one of --validate-only or --run-frozen-pilot");
+    if (static_cast<int>(validateOnly) + static_cast<int>(runPilot) + static_cast<int>(runR2) != 1)
+        throw std::runtime_error("select exactly one of --validate-only, --run-frozen-pilot, or --run-r2");
     return args;
 }
 
@@ -744,6 +753,9 @@ int main(int argc, char **argv) {
             std::cout << "validated frozen FieldCraft h0 bundle; q" << args.quadrature_order
                       << "; no mechanics assembly or solve performed\n";
         } else {
+            if (args.mode == "run-r2")
+                std::cout << "running FieldCraft h0 mechanics under protocol r2; q"
+                          << args.quadrature_order << "\n";
             fieldcraft::runFrozenPilot(bundle, args, binaryPath);
             std::cout << "FieldCraft h0 pilot result written to " << args.output << "\n";
         }

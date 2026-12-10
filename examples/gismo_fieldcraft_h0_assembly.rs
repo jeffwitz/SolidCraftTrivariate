@@ -564,17 +564,80 @@ fn require_pilot_gate(
     sha256_file(&authorization_path)
 }
 
+#[derive(Debug, PartialEq)]
+struct R2Invocation {
+    manifest_path: PathBuf,
+    order: usize,
+    output_path: PathBuf,
+}
+
+fn parse_r2_invocation(args: &[std::ffi::OsString]) -> Result<Option<R2Invocation>, String> {
+    if args.first().and_then(|argument| argument.to_str()) != Some("--r2") {
+        return Ok(None);
+    }
+    if args.len() != 4 {
+        return Err("usage: gismo_fieldcraft_h0_assembly --r2 MANIFEST q16|q32 OUTPUT.json".into());
+    }
+    let order = args[2]
+        .to_str()
+        .ok_or("quadrature argument is not UTF-8")?
+        .strip_prefix('q')
+        .ok_or("quadrature must be q16 or q32")?
+        .parse::<usize>()
+        .map_err(|_| "invalid quadrature order")?;
+    if !matches!(order, 16 | 32) {
+        return Err("quadrature must be q16 or q32".into());
+    }
+    Ok(Some(R2Invocation {
+        manifest_path: PathBuf::from(&args[1]),
+        order,
+        output_path: PathBuf::from(&args[3]),
+    }))
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    if args.len() != 4 {
-        return Err("usage: cargo run --release --example gismo_fieldcraft_h0_assembly -- MANIFEST q16|q32 OUTPUT.json PILOT_SEQUENCE_SHA256".into());
-    }
-    let executable = env::current_exe()
+    let r2_invocation = parse_r2_invocation(&args)?;
+    let r2_mode = r2_invocation.is_some();
+    let (manifest_path, order, output_path, sequence_sha256) = if let Some(invocation) =
+        r2_invocation
+    {
+        (
+            invocation.manifest_path,
+            invocation.order,
+            invocation.output_path,
+            None,
+        )
+    } else {
+        if args.len() != 4 {
+            return Err("usage: cargo run --release --example gismo_fieldcraft_h0_assembly -- MANIFEST q16|q32 OUTPUT.json PILOT_SEQUENCE_SHA256".into());
+        }
+        let order: usize = args[1]
+            .to_str()
+            .ok_or("quadrature argument is not UTF-8")?
+            .strip_prefix('q')
+            .ok_or("quadrature must be q16 or q32")?
+            .parse()
+            .map_err(|_| "invalid quadrature order")?;
+        if !matches!(order, 16 | 32) {
+            return Err("quadrature must be q16 or q32".into());
+        }
+        let sequence_sha256 = args[3]
+            .to_str()
+            .ok_or("pilot sequence hash is not UTF-8")?
+            .to_owned();
+        (
+            PathBuf::from(&args[0]),
+            order,
+            PathBuf::from(&args[2]),
+            Some(sequence_sha256),
+        )
+    };
+    let executable_path = env::current_exe()
         .map_err(|error| error.to_string())?
         .canonicalize()
-        .map_err(|error| error.to_string())?
-        .to_string_lossy()
-        .into_owned();
+        .map_err(|error| error.to_string())?;
+    let executable = executable_path.to_string_lossy().into_owned();
     let actual_argv = std::iter::once(executable)
         .chain(
             args.iter()
@@ -587,24 +650,14 @@ fn main() -> Result<(), String> {
                 .collect::<Result<Vec<_>, _>>()?,
         )
         .collect::<Vec<_>>();
-    let manifest_path = PathBuf::from(&args[0]);
-    let order: usize = args[1]
-        .to_str()
-        .ok_or("quadrature argument is not UTF-8")?
-        .strip_prefix('q')
-        .ok_or("quadrature must be q16 or q32")?
-        .parse()
-        .map_err(|_| "invalid quadrature order")?;
-    if !matches!(order, 16 | 32) {
-        return Err("quadrature must be q16 or q32".into());
-    }
-    let output_path = PathBuf::from(&args[2]);
-    let sequence_sha256 = args[3].to_str().ok_or("pilot sequence hash is not UTF-8")?;
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     if output_path.exists() || output_path.is_symlink() {
         return Err("refusing to overwrite an existing pilot assembly result".into());
     }
-    let authorization_sha256 = require_pilot_gate(&root, sequence_sha256, order, &actual_argv)?;
+    let authorization_sha256 = sequence_sha256
+        .as_deref()
+        .map(|sequence| require_pilot_gate(&root, sequence, order, &actual_argv))
+        .transpose()?;
     let manifest_bytes = fs::read(&manifest_path).map_err(|error| error.to_string())?;
     if manifest_bytes.as_slice()
         != include_bytes!(
@@ -752,10 +805,11 @@ fn main() -> Result<(), String> {
         }
     }
 
-    let latest_authorization_sha256 =
-        require_pilot_gate(&root, sequence_sha256, order, &actual_argv)?;
-    if latest_authorization_sha256 != authorization_sha256 {
-        return Err("pre-run authorization changed before Rust assembly".into());
+    if let Some(sequence) = sequence_sha256.as_deref() {
+        let latest_authorization_sha256 = require_pilot_gate(&root, sequence, order, &actual_argv)?;
+        if Some(latest_authorization_sha256) != authorization_sha256 {
+            return Err("pre-run authorization changed before Rust assembly".into());
+        }
     }
     let stiffness = assemble(&space, 210000.0, 0.3, order).map_err(str::to_owned)?;
     let load = integrate_traction(&space, &exterior, &load_faces, order, |_, _| {
@@ -773,6 +827,10 @@ fn main() -> Result<(), String> {
             ("upper", Json::Bool(face.upper)),
         ])
     });
+    let authorization_json = authorization_sha256
+        .as_deref()
+        .map(string)
+        .unwrap_or(Json::Null);
     let result = object([
         ("schema", string("rust_gismo_fieldcraft_h0_assembly_v1")),
         (
@@ -783,7 +841,7 @@ fn main() -> Result<(), String> {
         ("case", string("x64_y64")),
         ("level", number(0)),
         ("quadrature_order", number(order)),
-        ("authorization_record_sha256", string(authorization_sha256)),
+        ("authorization_record_sha256", authorization_json),
         ("young_mpa", number(210000.0)),
         ("poisson", number(0.3)),
         ("patch_count", number(space.blocks.len())),
@@ -823,6 +881,23 @@ fn main() -> Result<(), String> {
         ),
         ("mechanics_solved", Json::Bool(false)),
     ]);
+    let mut result = result;
+    if r2_mode {
+        let Json::Object(fields) = &mut result else {
+            return Err("internal assembly result is not an object".into());
+        };
+        fields.insert("execution_protocol".into(), string("fieldcraft_h0_r2"));
+        fields.insert("frozen_input_revision".into(), string(INPUT_REVISION));
+        fields.insert("parent_protocol_commit".into(), string(PROTOCOL_COMMIT));
+        fields.insert(
+            "source_model_sha256".into(),
+            manifest.field("source")?.field("model_sha256")?.clone(),
+        );
+        fields.insert(
+            "assembly_binary_sha256".into(),
+            string(sha256_file(&executable_path)?),
+        );
+    }
     let serialized = result.to_string();
     fs::write(&output_path, serialized).map_err(|error| error.to_string())?;
     println!(
@@ -835,6 +910,53 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn os_args(values: &[&str]) -> Vec<std::ffi::OsString> {
+        values.iter().map(std::ffi::OsString::from).collect()
+    }
+
+    #[test]
+    fn r2_command_accepts_only_the_fixed_h0_quadrature_orders() {
+        let parsed = parse_r2_invocation(&os_args(&[
+            "--r2",
+            "h0-manifest.json",
+            "q16",
+            "assembly.json",
+        ]))
+        .unwrap()
+        .unwrap();
+        assert_eq!(parsed.order, 16);
+        assert_eq!(parsed.manifest_path, PathBuf::from("h0-manifest.json"));
+        assert_eq!(parsed.output_path, PathBuf::from("assembly.json"));
+
+        assert!(parse_r2_invocation(&os_args(&[
+            "--r2",
+            "h0-manifest.json",
+            "q8",
+            "assembly.json",
+        ]))
+        .is_err());
+        assert!(parse_r2_invocation(&os_args(&[
+            "--r2",
+            "h0-manifest.json",
+            "q16",
+            "assembly.json",
+            "extra",
+        ]))
+        .is_err());
+    }
+
+    #[test]
+    fn positional_r1_invocation_is_not_reclassified_as_r2() {
+        assert!(parse_r2_invocation(&os_args(&[
+            "h0-manifest.json",
+            "q16",
+            "assembly.json",
+            "sequence-sha",
+        ]))
+        .unwrap()
+        .is_none());
+    }
 
     #[test]
     fn rust_assembly_command_must_match_complete_process_argv() {

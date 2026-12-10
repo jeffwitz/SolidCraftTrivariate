@@ -210,7 +210,7 @@ FullSystem assembleFullSystem(const Bundle &bundle, int quadratureOrder) {
         fullConditions.addCondition(face.asPatchSide(), condition_type::neumann, &traction);
     gsElasticityAssembler<real_t> fullAssembler(bundle.geometry, bundle.basis,
                                                  fullConditions, bodyForce, &material);
-    fullAssembler.options().setInt("quA", 0);
+    fullAssembler.options().setReal("quA", 0.0);
     fullAssembler.options().setInt("quB", quadratureOrder);
     fullAssembler.assemble();
     if (fullAssembler.numDofs() != 3 * kGlobalScalarDofs)
@@ -242,7 +242,7 @@ ReducedSolution solveConstrained(const Bundle &bundle, int quadratureOrder,
     assembler.options().setInt("DirichletValues", dirichlet::interpolation);
     assembler.options().setReal("YoungsModulus", kYoungsModulusMpa);
     assembler.options().setReal("PoissonsRatio", kPoissonsRatio);
-    assembler.options().setInt("quA", 0);
+    assembler.options().setReal("quA", 0.0);
     assembler.options().setInt("quB", quadratureOrder);
     assembler.assemble();
     ConstraintMap dofs = makeConstraintMap(bundle, assembler, maps);

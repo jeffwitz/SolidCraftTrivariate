@@ -31,3 +31,21 @@ are evaluated from the difference of the solution coefficients using the
 common linear material law. On the difference field, von Mises means the
 equivalent stress of the difference tensor. Displacements are in mm and
 stresses in MPa. Deformed positions use unit amplification.
+
+## Running an engine
+
+Build the optional analysis adapter and the native CLI with
+`cargo build --release --locked --bin solidcraft-trivariate --example prepare_q2_body`.
+With the separately built G+Smo elasticity executable on PATH, use:
+
+    python3 scripts/solve_native.py --engine gismo --model part.model.json \
+      --job material-and-loads.json --output results/gismo \
+      --cli target/release/solidcraft-trivariate \
+      --prepare-q2 target/release/examples/prepare_q2_body
+
+Use `--engine rust` and a new output directory to solve the same audited
+block model and job in Rust. The external adapter degree-elevates single
+spans exactly before numerical XML export and requires complete interfaces.
+An existing output directory is refused. The command log records each return
+code. The optional MFEM driver additionally needs its separate adapter and
+serial executable. Qualification of each engine is reported on its branch.

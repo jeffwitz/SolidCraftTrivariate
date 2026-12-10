@@ -1,5 +1,7 @@
 # Project status
 
+**Native spline profile cuts (review branch, 2026-12-10).** Attached closed spline sketches on either exterior cap of a native XY section extrusion can drive a finite-depth or through cut. Depth replacement reconstructs the native section recipe and may change its parent partition. The 50-case generator, closed STEP export, roundtrip/direct equality and positive nonuniform weights passed in the kernel. A saved SolidCraft stock with a periodic cubic spline accepted 2 mm, 3 mm and through cuts in an isolated profile. Placed components and new cuts after separately recorded edge treatments remain outside this path. [Capability and reproduction](capabilities/native-spline-profile-cut.md).
+
 **S4.4 integrated in `main` (2026-12-09, `6b31b00`; qualified production
 tree `c90090f`):** circular blind pockets use the certified five-parent
 `CompactCoons` construction by default, with the regular nine-parent

@@ -10,14 +10,22 @@ import sys
 import runop
 
 
-def command(name, **params):
-    return {"command": name, "params": params}
+def command(command_name, **params):
+    return {"command": command_name, "params": params}
 
 
 def stage(doc, out, steps, label, install=True):
     code, seconds, rows, error = runop.run(str(doc), str(out) if out else None, steps, label, install=install)
     if code:
         raise RuntimeError(f"{label} exited {code}: {error}")
+    if label in ("stock", "pocket", "replace", "through"):
+        [report] = [r["result"] for r in rows if isinstance(r.get("result"), dict) and "planner" in r["result"]]
+        assert report["kernel"] == "trivariate" and report["planner"] == "rings"
+        assert report["body_status"] == "native" and report["operand_schema"] == "native_feature_ref_v1"
+        if label != "stock":
+            assert report["construction"] == "section_rings"
+            assert report["operation"] == ("through_cut" if label == "through" else "blind_pocket")
+            assert report["treatment"] == ("replaced" if label == "replace" else "added")
     print(f"{label}: {seconds:.2f} s", flush=True)
     return rows
 
@@ -53,7 +61,7 @@ base = measured(stage(empty, stock, [
 ], "stock"))
 assert abs(base["volume_mm3"] - 3200) < 1e-7
 rows = stage(stock, profile, [
-    command("sketch.create", plane={"face": [10, 10, height], "body": base["name"]}, name="Pocket profile"),
+    command("sketch.create", plane={"face": [10, 10, height]}, name="Pocket profile"),
     command("sketch.spline.fit_point", points=[[6, 10], [10, 7], [14, 10], [10, 13]], periodic=True),
     command("sketch.finish"), command("timeline.export_script"),
 ], "sketch")

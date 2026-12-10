@@ -141,3 +141,27 @@ fn translated_scaled_and_rotated_curves_keep_the_floor_plane_at_fifty_depths() {
         }
     }
 }
+
+#[test]
+fn positive_nonuniform_weights_are_preserved_on_the_pocket_wall() {
+    let ids = ["w1", "w2", "w3", "w4"].map(str::to_owned);
+    let mut profile = profile();
+    for span in &mut profile {
+        for h in &mut span[1..3] {
+            *h = h.map(|x| x * 0.75);
+        }
+    }
+    let mut feature = stock();
+    feature
+        .set_profile_cut("weighted", &profile, &ids, 2., true)
+        .unwrap();
+    let body = feature.body();
+    assert!(body
+        .boundary_regions
+        .iter()
+        .any(|r| r.feature == "feature/weighted/wall"));
+    assert!(body.parents.iter().any(|p| {
+        let w = p.controls[0][3];
+        p.controls.iter().any(|q| q[3] != w)
+    }));
+}

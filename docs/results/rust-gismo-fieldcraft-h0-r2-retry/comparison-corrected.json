@@ -1,0 +1,10 @@
+{
+  "failures": [
+    "gismo.canonical_reduced_force must be a list of 423 values"
+  ],
+  "gates": {},
+  "protocol_sha256": "9d99ff31ffffbbc96794180791178a9579dc001fc5092f9c9ee61498408ae5aa",
+  "r2_input_manifest_sha256": "b4e791ac6de0028214ef0423eec48ef96312c02dd55a3fc43d8ee8f102d7eaf1",
+  "schema": "fieldcraft_h0_r2_comparison_v1",
+  "status": "refused"
+}

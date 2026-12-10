@@ -1,0 +1,97 @@
+{
+  "binaries": {
+    "gismo": {
+      "path": "/tmp/sct-gismo-final-build/fieldcraft_elasticity",
+      "sha256": "b85febd8a6202100133fba67936d4f4e5ab2b9d9ba1e9c62b254a455b383cc04"
+    },
+    "rust_cli": {
+      "path": "/tmp/sct-gismo-integration-20261209/target/release/solidcraft-trivariate",
+      "sha256": "2a5f1f6c9dbf51699fd2cdcc8c958e133a930de29d7db6223d74baf2181ef2d2"
+    },
+    "rust_kf": {
+      "path": "/tmp/sct-gismo-integration-20261209/target/release/examples/gismo_fieldcraft_h0_assembly",
+      "sha256": "3d49d4b49902f74f32758a249847caecdb27db05a14fbd45fcf91e4c5193be67"
+    }
+  },
+  "build_provenance": {
+    "blas_threads": 1,
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "cmake": "cmake version 3.28.3",
+    "cpu": "x86_64",
+    "cxx": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "gismo_commit": "0cf223f37f1ccb367dd7253937cee01c22ef881e",
+    "gismo_openmp": "disabled by pinned G+Smo build configuration",
+    "gismo_solver_source_sha256": "4a9760ed13a9c71b695a1f154077b283355007cbf5f3fce12a44b5dfa8c39be3",
+    "gselasticity_commit": "48967e96d7c38ec84df62f6cedae275c11a75570",
+    "kernel": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "solidcraft_candidate_commit": "23428ea6643b97ae2066446927c3e967866326ac"
+  },
+  "bundles": {
+    "q16": {
+      "directory": "/tmp/sct-gismo-frozen-pilot-bundles/q16",
+      "files": {
+        "analysis-map.json": "807388ded9125ee2f4a67a3522115e134adc3367e63d7be120ce252e554f7569",
+        "boundary-map.json": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
+        "export-audit.json": "c925db224f70107799f3059bcea44496c555a69326fa544016fdb879ca8a6fd6",
+        "geometry-map.json": "5aceb8c69269c8a81218d091a0c88a62ca0de2f15f9c4c9f67d6ec4d146e742a",
+        "geometry.xml": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
+        "source-manifest.json": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36"
+      }
+    },
+    "q32": {
+      "directory": "/tmp/sct-gismo-frozen-pilot-bundles/q32",
+      "files": {
+        "analysis-map.json": "cb15a57e48f4f77728d56709f344dc7baff2a3aacc5648e24fd59fa882fd2d1a",
+        "boundary-map.json": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
+        "export-audit.json": "75529bfcacf0335c68e764740f601d63a34a3094669c257611447f2557a7f258",
+        "geometry-map.json": "5aceb8c69269c8a81218d091a0c88a62ca0de2f15f9c4c9f67d6ec4d146e742a",
+        "geometry.xml": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
+        "source-manifest.json": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36"
+      }
+    }
+  },
+  "inputs": {
+    "boundary_audit": {
+      "path": "tests/references/gismo_elasticity/boundary_load_audit.json",
+      "sha256": "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524"
+    },
+    "h0_manifest": {
+      "path": "tests/references/gismo_elasticity/manifests/fieldcraft_x64_y64_h0.json",
+      "sha256": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36"
+    },
+    "manifest_index": {
+      "path": "tests/references/gismo_elasticity/manifests/index.json",
+      "sha256": "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7"
+    },
+    "mapper_audit": {
+      "path": "tests/references/gismo_elasticity/gismo_mapper_audit.json",
+      "sha256": "df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a"
+    },
+    "mechanical_job": {
+      "path": "tests/references/mechanical_jobs/fieldcraft_bracket_hex_pa5.json",
+      "sha256": "880fc30e248a832fdc7084dbec4353e262e2e4d5e839fc9e5625de37de72b295"
+    },
+    "source_model": {
+      "path": "docs/site/data/fieldcraft_x64_y64/fieldcraft_x64_y64.model.json",
+      "sha256": "82fb0d3f7a0977a47c705886d13632900dc62429be572231fc4f152a38688e09"
+    }
+  },
+  "lineage": {
+    "r1_scipy_q16_energy_n_mm": 135.44475139015742,
+    "r1_scipy_q32_energy_n_mm": 135.44475139162424,
+    "r1_sequence_sha256": "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b"
+  },
+  "schema": "fieldcraft_h0_r2_inputs_v1",
+  "scipy_references": {
+    "q16": {
+      "path": "docs/results/rust-gismo-fieldcraft-h0-pilot/q16/scipy.json",
+      "sha256": "b8e1168dc9a8be4c29485a0837e5e09695740b0b1b445a126bc1989e8db0b0e2"
+    },
+    "q32": {
+      "path": "docs/results/rust-gismo-fieldcraft-h0-pilot/q32/scipy.json",
+      "sha256": "4e0e2e59baef5fbe7d908754cc9d68d79e2b169b6ebd7a66c90434b0699786b3"
+    }
+  }
+}

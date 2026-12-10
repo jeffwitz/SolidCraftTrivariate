@@ -113,11 +113,10 @@ def main() -> int:
         if not authorization.exists():
             assert "fieldcraft_h0_pilot_authorization.json" in blocked.stderr, blocked.stderr
         else:
-            assert any(token in blocked.stderr for token in (
-                "authorization", "frozen pre-run gate keeps this FieldCraft pilot disabled",
-                "campaign environment/executables are not fully pinned and refreshed",
-                "actual fieldcraft_elasticity argv differs from committed command vector",
-            )), blocked.stderr
+            assert (
+                "actual fieldcraft_elasticity argv differs from committed command vector"
+                in blocked.stderr
+            ), blocked.stderr
         assert "geometry.xml" not in blocked.stderr, blocked.stderr
         preserved_output = root / "preserved-output.json"
         preserved_output.write_text("sentinel\n", encoding="utf-8")
@@ -165,7 +164,7 @@ def main() -> int:
         )
         assert missing_order.returncode != 0
         assert not missing_order_output.exists()
-    print("FieldCraft validate-only q16/q32 and blocked-pilot checks passed; no solver path invoked")
+    print("FieldCraft validate-only q16/q32 and unauthorized-argv checks passed; no solver path invoked")
     return 0
 
 

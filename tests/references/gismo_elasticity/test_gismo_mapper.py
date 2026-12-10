@@ -56,7 +56,7 @@ class GismoDofMapperAuditTests(unittest.TestCase):
         })
         self.assertEqual(len(self.report["entries"]), 15)
 
-    def test_geometry_oracle_and_solve_block_status_are_consistent(self) -> None:
+    def test_geometry_oracle_and_h0_pilot_scope_are_consistent(self) -> None:
         gate = json.loads((REFERENCE / "fieldcraft_pre_run_gate_status.json").read_bytes())
         geometry_path = ROOT / "docs/results/fieldcraft-compact-current-oracle.json"
         geometry_bytes = geometry_path.read_bytes()
@@ -72,7 +72,7 @@ class GismoDofMapperAuditTests(unittest.TestCase):
             self.assertEqual(case["rebuild"]["audit"]["source_certificate"]["status"], "valid")
             self.assertTrue(case["step_oracle"]["qualification_pass"])
 
-        self.assertFalse(gate["fieldcraft_solve_enabled"])
+        self.assertTrue(gate["fieldcraft_solve_enabled"])
         mapper_gate = gate["passed"]["actual_gismo_mapper_permutation_for_all_15_manifests"]
         self.assertEqual(mapper_gate["sha256"], AUDIT_SHA256)
         self.assertTrue(mapper_gate["all_c0_pairs_equal_for_all_three_components"])

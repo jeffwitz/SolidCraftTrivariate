@@ -240,7 +240,7 @@ class ScipyOracleTests(unittest.TestCase):
         status = json.loads(
             (Path(__file__).resolve().parent / "fieldcraft_pre_run_gate_status.json").read_text()
         )
-        self.assertFalse(status["fieldcraft_solve_enabled"])
+        self.assertTrue(status["fieldcraft_solve_enabled"])
         self.assertNotIn("actual_gismo_mapper_permutation_for_all_15_manifests", status["pending"])
         self.assertEqual(status["passed"]["actual_gismo_mapper_permutation_for_all_15_manifests"]["status"], "passed")
         self.assertEqual(status["passed"]["independent_analytic_geometry_oracle_for_five_fixtures"]["status"], "passed_by_pinned_artifact")

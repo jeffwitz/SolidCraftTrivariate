@@ -1,36 +1,98 @@
 {
   "campaign_executables": {
-    "gismo_campaign_driver_status": "not provided; comparison solve remains blocked",
-    "gismo_campaign_mechanics_driver": null,
+    "gismo_campaign_driver_status": "binary, CMake build and runtime library identities recorded; readiness remains subject to all pins",
+    "gismo_campaign_mechanics_driver": {
+      "build_directory": "/tmp/sct-gismo-frozen-pilot-cmake",
+      "build_source_directory": "/tmp/sct-gismo-fieldcraft-frozen-pilot/tools/gismo",
+      "effective_dynamic_libraries": {
+        "libraries": {
+          "ld-linux-x86-64.so.2": {
+            "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+            "sha256": "bc3a160bc03c5b3d03f8eefada00cc99cb9dee5b0c1057565551b667e087df64",
+            "size_bytes": 236616
+          },
+          "libc.so.6": {
+            "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+            "sha256": "097407f53c91508039447fce0de01efeb60360abaa6508a47ec9023ff1d63514",
+            "size_bytes": 2125328
+          },
+          "libcrypto.so.3": {
+            "path": "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+            "sha256": "2785b623b3867b92d9c996b65b475a2e7ea048fd62155b80db5fbc1ead88b05e",
+            "size_bytes": 5309400
+          },
+          "libgcc_s.so.1": {
+            "path": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+            "sha256": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
+            "size_bytes": 183024
+          },
+          "libgismo.so.26": {
+            "path": "/tmp/gismo-s51-pinned/install/lib/libgismo.so.26.9.0",
+            "sha256": "99cd2e2281565e76657b5fa5a427b3f1495462eef349379b401877146487f110",
+            "size_bytes": 22466856
+          },
+          "libjsoncpp.so.25": {
+            "path": "/usr/lib/x86_64-linux-gnu/libjsoncpp.so.1.9.5",
+            "sha256": "72527df2ef55a4af661f691e8be0eeece16a8e9bfc9a2a21971d41738e84b67b",
+            "size_bytes": 219304
+          },
+          "libm.so.6": {
+            "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+            "sha256": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+            "size_bytes": 952616
+          },
+          "libstdc++.so.6": {
+            "path": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33",
+            "sha256": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11",
+            "size_bytes": 2592224
+          },
+          "libz.so.1": {
+            "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.3",
+            "sha256": "f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242",
+            "size_bytes": 113000
+          }
+        },
+        "pinned_gismo_library_match": true
+      },
+      "path": "/tmp/sct-gismo-frozen-pilot-cmake/fieldcraft_elasticity",
+      "sha256": "c649ac374b90c61bc43247b8a7215b7a5f23cbd1ccacdf331405c5dbc11437d3",
+      "size_bytes": 547688
+    },
     "rust_cli": {
-      "path": "/tmp/sct-s51-rust-target/release/solidcraft-trivariate",
+      "path": "/tmp/sct-gismo-frozen-pilot-target/release/solidcraft-trivariate",
       "sha256": "55c179ac42c3880682c80de843b745b35fda41b4f0aa4138924eba7189238ed8",
       "size_bytes": 21380336
+    },
+    "rust_h0_assembly_driver": {
+      "path": "/tmp/sct-gismo-frozen-pilot-target/release/examples/gismo_fieldcraft_h0_assembly",
+      "sha256": "4bf84b0ced04e44f931611b338994d3c0ad393cd6b64a70b81c004bf6d051f05",
+      "size_bytes": 1771640
     }
   },
   "campaign_readiness": {
     "ambient_affinity_matches_protocol": false,
     "ambient_thread_variables_match_protocol": false,
-    "blockers": [
-      "no G+Smo campaign mechanics executable is pinned; available G+Smo binaries are audit-only",
-      "owner-approved h0 pilot sequence is not recorded"
-    ],
+    "blockers": [],
     "corpus_campaign_ready": false,
     "environment_capture_complete": true,
     "frozen_toolchain_pins_match": true,
-    "gismo_campaign_driver_hash_recorded": false,
+    "gismo_campaign_driver_hash_recorded": true,
     "h0_pilot_authorized": false,
     "note": "This snapshot records ambient host state. The wrapper applies runtime settings to child processes only and does not authorize or start a FieldCraft pilot.",
+    "pilot_sequence_frozen": true,
+    "pilot_sequence_sha256": "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b",
     "process_local_wrapper_policy_recorded": true,
-    "process_local_wrapper_verified_by_no_solve_test": true
+    "process_local_wrapper_verified_by_no_solve_test": true,
+    "rust_h0_assembly_driver_hash_recorded": true
   },
   "capture_paths": {
     "gismo_audit_build": "/tmp/gismo-s51-pinned/mapper-build",
     "gismo_build": "/tmp/gismo-s51-pinned/build",
+    "gismo_campaign_build": "/tmp/sct-gismo-frozen-pilot-cmake",
     "gismo_install": "/tmp/gismo-s51-pinned/install",
     "gismo_source": "/tmp/gismo-s51-pinned",
     "gsElasticity_source": "/tmp/gismo-s51-pinned/optional/gsElasticity",
-    "repository_root": "/tmp/sct-s51-elasticity-protocol"
+    "repository_root": "/tmp/sct-gismo-fieldcraft-frozen-pilot"
   },
   "clock_governor": {
     "per_logical_cpu": {
@@ -239,9 +301,16 @@
       "Cargo.toml": "e25107be1dae3ac802e1cc26c445c91bcd573ed19d2e2eaf3933e3313e5c7cc1",
       "docs/results/fieldcraft-compact-current-oracle.json": "962cb666866372b42aae7a93df3ad67e66a63c979712e7c6313f48470e18a74f",
       "docs/results/rust-gismo-fieldcraft-elasticity-protocol.md": "1ba5c6ac132a4ef73ace9b67eb660715c34dc9d6edc9e91ab937ec8712b6b35f",
+      "docs/results/rust-gismo-fieldcraft-h0-pilot-sequence.md": "f9d89b14589b066e0f74d2142a870811ad8c8e068922859641d5078091023d3b",
+      "examples/gismo_fieldcraft_h0_assembly.rs": "423f533a3cb8ff2380220f8b29dcf5ca112899c8fa25386130f649448591d916",
       "scripts/benchmarking/gismo_fieldcraft/audit_boundary_loads.py": "f04106c2f268f401b1d5a89c00c89bca9e770306d2a29a8bfdd2513629df35ef",
       "scripts/benchmarking/gismo_fieldcraft/audit_gismo_mapper.py": "e58ea86697d3ae230ad4feaf6e9e5b58cf3a25400436d35258365cb2293ccc27",
-      "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py": "21c4944fa077aaf9362fd17ad428b46f4e3c555f7b1fe91224d3f93af131ed6c",
+      "scripts/benchmarking/gismo_fieldcraft/campaign_environment.py": "292e7fd29012f4d153264a1ca1fb8a37ebb8421262b29cc77fc218c1f58d27e1",
+      "scripts/benchmarking/gismo_fieldcraft/campaign_environment_support.py": "f1c273719e72cc4e1d9b3e9a31181c9edeacdca56896e5e1f225f2a978cfe070",
+      "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py": "f2e05498deeff9b27271e53b84682bad1a6291934d8d0f1b6f0745946704daae",
+      "scripts/benchmarking/gismo_fieldcraft/h0_pilot_cli.py": "2ea9b699030a52e07fc20c941994517d9c888f1c1cf60ee2039005e0bd65f20a",
+      "scripts/benchmarking/gismo_fieldcraft/h0_pilot_matrices.py": "56e2ee393ac24acd383c21607a0367a1c2dd9b5d3b65c1f4194a449ae2ded78d",
+      "scripts/benchmarking/gismo_fieldcraft/h0_pilot_provenance.py": "a8a3c7c083dabf2525c61eb3d4ce62c0fdf3a03743390510775fe23c32dde7ce",
       "scripts/benchmarking/gismo_fieldcraft/manifest.py": "7f5ac16498bc3f157d8a7173acbe0dc428c9bda8ac9cddbf6bddb9cae0a2afdc",
       "scripts/benchmarking/gismo_fieldcraft/with_campaign_environment.py": "579d9b832dc14d338500a3070e669e9d378c1c04af6ffbee705ab384d94c1042",
       "tests/references/gismo_elasticity/boundary_load_audit.json": "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524",
@@ -253,10 +322,15 @@
       "tests/references/gismo_elasticity/python-version.txt": "707f27b543de0fc7a0b94306b5d1aec80a7aad6caa90382e9eca0bbab47d2fb5",
       "tests/references/gismo_elasticity/requirements-oracle.lock": "549b4579cabc17a3f524be4ac10c27a9ba97927d9f446b33560bb5c6c968e355",
       "tests/references/gismo_elasticity/scipy_oracle.py": "2dae3797e1d77d8428a910e8d5c39b143ef7f42e586127cb9566acf925ada94e",
-      "tests/references/mechanical_jobs/fieldcraft_bracket_hex_pa5.json": "880fc30e248a832fdc7084dbec4353e262e2e4d5e839fc9e5625de37de72b295"
+      "tests/references/mechanical_jobs/fieldcraft_bracket_hex_pa5.json": "880fc30e248a832fdc7084dbec4353e262e2e4d5e839fc9e5625de37de72b295",
+      "tools/gismo/CMakeLists.txt": "4111dce51128e702fe627b72c8ce6409508cd8b32cfd1195a5a43f94936fa5e6",
+      "tools/gismo/fieldcraft_elasticity.cpp": "bafb0810a282d7cedfd91f4a5e0f13bdce6a868a81c066df7f258d4022ba3f99",
+      "tools/gismo/fieldcraft_elasticity_internal.hpp": "b8816d6eb80127dbd1bb4fe0909900d9d36b99f0d2b53dea1f9fca71b5b3eb6a",
+      "tools/gismo/fieldcraft_elasticity_solver.cpp": "b9e0ca4dbcc100408ab0c13ee0eedbd03292240d80285baa411b5376322a9f28",
+      "tools/gismo/fieldcraft_pilot_authorization.cpp": "11d1a9587fc81b01798b6d04b404593b2741ed08d1b8b7cbd201b52463797d62"
     }
   },
-  "manifest_sha256": "be7193a05ab006bf42b1dc76656c6eb1d1592c6aefe92e4f6fb7a7bebb0d6a82",
+  "manifest_sha256": "2a806b69324fb27aacd3f280f35babf185b0a8715f8aaab5b556e527e8e03591",
   "memory": {
     "host_swap_total_bytes": 8589930496,
     "host_total_bytes": 33099907072
@@ -284,29 +358,89 @@
   },
   "pinned_sources": {
     "gismo": {
+      "excluded_paths": [
+        "build/",
+        "install/",
+        "mapper-build/",
+        "reader-build/",
+        "reader-builds/",
+        "gismo/",
+        "optional/gsElasticity/"
+      ],
       "head": "0cf223f37f1ccb367dd7253937cee01c22ef881e",
       "path": "/tmp/gismo-s51-pinned",
+      "source_worktree_clean": true,
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "tracked_status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "tracked_worktree_clean": true
+      "tracked_worktree_clean": true,
+      "untracked_files": {},
+      "untracked_files_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
     },
     "gsEigen_submodule": {
+      "excluded_paths": [],
       "head": "0cf223f37f1ccb367dd7253937cee01c22ef881e",
-      "tracked_worktree_clean": true
-    },
-    "gsElasticity": {
-      "head": "48967e96d7c38ec84df62f6cedae275c11a75570",
-      "path": "/tmp/gismo-s51-pinned/optional/gsElasticity",
+      "path": "/tmp/gismo-s51-pinned/external/gsEigen",
+      "source_worktree_clean": true,
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "tracked_status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "tracked_worktree_clean": true
+      "tracked_worktree_clean": true,
+      "untracked_files": {},
+      "untracked_files_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "gsElasticity": {
+      "excluded_paths": [],
+      "head": "48967e96d7c38ec84df62f6cedae275c11a75570",
+      "path": "/tmp/gismo-s51-pinned/optional/gsElasticity",
+      "source_worktree_clean": true,
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_worktree_clean": true,
+      "untracked_files": {},
+      "untracked_files_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "rust_campaign_driver": {
+      "excluded_paths": [],
+      "head": "3783e43d1312d8d999d66718ab5341a48e72c45b",
+      "path": "/tmp/sct-gismo-fieldcraft-frozen-pilot",
+      "source_worktree_clean": true,
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_worktree_clean": true,
+      "untracked_files": {},
+      "untracked_files_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
     },
     "rust_frozen_git_tree_ids": {
       "Cargo.lock": "75b2a80e166e6d924efc66662c0afeb0b89ba560",
       "plugins": "707b663232349865e155792f97dcda46c5a7e107",
       "src": "b49202f5b05b80235c197b831f1fb2758026ed04"
     },
-    "rust_production_matches_frozen_revision": true
+    "rust_production_matches_frozen_revision": true,
+    "rust_production_worktree_state": {
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "frozen_revision": "8f9639ebc8ab888918dc3722b052476c25911287",
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_files": {},
+      "untracked_files_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "worktree_clean_against_frozen_revision": true
+    },
+    "unselected_nested_gismo_checkout": {
+      "excluded_paths": [
+        "optional/gsElasticity/"
+      ],
+      "head": "0cf223f37f1ccb367dd7253937cee01c22ef881e",
+      "path": "/tmp/gismo-s51-pinned/gismo",
+      "source_worktree_clean": true,
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_worktree_clean": true,
+      "untracked_files": {},
+      "untracked_files_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
   },
   "pre_run_evidence_sha256": {
     "independent_geometry_oracle": "962cb666866372b42aae7a93df3ad67e66a63c979712e7c6313f48470e18a74f",
@@ -403,6 +537,11 @@
         "sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
         "size_bytes": 1027128
       },
+      "campaign_driver_cxx_compiler": {
+        "path": "/usr/bin/x86_64-linux-gnu-g++-13",
+        "sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+        "size_bytes": 1027128
+      },
       "cmake": {
         "path": "/usr/bin/cmake",
         "sha256": "1c5227af4edd22d8d689def545e18ee458260c0fd579eba2187967f38817e638",
@@ -428,17 +567,33 @@
       "cargo": true,
       "cmake": true,
       "gismo": true,
+      "gismo_campaign_binary_built_in_pinned_build": true,
+      "gismo_campaign_binary_recorded": true,
+      "gismo_campaign_build_source_matches": true,
+      "gismo_campaign_driver_uses_pinned_gnu_compiler": true,
+      "gismo_campaign_gs_elasticity_source_matches": true,
+      "gismo_campaign_release_configuration_matches": true,
+      "gismo_campaign_runtime_libraries_pinned": true,
       "gismo_release_build_flags_and_configuration": true,
+      "gismo_source_clean": true,
       "gnu_gxx": true,
+      "gsEigen_source_clean": true,
       "gsElasticity": true,
+      "gsElasticity_source_clean": true,
       "numpy": true,
       "python": true,
       "rust_binary": true,
+      "rust_campaign_driver_sources_clean": true,
       "rust_default_release_profile_without_overrides": true,
+      "rust_h0_assembly_binary_recorded": true,
+      "rust_production_source_matches_frozen_revision": true,
       "rustc": true,
       "scipy": true
     },
     "gismo_audit_utility_build": {
+      "build_metadata_sha256": {
+        "Makefile": "6688fada6124b6c22737de66b57ec72e78a7ddcd48876f518bd4e1493b97b2b3"
+      },
       "cache_path": "/tmp/gismo-s51-pinned/mapper-build/CMakeCache.txt",
       "cache_sha256": "290d12147cd8929e4f1af7e02dda2216dc2946d6c2a0f1715c52fd235f0e2c0b",
       "compiler": {
@@ -452,14 +607,24 @@
         "CMAKE_CXX_FLAGS": "",
         "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
         "CMAKE_EXE_LINKER_FLAGS": "",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "",
+        "CMAKE_GENERATOR": "Unix Makefiles",
         "CMAKE_HOME_DIRECTORY": "/tmp/sct-s51-elasticity-protocol/tests/references/gismo_elasticity",
+        "CMAKE_MAKE_PROGRAM": "/usr/bin/gmake",
         "GISMO_OPTIONAL": null,
         "GISMO_OPTIONAL_HEAD": null,
+        "GISMO_SOURCE_DIR": null,
         "GISMO_WITH_OPENMP": null,
-        "GISMO_WITH_PARDISO": null
-      }
+        "GISMO_WITH_PARDISO": null,
+        "GS_ELASTICITY_SOURCE_DIR": null
+      },
+      "source_directory": "/tmp/sct-s51-elasticity-protocol/tests/references/gismo_elasticity",
+      "target": null
     },
     "gismo_build": {
+      "build_metadata_sha256": {
+        "Makefile": "9ae65736c6b89676d4de5eed555dfa06458163d8ba3d9c0a41278368a319f1b8"
+      },
       "cache_path": "/tmp/gismo-s51-pinned/build/CMakeCache.txt",
       "cache_sha256": "2ff5196e28b703783e3e6d81ffac6a0a255e00381b8a33f5d3040087f4524287",
       "compiler": {
@@ -473,12 +638,51 @@
         "CMAKE_CXX_FLAGS": "",
         "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
         "CMAKE_EXE_LINKER_FLAGS": "",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "",
+        "CMAKE_GENERATOR": "Unix Makefiles",
         "CMAKE_HOME_DIRECTORY": "/tmp/gismo-s51-pinned",
+        "CMAKE_MAKE_PROGRAM": "/usr/bin/gmake",
         "GISMO_OPTIONAL": "gsElasticity",
         "GISMO_OPTIONAL_HEAD": "OFF",
+        "GISMO_SOURCE_DIR": null,
         "GISMO_WITH_OPENMP": "OFF",
-        "GISMO_WITH_PARDISO": "OFF"
-      }
+        "GISMO_WITH_PARDISO": "OFF",
+        "GS_ELASTICITY_SOURCE_DIR": null
+      },
+      "source_directory": "/tmp/gismo-s51-pinned",
+      "target": null
+    },
+    "gismo_campaign_driver_build": {
+      "build_metadata_sha256": {
+        "CMakeFiles/fieldcraft_elasticity.dir/link.txt": "791770c4ec83e8e876edc3fcb5a45602db118c90f70d8aad52ab433ad9d6fd22",
+        "Makefile": "643cac578472987d4a59248f98e02e69278ae5c801d915cf2483a0a9554f1338"
+      },
+      "cache_path": "/tmp/sct-gismo-frozen-pilot-cmake/CMakeCache.txt",
+      "cache_sha256": "d11304b1c4d38f9e0934fb7ab3c113e3531cb56608526926357efe23bf2f190f",
+      "compiler": {
+        "path": "/usr/bin/x86_64-linux-gnu-g++-13",
+        "sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+        "size_bytes": 1027128
+      },
+      "settings": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_EXE_LINKER_FLAGS": "",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "",
+        "CMAKE_GENERATOR": "Unix Makefiles",
+        "CMAKE_HOME_DIRECTORY": "/tmp/sct-gismo-fieldcraft-frozen-pilot/tools/gismo",
+        "CMAKE_MAKE_PROGRAM": "/usr/bin/gmake",
+        "GISMO_OPTIONAL": null,
+        "GISMO_OPTIONAL_HEAD": null,
+        "GISMO_SOURCE_DIR": "/tmp/gismo-s51-pinned",
+        "GISMO_WITH_OPENMP": "OFF",
+        "GISMO_WITH_PARDISO": "OFF",
+        "GS_ELASTICITY_SOURCE_DIR": "/tmp/gismo-s51-pinned/optional/gsElasticity"
+      },
+      "source_directory": "/tmp/sct-gismo-fieldcraft-frozen-pilot/tools/gismo",
+      "target": "fieldcraft_elasticity"
     },
     "python_numeric_runtime": {
       "compiler": "GCC 13.3.0",

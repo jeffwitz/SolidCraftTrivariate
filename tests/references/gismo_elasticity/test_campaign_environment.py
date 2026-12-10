@@ -14,8 +14,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 REFERENCE = Path(__file__).resolve().parent
-REPORT_SHA256 = "be7193a05ab006bf42b1dc76656c6eb1d1592c6aefe92e4f6fb7a7bebb0d6a82"
-REPORT_FILE_SHA256 = "d65aa713e74556258250a5ff954595596433cf1973b10d7bf75d9e06cefb7dcb"
+REPORT_SHA256 = "2a806b69324fb27aacd3f280f35babf185b0a8715f8aaab5b556e527e8e03591"
+REPORT_FILE_SHA256 = "a57694adf536f9df342503c1af07d90ef2b34fe19f0ff01b0190c4b5bf7a0bd3"
 sys.path.insert(0, str(ROOT / "scripts/benchmarking/gismo_fieldcraft"))
 import campaign_environment  # noqa: E402
 
@@ -103,6 +103,19 @@ class CampaignEnvironmentTests(unittest.TestCase):
                 "gismo_release_build_flags_and_configuration": True,
                 "rust_default_release_profile_without_overrides": True,
                 "rust_binary": True,
+                "gismo_campaign_binary_built_in_pinned_build": True,
+                "gismo_campaign_binary_recorded": True,
+                "gismo_campaign_build_source_matches": True,
+                "gismo_campaign_driver_uses_pinned_gnu_compiler": True,
+                "gismo_campaign_gs_elasticity_source_matches": True,
+                "gismo_campaign_release_configuration_matches": True,
+                "gismo_campaign_runtime_libraries_pinned": True,
+                "gismo_source_clean": True,
+                "gsElasticity_source_clean": True,
+                "gsEigen_source_clean": True,
+                "rust_campaign_driver_sources_clean": True,
+                "rust_h0_assembly_binary_recorded": True,
+                "rust_production_source_matches_frozen_revision": True,
             },
         )
 
@@ -113,7 +126,10 @@ class CampaignEnvironmentTests(unittest.TestCase):
             executables["rust_cli"]["sha256"],
             "55c179ac42c3880682c80de843b745b35fda41b4f0aa4138924eba7189238ed8",
         )
-        self.assertIsNone(executables["gismo_campaign_mechanics_driver"])
+        self.assertEqual(
+            executables["gismo_campaign_mechanics_driver"]["sha256"],
+            "c649ac374b90c61bc43247b8a7215b7a5f23cbd1ccacdf331405c5dbc11437d3",
+        )
         self.assertEqual(
             audits["native_gismo_mapper"]["sha256"],
             "423a08aaf6d7e719c691bacfe65f4e88153e548c96539b9fea38c82713a8e8bc",
@@ -131,10 +147,10 @@ class CampaignEnvironmentTests(unittest.TestCase):
         ]
         for pair in inputs["five_recipe_and_model_pairs"].values():
             all_digests.extend(pair.values())
-        self.assertEqual(len(all_digests), 44)
+        self.assertEqual(len(all_digests), 56)
         self.assertTrue(all(len(digest) == 64 for digest in all_digests))
 
-    def test_campaign_remains_blocked_and_checker_rejects_environment_drift(
+    def test_h0_pilot_authorized_but_corpus_remains_blocked_and_checker_rejects_drift(
         self,
     ) -> None:
         readiness = self.report["campaign_readiness"]
@@ -148,14 +164,22 @@ class CampaignEnvironmentTests(unittest.TestCase):
             campaign_environment.THREAD_CONTROLS,
         )
         gate = json.loads((REFERENCE / "fieldcraft_pre_run_gate_status.json").read_bytes())
-        self.assertFalse(gate["fieldcraft_solve_enabled"])
+        self.assertTrue(gate["fieldcraft_solve_enabled"])
         self.assertEqual(
             gate["passed"]["campaign_environment_snapshot"]["embedded_manifest_sha256"],
             REPORT_SHA256,
         )
+        self.assertEqual(
+            gate["passed"]["campaign_environment_snapshot"]["file_sha256"],
+            REPORT_FILE_SHA256,
+        )
         self.assertEqual(gate["passed"]["raw_nurbs_rust_path_test"]["status"], "passed")
         self.assertIn("fieldcraft_h0_q16_cross_check", gate["pending"])
-        self.assertIn("campaign_mechanics_executable", gate["pending"])
+        self.assertNotIn("fieldcraft_h0_pilot_authorization", gate["pending"])
+        self.assertEqual(
+            gate["passed"]["owner_directed_h0_pilot_authorization"]["status"],
+            "authorized",
+        )
         current = copy.deepcopy(self.report)
         campaign_environment.verify_match(self.report, current)
         current["cpu_affinity"]["current_process_allowed_logical_cpu_ids"] = [0]

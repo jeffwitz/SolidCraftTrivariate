@@ -161,3 +161,82 @@ fn unsupported_interfaces_mounts_and_selections_refuse() {
     }
     assert!(solve(&body, &j).is_err());
 }
+
+#[test]
+fn certified_rail_solves_generated_extrusions_under_axial_traction() {
+    // X=(a*u²+b*u*v, v, h*w). The loaded area is a+b/2 before scaling.
+    // With nu=0 the exact solution is an axial extension, also in polynomial Q2.
+    for seed in 0..50 {
+        let (_, mut job, _, _) = box_pair(seed);
+        let seed = i64::from(seed);
+        let a = 1 + seed % 5;
+        let b = 2 * (1 + seed % 7);
+        let height = 2 + seed % 3;
+        let scale = 1 + seed % 4;
+        let shift = (seed % 3) as usize;
+        let id = "rail";
+        let mut controls = Vec::new();
+        for i in 0..3 {
+            for j in 0..2 {
+                for k in 0..2 {
+                    let x = a * i64::from(i == 2) + b * i * j / 2;
+                    let local = [x, j, height * k];
+                    let xyz =
+                        [0, 1, 2].map(|d| scale * local[(d + shift) % 3] + seed * (d as i64 - 1));
+                    controls.push([xyz[0], xyz[1], xyz[2], 1]);
+                }
+            }
+        }
+        let parent = NurbsVolume::from_bezier(&BracketBlock {
+            id: id.into(),
+            degrees: [2, 1, 1],
+            controls,
+        })
+        .unwrap();
+        let mut regions = Vec::new();
+        for axis in 0..3 {
+            for upper in [false, true] {
+                let feature = match (axis, upper) {
+                    (2, true) => "loaded",
+                    (2, false) => "clamp",
+                    _ => "wall",
+                };
+                regions.push(DesignBoundaryRegion {
+                    region: side(id, axis, upper),
+                    feature: feature.into(),
+                    lineage: Json::Null,
+                    metadata: object([]),
+                });
+            }
+        }
+        let body = NurbsBody {
+            parents: vec![parent],
+            interfaces: vec![],
+            boundary_regions: regions,
+            embedded_edges: vec![],
+        };
+        let traction = 2. + (seed % 3) as f64;
+        let direction = [0, 1, 2].map(|d| if (d + shift) % 3 == 2 { traction } else { 0. });
+        if let Json::Object(ref mut fields) = job {
+            fields.insert("order".into(), n(5));
+            fields.insert(
+                "loads".into(),
+                Json::Array(vec![object([
+                    ("select", object([("feature", text("loaded"))])),
+                    ("vector_mpa", numbers(direction)),
+                ])]),
+            );
+        }
+        let young = finite(job.field("material").unwrap().field("young_mpa").unwrap()).unwrap();
+        let area = (scale * scale * (a + b / 2)) as f64;
+        let energy = 0.5 * area * (scale * height) as f64 * traction.powi(2) / young;
+        let r = solve_body(&body, &job, Some(SingularQuadrature::Auto), false).unwrap();
+        assert!(
+            (finite(r.field("strain_energy_n_mm").unwrap()).unwrap() / energy - 1.).abs() < 1e-8
+        );
+        let force = vector(r.field("applied_force_n").unwrap()).unwrap();
+        assert!(norm([0, 1, 2].map(|d| force[d] - area * direction[d])) < 1e-9);
+        let cells = r.field("sampled_cells").unwrap().items().unwrap();
+        assert_eq!(cells[0].field("rails").unwrap().items().unwrap().len(), 1);
+    }
+}

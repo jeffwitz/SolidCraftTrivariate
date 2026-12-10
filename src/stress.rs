@@ -17,8 +17,26 @@ pub fn cauchy_stress(
         return Err("invalid displacement field");
     }
     let sample = basis_geometry(block, uvw)?;
+    let mu = young / (2. * (1. + poisson));
+    let lambda = young * poisson / ((1. + poisson) * (1. - 2. * poisson));
+    Ok(stress_from_basis(
+        &block.dofs,
+        &sample.gradients,
+        coefficients,
+        lambda,
+        mu,
+    ))
+}
+
+pub(crate) fn stress_from_basis(
+    dofs: &[usize],
+    gradients: &[Vector],
+    coefficients: &[f64],
+    lambda: f64,
+    mu: f64,
+) -> Matrix {
     let mut grad = [[0.; 3]; 3];
-    for (&i, g) in block.dofs.iter().zip(sample.gradients) {
+    for (&i, g) in dofs.iter().zip(gradients) {
         for (a, row) in grad.iter_mut().enumerate() {
             for (b, v) in row.iter_mut().enumerate() {
                 *v += coefficients[3 * i + a] * g[b];
@@ -26,13 +44,11 @@ pub fn cauchy_stress(
         }
     }
     let trace = grad[0][0] + grad[1][1] + grad[2][2];
-    let mu = young / (2. * (1. + poisson));
-    let lambda = young * poisson / ((1. + poisson) * (1. - 2. * poisson));
-    Ok(std::array::from_fn(|i| {
+    std::array::from_fn(|i| {
         std::array::from_fn(|j| {
             mu * (grad[i][j] + grad[j][i]) + if i == j { lambda * trace } else { 0. }
         })
-    }))
+    })
 }
 
 pub fn von_mises(s: Matrix) -> f64 {

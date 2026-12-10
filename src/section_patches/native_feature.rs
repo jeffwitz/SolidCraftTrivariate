@@ -183,11 +183,7 @@ impl NativeFeature {
     /// Rebuild the design and prove strict orientation on each closed Bézier span.
     /// This analysis admission preserves the persistent parent parameterizations.
     pub fn regular_analysis_parents(&self) -> Result<NurbsBody> {
-        let rebuilt = self.definition_body()?;
-        if rebuilt.to_json() != self.body().to_json() {
-            return Err("native mechanical definition does not reproduce the stored body");
-        }
-        rebuilt.validate_structure()?;
+        let rebuilt = self.replayed_analysis_parents()?;
         for parent in &rebuilt.parents {
             for cell in parent
                 .extract_bezier()
@@ -205,6 +201,16 @@ impl NativeFeature {
                 }
             }
         }
+        Ok(rebuilt)
+    }
+
+    /// Reproduce the stored geometry exactly before field-specific mechanical admission.
+    pub(crate) fn replayed_analysis_parents(&self) -> Result<NurbsBody> {
+        let rebuilt = self.definition_body()?;
+        if rebuilt.to_json() != self.body().to_json() {
+            return Err("native mechanical definition does not reproduce the stored body");
+        }
+        rebuilt.validate_structure()?;
         Ok(rebuilt)
     }
 

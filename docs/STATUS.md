@@ -1,5 +1,19 @@
 # Project status
 
+**S5.6 — Certified singular-map mechanics in Rust.** The common driver now
+accepts `--engine rust --field certified-polynomial-q2-c0`. It replays the
+native history, constructs an exact temporary conforming partition, certifies
+each cell and chooses tensor Gauss or transverse Duffy locally. At q16 the
+five-parent sharp pocket gives 0.03529655139573975 N·mm (294 free DOFs);
+its filleted counterpart gives 0.03451224779957799 N·mm (438 free DOFs).
+The ten independent SciPy comparisons check the full stiffness, nodal loads,
+reactions, displacements and interior stress on matching polynomial Q2 spaces.
+The production profile covers regular cells and certified first-order parallel
+rails. GUI engine selection and other singularity classes remain open.
+[Usage](capabilities/rust-polynomial-q2.md) ·
+[Certificate](capabilities/certified-native-rail-preparation.md) ·
+[Reception, reproducible inputs and fields](reviews/s56-singular-rust/README.md).
+
 The common driver exposes MFEM polynomial Q2 on regular native geometry via `--engine mfem --field polynomial-q2-c0`. The native chamfer returns 288 free DOFs and 0.04087694114040158 N·mm at q16 through this entry point.
 
 Historical geometry regressions cover five polygon-cut recipes with and without guides, asymmetric chamfer volume and the strict prism-corner contact certificate. Run `cargo test --test automatic_convex_rings --test edge_treatment_complex`.
@@ -19,7 +33,7 @@ failure during Dirichlet elimination was traced to an asymmetric pattern
 of stored zeros and is retained in the qualification evidence. The three final independent solves on the drilled plate passed. The [integrated reception report](reviews/s52-common-reception/README.md) records the six mechanical solutions and field checks. Rust, G+Smo and MFEM also solved the chamfered successor on the original degree-four geometry with a polynomial Q2 displacement field and 288 free DOFs. The [Rust reception](reviews/rust-native-chamfer/README.md) compares the three engines. Rust returns 0.04087694114040564 N·mm at q16 and 0.040876941140077665 N·mm at q24 via `scripts/solve_native.py --engine rust --field polynomial-q2-c0`. The [cross-engine reception archive](reviews/native-chamfer-gismo/chamfer-reception.zip) includes the native history, loading, both solutions, ParaView fields and an independent comparison. Native circular
 blind pockets with four partial interfaces now produce conforming views on the
 two sharp-pocket histories (34 cells for nine parents, nine for five).
-Rust, G+Smo and MFEM solved the [regular pocket](reviews/regular-pocket-three-engines/README.md) at q8 and q16. The [compact-pocket reception](results/compact-pocket-native-stiffness.md) certifies integrability and solves two sharp compact witnesses using the independent SciPy/Duffy implementation. The [filleted compact-pocket witness](reviews/compact-pocket-fillet-mechanics/README.md) was also solved with an independent polynomial Q2 field and local Duffy quadrature. Its [ParaView result](reviews/compact-pocket-fillet-mechanics/reception.zip) uses the five original parents and thirteen temporary cells. Both singular paths are experimental. See the [pocket view reception](reviews/pocket-source-domain/README.md).
+Rust, G+Smo and MFEM solved the [regular pocket](reviews/regular-pocket-three-engines/README.md) at q8 and q16. The [compact-pocket reception](results/compact-pocket-native-stiffness.md) certifies integrability and solves two sharp compact witnesses using the independent SciPy/Duffy implementation. The [filleted compact-pocket witness](reviews/compact-pocket-fillet-mechanics/README.md) was also solved with an independent polynomial Q2 field and local Duffy quadrature. Its [ParaView result](reviews/compact-pocket-fillet-mechanics/reception.zip) uses the five original parents and thirteen temporary cells. These S5.5 SciPy profiles remain independent oracles for the S5.6 Rust profile above. See the [pocket view reception](reviews/pocket-source-domain/README.md).
 The [historical study](https://github.com/jeffwitz/SolidCraftTrivariate/tree/0bb73ff6f77a67f2b8d3e4c2773b42c42cc69544/docs/results)
 covers Rust/G+Smo h0–h2 and a Rust-only h3. The separate
 [spline cut review](https://github.com/jeffwitz/SolidCraftTrivariate/pull/52)

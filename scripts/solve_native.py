@@ -19,14 +19,22 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cli", default="solidcraft-trivariate")
     parser.add_argument("--prepare-q2", default="prepare_q2_body")
-    parser.add_argument("--field", choices=("rational-q2", "native-isoparametric", "polynomial-q2-c0"), default="rational-q2")
+    parser.add_argument("--field", choices=("rational-q2", "native-isoparametric", "polynomial-q2-c0", "certified-polynomial-q2-c0"), default="rational-q2")
     parser.add_argument("--prepare-regular", default="prepare_regular_parents")
     parser.add_argument("--rust-polynomial", default="solve_polynomial_native",
                         help="Rust polynomial Q2 solver executable")
     parser.add_argument("--gismo", default="gismo_elasticity")
     parser.add_argument("--mfem", type=Path, help="path to the serial MFEM solve_nurbs executable")
     parser.add_argument("--mfem-adapter", type=Path, default=Path(__file__).resolve().parents[1]/"tools/mfem/common_job.py")
+    parser.add_argument("--quadrature", choices=("auto", "tensor"),
+                        help="certified-cell integration; default auto")
+    parser.add_argument("--stiffness", action="store_true", help="include diagnostic block CSR and nodal loads")
     args = parser.parse_args()
+    certified = args.field == "certified-polynomial-q2-c0"
+    if certified and args.engine != "rust":
+        parser.error("the certified singular-map profile requires Rust")
+    if (args.quadrature or args.stiffness) and not certified:
+        parser.error("quadrature and stiffness options require the certified polynomial profile")
     if args.engine == "mfem" and (not args.mfem or not args.mfem_adapter.is_file()):
         parser.error("MFEM requires its optional adapter and --mfem executable")
     if args.field == "native-isoparametric" and args.engine != "gismo":
@@ -46,8 +54,11 @@ def main():
         if proc.returncode:
             raise SystemExit(proc.stderr or proc.stdout)
     if args.engine == "rust":
-        executable = [args.rust_polynomial] if args.field == "polynomial-q2-c0" else [args.cli, "solve-job"]
-        run([*executable, args.model, args.job, out/"result.json"])
+        executable = [args.rust_polynomial] if certified or args.field == "polynomial-q2-c0" else [args.cli, "solve-job"]
+        options = ["--certified", args.quadrature or "auto"] if certified else []
+        if args.stiffness:
+            options.append("--stiffness")
+        run([*executable, args.model, args.job, out/"result.json", *options])
         return
     if job["formulation"] != "displacement" or job["plan"]["steps"]:
         parser.error("this external path requires displacement elasticity on the unrefined input")

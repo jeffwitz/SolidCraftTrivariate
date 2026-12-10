@@ -42,3 +42,45 @@ the cell-local nodal fields in original parent coordinates. Reactions are
 computed on the constrained components from the original full system.
 
 [Reception, field comparisons and commands](../reviews/rust-native-chamfer/README.md)
+
+## Certified boundary-rail profile
+
+`--engine rust --field certified-polynomial-q2-c0` replays the native feature
+and checks its cached body, material interfaces and geometry. Cell-local
+polynomial Q2 displacements have bounded parametric gradients. On an admitted
+rail the homogeneous determinant numerator is comparable to the sum of the
+two inward transverse distances. Positive rational weights bound the
+denominator above and away from zero. The cofactors stay bounded, so the
+stiffness density is bounded by an integrable multiple of 1/(s+t). This
+argument applies to every local basis function. Numerical stresses are
+reported only at interior evaluation points.
+
+The Rust implementation uses tensor Gauss on regular cells and transverse
+Duffy triangles on cells incident to certified parallel rails. Each supplied
+weight includes the integration-coordinate transformation. The physical map
+supplies the remaining volume factor. Integration subdivisions preserve C0
+coefficient counts and native parents. The job's requested order is the
+one-dimensional Gauss point count. `--quadrature tensor` forces the tensor
+rule for diagnostics while retaining geometric certification.
+
+Constant physical tractions use a separate two-dimensional surface integral
+with the norm of the tangent cross product. Homogeneous displacement supports
+constrain the trace coefficients directly. The force resultant and individual
+nodal loads are checked against the independent assembly in the reception.
+Unsupported or inconclusive singularities refuse the solve.
+
+Build the Rust executable and solve the stored filleted pocket:
+
+```sh
+cargo build --locked --release --example solve_polynomial_native
+python3 scripts/solve_native.py --engine rust --field certified-polynomial-q2-c0 \
+  --rust-polynomial target/release/examples/solve_polynomial_native \
+  --model docs/reviews/compact-pocket-fillet-rails/native-feature.json \
+  --job docs/reviews/compact-pocket-singular/history-job.json --output results-fillet
+```
+
+The optional `--stiffness` switch records the full unconstrained matrix as
+block CSR, the nodal loads, the cell-local coefficient indices, and physical
+stress tensors at the eight interior points of the two-point tensor rule.
+Only the independent reception and field visualization use Python scientific
+libraries. The common CLI launcher requires the Python standard library.

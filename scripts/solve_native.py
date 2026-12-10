@@ -27,8 +27,10 @@ def main():
     args = parser.parse_args()
     if args.engine == "mfem" and (not args.mfem or not args.mfem_adapter.is_file()):
         parser.error("MFEM requires its optional adapter and --mfem executable")
-    if args.field != "rational-q2" and args.engine != "gismo":
+    if args.field == "native-isoparametric" and args.engine != "gismo":
         parser.error("this field selection requires G+Smo")
+    if args.field == "polynomial-q2-c0" and args.engine == "rust":
+        parser.error("Rust does not yet expose polynomial Q2 on native geometry")
     model, job = [json.loads(p.read_bytes()) for p in (args.model, args.job)]
     if job["schema"] != "solidcraft_mechanical_job_v1":
         parser.error("this driver takes a v1 mechanical job")
@@ -58,7 +60,8 @@ def main():
     resolved["job_sha256"] = hashlib.sha256(args.job.read_bytes()).hexdigest()
     (out/"resolved-job.json").write_text(json.dumps(resolved, indent=2))
     if args.engine == "mfem":
-        run([sys.executable,args.mfem_adapter,"--native-body",prepared,
+        source = "--polynomial-q2-body" if args.field == "polynomial-q2-c0" else "--native-body"
+        run([sys.executable,args.mfem_adapter,source,prepared,
              "--geometry-map",outputs[1],"--resolved-job",out/"resolved-job.json",
              "--job",args.job,"--solver",args.mfem,"--output-dir",out])
         return

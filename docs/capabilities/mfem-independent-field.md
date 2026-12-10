@@ -59,3 +59,5 @@ currently requires identical tensor extraction dimensions for geometry and field
 and accepts degrees 1 through 3. Raising the degree limit alone cannot represent
 27 displacement functions and a different geometry lattice. The MFEM result
 above exercises the separate field directly.
+
+The common driver accepts `--engine mfem --field polynomial-q2-c0` with the native feature, v1 mechanical job, regular-parent preparer and optional MFEM executable.

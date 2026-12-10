@@ -1,5 +1,7 @@
 # Project status
 
+The common driver exposes MFEM polynomial Q2 on regular native geometry via `--engine mfem --field polynomial-q2-c0`. The native chamfer returns 288 free DOFs and 0.04087694114040158 N·mm at q16 through this entry point.
+
 Historical geometry regressions cover five polygon-cut recipes with and without guides, asymmetric chamfer volume and the strict prism-corner contact certificate. Run `cargo test --test automatic_convex_rings --test edge_treatment_complex`.
 The optional [annulus contact-rail probe](../scripts/experiments/annulus_singular_iga.md) runs independently of the test suite.
 

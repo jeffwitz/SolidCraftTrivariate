@@ -81,23 +81,23 @@ Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4
      - FieldCraft, named jobs
      - Named studies only
      - Separate analysis qualification; no general IGA solver coverage.
-   * - `IGA on singular compact pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md>`_
+   * - `IGA on singular compact pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/compact-pocket-native-stiffness.md>`_
      - Research result, not a general capability
      - Named witness only
      - Not qualified in SolidCraft
-     - M1/M3 pass; fixed M2 inconclusive; Duffy reference converges
-     - One Rust-generated witness; no general analysis admissibility claim.
+     - Native sharp pocket solved with local Duffy quadrature; same-solid five/nine-parent comparison at three refinements
+     - Witness-specific SciPy reception with exact integrability checks. The compact fillet has a local rail diagnostic.
    * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md>`_
      - Integrated
      - Optional external G+Smo driver
      - Command-line analysis
-     - FieldCraft h0 and replayed native through cut
-     - Rust and G+Smo share the rational Q2 reference cases. G+Smo also solves the native chamfer with a polynomial Q2 field on regular degree-four geometry. Rust separately solves the regular nine-parent sharp pocket.
+     - FieldCraft h0, native through cut, chamfer and regular nine-parent pocket
+     - The regular pocket uses rational Q2 on 34 conforming cells. The chamfer uses polynomial Q2 on the original degree-four geometry.
    * - `MFEM serial NURBS elasticity <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md>`_
      - Integrated
      - Optional MFEM 4.9 adapter
      - Command-line analysis
-     - 50 affine cases, FieldCraft h0, replayed native through cut and its chamfered successor
+     - 50 affine cases, FieldCraft h0, replayed native through cut and its chamfered successor, and regular nine-parent sharp pocket
      - Rational Q2 C0 with compatible patch gauges and complete interfaces. The native chamfer uses a polynomial Q2 field on the original NURBS geometry.
 
 .. capabilities-end

@@ -21,6 +21,8 @@ def main():
     parser.add_argument("--prepare-q2", default="prepare_q2_body")
     parser.add_argument("--field", choices=("rational-q2", "native-isoparametric", "polynomial-q2-c0"), default="rational-q2")
     parser.add_argument("--prepare-regular", default="prepare_regular_parents")
+    parser.add_argument("--rust-polynomial", default="solve_polynomial_native",
+                        help="Rust polynomial Q2 solver executable")
     parser.add_argument("--gismo", default="gismo_elasticity")
     parser.add_argument("--mfem", type=Path, help="path to the serial MFEM solve_nurbs executable")
     parser.add_argument("--mfem-adapter", type=Path, default=Path(__file__).resolve().parents[1]/"tools/mfem/common_job.py")
@@ -29,8 +31,6 @@ def main():
         parser.error("MFEM requires its optional adapter and --mfem executable")
     if args.field == "native-isoparametric" and args.engine != "gismo":
         parser.error("this field selection requires G+Smo")
-    if args.field == "polynomial-q2-c0" and args.engine == "rust":
-        parser.error("Rust does not yet expose polynomial Q2 on native geometry")
     model, job = [json.loads(p.read_bytes()) for p in (args.model, args.job)]
     if job["schema"] != "solidcraft_mechanical_job_v1":
         parser.error("this driver takes a v1 mechanical job")
@@ -46,7 +46,8 @@ def main():
         if proc.returncode:
             raise SystemExit(proc.stderr or proc.stdout)
     if args.engine == "rust":
-        run([args.cli, "solve-job", args.model, args.job, out/"result.json"])
+        executable = [args.rust_polynomial] if args.field == "polynomial-q2-c0" else [args.cli, "solve-job"]
+        run([*executable, args.model, args.job, out/"result.json"])
         return
     if job["formulation"] != "displacement" or job["plan"]["steps"]:
         parser.error("this external path requires displacement elasticity on the unrefined input")

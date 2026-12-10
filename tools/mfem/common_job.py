@@ -3,10 +3,12 @@ import argparse
 import json
 import math
 import subprocess
+import tempfile
 from pathlib import Path
 
 from export_mesh import export
 from native_cells import as_manifest
+from supports import verify_supports
 
 
 def prepare(job, resolved, boundary):
@@ -47,7 +49,9 @@ def main():
     manifest = (as_manifest(json.loads(args.native_body.read_text()), json.loads(args.geometry_map.read_text()))
                 if args.native_body else json.loads(args.manifest.read_text()))
     mesh, boundary = export(manifest)
-    params = prepare(json.loads(args.job.read_text()), json.loads(args.resolved_job.read_text()), boundary)
+    resolved = json.loads(args.resolved_job.read_text())
+    verify_supports(manifest, resolved)
+    params = prepare(json.loads(args.job.read_text()), resolved, boundary)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     def write(name, value):
         path = args.output_dir / name
@@ -57,7 +61,6 @@ def main():
     write("boundary-attributes.json", json.dumps(boundary, indent=2)+"\n")
     parameters = write("parameters.txt", params)
     output = args.output_dir / "result.json"
-    import tempfile
     with tempfile.TemporaryDirectory(dir=args.output_dir) as scratch:
         candidate = Path(scratch) / output.name
         subprocess.run([args.solver.resolve(), geometry, parameters, candidate], check=True)

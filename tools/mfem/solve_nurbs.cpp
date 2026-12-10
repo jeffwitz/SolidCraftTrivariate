@@ -103,7 +103,7 @@ static int solve(const char *mesh_path, const char *input, const char *output)
        << ",\"q\":" << q << ",\"scalar_dofs\":" << fes.GetNDofs()
        << ",\"vector_dofs\":" << fes.GetVSize() << ",\"free_dofs\":" << u.Size()-fixed.Size()
        << ",\"strain_energy_n_mm\":" << energy << ",\"compliance_n_mm\":" << compliance
-       << ",\"relative_residual\":" << balance.Norml2()/original_force.Norml2()
+       << ",\"relative_residual\":" << (original_force.Norml2()>0 ? balance.Norml2()/original_force.Norml2() : balance.Norml2())
        << ",\"applied_force_n\":"; triple(out,applied); out << ",\"reaction_force_n\":"; triple(out,reactions);
    out << ",\"applied_moment_n_mm\":"; triple(out,force_moment);
    out << ",\"reaction_moment_n_mm\":"; triple(out,reaction_moment);
@@ -151,7 +151,25 @@ static int solve(const char *mesh_path, const char *input, const char *output)
             const auto &J=tr->Jacobian();
             triple(out,{J(0,d),J(1,d),J(2,d)});
          }
-         out << "]}";
+         Vector displacement(3); u.GetVectorValue(*tr,ip,displacement);
+         DenseMatrix grad; u.GetVectorGradient(*tr,grad);
+         // Mandel order xx, yy, zz, yz, xz, xy; strain and stress have the same metric.
+         const double trace=grad(0,0)+grad(1,1)+grad(2,2);
+         const double lam=E*nu/((1+nu)*(1-2*nu)), shear=E/(2*(1+nu));
+         std::array<double,6> eps{grad(0,0),grad(1,1),grad(2,2),
+            (grad(1,2)+grad(2,1))/std::sqrt(2.0),(grad(0,2)+grad(2,0))/std::sqrt(2.0),
+            (grad(0,1)+grad(1,0))/std::sqrt(2.0)};
+         std::array<double,6> stress;
+         for (int d=0; d<6; ++d) stress[d]=2*shear*eps[d]+(d<3 ? lam*trace : 0);
+         const double mean=(stress[0]+stress[1]+stress[2])/3;
+         double dev2=0;
+         for (int d=0; d<6; ++d) dev2+=std::pow(stress[d]-(d<3 ? mean : 0),2);
+         out << "],\"u_mm\":"; triple(out,{displacement[0],displacement[1],displacement[2]});
+         out << ",\"strain_mandel\":[";
+         for (int d=0; d<6; ++d) { if (d) out << ","; out << eps[d]; }
+         out << "],\"stress_mandel_mpa\":[";
+         for (int d=0; d<6; ++d) { if (d) out << ","; out << stress[d]; }
+         out << "],\"von_mises_mpa\":" << std::sqrt(1.5*dev2) << "}";
       }
    }
    out << "],\"volume_mm3\":" << volume << ",\"minimum_sampled_det\":" << minimum_det << "}\n";

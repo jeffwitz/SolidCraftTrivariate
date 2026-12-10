@@ -30,7 +30,13 @@ full Python suite on this candidate (before the final audit-tamper test) ran
 The candidate worktree already contains an uncommitted environment snapshot
 update whose report digest and readiness differ from the old frozen assertions;
 its current readiness also says the production source/toolchain pins do not
-match. I have preserved that file and have not treated it as a valid run gate.
+match. I preserved that file and did not treat it as a valid run gate. A fresh
+read-only capture after the selector-preparation commit was written outside
+the repository to `/tmp/gismo-environment-after-selector-fix.json`
+(SHA-256 `491c424d1c9f74c4dfb78428402e65f98bf24273728ba88f7e636a3673dad1bc`).
+It also keeps `campaign_launch_allowed=false`; the exact blocker is that the
+candidate's Rust production source/Cargo.lock does not match the frozen
+production revision. The capture ran no assembly or mechanics.
 
 The candidate exporter produces G+Smo XML plus geometry, boundary and audit
 maps. Its five Rust tests pass on the combined branch, including 50 seeded

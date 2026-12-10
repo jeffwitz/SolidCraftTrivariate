@@ -197,10 +197,10 @@ void validateSchema(Bundle &bundle,
         || manifestBoundary.size() != static_cast<std::size_t>(bundle.boundary_count)
         || bundle.source_manifest.get<int>("space.scalar_ndof") != bundle.scalar_dofs)
         throw std::runtime_error("bundle maps disagree with source-manifest topology counts");
-    if (bundle.case_name != "x64_y64" || bundle.level < 0 || bundle.level > 2
+    if (bundle.case_name != "x64_y64" || bundle.level < 0 || bundle.level > 3
         || bundle.case_name != bundle.source_manifest.get<std::string>("case")
         || bundle.level != bundle.source_manifest.get<int>("space.level"))
-        throw std::runtime_error("bundle is outside the frozen x64_y64 h0-h2 geometry class");
+        throw std::runtime_error("bundle is outside the frozen x64_y64 h0-h3 geometry class");
     int parentIndex = 0;
     for (const auto &entry : parents) {
         const Json &parent = entry.second;
@@ -640,7 +640,7 @@ Bundle loadBundle(const Arguments &args) {
         if (!auditExists) throw std::runtime_error("h0 bundle is missing its export audit");
         bundle.export_audit = parseJson(auditPath);
     } else {
-        if (auditExists) throw std::runtime_error("h1/h2 bundle must not use the h0-specific export audit");
+        if (auditExists) throw std::runtime_error("non-h0 bundle must not use the h0-specific export audit");
         if (errno != ENOENT) throw std::runtime_error("cannot inspect optional export audit path");
     }
     readPatchOrder(bundle.geometry_map, bundle.patch_names);

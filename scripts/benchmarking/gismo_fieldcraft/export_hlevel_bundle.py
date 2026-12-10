@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export indexed x64_y64 h1/h2 Q2 manifests as solver-neutral G+Smo bundles.
+"""Export indexed x64_y64 h-level Q2 manifests as solver-neutral G+Smo bundles.
 
 This adapter transfers exact rational controls and canonical interface maps to
 binary64 G+Smo XML. It creates geometry, boundary, and analysis maps only; it
@@ -35,6 +35,8 @@ FROZEN_INPUT_REVISION = "8f9639ebc8ab888918dc3722b052476c25911287"
 MANIFEST_INDEX_SHA256 = "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7"
 GENERATOR_SHA256 = "7f5ac16498bc3f157d8a7173acbe0dc428c9bda8ac9cddbf6bddb9cae0a2afdc"
 MAPPER_AUDIT_SHA256 = "df3476d40cd831c0c5cce032db14d4cfeb20eeb966900e5f3e9b3118d890e59a"
+H3_PIN_SCHEMA = "gismo_fieldcraft_h3_bundle_input_pins_v1"
+H3_PIN_FILENAME = "manifests/h3/export-pins.json"
 OUTPUT_NAMES = (
     "geometry.xml",
     "geometry-map.json",
@@ -86,27 +88,41 @@ def _indexed_entry(index: dict[str, Any], level: int) -> dict[str, Any]:
     return entry
 
 
-def validate_index(index: dict[str, Any]) -> None:
+def validate_index(
+    index: dict[str, Any],
+    *,
+    protocol_commit: str = FROZEN_PROTOCOL_COMMIT,
+    input_revision: str = FROZEN_INPUT_REVISION,
+    generator_sha256: str = GENERATOR_SHA256,
+) -> None:
     if index.get("schema") != INDEX_SCHEMA:
         raise BundleError("unsupported frozen manifest index schema")
-    if index.get("frozen_protocol_commit") != FROZEN_PROTOCOL_COMMIT:
+    if index.get("frozen_protocol_commit") != protocol_commit:
         raise BundleError("manifest index protocol commit differs from frozen inputs")
-    if index.get("frozen_input_revision") != FROZEN_INPUT_REVISION:
+    if index.get("frozen_input_revision") != input_revision:
         raise BundleError("manifest index input revision differs from frozen inputs")
-    if index.get("generator_sha256") != GENERATOR_SHA256:
+    if index.get("generator_sha256") != generator_sha256:
         raise BundleError("manifest index generator hash differs from frozen inputs")
 
 
-def validate_manifest_header(manifest: dict[str, Any], indexed: dict[str, Any], level: int) -> None:
+def validate_manifest_header(
+    manifest: dict[str, Any],
+    indexed: dict[str, Any],
+    level: int,
+    *,
+    protocol_commit: str = FROZEN_PROTOCOL_COMMIT,
+    input_revision: str = FROZEN_INPUT_REVISION,
+    generator_sha256: str = GENERATOR_SHA256,
+) -> None:
     if manifest.get("schema") != MANIFEST_SCHEMA:
         raise BundleError("unsupported manifest schema")
     if manifest.get("case") != "x64_y64" or manifest.get("case_set") != "corpus":
         raise BundleError("adapter accepts indexed x64_y64 corpus manifests only")
-    if manifest.get("frozen_protocol_commit") != FROZEN_PROTOCOL_COMMIT:
+    if manifest.get("frozen_protocol_commit") != protocol_commit:
         raise BundleError("manifest protocol commit differs from frozen inputs")
-    if manifest.get("frozen_input_revision") != FROZEN_INPUT_REVISION:
+    if manifest.get("frozen_input_revision") != input_revision:
         raise BundleError("manifest input revision differs from frozen inputs")
-    if manifest.get("generator_sha256") != GENERATOR_SHA256:
+    if manifest.get("generator_sha256") != generator_sha256:
         raise BundleError("manifest generator hash differs from frozen inputs")
     space = manifest.get("space")
     if not isinstance(space, dict) or space.get("level") != level:
@@ -260,11 +276,13 @@ def validate_manifest_topology(manifest: dict[str, Any]) -> None:
 
 
 def validate_mapper_audit(
-    audit: dict[str, Any], manifest: dict[str, Any], indexed: dict[str, Any], manifest_sha: str, level: int
+    audit: dict[str, Any], manifest: dict[str, Any], indexed: dict[str, Any], manifest_sha: str, level: int,
+    *, protocol_commit: str = FROZEN_PROTOCOL_COMMIT,
+    input_revision: str = FROZEN_INPUT_REVISION,
 ) -> dict[str, Any]:
     if audit.get("schema") != MAPPER_SCHEMA:
         raise BundleError("unsupported G+Smo mapper audit schema")
-    if audit.get("frozen_protocol_commit") != FROZEN_PROTOCOL_COMMIT or audit.get("frozen_input_revision") != FROZEN_INPUT_REVISION:
+    if audit.get("frozen_protocol_commit") != protocol_commit or audit.get("frozen_input_revision") != input_revision:
         raise BundleError("G+Smo mapper audit uses different frozen inputs")
     entry = audit.get("entries", {}).get(f"x64_y64_h{level}")
     if not isinstance(entry, dict) or entry.get("manifest_sha256") != manifest_sha:
@@ -325,32 +343,91 @@ def validate_mapper_audit(
 
 
 def validate_inputs(
-    manifest_raw: bytes, index_raw: bytes, generator_raw: bytes, mapper_raw: bytes, level: int
+    manifest_raw: bytes,
+    index_raw: bytes,
+    generator_raw: bytes,
+    mapper_raw: bytes,
+    level: int,
+    *,
+    pins: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
-    if level not in (1, 2):
-        raise BundleError("only indexed x64_y64 levels h1 and h2 are admitted")
-    if sha256(index_raw) != MANIFEST_INDEX_SHA256:
+    if level in (1, 2):
+        expected = {
+            "index_sha256": MANIFEST_INDEX_SHA256,
+            "generator_sha256": GENERATOR_SHA256,
+            "mapper_audit_sha256": MAPPER_AUDIT_SHA256,
+            "protocol_commit": FROZEN_PROTOCOL_COMMIT,
+            "input_revision": FROZEN_INPUT_REVISION,
+        }
+    elif level == 3:
+        expected = validate_h3_pins(pins)
+    else:
+        raise BundleError("only indexed x64_y64 levels h1, h2, and h3 are admitted")
+    if sha256(index_raw) != expected["index_sha256"]:
         raise BundleError("frozen manifest index SHA-256 mismatch")
-    if sha256(generator_raw) != GENERATOR_SHA256:
+    if sha256(generator_raw) != expected["generator_sha256"]:
         raise BundleError("frozen manifest generator SHA-256 mismatch")
-    if sha256(mapper_raw) != MAPPER_AUDIT_SHA256:
+    if sha256(mapper_raw) != expected["mapper_audit_sha256"]:
         raise BundleError("pinned G+Smo mapper audit SHA-256 mismatch")
+    if level == 3 and sha256(manifest_raw) != expected["manifest_sha256"]:
+        raise BundleError("h3 manifest SHA-256 mismatch")
     manifest = parse_json(manifest_raw, "manifest")
     index = parse_json(index_raw, "manifest index")
     audit = parse_json(mapper_raw, "G+Smo mapper audit")
-    validate_index(index)
+    validate_index(
+        index,
+        protocol_commit=expected["protocol_commit"],
+        input_revision=expected["input_revision"],
+        generator_sha256=expected["generator_sha256"],
+    )
     indexed = _indexed_entry(index, level)
     manifest_sha = sha256(manifest_raw)
     if manifest_sha != indexed.get("manifest_sha256"):
         raise BundleError("manifest SHA-256 differs from frozen index")
-    validate_manifest_header(manifest, indexed, level)
+    validate_manifest_header(
+        manifest,
+        indexed,
+        level,
+        protocol_commit=expected["protocol_commit"],
+        input_revision=expected["input_revision"],
+        generator_sha256=expected["generator_sha256"],
+    )
     validate_manifest_topology(manifest)
-    audit_entry = validate_mapper_audit(audit, manifest, indexed, manifest_sha, level)
+    audit_entry = validate_mapper_audit(
+        audit,
+        manifest,
+        indexed,
+        manifest_sha,
+        level,
+        protocol_commit=expected["protocol_commit"],
+        input_revision=expected["input_revision"],
+    )
     return manifest, index, indexed, audit_entry
 
 
+def validate_h3_pins(pins: dict[str, Any] | None) -> dict[str, str]:
+    if not isinstance(pins, dict) or pins.get("schema") != H3_PIN_SCHEMA:
+        raise BundleError("h3 export requires a valid, committed input-pin record")
+    keys = (
+        "manifest_sha256",
+        "index_sha256",
+        "generator_sha256",
+        "mapper_audit_sha256",
+        "protocol_commit",
+        "input_revision",
+    )
+    result: dict[str, str] = {}
+    for key in keys:
+        value = pins.get(key)
+        if not isinstance(value, str) or not value:
+            raise BundleError(f"h3 input-pin record is missing {key}")
+        result[key] = value
+    return result
+
+
 def analysis_map(
-    manifest: dict[str, Any], audit: dict[str, Any], manifest_sha: str, index_sha: str, level: int, q_order: int
+    manifest: dict[str, Any], audit: dict[str, Any], manifest_sha: str, index_sha: str,
+    mapper_sha: str, level: int, q_order: int
 ) -> dict[str, Any]:
     cells = manifest["cells"]
     scalar_count = manifest["space"]["scalar_ndof"]
@@ -392,7 +469,7 @@ def analysis_map(
         "canonical_scalar_maps": scalar_maps,
         "canonical_vector_maps": vector_maps,
         "gismo_mapper": {
-            "audit_sha256": MAPPER_AUDIT_SHA256,
+            "audit_sha256": mapper_sha,
             "local_to_global_scalar_by_patch": gismo_rows,
             "global_scalar_to_canonical_scalar": gismo_to_canonical,
             "global_scalar_to_canonical_vector_by_component": [
@@ -424,12 +501,19 @@ def analysis_map(
 
 
 def make_bundle_bytes(
-    manifest_raw: bytes, index_raw: bytes, generator_raw: bytes, mapper_raw: bytes, level: int, q_order: int
+    manifest_raw: bytes,
+    index_raw: bytes,
+    generator_raw: bytes,
+    mapper_raw: bytes,
+    level: int,
+    q_order: int,
+    *,
+    pins: dict[str, Any] | None = None,
 ) -> dict[str, bytes]:
     if q_order not in Q_ORDER_CHOICES:
         raise BundleError("quadrature order must be 16 or 32")
     manifest, _index, _indexed, audit = validate_inputs(
-        manifest_raw, index_raw, generator_raw, mapper_raw, level
+        manifest_raw, index_raw, generator_raw, mapper_raw, level, pins=pins
     )
     manifest_sha = sha256(manifest_raw)
     index_sha = sha256(index_raw)
@@ -465,7 +549,7 @@ def make_bundle_bytes(
         "source_manifest_sha256": manifest_sha,
     }
     boundary = h0.boundary_map(manifest, manifest_sha)
-    analysis = analysis_map(manifest, audit, manifest_sha, index_sha, level, q_order)
+    analysis = analysis_map(manifest, audit, manifest_sha, index_sha, sha256(mapper_raw), level, q_order)
     return {
         "geometry.xml": xml_bytes,
         "geometry-map.json": pretty_json(geometry_map),
@@ -497,6 +581,14 @@ def write_bundle_atomic(output: Path, files: dict[str, bytes]) -> None:
 def default_paths(root: Path, level: int) -> tuple[Path, Path, Path, Path]:
     reference = root / "tests/references/gismo_elasticity"
     manifests = reference / "manifests"
+    if level == 3:
+        h3 = manifests / "h3"
+        return (
+            h3 / "fieldcraft_x64_y64_h3.json",
+            h3 / "index.json",
+            root / "scripts/benchmarking/gismo_fieldcraft/manifest_h3.py",
+            reference / "fieldcraft_h3_gismo_mapper_audit.json",
+        )
     return (
         manifests / f"fieldcraft_x64_y64_h{level}.json",
         manifests / "index.json",
@@ -507,7 +599,7 @@ def default_paths(root: Path, level: int) -> tuple[Path, Path, Path, Path]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--level", type=int, required=True, choices=(1, 2), help="indexed uniform refinement level")
+    parser.add_argument("--level", type=int, required=True, choices=(1, 2, 3), help="indexed uniform refinement level")
     parser.add_argument("--output", type=Path, required=True, help="new output directory; existing paths are refused")
     parser.add_argument("--quadrature-order", type=int, choices=Q_ORDER_CHOICES, default=16,
                         help="metadata request only; no mechanics assembly or solve is performed")
@@ -515,9 +607,15 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(__file__).resolve().parents[3]
     manifest_path, index_path, generator_path, mapper_path = default_paths(root, args.level)
     try:
+        pins = None
+        if args.level == 3:
+            pins = parse_json(
+                (root / "tests/references/gismo_elasticity" / H3_PIN_FILENAME).read_bytes(),
+                "h3 input pins",
+            )
         files = make_bundle_bytes(
             manifest_path.read_bytes(), index_path.read_bytes(), generator_path.read_bytes(),
-            mapper_path.read_bytes(), args.level, args.quadrature_order,
+            mapper_path.read_bytes(), args.level, args.quadrature_order, pins=pins,
         )
         write_bundle_atomic(args.output, files)
     except (OSError, BundleError) as error:

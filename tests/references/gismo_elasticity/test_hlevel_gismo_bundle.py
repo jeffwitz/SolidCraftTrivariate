@@ -34,11 +34,49 @@ class FrozenHLevelGismoBundleTests(unittest.TestCase):
             raw = (manifests / f"fieldcraft_x64_y64_h{level}.json").read_bytes()
             cls.manifest_raw[level] = raw
             cls.manifests[level] = json.loads(raw)
+        h3_reference = reference / "manifests/h3"
+        cls.h3_manifest_raw = (h3_reference / "fieldcraft_x64_y64_h3.json").read_bytes()
+        cls.h3_manifest = json.loads(cls.h3_manifest_raw)
+        cls.h3_index_raw = (h3_reference / "index.json").read_bytes()
+        cls.h3_generator_raw = (ROOT / "scripts/benchmarking/gismo_fieldcraft/manifest_h3.py").read_bytes()
+        cls.h3_mapper_raw = (reference / "fieldcraft_h3_gismo_mapper_audit.json").read_bytes()
+        cls.h3_pins = json.loads((h3_reference / bundle.H3_PIN_FILENAME.split("/")[-1]).read_text())
 
     def make_files(self, level: int, q: int = 16) -> dict[str, bytes]:
         return bundle.make_bundle_bytes(
             self.manifest_raw[level], self.index_raw, self.generator_raw, self.mapper_raw, level, q
         )
+
+    def test_h3_bundle_uses_separate_pins_and_preserves_audited_dimensions(self) -> None:
+        files = bundle.make_bundle_bytes(
+            self.h3_manifest_raw,
+            self.h3_index_raw,
+            self.h3_generator_raw,
+            self.h3_mapper_raw,
+            3,
+            16,
+            pins=self.h3_pins,
+        )
+        self.assertEqual(set(files), set(bundle.OUTPUT_NAMES))
+        self.assertEqual(files["source-manifest.json"], self.h3_manifest_raw)
+        self.assertEqual(files["geometry.xml"].count(b"<Geometry "), 5120)
+        geometry_map = json.loads(files["geometry-map.json"])
+        boundary = json.loads(files["boundary-map.json"])
+        analysis = json.loads(files["analysis-map.json"])
+        self.assertEqual(len(geometry_map["parents"]), 5120)
+        self.assertEqual(len(boundary["interfaces"]), 14144)
+        self.assertEqual(len(boundary["design_boundary_regions"]), 2432)
+        self.assertEqual(analysis["level"], 3)
+        self.assertEqual(analysis["space"]["scalar_dof_count"], 45951)
+        self.assertEqual(analysis["space"]["vector_dof_count"], 137853)
+        self.assertEqual(analysis["gismo_mapper"]["audit_sha256"], bundle.sha256(self.h3_mapper_raw))
+        self.assertEqual(analysis["quadrature_request"]["qB"], 16)
+        self.assertFalse(analysis["mechanics_assembled_or_solved"])
+
+        incomplete = copy.deepcopy(self.h3_pins)
+        incomplete.pop("mapper_audit_sha256")
+        with self.assertRaisesRegex(bundle.BundleError, "missing mapper_audit_sha256"):
+            bundle.validate_h3_pins(incomplete)
 
     def test_h1_h2_are_exported_from_indexed_manifest_and_mapper_dimensions(self) -> None:
         for level in (1, 2):

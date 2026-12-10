@@ -522,8 +522,10 @@ def _validate_gismo_residuals(run: Run, residual: np.ndarray, support: np.ndarra
         raise ComparisonError("G+Smo per-DOF support reactions differ from K*u-F")
     if _vector_relative(_vector(run.record.get("support_reaction_resultant_n"), 3, "gismo.support_reaction_resultant_n"), support) > THRESHOLDS["force_balance"]:
         raise ComparisonError("G+Smo support reaction resultant differs from fixed residual sum")
-    reduced_force = _vector(run.record.get("canonical_reduced_force"), len(run.free), "gismo.canonical_reduced_force")
-    if _vector_relative(reduced_force, run.force[run.free]) > THRESHOLDS["force_relative_l2"]:
+    reduced_force = _vector(run.record.get("canonical_reduced_force"), len(run.force), "gismo.canonical_reduced_force")
+    if float(np.linalg.norm(reduced_force[run.fixed])) > THRESHOLDS["force_relative_l2"] * max(float(np.linalg.norm(run.force)), 1.0):
+        raise ComparisonError("G+Smo reduced force is nonzero on fixed canonical DOFs")
+    if _vector_relative(reduced_force[run.free], run.force[run.free]) > THRESHOLDS["force_relative_l2"]:
         raise ComparisonError("G+Smo reduced force differs from the canonical full force on free DOFs")
     difference = _number(run.record.get("reduced_force_vs_full_free_max_abs_difference"), "gismo.reduced_force_vs_full_free_max_abs_difference")
     if difference > THRESHOLDS["force_relative_l2"] * max(float(np.linalg.norm(run.force)), 1.0):

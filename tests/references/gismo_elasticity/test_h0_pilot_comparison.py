@@ -145,6 +145,8 @@ def _rust_solve_record(q, force, displacement, fixed, free, patch_order, local_m
 
 def _gismo_record(q, force, fixed, free, patch_order, local_maps):
     n_vector = len(force)
+    reduced_force = np.zeros(n_vector)
+    reduced_force[free] = force[free]
     return {
         "schema": "gismo_fieldcraft_elasticity_run_v1", "case": "x64_y64", "level": 0,
         "quadrature_order_per_direction": q, "input_hashes": {"source_manifest_json": "a" * 64},
@@ -165,7 +167,7 @@ def _gismo_record(q, force, fixed, free, patch_order, local_maps):
             for name, mapping in zip(patch_order, local_maps, strict=True)
         ],
         "canonical_fixed_reactions": [{"canonical_vector_id": int(dof), "reaction_n": 0.0} for dof in fixed],
-        "canonical_reduced_force": force[free].tolist(), "reduced_force_vs_full_free_max_abs_difference": 0.0,
+        "canonical_reduced_force": reduced_force.tolist(), "reduced_force_vs_full_free_max_abs_difference": 0.0,
         "support_reaction_resultant_n": [0.0, 0.0, 0.0], "applied_resultant_n": [0.0, 0.0, 0.0],
         "strain_energy_n_mm": 1.0, "compliance_n_mm": 2.0,
         "work_balance_relative_error": 0.0, "force_balance_relative_error": 0.0,
@@ -222,6 +224,11 @@ class FrozenH0ComparatorTests(unittest.TestCase):
     def test_rust_support_resultant_must_match_fixed_dof_residual_sum(self) -> None:
         self.records["rust_solve"][16]["support_reaction_n"] = [1.0, 0.0, 0.0]
         with self.assertRaisesRegex(compare.ComparisonError, "support resultant differs"):
+            compare.compare_pilot(self.manifest, "a" * 64, self.records, enforce_fieldcraft=False)
+
+    def test_gismo_reduced_force_must_be_zero_on_fixed_canonical_dofs(self) -> None:
+        self.records["gismo"][16]["canonical_reduced_force"][0] = 1.0
+        with self.assertRaisesRegex(compare.ComparisonError, "nonzero on fixed canonical DOFs"):
             compare.compare_pilot(self.manifest, "a" * 64, self.records, enforce_fieldcraft=False)
 
     def test_rust_solve_controls_must_match_manifest_projectively(self) -> None:

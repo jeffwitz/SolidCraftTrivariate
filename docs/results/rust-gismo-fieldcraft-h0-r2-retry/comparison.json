@@ -1,0 +1,10 @@
+{
+  "failures": [
+    "rust_solve.support_reaction_n must be a list of 513 values"
+  ],
+  "gates": {},
+  "protocol_sha256": "f25af027178306106d8d7428ba0d1a70358c58117c77443be05237ef916c32ae",
+  "r2_input_manifest_sha256": "b4e791ac6de0028214ef0423eec48ef96312c02dd55a3fc43d8ee8f102d7eaf1",
+  "schema": "fieldcraft_h0_r2_comparison_v1",
+  "status": "refused"
+}

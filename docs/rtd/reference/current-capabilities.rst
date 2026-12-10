@@ -69,6 +69,12 @@ Implementation snapshot: main ``b18755876c864c119d548ec51d56e8cc348b0461``; S4.4
      - Not wired to plugin or history default
      - 50-pose seeded invariance test; first certified band returned
      - Tries normalized bands 1/16, 1/8, 1/4, 3/8 in order; no monotonicity assumption; refuses if none certify.
+   * - `G+Smo native parent export <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/gismo-native-parent-export.md>`_
+     - Integrated
+     - Optional CLI and library
+     - Offline export
+     - Asymmetric rational witness and whole-side interface tests
+     - One XML geometry per persistent parent. Partial interfaces and mechanical analysis qualification are outside the native export contract.
    * - `Linear elasticity / higher continuity / THB <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/continuity-followup/README.md>`_
      - Integrated, named studies
      - Available in analysis tools

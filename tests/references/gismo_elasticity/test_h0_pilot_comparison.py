@@ -137,7 +137,7 @@ def _rust_solve_record(q, force, displacement, fixed, free, patch_order, local_m
                    "resultant_n": [0.0, 0.0, 0.0], "moment_n_mm": [0.0, 0.0, 0.0]}],
         "force_n_xyz": force.tolist(), "displacement_mm_xyz": displacement.tolist(),
         "applied_resultant_n": [0.0, 0.0, 0.0], "applied_moment_n_mm": [0.0, 0.0, 0.0],
-        "support_reaction_n": np.zeros(len(force)).tolist(), "support_moment_n_mm": [0.0, 0.0, 0.0],
+        "support_reaction_n": [0.0, 0.0, 0.0], "support_moment_n_mm": [0.0, 0.0, 0.0],
         "relative_force_balance": 0.0, "relative_moment_balance": 0.0, "volume_mm3": 1.0,
         "strain_energy_n_mm": 1.0, "external_work_n_mm": 2.0, "iterations": 2, "relative_residual": 0.0,
     }
@@ -217,6 +217,11 @@ class FrozenH0ComparatorTests(unittest.TestCase):
     def test_missing_rust_solver_field_refuses_instead_of_skipping_a_gate(self) -> None:
         del self.records["rust_solve"][16]["analysis_blocks"]
         with self.assertRaisesRegex(compare.ComparisonError, "analysis_blocks"):
+            compare.compare_pilot(self.manifest, "a" * 64, self.records, enforce_fieldcraft=False)
+
+    def test_rust_support_resultant_must_match_fixed_dof_residual_sum(self) -> None:
+        self.records["rust_solve"][16]["support_reaction_n"] = [1.0, 0.0, 0.0]
+        with self.assertRaisesRegex(compare.ComparisonError, "support resultant differs"):
             compare.compare_pilot(self.manifest, "a" * 64, self.records, enforce_fieldcraft=False)
 
     def test_rust_solve_controls_must_match_manifest_projectively(self) -> None:

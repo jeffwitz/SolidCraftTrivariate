@@ -494,9 +494,9 @@ def _validate_reported_reactions(
             if _vector_relative(recorded, support_nodes.reshape(-1)) > THRESHOLDS["independent_reduced_residual"]:
                 raise ComparisonError(f"SciPy {field} differs from independently reconstructed K*u-F reactions")
     if run.engine == "rust_solve":
-        recorded = _vector(run.record.get("support_reaction_n"), len(residual), "rust_solve.support_reaction_n")
-        if _vector_relative(recorded, support_nodes.reshape(-1)) > THRESHOLDS["independent_reduced_residual"]:
-            raise ComparisonError("Rust reported support reactions differ from independently reconstructed K*u-F")
+        recorded = _vector(run.record.get("support_reaction_n"), 3, "rust_solve.support_reaction_n")
+        if _vector_relative(recorded, support) > THRESHOLDS["force_balance"]:
+            raise ComparisonError("Rust reported support resultant differs from fixed-DOF K*u-F reactions")
         recorded_moment = _vector(run.record.get("support_moment_n_mm"), 3, "rust_solve.support_moment_n_mm")
         if _vector_relative(recorded_moment, support_moment) > THRESHOLDS["moment_balance"]:
             raise ComparisonError("Rust support moment differs from moment reconstructed from fixed residuals")

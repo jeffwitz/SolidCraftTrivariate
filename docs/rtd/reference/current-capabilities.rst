@@ -93,6 +93,12 @@ Implementation snapshot: main ``b18755876c864c119d548ec51d56e8cc348b0461``; S4.4
      - Command-line analysis
      - FieldCraft h0 and replayed native through cut
      - Regular conforming rational Q2 analysis cells with complete compatible sides; chamfer and blind-pocket successors outside the demonstrated class.
+   * - `MFEM serial NURBS elasticity <https://github.com/jeffwitz/SolidCraftTrivariate/pull/53>`_
+     - Review branch
+     - Optional MFEM 4.9 adapter
+     - Command-line analysis
+     - 50 affine cases and FieldCraft h0
+     - Rational Q2 C0 with compatible patch gauges and complete interfaces.
 
 .. capabilities-end
 

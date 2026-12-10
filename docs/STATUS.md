@@ -7,7 +7,11 @@ through cut. The latter has four parents and 144 free displacement coefficients.
 The two solvers produced 0.0421896861412 N·mm on that history. Both delivered
 displacements, stresses and difference fields for ParaView. See the
 [common preparation contract](capabilities/common-mechanical-preparation.md).
-The chamfered successor exceeds the admitted Q2 class. Native circular
+The optional serial MFEM 4.9 driver at `5042db83` also solved FieldCraft
+h0 with 423 free coefficients and 135.44475139054 N·mm. Fifty affine
+cases and the official NURBS beam passed. The original FieldCraft adapter
+failure during Dirichlet elimination was traced to an asymmetric pattern
+of stored zeros and is retained in the qualification evidence. The chamfered successor exceeds the admitted Q2 class. Native circular
 blind pockets with five or nine parents each have four partial interfaces
 on the tested histories and currently fail conforming analysis preparation.
 The [historical study](https://github.com/jeffwitz/SolidCraftTrivariate/tree/0bb73ff6f77a67f2b8d3e4c2773b42c42cc69544/docs/results)

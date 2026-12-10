@@ -653,6 +653,59 @@ fn extrusion_velocity(
     Ok(Some(delta.map(|v| v / (&interval[1] - &interval[0]))))
 }
 
+/// A straight side of a section extrusion may translate along both face
+/// parameters. The two complete cap sides of its originating operation
+/// identify the extrusion coordinate even in that affine case.
+fn lateral_source_axis(
+    body: &NurbsBody,
+    region: &BoundaryRegion,
+    parent_domain: [[Ratio; 2]; 3],
+) -> Option<usize> {
+    let source = body.boundary_regions.iter().find(|f| f.region == *region)?;
+    let field = |key| source.lineage.field(key).ok()?.text().ok();
+    if field("role")? != "lateral" {
+        return None;
+    }
+    let entity = source
+        .metadata
+        .field("source_domain")
+        .ok()?
+        .field("entity_id")
+        .ok()?
+        .text()
+        .ok()?;
+    if field("sketch_entity_id")? != entity {
+        return None;
+    }
+    let operation = field("operation_id")?;
+    let caps: Vec<_> = body
+        .boundary_regions
+        .iter()
+        .filter(|f| {
+            f.region.parent_id == region.parent_id
+                && f.lineage.field("operation_id").and_then(Json::text) == Ok(operation)
+                && matches!(
+                    f.lineage.field("role").and_then(Json::text),
+                    Ok("cap_start" | "cap_end")
+                )
+        })
+        .collect();
+    let [a, b] = caps.as_slice() else { return None };
+    let axis = a.region.axis;
+    if axis != b.region.axis || a.region.upper == b.region.upper {
+        return None;
+    }
+    if a.lineage.field("role") == b.lineage.field("role")
+        || axis == region.axis
+        || caps
+            .iter()
+            .any(|f| f.region.domain != tangents(axis).map(|t| parent_domain[t]))
+    {
+        return None;
+    }
+    tangents(region.axis).into_iter().find(|&t| t != axis)
+}
+
 pub(super) fn infer_source_axis(
     body: &NurbsBody,
     cells: &[BezierCellView],
@@ -703,6 +756,10 @@ pub(super) fn infer_source_axis(
     let local = match affine {
         [true, false] => 1,
         [false, true] => 0,
+        [true, true] => {
+            return lateral_source_axis(body, region, parent_domain)
+                .ok_or_else(|| "ambiguous source-domain parameter axis".into())
+        }
         _ => return Err("ambiguous source-domain parameter axis".into()),
     };
     Ok(tangents(region.axis)[local])

@@ -636,3 +636,105 @@ fn fifty_seeded_bodies_keep_native_parents_and_export_closed_shells() {
         println!("native parent view seed {seed}: closed, immutable, STEP exported");
     }
 }
+
+#[test]
+fn matching_extrusion_caps_resolve_affine_source_traces_on_all_axes() {
+    let mut seed = 0x731a_u64;
+    for case in 0..50 {
+        let axial = case % 3;
+        let normal = tangents(axial)[case % 2];
+        let curve = tangents(normal).into_iter().find(|&t| t != axial).unwrap();
+        let (p, _) = box_parent("stock", [0; 3], [3, 5, 11], axial, IDENTITY);
+        let mut native = body(
+            vec![insert(&insert(&p, axial, r(1, 2)), curve, r(1, 3))],
+            vec![],
+        );
+        transform(&mut native, case, &mut seed);
+        for f in &mut native.boundary_regions {
+            if f.region.axis == axial {
+                let role = if f.region.upper {
+                    "cap_end"
+                } else {
+                    "cap_start"
+                };
+                f.lineage = object([
+                    ("operation_id", Json::String("extrusion".into())),
+                    ("role", Json::String(role.into())),
+                ]);
+            } else if f.region.axis == normal && !f.region.upper {
+                f.lineage = object([
+                    ("operation_id", Json::String("extrusion".into())),
+                    ("role", Json::String("lateral".into())),
+                    ("sketch_entity_id", Json::String("source curve".into())),
+                ]);
+                f.metadata = object([("source_domain", source_domain())]);
+            }
+        }
+        let original = native.to_json();
+        let view = native.conforming_view().unwrap();
+        assert_eq!(native.to_json(), original);
+        let mut source_intervals = Vec::new();
+        for f in view.field("design_faces").unwrap().items().unwrap() {
+            if let Ok(s) = f.field("source_domain") {
+                let ends = s.field("oriented_subinterval").unwrap().items().unwrap();
+                source_intervals.push(
+                    ends.iter()
+                        .map(|end| {
+                            q(r(
+                                end.field("numerator").unwrap().number().unwrap(),
+                                end.field("denominator").unwrap().number().unwrap(),
+                            ))
+                        })
+                        .collect::<Vec<_>>(),
+                );
+            }
+        }
+        source_intervals.sort();
+        assert_eq!(
+            source_intervals,
+            [
+                vec![q(r(17, 3)), q(r(3, 1))],
+                vec![q(r(17, 3)), q(r(3, 1))],
+                vec![q(r(7, 1)), q(r(17, 3))],
+                vec![q(r(7, 1)), q(r(17, 3))]
+            ]
+        );
+        let cap = native
+            .boundary_regions
+            .iter_mut()
+            .find(|f| f.region.axis == axial && f.region.upper)
+            .unwrap();
+        cap.lineage = object([
+            ("operation_id", Json::String("other extrusion".into())),
+            ("role", Json::String("cap_end".into())),
+        ]);
+        assert!(native
+            .conforming_view()
+            .unwrap_err()
+            .contains("ambiguous source-domain"));
+    }
+}
+
+#[test]
+fn persisted_pockets_have_exact_conforming_views_without_rewriting_native_bodies() {
+    for (source, parents, cells) in [
+        (
+            include_str!("regressions/pocket_source_domain/regular.json"),
+            9,
+            34,
+        ),
+        (
+            include_str!("regressions/pocket_source_domain/compact.json"),
+            5,
+            9,
+        ),
+    ] {
+        let doc = solidcraft_trivariate::json::parse(source).unwrap();
+        let body = NurbsBody::from_json(doc.field("body").unwrap()).unwrap();
+        let before = body.to_json();
+        assert_eq!(body.parents.len(), parents);
+        let view = body.conforming_view().unwrap();
+        assert_eq!(view.field("blocks").unwrap().items().unwrap().len(), cells);
+        assert_eq!(body.to_json(), before);
+    }
+}

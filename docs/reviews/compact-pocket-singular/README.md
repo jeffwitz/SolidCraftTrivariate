@@ -45,3 +45,31 @@ Each corner box is integrated as two triangles with (s,t)=(r,ra) and
 (ra,r), scaled to the subcell. The radial Jacobian cancels the 1/r growth.
 Cells containing several singular edges are subdivided transversely for this
 quadrature only. The regular cells retain tensor Gauss integration.
+
+## Reproduction and limits
+
+Run `docs/reviews/compact-pocket-singular/reproduce.sh "$HOME/solidcraft-artifacts/pocket-reproduction"`
+from the repository root with Python, SciPy, NumPy, SymPy and the Rust
+dependencies installed. The script regenerates both fillings using the same
+Rust source body and `CircularBlindPocket` request, forcing each approved
+construction in turn. It also reads the separate compact `NativeFeature`
+from `tests/regressions/pocket_source_domain/compact.json` and uses its
+actual cap height of 8 mm. The independent job for this history uses E=74500
+MPa, ν=0.27 and traction (0.35, −0.6, 2.4) MPa. The same-solid comparison
+instead uses the historical 6 × 8 × 5 mm stock, centered radius-2, depth-2
+pocket, E=210000 MPa, ν=0.3 and a top traction of (0,0,−1) MPa.
+No energies from the two different load cases are compared.
+
+`fields.npz` contains global displacements in mm (x, y, z interleaved),
+nodal forces and reactions in N, and a 3D local-to-global scalar coefficient
+map named for each native parent. Reconstruct the rational field with
+`iga.build_analysis_mesh(body, refinement)`. Full stiffness export is opt-in.
+
+This profile covers the two documented sharp witnesses. It requires the
+existing Rust geometry/topology audit, exact matching homogeneous traces, and
+the extruded-map certificate. No production Rust, G+Smo or MFEM singular
+solver admission changes. The opening-fillet geometry has different outer
+maps and needs separate admission.
+
+See the [measured comparison](../../results/compact-pocket-native-stiffness.md)
+and [archived inputs, certificates and fields](reception.zip).

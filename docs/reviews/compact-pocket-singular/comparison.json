@@ -1,0 +1,18 @@
+{
+  "pair-r1": {
+    "gap_relative_to_regular": 0.0019955737591085265
+  },
+  "pair-r2": {
+    "gap_relative_to_regular": 0.0007960846040957481
+  },
+  "pair-r4": {
+    "gap_relative_to_regular": 0.0001381579965997748
+  },
+  "relative_stiffness_frobenius": {
+    "duffy-8/duffy-12": 0.00026299293809601475,
+    "tensor-8/duffy-12": 0.026511930426235807,
+    "tensor-12/duffy-12": 0.012846678578519214,
+    "duffy-12/duffy-16": 3.3500980661578606e-06,
+    "duffy-16/duffy-20": 4.290709968856115e-08
+  }
+}

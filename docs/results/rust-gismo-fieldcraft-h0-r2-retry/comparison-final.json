@@ -1,0 +1,889 @@
+{
+  "case": "x64_y64",
+  "failures": [],
+  "gates": {
+    "gismo_q16_applied_resultant_vs_scipy": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 9.094947017729275e-16
+    },
+    "gismo_q16_applied_resultant_vs_target": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 1.1368683772161603e-16
+    },
+    "gismo_q16_audited_load_area": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 7.105427357601002e-16
+    },
+    "gismo_q16_audited_resultant": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 6.821210263296962e-16
+    },
+    "gismo_q16_displacement_coefficient_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.784981576627368e-12
+    },
+    "gismo_q16_displacement_coefficients_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.784981576627368e-12
+    },
+    "gismo_q16_displacement_physical_l2_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.6424474137924948e-12
+    },
+    "gismo_q16_energy_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.528473634941508e-12
+    },
+    "gismo_q16_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.5599227826118893e-11
+    },
+    "gismo_q16_force_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 7.756315226853983e-16
+    },
+    "gismo_q16_moment_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 5.779659672761473e-12
+    },
+    "gismo_q16_moment_vs_surface_audit": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 4.2725894273804677e-16
+    },
+    "gismo_q16_q32_energy_adequacy": {
+      "comparator": "<=",
+      "limit": 5e-08,
+      "passed": true,
+      "value": 7.955449265150038e-12
+    },
+    "gismo_q16_reduced_residual_ratio": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 9.663260382344098e-11
+    },
+    "gismo_q16_reported_cg_error": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 9.667235224977494e-11
+    },
+    "gismo_q16_reported_energy_vs_matrix": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 2.643982399812406e-14
+    },
+    "gismo_q16_reported_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.5599016623816928e-11
+    },
+    "gismo_q16_reported_solver_residual": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 9.664080307830069e-11
+    },
+    "gismo_q16_resultant_vs_surface_audit": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 7.958078640513116e-16
+    },
+    "gismo_q16_stiffness_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 2.5185023551899208e-15
+    },
+    "gismo_q16_symmetry_defect": {
+      "comparator": "<=",
+      "limit": 1e-12,
+      "passed": true,
+      "value": 7.40168463317968e-17
+    },
+    "gismo_q16_work_energy_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.9724948062092554e-14
+    },
+    "gismo_q32_displacement_coefficients_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.7103684988333595e-12
+    },
+    "gismo_q32_displacement_physical_l2_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.528560384225495e-12
+    },
+    "gismo_q32_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.2431433815917879e-11
+    },
+    "gismo_q32_force_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 1.2326636603007407e-15
+    },
+    "gismo_q32_moment_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.7847167456981105e-12
+    },
+    "gismo_q32_reduced_residual_ratio": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 9.378155232647448e-11
+    },
+    "gismo_q32_reported_cg_error": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 9.372347490308943e-11
+    },
+    "gismo_q32_reported_energy_vs_matrix": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 5.455836697982196e-14
+    },
+    "gismo_q32_reported_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.2431628806654915e-11
+    },
+    "gismo_q32_reported_solver_residual": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 9.378108788857062e-11
+    },
+    "gismo_q32_stiffness_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 6.9642799827199045e-15
+    },
+    "gismo_q32_symmetry_defect": {
+      "comparator": "<=",
+      "limit": 1e-12,
+      "passed": true,
+      "value": 6.831018399225604e-17
+    },
+    "gismo_q32_work_energy_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 3.986957586986989e-15
+    },
+    "rust_assembly_q16_applied_resultant_vs_scipy": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 3.410605131648478e-16
+    },
+    "rust_assembly_q16_applied_resultant_vs_target": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 4.547473508864641e-16
+    },
+    "rust_assembly_q16_force_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 7.86105640937611e-16
+    },
+    "rust_assembly_q16_loaded_area": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 7.105427357601002e-16
+    },
+    "rust_assembly_q16_reported_applied_moment": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 6.755557048638433e-16
+    },
+    "rust_assembly_q16_reported_applied_resultant": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 2.27373675443232e-16
+    },
+    "rust_assembly_q16_stiffness_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.8646750676942044e-15
+    },
+    "rust_gismo_q16_displacement_coefficients": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.4649884777419623e-12
+    },
+    "rust_gismo_q16_energy_cross_defect": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.3184239220672014e-12
+    },
+    "rust_gismo_q16_force_cross_defect": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 4.3267327065559384e-16
+    },
+    "rust_gismo_q16_stiffness_cross_defect": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 2.0190835076892416e-15
+    },
+    "rust_gismo_q32_displacement_coefficients": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.5464210663349246e-12
+    },
+    "rust_gismo_q32_force_cross_defect": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 1.2846486902150809e-15
+    },
+    "rust_gismo_q32_stiffness_cross_defect": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 6.422212055793417e-15
+    },
+    "rust_q16_displacement_coefficients_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 5.646029943974058e-13
+    },
+    "rust_q16_displacement_physical_l2_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 2.7926032585587233e-13
+    },
+    "rust_q16_force_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 7.86105640937611e-16
+    },
+    "rust_q16_stiffness_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.8646750676942044e-15
+    },
+    "rust_q32_displacement_coefficients_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 7.574812141692856e-13
+    },
+    "rust_q32_displacement_physical_l2_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 3.0199093822905984e-13
+    },
+    "rust_q32_force_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 1.4469972099229665e-15
+    },
+    "rust_q32_stiffness_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 1.7428422115496594e-15
+    },
+    "rust_solve_q16_applied_resultant_vs_scipy": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 3.410605131648478e-16
+    },
+    "rust_solve_q16_applied_resultant_vs_target": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 4.547473508864641e-16
+    },
+    "rust_solve_q16_displacement_coefficient_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 5.646029943974058e-13
+    },
+    "rust_solve_q16_displacement_physical_l2_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 2.7926032585587233e-13
+    },
+    "rust_solve_q16_energy_vs_scipy": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 2.1004971287430663e-13
+    },
+    "rust_solve_q16_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 2.8523927548839934e-11
+    },
+    "rust_solve_q16_force_vs_assembly": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 0.0
+    },
+    "rust_solve_q16_moment_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.0542651976428408e-11
+    },
+    "rust_solve_q16_q32_energy_adequacy": {
+      "comparator": "<=",
+      "limit": 5e-08,
+      "passed": true,
+      "value": 1.0650422754065583e-11
+    },
+    "rust_solve_q16_reduced_residual_ratio": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 7.538996281446627e-11
+    },
+    "rust_solve_q16_reported_applied_moment": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 6.755557048638433e-16
+    },
+    "rust_solve_q16_reported_energy_vs_matrix": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 2.6020144252156396e-14
+    },
+    "rust_solve_q16_reported_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 2.8524046798350122e-11
+    },
+    "rust_solve_q16_reported_moment_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.0542297791261384e-11
+    },
+    "rust_solve_q16_reported_solver_residual": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 7.538789819988163e-11
+    },
+    "rust_solve_q16_symmetry_defect": {
+      "comparator": "<=",
+      "limit": 1e-12,
+      "passed": true,
+      "value": 1.7401553548243866e-17
+    },
+    "rust_solve_q16_work_energy_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.6787189840100872e-15
+    },
+    "rust_solve_q32_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.670811129739045e-11
+    },
+    "rust_solve_q32_force_vs_assembly": {
+      "comparator": "<=",
+      "limit": 2e-10,
+      "passed": true,
+      "value": 0.0
+    },
+    "rust_solve_q32_moment_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 2.508918380627755e-12
+    },
+    "rust_solve_q32_reduced_residual_ratio": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 9.807036485271293e-11
+    },
+    "rust_solve_q32_reported_energy_vs_matrix": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 4.3227013837799435e-14
+    },
+    "rust_solve_q32_reported_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.6710898159351125e-11
+    },
+    "rust_solve_q32_reported_moment_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 2.508718471998918e-12
+    },
+    "rust_solve_q32_reported_solver_residual": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 9.806361138595617e-11
+    },
+    "rust_solve_q32_symmetry_defect": {
+      "comparator": "<=",
+      "limit": 1e-12,
+      "passed": true,
+      "value": 1.4463477320218388e-17
+    },
+    "rust_solve_q32_work_energy_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 8.393594919960985e-15
+    },
+    "scipy_q16_applied_resultant": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 7.958078640513122e-16
+    },
+    "scipy_q16_audited_load_area": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 8.881784197001252e-16
+    },
+    "scipy_q16_audited_resultant": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 7.958078640513122e-16
+    },
+    "scipy_q16_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.6642621284781297e-12
+    },
+    "scipy_q16_loaded_area": {
+      "comparator": "<=",
+      "limit": 1e-10,
+      "passed": true,
+      "value": 8.881784197001252e-16
+    },
+    "scipy_q16_moment_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 8.672989750920726e-13
+    },
+    "scipy_q16_q32_energy_adequacy": {
+      "comparator": "<=",
+      "limit": 5e-08,
+      "passed": true,
+      "value": 1.0829626005607086e-11
+    },
+    "scipy_q16_reduced_residual_ratio": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 1.980361810996797e-13
+    },
+    "scipy_q16_reported_applied_moment": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 4.1092449286749905e-16
+    },
+    "scipy_q16_reported_energy_vs_matrix": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 0.0
+    },
+    "scipy_q16_reported_solver_residual": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 1.980361810996797e-13
+    },
+    "scipy_q16_symmetry_defect": {
+      "comparator": "<=",
+      "limit": 1e-12,
+      "passed": true,
+      "value": 4.806363660853828e-18
+    },
+    "scipy_q16_work_energy_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 2.2033186665136575e-14
+    },
+    "scipy_q32_force_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.644821274399153e-11
+    },
+    "scipy_q32_moment_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 1.0148392031889869e-11
+    },
+    "scipy_q32_reduced_residual_ratio": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 2.593565709679768e-13
+    },
+    "scipy_q32_reported_energy_vs_matrix": {
+      "comparator": "<=",
+      "limit": 2e-08,
+      "passed": true,
+      "value": 0.0
+    },
+    "scipy_q32_reported_solver_residual": {
+      "comparator": "<=",
+      "limit": 1e-09,
+      "passed": true,
+      "value": 2.593565709679768e-13
+    },
+    "scipy_q32_symmetry_defect": {
+      "comparator": "<=",
+      "limit": 1e-12,
+      "passed": true,
+      "value": 6.501104842378036e-18
+    },
+    "scipy_q32_work_energy_balance": {
+      "comparator": "<=",
+      "limit": 1e-08,
+      "passed": true,
+      "value": 3.630229802883137e-14
+    }
+  },
+  "level": 0,
+  "manifest_sha256": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36",
+  "pinned_binaries": {
+    "gismo": {
+      "path": "/tmp/sct-gismo-final-build/fieldcraft_elasticity",
+      "sha256": "b85febd8a6202100133fba67936d4f4e5ab2b9d9ba1e9c62b254a455b383cc04"
+    },
+    "rust_cli": {
+      "path": "/tmp/sct-gismo-integration-20261209/target/release/solidcraft-trivariate",
+      "sha256": "2a5f1f6c9dbf51699fd2cdcc8c958e133a930de29d7db6223d74baf2181ef2d2"
+    },
+    "rust_kf": {
+      "path": "/tmp/sct-gismo-integration-20261209/target/release/examples/gismo_fieldcraft_h0_assembly",
+      "sha256": "3d49d4b49902f74f32758a249847caecdb27db05a14fbd45fcf91e4c5193be67"
+    }
+  },
+  "pinned_bundles": {
+    "q16": {
+      "directory": "/tmp/sct-gismo-frozen-pilot-bundles/q16",
+      "files": {
+        "analysis-map.json": "807388ded9125ee2f4a67a3522115e134adc3367e63d7be120ce252e554f7569",
+        "boundary-map.json": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
+        "export-audit.json": "c925db224f70107799f3059bcea44496c555a69326fa544016fdb879ca8a6fd6",
+        "geometry-map.json": "5aceb8c69269c8a81218d091a0c88a62ca0de2f15f9c4c9f67d6ec4d146e742a",
+        "geometry.xml": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
+        "source-manifest.json": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36"
+      }
+    },
+    "q32": {
+      "directory": "/tmp/sct-gismo-frozen-pilot-bundles/q32",
+      "files": {
+        "analysis-map.json": "cb15a57e48f4f77728d56709f344dc7baff2a3aacc5648e24fd59fa882fd2d1a",
+        "boundary-map.json": "00c91d960d5893a467d7e9e5828915590899d06287c78ea51f0420fb490f4974",
+        "export-audit.json": "75529bfcacf0335c68e764740f601d63a34a3094669c257611447f2557a7f258",
+        "geometry-map.json": "5aceb8c69269c8a81218d091a0c88a62ca0de2f15f9c4c9f67d6ec4d146e742a",
+        "geometry.xml": "e3c95855cc893c2d1c0924d99c46f2132dc96810a9fa500b75aea5a85fb1c5c2",
+        "source-manifest.json": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36"
+      }
+    }
+  },
+  "protocol_sha256": "8b560bee4218d3c6a2519baaa422b70c8073806d633519445db46edb73a71152",
+  "quadrature_orders": [
+    16,
+    32
+  ],
+  "r2_input_manifest_sha256": "b4e791ac6de0028214ef0423eec48ef96312c02dd55a3fc43d8ee8f102d7eaf1",
+  "r2_input_sha256": {
+    "boundary_load_audit": "de2d4f5c66bf734b061230188da6c065c852f7d96de790c6cfb0cecd9a0ff524",
+    "gismo_q16": "6f8d64727a1f4ae5a26bdad1eeee4d0180e0430b409cd8daf4fc6ab234605e37",
+    "gismo_q32": "3234ddd9e6c539204aae25becf993a09287c1918a0caf8c9a77db9c62535aac1",
+    "input_manifest": "b4e791ac6de0028214ef0423eec48ef96312c02dd55a3fc43d8ee8f102d7eaf1",
+    "manifest": "44bfb65d8ad672c1184cfa76a89df75db3b1d2d3a990f402aef477664d68be36",
+    "manifest_index": "79188b1c7c522b2d8aec5d92399a93868b52087f72db1f866a106421335fcbc7",
+    "rust_assembly_q16": "cbf27d2627565e88560715951df79722b570007aac12678828d9f56e0b912309",
+    "rust_assembly_q32": "9500343c6e6cbd00f903d15c7eb8153e5e036a4b5d22882d160631475c5b9125",
+    "rust_solve_q16": "50b7784f25c4c8b3bb1f9c1d5c0b1bec6487c5f1d20b53456e2db4b39dd206a5",
+    "rust_solve_q32": "28617721609347f71165a1176a5284be5fed56e89992ea0162d0b8cf6edc20c0",
+    "scipy_q16": "b8e1168dc9a8be4c29485a0837e5e09695740b0b1b445a126bc1989e8db0b0e2",
+    "scipy_q32": "4e0e2e59baef5fbe7d908754cc9d68d79e2b169b6ebd7a66c90434b0699786b3"
+  },
+  "runs": {
+    "gismo": {
+      "q16": {
+        "applied_moment_n_mm_xyz": [
+          0.0,
+          40000.0,
+          -100000.0
+        ],
+        "applied_resultant_n_xyz": [
+          1999.9999999999998,
+          0.0,
+          0.0
+        ],
+        "energy_n_mm": 135.44475139036444,
+        "force_balance": 1.5599227826118893e-11,
+        "moment_balance": 5.779659672761473e-12,
+        "reduced_residual_ratio": 9.663260382344098e-11,
+        "support_reaction_moment_n_mm_xyz": [
+          -3.1920080800773576e-08,
+          -39999.99999975005,
+          99999.99999920008
+        ],
+        "support_reaction_resultant_n_xyz": [
+          -1999.9999999908223,
+          -2.4818152866146193e-08,
+          -1.652805847740524e-08
+        ],
+        "symmetry_defect": 7.40168463317968e-17,
+        "work_energy_balance": 1.9724948062092554e-14,
+        "work_n_mm": 270.88950278072355
+      },
+      "q32": {
+        "applied_moment_n_mm_xyz": [
+          0.0,
+          40000.00000000001,
+          -100000.00000000003
+        ],
+        "applied_resultant_n_xyz": [
+          2000.0000000000007,
+          0.0,
+          0.0
+        ],
+        "energy_n_mm": 135.44475139144197,
+        "force_balance": 1.2431433815917879e-11,
+        "moment_balance": 1.7847167456981105e-12,
+        "reduced_residual_ratio": 9.378155232647448e-11,
+        "support_reaction_moment_n_mm_xyz": [
+          4.1118312310572946e-08,
+          -40000.0000002401,
+          100000.00000008797
+        ],
+        "support_reaction_resultant_n_xyz": [
+          -2000.000000009822,
+          -1.9035054421578934e-08,
+          -1.2624138623351655e-08
+        ],
+        "symmetry_defect": 6.831018399225604e-17,
+        "work_energy_balance": 3.986957586986989e-15,
+        "work_n_mm": 270.88950278288286
+      }
+    },
+    "rust_solve": {
+      "q16": {
+        "applied_moment_n_mm_xyz": [
+          0.0,
+          40000.000000000015,
+          -100000.00000000001
+        ],
+        "applied_resultant_n_xyz": [
+          2000.0000000000005,
+          0.0,
+          0.0
+        ],
+        "energy_n_mm": 135.44475139018587,
+        "force_balance": 2.8523927548839934e-11,
+        "moment_balance": 1.0542651976428408e-11,
+        "reduced_residual_ratio": 7.538996281446627e-11,
+        "support_reaction_moment_n_mm_xyz": [
+          -1.4545278759214852e-07,
+          -39999.99999888015,
+          100000.00000103204
+        ],
+        "support_reaction_resultant_n_xyz": [
+          -1999.9999999764777,
+          3.6302436612345446e-08,
+          -3.719237406940579e-08
+        ],
+        "symmetry_defect": 1.7401553548243866e-17,
+        "work_energy_balance": 1.6787189840100872e-15,
+        "work_n_mm": 270.8895027803722
+      },
+      "q32": {
+        "applied_moment_n_mm_xyz": [
+          0.0,
+          40000.000000000044,
+          -100000.00000000015
+        ],
+        "applied_resultant_n_xyz": [
+          2000.0000000000027,
+          0.0,
+          0.0
+        ],
+        "energy_n_mm": 135.44475139162842,
+        "force_balance": 1.670811129739045e-11,
+        "moment_balance": 2.508918380627755e-12,
+        "reduced_residual_ratio": 9.807036485271293e-11,
+        "support_reaction_moment_n_mm_xyz": [
+          -1.295775859944115e-07,
+          -40000.00000024095,
+          100000.00000024038
+        ],
+        "support_reaction_resultant_n_xyz": [
+          -2000.0000000153163,
+          -2.270308385732278e-08,
+          -1.914959657511872e-08
+        ],
+        "symmetry_defect": 1.4463477320218388e-17,
+        "work_energy_balance": 8.393594919960985e-15,
+        "work_n_mm": 270.8895027832591
+      }
+    },
+    "scipy": {
+      "q16": {
+        "applied_moment_n_mm_xyz": [
+          0.0,
+          39999.999999999985,
+          -99999.99999999997
+        ],
+        "applied_resultant_n_xyz": [
+          1999.999999999999,
+          0.0,
+          0.0
+        ],
+        "energy_n_mm": 135.44475139015742,
+        "force_balance": 1.6642621284781297e-12,
+        "moment_balance": 8.672989750920726e-13,
+        "reduced_residual_ratio": 1.980361810996797e-13,
+        "support_reaction_moment_n_mm_xyz": [
+          -5.190656793274684e-10,
+          -39999.99999992,
+          99999.99999990281
+        ],
+        "support_reaction_resultant_n_xyz": [
+          -1999.9999999966712,
+          6.701306176637445e-11,
+          7.51665396592216e-12
+        ],
+        "symmetry_defect": 4.806363660853828e-18,
+        "work_energy_balance": 2.2033186665136575e-14,
+        "work_n_mm": 270.8895027803208
+      },
+      "q32": {
+        "applied_moment_n_mm_xyz": [
+          0.0,
+          40000.0,
+          -100000.00000000003
+        ],
+        "applied_resultant_n_xyz": [
+          2000.0000000000005,
+          0.0,
+          0.0
+        ],
+        "energy_n_mm": 135.44475139162424,
+        "force_balance": 1.644821274399153e-11,
+        "moment_balance": 1.0148392031889869e-11,
+        "reduced_residual_ratio": 2.593565709679768e-13,
+        "support_reaction_moment_n_mm_xyz": [
+          7.648282007721718e-11,
+          -40000.000000719556,
+          100000.00000128486
+        ],
+        "support_reaction_resultant_n_xyz": [
+          -2000.0000000328969,
+          -2.213340621892712e-12,
+          1.1614709194418538e-11
+        ],
+        "symmetry_defect": 6.501104842378036e-18,
+        "work_energy_balance": 3.630229802883137e-14,
+        "work_n_mm": 270.8895027832583
+      }
+    }
+  },
+  "schema": "fieldcraft_h0_r2_comparison_v1",
+  "status": "passed",
+  "thresholds": {
+    "displacement_coefficient_relative_l2": 2e-08,
+    "displacement_physical_l2_relative": 2e-08,
+    "force_balance": 1e-08,
+    "force_relative_l2": 2e-10,
+    "independent_reduced_residual": 1e-09,
+    "load_area_relative": 1e-10,
+    "load_resultant_relative": 1e-10,
+    "matrix_symmetry": 1e-12,
+    "moment_balance": 1e-08,
+    "quadrature_energy_q16_q32_relative": 5e-08,
+    "stiffness_relative_frobenius": 2e-08,
+    "strain_energy_relative": 2e-08,
+    "work_energy_balance": 1e-08
+  }
+}

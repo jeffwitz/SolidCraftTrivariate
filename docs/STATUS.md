@@ -1,5 +1,32 @@
 # Project status
 
+**Latest update (2026-12-10; candidate branch `luna/gismo-elasticity-interoperability`,
+revision `ec6d1c59235cf037f44b5ad2cf1826e9095c686e`; based on `main` at
+`8f9639ebc8ab888918dc3722b052476c25911287`): S5.1 h0 Rust/G+Smo mechanics.**
+The FieldCraft x64_y64 h0 comparison has now completed for q16 and q32 using
+the same audited 10-patch, 11-interface C0 Q2 geometry (171 scalar / 513
+vector DOFs). The Rust solver, G+Smo/gsElasticity, and independent SciPy
+oracle were all evaluated. The frozen comparison reports 104/104 gates
+passing; its exact protocol, inputs, thresholds, outputs and values are in
+[the h0 comparison result](results/rust-gismo-fieldcraft-h0-r2-comparison-final.md).
+The final JSON report SHA-256 is
+`402bd075fa64367d899d2de345c42c48376403cfe6090ce018339c8e9d9ed117`.
+No solver was rerun for the final comparison-only recovery. Main has not been
+modified. The comparison checker fix and its 13 focused tests are committed
+and pushed with this candidate. The earlier stopped r1/r2 attempts and
+comparator refusals remain preserved as historical records below.
+
+**Next active step:** extend the same FieldCraft comparison to h1 and h2 only
+after freezing a separate quantitative protocol and confirming the required
+level-specific geometry, boundary, Rust and G+Smo inputs. No h1/h2 mechanics
+have been run or claimed yet. C0 remains the qualified interface mode;
+partial-interface mechanical coupling and singular compact-pocket analysis
+remain outside this comparison.
+
+The dated notes below preserve earlier checkpoints. Where they say the h0
+mechanics or comparison had not run, they describe the state at that checkpoint
+and are superseded by this latest update.
+
 **Active capability and claim (2026-12-09, candidate branch
 `luna/gismo-elasticity-interoperability`, based on `main` at
 `8f9639ebc8ab888918dc3722b052476c25911287`): G+Smo interoperability.** The

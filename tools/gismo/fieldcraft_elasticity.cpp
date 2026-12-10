@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -159,21 +160,47 @@ index_t mapperLocalIndex(int nativeLocal) {
     return u + 3 * v + 9 * w;
 }
 
-void validateSchema(const Json &geometryMap, const Json &boundaryMap,
+void validateSchema(Bundle &bundle,
                     const Json &analysisMap, const Json &exportAudit,
                     std::vector<std::string> &patchNames) {
+    const Json &geometryMap = bundle.geometry_map;
+    const Json &boundaryMap = bundle.boundary_map;
+    bundle.case_name = analysisMap.get<std::string>("case");
+    bundle.level = analysisMap.get<int>("level");
+    const bool h0 = bundle.level == 0;
     if (geometryMap.get<std::string>("schema") != "gismo_geometry_map_v1"
         || boundaryMap.get<std::string>("schema") != "gismo_boundary_map_v1"
         || analysisMap.get<std::string>("schema") != "gismo_fieldcraft_analysis_map_v1"
-        || exportAudit.get<std::string>("schema") != "gismo_fieldcraft_h0_bundle_audit_v1")
-        throw std::runtime_error("unsupported h0 G+Smo bundle schema");
+        || (h0 && exportAudit.get<std::string>("schema") != "gismo_fieldcraft_h0_bundle_audit_v1")
+        || (!h0 && !exportAudit.empty()))
+        throw std::runtime_error("unsupported G+Smo bundle schema");
     const auto &parents = geometryMap.get_child("parents");
-    if (parents.size() != kPatchCount) throw std::runtime_error("geometry-map must contain ten parents");
     const auto &patchOrder = analysisMap.get_child("patch_order");
-    if (patchOrder.size() != kPatchCount) throw std::runtime_error("analysis-map must contain ten ordered patches");
+    bundle.patch_count = static_cast<int>(parents.size());
+    bundle.interface_count = static_cast<int>(boundaryMap.get_child("interfaces").size());
+    bundle.boundary_count = static_cast<int>(boundaryMap.get_child("external_sides").size());
+    const Json &space = analysisMap.get_child("space");
+    bundle.scalar_dofs = space.get<int>("scalar_dof_count");
+    if (bundle.patch_count <= 0 || bundle.interface_count <= 0 || bundle.boundary_count <= 0
+        || bundle.scalar_dofs <= 0)
+        throw std::runtime_error("bundle has an empty patch, topology, or analysis dimension");
+    if (patchOrder.size() != static_cast<std::size_t>(bundle.patch_count))
+        throw std::runtime_error("analysis-map patch count differs from geometry-map");
     std::vector<std::string> orderedNames = arrayValues<std::string>(patchOrder, "analysis patch_order");
     if (orderedNames != patchNames)
         throw std::runtime_error("analysis patch order differs from geometry-map manifest order");
+    const Json &manifestCells = bundle.source_manifest.get_child("cells");
+    const Json &manifestInterfaces = bundle.source_manifest.get_child("c0_faces");
+    const Json &manifestBoundary = bundle.source_manifest.get_child("boundary_faces");
+    if (manifestCells.size() != static_cast<std::size_t>(bundle.patch_count)
+        || manifestInterfaces.size() != static_cast<std::size_t>(bundle.interface_count)
+        || manifestBoundary.size() != static_cast<std::size_t>(bundle.boundary_count)
+        || bundle.source_manifest.get<int>("space.scalar_ndof") != bundle.scalar_dofs)
+        throw std::runtime_error("bundle maps disagree with source-manifest topology counts");
+    if (bundle.case_name != "x64_y64" || bundle.level < 0 || bundle.level > 2
+        || bundle.case_name != bundle.source_manifest.get<std::string>("case")
+        || bundle.level != bundle.source_manifest.get<int>("space.level"))
+        throw std::runtime_error("bundle is outside the frozen x64_y64 h0-h2 geometry class");
     int parentIndex = 0;
     for (const auto &entry : parents) {
         const Json &parent = entry.second;
@@ -189,18 +216,22 @@ void validateSchema(const Json &geometryMap, const Json &boundaryMap,
             throw std::runtime_error("geometry-map parent identity differs from cached manifest order");
         ++parentIndex;
     }
-    if (exportAudit.get<int>("patch_count") != kPatchCount
-        || exportAudit.get<int>("interface_count") != kInterfaceCount
-        || exportAudit.get<int>("scalar_dof_count") != kGlobalScalarDofs
-        || exportAudit.get<int>("vector_dof_count") != 3 * kGlobalScalarDofs
-        || exportAudit.get<bool>("mechanics_assembled_or_solved"))
-        throw std::runtime_error("export-audit counts or solve-free declaration do not match frozen h0");
-    if (analysisMap.get<std::string>("case") != "x64_y64" || analysisMap.get<int>("level") != 0)
-        throw std::runtime_error("bundle is not the frozen x64_y64 h0 case");
+    if (h0 && (exportAudit.get<int>("patch_count") != bundle.patch_count
+        || exportAudit.get<int>("interface_count") != bundle.interface_count
+        || exportAudit.get<int>("boundary_face_count") != bundle.boundary_count
+        || exportAudit.get<int>("scalar_dof_count") != bundle.scalar_dofs
+        || exportAudit.get<int>("vector_dof_count") != kComponents * bundle.scalar_dofs
+        || exportAudit.get<bool>("mechanics_assembled_or_solved")))
+        throw std::runtime_error("h0 export-audit counts or solve-free declaration disagree with bundle maps");
+    if (space.get<int>("vector_dof_count") != kComponents * bundle.scalar_dofs
+        || intArray(space, "degree") != std::vector<int>({2, 2, 2}))
+        throw std::runtime_error("analysis-map does not declare the supported vector Q2 space");
+    if (bundle.source_manifest.get<std::string>("schema") != "fieldcraft_rational_q2_c0_manifest_v1")
+        throw std::runtime_error("source manifest is not a rational C0 Q2 manifest");
     const std::string sourceHash = analysisMap.get<std::string>("source_manifest_sha256");
     if (sourceHash != boundaryMap.get<std::string>("source_manifest_sha256")
         || sourceHash != geometryMap.get<std::string>("source_manifest_sha256")
-        || sourceHash != exportAudit.get<std::string>("source_manifest_sha256"))
+        || (h0 && sourceHash != exportAudit.get<std::string>("source_manifest_sha256")))
         throw std::runtime_error("boundary and analysis maps refer to different source manifests");
 }
 
@@ -287,13 +318,13 @@ void validateSelectedRegionIdentity(const Json &boundaryMap, const std::string &
     }
 }
 
-void validateJobAndQuadrature(const Json &analysis, int q) {
+void validateJobAndQuadrature(const Json &analysis, const Bundle &bundle, int q) {
     const Json &space = analysis.get_child("space");
-    if (space.get<int>("scalar_dof_count") != kGlobalScalarDofs
-        || space.get<int>("vector_dof_count") != 3 * kGlobalScalarDofs
+    if (space.get<int>("scalar_dof_count") != bundle.scalar_dofs
+        || space.get<int>("vector_dof_count") != kComponents * bundle.scalar_dofs
         || space.get<std::string>("continuity") != "C0"
         || space.get<std::string>("canonical_vector_rule") != "3*canonical_scalar_id+component_index")
-        throw std::runtime_error("analysis-map does not declare the frozen Q2 C0 scalar/vector space");
+        throw std::runtime_error("analysis-map does not declare the mapped Q2 C0 scalar/vector space");
     if (intArray(space, "degree") != std::vector<int>({2, 2, 2}))
         throw std::runtime_error("analysis-map degree is not Q2 in all three axes");
     const Json &quadrature = analysis.get_child("quadrature_request");
@@ -302,8 +333,9 @@ void validateJobAndQuadrature(const Json &analysis, int q) {
         || quadrature.get<int>("requested_order") != q
         || quadrature.get<int>("volume_points_per_direction") != q
         || quadrature.get<int>("boundary_points_per_direction") != q
-        || quadrature.get<std::string>("scope") != "x64_y64 h0 pilot only")
-        throw std::runtime_error("quadrature metadata does not match the requested frozen pilot order");
+        || quadrature.get<std::string>("scope").find(bundle.case_name) == std::string::npos
+        || quadrature.get<std::string>("scope").find("h" + std::to_string(bundle.level)) == std::string::npos)
+        throw std::runtime_error("quadrature metadata does not match the requested bundle case and order");
     const Json &gismoOptions = quadrature.get_child("gismo_options");
     if (gismoOptions.get<int>("quA") != 0 || gismoOptions.get<int>("quB") != q)
         throw std::runtime_error("G+Smo quA/quB options disagree with the bundle quadrature request");
@@ -326,16 +358,58 @@ void validateJobAndQuadrature(const Json &analysis, int q) {
 void validateActualGeometry(Bundle &bundle, const std::string &xmlPath) {
     gsFileData<> data(xmlPath);
     const auto patches = data.getAll<Geometry>();
-    if (patches.size() != kPatchCount) throw std::runtime_error("G+Smo XML did not load exactly ten TensorNurbs3 patches");
-    for (int p = 0; p < kPatchCount; ++p) {
+    if (patches.size() != static_cast<std::size_t>(bundle.patch_count))
+        throw std::runtime_error("G+Smo XML patch count differs from the bundle maps");
+    const auto &sourceCells = bundle.source_manifest.get_child("cells");
+    if (sourceCells.size() != patches.size())
+        throw std::runtime_error("source manifest and G+Smo XML patch counts differ");
+    auto sourceCell = sourceCells.begin();
+    for (int p = 0; p < bundle.patch_count; ++p) {
         if (patches[p]->degree(0) != 2 || patches[p]->degree(1) != 2 || patches[p]->degree(2) != 2)
             throw std::runtime_error("loaded G+Smo patch is not Q2 in every parametric direction");
         const auto &source = dynamic_cast<const gsTensorBSplineBasis<3, real_t>&>(patches[p]->basis().source());
         if (source.size() != kLocalScalarDofs)
-            throw std::runtime_error("loaded h0 patch does not have 27 Q2 basis functions");
+            throw std::runtime_error("loaded patch does not have 27 Q2 basis functions");
         const gsMatrix<real_t> range = patches[p]->parameterRange();
         if (range.rows() != 3 || range.cols() != 2)
             throw std::runtime_error("loaded patch does not have a three-dimensional parameter range");
+        if (sourceCell == sourceCells.end())
+            throw std::runtime_error("source manifest patch order is incomplete");
+        const auto controls = sourceCell->second.get_child("controls_homogeneous");
+        if (controls.size() != kLocalScalarDofs)
+            throw std::runtime_error("source manifest patch does not have 27 homogeneous controls");
+        if (patches[p]->coefs().rows() != kLocalScalarDofs || patches[p]->coefs().cols() != 3
+            || patches[p]->weights().size() != kLocalScalarDofs)
+            throw std::runtime_error("loaded G+Smo patch controls do not have a 27x3 net and 27 weights");
+        std::vector<std::array<long double, 4>> homogeneous;
+        long double gauge = 0.0L;
+        for (const auto &control : controls) {
+            const auto values = arrayValues<long double>(control.second, "homogeneous source controls");
+            if (values.size() != 4 || !(values[3] > 0.0L))
+                throw std::runtime_error("source manifest has malformed positive homogeneous controls");
+            homogeneous.push_back({values[0], values[1], values[2], values[3]});
+            gauge = std::max(gauge, values[3]);
+        }
+        for (int w = 0; w < 3; ++w)
+            for (int v = 0; v < 3; ++v)
+                for (int u = 0; u < 3; ++u) {
+                    const int gismoIndex = (w * 3 + v) * 3 + u;
+                    const int nativeIndex = (u * 3 + v) * 3 + w;
+                    const auto &control = homogeneous.at(static_cast<std::size_t>(nativeIndex));
+                    for (int axis = 0; axis < 3; ++axis) {
+                        const double expected = static_cast<double>(control[axis] / control[3]);
+                        const double actual = patches[p]->coefs()(gismoIndex, axis);
+                        if (!std::isfinite(actual)
+                            || std::abs(actual - expected) > kXmlReadbackTolerance * std::max(1.0, std::abs(expected)))
+                            throw std::runtime_error("G+Smo XML control point differs from source manifest");
+                    }
+                    const double expectedWeight = static_cast<double>(control[3] / gauge);
+                    const double actualWeight = patches[p]->weights()(gismoIndex, 0);
+                    if (!std::isfinite(actualWeight)
+                        || std::abs(actualWeight - expectedWeight) > kXmlReadbackTolerance * std::max(1.0, std::abs(expectedWeight)))
+                        throw std::runtime_error("G+Smo XML rational weight differs from source manifest");
+                }
+        ++sourceCell;
     }
     for (const auto &patch : patches) bundle.geometry.addPatch(*patch);
 }
@@ -344,15 +418,18 @@ void constructExplicitTopology(Bundle &bundle) {
     const Json &root = bundle.boundary_map;
     std::set<std::string> occupied;
     std::set<std::string> externalKeys;
-    std::set<std::string> interfaceIds;
+    std::set<std::string> interfacePairs;
     int interfaceIndex = 0;
     for (const auto &entry : root.get_child("interfaces")) {
         const Json &item = entry.second;
-        if (item.get<int>("source_order") != interfaceIndex
-            || !interfaceIds.insert(item.get<std::string>("id")).second)
-            throw std::runtime_error("interface lineage IDs/order are invalid or duplicated");
+        if (item.get<int>("source_order") != interfaceIndex)
+            throw std::runtime_error("interface source order is invalid or duplicated");
+        if (item.get<std::string>("id").empty())
+            throw std::runtime_error("interface lineage identifier is empty");
         const Side first = readSide(item.get_child("first"), bundle.patch_names, true);
         const Side second = readSide(item.get_child("second"), bundle.patch_names, true);
+        if (!interfacePairs.insert(first.key() + "|" + second.key()).second)
+            throw std::runtime_error("interface side pair is duplicated");
         if (item.get<std::string>("continuity") != "C0")
             throw std::runtime_error("all pilot interfaces must be explicitly C0");
         if (!occupied.insert(first.key()).second || !occupied.insert(second.key()).second)
@@ -373,11 +450,12 @@ void constructExplicitTopology(Bundle &bundle) {
         externalKeys.insert(side.key());
         bundle.external.push_back(side);
     }
-    if (bundle.interfaces.size() != kInterfaceCount || bundle.external.size() != kBoundaryCount)
-        throw std::runtime_error("boundary-map must contain exactly 11 interfaces and 38 external sides");
+    if (bundle.interfaces.size() != static_cast<std::size_t>(bundle.interface_count)
+        || bundle.external.size() != static_cast<std::size_t>(bundle.boundary_count))
+        throw std::runtime_error("boundary-map counts changed while constructing explicit topology");
     if (root.get<bool>("multipatch_requires_whole_side_interfaces") != true)
         throw std::runtime_error("bundle does not declare the supported whole-side G+Smo interface contract");
-    if (occupied.size() != static_cast<std::size_t>(kPatchCount * 6))
+    if (occupied.size() != static_cast<std::size_t>(bundle.patch_count * 6))
         throw std::runtime_error("explicit interfaces and exterior sides do not partition all patch sides");
     std::set<std::string> designKeys;
     for (const auto &entry : root.get_child("design_boundary_regions")) {
@@ -387,12 +465,12 @@ void constructExplicitTopology(Bundle &bundle) {
         const bool upper = region.get<bool>("upper");
         designKeys.insert(std::to_string(patch) + ":" + std::to_string(axis) + ":" + (upper ? "1" : "0"));
     }
-    if (designKeys != externalKeys || designKeys.size() != static_cast<std::size_t>(kBoundaryCount))
+    if (designKeys != externalKeys || designKeys.size() != static_cast<std::size_t>(bundle.boundary_count))
         throw std::runtime_error("design boundary IDs do not exactly cover declared external sides");
     bundle.support = readBoundarySet(root, "support_set", bundle.patch_names, externalKeys);
     bundle.load = readBoundarySet(root, "load_set", bundle.patch_names, externalKeys);
-    if (bundle.support.size() != 5 || bundle.load.size() != 1)
-        throw std::runtime_error("frozen h0 support/load face counts must be five and one");
+    if (bundle.support.empty() || bundle.load.empty())
+        throw std::runtime_error("support and load boundary sets must be nonempty");
     std::set<std::string> supportKeys;
     for (const Side &side : bundle.support) supportKeys.insert(side.key());
     for (const Side &side : bundle.load)
@@ -401,13 +479,14 @@ void constructExplicitTopology(Bundle &bundle) {
     validateSelectedRegionIdentity(root, "load_set", bundle.load);
     for (const auto &interface : bundle.interfaces) bundle.geometry.addInterface(interface);
     for (const Side &side : bundle.external) bundle.geometry.addBoundary(side.patch, makeSide(side.axis, side.upper));
-    if (bundle.geometry.nInterfaces() != kInterfaceCount || bundle.geometry.nBoundary() != kBoundaryCount)
+    if (bundle.geometry.nInterfaces() != bundle.interface_count
+        || bundle.geometry.nBoundary() != bundle.boundary_count)
         throw std::runtime_error("G+Smo multipatch did not preserve the explicit interface and boundary map");
 }
 
 void validateMapper(Bundle &bundle) {
     bundle.basis = gsMultiBasis<>(bundle.geometry);
-    if (bundle.basis.nPieces() != kPatchCount)
+    if (bundle.basis.nPieces() != bundle.patch_count)
         throw std::runtime_error("G+Smo basis changed the bundle patch order/count");
     gsBoundaryConditions<> emptyConditions;
     for (index_t component = 0; component < 3; ++component) {
@@ -418,9 +497,9 @@ void validateMapper(Bundle &bundle) {
         if (component > 0 && bundle.free_mappers[component].size() != bundle.free_mappers[0].size())
             throw std::runtime_error("G+Smo component scalar mapper sizes differ");
     }
-    bundle.scalar_dofs = static_cast<int>(bundle.free_mappers[0].size());
-    if (bundle.scalar_dofs != kGlobalScalarDofs || bundle.basis.totalSize() != kPatchCount * kLocalScalarDofs)
-        throw std::runtime_error("G+Smo C0 h0 mapper counts do not equal 171 global / 270 local scalars");
+    if (static_cast<int>(bundle.free_mappers[0].size()) != bundle.scalar_dofs
+        || bundle.basis.totalSize() != bundle.patch_count * kLocalScalarDofs)
+        throw std::runtime_error("G+Smo C0 mapper dimensions disagree with the bundle analysis map");
 
     const Json &canonicalRows = bundle.analysis_map.get_child("canonical_scalar_maps");
     const Json &canonicalVectorRows = bundle.analysis_map.get_child("canonical_vector_maps");
@@ -431,15 +510,17 @@ void validateMapper(Bundle &bundle) {
     const std::vector<int> canonicalToGismo = arrayValues<int>(
         mapper.get_child("canonical_scalar_to_global_scalar"), "canonical_scalar_to_global_scalar");
     const auto &globalToCanonicalVector = mapper.get_child("global_scalar_to_canonical_vector_by_component");
-    if (canonicalRows.size() != kPatchCount || canonicalVectorRows.size() != kPatchCount
-        || localRows.size() != kPatchCount
-        || globalToCanonical.size() != kGlobalScalarDofs)
+    if (canonicalRows.size() != static_cast<std::size_t>(bundle.patch_count)
+        || canonicalVectorRows.size() != static_cast<std::size_t>(bundle.patch_count)
+        || localRows.size() != static_cast<std::size_t>(bundle.patch_count)
+        || globalToCanonical.size() != static_cast<std::size_t>(bundle.scalar_dofs))
         throw std::runtime_error("analysis-map has incomplete canonical/G+Smo scalar maps");
-    if (canonicalToGismo.size() != kGlobalScalarDofs || globalToCanonicalVector.size() != 3)
+    if (canonicalToGismo.size() != static_cast<std::size_t>(bundle.scalar_dofs)
+        || globalToCanonicalVector.size() != kComponents)
         throw std::runtime_error("analysis-map has incomplete vector or inverse G+Smo maps");
-    for (int scalar = 0; scalar < kGlobalScalarDofs; ++scalar) {
+    for (int scalar = 0; scalar < bundle.scalar_dofs; ++scalar) {
         const int gismo = canonicalToGismo[scalar];
-        if (gismo < 0 || gismo >= kGlobalScalarDofs || globalToCanonical[gismo] != scalar)
+        if (gismo < 0 || gismo >= bundle.scalar_dofs || globalToCanonical[gismo] != scalar)
             throw std::runtime_error("G+Smo scalar forward/inverse permutations are inconsistent");
     }
     std::array<std::vector<int>, 3> gismoToCanonicalVector;
@@ -447,14 +528,14 @@ void validateMapper(Bundle &bundle) {
     for (const auto &component : globalToCanonicalVector) {
         if (componentIndex >= 3) throw std::runtime_error("analysis-map has too many component vector maps");
         gismoToCanonicalVector[componentIndex] = arrayValues<int>(component.second, "canonical vector component map");
-        if (gismoToCanonicalVector[componentIndex].size() != kGlobalScalarDofs)
-            throw std::runtime_error("each G+Smo component vector map must have 171 entries");
-        for (int gismo = 0; gismo < kGlobalScalarDofs; ++gismo)
+        if (gismoToCanonicalVector[componentIndex].size() != static_cast<std::size_t>(bundle.scalar_dofs))
+            throw std::runtime_error("G+Smo component vector map has an invalid scalar dimension");
+        for (int gismo = 0; gismo < bundle.scalar_dofs; ++gismo)
             if (gismoToCanonicalVector[componentIndex][gismo] != 3 * globalToCanonical[gismo] + componentIndex)
                 throw std::runtime_error("G+Smo component map violates the interleaved canonical vector rule");
         ++componentIndex;
     }
-    std::vector<std::vector<int>> canonical(kPatchCount), expectedGismo(kPatchCount);
+    std::vector<std::vector<int>> canonical(bundle.patch_count), expectedGismo(bundle.patch_count);
     int patchIndex = 0;
     for (const auto &entry : canonicalRows) {
         const Json &row = entry.second;
@@ -467,7 +548,16 @@ void validateMapper(Bundle &bundle) {
     for (const auto &entry : localRows) {
         expectedGismo[patchIndex++] = arrayValues<int>(entry.second, "local_to_global_scalar_by_patch row");
     }
-    if (patchIndex != kPatchCount) throw std::runtime_error("G+Smo mapper map must have ten rows");
+    if (patchIndex != bundle.patch_count) throw std::runtime_error("G+Smo mapper map has an invalid patch count");
+    for (int p = 0; p < bundle.patch_count; ++p) {
+        if (canonical[p].size() != kLocalScalarDofs || expectedGismo[p].size() != kLocalScalarDofs)
+            throw std::runtime_error("each scalar mapper row must contain 27 native-order coefficients");
+        for (int native = 0; native < kLocalScalarDofs; ++native) {
+            if (canonical[p][native] < 0 || canonical[p][native] >= bundle.scalar_dofs
+                || expectedGismo[p][native] < 0 || expectedGismo[p][native] >= bundle.scalar_dofs)
+                throw std::runtime_error("local scalar map contains an out-of-range global ID");
+        }
+    }
     patchIndex = 0;
     for (const auto &entry : canonicalVectorRows) {
         const Json &row = entry.second;
@@ -482,14 +572,12 @@ void validateMapper(Bundle &bundle) {
                     throw std::runtime_error("canonical vector map disagrees with interleaved scalar IDs");
         ++patchIndex;
     }
-    for (int p = 0; p < kPatchCount; ++p) {
-        if (canonical[p].size() != kLocalScalarDofs || expectedGismo[p].size() != kLocalScalarDofs)
-            throw std::runtime_error("each scalar mapper row must contain 27 native-order coefficients");
+    for (int p = 0; p < bundle.patch_count; ++p) {
         for (int native = 0; native < kLocalScalarDofs; ++native) {
             const index_t gismoLocal = mapperLocalIndex(native);
             for (int component = 0; component < 3; ++component) {
                 const index_t global = bundle.free_mappers[component].index(gismoLocal, p);
-                if (global < 0 || global >= kGlobalScalarDofs)
+                if (global < 0 || global >= bundle.scalar_dofs)
                     throw std::runtime_error("G+Smo global scalar index is out of range");
                 if (static_cast<int>(global) != expectedGismo[p][native])
                     throw std::runtime_error("actual pinned gsDofMapper differs from bundle mapping");
@@ -532,7 +620,8 @@ void validateMapper(Bundle &bundle) {
             ++checked;
         }
     }
-    if (checked != kInterfaceCount * 9) throw std::runtime_error("did not verify all 99 explicit C0 node pairs");
+    if (checked != bundle.interface_count * 9)
+        throw std::runtime_error("did not verify all explicit Q2 C0 node pairs");
     bundle.checked_trace_pairs = checked;
 }
 
@@ -542,16 +631,31 @@ Bundle loadBundle(const Arguments &args) {
     bundle.geometry_map = parseJson(pathJoin(args.bundle, "geometry-map.json"));
     bundle.boundary_map = parseJson(pathJoin(args.bundle, "boundary-map.json"));
     bundle.analysis_map = parseJson(pathJoin(args.bundle, "analysis-map.json"));
-    bundle.export_audit = parseJson(pathJoin(args.bundle, "export-audit.json"));
     bundle.source_manifest = parseJson(pathJoin(args.bundle, "source-manifest.json"));
+    bundle.level = bundle.analysis_map.get<int>("level");
+    const std::string auditPath = pathJoin(args.bundle, "export-audit.json");
+    struct stat auditStatus {};
+    const bool auditExists = ::lstat(auditPath.c_str(), &auditStatus) == 0;
+    if (bundle.level == 0) {
+        if (!auditExists) throw std::runtime_error("h0 bundle is missing its export audit");
+        bundle.export_audit = parseJson(auditPath);
+    } else {
+        if (auditExists) throw std::runtime_error("h1/h2 bundle must not use the h0-specific export audit");
+        if (errno != ENOENT) throw std::runtime_error("cannot inspect optional export audit path");
+    }
     readPatchOrder(bundle.geometry_map, bundle.patch_names);
-    validateSchema(bundle.geometry_map, bundle.boundary_map, bundle.analysis_map,
-                   bundle.export_audit, bundle.patch_names);
-    verifyPayloadHashes(args.bundle, bundle.export_audit, bundle.input_hashes);
+    validateSchema(bundle, bundle.analysis_map, bundle.export_audit, bundle.patch_names);
+    if (bundle.level == 0) {
+        verifyPayloadHashes(args.bundle, bundle.export_audit, bundle.input_hashes);
+    } else {
+        for (const char *name : {"geometry.xml", "geometry-map.json", "boundary-map.json",
+                                 "analysis-map.json", "source-manifest.json"})
+            bundle.input_hashes[name] = fileHash(pathJoin(args.bundle, name));
+    }
     if (bundle.input_hashes.at("source-manifest.json")
         != bundle.analysis_map.get<std::string>("source_manifest_sha256"))
         throw std::runtime_error("source-manifest.json SHA does not match the frozen bundle maps");
-    validateJobAndQuadrature(bundle.analysis_map, args.quadrature_order);
+    validateJobAndQuadrature(bundle.analysis_map, bundle, args.quadrature_order);
     validateActualGeometry(bundle, pathJoin(args.bundle, "geometry.xml"));
     constructExplicitTopology(bundle);
     validateMapper(bundle);
@@ -573,13 +677,14 @@ JsonOut validationOutput(const Bundle &bundle, const Arguments &args, const std:
     JsonOut out(::Json::objectValue);
     out["schema"] = "gismo_fieldcraft_bundle_validation_v1";
     out["status"] = "input_validated_no_mechanics";
-    out["case"] = "x64_y64";
-    out["level"] = 0;
+    out["case"] = bundle.case_name;
+    out["level"] = bundle.level;
     out["quadrature_order_per_direction"] = args.quadrature_order;
     out["command_argv"] = JsonOut(::Json::arrayValue);
     for (const std::string &argument : args.argv) out["command_argv"].append(argument);
     out["output_path"] = args.output;
-    if (args.mode == "run-r2") out["pilot_protocol"] = "fieldcraft_h0_r2";
+    if (args.mode == "run-r2" && bundle.level == 0)
+        out["pilot_protocol"] = "fieldcraft_h0_r2";
     if (args.authorization_record_sha256.empty())
         out["authorization_record_sha256"] = ::Json::Value();
     else
@@ -588,16 +693,16 @@ JsonOut validationOutput(const Bundle &bundle, const Arguments &args, const std:
     else out["pilot_sequence_sha256"] = args.supplement_sha;
     out["quadrature_options"]["quA"] = 0;
     out["quadrature_options"]["quB"] = args.quadrature_order;
-    out["geometry"]["patch_count"] = kPatchCount;
-    out["geometry"]["interface_count"] = kInterfaceCount;
-    out["geometry"]["external_side_count"] = kBoundaryCount;
+    out["geometry"]["patch_count"] = bundle.patch_count;
+    out["geometry"]["interface_count"] = bundle.interface_count;
+    out["geometry"]["external_side_count"] = bundle.boundary_count;
     out["analysis_space"]["degree"] = "Q2 x Q2 x Q2";
     out["analysis_space"]["continuity"] = "C0";
     out["analysis_space"]["scalar_dofs"] = bundle.scalar_dofs;
     out["analysis_space"]["vector_dofs"] = kComponents * bundle.scalar_dofs;
     out["mapping"]["canonical_c0_trace_pairs_checked"] = bundle.checked_trace_pairs;
     out["mapping"]["actual_gismo_mapper_verified"] = true;
-    out["mapping"]["gismo_trace_pairs_equal_for_xyz"] = kInterfaceCount * 9 * kComponents;
+    out["mapping"]["gismo_trace_pairs_equal_for_xyz"] = bundle.checked_trace_pairs * kComponents;
     for (const auto &selection : std::array<std::pair<const char *, const std::vector<Side> *>, 2>{{
              {"support", &bundle.support}, {"load", &bundle.load}}}) {
         JsonOut &target = out["boundary"][selection.first];
@@ -750,14 +855,17 @@ int main(int argc, char **argv) {
         fieldcraft::Bundle bundle = fieldcraft::loadBundle(args);
         if (args.mode == "validate-only") {
             fieldcraft::writeOutput(args.output, fieldcraft::validationOutput(bundle, args, binaryPath));
-            std::cout << "validated frozen FieldCraft h0 bundle; q" << args.quadrature_order
+            std::cout << "validated frozen FieldCraft x64_y64 h" << bundle.level
+                      << " bundle; q" << args.quadrature_order
                       << "; no mechanics assembly or solve performed\n";
         } else {
             if (args.mode == "run-r2")
-                std::cout << "running FieldCraft h0 mechanics under protocol r2; q"
+                std::cout << "running FieldCraft x64_y64 h" << bundle.level
+                          << " mechanics; q"
                           << args.quadrature_order << "\n";
             fieldcraft::runFrozenPilot(bundle, args, binaryPath);
-            std::cout << "FieldCraft h0 pilot result written to " << args.output << "\n";
+            std::cout << "FieldCraft x64_y64 h" << bundle.level
+                      << " result written to " << args.output << "\n";
         }
         return 0;
     } catch (const std::exception &error) {

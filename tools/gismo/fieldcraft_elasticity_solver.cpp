@@ -21,6 +21,17 @@ namespace fieldcraft {
 using namespace gismo;
 constexpr double kSolverTolerance=1e-10;
 constexpr int kMaximumIterations=20000;
+constexpr int kH0VectorDofs=513;
+
+template <typename T>
+std::vector<T> arrayValues(const Json &array, const std::string &label) {
+    std::vector<T> result;
+    for (const auto &entry : array) {
+        try { result.push_back(entry.second.get_value<T>()); }
+        catch (const std::exception &) { throw std::runtime_error("malformed array: " + label); }
+    }
+    return result;
+}
 
 void writeVector(JsonOut &output, const std::string &key, const gsVector<> &value) {
     JsonOut array(::Json::arrayValue);
@@ -66,7 +77,8 @@ JsonOut canonicalSparseJson(const gsSparseMatrix<> &matrix,
     return out;
 }
 
-std::array<std::vector<int>, 3> gismoToCanonicalVectorMaps(const Json &analysisMap) {
+std::array<std::vector<int>, 3> gismoToCanonicalVectorMaps(const Json &analysisMap,
+                                                             int scalarDofs) {
     std::array<std::vector<int>, 3> result;
     const Json &maps = analysisMap.get_child("gismo_mapper.global_scalar_to_canonical_vector_by_component");
     if (maps.size() != 3) throw std::runtime_error("analysis-map lacks three canonical component maps");
@@ -74,14 +86,19 @@ std::array<std::vector<int>, 3> gismoToCanonicalVectorMaps(const Json &analysisM
     for (const auto &entry : maps) {
         for (const auto &value : entry.second)
             result[component].push_back(value.second.get_value<int>());
-        if (result[component].size() != kGlobalScalarDofs)
-            throw std::runtime_error("canonical component map is not 171 entries long");
+        if (result[component].size() != static_cast<std::size_t>(scalarDofs))
+            throw std::runtime_error("canonical component map has an invalid scalar dimension");
         ++component;
     }
     return result;
 }
 
 double relativeSymmetryDefect(const gsSparseMatrix<> &matrix) {
+    if (matrix.rows() > kH0VectorDofs) {
+        const gsSparseMatrix<> transpose = matrix.transpose();
+        const gsSparseMatrix<> difference = matrix - transpose;
+        return difference.norm() / std::max(1.0, matrix.norm());
+    }
     long double defect = 0.0L;
     long double magnitude = 0.0L;
     for (index_t row = 0; row < matrix.rows(); ++row)
@@ -112,17 +129,18 @@ ConstraintMap makeConstraintMap(const Bundle &bundle, const gsElasticityAssemble
     }
     if (total != assembler.numDofs()) throw std::runtime_error("G+Smo reduced block offsets are inconsistent");
     result.reducedToCanonical.assign(static_cast<std::size_t>(total), -1);
-    std::vector<int> status(3 * kGlobalScalarDofs, -1);
+    const int vectorDofs = kComponents * bundle.scalar_dofs;
+    std::vector<int> status(vectorDofs, -1);
     std::set<int> fixed, free;
     for (int component = 0; component < 3; ++component) {
         const gsDofMapper &constrained = system.colMapper(component);
         const gsDofMapper &unconstrained = bundle.free_mappers[component];
-        for (int patch = 0; patch < kPatchCount; ++patch)
+        for (int patch = 0; patch < bundle.patch_count; ++patch)
             for (int nativeLocal = 0; nativeLocal < kLocalScalarDofs; ++nativeLocal) {
                 const index_t local = mapperLocalIndex(nativeLocal);
                 const index_t originalGlobal = unconstrained.index(local, patch);
                 const int canonical = gismoToCanonical[component].at(static_cast<std::size_t>(originalGlobal));
-                if (canonical < 0 || canonical >= 3 * kGlobalScalarDofs)
+                if (canonical < 0 || canonical >= vectorDofs)
                     throw std::runtime_error("G+Smo-to-canonical map has an invalid vector ID");
                 const bool isFree = constrained.is_free(local, patch);
                 const bool isBoundary = constrained.is_boundary(local, patch);
@@ -158,12 +176,12 @@ std::vector<int> fullCanonicalVectorIds(const std::array<std::vector<int>, 3> &m
                                        const std::array<index_t, 3> &sizes) {
     std::vector<int> result;
     for (int component = 0; component < 3; ++component) {
-        if (sizes[component] != kGlobalScalarDofs)
-            throw std::runtime_error("unconstrained G+Smo component does not have 171 scalar DOFs");
+        if (sizes[component] != static_cast<index_t>(maps[component].size()))
+            throw std::runtime_error("unconstrained G+Smo component and canonical map dimensions differ");
         result.insert(result.end(), maps[component].begin(), maps[component].end());
     }
-    if (result.size() != 3 * kGlobalScalarDofs)
-        throw std::runtime_error("full canonical vector map does not contain 513 DOFs");
+    if (result.size() != maps[0].size() * 3)
+        throw std::runtime_error("full canonical vector map has an invalid vector dimension");
     return result;
 }
 
@@ -200,6 +218,68 @@ struct ReducedSolution {
     double reportedError=0.0, residual=0.0;
 };
 
+using PositionMap = std::vector<std::array<double, 3>>;
+
+PositionMap canonicalControlPositions(const Bundle &bundle) {
+    PositionMap positions(static_cast<std::size_t>(bundle.scalar_dofs));
+    std::vector<bool> assigned(static_cast<std::size_t>(bundle.scalar_dofs), false);
+    const auto &cells = bundle.source_manifest.get_child("cells");
+    const auto &maps = bundle.analysis_map.get_child("canonical_scalar_maps");
+    if (cells.size() != static_cast<std::size_t>(bundle.patch_count)
+        || maps.size() != static_cast<std::size_t>(bundle.patch_count))
+        throw std::runtime_error("source positions lack complete patch maps");
+    auto cell = cells.begin();
+    auto mapping = maps.begin();
+    for (int patch = 0; patch < bundle.patch_count; ++patch, ++cell, ++mapping) {
+        if (cell == cells.end() || mapping == maps.end())
+            throw std::runtime_error("source position patch order is incomplete");
+        const auto controls = cell->second.get_child("controls_homogeneous");
+        const std::vector<int> scalarIds = arrayValues<int>(
+            mapping->second.get_child("local_to_global"), "canonical scalar patch map");
+        if (controls.size() != kLocalScalarDofs || scalarIds.size() != kLocalScalarDofs)
+            throw std::runtime_error("source position map is not one-span Q2");
+        int local = 0;
+        for (const auto &control : controls) {
+            const auto homogeneous = arrayValues<long double>(control.second, "homogeneous source controls");
+            if (homogeneous.size() != 4 || !(homogeneous[3] > 0.0L))
+                throw std::runtime_error("source position map has malformed homogeneous controls");
+            const int canonical = scalarIds[local++];
+            if (canonical < 0 || canonical >= bundle.scalar_dofs)
+                throw std::runtime_error("source position map contains an invalid scalar ID");
+            std::array<double, 3> point{};
+            for (int axis = 0; axis < 3; ++axis)
+                point[axis] = static_cast<double>(homogeneous[axis] / homogeneous[3]);
+            if (assigned[canonical]) {
+                for (int axis = 0; axis < 3; ++axis)
+                    if (std::abs(positions[canonical][axis] - point[axis])
+                        > kXmlReadbackTolerance * std::max(1.0, std::abs(point[axis])))
+                        throw std::runtime_error("shared canonical DOF has inconsistent physical positions");
+            } else {
+                positions[canonical] = point;
+                assigned[canonical] = true;
+            }
+        }
+    }
+    if (std::find(assigned.begin(), assigned.end(), false) != assigned.end())
+        throw std::runtime_error("source positions omit canonical scalar DOFs");
+    return positions;
+}
+
+std::array<double, 3> resultantMoment(const gsVector<> &force, const PositionMap &positions) {
+    if (force.size() != static_cast<index_t>(3 * positions.size()))
+        throw std::runtime_error("canonical force and physical position dimensions differ");
+    std::array<double, 3> moment{};
+    for (std::size_t scalar = 0; scalar < positions.size(); ++scalar) {
+        const double fx = force[3 * scalar];
+        const double fy = force[3 * scalar + 1];
+        const double fz = force[3 * scalar + 2];
+        moment[0] += positions[scalar][1] * fz - positions[scalar][2] * fy;
+        moment[1] += positions[scalar][2] * fx - positions[scalar][0] * fz;
+        moment[2] += positions[scalar][0] * fy - positions[scalar][1] * fx;
+    }
+    return moment;
+}
+
 FullSystem assembleFullSystem(const Bundle &bundle, int quadratureOrder) {
     gsConstantFunction<> traction(kTractionMpa, 0.0, 0.0, 3);
     gsConstantFunction<> bodyForce(0.0, 0.0, 0.0, 3);
@@ -213,15 +293,16 @@ FullSystem assembleFullSystem(const Bundle &bundle, int quadratureOrder) {
     fullAssembler.options().setReal("quA", 0.0);
     fullAssembler.options().setInt("quB", quadratureOrder);
     fullAssembler.assemble();
-    if (fullAssembler.numDofs() != 3 * kGlobalScalarDofs)
-        throw std::runtime_error("unconstrained G+Smo assembly does not retain all 513 vector DOFs");
+    const int vectorDofs = kComponents * bundle.scalar_dofs;
+    if (fullAssembler.numDofs() != vectorDofs)
+        throw std::runtime_error("unconstrained G+Smo assembly differs from the canonical vector dimension");
     std::array<index_t, 3> fullSizes{};
     for (int component = 0; component < 3; ++component)
         fullSizes[component] = fullAssembler.system().colMapper(component).freeSize();
-    const auto maps = gismoToCanonicalVectorMaps(bundle.analysis_map);
+    const auto maps = gismoToCanonicalVectorMaps(bundle.analysis_map, bundle.scalar_dofs);
     const auto blockMap = fullCanonicalVectorIds(maps, fullSizes);
     return {fullAssembler.matrix(), canonicalizeBlockVector(fullAssembler.rhs(), blockMap,
-            3 * kGlobalScalarDofs), fullAssembler.rhs(), blockMap};
+            vectorDofs), fullAssembler.rhs(), blockMap};
 }
 
 ReducedSolution solveConstrained(const Bundle &bundle, int quadratureOrder,
@@ -261,8 +342,9 @@ ReducedSolution solveConstrained(const Bundle &bundle, int quadratureOrder,
 }
 
 gsVector<> expandCanonical(const gsVector<> &reduced,
-                           const std::vector<int> &reducedToCanonical) {
-    gsVector<> result = gsVector<>::Zero(3 * kGlobalScalarDofs);
+                           const std::vector<int> &reducedToCanonical,
+                           int canonicalDofs) {
+    gsVector<> result = gsVector<>::Zero(canonicalDofs);
     for (index_t row = 0; row < reduced.size(); ++row) {
         const int id = reducedToCanonical.at(static_cast<std::size_t>(row));
         result[id] = reduced[row];
@@ -271,11 +353,11 @@ gsVector<> expandCanonical(const gsVector<> &reduced,
 }
 
 gsVector<> canonicalResidual(const FullSystem &full, const gsVector<> &canonicalSolution) {
-    gsVector<> blockSolution(3 * kGlobalScalarDofs);
+    gsVector<> blockSolution(static_cast<index_t>(full.blockToCanonical.size()));
     for (std::size_t block = 0; block < full.blockToCanonical.size(); ++block)
         blockSolution[static_cast<index_t>(block)] = canonicalSolution[full.blockToCanonical[block]];
     return canonicalizeBlockVector(full.matrix * blockSolution - full.rawLoad, full.blockToCanonical,
-                                   3 * kGlobalScalarDofs);
+                                   static_cast<int>(canonicalSolution.size()));
 }
 
 double freeResidualRatio(const gsVector<> &residual, const gsVector<> &load,
@@ -321,7 +403,7 @@ void appendSystemFields(JsonOut &output, const Bundle &bundle, const FullSystem 
                         const ReducedSolution &reduced, const gsVector<> &u,
                         const gsVector<> &residual, const gsVector<> &canonicalReducedForce,
                         double reducedLoadDifference) {
-    const int ndof = 3 * kGlobalScalarDofs;
+    const int ndof = kComponents * bundle.scalar_dofs;
     output["schema"] = "gismo_fieldcraft_elasticity_run_v1";
     output["gismo_source_sha"] = SCT_GISMO_SHA;
     output["gselasticity_source_sha"] = SCT_GSELASTICITY_SHA;
@@ -354,15 +436,17 @@ void appendSystemFields(JsonOut &output, const Bundle &bundle, const FullSystem 
     output["gismo_block_index_to_canonical_vector_id"] = integerJsonArray(full.blockToCanonical);
     output["reduced_row_to_canonical_vector_id"] = integerJsonArray(reduced.dofs.reducedToCanonical);
     output["gismo_to_canonical_vector_by_component"] = JsonOut(::Json::arrayValue);
-    const auto maps = gismoToCanonicalVectorMaps(bundle.analysis_map);
+    const auto maps = gismoToCanonicalVectorMaps(bundle.analysis_map, bundle.scalar_dofs);
     for (const auto &map : maps) output["gismo_to_canonical_vector_by_component"].append(integerJsonArray(map));
     output["canonical_vector_maps_by_patch"] = canonicalPatchMaps(bundle);
 }
 
 void appendReactionFields(JsonOut &output, const ReducedSolution &reduced,
                           const gsVector<> &residual, const gsVector<> &applied,
-                          const gsVector<> &support, double freeError, double energy,
-                          double workBalance, double forceBalance, const gsSparseMatrix<> &matrix) {
+                          const gsVector<> &appliedNodalForce, const gsVector<> &support,
+                          double freeError, double energy,
+                          double workBalance, double forceBalance, const gsSparseMatrix<> &matrix,
+                          const PositionMap &positions, int level) {
     JsonOut reactionsByDof(::Json::arrayValue);
     gsVector<> reactionResultantMatrix = gsVector<>::Zero(3);
     for (int id : reduced.dofs.fixedIds) {
@@ -386,12 +470,27 @@ void appendReactionFields(JsonOut &output, const ReducedSolution &reduced,
     output["solver_tolerance"] = kSolverTolerance;
     output["solver_max_iterations"] = kMaximumIterations;
     output["timing_claim"] = "not collected by the frozen numerical pilot";
+    if (level > 0) {
+        const auto appliedMoment = resultantMoment(appliedNodalForce, positions);
+        const auto supportMoment = resultantMoment(residual, positions);
+        JsonOut moment(::Json::arrayValue);
+        long double momentDefect = 0.0L, momentMagnitude = 0.0L;
+        for (int axis = 0; axis < 3; ++axis) {
+            moment.append(appliedMoment[axis]);
+            const double defect = appliedMoment[axis] + supportMoment[axis];
+            momentDefect += static_cast<long double>(defect) * defect;
+            momentMagnitude += static_cast<long double>(appliedMoment[axis]) * appliedMoment[axis];
+        }
+        output["applied_moment_n_mm"] = moment;
+        output["moment_balance_relative_error"] = std::sqrt(static_cast<double>(momentDefect))
+            / std::max(1.0, std::sqrt(static_cast<double>(momentMagnitude)));
+    }
 }
 
 void appendSolverResult(JsonOut &output, const Bundle &bundle, const FullSystem &full,
-                        const ReducedSolution &reduced) {
-    const int ndof = 3 * kGlobalScalarDofs;
-    const gsVector<> u = expandCanonical(reduced.displacement, reduced.dofs.reducedToCanonical);
+                        const ReducedSolution &reduced, const PositionMap &positions) {
+    const int ndof = kComponents * bundle.scalar_dofs;
+    const gsVector<> u = expandCanonical(reduced.displacement, reduced.dofs.reducedToCanonical, ndof);
     const gsVector<> residual = canonicalResidual(full, u);
     const double freeError = freeResidualRatio(residual, full.load, reduced.dofs.freeIds);
     if (!std::isfinite(freeError) || freeError > 1e-9)
@@ -415,16 +514,24 @@ void appendSolverResult(JsonOut &output, const Bundle &bundle, const FullSystem 
     if (reducedLoadDifference > 1e-10 * std::max(1.0, full.load.norm()))
         throw std::runtime_error("constrained and unconstrained canonical force vectors disagree");
     appendSystemFields(output, bundle, full, reduced, u, residual, reducedForce, reducedLoadDifference);
-    appendReactionFields(output, reduced, residual, applied, support, freeError, energy,
-                         workBalance, forceBalance, full.matrix);
+    appendReactionFields(output, reduced, residual, applied, full.load, support, freeError, energy,
+                         workBalance, forceBalance, full.matrix, positions, bundle.level);
+    if (bundle.level > 0) {
+        const double area = applied[0] / kTractionMpa;
+        if (!std::isfinite(area) || area <= 0.0)
+            throw std::runtime_error("integrated constant traction does not produce a positive load area");
+        output["boundary"]["load"]["area_mm2"] = area;
+    }
 }
 
 void runFrozenPilot(Bundle &bundle, const Arguments &args, const std::string &binaryPath) {
     JsonOut output = validationOutput(bundle, args, binaryPath);
-    const auto maps = gismoToCanonicalVectorMaps(bundle.analysis_map);
+    const auto maps = gismoToCanonicalVectorMaps(bundle.analysis_map, bundle.scalar_dofs);
     const FullSystem full = assembleFullSystem(bundle, args.quadrature_order);
     const ReducedSolution reduced = solveConstrained(bundle, args.quadrature_order, maps);
-    appendSolverResult(output, bundle, full, reduced);
+    PositionMap positions;
+    if (bundle.level > 0) positions = canonicalControlPositions(bundle);
+    appendSolverResult(output, bundle, full, reduced, positions);
     writeOutput(args.output, output);
 }
 

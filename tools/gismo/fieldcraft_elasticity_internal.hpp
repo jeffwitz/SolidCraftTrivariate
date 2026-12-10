@@ -13,8 +13,8 @@ using Json = boost::property_tree::ptree;
 using JsonOut = ::Json::Value;
 using Geometry = gismo::gsTensorNurbs<3>;
 
-constexpr int kPatchCount=10, kInterfaceCount=11, kBoundaryCount=38;
-constexpr int kLocalScalarDofs=27, kGlobalScalarDofs=171, kComponents=3;
+constexpr int kLocalScalarDofs=27, kComponents=3;
+constexpr double kXmlReadbackTolerance=1.0e-12;
 constexpr double kYoungsModulusMpa=210000.0, kPoissonsRatio=0.3, kTractionMpa=6.25;
 index_t mapperLocalIndex(int nativeLocal);
 
@@ -30,6 +30,9 @@ struct Side {
 
 struct Bundle {
     std::string directory;
+    std::string case_name;
+    int level=0, patch_count=0, interface_count=0, boundary_count=0;
+    int scalar_dofs=0;
     Json geometry_map, boundary_map, analysis_map, export_audit, source_manifest;
     std::map<std::string,std::string> input_hashes;
     std::vector<std::string> patch_names;
@@ -38,7 +41,7 @@ struct Bundle {
     gismo::gsMultiPatch<> geometry;
     gismo::gsMultiBasis<> basis;
     std::array<gismo::gsDofMapper,3> free_mappers;
-    int scalar_dofs=0, checked_trace_pairs=0;
+    int checked_trace_pairs=0;
 };
 
 struct Arguments {

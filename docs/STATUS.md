@@ -110,6 +110,13 @@ h0 assembly-driver hash to be recorded alongside the G+Smo campaign binary.
 The authorization command object has eight exact keys, including the Rust
 h0 K/F assembly commands for q16 and q32; the C++ driver compares its actual
 argv only against its matching `gismo_q16` or `gismo_q32` entry.
+The isolated claim branch `claim/gismo-h0-pilot-comparator` adds a strict
+post-run comparison CLI for SciPy, Rust K/F, Rust `solve-job`, and G+Smo q16/q32
+outputs. Ten synthetic tests pass, including authorization, runner receipts,
+cross-energy, matrix, equilibrium, and boundary-audit gates. No FieldCraft
+assembly or solve was run. The comparator fails closed unless SciPy and G+Smo
+outputs carry the frozen authorization/argv attestations and Rust provides its
+hash-bound solve/K/F receipt; its digest is an authorization input.
 The pinned research build uses external source checkouts and does not
 redistribute gsElasticity. The audit supports local optional development use,
 but no gsElasticity source or linked binary may be redistributed until the

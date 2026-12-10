@@ -425,7 +425,7 @@ def boundary_elements(parent, region, order, orientation_sign):
 
 
 def assemble_elasticity(data, parents, control_ids, order, young, poisson, body_force=None,
-                        boundary_traction=None, singular_corners=None):
+                        boundary_traction=None, singular_corners=None, volume_rule=None, surface_rule=None):
     """Assemble K and F from the actual rational parent maps and C0 interface DOFs."""
     from scipy.sparse import coo_matrix
     C = elasticity_matrix(young, poisson)
@@ -436,7 +436,7 @@ def assemble_elasticity(data, parents, control_ids, order, young, poisson, body_
         for e0 in axes[0]:
             for e1 in axes[1]:
                 for e2 in axes[2]:
-                    for ev in cell_elements(p, (e0,e1,e2), (singular_corners or {}).get(p.id, []), order):
+                    for ev in (volume_rule or cell_elements)(p, (e0,e1,e2), (singular_corners or {}).get(p.id, []), order):
                         det=ev['det']
                         if not np.isfinite(det).all() or np.any(det==0): raise ValueError(f'zero/nonfinite Jacobian in {p.id}')
                         sgn=np.sign(det)
@@ -463,7 +463,7 @@ def assemble_elasticity(data, parents, control_ids, order, young, poisson, body_
         for region in unique_boundary_regions(data):
             p=parents[region['parent']]
             sign=signs[p.id]
-            for indices,R,X,area,qw in boundary_elements(p,region,order,sign):
+            for indices,R,X,area,qw in (surface_rule or boundary_elements)(p,region,order,sign):
                 tr=np.asarray(boundary_traction(region,X,area),dtype=float)
                 if tr.shape != area.shape: raise ValueError('boundary traction must include surface-area vector')
                 fe=np.einsum('qc,qi,q->ic',tr,R,qw,optimize=True)

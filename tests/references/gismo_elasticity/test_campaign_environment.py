@@ -186,6 +186,18 @@ class CampaignEnvironmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "environment differs"):
             campaign_environment.verify_match(self.report, current)
 
+    def test_verify_match_ignores_only_later_root_commit_identity(self) -> None:
+        later_commit = copy.deepcopy(self.report)
+        later_commit["pinned_sources"]["rust_campaign_driver"]["head"] = "e" * 40
+        campaign_environment.verify_match(self.report, later_commit)
+
+        changed_input = copy.deepcopy(later_commit)
+        changed_input["input_hashes"]["repository_files"][
+            "examples/gismo_fieldcraft_h0_assembly.rs"
+        ] = "f" * 64
+        with self.assertRaisesRegex(ValueError, "environment differs"):
+            campaign_environment.verify_match(self.report, changed_input)
+
     def test_process_local_wrapper_sets_only_child_affinity_and_thread_environment(
         self,
     ) -> None:

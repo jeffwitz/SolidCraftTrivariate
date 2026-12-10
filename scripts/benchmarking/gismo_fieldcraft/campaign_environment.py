@@ -8,6 +8,7 @@ It never invokes a Rust solve or a G+Smo mechanics executable.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import platform
@@ -758,8 +759,23 @@ def capture(args: argparse.Namespace) -> dict[str, Any]:
     return build_report(root, paths, context)
 
 
+def _environment_comparison_bytes(report: dict[str, Any]) -> bytes:
+    comparable = copy.deepcopy(report)
+    comparable.pop("manifest_sha256", None)
+    rust_source = comparable.get("pinned_sources", {}).get("rust_campaign_driver", {})
+    if isinstance(rust_source, dict):
+        rust_source.pop("head", None)
+    return canonical_bytes(comparable)
+
+
 def verify_match(expected: dict[str, Any], current: dict[str, Any]) -> None:
-    if render(expected) != render(current):
+    """Compare captured inputs while allowing later evidence-only Git commits.
+
+    The root commit SHA is informational: exact campaign input files, the
+    frozen production tree, binary hashes and external source SHAs remain
+    compared. The final authorization is necessarily committed after capture.
+    """
+    if _environment_comparison_bytes(expected) != _environment_comparison_bytes(current):
         expected_sha = expected.get("manifest_sha256", "missing")
         current_sha = current.get("manifest_sha256", "missing")
         raise ValueError(f"environment differs from frozen manifest: expected {expected_sha}, current {current_sha}")

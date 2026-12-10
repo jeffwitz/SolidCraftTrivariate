@@ -19,18 +19,22 @@
 #endif
 
 namespace fieldcraft {
-std::string runGitOutput(const std::string &args) {
+std::string runGitBytes(const std::string &args) {
     const std::string command = "git -C \"" + std::string(SCT_SOURCE_ROOT) + "\" " + args;
     FILE *pipe = popen(command.c_str(), "r");
     if (!pipe) throw std::runtime_error("cannot run git to verify frozen pilot inputs");
     std::ostringstream output;
-    char buffer[512];
-    while (std::fgets(buffer, sizeof(buffer), pipe)) output << buffer;
+    char buffer[4096];
+    std::size_t count = 0;
+    do {
+        count = std::fread(buffer, 1, sizeof(buffer), pipe);
+        output.write(buffer, static_cast<std::streamsize>(count));
+    } while (count == sizeof(buffer));
+    const bool readFailed = std::ferror(pipe) != 0;
     const int status = pclose(pipe);
-    if (status != 0) throw std::runtime_error("git failed while verifying the committed pilot supplement");
-    std::string value = output.str();
-    while (!value.empty() && (value.back() == '\n' || value.back() == '\r')) value.pop_back();
-    return value;
+    if (readFailed || status != 0)
+        throw std::runtime_error("git failed while verifying the committed pilot supplement");
+    return output.str();
 }
 
 const std::string kAuthorizationRelativePath =
@@ -150,7 +154,7 @@ void verifyCommittedInput(const std::string &relative, const std::string &expect
     const std::string bytes = readBytes(rootPath(relative));
     if (sha256(bytes) != expectedSha)
         throw std::runtime_error("authorization input SHA-256 mismatch: " + relative);
-    if (runGitOutput("show HEAD:" + relative) != bytes)
+    if (runGitBytes("show HEAD:" + relative) != bytes)
         throw std::runtime_error("authorization input differs from committed HEAD: " + relative);
 }
 
@@ -268,7 +272,7 @@ void verifyInputAndRecordPins(const Json &auth, const std::string &manifestSha,
     for (const auto &input : kPinnedInputs) verifyCommittedInput(input.second, pins.get<std::string>(input.first));
     if (pins.get<std::string>("manifest") != manifestSha || !isSha256(manifestSha))
         throw std::runtime_error("authorization manifest SHA does not match the pinned source manifest");
-    if (runGitOutput("show HEAD:" + kAuthorizationRelativePath) != readBytes(authorizationPath))
+    if (runGitBytes("show HEAD:" + kAuthorizationRelativePath) != readBytes(authorizationPath))
         throw std::runtime_error("authorization record differs from committed HEAD");
 }
 

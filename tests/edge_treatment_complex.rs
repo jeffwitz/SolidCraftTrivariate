@@ -612,3 +612,57 @@ fn matched_bracket_cap_rails_keep_the_holes_and_remove_the_analytic_volume() {
         }
     }
 }
+
+#[test]
+fn unequal_chamfer_volume_matches_removed_triangular_prism() {
+    use solidcraft_trivariate::edge_treatment::treat_orthogonal_prism_corner;
+    let edit = treat_orthogonal_prism_corner(
+        [[-4, 17], [3, 28], [-1, 8]],
+        EdgeTreatment::Chamfer {
+            setback_x: RationalLength {
+                numerator: 3,
+                denominator: 2,
+            },
+            setback_y: RationalLength {
+                numerator: 5,
+                denominator: 3,
+            },
+        },
+    )
+    .unwrap();
+    let stock = 21.0 * 25.0 * 9.0;
+    let expected = stock - 0.5 * (3.0 / 2.0) * (5.0 / 3.0) * 9.0;
+    // Historical q12 error was 1.83e-9 relative to stock.
+    assert!((integrated_volume(&edit.blocks, 16) - expected).abs() / stock < 2e-11);
+}
+
+#[test]
+fn tangent_contact_requires_a_certified_prism_corner() {
+    use solidcraft_trivariate::{
+        edge_treatment::treat_orthogonal_prism_corner,
+        spatial_certificate::{certify_spatial, CertificateStatus},
+    };
+    match treat_orthogonal_prism_corner(
+        [[0, 100], [0, 50], [0, 12]],
+        EdgeTreatment::Fillet {
+            radius: RationalLength {
+                numerator: 7,
+                denominator: 1,
+            },
+        },
+    ) {
+        Err(reason) => assert_eq!(
+            reason,
+            "edge treatment chart Jacobian certificate is indeterminate"
+        ),
+        Ok(edit) => {
+            assert!(!edit.blocks.is_empty());
+            for block in &edit.blocks {
+                assert_eq!(
+                    certify_spatial(block.degrees, &block.controls, Default::default()).status,
+                    CertificateStatus::Valid
+                );
+            }
+        }
+    }
+}

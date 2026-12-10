@@ -56,3 +56,24 @@ the mechanical audit after replay. The full feature file SHA-256 is
 `19cb5faee5d289cde224175d2383945f94f7b46ac7600ab3f4bd22333c77d1ba`.
 The bracket source model SHA-256 is
 `82fb0d3f7a0977a47c705886d13632900dc62429be572231fc4f152a38688e09`.
+
+## MFEM on the same inputs
+
+The serial MFEM solver at `5042db83a74e51843d26e47ff922cb1cd24c8e7a`
+was invoked through the common Python driver. The inputs and Rust solutions
+are those used above. The initial bracket attempt aborted in
+`SparseMatrix::EliminateRowCol #4` during essential-boundary elimination.
+Keeping structural zeros through stiffness assembly and finalization
+preserved the symmetric sparsity pattern. Both jobs were rerun with the
+rebuilt binary (SHA-256 `76d773a0a30e80aee3c8a7e4d48ce4999bc59113ed43ac8489c43b1d0276519a`).
+
+| Witness | MFEM energy (N·mm) | Relative energy norm vs Rust | Relative displacement L2 vs Rust | MFEM residual |
+|---|---:|---:|---:|---:|
+| FieldCraft h0 | 135.444751390559 | 5.64e−12 | 2.90e−12 | 8.27e−13 |
+| Extruded, drilled plate | 0.042189686141043 | 1.78e−10 | 7.58e−11 | 4.11e−14 |
+
+The two MFEM comparisons reproduced the Rust DOF counts. The six VTUs
+(Rust, MFEM and their difference for each model) passed the same coordinate,
+connectivity, displacement and stress checks. The recorded hashes of the
+three input files were unchanged. Full numerical checks accompany this report
+in `fieldcraft-h0-mfem.json` and `native-cut-mfem.json`.

@@ -83,22 +83,31 @@ static int solve(const char *mesh_path, const char *input, const char *output)
    Vector internal(u.Size()); original_stiffness.Mult(u,internal);
    const double energy=0.5*(u*internal), compliance=u*original_force;
    Vector balance(internal); balance-=original_force;
-   std::array<double,3> applied{}, reactions{};
+   std::array<double,3> applied{}, reactions{}, force_moment{}, reaction_moment{};
+   const auto &nodes=*mesh.GetNodes();
    for (int i=0; i<fes.GetNDofs(); ++i)
       for (int d=0; d<3; ++d)
       {
          int id=fes.DofToVDof(i,d);
          applied[d]+=original_force[id];
+         const int b=(d+1)%3, c=(d+2)%3;
+         const double xb=nodes[fes.DofToVDof(i,b)], xc=nodes[fes.DofToVDof(i,c)];
+         force_moment[b]+=xc*original_force[id]; force_moment[c]-=xb*original_force[id];
+         if (essential.count(id)) {
+            reaction_moment[b]+=xc*balance[id]; reaction_moment[c]-=xb*balance[id];
+         }
          if (essential.count(id)) { reactions[d]+=balance[id]; balance[id]=0.0; }
       }
    std::ofstream out(output); out.exceptions(std::ios::badbit|std::ios::failbit);
    out << std::setprecision(17) << "{\"engine\":\"mfem\",\"cells\":" << mesh.GetNE()
        << ",\"q\":" << q << ",\"scalar_dofs\":" << fes.GetNDofs()
        << ",\"vector_dofs\":" << fes.GetVSize() << ",\"free_dofs\":" << u.Size()-fixed.Size()
-       << ",\"energy_n_mm\":" << energy << ",\"compliance_n_mm\":" << compliance
+       << ",\"strain_energy_n_mm\":" << energy << ",\"compliance_n_mm\":" << compliance
        << ",\"relative_residual\":" << balance.Norml2()/original_force.Norml2()
-       << ",\"force_n\":"; triple(out,applied); out << ",\"reaction_n\":"; triple(out,reactions);
-   out << ",\"displacements_by_element_u_fast\":[";
+       << ",\"applied_force_n\":"; triple(out,applied); out << ",\"reaction_force_n\":"; triple(out,reactions);
+   out << ",\"applied_moment_n_mm\":"; triple(out,force_moment);
+   out << ",\"reaction_moment_n_mm\":"; triple(out,reaction_moment);
+   out << ",\"patch_displacements_mm\":[";
    for (int e=0; e<mesh.GetNE(); ++e)
    {
       Array<int> dofs; fes.GetElementDofs(e,dofs);
@@ -109,7 +118,7 @@ static int solve(const char *mesh_path, const char *input, const char *output)
       {
          if (i) out << ",";
          std::array<double,3> value{};
-         for (int d=0; d<3; ++d) value[d]=u[fes.DofToVDof(dofs[i],d)];
+         for (int d=0; d<3; ++d) value[d]=u[fes.DofToVDof(dofs[(i/9)+3*((i/3)%3)+9*(i%3)],d)];
          triple(out,value);
       }
       out << "]";

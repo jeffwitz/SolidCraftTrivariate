@@ -13,7 +13,7 @@ from export_mesh import export
 from native_cells import as_manifest
 
 
-def affine_case(index):
+def affine_case(index, *, include_native=False):
     rng = random.Random(524400 + index)
     count = 1 + index % 2
     dims = np.array([2 * rng.randrange(1, 8) for _ in range(3)])
@@ -97,7 +97,7 @@ def affine_case(index):
         reference.append(distance[:, None] * load / E)
     volume = int(count * np.prod(dims))
     energy = volume * traction**2 / (2 * E)
-    return (
+    case = (
         manifest,
         job,
         resolved,
@@ -106,6 +106,7 @@ def affine_case(index):
         volume,
         load * dims[1] * dims[2],
     )
+    return (case, body, geom_map) if include_native else case
 
 
 def map_errors(result, cells):

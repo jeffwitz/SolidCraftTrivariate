@@ -1,32 +1,33 @@
 # Project status
 
 **Latest update (2026-12-10; candidate branch `luna/gismo-elasticity-interoperability`,
-measurements pinned to revision `2d67a5b66689566046ed65ed9ec979146e9a4180`; based on
-`main` at `8f9639ebc8ab888918dc3722b052476c25911287`): S5.1 FieldCraft h0-h2.**
-Independent Rust and G+Smo/gsElasticity solves now agree on the same audited
-FieldCraft geometry and rational C0 Q2 spaces. h0 passed 104/104 frozen gates
-at q16/q32. h1 and h2 each passed 20/20 q16 gates. At h1 (975 scalar DOFs),
+h0-h2 measurements pinned to `2d67a5b66689566046ed65ed9ec979146e9a4180`; based on
+`main` at `8f9639ebc8ab888918dc3722b052476c25911287`): S5.1 FieldCraft h0-h3.**
+Independent Rust and G+Smo/gsElasticity solves agree on the audited FieldCraft
+geometry and rational C0 Q2 spaces through h2. h0 passed 104/104 frozen gates
+at q16/q32; h1 and h2 each passed 20/20 q16 gates. At h1 (975 scalar DOFs),
 the relative energy difference was `3.861e-13`; at h2 (6,399 scalar DOFs),
 it was `2.872e-12`. Canonical displacement coefficient differences were
-`8.112e-13` and `3.389e-12`, respectively. Reports, protocols, run pins and
-losslessly compressed solver outputs are linked from the
-[h0 report](results/rust-gismo-fieldcraft-h0-r2-comparison-final.md) and
-[h1/h2 report](results/rust-gismo-fieldcraft-h1-h2/README.md). The candidate
-branch is pushed; `main` has not been modified. The candidate worktree has an
-unrelated dirty environment snapshot at
-`tests/references/gismo_elasticity/campaign_environment.json`; it is preserved
-and excluded from the measurements and commits.
+`8.112e-13` and `3.389e-12`, respectively. See the [h0 report](results/rust-gismo-fieldcraft-h0-r2-comparison-final.md)
+and [h1/h2 report](results/rust-gismo-fieldcraft-h1-h2/README.md).
 
-**Next active step: prepare a separate h3 q16 claim before any h3 solve.** A
-read-only audit derived the expected h3 topology (5,120 analysis patches,
-14,144 C0 interfaces, 45,951 scalar / 137,853 vector DOFs), but the h0-h2
-manifest, exporter, mapper and C++ validator currently cap at h2. h3 needs a
-new frozen protocol, independently checked manifest/mapper/boundary inputs,
-a generated q16 Rust job, explicit output-size/storage handling, and pinned
-G+Smo readback/run artifacts before measurement. A historical Rust h3 result
-is diagnostic only, not a result for this claim. Partial-interface mechanics,
-general geometries and singular compact-pocket analysis remain outside the
-qualified scope.
+The separate h3 q16 claim is frozen in
+[`rust-gismo-fieldcraft-h3-protocol.md`](results/rust-gismo-fieldcraft-h3-protocol.md).
+Its no-solve preparation is complete: independent manifest, mapper and
+boundary audits confirm 5,120 analysis patches, 14,144 C0 interfaces, 45,951
+scalar / 137,853 vector DOFs, 320 mm² loaded area and +2,000 N resultant. The
+Rust q16 job is generated and pinned. A fresh G+Smo bundle readback confirms
+the corresponding mappings and traces without assembly or solve. The
+level-3 result comparator and committed run pins are still being completed;
+**no h3 mechanics have been run**. Do not start either engine until both are
+committed and pushed. The historical Rust h3 output remains diagnostic only.
+Partial-interface mechanics, general geometries and singular compact-pocket
+analysis remain outside the qualified scope.
+
+The candidate branch remains separate from `main`. An unrelated dirty
+environment snapshot at
+`tests/references/gismo_elasticity/campaign_environment.json` is preserved and
+excluded from the measurements and commits.
 
 The dated notes below preserve earlier checkpoints. Statements that say h0
 or h1/h2 mechanics had not run describe those earlier checkpoints and are

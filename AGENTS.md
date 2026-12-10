@@ -210,6 +210,8 @@ cause repartitioning in this geometry-first work.
 
 ## 7. Workflow
 
+- Keep worktrees, external source checkouts, reusable Cargo/CMake builds and qualification artifacts in persistent user-owned directories. Temporary storage is for disposable intermediates only. Save and push reviewed functional checkpoints before starting the next campaign.
+
 - Each agent uses an isolated branch from the current `origin/main`. The
   coordinator reviews ancestry and the complete diff before authorizing every
   agent commit, then integrates the reviewed commit into `main`. The owner

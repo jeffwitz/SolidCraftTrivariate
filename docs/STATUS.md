@@ -18,9 +18,11 @@ boundary audits confirm 5,120 analysis patches, 14,144 C0 interfaces, 45,951
 scalar / 137,853 vector DOFs, 320 mm² loaded area and +2,000 N resultant. The
 Rust q16 job is generated and pinned. A fresh G+Smo bundle readback confirms
 the corresponding mappings and traces without assembly or solve. The
-level-3 result comparator and committed run pins are still being completed;
-**no h3 mechanics have been run**. Do not start either engine until both are
-committed and pushed. The historical Rust h3 output remains diagnostic only.
+level-3 result comparator and pre-run pins are now committed on the candidate;
+the integrated input/comparator suite passed 32 tests. The h1/h2 records still
+pass all 20/20 gates with the streaming reader. **No h3 mechanics have been
+run.** The pins must be pushed before either engine starts. The historical
+Rust h3 output remains diagnostic only.
 Partial-interface mechanics, general geometries and singular compact-pocket
 analysis remain outside the qualified scope.
 

@@ -16,7 +16,8 @@ plate. Boundary stresses are sampled separately on each patch.
 | FieldCraft h0 | 10 | 171 / 423 | 135.444751390182 / 135.444751390381 | 5.00e−12 | 1.54e−12 |
 | Extruded, drilled plate | 4 | 72 / 144 | 0.042189686141194 / 0.042189686141043 | 1.78e−10 | 7.58e−11 |
 
-These values are from the development-branch outputs. The drilled plate is
+These values were verified on integration revision `95fb7107fd877c20c42f3bd70dac6be23c8909cf`.
+The drilled plate is
 12 × 16 × 5 mm with a Ø4 mm through bore. The inputs distinguish this problem
 from FieldCraft: E = 74,500 MPa, ν = 0.27 and traction (0.35, −0.6, 2.4) MPa.
 Integration recovers 897.16820919 mm³; the analytic disk subtraction gives

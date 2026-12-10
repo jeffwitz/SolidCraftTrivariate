@@ -20,7 +20,7 @@ The output boundary and optional-dependency policy are recorded in the
 |---|---|---|---|
 | Geometry transfer | Native-parent XML, mapping/audit artifacts, axis order, explicit C0 interfaces and h0-h2 readback | Exporter agent | Passed on the x64_y64 h0-h2 manifest family; `conforming-analysis` remains a refusal |
 | G+Smo runtime | Pin and build optional G+Smo plus gsElasticity; reader and independent solver driver; external license audit | G+Smo agent | h0-h2 q16 mechanics run; dependency remains external and optional |
-| Quantitative protocol | Freeze comparison spaces, loads, constraints, quadrature, observables and thresholds before measurements | Claim agent | h0 q16/q32 and h1/h2 q16 comparisons passed; h3 q16 protocol, no-solve inputs, comparator and pre-run pins are committed; mechanics remain pending |
+| Quantitative protocol | Freeze comparison spaces, loads, constraints, quadrature, observables and thresholds before measurements | Claim agent | h0 q16/q32 and h1/h2 q16 comparisons passed; h3 Rust q16 completed under pins; the already-pinned G+Smo q16 solve and comparison remain |
 | Integration | Review contracts, resolve shared interfaces, test on one final tree, update capability status | Coordinator | h1-h2 results are on the candidate branch; not merged into `main` |
 
 Each workstream uses a separate worktree. The exporter owns Rust export code;

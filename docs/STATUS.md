@@ -20,9 +20,13 @@ Rust q16 job is generated and pinned. A fresh G+Smo bundle readback confirms
 the corresponding mappings and traces without assembly or solve. The
 level-3 result comparator and pre-run pins are now committed on the candidate;
 the integrated input/comparator suite passed 32 tests. The h1/h2 records still
-pass all 20/20 gates with the streaming reader. **No h3 mechanics have been
-run.** The pins must be pushed before either engine starts. The historical
-Rust h3 output remains diagnostic only.
+pass all 20/20 gates with the streaming reader. The pinned Rust h3 q16 solve
+has now completed: 45,951 scalar DOFs, 1,256 iterations, residual `7.84e-11`,
+strain energy `151.87884083322245 N·mm`, 176.77 s elapsed and 622,840 KB peak
+RSS. Its result and log are recorded in
+[`rust-checkpoint.md`](results/rust-gismo-fieldcraft-h3/rust-checkpoint.md).
+The independent G+Smo h3 solve and cross-engine comparison are still pending;
+do not describe the h3 claim as complete yet.
 Partial-interface mechanics, general geometries and singular compact-pocket
 analysis remain outside the qualified scope.
 

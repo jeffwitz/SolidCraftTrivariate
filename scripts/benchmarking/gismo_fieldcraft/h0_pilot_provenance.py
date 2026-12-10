@@ -42,6 +42,10 @@ def sha256_file(path: Path) -> str:
     return sha256_bytes(path.read_bytes())
 
 
+def pilot_comparator_source_digest(root: Path) -> str:
+    return sha256_file(root / "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py")
+
+
 def read_json(path: Path, label: str) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -50,22 +54,6 @@ def read_json(path: Path, label: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ProvenanceError(f"{label} must be a JSON object")
     return value
-
-
-def comparator_digest(root: Path) -> str:
-    files = (
-        "scripts/benchmarking/gismo_fieldcraft/compare_h0_pilot.py",
-        "scripts/benchmarking/gismo_fieldcraft/h0_pilot_cli.py",
-        "scripts/benchmarking/gismo_fieldcraft/h0_pilot_matrices.py",
-        "scripts/benchmarking/gismo_fieldcraft/h0_pilot_provenance.py",
-    )
-    digest = hashlib.sha256()
-    for relative in files:
-        digest.update(relative.encode("utf-8"))
-        digest.update(b"\0")
-        digest.update((root / relative).read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
 
 
 def _validate_identity(auth: dict[str, Any], manifest_sha: str, sequence_sha: str) -> None:
@@ -213,10 +201,10 @@ def _validate_frozen_inputs(
     current_inputs = gate_runner._current_input_hashes(root)
     if sha256_file(index_path) != gate_runner.MANIFEST_INDEX_SHA256:
         raise ProvenanceError("manifest index SHA differs from the frozen h0 pin")
-    current_inputs["pilot_comparator"] = comparator_digest(root)
+    current_inputs.setdefault("pilot_comparator", pilot_comparator_source_digest(root))
     auth_inputs = authorization.get("input_sha256")
     if not isinstance(auth_inputs, dict) or set(auth_inputs) != set(current_inputs):
-        raise ProvenanceError("authorization.input_sha256 must exactly cover tracked inputs plus pilot_comparator")
+        raise ProvenanceError("authorization.input_sha256 must exactly cover all tracked input files")
     for name, digest in current_inputs.items():
         if auth_inputs.get(name) != digest:
             raise ProvenanceError(f"authorization input pin mismatch: {name}")

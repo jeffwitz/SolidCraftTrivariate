@@ -377,7 +377,7 @@ class FrozenH0ComparatorTests(unittest.TestCase):
                 "input_sha256": {}, "binary_sha256": binary_pins,
                 "bundle_file_sha256": bundle_pins, "commands": commands,
             }
-            with patch.object(provenance, "comparator_digest", return_value="c" * 64):
+            with patch.object(provenance, "pilot_comparator_source_digest", return_value="c" * 64):
                 authorization["input_sha256"] = {**current, "pilot_comparator": "c" * 64}
                 auth_path.write_text(json.dumps(authorization), encoding="utf-8")
                 auth_sha = provenance.sha256_file(auth_path)

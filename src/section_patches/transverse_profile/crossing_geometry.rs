@@ -45,6 +45,22 @@ fn mid(a: &P, b: &P) -> Result<P> {
         &(Q::one() / unit(2)),
     )))
 }
+/// Choose a compact rational direction in the open quadrant interval. Arc
+/// midpoints obtained by subdividing a parameter already approximated under
+/// APPROX can require needlessly large homogeneous coefficients.
+fn economical_mid(a: &P, b: &P) -> Result<P> {
+    let sign = (&a[0] + &b[0]).signum();
+    let parameter = |p: &P| &p[1] / (Q::one() + p[0].abs());
+    let mut bounds = [parameter(a), parameter(b)];
+    bounds.sort();
+    let inset = (&bounds[1] - &bounds[0]) / unit(3);
+    let t = crate::exact::simplest_rational_between(&(&bounds[0] + &inset), &(&bounds[1] - &inset))
+        .ok_or("crossing_sector_orientation")?;
+    let square = &t * &t;
+    let den = Q::one() + &square;
+    Ok([sign * (Q::one() - square) / &den, unit(2) * t / den])
+}
+
 fn physical(curve: &Curve, c: &P, r: &Q) -> Curve {
     curve
         .iter()
@@ -118,6 +134,11 @@ fn core(edges: [Curve; 4], cut: bool, joins_two_arcs: bool) -> Result<Core> {
 }
 pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> {
     let contacts = super::super::left_circle_contacts(c, r, ys)?;
+    let select_mid = if contacts.iter().any(|e| !e.error_mm.is_zero()) {
+        economical_mid
+    } else {
+        mid
+    };
     let [lo, hi] = contacts.map(|q| std::array::from_fn::<_, 2, _>(|k| (&q.point[k] - &c[k]) / r));
     if !(lo[1].is_negative() && hi[1].is_positive()) {
         return Err("crossing_chord_must_straddle_axis");
@@ -129,14 +150,14 @@ pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> 
     let dirs = [
         rl.clone(),
         rh.clone(),
-        mid(&rh, &top)?,
+        select_mid(&rh, &top)?,
         top.clone(),
-        mid(&top, &hi)?,
+        select_mid(&top, &hi)?,
         hi.clone(),
         lo.clone(),
-        mid(&lo, &bot)?,
+        select_mid(&lo, &bot)?,
         bot.clone(),
-        mid(&bot, &rl)?,
+        select_mid(&bot, &rl)?,
     ];
     let [xl, xh] = xy[0].clone();
     let [yl, yh] = xy[1].clone();

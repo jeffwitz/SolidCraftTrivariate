@@ -285,7 +285,7 @@ fn crossing_rational_wall_and_floor_uses_the_union_of_voids() {
         let floor = 3. * s / 4.;
         let radius = s / 8.;
         let sine = |bit| {
-            if (random >> bit) & 1u64 == 0 {
+            if (random >> bit) & 1u64 == 0u64 {
                 0.6
             } else {
                 0.8
@@ -329,4 +329,32 @@ fn crossing_rational_wall_and_floor_uses_the_union_of_voids() {
                 .contains("MANIFOLD_SOLID_BREP"));
         }
     }
+}
+
+#[test]
+fn crossing_irrational_event_preserves_circle_and_cutter_anchors() {
+    let f = stock(8, [0, 0], true);
+    let profile = recipe(
+        &polygon(&[[3.5, 5.75], [4.5, 5.75], [4.5, 6.25], [3.5, 6.25]]),
+        1.,
+        "tool",
+    )
+    .field("outer")
+    .unwrap()
+    .clone();
+    let body = cut(&f, 0, 8, [0, 0], &profile, q(4, 1)).unwrap();
+    body.validate_structure().unwrap();
+    let approximated: Vec<_> = body
+        .boundary_regions
+        .iter()
+        .filter(|r| {
+            r.metadata.field("construction").and_then(Json::text)
+                == Ok("shared_rational_circular_contact")
+        })
+        .collect();
+    assert!(!approximated.is_empty());
+    assert!(body
+        .export_step_split_edges()
+        .unwrap()
+        .contains("MANIFOLD_SOLID_BREP"));
 }

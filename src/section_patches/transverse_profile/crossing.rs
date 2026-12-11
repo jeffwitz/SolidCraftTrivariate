@@ -205,7 +205,7 @@ impl Cut {
                     ("operation_id", Json::String(format!("{}-op", self.contour))),
                     ("role", Json::String("pocket_floor".into())),
                 ]);
-            } else if let Some((_, entity)) = self.edge.iter().find(|((k, j), _)| {
+            } else if let Some(((axis, index), entity)) = self.edge.iter().find(|((k, j), _)| {
                 on_plane(p, &r, 1 + *k, &self.side[*k][*j])
                     || (*k == 0
                         && !contacts[*j].error_mm.is_zero()
@@ -220,25 +220,17 @@ impl Cut {
                     ("role", Json::String("pocket_wall".into())),
                     ("sketch_entity_id", Json::String(entity.clone())),
                 ]);
-                if let Some((_, j)) = self
-                    .edge
-                    .iter()
-                    .find(|(_, id)| *id == entity)
-                    .map(|(key, _)| *key)
-                    .filter(|(k, _)| *k == 0)
-                {
-                    if !contacts[j].error_mm.is_zero() {
-                        r.metadata = object([
-                            (
-                                "construction",
-                                Json::String("shared_rational_circular_contact".into()),
-                            ),
-                            (
-                                "trim_error_upper_mm",
-                                Json::String(contacts[j].error_mm.to_string()),
-                            ),
-                        ]);
-                    }
+                if *axis == 0 && !contacts[*index].error_mm.is_zero() {
+                    r.metadata = object([
+                        (
+                            "construction",
+                            Json::String("shared_rational_circular_contact".into()),
+                        ),
+                        (
+                            "trim_error_upper_mm",
+                            Json::String(contacts[*index].error_mm.to_string()),
+                        ),
+                    ]);
                 }
             } else {
                 return Err("crossing_unexplained_exterior_face");

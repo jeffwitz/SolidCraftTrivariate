@@ -37,7 +37,7 @@
     ],
     [
       "Closed-profile subtractive extrusion",
-      "Axial route integrated; transverse route in review",
+      "Available in 0.6.3",
       "Native section and transverse operators",
       "Rectangular stock with supported sketch attachments",
       "Saved desktop lateral cut with four cubic splines; STEP readback",

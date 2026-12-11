@@ -40,7 +40,7 @@ Implementation snapshot: main ``644d861c1b25258028542601f03f7b16ab614c7e``; S4.4
      - Generated through-cut corpus and D10 witness
      - Local replacement or explicitly certified section rebuild.
    * - `Closed-profile subtractive extrusion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/transverse-profile-cut.md>`_
-     - Axial route integrated; transverse route in review
+     - Available in 0.6.3
      - Native section and transverse operators
      - Rectangular stock with supported sketch attachments
      - Saved desktop lateral cut with four cubic splines; STEP readback

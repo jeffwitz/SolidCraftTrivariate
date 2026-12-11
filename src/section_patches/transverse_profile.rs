@@ -106,10 +106,21 @@ fn box_bounds(stock: &NurbsBody, selected: &str) -> Result<Bounds> {
     }
     Ok(bounds)
 }
-fn protected_bounds(current: &NurbsBody, k: usize) -> Result<[Q; 2]> {
+fn protected_bounds(
+    current: &NurbsBody,
+    k: usize,
+    floor_feature: &str,
+    disk: &[Q; 2],
+) -> Result<[Q; 2]> {
     let mut coords = Vec::new();
     for r in &current.boundary_regions {
         let role = r.lineage.field("role")?.text()?;
+        // The circular fill proves coverage of the disk. Its rational Coons
+        // controls can be far outside it; a floor bevel only shrinks its radius.
+        if role == "blind_floor" && r.feature == floor_feature {
+            coords.extend(disk.iter().cloned());
+            continue;
+        }
         if matches!(role, "lateral" | "cap_start" | "cap_end") {
             continue;
         }
@@ -292,6 +303,10 @@ pub fn transverse_profile_cut(
     depth: &Q,
     profile: &Json,
 ) -> Result<NurbsBody> {
+    crate::curved_skeleton::validate_profile(profile)?;
+    if profile.field("id")?.text()? != contour {
+        return Err("transverse_profile_identity_mismatch");
+    }
     if !depth.is_positive() {
         return Err("transverse_profile_depth_nonpositive");
     }
@@ -322,7 +337,7 @@ pub fn transverse_profile_cut(
         return Err("transverse_profile_requires_orthogonal_pocket");
     }
     let current = local(before, frame)?;
-    let mut result = Err("transverse_profile_no_certified_separator");
+    let mut first_refusal = None;
     for k in 0..3 {
         let axis = [&frame.x_axis, &frame.y_axis, &frame.normal][k];
         if !dot3_q(&request.frame.normal, axis).is_zero() {
@@ -333,7 +348,22 @@ pub fn transverse_profile_cut(
         } else {
             profile_bounds(profile, k)?
         };
-        let b = protected_bounds(&current, k)?;
+        let centre = std::array::from_fn(|j| {
+            &request.frame.origin[j] - &frame.origin[j]
+                + &request.frame.x_axis[j] * &request.pocket.centre[0]
+                + &request.frame.y_axis[j] * &request.pocket.centre[1]
+        });
+        let projection = dot3_q(&centre, axis);
+        let disk = [
+            &projection - &request.pocket.radius,
+            &projection + &request.pocket.radius,
+        ];
+        let b = protected_bounds(
+            &current,
+            k,
+            &format!("feature/{}/floor", request.pocket.contour),
+            &disk,
+        )?;
         let (near, lo, hi) = if a[1] < b[0] {
             (true, &a[1], &b[0])
         } else if b[1] < a[0] {
@@ -363,10 +393,12 @@ pub fn transverse_profile_cut(
             }
             Ok(history.body().clone())
         })();
-        if candidate.is_ok() {
-            return candidate;
+        match candidate {
+            Ok(body) => return Ok(body),
+            Err(e) => {
+                first_refusal.get_or_insert(e);
+            }
         }
-        result = candidate;
     }
-    result
+    Err(first_refusal.unwrap_or("transverse_profile_no_certified_separator"))
 }

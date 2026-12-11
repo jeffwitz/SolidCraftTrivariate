@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",

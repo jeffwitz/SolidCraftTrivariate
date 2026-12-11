@@ -227,7 +227,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-trivariate-plugin"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "serde_json",
  "solidcraft-trivariate",

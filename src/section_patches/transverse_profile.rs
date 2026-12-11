@@ -38,7 +38,7 @@ fn coord(h: &[i64; 4], axis: usize) -> Q {
 fn on_plane(p: &NurbsVolume, r: &DesignBoundaryRegion, k: usize, h: &Q) -> bool {
     let ax = r.region.axis;
     let tip = if r.region.upper { p.shape[ax] - 1 } else { 0 };
-    p.controls
+    if p.controls
         .iter()
         .enumerate()
         .filter(|(i, _)| {
@@ -50,6 +50,39 @@ fn on_plane(p: &NurbsVolume, r: &DesignBoundaryRegion, k: usize, h: &Q) -> bool 
                 == tip
         })
         .all(|(_, c)| coord(c, k) == *h)
+    {
+        return true;
+    }
+    let Ok(domain) = p.domain() else { return false };
+    let tangents = axes(ax);
+    if r.region.domain == tangents.map(|a| domain[a]) {
+        return false;
+    }
+    let Ok(cells) = p.extract_bezier() else {
+        return false;
+    };
+    let end = usize::from(r.region.upper);
+    let mut found = false;
+    for c in cells {
+        if c.domain[ax][end] != domain[ax][end]
+            || (0..2).any(|j| {
+                let interval = c.domain[tangents[j]];
+                interval[1].cmp_value(&r.region.domain[j][0]).is_le()
+                    || interval[0].cmp_value(&r.region.domain[j][1]).is_ge()
+            })
+        {
+            continue;
+        }
+        // A polynomial vanishing on an open subrectangle vanishes on the
+        // entire intersected Bezier span. Testing the homogeneous plane
+        // equation on its coefficients therefore handles partial bounds.
+        let (_, controls) = crate::boundary_shell::extract(&c.block, ax, r.region.upper);
+        if !controls.iter().all(|c| coord(c, k) == *h) {
+            return false;
+        }
+        found = true;
+    }
+    found
 }
 fn local(body: &NurbsBody, frame: &PocketFrame) -> Result<NurbsBody> {
     let mut out = body.clone();

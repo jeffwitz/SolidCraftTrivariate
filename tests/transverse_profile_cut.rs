@@ -235,3 +235,37 @@ fn public_entry_point_rejects_mismatched_names_and_malformed_nurbs() {
     assert!(cut(&f, 0, 8, [0, 0], &invalid, q(1, 2)).is_err());
     assert_eq!(f.revision(), prior);
 }
+
+#[test]
+fn desktop_periodic_spline_and_rounded_rectangle_keep_partial_side_intervals() {
+    let source = stock(8, [0, 0], true);
+    let (mut frame, face) = face_frame(3, 8, [0, 0]);
+    frame.origin = xyz([0; 3]);
+    let previous = source
+        .edits()
+        .iter()
+        .map(|e| e.operation.clone())
+        .collect::<Vec<_>>();
+    for text in [
+        include_str!("regressions/transverse_profile/spline-profile.json"),
+        include_str!("regressions/transverse_profile/rounded-profile.json"),
+    ] {
+        let p = solidcraft_trivariate::json::parse(text).unwrap();
+        let body = transverse_profile_cut(
+            source.body(),
+            source.section(),
+            &previous,
+            p.field("id").unwrap().text().unwrap(),
+            &face,
+            &frame,
+            &q(1, 2),
+            &p,
+        )
+        .unwrap();
+        body.validate_structure().unwrap();
+        assert!(body
+            .export_step_split_edges()
+            .unwrap()
+            .contains("MANIFOLD_SOLID_BREP"));
+    }
+}

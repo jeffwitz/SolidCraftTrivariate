@@ -165,3 +165,56 @@ fn positive_nonuniform_weights_are_preserved_on_the_pocket_wall() {
         p.controls.iter().any(|q| q[3] != w)
     }));
 }
+
+#[test]
+fn rounded_rectangle_from_four_authored_arcs_and_lines() {
+    use solidcraft_trivariate::section_patches::sketch_quarter_arc;
+    let centre = [[13., 7.], [13., 13.], [7., 13.], [7., 7.]];
+    let a = [[13., 6.], [14., 13.], [7., 14.], [6., 7.]];
+    let b = [[14., 7.], [13., 14.], [6., 13.], [7., 6.]];
+    let mut spans = Vec::new();
+    for i in 0..4 {
+        spans.push(sketch_quarter_arc(centre[i], a[i], b[i]).unwrap());
+        spans.push([b[i], a[(i + 1) % 4]].map(|[x, y]| [x, y, 1.]).to_vec());
+    }
+    let ids = (0..spans.len())
+        .map(|i| format!("entity-{i}"))
+        .collect::<Vec<_>>();
+    let mut feature = stock();
+    feature
+        .set_profile_cut("rounded", &spans, &ids, 3., true)
+        .unwrap();
+    assert!(feature
+        .body()
+        .export_step_split_edges()
+        .unwrap()
+        .contains("MANIFOLD_SOLID_BREP"));
+}
+
+#[test]
+fn circular_quarter_arcs_match_their_implicit_circle_under_fifty_poses() {
+    use solidcraft_trivariate::section_patches::sketch_quarter_arc;
+    let mut state = 0x1963_3581u64;
+    let mut next = || {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (state >> 32) as i32 % 31
+    };
+    for _ in 0..50 {
+        let c = [next() as f64, next() as f64];
+        let r = [1. + next().abs() as f64, next() as f64];
+        let a = [c[0] + r[0], c[1] + r[1]];
+        let b = [c[0] - r[1], c[1] + r[0]];
+        let controls = sketch_quarter_arc(c, a, b).unwrap();
+        for j in 0..=8 {
+            let t = f64::from(j) / 8.;
+            let basis = [(1. - t).powi(2), 2. * (1. - t) * t, t * t];
+            let h: [f64; 3] =
+                std::array::from_fn(|i| (0..3).map(|k| basis[k] * controls[k][i]).sum());
+            let x = h[0] - c[0] * h[2];
+            let y = h[1] - c[1] * h[2];
+            assert!((x * x + y * y - (r[0] * r[0] + r[1] * r[1]) * h[2] * h[2]).abs() < 1e-10);
+        }
+        assert!(sketch_quarter_arc(c, b, a).is_err());
+        assert!(sketch_quarter_arc(c, c, c).is_err());
+    }
+}

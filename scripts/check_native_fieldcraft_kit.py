@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import select
 import signal
 import socket
 import subprocess
@@ -54,7 +55,15 @@ def check(kit, profile, binaries, output):
     finally:
         if pidfile.exists():
             try:
-                os.kill(int(pidfile.read_text()), signal.SIGTERM)
+                pid = int(pidfile.read_text())
+                fd = os.pidfd_open(pid)
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                    if not select.select([fd], [], [], 5)[0]:
+                        os.kill(pid, signal.SIGKILL)
+                        select.select([fd], [], [], 5)
+                finally:
+                    os.close(fd)
             except ProcessLookupError:
                 pass
 

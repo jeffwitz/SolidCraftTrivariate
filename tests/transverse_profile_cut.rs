@@ -358,3 +358,69 @@ fn crossing_irrational_event_preserves_circle_and_cutter_anchors() {
         .unwrap()
         .contains("MANIFOLD_SOLID_BREP"));
 }
+
+fn bounded_crossing_cases(side: usize) {
+    let mut random = 0x8173_b24c_u64;
+    for i in 0..50usize {
+        random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
+        if i % 4 != side {
+            continue;
+        }
+        let size = [4_i64, 6, 8][i % 3];
+        let offset = [
+            ((random >> 25) % 7) as i64 - 3,
+            ((random >> 46) % 7) as i64 - 3,
+        ];
+        let s = size as f64;
+        let y = s / 2.;
+        let floor = 3. * s / 4.;
+        let lower = y - s / 16.;
+        let upper = y + if random & 8 == 0 {
+            s / 16.
+        } else {
+            3. * s / 40.
+        };
+        let z0 = floor - s * (1 + (random >> 32) % 2) as f64 / 32.;
+        let z1 = floor + s * (1 + (random >> 42) % 2) as f64 / 32.;
+        let f = stock(size, offset, true);
+        let profile = recipe(
+            &polygon(&[[lower, z0], [upper, z0], [upper, z1], [lower, z1]]),
+            1.,
+            "tool",
+        )
+        .field("outer")
+        .unwrap()
+        .clone();
+        let body = cut(&f, side, size, offset, &profile, q(size, 2))
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
+        body.validate_structure().unwrap();
+        assert!(body.boundary_regions.iter().any(|r| r
+            .metadata
+            .field("construction")
+            .and_then(Json::text)
+            == Ok("shared_rational_circular_contact")));
+        if i < 4 {
+            assert!(body
+                .export_step_split_edges()
+                .unwrap()
+                .contains("MANIFOLD_SOLID_BREP"));
+        }
+    }
+}
+
+#[test]
+fn bounded_crossing_side_zero() {
+    bounded_crossing_cases(0);
+}
+#[test]
+fn bounded_crossing_side_one() {
+    bounded_crossing_cases(1);
+}
+#[test]
+fn bounded_crossing_side_two() {
+    bounded_crossing_cases(2);
+}
+#[test]
+fn bounded_crossing_side_three() {
+    bounded_crossing_cases(3);
+}

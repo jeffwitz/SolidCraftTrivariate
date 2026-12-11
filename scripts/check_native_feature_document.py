@@ -29,8 +29,10 @@ def inventory(document):
     if reply.returncode:
         raise SystemExit(reply.stderr)
     bodies, timeline = json.loads(reply.stdout)
-    if timeline.get("omitted"):
-        raise SystemExit("incomplete feature history")
+    # SolidCraft omits the optional home camera from its command script.
+    missing = [item for item in timeline.get("omitted", []) if item != "the Home view"]
+    if missing:
+        raise SystemExit(f"incomplete feature history: {missing}")
     features = {row["params"]["feature"]["id"]: row["params"]["feature"]
                 for row in timeline["script"]["commands"] if row["command"] == "timeline.add"}
     return bodies["bodies"], features

@@ -175,3 +175,39 @@ certificate for the chamfer permits no singular contact rail. Unequal
 setbacks are outside this contract. The 50-case seeded crossing test
 checks both endpoint radii and heights on every conical sector, compares
 the restricted homogeneous maps and checks STEP on four orientations.
+
+## Local stock contour after the compact crossing
+
+A complete top or bottom stock perimeter may receive an embedded fillet
+or chamfer after a compact crossing with a treated opening. The initial
+ruled sectors connect the opening directly to the outer walls. Their lip
+spans have a linear outer trace but no plain extrusion. Reducing the tool
+size alone cannot restore this prerequisite of the cap operator.
+
+When that detection fails immediately after the crossing, verify the
+compact operand by exact replay. Insert a peripheral band of ruled
+quadrilaterals, with the box edges inset by twice the requested radial
+setback. At the two mouth junctions use the midpoint of each actual
+anchor-to-event connector. Both halves stay on its original line even
+for bounded trims. No additional approximation is introduced. Test
+clearance against the opening, certify the oriented band and inner
+charts, and validate their shared traces. The old disk stays unchanged.
+The annulus changes radial support but retains its circular and toroidal
+or conical boundary. The outer columns span their own material intervals.
+In particular, the opening lip's axial split terminates at a rectangular
+partial interface. Only the derived analysis grid propagates this split.
+Apply the standard cap operator and its regularity checks to the band.
+History records a topology edit using the existing cap operation.
+
+Refuse a mismatched prefix, insufficient space, fold, uncertified map or
+unrepresentable homogeneous net. This does not admit a partial perimeter,
+the interrupted floor or edges inside the transverse passage. Mechanical
+admissibility of the resulting maps requires its own checks.
+
+Run `cargo test --profile iter --test transverse_profile_cut isolated_stock`
+for 50 translated, rotated and scaled histories, including exact and
+bounded events, opposite caps and atomic refusal. For an independent
+volume check on a rectangular stock of perimeter L, the removed volume
+is L times the integral of the inward offset minus four times the integral
+of its square. For an equal chamfer of size d these integrals are d²/2 and
+d³/3. For a fillet they are d²(1−π/4) and d³(5/3−π/2).

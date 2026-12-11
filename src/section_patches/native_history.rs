@@ -611,6 +611,34 @@ fn apply_cap_treatment(
         ));
     }
     match edit_cap(state, selection, edge_operation) {
+        Err("native_cap_no_plain_span")
+            if matches!(
+                requests.iter().rev().nth(1),
+                Some(NativeOperation::TransverseProfile { .. })
+            ) =>
+        {
+            let [a, _] = super::caps::sizes(edge_operation)?;
+            let isolated = super::transverse_profile::crossing::isolate(
+                state,
+                source
+                    .and_then(Source::section_definition)
+                    .ok_or("native_cap_no_plain_span")?,
+                &requests[..requests.len() - 1],
+                &a + &a,
+            )?;
+            let edit = edit_cap(&isolated, selection, edge_operation)?;
+            let changes = changed(state, &edit.body);
+            Ok(record_edit(
+                state,
+                cut_in_definition,
+                operation,
+                edit.body,
+                EditEngine::NativeTopologyEdit,
+                changes,
+                None,
+            ))
+        }
+
         Ok(edit) => Ok(record_edit(
             state,
             cut_in_definition,

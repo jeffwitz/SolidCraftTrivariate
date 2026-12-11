@@ -38,6 +38,7 @@ struct Cut {
     setback: Q,
     rim: charts::Rim,
     contour: String,
+    collar: Option<Q>,
 }
 struct Tagged {
     block: BracketBlock,
@@ -268,7 +269,14 @@ impl Cut {
                         && !contacts[*j].error_mm.is_zero()
                         && [self.stock[0][0].clone(), Q::zero()].into_iter().any(|x| {
                             let anchor = [x, self.side[0][*j].clone()];
-                            shared_wall(p, &s, &anchor, &contacts[*j].point)
+                            {
+                                let event = &contacts[*j].point;
+                                let mid = self.inset(&anchor, &contacts);
+                                shared_wall(p, &s, &anchor, event)
+                                    || (self.collar.is_some()
+                                        && (shared_wall(p, &s, &anchor, &mid)
+                                            || shared_wall(p, &s, &mid, event)))
+                            }
                         }))
             }) {
                 r.feature = format!("feature/{}/wall", self.contour);
@@ -314,6 +322,64 @@ pub(super) fn build(
     depth: &Q,
     profile: &Json,
     compact: bool,
+) -> Result<NurbsBody> {
+    construct(
+        before,
+        stock_world,
+        prior,
+        contour,
+        frame,
+        depth,
+        profile,
+        compact,
+        None,
+    )
+}
+
+pub(in crate::section_patches) fn isolate(
+    state: &NurbsBody,
+    section: &SectionHistory,
+    previous: &[NativeOperation],
+    width: Q,
+) -> Result<NurbsBody> {
+    let [prior @ .., NativeOperation::TransverseProfile { request: p }] = previous else {
+        return Err("native_cap_no_plain_span");
+    };
+    let stock = section.body()?;
+    let mut h = NativeHistory::new(stock.clone())?;
+    for op in prior {
+        h.push_operation(op.clone(), None)?;
+    }
+    let make = |collar| {
+        construct(
+            h.body(),
+            &stock,
+            prior,
+            &p.contour,
+            &p.frame,
+            &p.depth,
+            &p.profile,
+            true,
+            collar,
+        )
+    };
+    if make(None)? != *state {
+        return Err("crossing_support_history_mismatch");
+    }
+    make(Some(width))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn construct(
+    before: &NurbsBody,
+    stock_world: &NurbsBody,
+    prior: &[NativeOperation],
+    contour: &str,
+    frame: &PocketFrame,
+    depth: &Q,
+    profile: &Json,
+    compact: bool,
+    collar: Option<Q>,
 ) -> Result<NurbsBody> {
     let [NativeOperation::BlindPocket { request }, suffix @ ..] = prior else {
         return Err("crossing_requires_single_prior_pocket");
@@ -423,6 +489,7 @@ pub(super) fn build(
         rim,
         setback,
         contour: contour.to_string(),
+        collar,
     };
     let mut out = cut.body(before, &stock, request, compact)?;
     world(&mut out, &axes)?;

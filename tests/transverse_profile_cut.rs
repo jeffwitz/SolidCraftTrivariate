@@ -827,3 +827,89 @@ fn compact_crossing_preserves_the_layered_maps() {
         }
     }
 }
+
+#[test]
+fn analysis_on_native_history_preserves_subsequent_cuts_and_treatment_replay() {
+    use solidcraft_trivariate::mechanical_job::{
+        solve_certified_polynomial_native, SingularQuadrature,
+    };
+    use solidcraft_trivariate::section_patches::TransverseProfileRequest;
+
+    let mut feature = stock(8, [0, 0], true);
+    let initial = feature.to_json();
+    let job = solidcraft_trivariate::json::parse(
+        r#"{
+        "schema":"solidcraft_mechanical_job_v1",
+        "material":{"young_mpa":210000,"poisson":0.3},"formulation":"displacement","order":4,
+        "plan":{"schema":"adaptive_refinement_plan_v1","max_depth":0,"max_cells":256,"steps":[]},
+        "supports":[{"select":{"feature":"start"},"components":[0,1,2]}],
+        "loads":[{"select":{"feature":"end"},"vector_mpa":[0.25,0,1]}]
+    }"#,
+    )
+    .unwrap();
+    let analyze = |current: &NativeFeature| {
+        let saved = current.revision();
+        let solution = solve_certified_polynomial_native(
+            &current.to_json(),
+            &job,
+            SingularQuadrature::Auto,
+            false,
+        )
+        .unwrap();
+        assert_eq!(saved, current.revision());
+        assert_eq!(
+            solution
+                .field("parents")
+                .unwrap()
+                .number::<usize>()
+                .unwrap(),
+            current.body().parents.len()
+        );
+        assert!(
+            solution
+                .field("strain_energy_n_mm")
+                .unwrap()
+                .number::<f64>()
+                .unwrap()
+                > 0.
+        );
+        solution.field("cells").unwrap().number::<usize>().unwrap()
+    };
+    assert_eq!(feature.body().parents.len(), 5);
+    assert_eq!(analyze(&feature), 13);
+
+    let (frame, entry_face_identity) = face_frame(0, 8, [0, 0]);
+    let coords = [[3.4, 5.75], [4.6, 5.75], [4.6, 6.5], [3.4, 6.5]];
+    let profile = recipe(&polygon(&coords), 1., "tool")
+        .field("outer")
+        .unwrap()
+        .clone();
+    let cut = TransverseProfileRequest {
+        contour: profile.field("id").unwrap().text().unwrap().into(),
+        profile,
+        sketch_feature: "lateral-sketch".into(),
+        host_entry_face: "attached".into(),
+        entry_face_identity,
+        frame,
+        depth: q(4, 1),
+    };
+
+    feature.set_transverse_profile(cut.clone()).unwrap();
+    assert_eq!(feature.edits().len(), 3);
+    assert!(analyze(&feature) >= feature.body().parents.len());
+
+    let smaller = EdgeOperation::Fillet {
+        radius_mm: RationalMeasure {
+            numerator: 1,
+            denominator: 32,
+        },
+    };
+    let mut reopened = NativeFeature::from_json(&feature.to_json()).unwrap();
+    reopened.cap_edit("bore", true, smaller).unwrap();
+    let mut direct = NativeFeature::from_json(&initial).unwrap();
+    direct.cap_edit("bore", true, smaller).unwrap();
+    direct.set_transverse_profile(cut).unwrap();
+    assert_eq!(direct.revision(), reopened.revision());
+    assert_eq!(reopened.definition_body().unwrap(), *reopened.body());
+    assert_ne!(feature.revision(), reopened.revision());
+}

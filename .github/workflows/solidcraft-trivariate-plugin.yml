@@ -39,19 +39,19 @@ jobs:
           wasm-tools component new "$RUNNER_TEMP/solidcraft-target/wasm32-unknown-unknown/release/solidcraft_trivariate_plugin.wasm" -o "$RUNNER_TEMP/solidcraft-trivariate.wasm"
           wasm-tools component wit "$RUNNER_TEMP/solidcraft-trivariate.wasm"
 
-      - name: Download and verify SolidCraft 0.48.1 CLI
+      - name: Download and verify SolidCraft 0.52.0 CLI
         shell: bash
         run: |
           set -euo pipefail
-          archive=solidcraft-0.48.1-linux-x86_64.deb
-          url="https://github.com/tangency-labs/solidcraft/releases/download/v0.48.1/$archive"
-          mkdir -p "$RUNNER_TEMP/solidcraft-0.48.1"
+          archive=solidcraft-0.52.0-linux-x86_64.deb
+          url="https://github.com/tangency-labs/solidcraft/releases/download/v0.52.0/$archive"
+          mkdir -p "$RUNNER_TEMP/solidcraft-0.52.0"
           curl -fsSL "$url" -o "$RUNNER_TEMP/$archive"
-          echo "4f2991b4c0c02e9a58843917ff7b0277c9668d051cb3da272ea363be5e5c0257  $RUNNER_TEMP/$archive" | sha256sum -c -
-          dpkg-deb -x "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/solidcraft-0.48.1"
-          test -x "$RUNNER_TEMP/solidcraft-0.48.1/usr/bin/solidcraft-cli"
-          "$RUNNER_TEMP/solidcraft-0.48.1/usr/bin/solidcraft-cli" --version | grep -F "0.48.1"
-          echo "$RUNNER_TEMP/solidcraft-0.48.1/usr/bin" >> "$GITHUB_PATH"
+          echo "ec5cc3caf73f0c2fba6e777a5cddb4f19575c05cbaa00bdb157ae17755b584d1  $RUNNER_TEMP/$archive" | sha256sum -c -
+          dpkg-deb -x "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/solidcraft-0.52.0"
+          test -x "$RUNNER_TEMP/solidcraft-0.52.0/usr/bin/solidcraft-cli"
+          "$RUNNER_TEMP/solidcraft-0.52.0/usr/bin/solidcraft-cli" --version | grep -F "0.52.0"
+          echo "$RUNNER_TEMP/solidcraft-0.52.0/usr/bin" >> "$GITHUB_PATH"
 
       - name: Stage clean package and cases
         run: |
@@ -72,7 +72,7 @@ jobs:
       - name: Check component ABI and manifest
         run: solidcraft-cli plugin check "$RUNNER_TEMP/solidcraft-trivariate-package" --json
 
-      - name: Run every plugin case on SolidCraft 0.48.1
+      - name: Run every plugin case on SolidCraft 0.52.0
         run: solidcraft-cli plugin test "$RUNNER_TEMP/solidcraft-trivariate-package" --require-cases --json
 
       - name: Package installable plugin
@@ -92,7 +92,7 @@ jobs:
       - name: Inspect the compact desktop ribbon
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y "$RUNNER_TEMP/solidcraft-0.48.1-linux-x86_64.deb" xvfb xauth xdotool x11-apps imagemagick mesa-vulkan-drivers
+          sudo apt-get install -y "$RUNNER_TEMP/solidcraft-0.52.0-linux-x86_64.deb" xvfb xauth xdotool x11-apps imagemagick mesa-vulkan-drivers
           xvfb-run -a -s '-screen 0 1920x1200x24' python3 scripts/check_compact_ribbon.py "$PLUGIN_ZIP" build/compact-ribbon
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -118,7 +118,7 @@ jobs:
 
       - name: Build native analysis and archive executables
         run: |
-          cargo build --locked --release --bin solidcraft-trivariate
+          cargo build --locked --release --bin solidcraft-trivariate --example solve_polynomial_native --example prepare_regular_parents
           cargo build --manifest-path scripts/fieldcraft_iga_bridge/Cargo.toml --target-dir target --locked --release
 
       - name: Verify and unpack the released FieldCraft reader
@@ -131,11 +131,15 @@ jobs:
           echo "$dest/usr/bin" >> "$GITHUB_PATH"
           echo "FIELDCRAFT_LICENSES=$dest/usr/share/doc/fieldcraft/THIRD-PARTY-LICENSES.txt" >> "$GITHUB_ENV"
 
+      - name: Install native result field bindings
+        run: sudo apt-get install -y python3-numpy python3-scipy python3-vtk9
+
       - name: Solve from the installed ZIP and read back the real FieldCraft contours
         run: |
           bundle=$(python3 scripts/package_fieldcraft_workstation.py "$PLUGIN_ZIP" target/release/solidcraft-trivariate target/release/fieldcraft-iga-archive-bridge upstream/fieldcraft "$FIELDCRAFT_LICENSES" dist)
           mkdir "$RUNNER_TEMP/installed-kit"
           tar -xf "$bundle" -C "$RUNNER_TEMP/installed-kit"
+          /usr/bin/python3 scripts/check_native_simulation_kit.py "$RUNNER_TEMP"/installed-kit/solidcraft-trivariate-* docs/reviews/s56-singular-rust/reception.zip "$RUNNER_TEMP/native-kit-reception"
           python3 scripts/check_fieldcraft_desktop.py "$RUNNER_TEMP"/installed-kit/solidcraft-trivariate-* build/fieldcraft-desktop
           xvfb-run -a -s '-screen 0 1280x900x24' python3 scripts/check_fieldcraft_window.py \
             build/fieldcraft-desktop/profile/companion/results/*/loaded-bracket.fieldcraft build/fieldcraft-desktop/readback/window.png

@@ -10,6 +10,7 @@ import tempfile
 import time
 import hashlib
 
+import native_simulation_bridge as simulation
 from solidcraft_compact_profile import seed
 
 
@@ -153,11 +154,13 @@ def _run_fieldcraft_request(request_path, companion, fieldcraft, trivariate_cli,
         processing.unlink(missing_ok=True)
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path, help="Installable trivariate plugin ZIP")
     parser.add_argument("document", type=Path, nargs="?",
-                        default=ROOT / "plugins/solidcraft-trivariate/tests/ribbon-bracket.sc")
+                                 help="SolidCraft document to open (default: example bracket)")
+    parser.add_argument("--new-document", action="store_true",
+                                 help="Begin a blank SolidCraft design in the selected profile")
     parser.add_argument("--profile", type=Path, default=ROOT / "build/compact-solidcraft")
     parser.add_argument("--prepare-only", action="store_true", help="Install and verify without opening a window")
     parser.add_argument("--fieldcraft", help="FieldCraft desktop executable (auto-detected when omitted)")
@@ -172,9 +175,18 @@ def main():
                         help="Use explicit SolidCraft CLI ceilings during package installation")
     parser.add_argument("--control", type=int, metavar="PORT",
                         help="Enable SolidCraft's localhost control interface on PORT")
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args(argv)
+    if args.document is not None and args.new_document:
+        parser.error("choose either a saved document or --new-document")
+    return args
+
+
+def main():
+    args = parse_args()
     profile = args.profile.resolve()
-    document = args.document.resolve(strict=True)
+    document = None
+    if not args.new_document:
+        document = (args.document or ROOT / "plugins/solidcraft-trivariate/tests/ribbon-bracket.sc").resolve(strict=True)
     package = args.package.resolve(strict=True)
     settings = profile / "settings"
     limits_path = args.plugin_limits.resolve(strict=True) if args.plugin_limits else None
@@ -213,6 +225,11 @@ def main():
         "fieldcraft_archive_helper": str(archive_helper) if archive_helper else None,
     }
     _write_status(companion, state)
+    simulation_worker = simulation.Companion(companion, simulation.installed(trivariate_cli, executable))
+    if consumer_active:
+        simulation_worker.start()
+    else:
+        simulation_worker.status("stopped", "Le compagnon de simulation est arrêté.")
     env = {**os.environ, "XDG_DATA_HOME": str(profile / "data"), "SOLIDCRAFT_SETTINGS_DIR": str(settings)}
     if args.control is not None:
         if not 1 <= args.control <= 65535:
@@ -244,6 +261,11 @@ def main():
     if not any(p["manifest"]["id"] == review["id"] and not p["disabled"] for p in inventory):
         parser.error("the trivariate plugin is disabled in this profile")
     if args.process_once:
+        if simulation_worker.consume():
+            outcome = json.loads((companion / simulation.STATUS).read_text())
+            if outcome["state"] == "failed":
+                parser.error(outcome["message"])
+            return
         if not bridge_ready:
             parser.error("FieldCraft bridge executables are unavailable")
         request_path = companion / REQUEST_NAME
@@ -268,11 +290,13 @@ def main():
         launch = [app, "--new-instance", "--view", "model"]
         if args.control is not None:
             launch.extend(["--control", str(args.control)])
-        launch.append(str(document))
+        if document is not None:
+            launch.append(str(document))
         process = subprocess.Popen(launch, env=env)
         request_path = companion / REQUEST_NAME
         try:
             while process.poll() is None:
+                simulation_worker.consume()
                 if bridge_ready and request_path.exists():
                     _run_fieldcraft_request(request_path, companion, fieldcraft,
                                             trivariate_cli, archive_helper, bridge)
@@ -285,6 +309,8 @@ def main():
                 "message": "The SolidCraft desktop bridge has stopped; CAD features are unchanged.",
             })
             raise
+        finally:
+            simulation_worker.status("stopped", "Le compagnon de simulation est arrêté.")
         _write_status(companion, {
             **state, "available": False, "state": "stopped",
             "message": "The SolidCraft desktop bridge has stopped; CAD features are unchanged.",

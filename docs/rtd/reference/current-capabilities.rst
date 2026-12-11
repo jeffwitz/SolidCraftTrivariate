@@ -9,7 +9,7 @@ certificate is not an IGA convergence proof.
 
 .. capabilities-start
 
-Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-10``.
+Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-11``.
 
 .. list-table::
    :header-rows: 1
@@ -84,21 +84,27 @@ Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4
    * - `Rust mechanics on certified boundary rails <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s56-singular-rust/README.md>`_
      - Integrated
      - Rust polynomial Q2, C0
-     - Command-line analysis
+     - CLI and Simulation workspace (polynomial Q2)
      - Native sharp and filleted compact pockets; full stiffness and field comparison with SciPy
      - Automatic local Duffy quadrature for certified simple parallel rails in a cell. Inconclusive or unsupported singularities refuse the solve.
    * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md>`_
      - Integrated
      - Optional external G+Smo driver
-     - Command-line analysis
+     - CLI and Simulation workspace (polynomial Q2)
      - FieldCraft h0, native through cut, chamfer and regular nine-parent pocket
      - The regular pocket uses rational Q2 on 34 conforming cells. The chamfer uses polynomial Q2 on the original degree-four geometry.
    * - `MFEM serial NURBS elasticity <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md>`_
      - Integrated
      - Optional MFEM 4.9 adapter
-     - Command-line analysis
+     - CLI and Simulation workspace (polynomial Q2)
      - 50 affine cases, FieldCraft h0, replayed native through cut and its chamfered successor, and regular nine-parent sharp pocket
      - Rational Q2 C0 with compatible patch gauges and complete interfaces. The native chamfer uses a polynomial Q2 field on the original NURBS geometry.
+   * - `Native mechanical Simulation workspace <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md>`_
+     - Integrated
+     - Revision-bound desktop companion
+     - SolidCraft 0.52, plugin 0.6.0
+     - Edited five-parent filleted pocket in Rust; drilled part with three engines
+     - Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Fields open in F3D or ParaView.
 
 .. capabilities-end
 

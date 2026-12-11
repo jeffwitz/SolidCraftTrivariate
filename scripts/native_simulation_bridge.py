@@ -1,0 +1,304 @@
+"""Desktop companion for audited native SolidCraft revisions and v1 elasticity jobs."""
+
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUEST = "simulation-request.json"
+OPEN = "simulation-open.json"
+STATUS = "simulation-status.json"
+FIELDS = {
+    "rust": {"certified-polynomial-q2-c0", "polynomial-q2-c0"},
+    "gismo": {"polynomial-q2-c0"},
+    "mfem": {"polynomial-q2-c0"},
+}
+
+
+def write_json(path, value):
+    with tempfile.NamedTemporaryFile(
+        "w", dir=path.parent, delete=False, encoding="utf-8"
+    ) as temp:
+        json.dump(value, temp, ensure_ascii=False, allow_nan=False)
+    Path(temp.name).replace(path)
+
+
+def read_json(path):
+    return json.loads(path.read_bytes())
+
+
+def installed(cli, executable):
+    """Use only the desktop operator's executable configuration and installed tools."""
+    targets = [ROOT / "target/release"]
+    if cli:
+        targets.insert(0, Path(cli).parent)
+
+    def locate(name, override):
+        if override in os.environ:
+            return executable(os.environ[override])
+        for path in [*[base / "examples" / name for base in targets], name]:
+            found = executable(path)
+            if found:
+                return found
+        return None
+
+    return {
+        "cli": cli,
+        "rust-polynomial": locate(
+            "solve_polynomial_native", "SOLIDCRAFT_RUST_POLYNOMIAL"
+        ),
+        "prepare-regular": locate(
+            "prepare_regular_parents", "SOLIDCRAFT_PREPARE_REGULAR"
+        ),
+        "gismo": locate("gismo_elasticity", "SOLIDCRAFT_GISMO"),
+        "mfem": locate("solve_nurbs", "SOLIDCRAFT_MFEM"),
+    }
+
+
+def engines(tools):
+    available = ["rust"] if tools["rust-polynomial"] else []
+    if tools["cli"] and tools["prepare-regular"]:
+        available.extend(engine for engine in ("gismo", "mfem") if tools[engine])
+    return available
+
+
+def identity(request):
+    if not isinstance(request, dict):
+        raise ValueError("Demande de simulation illisible.")
+    uuid, revision, study = (
+        request.get(key) for key in ("uuid", "revision", "study_id")
+    )
+    if not isinstance(uuid, str) or not re.fullmatch(r"[a-zA-Z0-9:-]+", uuid):
+        raise ValueError("Identité du corps invalide.")
+    if not isinstance(revision, str) or not re.fullmatch(
+        r"sha256:[0-9a-f]{64}", revision
+    ):
+        raise ValueError("Empreinte de révision invalide.")
+    if not isinstance(study, str) or not study or len(study) > 160:
+        raise ValueError("Identité d’étude invalide.")
+    return {"uuid": uuid, "revision": revision, "study_id": study}
+
+
+def solve_native(run, feature_path, job_path, engine, field, tools):
+    output = run / "solution"
+    args = [
+        sys.executable,
+        ROOT / "scripts/solve_native.py",
+        "--model",
+        feature_path,
+        "--job",
+        job_path,
+        "--engine",
+        engine,
+        "--field",
+        field,
+        "--output",
+        output,
+    ]
+    keys = (
+        ("rust-polynomial",) if engine == "rust" else ("cli", "prepare-regular", engine)
+    )
+    for key in keys:
+        args.extend(["--" + key, tools[key]])
+    with (run / "solve.log").open("w") as log:
+        result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT)
+    if result.returncode:
+        diagnostic = (run / "solve.log").read_text()[-1600:].strip()
+        if "strict positive Jacobian certificate" in diagnostic:
+            raise ValueError(
+                "Le profil sélectionné exige une carte régulière sur chaque cellule. "
+                "Le certificat requis manque pour cette géométrie."
+            )
+        raise ValueError(f"Calcul refusé par {engine}. {diagnostic}")
+    return output
+
+
+class Companion:
+    def __init__(self, folder, tools):
+        self.folder = folder
+        self.tools = tools
+        self.results = folder.parent / "simulation-results"
+        self.results.mkdir(exist_ok=True)
+        self.receipt = self.results / "latest.json"
+
+    def status(self, state, message, **data):
+        value = {
+            **data,
+            "available": bool(engines(self.tools)) and state != "stopped",
+            "engines": engines(self.tools),
+            "state": state,
+            "message": message,
+        }
+        write_json(self.folder / STATUS, value)
+        return value
+
+    def locked(self, action):
+        # A desktop and a separately managed consumer can target the same profile.
+        with (self.results / ".worker.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return False
+            return action()
+
+    def start(self):
+        return self.locked(self._resume)
+
+    def _resume(self):
+        if self.receipt.is_file():
+            last = read_json(self.receipt)
+            if last["state"] in ("complete", "failed"):
+                return self.status(
+                    **{
+                        k: v
+                        for k, v in last.items()
+                        if k not in ("available", "engines")
+                    }
+                )
+            info = {
+                k: v
+                for k, v in last.items()
+                if k not in ("available", "engines", "state", "message")
+            }
+            return self.record("failed", "Calcul interrompu avant sa fin.", info)
+        return self.status("ready", "Compagnon de simulation prêt.")
+
+    def solve(self, request):
+        meta = identity(request)
+        engine, field, job = (request.get(k) for k in ("engine", "field", "job"))
+        meta.update(engine=engine, field=field)
+        self.record("running", "Calcul en cours.", meta)
+        if engine not in engines(self.tools):
+            raise ValueError("Ce moteur de calcul est indisponible sur ce poste.")
+        if field not in FIELDS[engine]:
+            raise ValueError("Ce moteur ne prend pas en charge le champ demandé.")
+        if (
+            not isinstance(job, dict)
+            or job.get("schema") != "solidcraft_mechanical_job_v1"
+        ):
+            raise ValueError("Définition mécanique v1 requise.")
+        revision = meta["revision"].removeprefix("sha256:")
+        sidecar = self.folder / f"native-{meta['uuid']}-{revision}.json"
+        if sidecar.is_symlink() or not sidecar.is_file():
+            raise ValueError("La révision native sélectionnée est introuvable.")
+        data = sidecar.read_bytes()
+        if hashlib.sha256(data).hexdigest() != revision:
+            raise ValueError("L’empreinte de la révision native a changé.")
+        feature = json.loads(data)
+        if (
+            feature.get("schema") != "native_feature_v1"
+            or feature.get("uuid") != meta["uuid"]
+        ):
+            raise ValueError("Le corps et la révision de l’étude ne correspondent pas.")
+        run = Path(tempfile.mkdtemp(prefix="study-", dir=self.results))
+        feature_path, job_path = run / "feature.json", run / "job.json"
+        feature_path.write_bytes(data)
+        write_json(job_path, job)
+        meta.update(
+            body_digest=feature["body_digest"],
+            job_sha256=hashlib.sha256(job_path.read_bytes()).hexdigest(),
+            folder=str(run),
+        )
+        self.record("running", "Assemblage et résolution en cours.", meta)
+        output = solve_native(run, feature_path, job_path, engine, field, self.tools)
+        summary = read_json(output / "result.json")
+        meta.update(
+            energy_n_mm=summary["strain_energy_n_mm"],
+            reactions_n=summary["reaction_force_n"],
+            free_dofs=summary["free_dofs"],
+        )
+        self.record("running", "Calcul terminé. Préparation des champs.", meta)
+        try:
+            from native_result_view import export_result
+
+            vtu = export_result(output, feature_path, job_path, engine)
+        except Exception as error:
+            raise RuntimeError(
+                f"Calcul terminé. L’export des champs a échoué. {error}"
+            ) from error
+        meta["vtu"] = str(vtu.resolve(strict=True))
+        self.record("complete", "Calcul terminé. Les champs sont disponibles.", meta)
+
+    def record(self, state, message, data):
+        receipt = self.status(state, message, **data)
+        write_json(self.receipt, receipt)
+        if "folder" in data:
+            write_json(Path(data["folder"]) / "receipt.json", receipt)
+        return receipt
+
+    def open(self, request):
+        wanted = identity(request)
+        last = read_json(self.receipt)
+        if last["state"] != "complete" or identity(last) != wanted:
+            raise ValueError(
+                "Ce résultat ne correspond plus à la révision et à l’étude sélectionnées."
+            )
+        amplification = float(request.get("amplification", 1.0))
+        if not math.isfinite(amplification) or amplification < 0:
+            raise ValueError("Le facteur d’amplification doit être positif ou nul.")
+        from native_result_view import open_result
+
+        open_result(
+            Path(last["vtu"]),
+            amplification=amplification,
+            quantity=request.get("quantity", "displacement_norm_mm"),
+        )
+        self.status(
+            **{
+                k: v
+                for k, v in last.items()
+                if k not in ("available", "engines", "message")
+            },
+            message="Ouverture du résultat dans le visualiseur.",
+        )
+
+    def consume(self):
+        if not any((self.folder / name).exists() for name in (REQUEST, OPEN)):
+            return False
+        return self.locked(self._consume_one)
+
+    def _consume_one(self):
+        for name, handler in ((REQUEST, self.solve), (OPEN, self.open)):
+            path = self.folder / name
+            processing = path.with_suffix(".processing")
+            try:
+                path.replace(processing)
+            except FileNotFoundError:
+                continue
+            request = {}
+            try:
+                if processing.is_symlink() or not processing.is_file():
+                    raise ValueError("Fichier de demande invalide.")
+                request = read_json(processing)
+                handler(request)
+            except Exception as error:
+                try:
+                    meta = identity(request)
+                except ValueError:
+                    meta = {}
+                if name == REQUEST:
+                    if meta and self.receipt.is_file():
+                        old = read_json(self.receipt)
+                        if (
+                            old.get("state") == "running"
+                            and old.get("study_id") == meta["study_id"]
+                        ):
+                            meta = {
+                                k: v
+                                for k, v in old.items()
+                                if k not in ("state", "available", "engines", "message")
+                            }
+                    self.record("failed", str(error), meta)
+                else:
+                    self.status("failed", str(error), **meta)
+            finally:
+                processing.unlink(missing_ok=True)
+            return True
+        return False

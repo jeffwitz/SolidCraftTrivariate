@@ -16,12 +16,18 @@ mod face_extrude;
 mod face_spline;
 mod fieldcraft_bridge;
 mod ribbon;
+mod simulation_workspace;
 
 struct Plugin;
 
 impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
         let params: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
+        // This read-only change listener has no host command or file authority.
+        if entry == "simulation-clear" {
+            craft::plugin::ui::clear_data("etude")?;
+            return Ok("null".to_owned());
+        }
         // The scratch preview cannot read document snapshots or update companion files.
         // Keep native edits and their persisted operands together on Apply.
         let mode = commands::run("plugin.preview", "{}")?;
@@ -39,6 +45,7 @@ impl Guest for Plugin {
             "extrude-active-sketch" => extrude_active_sketch(&params),
             "extrude-active-timeline" => extrude_active_timeline(),
             "build-recipe" => build_recipe(&params),
+            entry if entry.starts_with("simulation-") => ribbon::simulation_command(entry, &params),
             "fieldcraft-iga-solve-display" => fieldcraft_bridge::queue(&params),
             "fieldcraft-iga-status" => fieldcraft_bridge::status(),
             _ => Err(invalid("entry", format!("unknown entry `{entry}`"))),

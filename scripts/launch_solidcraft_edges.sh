@@ -66,7 +66,7 @@ find_wasm_tools() {
 if [[ $BUILD == 1 ]]; then
   echo "== building kernel CLI and plugin from $(git -C "$ROOT" rev-parse --short HEAD)"
   CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}" \
-    cargo build --locked --offline --release --bin solidcraft-trivariate \
+    cargo build --locked --offline --release --bin solidcraft-trivariate --example solve_polynomial_native --example prepare_regular_parents \
     --manifest-path "$ROOT/Cargo.toml"
   CARGO_TARGET_DIR="$ROOT/target-wasm" \
     cargo build --locked --offline --release --target wasm32-unknown-unknown \

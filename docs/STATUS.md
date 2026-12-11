@@ -1,5 +1,17 @@
 # Project status
 
+**S5.7 — Simulation in SolidCraft 0.52.** Plugin 0.6.0 adds a French Simulation workspace.
+Select the support and load faces, enter the material and traction, then run the chosen engine.
+The companion associates fields with the selected native revision and mechanical job.
+Desktop reception covered a five-parent filleted pocket, a depth change with result invalidation
+and a second solve. A regular four-parent drilled part used the same geometry and job across
+Rust, G+Smo and MFEM. The default engine is Rust. The external engines require their optional
+local executables. F3D or ParaView displays the exported fields. After a CAD edit, select the
+support and load again. Studies live in the approved profile directory.
+[Workspace](capabilities/solidcraft-simulation-workspace.md) ·
+[Launch and dependencies](capabilities/desktop-native-simulation-companion.md) ·
+[Desktop reception](reviews/s57-simulation/README.md).
+
 **S5.6 — Certified singular-map mechanics in Rust.** The common driver now
 accepts `--engine rust --field certified-polynomial-q2-c0`. It replays the
 native history, constructs an exact temporary conforming partition, certifies
@@ -9,7 +21,7 @@ its filleted counterpart gives 0.03451224779957799 N·mm (438 free DOFs).
 The ten independent SciPy comparisons check the full stiffness, nodal loads,
 reactions, displacements and interior stress on matching polynomial Q2 spaces.
 The production profile covers regular cells and certified first-order parallel
-rails. GUI engine selection and other singularity classes remain open.
+rails. The S5.7 workspace exposes engine selection. Other singularity classes remain open.
 [Usage](capabilities/rust-polynomial-q2.md) ·
 [Certificate](capabilities/certified-native-rail-preparation.md) ·
 [Reception, reproducible inputs and fields](reviews/s56-singular-rust/README.md).

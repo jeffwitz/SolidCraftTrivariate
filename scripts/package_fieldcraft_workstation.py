@@ -1,4 +1,4 @@
-"""Bundle the Linux desktop launcher with its two native executables and sample design."""
+"""Bundle the Linux desktop launcher with native mechanics, optional adapters and a sample design."""
 import argparse
 import json
 from pathlib import Path
@@ -19,9 +19,18 @@ def bundle(package, kernel, helper, notices, dependency_licenses, output):
         helper: "target/release/fieldcraft-iga-archive-bridge",
         ROOT / "plugins/solidcraft-trivariate/README.md": "README.md",
         dependency_licenses: "notices/fieldcraft/THIRD-PARTY-LICENSES.txt",
+        ROOT / "docs/capabilities/desktop-native-simulation-companion.md": "SIMULATION.md",
+        ROOT / "scripts/launch_simulation_kit.sh": "Lancer-SolidCraft.sh",
     }
+    for executable in ("solve_polynomial_native", "prepare_regular_parents"):
+        files[kernel.parent / "examples" / executable] = "target/release/examples/" + executable
+    for name in ("common_job", "export_mesh", "native_geometry", "native_cells", "supports"):
+        rel = f"tools/mfem/{name}.py"
+        files[ROOT / rel] = rel
     for rel in ("scripts/solidcraft_compact_desktop.py", "scripts/solidcraft_compact_profile.py",
-                "scripts/open_matched_bracket.py",
+                "scripts/open_matched_bracket.py", "scripts/native_simulation_bridge.py",
+                "scripts/solve_native.py", "scripts/native_analysis/resolve_job.py",
+                "scripts/native_result_view.py", "scripts/native_analysis/sample_nodal_fields.py",
                 "plugins/solidcraft-trivariate/tests/ribbon-bracket-matched.sc",
                 "plugins/solidcraft-trivariate/tests/ribbon-bracket-design.sc",
                 "plugins/solidcraft-trivariate/tests/companion-bracket/trivariate-model-1.json",

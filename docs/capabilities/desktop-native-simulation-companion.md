@@ -22,10 +22,25 @@ Engine installation does not imply admission of any individual body.
 
 ## Launch and outputs
 
-Run `scripts/launch_solidcraft_edges.sh` from the source checkout. It
-builds the kernel, Rust solver, regular-parent preparer and plugin, starts
-SolidCraft, and serves the isolated profile. Alternatively use the desktop
-kit's `scripts/solidcraft_compact_desktop.py PACKAGE DOCUMENT --profile PROFILE`.
+For the packaged Linux desktop use SolidCraft 0.52.0 with its CLI, Python 3,
+NumPy, SciPy, the VTK Python bindings and F3D or ParaView. On Debian/Ubuntu
+the Python packages are `python3-numpy python3-scipy python3-vtk9`. Extract
+the workstation tarball and run this command **inside the extracted kit**:
+
+```sh
+python3 scripts/solidcraft_compact_desktop.py ./solidcraft-trivariate-*.zip \
+  --profile "$HOME/.local/share/solidcraft-trivariate/simulation" --new-document
+```
+
+This opens a new document in an isolated profile. In SolidCraft create a native
+extrusion, choose the Simulation workspace, set the material, select the
+support and load faces, and press **Calculer**. **État du calcul** reports the
+solve and **Résultats** opens the selected field. Keep the launcher running.
+To reopen a saved native design, replace `--new-document` with its `.sc` path
+and reuse the profile that owns its immutable companion revisions.
+
+From a source checkout run `scripts/launch_solidcraft_edges.sh`. It
+builds the kernel, Rust solver, regular-parent preparer and plugin.
 Configure optional executables on PATH as `gismo_elasticity` and
 `solve_nurbs`, or supply their absolute paths through `SOLIDCRAFT_GISMO`
 and `SOLIDCRAFT_MFEM`. `SOLIDCRAFT_RUST_POLYNOMIAL` and

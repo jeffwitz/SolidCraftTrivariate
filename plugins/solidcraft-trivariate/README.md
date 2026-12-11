@@ -16,10 +16,23 @@ Isolated-stock GUI and headless acceptance and one connected headless
 witness are qualified; general connected GUI remains open. See [current capabilities](../../docs/rtd/reference/current-capabilities.rst)
 and [native feature history](../../docs/rtd/reference/native-feature-history.rst).
 
-The installation and bracket-kit instructions below refer to the earlier
-workstation kit and its pinned SolidCraft 0.48.1 interface. The recent native
-acceptance used SolidCraft 0.52; use a package matched to the reviewed revision.
-Do not infer that a historical tool-only result is a complete native body.
+## Native Simulation workspace (SolidCraft 0.52.0)
+
+The Linux kit supplies the Rust solver for the current native revision.
+Install NumPy, SciPy and the Python VTK bindings for VTU field export, and
+F3D or ParaView to display results. From inside the extracted kit:
+
+```sh
+python3 scripts/solidcraft_compact_desktop.py ./solidcraft-trivariate-*.zip \
+  --profile "$HOME/.local/share/solidcraft-trivariate/simulation" --new-document
+```
+
+Create a native feature and use **Simulation → Matériau, Encastrement,
+Traction, Calculer**. Inspect **État du calcul**, then **Résultats** to
+open the fields. Reopen saved documents with the same profile to retain
+their immutable native sidecars. The packaged `SIMULATION.md` describes
+optional engines and study outputs. The historical FieldCraft recipe and
+bracket viewer documented below remain available separately.
 
 ## Install the desktop analysis kit
 

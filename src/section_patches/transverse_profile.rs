@@ -339,6 +339,52 @@ pub fn transverse_profile_cut(
     depth: &Q,
     profile: &Json,
 ) -> Result<NurbsBody> {
+    cut_with_partition(
+        before,
+        section,
+        previous,
+        contour,
+        entry_face_identity,
+        frame,
+        depth,
+        profile,
+        false,
+    )
+}
+/// Construct maximal straight axial parents, including partial lateral interfaces.
+pub fn transverse_profile_cut_compact(
+    before: &NurbsBody,
+    section: &SectionHistory,
+    previous: &[NativeOperation],
+    contour: &str,
+    entry_face_identity: &str,
+    frame: &PocketFrame,
+    depth: &Q,
+    profile: &Json,
+) -> Result<NurbsBody> {
+    cut_with_partition(
+        before,
+        section,
+        previous,
+        contour,
+        entry_face_identity,
+        frame,
+        depth,
+        profile,
+        true,
+    )
+}
+fn cut_with_partition(
+    before: &NurbsBody,
+    section: &SectionHistory,
+    previous: &[NativeOperation],
+    contour: &str,
+    entry_face_identity: &str,
+    frame: &PocketFrame,
+    depth: &Q,
+    profile: &Json,
+    compact: bool,
+) -> Result<NurbsBody> {
     crate::curved_skeleton::validate_profile(profile)?;
     if profile.field("id")?.text()? != contour {
         return Err("transverse_profile_identity_mismatch");
@@ -358,6 +404,7 @@ pub fn transverse_profile_cut(
             frame,
             depth,
             profile,
+            compact,
         );
     }
     let stock = local(&stock_world, frame)?;
@@ -457,6 +504,7 @@ pub fn transverse_profile_cut(
             frame,
             depth,
             profile,
+            compact,
         ) {
             Ok(body) => return Ok(body),
             Err(

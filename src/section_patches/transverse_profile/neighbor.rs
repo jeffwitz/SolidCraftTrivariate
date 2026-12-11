@@ -62,6 +62,7 @@ pub(super) fn cut(
     frame: &PocketFrame,
     depth: &Q,
     profile: &Json,
+    compact: bool,
 ) -> Result<NurbsBody> {
     let [NativeOperation::BlindPocket { .. }, ..] = ops else {
         return Err("crossing_connected_requires_prior_pocket");
@@ -97,8 +98,16 @@ pub(super) fn cut(
     for op in ops {
         local_hist.push_operation(op.clone(), None)?;
     }
-    let mut replacement =
-        super::crossing::build(local_hist.body(), &iso, ops, id, frame, depth, profile)?;
+    let mut replacement = super::crossing::build(
+        local_hist.body(),
+        &iso,
+        ops,
+        id,
+        frame,
+        depth,
+        profile,
+        compact,
+    )?;
     let mut joins = Vec::new();
     for link in &placeholders {
         joins.extend(reconnect(&replacement, stock, link)?);

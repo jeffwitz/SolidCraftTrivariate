@@ -12,6 +12,23 @@ use crate::{
 };
 use std::collections::BTreeMap;
 
+mod compact;
+
+struct Partition {
+    tagged: Vec<Tagged>,
+    exterior: Vec<BoundaryRegion>,
+    interfaces: Vec<VolumeInterface>,
+}
+
+fn whole(side: &BlockSide) -> BoundaryRegion {
+    BoundaryRegion {
+        parent_id: side.block.clone(),
+        axis: side.axis,
+        upper: side.upper,
+        domain: [[Ratio::zero(), Ratio::one()]; 2],
+    }
+}
+
 struct Cut {
     stock: Bounds,     // The canonical origin lies on the axis of the old pocket.
     side: [[Q; 2]; 2], // Cutter's y and z bounds in that frame.
@@ -121,27 +138,54 @@ impl Cut {
         }
         Ok(out)
     }
-    /// Classify each exterior face from its explicit construction, clipping
-    /// planes and original design definitions. An unexplained face is fatal.
+    fn layered(&self) -> Result<Partition> {
+        let tagged = self.blocks()?;
+        let blocks: Vec<_> = tagged.iter().map(|t| t.block.clone()).collect();
+        let topology = enumerate_faces(&blocks)?;
+        if !topology.collapsed.is_empty() {
+            return Err("crossing_unexpected_collapsed_face");
+        }
+        let interfaces = topology
+            .interfaces
+            .iter()
+            .map(|i| VolumeInterface {
+                first: whole(&i.first),
+                second: whole(&i.second),
+                orientation: i.orientation,
+            })
+            .collect();
+        Ok(Partition {
+            tagged,
+            interfaces,
+            exterior: topology.exterior.iter().map(whole).collect(),
+        })
+    }
+
+    /// Keep a single lineage classifier for both the historical layered
+    /// partition and the locally maximal axial charts.
     fn body(
         &self,
         before: &NurbsBody,
         stock: &NurbsBody,
         req: &BlindPocketRequest,
+        compact: bool,
     ) -> Result<NurbsBody> {
-        let tagged = self.blocks()?;
+        let Partition {
+            tagged,
+            exterior,
+            interfaces,
+        } = if compact {
+            self.compact()?
+        } else {
+            self.layered()?
+        };
         let tag = tagged
             .iter()
-            .map(|t| (t.block.id.clone(), (t.ring, t.lip)))
+            .map(|t| (t.block.id.as_str(), (t.ring, t.lip)))
             .collect::<BTreeMap<_, _>>();
-        let blocks = tagged.into_iter().map(|t| t.block).collect::<Vec<_>>();
-        let topology = enumerate_faces(&blocks)?;
-        if !topology.collapsed.is_empty() {
-            return Err("crossing_unexpected_collapsed_face");
-        }
-        let parents = blocks
+        let parents = tagged
             .iter()
-            .map(|p| NurbsVolume::from_bezier(p).map_err(|_| "crossing_parent_storage"))
+            .map(|t| NurbsVolume::from_bezier(&t.block).map_err(|_| "crossing_parent_storage"))
             .collect::<Result<Vec<_>>>()?;
         let index = parents
             .iter()
@@ -153,17 +197,16 @@ impl Cut {
             &self.side[0],
         )?;
         let mut boundary_regions = vec![];
-        let region = |s: &BlockSide| BoundaryRegion {
-            parent_id: s.block.clone(),
-            axis: s.axis,
-            upper: s.upper,
-            domain: [[Ratio::zero(), Ratio::one()]; 2],
-        };
-        for s in &topology.exterior {
-            let p = index[s.block.as_str()];
-            let (ring, lip) = tag[&s.block];
+        for region in exterior {
+            let s = BlockSide {
+                block: region.parent_id.clone(),
+                axis: region.axis,
+                upper: region.upper,
+            };
+            let p = index[region.parent_id.as_str()];
+            let (ring, lip) = tag[region.parent_id.as_str()];
             let mut r = DesignBoundaryRegion {
-                region: region(s),
+                region,
                 feature: String::new(),
                 lineage: object([]),
                 metadata: object([]),
@@ -211,7 +254,7 @@ impl Cut {
                         && !contacts[*j].error_mm.is_zero()
                         && [self.stock[0][0].clone(), Q::zero()].into_iter().any(|x| {
                             let anchor = [x, self.side[0][*j].clone()];
-                            shared_wall(p, s, &anchor, &contacts[*j].point)
+                            shared_wall(p, &s, &anchor, &contacts[*j].point)
                         }))
             }) {
                 r.feature = format!("feature/{}/wall", self.contour);
@@ -237,15 +280,6 @@ impl Cut {
             }
             boundary_regions.push(r);
         }
-        let interfaces = topology
-            .interfaces
-            .iter()
-            .map(|i| VolumeInterface {
-                first: region(&i.first),
-                second: region(&i.second),
-                orientation: i.orientation,
-            })
-            .collect();
         let body = NurbsBody {
             parents,
             interfaces,
@@ -265,6 +299,7 @@ pub(super) fn build(
     frame: &PocketFrame,
     depth: &Q,
     profile: &Json,
+    compact: bool,
 ) -> Result<NurbsBody> {
     let [NativeOperation::BlindPocket { request }, suffix @ ..] = prior else {
         return Err("crossing_requires_single_prior_pocket");
@@ -366,7 +401,7 @@ pub(super) fn build(
         fillet,
         contour: contour.to_string(),
     };
-    let mut out = cut.body(before, &stock, request)?;
+    let mut out = cut.body(before, &stock, request, compact)?;
     world(&mut out, &axes)?;
     Ok(out)
 }

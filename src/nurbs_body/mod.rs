@@ -4,6 +4,7 @@
 //! construction-specific proof of global material coverage.
 
 pub(crate) mod assembly;
+pub(crate) mod axial_columns;
 pub mod codec;
 pub(crate) mod geometry;
 mod lineage;

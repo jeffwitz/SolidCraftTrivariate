@@ -114,9 +114,6 @@ fn core(edges: [Curve; 4], cut: bool) -> Result<Core> {
 }
 pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> {
     let contacts = super::super::left_circle_contacts(c, r, ys)?;
-    if contacts.iter().any(|e| !e.error_mm.is_zero()) {
-        return Err("crossing_nonrational_trim");
-    }
     let [lo, hi] = contacts.map(|q| std::array::from_fn::<_, 2, _>(|k| (&q.point[k] - &c[k]) / r));
     if !(lo[1].is_negative() && hi[1].is_positive()) {
         return Err("crossing_chord_must_straddle_axis");

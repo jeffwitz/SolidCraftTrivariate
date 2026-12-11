@@ -281,7 +281,7 @@ fn crossing_rational_wall_and_floor_uses_the_union_of_voids() {
         let s = size as f64;
         let y = s / 2.;
         let floor = 3. * s / 4.;
-        let a = 3. * s / 40.;
+        let a = if i % 2 == 0 { 3. * s / 40. } else { s / 16. };
         let ys = [y - a, y + a];
         let zs = [floor - s / 32., floor + s / 32.];
         let v = [

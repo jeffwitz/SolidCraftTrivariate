@@ -384,6 +384,14 @@ pub(super) fn spans_with_entities(sketch: &Value) -> Result<Profile, String> {
                 let b = getp(curve.get("b").ok_or("line end is missing")?)?;
                 out.push(vec![h(a), h(b)]);
             }
+            "arc" => {
+                let centre = getp(curve.get("c").ok_or("arc centre is missing")?)?;
+                let start = getp(curve.get("a").ok_or("arc start is missing")?)?;
+                let end = getp(curve.get("b").ok_or("arc end is missing")?)?;
+                out.push(solidcraft_trivariate::section_patches::sketch_quarter_arc(
+                    centre, start, end,
+                )?);
+            }
             "spline" => {
                 let refs = curve
                     .get("pts")

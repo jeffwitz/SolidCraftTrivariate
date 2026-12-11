@@ -177,7 +177,7 @@ pub(crate) fn existing_blind_pocket_matches_sketch(
     let Some(import) = section_import(body)? else {
         return Ok(false);
     };
-    if has_authored_spline(sketch) {
+    if authored_circle(sketch).is_none() {
         return Ok(
             spline_cut::existing_entry(&import.feature, sketch_id, host_entry_face)?.is_some(),
         );
@@ -526,24 +526,8 @@ pub(super) fn apply(
 /// coordinates) and radius. Anything else is not a native through cut.
 fn sketch_circle(sketch: &Value) -> Result<(String, [f64; 2], f64), PluginError> {
     let root = sketch.get("sketch").unwrap_or(sketch);
-    let curves: Vec<&Value> = root["curves"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|c| c["construction"] != true && c.get("link").and_then(Value::as_str).is_none())
-        .collect();
-    let [circle] = curves.as_slice() else {
-        return Err(bad(
-            "contour",
-            "a native through cut takes a sketch with exactly one circle",
-        ));
-    };
-    if circle["type"] != "circle" {
-        return Err(bad(
-            "contour",
-            "a native through cut takes a sketch with exactly one circle",
-        ));
-    }
+    let circle = authored_circle(sketch)
+        .ok_or_else(|| bad("contour", "expected a single authored circle"))?;
     let id = circle["id"]
         .as_str()
         .filter(|s| !s.is_empty())
@@ -594,13 +578,17 @@ struct NativeCutInput {
     upper: bool,
 }
 
-fn has_authored_spline(sketch: &Value) -> bool {
+/// Preserve the specialized circular construction only for a single authored
+/// circle. All other profiles go through the contour planner, which checks
+/// closure and certifies the cut. Linked face edges are sketch references.
+fn authored_circle(sketch: &Value) -> Option<&Value> {
     let root = sketch.get("sketch").unwrap_or(sketch);
-    root["curves"].as_array().into_iter().flatten().any(|c| {
-        c["construction"] != true
-            && c.get("link").and_then(Value::as_str).is_none()
-            && c["type"] == "spline"
-    })
+    let mut curves = root["curves"]
+        .as_array()?
+        .iter()
+        .filter(|c| c["construction"] != true && c.get("link").and_then(Value::as_str).is_none());
+    let first = curves.next()?;
+    (first["type"] == "circle" && curves.next().is_none()).then_some(first)
 }
 
 #[path = "section_spline_cut.rs"]
@@ -626,7 +614,7 @@ pub(crate) fn native_through_cut(
     else {
         return Ok(None);
     };
-    if has_authored_spline(sketch) {
+    if authored_circle(sketch).is_none() {
         return spline_cut::apply(
             feature,
             &reference,
@@ -1109,6 +1097,24 @@ fn verify_cap_edge(edge: &EdgeRow, z: f64) -> Result<(), PluginError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_single_authored_circle_uses_the_circular_operator() {
+        let classify = |curves| authored_circle(&serde_json::json!({"curves": curves})).is_some();
+        let circle = serde_json::json!({"type": "circle"});
+        let line = serde_json::json!({"type": "line"});
+        assert!(classify(vec![
+            circle.clone(),
+            serde_json::json!({"type":"line","link":"j1"})
+        ]));
+        assert!(!classify(vec![line.clone(); 4]));
+        assert!(!classify(vec![
+            line.clone(),
+            serde_json::json!({"type":"arc"})
+        ]));
+        assert!(!classify(vec![serde_json::json!({"type":"spline"})]));
+        assert!(!classify(vec![line, circle]));
+    }
 
     fn edge(start: [f64; 3], end: [f64; 3]) -> EdgeRow {
         EdgeRow {

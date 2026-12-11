@@ -1,5 +1,15 @@
 # Project status
 
+**Derived conforming analysis (route C), first desktop-model replay.** At
+`313f9898`, the certified Rust polynomial Q2/C0 driver solved the compact
+filleted pocket at h0 with 5 native parents, 13 analysis cells and 438 free
+vector DOFs. The crossed desktop revision `48141c4d` gave 59 parents, 59
+cells and 1,947 free DOFs with the start face fixed and end face loaded.
+Both native input files retained their SHA-256 after solving. The crossed
+construction already produced the 59 parents before analysis. Demonstrating
+local editing after a crossing and measuring amplification on progressively
+closer partitions remain open. No owner decision is needed.
+
 **S6.1 — uniform h refinement for certified native Q2/C0 fields (candidate, 2026-12-11).**
 Branch `luna/s61-h-refinement`, based on `847a7a5b`. The certified Rust
 mechanics path now accepts a uniform h level from the CLI, desktop companion

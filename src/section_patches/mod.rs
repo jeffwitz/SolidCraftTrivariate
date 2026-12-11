@@ -16,6 +16,8 @@
 mod cap_parent;
 mod caps;
 mod circle_contact;
+mod circular_rails;
+pub use circular_rails::circular_crossing_rails;
 mod conforming;
 mod connected_blind_pocket;
 mod coons;

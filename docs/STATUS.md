@@ -1,5 +1,7 @@
 # Project status
 
+**Closed-profile subtractive extrusion (integration).** The SolidCraft adapter now routes authored closed contours to the native profile planner. A lateral cut records its sketch, support, frame and depth for deterministic replay. The transverse operator admits separable stock slabs. Desktop reception is in progress on the existing filleted pocket. A cutter that crosses the pocket wall has a recorded atomic refusal. [Desktop witnesses](reviews/transverse-profile-desktop/README.md) · [Crossing case](blockers/2026-12-11-crossing-transverse-profile.md).
+
 **Circular blind-pocket floor chamfer.** Plugin 0.6.2 resolves an arc of the
 wall-to-floor circle on a compact native pocket, including a pocket with a
 disjoint opening fillet. The native operation keeps the five parent identities

@@ -23,6 +23,12 @@ pub(crate) use input::admits;
 pub(crate) use input::{parse_section, Loop, Sketch};
 use std::collections::BTreeSet;
 
+/// Check the exact span weights, identities and projective closure of a persisted cutter.
+pub(crate) fn validate_profile(contour: &Json) -> Result<(), &'static str> {
+    contour.keys(&["id", "nurbs_entities"])?;
+    input::contour(contour, &[]).map(|_| ())
+}
+
 pub(crate) const METHOD: &str = "exact_nurbs_collar_on_polygon_planner";
 const MAX_ROUNDS: usize = 8;
 const MIN_LOOP_SPANS: usize = 4;

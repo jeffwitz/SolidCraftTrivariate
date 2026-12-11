@@ -34,6 +34,8 @@ mod offset_fit;
 mod pocket_rim;
 mod sketch_input;
 mod through_cut;
+mod transverse_profile;
+pub use transverse_profile::transverse_profile_cut;
 mod treatments;
 
 pub use caps::CapTreatment;
@@ -57,10 +59,10 @@ pub use native_feature::{
 };
 pub use native_history::{
     BlindPocketRequest, EditEngine, NativeEdit, NativeHistory, NativeOperation, NativeRequest,
-    PartitionChange, Rebuilt, Source, ThroughCutRequest,
+    PartitionChange, Rebuilt, Source, ThroughCutRequest, TransverseProfileRequest,
 };
 pub use pocket_rim::edit_blind_pocket_opening_rim;
-pub use sketch_input::{section_recipe_from_spans, sketch_quarter_arc};
+pub use sketch_input::{closed_profile_from_spans, section_recipe_from_spans, sketch_quarter_arc};
 pub use through_cut::{
     blind_pocket, blind_pocket_with_mode, through_cut, BlindPocketEdit, CircularBlindPocket,
     PocketConstruction, PocketConstructionMode, PocketEntry, PocketFrame, SlabSplit, ThroughCut,

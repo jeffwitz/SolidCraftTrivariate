@@ -384,6 +384,24 @@ pub(super) fn spans_with_entities(sketch: &Value) -> Result<Profile, String> {
                 let b = getp(curve.get("b").ok_or("line end is missing")?)?;
                 out.push(vec![h(a), h(b)]);
             }
+            "circle" => {
+                let centre = getp(curve.get("c").ok_or("circle centre is missing")?)?;
+                let r = number(
+                    curve.get("r").ok_or("circle radius is missing")?,
+                    "circle radius",
+                )?;
+                if r <= 0. {
+                    return Err("circle radius must be positive".into());
+                }
+                let points = [[r, 0.], [0., r], [-r, 0.], [0., -r]].map(|v| add(centre, v));
+                for k in 0..4 {
+                    out.push(solidcraft_trivariate::section_patches::sketch_quarter_arc(
+                        centre,
+                        points[k],
+                        points[(k + 1) % 4],
+                    )?);
+                }
+            }
             "arc" => {
                 let centre = getp(curve.get("c").ok_or("arc centre is missing")?)?;
                 let start = getp(curve.get("a").ok_or("arc start is missing")?)?;

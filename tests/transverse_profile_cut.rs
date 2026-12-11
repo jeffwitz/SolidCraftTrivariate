@@ -1,0 +1,271 @@
+use num_rational::BigRational as Q;
+use solidcraft_trivariate::{
+    edge_ops::{EdgeOperation, RationalMeasure},
+    json::Json,
+    nurbs_body::NurbsBody,
+    section_patches::{
+        section_recipe_from_spans, transverse_profile_cut, BlindPocketRequest, CircularBlindPocket,
+        NativeFeature, PocketEntry, PocketFrame,
+    },
+};
+
+fn q(n: i64, d: i64) -> Q {
+    Q::new(n.into(), d.into())
+}
+fn xyz(p: [i64; 3]) -> [Q; 3] {
+    p.map(|n| q(n, 1))
+}
+fn polygon(v: &[[f64; 2]]) -> Vec<Vec<[f64; 3]>> {
+    (0..v.len())
+        .map(|i| {
+            [v[i], v[(i + 1) % v.len()]]
+                .map(|[x, y]| [x, y, 1.])
+                .to_vec()
+        })
+        .collect()
+}
+fn recipe(spans: &[Vec<[f64; 3]>], height: f64, id: &str) -> Json {
+    let edges = (0..spans.len())
+        .map(|i| format!("e{i}"))
+        .collect::<Vec<_>>();
+    section_recipe_from_spans(spans, &edges, height, id).unwrap()
+}
+fn face_frame(s: usize, size: i64, offset: [i64; 2]) -> (PocketFrame, String) {
+    let [x, y] = offset;
+    let (o, u, n, side) = match s {
+        0 => ([x, y, 0], [1, 0, 0], [0, -1, 0], 0),
+        1 => ([x + size, y, 0], [0, 1, 0], [1, 0, 0], 1),
+        2 => ([x + size, y + size, 0], [-1, 0, 0], [0, 1, 0], 2),
+        _ => ([x, y + size, 0], [0, -1, 0], [-1, 0, 0], 3),
+    };
+    (
+        PocketFrame {
+            origin: xyz(o),
+            x_axis: xyz(u),
+            y_axis: xyz([0, 0, 1]),
+            normal: xyz(n),
+        },
+        format!(r#"["stock-op","lateral","e{side}"]"#),
+    )
+}
+fn stock(size: i64, off: [i64; 2], pocket: bool) -> NativeFeature {
+    let [x, y] = off.map(|v| v as f64);
+    let side = size as f64;
+    let base = recipe(
+        &polygon(&[[x, y], [x + side, y], [x + side, y + side], [x, y + side]]),
+        side,
+        "stock",
+    );
+    let mut f = NativeFeature::new("plate".into(), base).unwrap();
+    if pocket {
+        f.blind_pocket(BlindPocketRequest {
+            pocket: CircularBlindPocket {
+                contour: "bore".into(),
+                operation_id: "bore-op".into(),
+                entity: "circle".into(),
+                centre: [q(2 * off[0] + size, 2), q(2 * off[1] + size, 2)],
+                radius: q(size, 8),
+                depth: q(size, 4),
+                entry: PocketEntry::Upper,
+            },
+            frame: PocketFrame {
+                origin: xyz([0; 3]),
+                x_axis: xyz([1, 0, 0]),
+                y_axis: xyz([0, 1, 0]),
+                normal: xyz([0, 0, 1]),
+            },
+            sketch_feature: "sketch".into(),
+            entities: vec!["circle".into()],
+            host_entry_face: "anchored".into(),
+            entry_face_identity: r#"["stock-op","cap_end",null]"#.into(),
+            entry_region: None,
+            target_parent_hint: None,
+        })
+        .unwrap();
+        f.cap_edit(
+            "bore",
+            true,
+            EdgeOperation::Fillet {
+                radius_mm: RationalMeasure {
+                    numerator: i128::from(size),
+                    denominator: 128,
+                },
+            },
+        )
+        .unwrap();
+    }
+    f
+}
+fn profile(cx: f64, cy: f64, w: f64, rounded: bool) -> Json {
+    let mut s = polygon(&[
+        [cx - w, cy - w],
+        [cx + w, cy - w],
+        [cx + w, cy + w],
+        [cx - w, cy + w],
+    ]);
+    if rounded {
+        for (i, line) in s.iter_mut().enumerate() {
+            let [x0, y0, _] = line[0];
+            let [x1, y1, _] = line[1];
+            let b = [[0., -w / 4.], [w / 4., 0.], [0., w / 4.], [-w / 4., 0.]][i];
+            line.insert(1, [(x0 + x1) / 2. + b[0], (y0 + y1) / 2. + b[1], 1.]);
+        }
+    }
+    recipe(&s, 1., "tool").field("outer").unwrap().clone()
+}
+fn cut(
+    f: &NativeFeature,
+    side: usize,
+    size: i64,
+    offset: [i64; 2],
+    p: &Json,
+    depth: Q,
+) -> Result<NurbsBody, &'static str> {
+    let (frame, face) = face_frame(side, size, offset);
+    let previous = f
+        .edits()
+        .iter()
+        .map(|e| e.operation.clone())
+        .collect::<Vec<_>>();
+    transverse_profile_cut(
+        f.body(),
+        f.section(),
+        &previous,
+        p.field("id")?.text()?,
+        &face,
+        &frame,
+        &depth,
+        p,
+    )
+}
+#[test]
+fn separated_orthogonal_spline_preserves_the_old_pocket_and_fillet() {
+    let f = stock(8, [0, 0], true);
+    let before = f.body().clone();
+    let p = profile(1., 2., 0.4375, true);
+    let b = cut(&f, 3, 8, [0, 0], &p, q(1, 2)).unwrap();
+    for role in ["blind_floor", "cap_fillet", "pocket_floor"] {
+        assert!(
+            b.boundary_regions
+                .iter()
+                .any(|r| r.lineage.field("role").and_then(Json::text) == Ok(role)),
+            "{role}"
+        );
+    }
+    b.validate_structure().unwrap();
+    b.validate_interface_orientation().unwrap();
+    assert!(b
+        .export_step_split_edges()
+        .unwrap()
+        .contains("MANIFOLD_SOLID_BREP"));
+    assert_eq!(before, *f.body());
+}
+#[test]
+fn centered_rectangle_has_an_axial_separator_and_closed_step() {
+    let f = stock(8, [0, 0], true);
+    let p = profile(4., 2., 0.5, false);
+    let b = cut(&f, 3, 8, [0, 0], &p, q(1, 2)).unwrap();
+    assert!(b
+        .export_step_split_edges()
+        .unwrap()
+        .contains("MANIFOLD_SOLID_BREP"));
+}
+#[test]
+fn crossing_tool_refuses_atomically() {
+    let f = stock(8, [0, 0], true);
+    let p = profile(4., 7., 0.5, true);
+    let digest = f.revision();
+    assert!(cut(&f, 0, 8, [0, 0], &p, q(8, 1)).is_err());
+    assert_eq!(f.revision(), digest);
+}
+#[test]
+fn seeded_translated_rotated_and_scaled_closed_profiles() {
+    let mut state = 0x5e46d134u64;
+    for i in 0..50 {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let s = 8 << (i % 2);
+        let offset = [(state >> 50) as i64 % 12 - 6, (state >> 43) as i64 % 16 - 8];
+        let side = i % 4;
+        let f = stock(s, offset, i % 5 == 0);
+        let width = (2 + (state >> 24) % 3) as f64 / 64. * s as f64;
+        let p = profile(
+            s as f64 / 8.,
+            s as f64 * (2. + ((state >> 40) % 3) as f64) / 8.,
+            width,
+            i % 2 == 0,
+        );
+        let depth = if i % 3 == 0 { q(s, 1) } else { q(s, 16) };
+        let b = cut(&f, side, s, offset, &p, depth).unwrap_or_else(|e| panic!("case {i}: {e}"));
+        b.validate_structure().unwrap();
+        b.validate_interface_orientation().unwrap();
+    }
+}
+
+#[test]
+fn public_entry_point_rejects_mismatched_names_and_malformed_nurbs() {
+    let f = stock(8, [0, 0], false);
+    let (frame, face) = face_frame(0, 8, [0, 0]);
+    let p = profile(1., 2., 0.5, false);
+    assert_eq!(
+        transverse_profile_cut(
+            f.body(),
+            f.section(),
+            &[],
+            "other",
+            &face,
+            &frame,
+            &q(1, 2),
+            &p
+        )
+        .unwrap_err(),
+        "transverse_profile_identity_mismatch"
+    );
+    let mut invalid = p.clone();
+    let Json::Object(ref mut obj) = invalid else {
+        unreachable!()
+    };
+    let Some(Json::Array(rows)) = obj.get_mut("nurbs_entities") else {
+        unreachable!()
+    };
+    let Json::Object(first) = &mut rows[0] else {
+        unreachable!()
+    };
+    first.insert("knots".into(), Json::Array(Vec::new()));
+    let prior = f.revision();
+    assert!(cut(&f, 0, 8, [0, 0], &invalid, q(1, 2)).is_err());
+    assert_eq!(f.revision(), prior);
+}
+
+#[test]
+fn desktop_periodic_spline_and_rounded_rectangle_keep_partial_side_intervals() {
+    let source = stock(8, [0, 0], true);
+    let (mut frame, face) = face_frame(3, 8, [0, 0]);
+    frame.origin = xyz([0; 3]);
+    let previous = source
+        .edits()
+        .iter()
+        .map(|e| e.operation.clone())
+        .collect::<Vec<_>>();
+    for text in [
+        include_str!("regressions/transverse_profile/spline-profile.json"),
+        include_str!("regressions/transverse_profile/rounded-profile.json"),
+    ] {
+        let p = solidcraft_trivariate::json::parse(text).unwrap();
+        let body = transverse_profile_cut(
+            source.body(),
+            source.section(),
+            &previous,
+            p.field("id").unwrap().text().unwrap(),
+            &face,
+            &frame,
+            &q(1, 2),
+            &p,
+        )
+        .unwrap();
+        body.validate_structure().unwrap();
+        assert!(body
+            .export_step_split_edges()
+            .unwrap()
+            .contains("MANIFOLD_SOLID_BREP"));
+    }
+}

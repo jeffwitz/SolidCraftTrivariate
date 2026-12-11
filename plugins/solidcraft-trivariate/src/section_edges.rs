@@ -177,6 +177,9 @@ pub(crate) fn existing_blind_pocket_matches_sketch(
     let Some(import) = section_import(body)? else {
         return Ok(false);
     };
+    if spline_cut::existing_transverse(&import.feature, sketch_id, host_entry_face).is_some() {
+        return Ok(true);
+    }
     if authored_circle(sketch).is_none() {
         return Ok(
             spline_cut::existing_entry(&import.feature, sketch_id, host_entry_face)?.is_some(),
@@ -578,6 +581,12 @@ struct NativeCutInput {
     upper: bool,
 }
 
+/// Plane components use the same host-to-rational conversion as the persisted frame.
+fn lateral_sketch(frame: &[[f64; 3]; 4]) -> bool {
+    quantized_q(frame[3][2], "plane")
+        .is_ok_and(|z| z == solidcraft_trivariate::exact::bezier::Q::from_integer(0.into()))
+}
+
 /// Preserve the specialized circular construction only for a single authored
 /// circle. All other profiles go through the contour planner, which checks
 /// closure and certifies the cut. Linked face edges are sketch references.
@@ -614,7 +623,7 @@ pub(crate) fn native_through_cut(
     else {
         return Ok(None);
     };
-    if authored_circle(sketch).is_none() {
+    if authored_circle(sketch).is_none() || lateral_sketch(&frame) {
         return spline_cut::apply(
             feature,
             &reference,

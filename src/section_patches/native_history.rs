@@ -102,9 +102,58 @@ pub struct BlindPocketRequest {
     pub target_parent_hint: Option<String>,
 }
 
+/// Exact sketch coordinates and the semantic attachment of a transverse removal.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TransverseProfileRequest {
+    pub contour: String,
+    pub sketch_feature: String,
+    pub host_entry_face: String,
+    pub entry_face_identity: String,
+    /// Outward normal; material is removed in the opposite direction.
+    pub frame: PocketFrame,
+    pub depth: crate::exact::bezier::Q,
+    /// Native section contour with identified, quantized homogeneous controls.
+    pub profile: crate::json::Json,
+}
+
+impl TransverseProfileRequest {
+    pub(super) fn validate(&self) -> Result<()> {
+        if self.contour.is_empty()
+            || self.sketch_feature.is_empty()
+            || self.host_entry_face.is_empty()
+            || self.entry_face_identity.is_empty()
+            || self.profile.field("id")?.text()? != self.contour
+            || self.depth <= crate::exact::bezier::Q::from_integer(0.into())
+        {
+            return Err("invalid_transverse_profile_request");
+        }
+        crate::curved_skeleton::validate_profile(&self.profile)?;
+        super::through_cut::validate_pocket_frame(&self.frame)
+    }
+}
+
+/// Semantic identity of one authored stock side. A selected region can be
+/// one of several portions of the same original face.
+pub(super) fn lateral_identity(region: &crate::nurbs_body::DesignBoundaryRegion) -> Result<String> {
+    let source = &region.lineage;
+    let role = source.field("role")?.text()?;
+    if role != "lateral" || !region.feature.starts_with("outer/") {
+        return Err("transverse_profile_requires_exterior_stock_wall");
+    }
+    let entity = source.field("sketch_entity_id")?.text()?;
+    Ok(crate::edge_ops::request::design_face_name(
+        source.field("operation_id")?.text()?,
+        role,
+        Some(entity),
+    ))
+}
+
 /// A typed native operation (owner contract of 2026-12-07).
 #[derive(Clone, Debug, PartialEq)]
 pub enum NativeOperation {
+    TransverseProfile {
+        request: TransverseProfileRequest,
+    },
     CapTreatment {
         selection: NativeCapSelection,
         operation: EdgeOperation,
@@ -128,7 +177,9 @@ impl NativeOperation {
                 selection,
                 operation,
             } => Some((selection, *operation)),
-            Self::ThroughCut { .. } | Self::BlindPocket { .. } => None,
+            Self::ThroughCut { .. } | Self::BlindPocket { .. } | Self::TransverseProfile { .. } => {
+                None
+            }
         }
     }
 
@@ -136,7 +187,9 @@ impl NativeOperation {
     pub fn cut(&self) -> Option<&ThroughCutRequest> {
         match self {
             Self::ThroughCut { request } => Some(request),
-            Self::CapTreatment { .. } | Self::BlindPocket { .. } => None,
+            Self::CapTreatment { .. }
+            | Self::BlindPocket { .. }
+            | Self::TransverseProfile { .. } => None,
         }
     }
 
@@ -144,7 +197,9 @@ impl NativeOperation {
     pub fn blind_pocket(&self) -> Option<&BlindPocketRequest> {
         match self {
             Self::BlindPocket { request } => Some(request),
-            Self::CapTreatment { .. } | Self::ThroughCut { .. } => None,
+            Self::CapTreatment { .. }
+            | Self::ThroughCut { .. }
+            | Self::TransverseProfile { .. } => None,
         }
     }
 }
@@ -267,6 +322,9 @@ pub struct Rebuilt {
 /// it was not kept) and the rebuild of a request list after a fold.
 pub trait Source {
     fn base(&self) -> Result<NurbsBody>;
+    fn section_definition(&self) -> Option<&super::SectionHistory> {
+        None
+    }
     fn rebuild(&self, requests: &[NativeRequest]) -> Result<Rebuilt>;
 }
 
@@ -662,6 +720,37 @@ fn apply(
     let request = requests.last().ok_or("native_history_empty_request")?;
     let cut_in_definition = super::cut_rebuild::has_cut(requests);
     match request {
+        NativeOperation::TransverseProfile { request: profile } => {
+            profile.validate()?;
+            if !state
+                .boundary_regions
+                .iter()
+                .any(|r| lateral_identity(r).as_deref() == Ok(profile.entry_face_identity.as_str()))
+            {
+                return Err("transverse_profile_support_not_found");
+            }
+            let section = source
+                .and_then(Source::section_definition)
+                .ok_or("transverse_profile_requires_section_definition")?;
+            let body = super::transverse_profile_cut(
+                state,
+                section,
+                &requests[..requests.len() - 1],
+                &profile.contour,
+                &profile.entry_face_identity,
+                &profile.frame,
+                &profile.depth,
+                &profile.profile,
+            )?;
+            let edit = NativeEdit {
+                operation: request.clone(),
+                engine: EditEngine::NativeTopologyEdit,
+                partition_change: PartitionChange::Repartitioned,
+                changed: changed(state, &body),
+                deleted: replaced(state, &body),
+            };
+            Ok((body, edit, None))
+        }
         NativeOperation::CapTreatment {
             selection,
             operation,
@@ -808,7 +897,9 @@ impl NativeHistory {
         let mut list = self.requests();
         match list.get_mut(k).ok_or("native_history_unknown_edit")? {
             NativeOperation::CapTreatment { operation: o, .. } => *o = operation,
-            NativeOperation::ThroughCut { .. } | NativeOperation::BlindPocket { .. } => {
+            NativeOperation::ThroughCut { .. }
+            | NativeOperation::BlindPocket { .. }
+            | NativeOperation::TransverseProfile { .. } => {
                 return Err("native_history_not_a_cap_edit")
             }
         }

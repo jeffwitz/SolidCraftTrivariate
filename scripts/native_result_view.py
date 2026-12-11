@@ -1,10 +1,7 @@
-"""Write native polynomial Q2 solutions to ParaView VTU and open a field viewer."""
+"""Write native polynomial Q2 solutions to ParaView VTU."""
 import hashlib
 import json
-from math import hypot, isfinite
 from pathlib import Path
-import shutil
-import subprocess
 
 
 def _read(path):
@@ -88,49 +85,3 @@ def write_grid(grid, path):
     writer.SetDataModeToBinary()
     if writer.Write() != 1:
         raise OSError(f"failed to write {path}")
-
-
-def open_result(vtu, amplification=1.0, quantity="displacement_norm_mm"):
-    import vtk
-    from vtk.util.numpy_support import numpy_to_vtk, vtk_to_numpy
-
-    if quantity not in ("displacement_norm_mm", "von_mises_mpa"):
-        raise ValueError("unknown display field")
-    scale = float(amplification)
-    if not isfinite(scale) or scale < 0:
-        raise ValueError("deformation magnification must be finite and nonnegative")
-    source = Path(vtu).resolve(strict=True)
-    viewer = shutil.which("f3d") or shutil.which("paraview")
-    if not viewer:
-        raise RuntimeError("Installer F3D ou ParaView pour afficher le résultat VTU.")
-    reader = vtk.vtkXMLUnstructuredGridReader()
-    reader.SetFileName(str(source))
-    reader.Update()
-    grid = reader.GetOutput()
-    u = grid.GetPointData().GetArray("displacement_mm")
-    if u is None or grid.GetNumberOfCells() == 0:
-        raise ValueError("VTU lacks displacement or display cells")
-    # Keep result.vtu at its original positions for independent post-processing.
-    study = grid.GetFieldData().GetAbstractArray("study")
-    # Include the immutable study identity in an already-open viewer's title.
-    name = study.GetValue(0) if study is not None else "result"
-    if not name or not all(c.isascii() and (c.isalnum() or c == "-") for c in name):
-        raise ValueError("invalid study label")
-    path = source.with_name(f"{name}-{quantity}-x{scale:.17g}.vtu")
-    if scale:
-        points = grid.GetPoints()
-        xyz = vtk_to_numpy(points.GetData()) + scale*vtk_to_numpy(u)
-        points.SetData(numpy_to_vtk(xyz, deep=True))
-    write_grid(grid, path)
-    if Path(viewer).name == "f3d":
-        bounds = grid.GetBounds()
-        center = [(lo+hi)/2 for lo, hi in zip(bounds[::2], bounds[1::2])]
-        diagonal = hypot(*(hi-lo for lo, hi in zip(bounds[::2], bounds[1::2])))
-        eye = [c + diagonal*direction for c, direction in zip(center, (1.45, -1.45, 1.15))]
-        args = [viewer, "--scalars=" + quantity, "--comp=0", "--bar", "--filename",
-                "--camera-view-up=0,0,1", "--camera-position=" + ",".join(map(str, eye)),
-                "--camera-focal-point=" + ",".join(map(str, center))]
-        if quantity == "von_mises_mpa":
-            args.append("--cells")
-        return subprocess.Popen([*args, str(path)])
-    return subprocess.Popen([viewer, "--data=" + str(path)])

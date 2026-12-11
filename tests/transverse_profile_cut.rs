@@ -522,3 +522,160 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
         std::fs::write(format!("{name}.json"), f.to_json().to_string()).unwrap();
     }
 }
+
+#[test]
+fn seeded_exact_and_bounded_connected_crossings() {
+    let mut random = 0xf8b5_399a_u64;
+    for i in 0..50usize {
+        random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let s = [1, 2][i % 2];
+        let shifted = [
+            ((random >> 24) % 9) as i64 - 4,
+            ((random >> 51) % 8) as i64 - 3,
+        ];
+        let outline = [[0, 0], [15, 0], [15, 5], [10, 5], [10, 10], [0, 10]].map(|[x, y]| {
+            let [x, y] = match i % 4 {
+                0 => [x, y],
+                1 => [-y, x],
+                2 => [-x, -y],
+                _ => [y, -x],
+            };
+            [(s * x + shifted[0]) as f64, (s * y + shifted[1]) as f64]
+        });
+        let mut f = NativeFeature::new(
+            "plate".into(),
+            recipe(&polygon(&outline), (10 * s) as f64, "stock"),
+        )
+        .unwrap();
+        let base = f.body().clone();
+        let target = base
+            .parents
+            .iter()
+            .find(|p| p.shape == [2; 3])
+            .expect("single-span L arm");
+        let neighbor = base.parents.iter().find(|p| p.id != target.id).unwrap();
+        let link = &base.interfaces[0];
+        let joined = if link.first.parent_id == target.id {
+            &link.first
+        } else {
+            &link.second
+        };
+        let outside = base
+            .boundary_regions
+            .iter()
+            .find(|r| {
+                r.region.parent_id == target.id
+                    && r.region.axis == joined.axis
+                    && r.region.upper != joined.upper
+            })
+            .unwrap();
+        let bbox: [[Q; 2]; 2] = std::array::from_fn(|k| {
+            let row = target
+                .controls
+                .iter()
+                .map(|h| q(h[k], h[3]))
+                .collect::<Vec<_>>();
+            [
+                row.iter().min().unwrap().clone(),
+                row.iter().max().unwrap().clone(),
+            ]
+        });
+        let centre: [Q; 2] = std::array::from_fn(|k| (&bbox[k][0] + &bbox[k][1]) / q(2, 1));
+        let end = usize::from(outside.region.upper);
+        let mut idx = [0usize; 3];
+        idx[joined.axis] = end;
+        let h = target.controls[(idx[0] * 2 + idx[1]) * 2 + idx[2]];
+        let axis = (0..2)
+            .find(|&k| {
+                target
+                    .controls
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| ((i >> (2 - joined.axis)) & 1) == end)
+                    .all(|(_, p)| q(p[k], p[3]) == q(h[k], h[3]))
+            })
+            .unwrap();
+        let mut normal = [0; 3];
+        normal[axis] = if q(h[axis], h[3]) > centre[axis] {
+            1
+        } else {
+            -1
+        };
+        let mut origin = [centre[0].clone(), centre[1].clone(), q(0, 1)];
+        origin[axis] = q(h[axis], h[3]);
+        let depth = (&origin[axis] - &centre[axis]) * q(normal[axis], 1);
+        let req = BlindPocketRequest {
+            pocket: CircularBlindPocket {
+                contour: "bore".into(),
+                operation_id: "bore-op".into(),
+                entity: "circle".into(),
+                centre,
+                radius: q(s, 1),
+                depth: q(2 * s, 1),
+                entry: PocketEntry::Upper,
+            },
+            frame: PocketFrame {
+                origin: xyz([0; 3]),
+                x_axis: xyz([1, 0, 0]),
+                y_axis: xyz([0, 1, 0]),
+                normal: xyz([0, 0, 1]),
+            },
+            sketch_feature: "circle-sketch".into(),
+            entities: vec!["circle".into()],
+            host_entry_face: "anchored".into(),
+            entry_face_identity: r#"["stock-op","cap_end",null]"#.into(),
+            entry_region: None,
+            target_parent_hint: None,
+        };
+        f.blind_pocket(req).unwrap();
+        if i % 2 == 0 {
+            f.cap_edit(
+                "bore",
+                true,
+                EdgeOperation::Fillet {
+                    radius_mm: RationalMeasure {
+                        numerator: i128::from(s),
+                        denominator: 16,
+                    },
+                },
+            )
+            .unwrap();
+        }
+        let v = s as f64;
+        let width = (if random & 8 == 0 { 0.6 } else { 0.5 }) * v;
+        let z0 = (8. - (1 + (random >> 19) % 4) as f64 / 8.) * v;
+        let z1 = (8. + (1 + (random >> 33) % 4) as f64 / 8.) * v;
+        let rectangle = [[-width, z0], [width, z0], [width, z1], [-width, z1]];
+        let profile = recipe(&polygon(&rectangle), 1., "tool")
+            .field("outer")
+            .unwrap()
+            .clone();
+        let entity = outside
+            .lineage
+            .field("sketch_entity_id")
+            .unwrap()
+            .text()
+            .unwrap();
+        let request = solidcraft_trivariate::section_patches::TransverseProfileRequest {
+            contour: profile.field("id").unwrap().text().unwrap().into(),
+            sketch_feature: "lateral".into(),
+            host_entry_face: "arm".into(),
+            entry_face_identity: format!(r#"["stock-op","lateral","{entity}"]"#),
+            frame: PocketFrame {
+                origin,
+                x_axis: xyz([-normal[1], normal[0], 0]),
+                y_axis: xyz([0, 0, 1]),
+                normal: xyz(normal),
+            },
+            depth,
+            profile,
+        };
+        f.set_transverse_profile(request)
+            .unwrap_or_else(|e| panic!("generated connected case {i}: {e}"));
+        assert_eq!(f.body().parent(&neighbor.id).unwrap(), neighbor);
+        f.body().validate_structure().unwrap();
+        if i % 13 == 0 {
+            assert_eq!(f.definition_body().unwrap(), *f.body());
+        }
+    }
+}

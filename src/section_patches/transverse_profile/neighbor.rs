@@ -63,7 +63,7 @@ pub(super) fn cut(
     depth: &Q,
     profile: &Json,
 ) -> Result<NurbsBody> {
-    let [NativeOperation::BlindPocket { request }, ..] = ops else {
+    let [NativeOperation::BlindPocket { .. }, ..] = ops else {
         return Err("crossing_connected_requires_prior_pocket");
     };
     // Resolve the actual support from the exact profile against all candidates,
@@ -83,13 +83,6 @@ pub(super) fn cut(
         .target_parent_hint
         .as_deref()
         .ok_or("crossing_connected_target_missing")?;
-    if request
-        .target_parent_hint
-        .as_deref()
-        .is_some_and(|id| id != target)
-    {
-        return Err("crossing_connected_target_changed");
-    }
     let target_index = stock
         .parents
         .iter()

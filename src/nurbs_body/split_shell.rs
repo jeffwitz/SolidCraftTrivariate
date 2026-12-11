@@ -9,7 +9,7 @@
 //! face loop has more than four edges on a tensor surface. For an exactly
 //! recognized monotone rational straight side, sewing uses its canonical
 //! degree-one segment and splits it at every interned foreign vertex. Curved
-//! sides retain their original boundary curves.
+//! sides use the common knot partition of their certified incident interfaces.
 
 use super::straight_segment::canonical_straight_segment;
 use super::NurbsBody;
@@ -194,6 +194,66 @@ fn refine_boundary_region_limits(
     Ok(refined)
 }
 
+/// Split a boundary curve at interior knots on the corresponding neighbour
+/// trace. `fixed` gives the two constant parent parameters of this edge.
+/// All intervals refer to the original parent chart, even after extraction.
+fn interface_edge_cuts(
+    body: &NurbsBody,
+    parent: &crate::nurbs_volume::NurbsVolume,
+    along: usize,
+    fixed: &[Q; 3],
+    interval: &[Q; 2],
+    reverse: bool,
+) -> Result<Vec<Q>> {
+    use crate::nurbs_volume::rational;
+    let domain = parent.domain().map_err(|_| "parent domain")?;
+    let mut cuts = BTreeSet::new();
+    for link in &body.interfaces {
+        for forward in [true, false] {
+            let (neighbour_face, our_face) = if forward {
+                (&link.first, &link.second)
+            } else {
+                (&link.second, &link.first)
+            };
+            if our_face.parent_id != parent.id
+                || our_face.axis == along
+                || fixed[our_face.axis] != rational(domain[our_face.axis][our_face.upper as usize])
+            {
+                continue;
+            }
+            let tangents: Vec<_> = (0..3).filter(|a| *a != our_face.axis).collect();
+            let local = usize::from(tangents[1] == along);
+            let across = &fixed[tangents[1 - local]];
+            let [lo, hi] = our_face.domain[1 - local].map(rational);
+            if across < &lo || across > &hi {
+                continue;
+            }
+            let neighbour = body.parent(&neighbour_face.parent_id)?;
+            let other: Vec<_> = (0..3).filter(|a| *a != neighbour_face.axis).collect();
+            let source = if link.orientation.swap {
+                1 - local
+            } else {
+                local
+            };
+            for value in neighbour.knots[other[source]]
+                .iter()
+                .chain(&neighbour_face.domain[source])
+            {
+                let Some((_, target)) =
+                    super::views::transport(link, forward, source, &rational(*value))
+                else {
+                    continue;
+                };
+                if interval[0] < target && target < interval[1] {
+                    let t = (target - &interval[0]) / (&interval[1] - &interval[0]);
+                    cuts.insert(if reverse { Q::one() - t } else { t });
+                }
+            }
+        }
+    }
+    Ok(cuts.into_iter().collect())
+}
+
 impl NurbsBody {
     /// Closed boundary shell of the design regions, one face per Bézier
     /// cell of each region's parent, T junctions split on straight sides.
@@ -276,7 +336,7 @@ impl NurbsBody {
                     if side >= 2 {
                         on.reverse();
                     }
-                    for (_, _, (degrees, controls)) in on {
+                    for (_, d, (degrees, controls)) in on {
                         let [p, q] = *degrees;
                         let at = |i: usize, j: usize| controls[i * (q + 1) + j];
                         let curve: Vec<[i64; 4]> = match side {
@@ -285,8 +345,21 @@ impl NurbsBody {
                             2 => (0..=p).rev().map(|i| at(i, q)).collect(),
                             _ => (0..=q).rev().map(|j| at(0, j)).collect(),
                         };
-                        ring.push(curve);
-                        slots.push(side);
+                        let along = tangents[1 - k];
+                        let mut fixed = std::array::from_fn(|_| Q::zero());
+                        fixed[r.axis] = rational(end);
+                        fixed[tangents[k]] = bound.clone();
+                        let cuts =
+                            interface_edge_cuts(self, parent, along, &fixed, &d[1 - k], side >= 2)?;
+                        if cuts.is_empty() || canonical_straight_segment(&curve)?.is_some() {
+                            ring.push(curve);
+                            slots.push(side);
+                        } else {
+                            for subcurve in pieces(&curve, &cuts)? {
+                                ring.push(subcurve);
+                                slots.push(side);
+                            }
+                        }
                     }
                 }
                 let same_sense = r.upper ^ (r.axis == 1);

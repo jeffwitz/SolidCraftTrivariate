@@ -1,11 +1,12 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.5.0",
-  "description": "Constructs solids in the trivariate kernel and displays their boundary in SolidCraft.",
+  "version": "0.6.0",
+  "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
-    "ui@0.1"
+    "ui@0.1",
+    "design@0.1"
   ],
   "runtime": {
     "module": "solidcraft-trivariate.wasm",
@@ -458,7 +459,14 @@
             }
           },
           "x-solidcraft-icon": "icons/simulation-material.svg"
-        }
+        },
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Matériau"
+          }
+        ],
+        "model_group": false
       },
       {
         "name": "simulation-support",
@@ -484,7 +492,14 @@
           "required": [
             "selection"
           ]
-        }
+        },
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Appuis"
+          }
+        ],
+        "model_group": false
       },
       {
         "name": "simulation-load",
@@ -525,7 +540,14 @@
           "required": [
             "selection"
           ]
-        }
+        },
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Traction"
+          }
+        ],
+        "model_group": false
       },
       {
         "name": "simulation-solve",
@@ -574,11 +596,18 @@
             }
           },
           "x-solidcraft-icon": "icons/simulation-solve.svg"
-        }
+        },
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Calculer"
+          }
+        ],
+        "model_group": false
       },
       {
         "name": "simulation-status",
-        "effect": "read",
+        "effect": "edit",
         "input_schema": {
           "type": "object",
           "title": "État du calcul",
@@ -597,7 +626,14 @@
             }
           },
           "x-solidcraft-icon": "icons/simulation-status.svg"
-        }
+        },
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "État"
+          }
+        ],
+        "model_group": false
       },
       {
         "name": "simulation-open",
@@ -641,6 +677,22 @@
             }
           },
           "x-solidcraft-icon": "icons/simulation-open.svg"
+        },
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Résultats"
+          }
+        ],
+        "model_group": false
+      },
+      {
+        "name": "simulation-clear",
+        "effect": "read",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "properties": {}
         }
       }
     ],
@@ -663,7 +715,57 @@
     },
     "ui": {
       "ui_version": 1,
-      "panels": [],
+      "panels": [
+        {
+          "id": "etude",
+          "title": "Étude élastique",
+          "zones": [
+            "right"
+          ],
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {
+                "widget": {
+                  "form": {
+                    "bind": "/etude",
+                    "fields": [
+                      {
+                        "key": "etat",
+                        "label": "État",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "moteur",
+                        "label": "Moteur",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "energie",
+                        "label": "Énergie (N·mm)",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "reaction",
+                        "label": "Réaction (N)",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
       "workspaces": [
         {
           "id": "simulation",
@@ -702,9 +804,25 @@
           ],
           "builtin_panels": [
             "browser"
+          ],
+          "panels": [
+            [
+              "right",
+              [
+                "etude"
+              ]
+            ]
           ]
         }
       ]
-    }
+    },
+    "listeners": [
+      {
+        "entry": "simulation-clear",
+        "on": [
+          "design.changed"
+        ]
+      }
+    ]
   }
 }

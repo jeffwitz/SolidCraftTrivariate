@@ -5,14 +5,14 @@ SolidCraft 0.52.0. Select **Simulation** in the workspace switcher of a part.
 The host owns the viewport, picking, browser, ribbon and parameter dialogs.
 
 1. Choose **Matériau** and set Young’s modulus in MPa and Poisson’s ratio.
-2. Select the face(s) to clamp, press **Encastrement** and apply.
+2. Select the face(s) to clamp, press **Appuis** and apply.
 3. Select the face(s) to load, press **Traction**, set the three components
    in MPa and apply. The coordinates refer to the native body axes.
 4. Choose **Calculer**, the engine and quadrature order (1–32 points per
    direction). Rust defaults to certified polynomial Q2/C0 with automatic
    tensor Gauss or transverse Duffy. G+Smo and MFEM request their regular
    polynomial Q2/C0 profile. Each engine runs only if installed and admitted.
-5. **État du calcul** queries the current revision. **Résultats** opens the
+5. **État** displays the verified status, energy and reactions in the **Étude élastique** panel. A host design change clears the panel. **Résultats** opens the
    current solution with a displacement amplification and choice of initial
    field. A zero amplification shows the original shape.
 

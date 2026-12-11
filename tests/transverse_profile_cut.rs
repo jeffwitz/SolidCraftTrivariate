@@ -269,3 +269,52 @@ fn desktop_periodic_spline_and_rounded_rectangle_keep_partial_side_intervals() {
             .contains("MANIFOLD_SOLID_BREP"));
     }
 }
+
+#[test]
+fn crossing_rational_wall_and_floor_uses_the_union_of_voids() {
+    // All these right triangles are scaled copies of a rational point on
+    // the unit circle. Decimal input is exactly representable at QUANTUM.
+    for i in 0..50usize {
+        let size = 8 * (1 + i % 3) as i64;
+        let offset = [(i % 7) as i64 - 4, 2 * (i % 9) as i64 - 7];
+        let f = stock(size, offset, true);
+        let s = size as f64;
+        let y = s / 2.;
+        let floor = 3. * s / 4.;
+        let a = 3. * s / 40.;
+        let ys = [y - a, y + a];
+        let zs = [floor - s / 32., floor + s / 32.];
+        let v = [
+            [ys[0], zs[0]],
+            [ys[1], zs[0]],
+            [ys[1], zs[1]],
+            [ys[0], zs[1]],
+        ];
+        let p = recipe(&polygon(&v), 1., "tool")
+            .field("outer")
+            .unwrap()
+            .clone();
+        let body = cut(&f, i % 4, size, offset, &p, q(size, 2))
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
+        body.validate_structure().unwrap();
+        for role in [
+            "blind_floor",
+            "blind_wall",
+            "cap_fillet",
+            "pocket_wall",
+            "pocket_floor",
+        ] {
+            assert!(body.boundary_regions.iter().any(|r| r
+                .lineage
+                .field("role")
+                .and_then(Json::text)
+                == Ok(role)));
+        }
+        if i < 4 {
+            assert!(body
+                .export_step_split_edges()
+                .unwrap()
+                .contains("MANIFOLD_SOLID_BREP"));
+        }
+    }
+}

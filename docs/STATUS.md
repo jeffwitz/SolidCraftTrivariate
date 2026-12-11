@@ -28,7 +28,7 @@ See [reproduction and inputs](reviews/local-atlas/README.md).
 **S6.1 — uniform h refinement for certified native Q2/C0 fields (candidate, 2026-12-11).**
 Branch `luna/s61-h-refinement`, based on `847a7a5b`. The certified Rust
 mechanics path now accepts a uniform h level from the CLI, desktop companion
-and Simulation workspace. Exact knot insertion on a temporary body copy
+and Simulation workspace. Exact restriction of conforming Bézier cells
 splits each current conforming analysis cell in three parametric directions;
 the five persistent parents and the native history remain unchanged. The
 50-case generated rail suite passes at h0 and h1, with exact axial-energy
@@ -48,15 +48,14 @@ from saved coefficients when first opened in FieldCraft. See
 
 The plugin's Results action now reports the companion's actual state and
 failure detail when the current study has no solution, instead of mislabeling
-a failed solve as a stale revision. On the 59-parent orthogonal pocket-cut
-witness, h0 completed; h1 currently refuses during exact analysis knot
-insertion, and the user's h3 request exceeded the study's 1,024-cell budget.
-This connected repartitioned body is therefore not yet qualified for h
-refinement. The GUI result-open failure was a misleading status message; it
-did not indicate that the revision digest was stale. A graphical inspection
-of the rebuilt plugin remains outstanding.
+a failed solve as a stale revision. The previous whole-parent refinement hit integer capacity on the
+crossed document. Direct analysis restriction now solves the compact
+27-parent revision at h1 with 472 cells and 13,425 free vector DOFs.
+The lower reentrant rails still require a persistent paired-face
+selection and certified material addition at the bend. See the
+[edge blocker](blockers/2026-12-11-crossed-cut-edge-treatments.md).
 
-On the current 59-parent crossed-pocket document, selections on the new side
+On the historical 59-parent crossed-pocket document, selections on the new side
 cut floor/intersection are outside the cap-treatment contract. The attempted
 top-outline selection also included two side seams at z=5.1875 mm and omitted
 the two top-cap edges along y=0; the native operation refused before changing

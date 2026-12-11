@@ -6,7 +6,9 @@ The companion associates fields with the selected native revision and mechanical
 Desktop reception covered a five-parent filleted pocket, a depth change with result invalidation
 and a second solve. A regular four-parent drilled part used the same geometry and job across
 Rust, G+Smo and MFEM. The default engine is Rust. The external engines require their optional
-local executables. F3D or ParaView displays the exported fields. After a CAD edit, select the
+local executables. Plugin 0.6.1 opens the current study in FieldCraft 0.10.1 by default.
+ParaView is available as an explicit alternative. The archive keeps nodal displacement and
+cell-centred stress in their original associations. [Archive contract](capabilities/fieldcraft-native-study-archive.md). After a CAD edit, select the
 support and load again. Studies live in the approved profile directory.
 [Workspace](capabilities/solidcraft-simulation-workspace.md) ·
 [Launch and dependencies](capabilities/desktop-native-simulation-companion.md) ·

@@ -37,6 +37,8 @@
 
 mod compact_selector;
 mod contour;
+mod floor;
+pub(super) use floor::chamfer_pocket_floor;
 mod spans;
 
 use super::caps::sizes;

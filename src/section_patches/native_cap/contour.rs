@@ -268,7 +268,7 @@ impl Piece {
 }
 
 /// Homogeneous planar controls `(X, Y, W)` of side controls `idx`.
-fn side_controls(e: &Extrusion, fixed: usize, upper: bool, idx: &[usize]) -> Vec<H> {
+pub(super) fn side_controls(e: &Extrusion, fixed: usize, upper: bool, idx: &[usize]) -> Vec<H> {
     let last = [e.parent.shape[0] - 1, e.parent.shape[1] - 1];
     let f = if upper { last[fixed] } else { 0 };
     idx.iter()

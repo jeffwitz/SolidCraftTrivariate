@@ -1,5 +1,15 @@
 # Project status
 
+**Circular blind-pocket floor chamfer.** Plugin 0.6.2 resolves an arc of the
+wall-to-floor circle on a compact native pocket, including a pocket with a
+disjoint opening fillet. The native operation keeps the five parent identities
+and replays the deep-end treatment after depth changes. The connected-body
+test certified 56 native edits; 50 accepted source STEP exports remained
+exportable after the edit. Six source exports already failed before the edit.
+Floor fillets and noncircular floors remain outside this capability.
+[Construction](capabilities/circular-pocket-floor-chamfer.md) ·
+[SolidCraft reproduction and reception](reviews/pocket-floor-chamfer/README.md).
+
 **S5.7 — Simulation in SolidCraft 0.52.** Plugin 0.6.0 adds a French Simulation workspace.
 Select the support and load faces, enter the material and traction, then run the chosen engine.
 The companion associates fields with the selected native revision and mechanical job.

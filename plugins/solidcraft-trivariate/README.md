@@ -208,6 +208,16 @@ and dimensions used for qualification.
 
 [Bracket edge treatment by axial knot insertion](../../docs/results/bracket-edge-knot-insertion.md)
 
+### Chamfering the floor of a circular blind pocket
+
+In the design workspace select an arc where the cylindrical wall meets the
+flat floor, then choose **Chanfrein**. One arc selects the complete circular
+design edge. The distance in mm sets both setbacks, radially on the floor and
+axially along the wall. It must fit inside the pocket radius and the remaining
+untreated wall height. The opening and the floor belong to separate history
+selections. After an accepted floor chamfer, selecting either of its circular
+contact edges edits the same floor operation. Floor fillets are unsupported.
+
 ### Rounding or chamfering an outside corner that meets a pocket
 
 From the sharp parent, select the straight outside edge. In **Fillet** the value

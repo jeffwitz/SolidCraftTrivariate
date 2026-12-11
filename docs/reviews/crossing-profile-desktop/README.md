@@ -54,3 +54,12 @@ SolidCraft, retain the previous pocket and its fillet, replay its sidecar and
 export one valid closed solid. Repeat the protected-band check against the
 candidate's displayed STEP. The two independent Boolean outputs serve as
 oracles only.
+
+## Exact rational crossing on the native geometric kernel
+
+The first reconstructed A solid (geometry revision `c6d25fff`) exported
+a valid, closed single solid. Adaptive OCCT integration reported
+328.2440209208719 mm³ at both 1e-8 and 1e-10. OCCT found zero solid
+components in either directional difference with the independent Boolean
+oracle, and in either directional difference with the original protected
+band at z ≥ 4.5 mm. This band contains the complete original opening fillet.

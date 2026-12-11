@@ -3,7 +3,13 @@
 **Derived partition diagnostics.** The exact rectangular-interface conformer now
 provides prospective span counts per parent and axis under a caller-supplied
 cell budget. A T junction with a 1/10000-width branch exercises propagation,
-budget refusal, and unchanged persistent parents.
+budget refusal, and unchanged persistent parents. On one three-parent axial bar,
+exact Q2 hanging-face restrictions (144 free vector DOFs) and the derived
+four-cell conforming solve (180) both recover the analytical displacement and
+0.064 N mm energy. Reproduce with `cargo test --profile iter --lib
+axial_load_transmitted_across_a_partial_q2_trace -- --nocapture`. This is a
+linear patch test for affine half-face joins; it does not assess bending,
+general mortar coupling or singular interfaces.
 
 **Derived conforming analysis (route C), first desktop-model replay.** At
 `313f9898`, the certified Rust polynomial Q2/C0 driver solved the compact

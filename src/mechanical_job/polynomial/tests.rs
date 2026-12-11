@@ -289,3 +289,5 @@ fn certified_rail_solves_generated_extrusions_under_axial_traction() {
         assert_eq!(body, original);
     }
 }
+
+mod hanging_trace;

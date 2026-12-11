@@ -85,3 +85,33 @@ fn transverse_cut_refuses_stale_support_and_invalid_geometry_atomically() {
     assert!(f.set_transverse_profile(invalid).is_err());
     assert_eq!(f.revision(), revision);
 }
+
+#[test]
+fn intersecting_rectangular_cutter_keeps_the_filleted_pocket_revision() {
+    // At y=5 and z=6 the original radius-2 cavity starts at x=3;
+    // this lateral cutter reaches x=4 and straddles the floor z=5.5.
+    let mut feature = filleted_stock();
+    let revision = feature.revision();
+    let mut cut = request(&feature);
+    let loop_points = [
+        [-4.5, 5., 1.],
+        [-5.5, 5., 1.],
+        [-5.5, 6., 1.],
+        [-4.5, 6., 1.],
+    ];
+    let spans: Vec<_> = (0..4)
+        .map(|k| vec![loop_points[k], loop_points[(k + 1) % 4]])
+        .collect();
+    cut.profile = closed_profile_from_spans(
+        &spans,
+        &["a", "b", "c", "d"].map(str::to_owned),
+        &cut.contour,
+    )
+    .unwrap();
+    cut.depth = Q::from_integer(4.into());
+    assert_eq!(
+        feature.set_transverse_profile(cut).unwrap_err(),
+        "transverse_profile_no_certified_separator"
+    );
+    assert_eq!(feature.revision(), revision);
+}

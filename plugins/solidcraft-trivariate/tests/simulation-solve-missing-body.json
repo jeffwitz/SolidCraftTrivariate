@@ -1,0 +1,31 @@
+{
+  "entry": "simulation-solve",
+  "params": {
+    "target_body": [
+      {
+        "type": "body",
+        "name": "missing"
+      }
+    ]
+  },
+  "grants": {
+    "folders": [
+      {
+        "name": "companion",
+        "read": true,
+        "write": true,
+        "from": "companion"
+      }
+    ],
+    "command_groups": [
+      "file"
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "historique volumique natif vérifiable",
+    "model": {
+      "body_count": 0
+    }
+  }
+}

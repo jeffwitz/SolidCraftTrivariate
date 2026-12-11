@@ -25,3 +25,21 @@ the circular shell wedge through its height, with R = 1 mm and d = 0.25 mm.
 [Original 0.6.1 desktop error](baseline-refusal.png). After selecting an arc
 through the connected host, actual button clicks opened **Chanfrein** and
 submitted the displayed default. The red dialog diagnostic matches both API trials.
+
+## New desktop operation
+
+The 0.6.2 candidate on integrated code `a5da8413` accepted one selected
+floor arc at 0.25 mm. All four sectors were chamfered and the body retained
+its five native parents. The host volume increased by 0.179987079111925 mm³;
+the analytical increment is 0.179987079111915 mm³. Its measured contact
+circles had radius 0.75 mm at z = 3.75 mm and radius 1 mm at z = 4 mm.
+Both pre-existing opening fillet contact circles remained present.
+
+Changing the chamfer to 0.125 mm via its floor contact and then to 0.25 mm
+via its wall contact produced 331.329312443971 and 331.462257445587 mm³.
+The desktop saved the result as a native document. FreeCAD/OCCT 7.8.1
+read its embedded STEP as a single valid closed forward solid with 19 faces.
+The initial export had 15 faces. The independent volume increment was
+0.179987063577471 mm³, within 1.6 × 10⁻⁸ mm³ of the analytic witness.
+
+![Native pocket after a 0.25 mm floor chamfer and 0.0625 mm opening fillet](pocket-chamfer.png)

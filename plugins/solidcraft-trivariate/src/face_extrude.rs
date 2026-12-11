@@ -594,8 +594,8 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             )? {
                 let reference = ribbon::step_embedded_model(&step)?
                     .ok_or_else(|| invalid("native cut", "the new revision has no reference"))?;
-                let pocket_replacement =
-                    report["operation"] == "blind_pocket" && report["treatment"] == "replaced";
+                let pocket_replacement = report["operation"] == "blind_pocket"
+                    && report["treatment"] == "replaced";
                 let published = publish_cut_step(
                     &target,
                     initial_volume,

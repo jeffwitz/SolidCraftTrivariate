@@ -23,8 +23,7 @@ Install NumPy, SciPy and the Python VTK bindings for VTU field export, and
 F3D or ParaView to display results. From inside the extracted kit:
 
 ```sh
-python3 scripts/solidcraft_compact_desktop.py ./solidcraft-trivariate-*.zip \
-  --profile "$HOME/.local/share/solidcraft-trivariate/simulation" --new-document
+./Lancer-SolidCraft.sh
 ```
 
 Create a native feature and use **Simulation → Matériau, Encastrement,

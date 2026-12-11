@@ -14,16 +14,8 @@ import zipfile
 def check(kit, reference, output):
     output.mkdir(parents=True, exist_ok=False)
     kit = kit.resolve()
-    (package,) = kit.glob("solidcraft-trivariate-*.zip")
     profile = output.resolve() / "profile"
-    launch = [
-        sys.executable,
-        kit / "scripts/solidcraft_compact_desktop.py",
-        package,
-        "--profile",
-        profile,
-        "--new-document",
-    ]
+    launch = [kit / "Lancer-SolidCraft.sh", "--profile", profile, "--new-document"]
     env = {
         k: v
         for k, v in os.environ.items()
@@ -31,6 +23,7 @@ def check(kit, reference, output):
         not in ("PYTHONPATH", "SOLIDCRAFT_RUST_POLYNOMIAL", "SOLIDCRAFT_TRIVARIATE_CLI")
     }
     env["PYTHONNOUSERSITE"] = "1"
+    env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env["PATH"]
     subprocess.run(
         [*launch, "--prepare-only", "--external-consumer"],
         env=env,

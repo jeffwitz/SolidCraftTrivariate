@@ -268,7 +268,7 @@
             "selection": {
               "type": "array",
               "title": "Native design edges or face",
-              "description": "Select a supported edge or cap on the current trivariate import.",
+              "description": "Sélectionnez une arête de conception. Pour chanfreiner le fond d’une poche circulaire, cliquez sur un arc à la jonction de la paroi et du fond. Le chanfrein couvre le cercle entier.",
               "minItems": 1,
               "x-solidcraft-selection": {
                 "version": 1,

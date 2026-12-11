@@ -79,7 +79,7 @@ pub(super) fn apply(
             "placed component sketches require a verified world transform",
         ));
     }
-    if frame[3][2] == 0. {
+    if lateral_sketch(&frame) {
         return transverse(
             feature, reference, feature_id, sketch, sketch_id, frame, depth, face, anchor,
         );

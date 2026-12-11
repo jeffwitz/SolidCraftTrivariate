@@ -548,6 +548,28 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
         std::fs::write(format!("{name}.step"), step).unwrap();
         std::fs::write(format!("{name}.json"), f.to_json().to_string()).unwrap();
     }
+    let before = f.body().clone();
+    let result = f
+        .through_cut(solidcraft_trivariate::section_patches::ThroughCutRequest {
+            cut: solidcraft_trivariate::section_patches::ThroughCut {
+                contour: "remote-bore".into(),
+                operation_id: "remote-op".into(),
+                entity: "remote-circle".into(),
+                centre: [q(25, 2), q(5, 2)],
+                radius: q(1, 2),
+            },
+            sketch_feature: "remote-sketch".into(),
+            entities: vec!["remote-circle".into()],
+            upper: true,
+        })
+        .unwrap();
+    assert_eq!(result.index, 3);
+    for parent in &before.parents {
+        if parent.id != untouched.id {
+            assert_eq!(f.body().parent(&parent.id).unwrap(), parent);
+        }
+    }
+    assert_eq!(f.definition_body().unwrap(), *f.body());
 }
 
 #[test]

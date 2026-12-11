@@ -456,25 +456,66 @@ fn three_faces_on_one_exact_edge_remain_nonmanifold() {
 
 #[test]
 fn curved_interface_trace_sews_across_unequal_patch_knot_partitions() {
-    for knot in [r(1, 4), r(2, 5), r(3, 4)] {
+    // All transforms preserve orientation. The second parent optionally
+    // reverses both tangent axes, or rotates them by a quarter turn.
+    let mut state = 0x7d1b_0f4du32;
+    for index in 0..50usize {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        let knot = r(i128::from(1 + state % 30), 32);
+        let scale = i64::from(1 + (state >> 5) % 4);
+        let offset = i64::from((state >> 12) % 27) - 13;
         let make = |id, range| {
             let mut p = slab(id, range, [(0, 1), (2, 2), (2, 1)]);
             for (i, h) in p.controls.iter_mut().enumerate() {
                 if i / 2 % 3 == 1 {
                     h[2] += h[3];
                 }
+                let [x, y, z, w] = *h;
+                let mut coords = [x, y, z];
+                coords.rotate_left(index % 3);
+                *h = [
+                    coords[0] * scale + offset * w,
+                    coords[1] * scale,
+                    coords[2] * scale - offset * w,
+                    w,
+                ];
             }
             p
         };
         let left = make("left", [0, 1]);
-        let right = make("right", [1, 2]).insert_knot(1, knot, 2).unwrap();
+        let source = make("right", [1, 2]);
+        let rotate = index % 3 == 1;
+        let reverse = index % 3 == 2;
+        let mut right = source.clone();
+        if rotate {
+            right.degrees.swap(1, 2);
+            right.knots.swap(1, 2);
+            right.shape.swap(1, 2);
+        }
+        let [_, ny, nz] = right.shape;
+        for i in 0..2 {
+            for j in 0..ny {
+                for k in 0..nz {
+                    let (u, v) = if rotate {
+                        (k, ny - 1 - j)
+                    } else if reverse {
+                        (ny - 1 - j, nz - 1 - k)
+                    } else {
+                        (j, k)
+                    };
+                    right.controls[(i * ny + j) * nz + k] = source.controls[(i * 3 + u) * 2 + v];
+                }
+            }
+        }
+        let axis = if rotate { 2 } else { 1 };
+        let right = right.insert_knot(axis, knot, right.degrees[axis]).unwrap();
         let link = VolumeInterface {
             first: whole(&left, 0, true),
             second: whole(&right, 0, false),
             orientation: Orientation {
-                swap: false,
-                flip_first: false,
-                flip_second: false,
+                swap: rotate,
+                flip_first: reverse,
+                flip_second: rotate || reverse,
             },
         };
         let mut body = one_parent_body(left);

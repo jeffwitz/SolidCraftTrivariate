@@ -128,6 +128,16 @@ exported face (host face ordinal) to its design region; a merged cap face
 reports its first member, whose feature and role it shares. Wall faces are
 not merged (one per parent side). Tests: `tests/cap_face_export.rs`.
 
+The split-edge exporter transports interior knot parameters and region limits
+from incident native interfaces to curved boundary traces. Selected spans are
+subdivided by exact homogeneous Bézier restriction in the oriented chart of
+the curve. Sewing compares complete rational subcurves. This admits
+conforming or partially adjoining sides with unequal Bézier partitions when
+their common oriented trace maps agree. Parent geometries and design regions
+are unchanged. Unmatched edges or inconsistent winding still fail export.
+The seeded curved-interface test in `tests/step_rational_straight.rs` exercises
+nonuniform knots, oriented and permuted interfaces, scale and placement.
+
 STEP boundary orientation is independent of surface orientation. Boundary
 loops are serialized in their established topological direction: the primary
 loop is `FACE_OUTER_BOUND(...,.T.)`, inner loops are `FACE_BOUND(...,.T.)`,

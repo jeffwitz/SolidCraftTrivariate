@@ -86,6 +86,40 @@ def identity(request):
     return {"uuid": uuid, "revision": revision, "study_id": study}
 
 
+def solve_native(run, feature_path, job_path, engine, field, tools):
+    output = run / "solution"
+    args = [
+        sys.executable,
+        ROOT / "scripts/solve_native.py",
+        "--model",
+        feature_path,
+        "--job",
+        job_path,
+        "--engine",
+        engine,
+        "--field",
+        field,
+        "--output",
+        output,
+    ]
+    keys = (
+        ("rust-polynomial",) if engine == "rust" else ("cli", "prepare-regular", engine)
+    )
+    for key in keys:
+        args.extend(["--" + key, tools[key]])
+    with (run / "solve.log").open("w") as log:
+        result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT)
+    if result.returncode:
+        diagnostic = (run / "solve.log").read_text()[-1600:].strip()
+        if "strict positive Jacobian certificate" in diagnostic:
+            raise ValueError(
+                "Le profil sélectionné exige une carte régulière sur chaque cellule. "
+                "Le certificat requis manque pour cette géométrie."
+            )
+        raise ValueError(f"Calcul refusé par {engine}. {diagnostic}")
+    return output
+
+
 class Companion:
     def __init__(self, folder, tools):
         self.folder = folder
@@ -105,7 +139,19 @@ class Companion:
         write_json(self.folder / STATUS, value)
         return value
 
+    def locked(self, action):
+        # A desktop and a separately managed consumer can target the same profile.
+        with (self.results / ".worker.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return False
+            return action()
+
     def start(self):
+        return self.locked(self._resume)
+
+    def _resume(self):
         if self.receipt.is_file():
             last = read_json(self.receipt)
             if last["state"] in ("complete", "failed"):
@@ -116,9 +162,12 @@ class Companion:
                         if k not in ("available", "engines")
                     }
                 )
-            return self.status(
-                "failed", "Calcul interrompu avant sa fin.", **identity(last)
-            )
+            info = {
+                k: v
+                for k, v in last.items()
+                if k not in ("available", "engines", "state", "message")
+            }
+            return self.record("failed", "Calcul interrompu avant sa fin.", info)
         return self.status("ready", "Compagnon de simulation prêt.")
 
     def solve(self, request):
@@ -158,38 +207,7 @@ class Companion:
             folder=str(run),
         )
         self.record("running", "Assemblage et résolution en cours.", meta)
-        output = run / "solution"
-        args = [
-            sys.executable,
-            ROOT / "scripts/solve_native.py",
-            "--model",
-            feature_path,
-            "--job",
-            job_path,
-            "--engine",
-            engine,
-            "--field",
-            field,
-            "--output",
-            output,
-        ]
-        keys = (
-            ("rust-polynomial",)
-            if engine == "rust"
-            else ("cli", "prepare-regular", engine)
-        )
-        for key in keys:
-            args.extend(["--" + key, self.tools[key]])
-        with (run / "solve.log").open("w") as log:
-            result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT)
-        if result.returncode:
-            diagnostic = (run / "solve.log").read_text()[-1600:].strip()
-            if "strict positive Jacobian certificate" in diagnostic:
-                raise ValueError(
-                    "Le profil sélectionné exige une carte régulière sur chaque cellule. "
-                    "Le certificat requis manque pour cette géométrie."
-                )
-            raise ValueError(f"Calcul refusé par {engine}. {diagnostic}")
+        output = solve_native(run, feature_path, job_path, engine, field, self.tools)
         summary = read_json(output / "result.json")
         meta.update(
             energy_n_mm=summary["strain_energy_n_mm"],
@@ -213,6 +231,7 @@ class Companion:
         write_json(self.receipt, receipt)
         if "folder" in data:
             write_json(Path(data["folder"]) / "receipt.json", receipt)
+        return receipt
 
     def open(self, request):
         wanted = identity(request)
@@ -243,13 +262,7 @@ class Companion:
     def consume(self):
         if not any((self.folder / name).exists() for name in (REQUEST, OPEN)):
             return False
-        # A desktop and a separately managed consumer can target the same profile.
-        with (self.results / ".worker.lock").open("a") as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                return False
-            return self._consume_one()
+        return self.locked(self._consume_one)
 
     def _consume_one(self):
         for name, handler in ((REQUEST, self.solve), (OPEN, self.open)):

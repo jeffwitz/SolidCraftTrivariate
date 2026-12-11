@@ -24,6 +24,13 @@ type Row = Vec<[i64; 3]>;
 /// Dyadic grid of curved polynomial spans: `2^-10` mm.
 const GRID_BITS: i32 = 10;
 
+fn grid_coordinate(value: f64) -> Result<i64> {
+    if !value.is_finite() || value.abs() > (i64::MAX / 4) as f64 {
+        return Err("sketch_input_coordinate_overflow");
+    }
+    Ok(value.round() as i64)
+}
+
 /// One span: quantized controls, divided by their common factor.
 fn quantize(span: &[[f64; 3]]) -> Result<Row> {
     let q = crate::tolerance::QUANTUM;
@@ -45,12 +52,11 @@ fn quantize(span: &[[f64; 3]]) -> Result<Row> {
         .iter()
         .map(|h| {
             let v = h.map(|c| c / w0 * scale);
-            if v.iter()
-                .any(|c| !c.is_finite() || c.abs() > (i64::MAX / 4) as f64)
-            {
-                return Err("sketch_input_coordinate_overflow");
-            }
-            Ok(v.map(|c| c.round() as i64))
+            Ok([
+                grid_coordinate(v[0])?,
+                grid_coordinate(v[1])?,
+                grid_coordinate(v[2])?,
+            ])
         })
         .collect::<Result<Row>>()?;
     if row.iter().any(|h| h[2] <= 0) {
@@ -63,6 +69,38 @@ fn quantize(span: &[[f64; 3]]) -> Result<Row> {
         }
     }
     Ok(row)
+}
+
+/// Convert a counterclockwise circular quarter arc on the host input grid.
+/// The tangent intersection and the projective weights (1, 1, 2) describe
+/// the exact circle without introducing a square root into the controls.
+pub fn sketch_quarter_arc(
+    centre: [f64; 2],
+    start: [f64; 2],
+    end: [f64; 2],
+) -> Result<Vec<[f64; 3]>> {
+    let scale =
+        crate::tolerance::QUANTUM.denominator as f64 / crate::tolerance::QUANTUM.numerator as f64;
+    let point = |p: [f64; 2]| -> Result<[i64; 2]> {
+        Ok([
+            grid_coordinate(p[0] * scale)?,
+            grid_coordinate(p[1] * scale)?,
+        ])
+    };
+    let c = point(centre)?;
+    let a = point(start)?;
+    let b = point(end)?;
+    let u = [0, 1].map(|i| a[i] - c[i]);
+    let v = [0, 1].map(|i| b[i] - c[i]);
+    if u == [0, 0] || v != [-u[1], u[0]] {
+        return Err("sketch_arc_requires_counterclockwise_quarter_turn");
+    }
+    let control = |p: [i64; 2], w: f64| [p[0] as f64 / scale * w, p[1] as f64 / scale * w, w];
+    Ok(vec![
+        control(a, 1.),
+        control([a[0] + v[0], a[1] + v[1]], 1.),
+        control(b, 2.),
+    ])
 }
 
 fn affine(h: &[i64; 3]) -> [Q; 2] {

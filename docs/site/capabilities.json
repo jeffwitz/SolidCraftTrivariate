@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-11",
-  "main": "8c7188ae7795426839826337874e8311f6a874fe",
+  "main": "644d861c1b25258028542601f03f7b16ab614c7e",
   "s44_qualified_tree": "c90090f",
   "columns": [
     "Capability",
@@ -34,6 +34,14 @@
       "Qualified D10 headless path",
       "Generated through-cut corpus and D10 witness",
       "Local replacement or explicitly certified section rebuild."
+    ],
+    [
+      "Closed-profile subtractive extrusion",
+      "Axial route integrated; transverse route in review",
+      "Native section and transverse operators",
+      "Rectangular stock with supported sketch attachments",
+      "Saved desktop lateral cut with four cubic splines; STEP readback",
+      "Single certified closed contour. Side cuts must admit an exact separating partition from earlier pockets. Intersecting removals remain open."
     ],
     [
       "Native feature history",
@@ -136,6 +144,7 @@
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/through-cut-untreated-parent.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/transverse-profile-cut.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-07-typed-native-operations.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-08-step-face-orientations/README.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-blind-pocket.md",

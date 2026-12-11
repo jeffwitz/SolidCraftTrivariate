@@ -9,7 +9,7 @@ certificate is not an IGA convergence proof.
 
 .. capabilities-start
 
-Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-11``.
+Implementation snapshot: main ``644d861c1b25258028542601f03f7b16ab614c7e``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-11``.
 
 .. list-table::
    :header-rows: 1
@@ -39,6 +39,12 @@ Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4
      - Qualified D10 headless path
      - Generated through-cut corpus and D10 witness
      - Local replacement or explicitly certified section rebuild.
+   * - `Closed-profile subtractive extrusion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/transverse-profile-cut.md>`_
+     - Axial route integrated; transverse route in review
+     - Native section and transverse operators
+     - Rectangular stock with supported sketch attachments
+     - Saved desktop lateral cut with four cubic splines; STEP readback
+     - Single certified closed contour. Side cuts must admit an exact separating partition from earlier pockets. Intersecting removals remain open.
    * - `Native feature history <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-07-typed-native-operations.md>`_
      - Integrated
      - Available

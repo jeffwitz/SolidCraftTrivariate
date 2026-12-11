@@ -30,7 +30,7 @@ def bundle(package, kernel, helper, notices, dependency_licenses, output):
     for rel in ("scripts/solidcraft_compact_desktop.py", "scripts/solidcraft_compact_profile.py",
                 "scripts/open_matched_bracket.py", "scripts/native_simulation_bridge.py",
                 "scripts/solve_native.py", "scripts/native_analysis/resolve_job.py",
-                "scripts/native_result_view.py", "scripts/native_analysis/sample_nodal_fields.py",
+                "scripts/native_fieldcraft_archive.py", "scripts/native_result_view.py", "scripts/native_analysis/sample_nodal_fields.py",
                 "plugins/solidcraft-trivariate/tests/ribbon-bracket-matched.sc",
                 "plugins/solidcraft-trivariate/tests/ribbon-bracket-design.sc",
                 "plugins/solidcraft-trivariate/tests/companion-bracket/trivariate-model-1.json",

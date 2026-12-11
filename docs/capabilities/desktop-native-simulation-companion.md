@@ -23,7 +23,7 @@ Engine installation does not imply admission of any individual body.
 ## Launch and outputs
 
 For the packaged Linux desktop use SolidCraft 0.52.0 with its CLI, Python 3,
-NumPy, SciPy, the VTK Python bindings and F3D or ParaView. On Debian/Ubuntu
+NumPy, SciPy, the VTK Python bindings and FieldCraft with its CLI (0.10.1). ParaView is an optional alternative. On Debian/Ubuntu
 the Python packages are `python3-numpy python3-scipy python3-vtk9`. Extract
 the workstation tarball and run this command **inside the extracted kit**:
 
@@ -34,7 +34,7 @@ the workstation tarball and run this command **inside the extracted kit**:
 This opens a new document in an isolated profile. In SolidCraft create a native
 extrusion, choose the Simulation workspace, set the material, select the
 support and load faces, and press **Calculer**. **État du calcul** reports the
-solve and **Résultats** opens the selected field. Keep the launcher running.
+solve and **Résultats** opens the completed study in FieldCraft. Select **ParaView (VTU)** in that dialog to open the saved VTU instead. Change field, color scale and deformation settings in the post-processor. Keep the launcher running.
 To reopen a saved design in the same profile, run
 `./Lancer-SolidCraft.sh /path/to/design.sc`. By default this script keeps
 the profile in `$XDG_DATA_HOME/solidcraft-trivariate/simulation`, or under
@@ -55,13 +55,13 @@ output paths. The current solution is associated with a plugin-generated
 study identity covering the revision, selections, material, engine, field
 and quadrature. The plugin checks this against its current study before
 enabling results. The companion checks it against its latest completed
-receipt again when opening the VTU. A new run keeps prior snapshots and
+receipt again before opening a post-processor. A new run keeps prior snapshots and
 logs. An interrupted or refused study is reported as such. A visualization
 error retains the solver JSON and numerical summary.
 
 Each successful study retains `feature.json`, `job.json`, `solve.log`,
 `receipt.json` and the driver's `solution/` outputs. Field export also
-uses NumPy, SciPy and VTK. Open the VTU in the result viewer or ParaView.
+uses NumPy, SciPy and VTK. On first opening, the companion converts the VTU of the current solve into a FieldCraft archive in that study directory. Reopening the study reuses the saved archive. Set `FIELDCRAFT_BIN` and `FIELDCRAFT_CLI` to the matching installed binaries if they are outside PATH. A failed conversion or unavailable application leaves the completed solution available for a retry or explicit opening with ParaView.
 The mechanical model uses mm, MPa and N.
 
 ## Verification

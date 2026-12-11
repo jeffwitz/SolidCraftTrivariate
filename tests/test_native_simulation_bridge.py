@@ -23,7 +23,7 @@ class NativeCompanionTests(unittest.TestCase):
         self.folder.mkdir()
         self.tools = {
             k: Path("/test") / k
-            for k in ("cli", "rust-polynomial", "prepare-regular", "gismo", "mfem")
+            for k in ("cli", "rust-polynomial", "prepare-regular", "gismo", "mfem", "fieldcraft", "fieldcraft-cli", "paraview")
         }
         self.worker = bridge.Companion(self.folder, self.tools)
         self.worker.start()
@@ -124,25 +124,46 @@ class NativeCompanionTests(unittest.TestCase):
         next_result = self.simulate(new)
         self.assertNotEqual(next_result["folder"], result["folder"])
         self.assertTrue(Path(result["vtu"]).is_file())
-        view = Mock()
-        with patch.dict(
-            sys.modules, {"native_result_view": SimpleNamespace(open_result=view)}
-        ):
+        def export(vtu, receipt, cli, destination):
+            self.assertEqual(vtu, Path(next_result["vtu"]))
+            self.assertEqual(receipt["study_id"], new["study_id"])
+            self.assertEqual(cli, self.tools["fieldcraft-cli"])
+            destination.write_bytes(b"archive")
+
+        convert = Mock(side_effect=export)
+        with patch.dict(sys.modules, {"native_fieldcraft_archive": SimpleNamespace(export_archive=convert)}), patch.object(bridge.subprocess, "Popen") as launch:
             for bad in (old, {**new, "study_id": old["study_id"]}):
                 bridge.write_json(self.folder / bridge.OPEN, bridge.identity(bad))
                 self.worker.consume()
-                self.assertEqual(self.status()["state"], "failed")
-                view.assert_not_called()
-            self.worker.start()
-            bridge.write_json(
-                self.folder / bridge.OPEN, {**bridge.identity(new), "amplification": 10}
-            )
+                self.assertIn("refusée", self.status()["message"])
+                self.assertEqual(self.status()["study_id"], new["study_id"])
+                launch.assert_not_called()
+            for _ in range(2):
+                bridge.write_json(self.folder / bridge.OPEN, bridge.identity(new))
+                self.worker.consume()
+            convert.assert_called_once()
+            self.assertEqual(launch.call_count, 2)
+            archive = Path(self.status()["fieldcraft_archive"])
+            launch.assert_called_with([str(self.tools["fieldcraft"]), str(archive)], cwd=archive.parent)
+            self.assertEqual(archive.read_bytes(), b"archive")
+            self.assertEqual(self.solves, 2)
+
+    def test_failed_open_preserves_solution_and_explicit_paraview_retry(self):
+        result = self.simulate(self.request)
+        request = bridge.identity(self.request)
+        self.tools["fieldcraft"] = None
+        with patch.object(bridge.subprocess, "Popen") as launch:
+            for viewer in ("fieldcraft", "unknown"):
+                bridge.write_json(self.folder / bridge.OPEN, {**request, "viewer": viewer})
+                self.worker.consume()
+                self.assertEqual(self.status()["state"], "complete")
+                self.assertIn("refusée", self.status()["message"])
+                launch.assert_not_called()
+            bridge.write_json(self.folder / bridge.OPEN, {**request, "viewer": "paraview"})
             self.worker.consume()
-            view.assert_called_once_with(
-                Path(next_result["vtu"]),
-                amplification=10.0,
-                quantity="displacement_norm_mm",
-            )
+            vtu = Path(result["vtu"])
+            launch.assert_called_once_with([str(self.tools["paraview"]), "--data=" + str(vtu)], cwd=vtu.parent)
+            self.assertEqual(self.solves, 1)
 
     def test_changed_sidecar_unknown_engine_and_path_refused_without_run(self):
         for req in (

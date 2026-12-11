@@ -1,0 +1,97 @@
+"""Archive an already-solved native study using FieldCraft's external-result reader."""
+import json
+import math
+from pathlib import Path
+import tempfile
+import zipfile
+
+from fieldcraft_iga_bridge import run, sha256
+
+
+def _write_display_copy(source, output):
+    import numpy as np
+    import vtk
+    from vtk.util.numpy_support import numpy_to_vtk, vtk_to_numpy
+
+    reader = vtk.vtkXMLUnstructuredGridReader()
+    reader.SetFileName(str(source))
+    reader.Update()
+    grid = reader.GetOutput()
+    if reader.GetErrorCode() or not grid.GetNumberOfCells() or not grid.GetNumberOfPoints():
+        raise ValueError("Invalid native VTU display grid")
+    # FieldCraft stores nine-component tensors, but its contour selector only
+    # offers scalar and vector arrays. Expose all independent physical entries.
+    fields = grid.GetCellData()
+    for name, prefix, suffix in (("stress_mpa", "stress", "_mpa"), ("strain", "strain", "")):
+        array = fields.GetArray(name)
+        if array is None or array.GetNumberOfComponents() != 9:
+            raise ValueError(f"Missing native cell tensor: {name}")
+        values = vtk_to_numpy(array)
+        if len(values) != grid.GetNumberOfCells() or not np.isfinite(values).all():
+            raise ValueError(f"Invalid native cell tensor: {name}")
+        for component, index in (("xx", 0), ("yy", 4), ("zz", 8), ("xy", 1), ("xz", 2), ("yz", 5)):
+            display = numpy_to_vtk(np.ascontiguousarray(values[:, index]), deep=True)
+            display.SetName(f"{prefix}_{component}{suffix}")
+            fields.AddArray(display)
+    writer = vtk.vtkXMLUnstructuredGridWriter()
+    writer.SetInputData(grid)
+    writer.SetFileName(str(output))
+    if writer.Write() != 1 or writer.GetErrorCode():
+        raise OSError("Could not write FieldCraft display grid")
+    return grid.GetNumberOfPoints(), grid.GetNumberOfCells()
+
+
+def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
+                   quantity="von_mises_mpa", amplification=1.0):
+    """Save embedded external frames, units and study receipt in a portable project.
+
+    No native solver or FieldCraft analysis step is invoked. Starting a new CLI
+    session for readback also verifies that the view survives a normal open.
+    """
+    if quantity not in ("displacement_norm_mm", "von_mises_mpa"):
+        raise ValueError("Unsupported initial FieldCraft contour")
+    if not math.isfinite(amplification) or amplification < 0:
+        raise ValueError("Invalid initial displacement scale")
+    source = Path(vtu).resolve(strict=True)
+    target = Path(destination).resolve()
+    keys = ("engine", "field", "uuid", "revision", "study_id", "body_digest",
+            "job_sha256", "energy_n_mm", "reactions_n", "free_dofs")
+    provenance = {key: receipt[key] for key in keys}
+    provenance["source_vtu_sha256"] = sha256(source)
+    provenance["units"] = {"length": "mm", "stress": "MPa", "strain": "1",
+                           "energy": "N mm", "reaction": "N"}
+    with tempfile.TemporaryDirectory(dir=target.parent) as stage:
+        stage = Path(stage)
+        display = stage / "display.vtu"
+        archive = stage / "study.fieldcraft"
+        script = stage / "commands.json"
+        points, cells = _write_display_copy(source, display)
+        view = {"field": quantity, "association": "cell" if quantity == "von_mises_mpa" else "point",
+                "displacement": "displacement_mm", "scale": amplification, "show": True}
+        def command_sequence(commands):
+            script.write_text(json.dumps(commands), encoding="utf-8")
+            return json.loads(run([str(fieldcraft_cli), "run", str(script), "--results"]))
+
+        command_sequence([
+            {"command": "results.import.vtu", "params": {"path": str(display), "unit": "mm"}},
+            {"command": "results.external.view", "params": view},
+            {"command": "file.save", "params": {"path": str(archive)}},
+        ])
+        # A ZIP comment travels with the original archive without changing any
+        # FieldCraft part, its schema, or any of the hashes verified by its reader.
+        with zipfile.ZipFile(archive, "a") as project:
+            project.comment = json.dumps(provenance, allow_nan=False, sort_keys=True).encode()
+        display.unlink()
+        opened, info = command_sequence([
+            {"command": "file.open", "params": {"path": str(archive)}},
+            {"command": "results.external.view", "params": {}},
+        ])
+        if (opened.get("external_frames") != 1 or info["points"] != points or info["cells"] != cells
+                or info["unit"] != "mm" or any(info["view"].get(k) != v for k, v in view.items())):
+            raise ValueError("FieldCraft did not restore the embedded grid and requested view")
+        for group, expected in (("point_fields", {"displacement_mm": 3, "displacement_norm_mm": 1}),
+                                ("cell_fields", {"stress_mpa": 9, "strain": 9, "von_mises_mpa": 1})):
+            actual = {f["name"]: f["components"] for f in info[group]}
+            if not expected.items() <= actual.items():
+                raise ValueError(f"FieldCraft did not restore all {group}")
+        archive.replace(target)

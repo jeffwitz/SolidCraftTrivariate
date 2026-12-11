@@ -13,8 +13,8 @@ The host owns the viewport, picking, browser, ribbon and parameter dialogs.
    tensor Gauss or transverse Duffy. G+Smo and MFEM request their regular
    polynomial Q2/C0 profile. Each engine runs only if installed and admitted.
 5. **État** displays the verified status, energy and reactions in the **Étude élastique** panel. A host design change clears the panel. **Résultats** opens the
-   current solution with a displacement amplification and choice of initial
-   field. A zero amplification shows the original shape.
+   current solution in FieldCraft. The optional ParaView choice opens the same
+   VTU. Select fields and set the deformation scale in the post-processor.
 
 The selected faces identify the native body. Other dialogs accept a body
 picker and default to the sole body when the design contains exactly one.

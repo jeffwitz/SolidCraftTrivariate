@@ -102,9 +102,9 @@ Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4
    * - `Native mechanical Simulation workspace <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md>`_
      - Integrated
      - Revision-bound desktop companion
-     - SolidCraft 0.52, plugin 0.6.0
+     - SolidCraft 0.52, plugin 0.6.1
      - Edited five-parent filleted pocket in Rust; drilled part with three engines
-     - Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Fields open in F3D or ParaView.
+     - Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Results opens the current study in FieldCraft 0.10.1. ParaView and the original VTU are available.
 
 .. capabilities-end
 

@@ -3,7 +3,6 @@
 import fcntl
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -240,24 +239,38 @@ class Companion:
             raise ValueError(
                 "Ce résultat ne correspond plus à la révision et à l’étude sélectionnées."
             )
-        amplification = float(request.get("amplification", 1.0))
-        if not math.isfinite(amplification) or amplification < 0:
-            raise ValueError("Le facteur d’amplification doit être positif ou nul.")
-        from native_result_view import open_result
+        viewer = request.get("viewer", "fieldcraft")
+        vtu = Path(last["vtu"]).resolve(strict=True)
+        if viewer == "fieldcraft":
+            app, cli = (self.tools.get(k) for k in ("fieldcraft", "fieldcraft-cli"))
+            if not (app and cli):
+                raise ValueError("FieldCraft et son CLI avec import VTU sont nécessaires. "
+                                 "Le VTU reste disponible dans ParaView.")
+            from native_fieldcraft_archive import export_archive
 
-        open_result(
-            Path(last["vtu"]),
-            amplification=amplification,
-            quantity=request.get("quantity", "displacement_norm_mm"),
-        )
-        self.status(
-            **{
-                k: v
-                for k, v in last.items()
-                if k not in ("available", "engines", "message")
-            },
-            message="Ouverture du résultat dans le visualiseur.",
-        )
+            archive = vtu.parent / f"{last['engine']}-{Path(last['folder']).name}.fieldcraft"
+            if not archive.exists():
+                with tempfile.TemporaryDirectory(dir=vtu.parent) as temp:
+                    staged = Path(temp) / archive.name
+                    export_archive(vtu, last, cli, staged)
+                    staged.replace(archive)
+            subprocess.Popen([str(app), str(archive)], cwd=archive.parent)
+            self.record("complete", "Étude ouverte dans FieldCraft.", {
+                **self.study_data(last), "fieldcraft_archive": str(archive),
+            })
+        elif viewer == "paraview":
+            app = self.tools.get("paraview")
+            if not app:
+                raise ValueError("ParaView est indisponible sur ce poste.")
+            subprocess.Popen([str(app), "--data=" + str(vtu)], cwd=vtu.parent)
+            self.status("complete", "Ouverture du VTU dans ParaView.", **self.study_data(last))
+        else:
+            raise ValueError("Post-processeur inconnu.")
+
+    @staticmethod
+    def study_data(receipt):
+        return {k: v for k, v in receipt.items()
+                if k not in ("available", "engines", "state", "message")}
 
     def consume(self):
         if not any((self.folder / name).exists() for name in (REQUEST, OPEN)):
@@ -296,6 +309,9 @@ class Companion:
                                 if k not in ("state", "available", "engines", "message")
                             }
                     self.record("failed", str(error), meta)
+                elif self.receipt.exists():
+                    last = read_json(self.receipt)
+                    self.status(last["state"], f"Ouverture refusée. {error}", **self.study_data(last))
                 else:
                     self.status("failed", str(error), **meta)
             finally:

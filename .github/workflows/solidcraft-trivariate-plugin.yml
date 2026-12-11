@@ -145,10 +145,25 @@ jobs:
             build/fieldcraft-desktop/profile/companion/results/*/loaded-bracket.fieldcraft build/fieldcraft-desktop/readback/window.png
           sha256sum "$bundle" > "$bundle.sha256"
 
+      - name: Open the completed native study in FieldCraft 0.10.1
+        run: |
+          dest="$RUNNER_TEMP/fieldcraft-0.10.1"
+          archive=fieldcraft_0.10.1_amd64.deb
+          curl -fsSL "https://github.com/tangency-labs/fieldcraft/releases/download/v0.10.1/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "8ef8d8994fd9c876ee4322080e5ec52e2dfdbd81838fe988664d9b69d67b6e7a  $RUNNER_TEMP/$archive" | sha256sum -c -
+          dpkg-deb -x "$RUNNER_TEMP/$archive" "$dest"
+          xvfb-run -a -s '-screen 0 1280x900x24' /usr/bin/python3 scripts/check_native_fieldcraft_kit.py \
+            "$RUNNER_TEMP"/installed-kit/solidcraft-trivariate-* "$RUNNER_TEMP/native-kit-reception/profile" \
+            "$dest/usr/bin" build/native-fieldcraft-desktop
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+
       - uses: actions/upload-artifact@v4
         with:
           name: solidcraft-fieldcraft-workstation-linux
           path: |
             dist/*.tar.gz*
+            build/native-fieldcraft-desktop/window.png
+            build/native-fieldcraft-desktop/view.json
             build/fieldcraft-desktop/readback/*.png
           if-no-files-found: error

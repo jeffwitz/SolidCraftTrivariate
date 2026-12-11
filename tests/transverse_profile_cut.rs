@@ -424,3 +424,101 @@ fn bounded_crossing_side_two() {
 fn bounded_crossing_side_three() {
     bounded_crossing_cases(3);
 }
+
+#[test]
+fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
+    let v = [
+        [0., 0.],
+        [15., 0.],
+        [15., 5.],
+        [10., 5.],
+        [10., 10.],
+        [0., 10.],
+    ];
+    let mut f = NativeFeature::new("plate".into(), recipe(&polygon(&v), 10., "stock")).unwrap();
+    let pristine = f.body().clone();
+    assert_eq!(pristine.parents.len(), 2);
+    let pocket = BlindPocketRequest {
+        pocket: CircularBlindPocket {
+            contour: "bore".into(),
+            operation_id: "bore-op".into(),
+            entity: "circle".into(),
+            centre: [q(25, 2), q(5, 2)],
+            radius: q(1, 1),
+            depth: q(2, 1),
+            entry: PocketEntry::Upper,
+        },
+        frame: PocketFrame {
+            origin: xyz([0; 3]),
+            x_axis: xyz([1, 0, 0]),
+            y_axis: xyz([0, 1, 0]),
+            normal: xyz([0, 0, 1]),
+        },
+        sketch_feature: "circle-sketch".into(),
+        entities: vec!["circle".into()],
+        host_entry_face: "anchored".into(),
+        entry_face_identity: r#"["stock-op","cap_end",null]"#.into(),
+        entry_region: None,
+        target_parent_hint: None,
+    };
+    let prior = f.blind_pocket(pocket).unwrap();
+    f.cap_edit(
+        "bore",
+        true,
+        EdgeOperation::Fillet {
+            radius_mm: RationalMeasure {
+                numerator: 1,
+                denominator: 16,
+            },
+        },
+    )
+    .unwrap();
+    let untouched = pristine
+        .parents
+        .iter()
+        .find(|p| p.id != prior.target_parent)
+        .unwrap();
+    let coords = [[1.9, 7.5], [3.1, 7.5], [3.1, 8.5], [1.9, 8.5]];
+    let profile = recipe(&polygon(&coords), 1., "tool")
+        .field("outer")
+        .unwrap()
+        .clone();
+    let id = profile.field("id").unwrap().text().unwrap().to_string();
+    f.set_transverse_profile(
+        solidcraft_trivariate::section_patches::TransverseProfileRequest {
+            contour: id,
+            sketch_feature: "lateral-sketch".into(),
+            host_entry_face: "attached-to-arm".into(),
+            entry_face_identity: r#"["stock-op","lateral","e1"]"#.into(),
+            frame: PocketFrame {
+                origin: xyz([15, 0, 0]),
+                x_axis: xyz([0, 1, 0]),
+                y_axis: xyz([0, 0, 1]),
+                normal: xyz([1, 0, 0]),
+            },
+            depth: q(5, 2),
+            profile,
+        },
+    )
+    .unwrap();
+    assert_eq!(f.body().parent(&untouched.id).unwrap(), untouched);
+    assert_eq!(
+        pristine
+            .boundary_regions
+            .iter()
+            .filter(|r| r.region.parent_id == untouched.id)
+            .collect::<Vec<_>>(),
+        f.body()
+            .boundary_regions
+            .iter()
+            .filter(|r| r.region.parent_id == untouched.id)
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(f.definition_body().unwrap(), *f.body());
+    let step = f.body().export_step_split_edges().unwrap();
+    assert!(step.contains("MANIFOLD_SOLID_BREP"));
+    if let Ok(name) = std::env::var("SOLIDCRAFT_CROSSING_L_WITNESS") {
+        std::fs::write(format!("{name}.step"), step).unwrap();
+        std::fs::write(format!("{name}.json"), f.to_json().to_string()).unwrap();
+    }
+}

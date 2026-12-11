@@ -5,7 +5,8 @@
 
 use super::native_cap::NativeCapSelection;
 use super::native_history::{
-    BlindPocketRequest, EditEngine, NativeEdit, NativeOperation, PartitionChange, ThroughCutRequest,
+    BlindPocketRequest, EditEngine, NativeEdit, NativeOperation, PartitionChange,
+    ThroughCutRequest, TransverseProfileRequest,
 };
 use super::through_cut::{CircularBlindPocket, PocketEntry, PocketFrame, ThroughCut};
 use crate::exact::bezier::Q;
@@ -160,6 +161,66 @@ fn cut_request_from_json(v: &Json) -> Result<ThroughCutRequest> {
     })
 }
 
+fn frame_json(frame: &PocketFrame) -> Json {
+    object([
+        ("origin", q_vec_json(&frame.origin)),
+        ("x_axis", q_vec_json(&frame.x_axis)),
+        ("y_axis", q_vec_json(&frame.y_axis)),
+        ("normal", q_vec_json(&frame.normal)),
+    ])
+}
+
+fn read_frame(frame: &Json) -> Result<PocketFrame> {
+    frame.keys(&["origin", "x_axis", "y_axis", "normal"])?;
+    Ok(PocketFrame {
+        origin: q_vec_from(frame.field("origin")?)?,
+        x_axis: q_vec_from(frame.field("x_axis")?)?,
+        y_axis: q_vec_from(frame.field("y_axis")?)?,
+        normal: q_vec_from(frame.field("normal")?)?,
+    })
+}
+
+fn transverse_json(r: &TransverseProfileRequest) -> Json {
+    object([
+        ("sketch_feature", Json::String(r.sketch_feature.clone())),
+        ("host_entry_face", Json::String(r.host_entry_face.clone())),
+        (
+            "entry_face_identity",
+            Json::String(r.entry_face_identity.clone()),
+        ),
+        ("profile", r.profile.clone()),
+        ("frame", frame_json(&r.frame)),
+        ("direction", Json::String("into_material".into())),
+        ("depth", q_json(&r.depth)),
+    ])
+}
+fn read_transverse(v: &Json) -> Result<TransverseProfileRequest> {
+    v.keys(&[
+        "sketch_feature",
+        "host_entry_face",
+        "entry_face_identity",
+        "profile",
+        "frame",
+        "direction",
+        "depth",
+    ])?;
+    if v.field("direction")?.text()? != "into_material" {
+        return Err("invalid_transverse_profile_direction");
+    }
+    let profile = v.field("profile")?;
+    let request = TransverseProfileRequest {
+        contour: profile.field("id")?.text()?.to_owned(),
+        profile: profile.clone(),
+        depth: q_from_json(v.field("depth")?)?,
+        frame: read_frame(v.field("frame")?)?,
+        sketch_feature: v.field("sketch_feature")?.text()?.to_owned(),
+        host_entry_face: v.field("host_entry_face")?.text()?.to_owned(),
+        entry_face_identity: v.field("entry_face_identity")?.text()?.to_owned(),
+    };
+    request.validate()?;
+    Ok(request)
+}
+
 fn blind_pocket_request_json(r: &BlindPocketRequest) -> Json {
     object([
         ("sketch_feature", Json::String(r.sketch_feature.clone())),
@@ -195,15 +256,7 @@ fn blind_pocket_request_json(r: &BlindPocketRequest) -> Json {
                 ("radius", q_json(&r.pocket.radius)),
             ]),
         ),
-        (
-            "frame",
-            object([
-                ("origin", q_vec_json(&r.frame.origin)),
-                ("x_axis", q_vec_json(&r.frame.x_axis)),
-                ("y_axis", q_vec_json(&r.frame.y_axis)),
-                ("normal", q_vec_json(&r.frame.normal)),
-            ]),
-        ),
+        ("frame", frame_json(&r.frame)),
         ("direction", Json::String("into_material".into())),
         (
             "extent",
@@ -281,12 +334,7 @@ fn blind_pocket_request_from_json(v: &Json) -> Result<BlindPocketRequest> {
             depth: q_from_json(extent.field("depth")?)?,
             entry,
         },
-        frame: PocketFrame {
-            origin: q_vec_from(frame.field("origin")?)?,
-            x_axis: q_vec_from(frame.field("x_axis")?)?,
-            y_axis: q_vec_from(frame.field("y_axis")?)?,
-            normal: q_vec_from(frame.field("normal")?)?,
-        },
+        frame: read_frame(frame)?,
         sketch_feature: v.field("sketch_feature")?.text()?.to_owned(),
         entities: strings(v.field("entities")?)?,
         host_entry_face: source.field("host_entry_face")?.text()?.to_owned(),
@@ -354,6 +402,10 @@ pub(super) fn edit_json(e: &NativeEdit) -> Json {
             ("cap", cap_side(selection.upper)),
             ("operation", super::history::operation_json(*operation)),
         ],
+        NativeOperation::TransverseProfile { request } => vec![
+            ("kind", Json::String("transverse_profile_cut".into())),
+            ("request", transverse_json(request)),
+        ],
         NativeOperation::ThroughCut { request } => vec![
             ("kind", Json::String("through_cut".into())),
             ("request", cut_request_json(request)),
@@ -412,6 +464,19 @@ pub(super) fn edit_from_json(v: &Json) -> Result<NativeEdit> {
             ])?;
             NativeOperation::ThroughCut {
                 request: cut_request_from_json(v.field("request")?)?,
+            }
+        }
+        Some("transverse_profile_cut") => {
+            v.keys(&[
+                "kind",
+                "request",
+                "engine",
+                "partition_change",
+                "changed",
+                "deleted",
+            ])?;
+            NativeOperation::TransverseProfile {
+                request: read_transverse(v.field("request")?)?,
             }
         }
         Some("blind_pocket") => {

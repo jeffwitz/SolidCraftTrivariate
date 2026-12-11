@@ -49,8 +49,10 @@ fn audit_native_feature(path: &str, target: &str) -> Result<Json, String> {
                 "cap_treatment"
             } else if e.operation.blind_pocket().is_some() {
                 "blind_pocket"
-            } else {
+            } else if e.operation.cut().is_some() {
                 "through_cut"
+            } else {
+                "transverse_profile_cut"
             };
             Json::String(format!("{kind} ({})", e.partition_change.name()))
         })

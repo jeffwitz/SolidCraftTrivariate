@@ -10,6 +10,24 @@ fn contour_id(sketch_id: u64, anchor: &str, upper: bool) -> String {
     )
 }
 
+fn transverse_id(sketch_id: u64, anchor: &str) -> String {
+    format!(
+        "F{sketch_id}-side-profile-{}",
+        solidcraft_trivariate::digest::sha256_hex(anchor.as_bytes())
+    )
+}
+
+pub(super) fn existing_transverse<'a>(
+    feature: &'a NativeFeature,
+    sketch_id: u64,
+    anchor: &str,
+) -> Option<&'a solidcraft_trivariate::section_patches::TransverseProfileRequest> {
+    let contour = transverse_id(sketch_id, anchor);
+    let (_, request) = feature.transverse_profile(&contour)?;
+    (request.sketch_feature == sketch_id.to_string() && request.host_entry_face == anchor)
+        .then_some(request)
+}
+
 pub(super) fn existing_entry(
     feature: &NativeFeature,
     sketch_id: u64,
@@ -60,6 +78,11 @@ pub(super) fn apply(
             "face",
             "placed component sketches require a verified world transform",
         ));
+    }
+    if frame[3][2] == 0. {
+        return transverse(
+            feature, reference, feature_id, sketch, sketch_id, frame, depth, face, anchor,
+        );
     }
     let existing = existing_entry(&feature, sketch_id, anchor)?;
     let recipe = feature.section().recipe().map_err(|e| bad("model", e))?;
@@ -141,4 +164,94 @@ pub(super) fn apply(
       "identity":identity,"source_feature_id":feature_id,"kernel":"trivariate","planner":"rings",
       "body_status":"native","operand_schema":REFERENCE_SCHEMA}),
     ))
+}
+
+/// Translate the attached sketch in its own coordinates. The native kernel
+/// verifies the support on every replay and chooses the actual partition.
+fn transverse(
+    mut feature: NativeFeature,
+    reference: &FeatureReference,
+    feature_id: u64,
+    sketch: &Value,
+    sketch_id: u64,
+    frame: [[f64; 3]; 4],
+    depth: f64,
+    face: &str,
+    anchor: &str,
+) -> Result<(String, Value), PluginError> {
+    use solidcraft_trivariate::section_patches::{
+        TransverseProfileRequest, closed_profile_from_spans,
+    };
+    let contour = transverse_id(sketch_id, anchor);
+    let existing = existing_transverse(&feature, sketch_id, anchor);
+    let replacing = existing.is_some();
+    let entry_face_identity = if let Some(previous) = existing {
+        previous.entry_face_identity.clone()
+    } else {
+        feature
+            .lateral_entry_for_host_ordinal(face_ordinal(face, feature_id)?)
+            .map_err(|e| bad("face", e))?
+    };
+    let (spans, ids) =
+        crate::face_spline::spans_with_entities(sketch).map_err(|e| bad("contour", e))?;
+    let ids = ids.ok_or_else(|| {
+        bad(
+            "contour",
+            "the cut needs persistent sketch entity identities",
+        )
+    })?;
+    let profile =
+        closed_profile_from_spans(&spans, &ids, &contour).map_err(|e| bad("contour", e))?;
+    let qv = |v: [f64; 3]| -> Result<_, PluginError> {
+        Ok([
+            quantized_q(v[0], "plane")?,
+            quantized_q(v[1], "plane")?,
+            quantized_q(v[2], "plane")?,
+        ])
+    };
+    let frame = PocketFrame {
+        origin: qv(frame[0])?,
+        x_axis: qv(frame[1])?,
+        y_axis: qv(frame[2])?,
+        normal: qv(frame[3])?,
+    };
+    let request = TransverseProfileRequest {
+        contour: contour.clone(),
+        profile,
+        depth: quantized_q(depth, "height_mm")?,
+        frame,
+        sketch_feature: sketch_id.to_string(),
+        host_entry_face: anchor.to_owned(),
+        entry_face_identity,
+    };
+    let identity = bind_feature_identity(&mut feature, reference, feature_id)?;
+    let cut = feature
+        .set_transverse_profile(request)
+        .map_err(|e| bad("contour", transverse_message(e)))?;
+    let (step, revision, _) = publish(&feature, None)?;
+    Ok((
+        step,
+        json!({"treatment":if replacing {"replaced"} else {"added"}, "operation":"transverse_profile_cut","edit_engine":"native_topology_edit","partition_change":cut.edit.partition_change.name(),
+        "contour":contour,"parents":feature.body().parents.len(),"uuid":feature.uuid(),"revision":revision,"identity":identity,"source_feature_id":feature_id,"kernel":"trivariate","body_status":"native","operand_schema":REFERENCE_SCHEMA}),
+    ))
+}
+
+fn transverse_message(reason: &str) -> String {
+    let message = if reason.contains("intersect")
+        || reason.contains("overlap")
+        || reason.contains("clearance")
+        || reason.contains("disjoint")
+        || reason.contains("separat")
+    {
+        "Impossible de certifier la séparation du contour et des opérations existantes. Éloignez le profil ou réduisez la profondeur."
+    } else if reason.contains("frame")
+        || reason.contains("plane")
+        || reason.contains("support")
+        || reason.contains("wall")
+    {
+        "Le noyau ne peut pas rattacher cette esquisse à une face latérale plane du brut dans son repère actuel."
+    } else {
+        "Le noyau n’a pas pu construire ou certifier cet enlèvement latéral."
+    };
+    format!("{message} ({reason})")
 }

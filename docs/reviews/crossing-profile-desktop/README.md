@@ -80,3 +80,23 @@ controls an enclosure. On all six marked faces, their largest distance
 from the requested lateral planes is 0.000554938956715 mm, attained at a
 corner. The native upper bound for the trim displacement is
 0.000740258579980 mm. Both are below the 0.001 mm approximation envelope.
+
+## Desktop acceptance of plugin 0.6.4
+
+The plugin built from `5a7b46e5` ran in isolated SolidCraft graphics windows
+on the two real sketches, starting from the same existing pocket and opening
+fillet. Both cuts produced one closed native solid with 59 persistent
+parents. The host measured 328.24402092087195 mm³ for A and
+328.75915158398954 mm³ for B. Each saved document replayed its native
+sidecar with all three operations and reopened at the same volume. The
+STEP embedded in each visible body passed the independent full-solid and
+protected-band checks above. The corresponding revision digests are
+`14f0fc672c1316f20cdbf0fe23459ad3de860179bf1fc1720ebc26a7d09bce1f`
+and `48141c4d293ebd8823081fa3d519172167c8336173e97c857db55348b35698b1`.
+
+The workstation launcher opens B in a fresh session with its sidecars.
+Its plugin grant was current and its saved home view shows both cuts.
+The package SHA-256 is
+`bb194aa71d63f4cb1ac6c3e46e5dace4ad9d39f50f03c55e1c884fb9d993baf0`.
+The exact A document and the previously qualified plugin 0.6.3 remain
+available separately.

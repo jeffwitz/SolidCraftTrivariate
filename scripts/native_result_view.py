@@ -1,4 +1,5 @@
 """Write native polynomial Q2 solutions to ParaView VTU and open a field viewer."""
+import hashlib
 import json
 from math import hypot, isfinite
 from pathlib import Path
@@ -62,6 +63,14 @@ def export_result(run_dir, feature_path, job_path, engine):
     grid.GetPointData().SetActiveVectors("displacement_mm")
     grid.GetPointData().SetActiveScalars("displacement_norm_mm")
     grid.GetCellData().SetActiveScalars("von_mises_mpa")
+    study_key = hashlib.sha256()
+    for data in (Path(feature_path).read_bytes(), Path(job_path).read_bytes(), engine.encode()):
+        study_key.update(len(data).to_bytes(8, "big"))
+        study_key.update(data)
+    study = vtk.vtkStringArray()
+    study.SetName("study")
+    study.InsertNextValue(f"{engine}-{study_key.hexdigest()[:12]}")
+    grid.GetFieldData().AddArray(study)
     for name in ("strain_energy_n_mm", "reaction_force_n"):
         arr = numpy_to_vtk(np.asarray(result[name], dtype=float).reshape(1,-1), deep=True)
         arr.SetName(name)
@@ -102,13 +111,17 @@ def open_result(vtu, amplification=1.0, quantity="displacement_norm_mm"):
     if u is None or grid.GetNumberOfCells() == 0:
         raise ValueError("VTU lacks displacement or display cells")
     # Keep result.vtu at its original positions for independent post-processing.
-    path = source
+    study = grid.GetFieldData().GetAbstractArray("study")
+    # Include the immutable study identity in an already-open viewer's title.
+    name = study.GetValue(0) if study is not None else "result"
+    if not name or not all(c.isascii() and (c.isalnum() or c == "-") for c in name):
+        raise ValueError("invalid study label")
+    path = source.with_name(f"{name}-{quantity}-x{scale:.17g}.vtu")
     if scale:
         points = grid.GetPoints()
         xyz = vtk_to_numpy(points.GetData()) + scale*vtk_to_numpy(u)
         points.SetData(numpy_to_vtk(xyz, deep=True))
-        path = source.with_name(f"deformation-x{scale:.17g}.vtu")
-        write_grid(grid, path)
+    write_grid(grid, path)
     if Path(viewer).name == "f3d":
         bounds = grid.GetBounds()
         center = [(lo+hi)/2 for lo, hi in zip(bounds[::2], bounds[1::2])]

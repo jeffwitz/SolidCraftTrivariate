@@ -101,7 +101,13 @@ class Desktop:
             status = self.plugin("simulation-status")
             if status["state"] == "failed":
                 raise RuntimeError(status)
-            if status["state"] == "complete" and status["study_id"] == study:
+            if status["state"] == "complete":
+                receipt = read(self.profile/"simulation-results"/"latest.json")
+                assert receipt["study_id"] == study
+                assert math.isclose(status["Énergie (N·mm)"], receipt["energy_n_mm"], rel_tol=1e-14)
+                assert all(math.isclose(a,b,rel_tol=1e-14,abs_tol=1e-14) for a,b in
+                           zip(status["Réaction (N)"], receipt["reactions_n"], strict=True))
+                status = receipt
                 break
             time.sleep(.8)
         else:
@@ -114,7 +120,9 @@ class Desktop:
         assert job["material"] == {"young_mpa":70000., "poisson":.33}
         assert job["loads"][0]["vector_mpa"] == [.25,0.,-1.]
         assert Path(status["vtu"]).is_file()
+        host = self.command("inspect.measure", {})["bodies"][0]
         self.rows.append({"case":label, "engine":engine, "parents":expected_parents,
+                          "closed": host["closed"], "volume_mm3":host["volume_mm3"], "bbox_mm":host["bbox"],
                           **{k:status[k] for k in ("body_digest", "revision", "study_id", "job_sha256",
                                                    "energy_n_mm", "reactions_n", "free_dofs", "vtu")}})
         (self.out/"studies.json").write_text(json.dumps(self.rows, indent=2))

@@ -36,3 +36,43 @@ sketch normal and a distance of 0.5 mm. SMLib's measured remaining volumes
 were 330.80570786647536 mm³ for the periodic spline, 330.78897667386923 mm³
 for the rounded rectangle, and 330.78227036647536 mm³ for the offset
 rectangle. These measurements provide references for the native operator.
+
+## Desktop acceptance of plugin 0.6.3
+
+The release component was built from `df0825ad` (package SHA-256
+`ab170716b106e649d6063f257d79ddbf0e862081516f24e8adb764a2396fa7fd`).
+SolidCraft 0.52.0 reopened each saved sketch in a separate graphical session.
+Extrusion → Cut created a native revision on the original pocketed stock.
+The host's committed output, the independent SMLib cut of the same sketch
+and OCCT's adaptive integral on the embedded STEP gave the following
+remaining volumes in mm³. All five STEP bodies passed OCCT 7.8.1's
+validity and closure checks and contained one solid.
+
+| x=0 sketch and depth | Parents | Native plugin in SolidCraft | Independent SMLib | STEP in OCCT |
+| --- | ---: | ---: | ---: | ---: |
+| Periodic cubic fit spline, 0.5 |14|330.99633286647514|330.99633286647537|330.9963328664751|
+| Four cubic control splines, 0.5 |14|330.7989695852253|330.79896958522545|330.7989695852252|
+| Rectangle with four radius-0.125 corners, 0.5 |14|330.78897667386906|330.78897667386923|330.7889766738690|
+| Rectangle, 0.5 |14|330.78227036647525|330.78227036647536|330.7822703664751|
+| Periodic cubic fit spline, through 8 |9|326.7072703664752|326.70727036647537|326.7072703664753|
+
+For the periodic spline, the four fit points in the attached sketch are
+(−1.375,1.75), (−1,1.25), (−0.625,1.75) and (−1,2.25). The rectangular
+profiles use opposite corners (−1.5,1.25) and (−0.5,2.25). For the four
+cubics, the endpoints are the corners of a square of half-width 0.4375
+centered at (−1,1.75). Each cubic's two interior controls are at one
+quarter and three quarters along its side, displaced 0.109375 mm outward.
+
+`scripts/check_native_feature_document.py` replayed the saved revisions and
+verified the displayed STEP DATA against the regenerated native body. All
+five histories preserve the blind pocket, its opening fillet, and the final
+transverse cut. The launcher was opened in a fresh desktop profile and the
+periodic spline result measured again. The demonstration home view looks
+towards both openings. Only that view differs from the audited source
+document; the embedded STEP blobs and the design definition are unchanged.
+
+For the intersecting case with y in [3.5,4.5], z in [3.5,4.25] and depth
+4 mm, the native path returned `transverse_profile_no_certified_separator`.
+Measurements before and after the refusal were identical. SMLib's independent
+reference volume is 328.76057610522065 mm³; this case remains outside the
+native construction.

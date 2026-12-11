@@ -274,16 +274,28 @@ fn desktop_periodic_spline_and_rounded_rectangle_keep_partial_side_intervals() {
 fn crossing_rational_wall_and_floor_uses_the_union_of_voids() {
     // All these right triangles are scaled copies of a rational point on
     // the unit circle. Decimal input is exactly representable at QUANTUM.
+    let mut random = 0x5f17_d9b3_u64;
     for i in 0..50usize {
+        random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
         let size = 8 * (1 + i % 3) as i64;
         let offset = [(i % 7) as i64 - 4, 2 * (i % 9) as i64 - 7];
         let f = stock(size, offset, true);
         let s = size as f64;
         let y = s / 2.;
         let floor = 3. * s / 4.;
-        let a = 3. * s / 40.;
-        let ys = [y - a, y + a];
-        let zs = [floor - s / 32., floor + s / 32.];
+        let radius = s / 8.;
+        let sine = |bit| {
+            if (random >> bit) & 1u64 == 0 {
+                0.6
+            } else {
+                0.8
+            }
+        };
+        let ys = [y - radius * sine(16), y + radius * sine(30)];
+        let zs = [
+            floor - s * (1 + (random >> 29) % 4) as f64 / 64.,
+            floor + s * (1 + (random >> 37) % 4) as f64 / 64.,
+        ];
         let v = [
             [ys[0], zs[0]],
             [ys[1], zs[0]],

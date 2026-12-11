@@ -74,7 +74,7 @@ pub(super) struct Plan {
     pub core: Vec<Core>,
 }
 /// A Coons chart interpolating four boundary curves with unit end weights.
-fn core(edges: [Curve; 4], cut: bool) -> Result<Core> {
+fn core(edges: [Curve; 4], cut: bool, joins_two_arcs: bool) -> Result<Core> {
     let d = [
         edges[0].len().max(edges[2].len()) - 1,
         edges[1].len().max(edges[3].len()) - 1,
@@ -98,11 +98,15 @@ fn core(edges: [Curve; 4], cut: bool) -> Result<Core> {
             }));
         }
     }
-    if super::super::jacobian::certify_with_corners(
-        d,
-        &controls,
-        &[[false, false], [false, true], [true, false], [true, true]],
-    ) != super::super::jacobian::CertificateStatus::Certified
+    // Where two consecutive circular arcs meet smoothly, the map's
+    // corner (u=1,v=0) is singular. Every other boundary point must be regular.
+    let allowed: &[[bool; 2]] = if joins_two_arcs {
+        &[[true, false]]
+    } else {
+        &[]
+    };
+    if super::super::jacobian::certify_with_corners(d, &controls, allowed)
+        != super::super::jacobian::CertificateStatus::Certified
     {
         return Err("crossing_core_map_uncertified");
     }
@@ -178,6 +182,7 @@ pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> 
                 line(&midhi, &midlo),
             ],
             false,
+            false,
         )?,
         core(
             [
@@ -187,6 +192,7 @@ pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> 
                 inner[5].clone(),
             ],
             true,
+            false,
         )?,
     ];
     for (i, p) in [(1, &midhi), (3, &midhi), (6, &midlo), (8, &midlo)] {
@@ -199,6 +205,7 @@ pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> 
                 line(p, &pts[i]),
             ],
             false,
+            true,
         )?);
     }
     Ok(Plan { outer, core: cells })
@@ -300,8 +307,7 @@ mod tests {
     #[test]
     fn intersected_curved_strip_preserves_a_rational_fillet() {
         let q = |a: i64, b: i64| Q::new(a.into(), b.into());
-        let c = [unit(4); 1].map(|v| v);
-        let c = [c[0].clone(), c[0].clone()];
+        let c = [unit(4), unit(4)];
         let xy = [[q(0, 1), q(8, 1)], [q(0, 1), q(8, 1)]];
         let p = plan(&c, &Q::one(), &xy, &[q(17, 5), q(23, 5)]).unwrap();
         let levels = [q(0, 1), q(7, 2), q(15, 4), q(17, 4), q(83, 16), q(21, 4)];

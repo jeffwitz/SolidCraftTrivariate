@@ -606,7 +606,9 @@ impl SectionHistory {
     /// its split-edge faces, this history's contours and vertical steps.
     pub fn resolver_for(&self, body: &NurbsBody) -> Result<PickResolver> {
         let face_regions = body.split_edge_face_regions()?;
-        let faces = face_regions.iter().copied()
+        let faces = face_regions
+            .iter()
+            .copied()
             .map(|r| {
                 let lineage = &body.boundary_regions.get(r)?.lineage;
                 let role = lineage.field("role").ok()?.text().ok()?.to_owned();

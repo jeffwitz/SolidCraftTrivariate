@@ -15,10 +15,10 @@ mod simulation;
 pub(crate) use simulation::simulation_command;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
-    allocate_uuid, identity_json, identity_path, is_history, is_reference, reference_from_json,
-    reference_json, revision_path, verified_revision, BlindPocketRequest, CircularBlindPocket,
-    CornerTarget, EditEngine, FeatureReference, NativeFeature, PocketEntry, PocketFrame,
-    ThroughCut, ThroughCutRequest, TreatmentStep, REFERENCE_SCHEMA,
+    BlindPocketRequest, CircularBlindPocket, CornerTarget, EditEngine, FeatureReference,
+    NativeFeature, PocketEntry, PocketFrame, REFERENCE_SCHEMA, ThroughCut, ThroughCutRequest,
+    TreatmentStep, allocate_uuid, identity_json, identity_path, is_history, is_reference,
+    reference_from_json, reference_json, revision_path, verified_revision,
 };
 
 pub(super) struct SectionImport {
@@ -430,7 +430,11 @@ pub(super) fn apply(
             })
         }
         None => {
-            let CapTarget { contour, upper, floor } = cap_target(&feature, &resolver, &picked)?;
+            let CapTarget {
+                contour,
+                upper,
+                floor,
+            } = cap_target(&feature, &resolver, &picked)?;
             if floor && entry != "chamfer" {
                 return Err(bad(
                     "selection",
@@ -995,7 +999,11 @@ fn cap_target(
         {
             verify_floor_circle(edge, *witness, pick)?;
             // Each derived arc belongs to the single circular sketch entity.
-            CapTarget { contour: pick.contour.clone(), upper: pick.upper, floor: true }
+            CapTarget {
+                contour: pick.contour.clone(),
+                upper: pick.upper,
+                floor: true,
+            }
         } else {
             let pick = resolver.resolve_cap(*faces).map_err(|e| {
                 bad("selection", format!("Sélectionnez une arête verticale, le contour d’une face d’extrémité ou le cercle du fond d’une poche native ({e})."))
@@ -1009,7 +1017,11 @@ fn cap_target(
                 },
             )?;
             covered.insert(pick.entity);
-            CapTarget { contour: pick.contour, upper: pick.upper, floor: false }
+            CapTarget {
+                contour: pick.contour,
+                upper: pick.upper,
+                floor: false,
+            }
         };
         if target
             .as_ref()
@@ -1115,7 +1127,11 @@ mod tests {
         let mut seed = 7521u32;
         for i in 0..50 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            let centre = [f64::from(seed % 301), -f64::from(seed % 173), f64::from(seed % 31)];
+            let centre = [
+                f64::from(seed % 301),
+                -f64::from(seed % 173),
+                f64::from(seed % 31),
+            ];
             let radius = f64::from(1 + seed % 43) / 8.0;
             let axis = i % 3;
             let mut normal = [0.; 3];
@@ -1187,11 +1203,13 @@ mod tests {
             ensure_host_cut_fallback_allowed_from_inventory(&json!({"bodies":[]}), "target")
                 .is_err()
         );
-        assert!(ensure_host_cut_fallback_allowed_from_inventory(
-            &json!({"bodies":[{"body":"target"}]}),
-            "target"
-        )
-        .is_err());
+        assert!(
+            ensure_host_cut_fallback_allowed_from_inventory(
+                &json!({"bodies":[{"body":"target"}]}),
+                "target"
+            )
+            .is_err()
+        );
     }
 
     #[test]

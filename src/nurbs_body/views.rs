@@ -230,28 +230,13 @@ fn restrict_view(
     domain: [[Q; 2]; 3],
     index: [usize; 3],
 ) -> Result<BezierCellView> {
-    let mut shape = source.block.degrees.map(|degree| degree + 1);
-    let mut net = source
-        .block
-        .controls
-        .iter()
-        .map(|h| h.map(|n| Q::from_integer(n.into())))
-        .collect::<Vec<_>>();
     let mut stored_domain = [[Ratio::zero(); 2]; 3];
     for axis in 0..3 {
         for end in 0..2 {
             stored_domain[axis][end] = ratio(&domain[axis][end])?;
         }
-        if stored_domain[axis] != source.domain[axis] {
-            let [lo, hi] = source.domain[axis].map(q);
-            let parameters = domain[axis].each_ref().map(|t| (t - &lo) / (&hi - &lo));
-            (shape, net) = map_axis(shape, &net, axis, |line| {
-                bezier::restrict(line, &parameters[0], &parameters[1])
-                    .map_err(|_| SplineError::OutsideDomain)
-            })
-            .map_err(|e| format!("temporary cell restriction: {e:?}"))?;
-        }
     }
+    let net = restricted_controls(source, &domain)?;
     let controls = encode_homogeneous_q(&net)
         .map_err(|e| format!("temporary cell coefficient encoding: {e}"))?;
     Ok(BezierCellView {
@@ -266,6 +251,33 @@ fn restrict_view(
             controls,
         },
     })
+}
+
+/// Exact restriction before choosing any gauge for integer persistence.
+pub(crate) fn restricted_controls(
+    source: &BezierCellView,
+    domain: &[[Q; 2]; 3],
+) -> Result<Vec<[Q; 4]>> {
+    let mut shape = source.block.degrees.map(|degree| degree + 1);
+    let mut net = source
+        .block
+        .controls
+        .iter()
+        .map(|h| h.map(|n| Q::from_integer(n.into())))
+        .collect::<Vec<_>>();
+
+    for axis in 0..3 {
+        if domain[axis] != source.domain[axis].map(q) {
+            let [lo, hi] = source.domain[axis].map(q);
+            let parameters = domain[axis].each_ref().map(|t| (t - &lo) / (&hi - &lo));
+            (shape, net) = map_axis(shape, &net, axis, |line| {
+                bezier::restrict(line, &parameters[0], &parameters[1])
+                    .map_err(|_| SplineError::OutsideDomain)
+            })
+            .map_err(|e| format!("temporary cell restriction: {e:?}"))?;
+        }
+    }
+    Ok(net)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

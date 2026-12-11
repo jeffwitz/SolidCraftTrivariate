@@ -48,13 +48,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Err("h refinement and stiffness diagnostics require --certified".into())
         }
         None => solve_polynomial_native(&feature, &job)?,
-        Some(rule) => solve_certified_polynomial_native_at_h_level(
+        Some(rule) => match solve_certified_polynomial_native_at_h_level(
             &feature,
             &job,
             rule,
             h_level,
             diagnostics,
-        )?,
+        ) {
+            Ok(result) => result,
+            Err(
+                error @ ("native conforming span extraction failed or exceeded cell budget"
+                | "uniform h refinement exceeds certified cell budget"),
+            ) => {
+                let body =
+                    solidcraft_trivariate::section_patches::NativeFeature::from_json(&feature)?
+                        .definition_body()?;
+                let budget = job.field("plan")?.field("max_cells")?.number::<usize>()?;
+                let shape = body.conforming_partition_shape(budget)?;
+                let initial: usize = shape.values().map(|s| s.iter().product::<usize>()).sum();
+                return Err(format!(
+                    "{error}: {initial} conforming cells at h0, h={h_level}, limit={budget}"
+                )
+                .into());
+            }
+            Err(error) => return Err(error.into()),
+        },
     };
     std::fs::OpenOptions::new()
         .write(true)

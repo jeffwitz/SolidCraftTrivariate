@@ -14,6 +14,7 @@ mod split_shell;
 pub(crate) mod straight_segment;
 mod validation;
 mod views;
+pub(crate) use views::restricted_controls;
 
 use crate::{
     constraint_system::Ratio,

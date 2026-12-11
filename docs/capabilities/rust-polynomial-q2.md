@@ -73,12 +73,14 @@ Unsupported or inconclusive singularities refuse the solve.
 
 The certified Rust profile accepts `--h-level N` through
 `scripts/solve_native.py` and the `solve_polynomial_native` executable. At each
-level it bisects every current exact conforming analysis cell in all three
-parametric directions by inserting the cell midpoints as exact knots into a
-temporary copy of the replayed NURBS parents. Knot multiplicity is raised to
-the geometry degree, so the resulting polynomial Q2 field is C0 at the new
-analysis boundaries. Exact knot insertion preserves each rational geometry
-map; parent IDs, interfaces, design faces and the saved native history remain
+level it bisects every current conforming analysis cell in three parametric
+directions. The kernel restricts each homogeneous Bézier net exactly on the
+child box using arbitrary-precision rational arithmetic. The solver converts
+these controls to floating point when evaluating the restricted map.
+The independently numbered polynomial Q2 trace coefficients give C0
+continuity. Each child inherits the parent's positive-Jacobian certificate
+and precisely the certified singular rails incident on its boundary.
+Parent IDs, controls, interfaces, design faces and saved history remain
 unchanged.
 
 Each level produces eight children per current conforming cell. The existing

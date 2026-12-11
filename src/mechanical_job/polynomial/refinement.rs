@@ -1,85 +1,139 @@
 use super::Result;
-use crate::{constraint_system::Ratio, nurbs_body::NurbsBody};
-use std::collections::BTreeMap;
+use crate::{
+    bezier::RationalBezierMap,
+    constraint_system::Ratio,
+    nurbs_body::{geometry::stored, restricted_controls},
+    nurbs_volume::{rational, BezierCellView},
+};
+use num_traits::ToPrimitive;
 
-type Midpoints = BTreeMap<String, [Vec<Ratio>; 3]>;
+pub(super) struct Subcell {
+    pub domain: [[Ratio; 2]; 3],
+    pub geometry: RationalBezierMap,
+    pub rails: Vec<[(usize, bool); 2]>,
+}
 
-pub(super) fn uniform_h_refine(
-    body: &NurbsBody,
-    levels: usize,
-    budget: usize,
-) -> Result<NurbsBody> {
-    let mut refined = body.clone();
-    if levels == 0 {
-        return Ok(refined);
-    }
-    let initial = body
-        .exact_conforming_cells(budget)
-        .map_err(|_| "native analysis partition exceeds cell budget")?;
+pub(super) fn check_budget(count: usize, level: usize, budget: usize) -> Result<()> {
     let factor = 8usize
-        .checked_pow(u32::try_from(levels).map_err(|_| "h level exceeds supported range")?)
+        .checked_pow(u32::try_from(level).map_err(|_| "h level exceeds supported range")?)
         .ok_or("h-refined cell count overflow")?;
-    if initial
-        .len()
+    if count
         .checked_mul(factor)
-        .map_or(true, |n| n > budget)
+        .ok_or("h-refined cell count overflow")?
+        > budget
     {
         return Err("uniform h refinement exceeds certified cell budget");
     }
+    Ok(())
+}
 
-    for _ in 0..levels {
-        let cells = refined
-            .exact_conforming_cells(budget)
-            .map_err(|_| "native analysis partition exceeds cell budget")?;
-        let midpoints = cell_midpoints(&cells)?;
-        for parent in &mut refined.parents {
-            let Some(values) = midpoints.get(&parent.id) else {
-                return Err("h refinement lost an analysis parent");
-            };
-            for axis in 0..3 {
-                for &value in &values[axis] {
-                    *parent = parent
-                        .insert_knot(axis, value, parent.degrees[axis])
-                        .map_err(|_| "exact analysis knot insertion failed")?;
+pub(super) fn subcells(
+    source: &BezierCellView,
+    rails: &[[(usize, bool); 2]],
+    level: usize,
+) -> Result<Vec<Subcell>> {
+    let degrees = source.block.degrees;
+    if level == 0 {
+        let controls = source
+            .block
+            .controls
+            .iter()
+            .map(|p| p.map(|x| x as f64))
+            .collect();
+        return Ok(vec![Subcell {
+            domain: source.domain,
+            rails: rails.to_vec(),
+            geometry: RationalBezierMap::native_span(degrees, controls)
+                .map_err(|_| "invalid native span map")?,
+        }]);
+    }
+    let steps = 1usize
+        .checked_shl(u32::try_from(level).map_err(|_| "h level exceeds supported range")?)
+        .ok_or("h-refined cell count overflow")?;
+    let cuts = source.domain.map(|interval| {
+        let [lo, hi] = interval.map(rational);
+        let width = (&hi - &lo) / num_bigint::BigInt::from(steps);
+        (0..=steps)
+            .map(|i| &lo + &width * num_bigint::BigInt::from(i))
+            .collect::<Vec<_>>()
+    });
+    let mut result = Vec::new();
+    for at in crate::exact::spline_tensor::coordinates([steps; 3]) {
+        let domain = [0, 1, 2].map(|a| [cuts[a][at[a]].clone(), cuts[a][at[a] + 1].clone()]);
+        let exact = restricted_controls(source, &domain)
+            .map_err(|_| "exact analysis cell restriction failed")?;
+        let controls = exact
+            .into_iter()
+            .map(|p| {
+                let [x, y, z, w] =
+                    p.map(|x| x.to_f64().ok_or("restricted analysis control out of range"));
+                Ok([x?, y?, z?, w?])
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let geometry = RationalBezierMap::native_span(degrees, controls)
+            .map_err(|_| "invalid restricted native span map")?;
+        let [a, b, c] = domain.map(|v| Ok([stored(&v[0])?, stored(&v[1])?]) as Result<_>);
+        // An orientation-preserving affine restriction preserves the parent
+        // certificate and retains precisely the rails touched by this child.
+        let rails = rails
+            .iter()
+            .copied()
+            .filter(|r| {
+                r.iter()
+                    .all(|&(axis, upper)| at[axis] == if upper { steps - 1 } else { 0 })
+            })
+            .collect();
+        result.push(Subcell {
+            domain: [a?, b?, c?],
+            rails,
+            geometry,
+        });
+    }
+    Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{bracket::BracketBlock, nurbs_volume::NurbsVolume};
+
+    #[test]
+    fn restricts_a_certified_span_even_when_child_controls_exceed_persistent_capacity() {
+        let controls = crate::exact::spline_tensor::coordinates([2; 3])
+            .map(|at| {
+                let w = (1_i64 << 62) + 1 + at[0] as i64;
+                [at[0] as i64 * w, at[1] as i64 * w, at[2] as i64 * w, w]
+            })
+            .collect();
+        let body = NurbsVolume::from_bezier(&BracketBlock {
+            id: "weighted".into(),
+            degrees: [1; 3],
+            controls,
+        })
+        .unwrap();
+        assert!(body.insert_knot(0, Ratio::new(1, 2).unwrap(), 1).is_err());
+        let source = body.extract_bezier().unwrap().remove(0);
+        let full = subcells(&source, &[], 0).unwrap().remove(0);
+        let children = subcells(&source, &[], 1).unwrap();
+        assert_eq!(children.len(), 8);
+        let probe = [0.2, 0.4, 0.7];
+        for (at, child) in crate::exact::spline_tensor::coordinates([2; 3]).zip(children) {
+            let local = child.geometry.evaluate(probe).unwrap();
+            let original = full
+                .geometry
+                .evaluate([0, 1, 2].map(|i| (at[i] as f64 + probe[i]) / 2.))
+                .unwrap();
+            for component in 0..3 {
+                assert!((original.position[component] - local.position[component]).abs() < 1e-14);
+                for axis in 0..3 {
+                    assert!(
+                        (original.jacobian_columns[axis][component] / 2.
+                            - local.jacobian_columns[axis][component])
+                            .abs()
+                            < 1e-14
+                    );
                 }
             }
         }
     }
-    let final_cells = refined
-        .exact_conforming_cells(budget)
-        .map_err(|_| "uniform h refinement exceeds certified cell budget")?;
-    if final_cells.len()
-        != initial
-            .len()
-            .checked_mul(factor)
-            .ok_or("h-refined cell count overflow")?
-    {
-        return Err("uniform h refinement did not split every analysis cell");
-    }
-    Ok(refined)
-}
-
-fn cell_midpoints(cells: &[crate::nurbs_volume::BezierCellView]) -> Result<Midpoints> {
-    let half = Ratio::new(1, 2)?;
-    let mut by_parent = Midpoints::new();
-    for cell in cells {
-        let values = by_parent
-            .entry(cell.parent_id.clone())
-            .or_insert_with(|| std::array::from_fn(|_| Vec::new()));
-        for axis in 0..3 {
-            let [lo, hi] = cell.domain[axis];
-            values[axis].push(
-                lo.checked_add(hi)?
-                    .checked_mul(half)
-                    .map_err(|_| "analysis cell midpoint overflow")?,
-            );
-        }
-    }
-    for axes in by_parent.values_mut() {
-        for values in axes {
-            values.sort_by(Ratio::cmp_value);
-            values.dedup();
-        }
-    }
-    Ok(by_parent)
 }

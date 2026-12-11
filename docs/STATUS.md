@@ -8,7 +8,11 @@ and a second solve. A regular four-parent drilled part used the same geometry an
 Rust, G+Smo and MFEM. The default engine is Rust. The external engines require their optional
 local executables. Plugin 0.6.1 opens the current study in FieldCraft 0.10.1 by default.
 ParaView is available as an explicit alternative. The archive keeps nodal displacement and
-cell-centred stress in their original associations. [Archive contract](capabilities/fieldcraft-native-study-archive.md). After a CAD edit, select the
+cell-centred stress in their original associations. [Archive contract](capabilities/fieldcraft-native-study-archive.md).
+A live two-window test opened the filleted pocket twice after one mechanical solve.
+External results support cell contours, automatic ranges and adjustable deformation.
+Point probing, manual colour limits and clipping of the live external grid are open in FieldCraft 0.10.1.
+[Graphical reception and upstream proposals](reviews/native-fieldcraft-desktop/README.md). After a CAD edit, select the
 support and load again. Studies live in the approved profile directory.
 [Workspace](capabilities/solidcraft-simulation-workspace.md) ·
 [Launch and dependencies](capabilities/desktop-native-simulation-companion.md) ·

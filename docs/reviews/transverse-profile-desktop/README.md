@@ -26,3 +26,13 @@ preserved the measured volume of 331.28227036647536 mm³.
 On success the expected volume removal is 0.5 mm³ for either rectangle, and
 0.5 × (1 − (4 − π) × 0.125²) mm³ for the rounded rectangle. The finished
 sketch reports two host profiles, including the projected exterior face.
+
+## Independent volume oracle
+
+On disposable copies of the saved sketches, SolidCraft's separate SMLib
+extrusion returned one closed solid in each case. The profile was selected
+by a sketch point inside its authored boundary; extrusion used the negative
+sketch normal and a distance of 0.5 mm. SMLib's measured remaining volumes
+were 330.80570786647536 mm³ for the periodic spline, 330.78897667386923 mm³
+for the rounded rectangle, and 330.78227036647536 mm³ for the offset
+rectangle. These measurements provide references for the native operator.

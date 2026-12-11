@@ -237,7 +237,23 @@ fn request(params: &Value, import: &SectionImport, state: &Value) -> Result<Valu
         "gismo" | "mfem" => "polynomial-q2-c0",
         _ => return Err(bad("Moteur", "Moteur de calcul inconnu.")),
     };
-    let mut request = json!({"uuid":import.reference.uuid,"revision":import.reference.revision,"engine":engine,"field":field,"job":job(params,state)?});
+    let h_level = params
+        .get("analysis_h_level")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if params.get("analysis_h_level").is_some() && params["analysis_h_level"].as_u64().is_none() {
+        return Err(bad(
+            "Raffinement h",
+            "Choisissez un niveau entier positif ou nul.",
+        ));
+    }
+    if h_level > 0 && engine != "rust" {
+        return Err(bad(
+            "Raffinement h",
+            "Le raffinement h est actuellement disponible avec le moteur Rust certifié.",
+        ));
+    }
+    let mut request = json!({"uuid":import.reference.uuid,"revision":import.reference.revision,"engine":engine,"field":field,"analysis_h_level":h_level,"job":job(params,state)?});
     request["study_id"] = json!(solidcraft_trivariate::digest::sha256_hex(
         request.to_string().as_bytes()
     ));
@@ -249,6 +265,27 @@ fn same_result(status: &Value, import: &SectionImport, state: &Value) -> bool {
         && status["study_id"] == state["study_id"]
         && status["uuid"] == import.reference.uuid
         && status["revision"] == import.reference.revision
+}
+
+fn result_not_ready_message(status: &Value, is_current_study: bool) -> String {
+    if !is_current_study {
+        return "Calculez la révision actuelle avant d’ouvrir ses résultats.".to_owned();
+    }
+
+    let phase = status["state"].as_str().unwrap_or("inconnu");
+    let detail = status["message"]
+        .as_str()
+        .filter(|message| !message.trim().is_empty());
+    match (phase, detail) {
+        ("failed", Some(message)) => format!("Le calcul de cette étude a échoué : {message}"),
+        ("failed", None) => "Le calcul de cette étude a échoué sans fournir de détail.".to_owned(),
+        ("running", _) => "Le calcul de cette étude est encore en cours.".to_owned(),
+        ("queued", _) => "Le calcul de cette étude est en attente de prise en charge.".to_owned(),
+        (_, Some(message)) => {
+            format!("Aucun résultat n’est disponible pour cette étude (état {phase}) : {message}")
+        }
+        (_, None) => format!("Aucun résultat n’est disponible pour cette étude (état {phase})."),
+    }
 }
 
 fn show_study(value: &Value) -> Result<(), PluginError> {
@@ -352,6 +389,7 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
             for (key, label) in [
                 ("energy_n_mm", "Énergie (N·mm)"),
                 ("reactions_n", "Réaction (N)"),
+                ("analysis_h_level", "Niveau h"),
             ] {
                 if let Some(value) = status.get(key) {
                     shown[label] = value.clone();
@@ -391,7 +429,7 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
         "simulation-open" => {
             return Err(bad(
                 "Résultats",
-                "Calculez la révision actuelle avant d’ouvrir ses résultats.",
+                result_not_ready_message(&status, same_result(&status, &import, &state)),
             ));
         }
         _ => return Err(bad("Simulation", "Commande inconnue.")),
@@ -432,6 +470,28 @@ mod tests {
         assert!(complete_features(&["*"], &[0].into()).is_err());
         assert!(complete_features(&["cap"], &[1].into()).is_err());
     }
+
+    #[test]
+    fn result_open_reports_the_current_solver_failure() {
+        let status = json!({
+            "state": "failed",
+            "message": "Calcul refusé par rust : uniform h refinement exceeds certified cell budget"
+        });
+        let message = result_not_ready_message(&status, true);
+        assert!(message.contains("a échoué"));
+        assert!(message.contains("certified cell budget"));
+    }
+
+    #[test]
+    fn result_open_distinguishes_stale_and_pending_studies() {
+        let status = json!({"state": "queued", "message": "queued"});
+        assert_eq!(
+            result_not_ready_message(&status, false),
+            "Calculez la révision actuelle avant d’ouvrir ses résultats."
+        );
+        assert!(result_not_ready_message(&status, true).contains("en attente"));
+    }
+
     #[test]
     fn material_loads_and_selections_remain_explicit() {
         let state = json!({"supports":["start"],"loads":["end"],"material":{"young_mpa":87000,"poisson":0.21},"traction":[-2.5,0.,0.8]});

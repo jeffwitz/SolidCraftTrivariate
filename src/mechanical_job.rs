@@ -1071,5 +1071,6 @@ fn run_job(
 
 mod polynomial;
 pub use polynomial::{
-    solve_certified_polynomial_native, solve_polynomial_native, SingularQuadrature,
+    solve_certified_polynomial_native, solve_certified_polynomial_native_at_h_level,
+    solve_polynomial_native, SingularQuadrature,
 };

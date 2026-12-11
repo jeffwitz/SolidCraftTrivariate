@@ -37,6 +37,10 @@ def detect_fieldcraft(app_override=None, cli_override=None):
     cli_choice = cli_override or os.environ.get("FIELDCRAFT_CLI")
     app = executable(app_choice) if app_choice else executable("fieldcraft")
     cli = executable(cli_choice) if cli_choice else executable("fieldcraft-cli")
+    if not (app or cli or app_choice or cli_choice):
+        cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+        kit = cache / "solidcraft-trivariate/fieldcraft-0.10.1/usr/bin"
+        app, cli = executable(kit / "fieldcraft"), executable(kit / "fieldcraft-cli")
     return {"app": app, "cli": cli, "available": bool(app and cli)}
 
 

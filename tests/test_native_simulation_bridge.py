@@ -57,6 +57,9 @@ class NativeCompanionTests(unittest.TestCase):
             self.solves += 1
             self.assertEqual(args[0], sys.executable)
             self.assertEqual(args[1], bridge.ROOT / "scripts/solve_native.py")
+            if request.get("analysis_h_level", 0):
+                level = args.index("--h-level")
+                self.assertEqual(args[level + 1], str(request["analysis_h_level"]))
             self.assertEqual(self.status()["state"], "running")
             if on_solve:
                 on_solve()
@@ -88,6 +91,22 @@ class NativeCompanionTests(unittest.TestCase):
         ):
             self.assertTrue(self.worker.consume())
         return self.status()
+
+    def test_h_level_is_passed_to_the_rust_solver_and_recorded(self):
+        request = self.make_request(210000)
+        request["analysis_h_level"] = 1
+        status = self.simulate(request)
+        self.assertEqual(status["analysis_h_level"], 1)
+        self.assertEqual(self.solves, 1)
+
+    def test_h_refinement_is_refused_for_external_engines(self):
+        request = self.make_request(210000)
+        request.update(
+            engine="gismo", field="polynomial-q2-c0", analysis_h_level=1
+        )
+        result = self.simulate(request)
+        self.assertEqual(result["state"], "failed")
+        self.assertEqual(self.solves, 0)
 
     def status(self):
         return bridge.read_json(self.folder / bridge.STATUS)

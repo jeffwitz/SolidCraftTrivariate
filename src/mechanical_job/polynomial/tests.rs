@@ -163,6 +163,17 @@ fn unsupported_interfaces_mounts_and_selections_refuse() {
 }
 
 #[test]
+fn uniform_h_refinement_refuses_over_budget_without_changing_the_body() {
+    let (body, job, _, _) = box_pair(0);
+    let original = body.clone();
+    assert_eq!(
+        solve_body(&body, &job, Some(SingularQuadrature::Auto), false, 1).unwrap_err(),
+        "uniform h refinement exceeds certified cell budget"
+    );
+    assert_eq!(body, original);
+}
+
+#[test]
 fn certified_rail_solves_generated_extrusions_under_axial_traction() {
     // X=(a*u²+b*u*v, v, h*w). The loaded area is a+b/2 before scaling.
     // With nu=0 the exact solution is an axial extension, also in polynomial Q2.
@@ -219,6 +230,9 @@ fn certified_rail_solves_generated_extrusions_under_axial_traction() {
         let direction = [0, 1, 2].map(|d| if (d + shift) % 3 == 2 { traction } else { 0. });
         if let Json::Object(ref mut fields) = job {
             fields.insert("order".into(), n(5));
+            if let Some(Json::Object(plan)) = fields.get_mut("plan") {
+                plan.insert("max_cells".into(), n(64));
+            }
             fields.insert(
                 "loads".into(),
                 Json::Array(vec![object([
@@ -230,7 +244,8 @@ fn certified_rail_solves_generated_extrusions_under_axial_traction() {
         let young = finite(job.field("material").unwrap().field("young_mpa").unwrap()).unwrap();
         let area = (scale * scale * (a + b / 2)) as f64;
         let energy = 0.5 * area * (scale * height) as f64 * traction.powi(2) / young;
-        let r = solve_body(&body, &job, Some(SingularQuadrature::Auto), false).unwrap();
+        let original = body.clone();
+        let r = solve_body(&body, &job, Some(SingularQuadrature::Auto), false, 0).unwrap();
         assert!(
             (finite(r.field("strain_energy_n_mm").unwrap()).unwrap() / energy - 1.).abs() < 1e-8
         );
@@ -238,5 +253,24 @@ fn certified_rail_solves_generated_extrusions_under_axial_traction() {
         assert!(norm([0, 1, 2].map(|d| force[d] - area * direction[d])) < 1e-9);
         let cells = r.field("sampled_cells").unwrap().items().unwrap();
         assert_eq!(cells[0].field("rails").unwrap().items().unwrap().len(), 1);
+
+        let refined = solve_body(&body, &job, Some(SingularQuadrature::Auto), false, 1).unwrap();
+        assert_eq!(
+            refined
+                .field("analysis_h_level")
+                .unwrap()
+                .number::<usize>()
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            refined.field("cells").unwrap().number::<usize>().unwrap(),
+            8
+        );
+        assert!(
+            (finite(refined.field("strain_energy_n_mm").unwrap()).unwrap() / energy - 1.).abs()
+                < 1e-8
+        );
+        assert_eq!(body, original);
     }
 }

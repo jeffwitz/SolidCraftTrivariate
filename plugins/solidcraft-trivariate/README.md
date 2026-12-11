@@ -63,7 +63,7 @@ mechanical result. The CAD-only ZIP can also be installed through Preferences.
 | --- | --- |
 | `fieldcraft-iga-status` | Read availability and the state of the latest analysis request. |
 | `fieldcraft-iga-solve-display` | Queue snapshots of the selected recipe and job, run native elasticity, and open the sampled result in FieldCraft. |
-| `snapshot-timeline` | Calls `timeline.export_script`, refuses a script with omitted design content, and writes `timeline.json` to the approved `companion` folder. |
+| `snapshot-timeline` | Calls `timeline.export_script`, ignores the non-design Home view omission, refuses other omitted design content, and writes `timeline.json` to the approved `companion` folder. |
 | `extrude-active-sketch` | Builds the selected pre-extrusion sketch as a new native-kernel body using `height_mm` (default 12, allowed 1–64 mm), audits it, and inserts its STEP payload as a native import feature. |
 | `extrude-active-timeline` | Uses the existing sketch-plus-extrusion timeline importer. This is separate from sketch-only extrusion so it cannot duplicate an existing body by default. |
 | `build-recipe` | Reads a JSON family recipe from the approved companion folder, builds and audits it with the shared Rust constructor, exports STEP, and inserts it as a native import feature. The `operation` dropdown defaults to `from_recipe`; it can override the tall box-cylinder suite with `union`, `intersection`, `a_minus_b`, or `b_minus_a`. For the qualified `fieldcraft_x64_y64` recipe, `rim` can be `sharp` (default), `chamfer`, or `fillet`. |
@@ -103,7 +103,9 @@ The imported STEP text is carried in the native `timeline.add` feature, so host 
 tessellation use SolidCraft's reader and renderer without an external path or generated mesh.
 `timeline.export_script` is SolidCraft's actual replayable command history. SolidCraft
 0.48.1 refuses designs containing components or assemblies, and the plugin refuses any
-export whose `omitted` list is nonempty. Visibility changes are saved with the design and
+export that omits design content. The host may list the Home view as omitted because it is
+view state rather than a design feature; the plugin permits that item while refusing unknown
+omissions. Visibility changes are saved with the design and
 are undoable, per the host's `browser.visibility` contract.
 
 ## Build and check

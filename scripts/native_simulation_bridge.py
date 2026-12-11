@@ -85,7 +85,7 @@ def identity(request):
     return {"uuid": uuid, "revision": revision, "study_id": study}
 
 
-def solve_native(run, feature_path, job_path, engine, field, tools):
+def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0):
     output = run / "solution"
     args = [
         sys.executable,
@@ -101,6 +101,8 @@ def solve_native(run, feature_path, job_path, engine, field, tools):
         "--output",
         output,
     ]
+    if engine == "rust" and h_level:
+        args.extend(["--h-level", str(h_level)])
     keys = (
         ("rust-polynomial",) if engine == "rust" else ("cli", "prepare-regular", engine)
     )
@@ -172,7 +174,12 @@ class Companion:
     def solve(self, request):
         meta = identity(request)
         engine, field, job = (request.get(k) for k in ("engine", "field", "job"))
-        meta.update(engine=engine, field=field)
+        h_level = request.get("analysis_h_level", 0)
+        if type(h_level) is not int or h_level < 0:
+            raise ValueError("Niveau de raffinement h invalide.")
+        if h_level and engine != "rust":
+            raise ValueError("Le raffinement h est actuellement disponible avec Rust uniquement.")
+        meta.update(engine=engine, field=field, analysis_h_level=h_level)
         self.record("running", "Calcul en cours.", meta)
         if engine not in engines(self.tools):
             raise ValueError("Ce moteur de calcul est indisponible sur ce poste.")
@@ -206,7 +213,9 @@ class Companion:
             folder=str(run),
         )
         self.record("running", "Assemblage et résolution en cours.", meta)
-        output = solve_native(run, feature_path, job_path, engine, field, self.tools)
+        output = solve_native(
+            run, feature_path, job_path, engine, field, self.tools, h_level
+        )
         summary = read_json(output / "result.json")
         meta.update(
             energy_n_mm=summary["strain_energy_n_mm"],

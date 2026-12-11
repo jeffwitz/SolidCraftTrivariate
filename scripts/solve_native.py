@@ -28,13 +28,18 @@ def main():
     parser.add_argument("--mfem-adapter", type=Path, default=Path(__file__).resolve().parents[1]/"tools/mfem/common_job.py")
     parser.add_argument("--quadrature", choices=("auto", "tensor"),
                         help="certified-cell integration; default auto")
+    parser.add_argument("--h-level", type=int,
+                        help="uniform exact h refinement for certified Rust Q2 C0")
     parser.add_argument("--stiffness", action="store_true", help="include diagnostic block CSR and nodal loads")
     args = parser.parse_args()
     certified = args.field == "certified-polynomial-q2-c0"
     if certified and args.engine != "rust":
         parser.error("the certified singular-map profile requires Rust")
-    if (args.quadrature or args.stiffness) and not certified:
-        parser.error("quadrature and stiffness options require the certified polynomial profile")
+    h_level = 0 if args.h_level is None else args.h_level
+    if h_level < 0:
+        parser.error("h level must be nonnegative")
+    if (args.quadrature or args.stiffness or args.h_level is not None) and not certified:
+        parser.error("quadrature, h refinement and stiffness require the certified polynomial profile")
     if args.engine == "mfem" and (not args.mfem or not args.mfem_adapter.is_file()):
         parser.error("MFEM requires its optional adapter and --mfem executable")
     if args.field == "native-isoparametric" and args.engine != "gismo":
@@ -56,6 +61,8 @@ def main():
     if args.engine == "rust":
         executable = [args.rust_polynomial] if certified or args.field == "polynomial-q2-c0" else [args.cli, "solve-job"]
         options = ["--certified", args.quadrature or "auto"] if certified else []
+        if certified:
+            options.extend(["--h-level", str(h_level)])
         if args.stiffness:
             options.append("--stiffness")
         run([*executable, args.model, args.job, out/"result.json", *options])

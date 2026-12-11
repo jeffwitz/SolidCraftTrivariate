@@ -9,7 +9,7 @@ certificate is not an IGA convergence proof.
 
 .. capabilities-start
 
-Implementation snapshot: main ``644d861c1b25258028542601f03f7b16ab614c7e``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-11``.
+Implementation snapshot: main ``847a7a5bed78fe5622b851e65669a7ecc5652e38``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-11``.
 
 .. list-table::
    :header-rows: 1
@@ -93,25 +93,31 @@ Implementation snapshot: main ``644d861c1b25258028542601f03f7b16ab614c7e``; S4.4
      - CLI and Simulation workspace (polynomial Q2)
      - Native sharp and filleted compact pockets; full stiffness and field comparison with SciPy
      - Automatic local Duffy quadrature for certified simple parallel rails in a cell. Inconclusive or unsupported singularities refuse the solve.
-   * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md>`_
+   * - `Uniform h refinement of certified native Q2/C0 fields <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md>`_
+     - Candidate on luna/s61-h-refinement
+     - Rust certified polynomial Q2/C0; exact uniform h levels
+     - CLI, companion and Simulation workspace; Rust only
+     - 50 generated rail cases at h0/h1; native five-parent filleted pocket solved at h0/h1/h2
+     - Cell budget is plan.max_cells; adaptive, anisotropic and external-engine refinement are not admitted. Display samples currently follow analysis cells; no graphical S6.1 reception yet.
+   * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md>`_
      - Integrated
      - Optional external G+Smo driver
      - CLI and Simulation workspace (polynomial Q2)
      - FieldCraft h0, native through cut, chamfer and regular nine-parent pocket
      - The regular pocket uses rational Q2 on 34 conforming cells. The chamfer uses polynomial Q2 on the original degree-four geometry.
-   * - `MFEM serial NURBS elasticity <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md>`_
+   * - `MFEM serial NURBS elasticity <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md>`_
      - Integrated
      - Optional MFEM 4.9 adapter
      - CLI and Simulation workspace (polynomial Q2)
      - 50 affine cases, FieldCraft h0, replayed native through cut and its chamfered successor, and regular nine-parent sharp pocket
      - Rational Q2 C0 with compatible patch gauges and complete interfaces. The native chamfer uses a polynomial Q2 field on the original NURBS geometry.
-   * - `Native mechanical Simulation workspace <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md>`_
+   * - `Native mechanical Simulation workspace <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md>`_
      - Integrated
      - Revision-bound desktop companion
      - SolidCraft 0.52, plugin 0.6.1
      - Edited five-parent filleted pocket in Rust; drilled part with three engines
      - Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Results opens the current study in FieldCraft 0.10.1. ParaView and the original VTU are available.
-   * - `Circular pocket floor chamfer <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md>`_
+   * - `Circular pocket floor chamfer <https://github.com/jeffwitz/SolidCraftTrivariate/blob/luna/s61-h-refinement/docs/reviews/s61-h-refinement/README.md>`_
      - Integrated
      - Native exact conical chamfer
      - Deep circular rim of compact pockets

@@ -1,5 +1,45 @@
 # Project status
 
+**S6.1 — uniform h refinement for certified native Q2/C0 fields (candidate, 2026-12-11).**
+Branch `luna/s61-h-refinement`, based on `847a7a5b`. The certified Rust
+mechanics path now accepts a uniform h level from the CLI, desktop companion
+and Simulation workspace. Exact knot insertion on a temporary body copy
+splits each current conforming analysis cell in three parametric directions;
+the five persistent parents and the native history remain unchanged. The
+50-case generated rail suite passes at h0 and h1, with exact axial-energy
+oracles and byte-identical input bodies. A replayed five-parent pocket with
+opening fillet solved at h0, h1 and h2 (13, 104 and 832 analysis cells;
+438, 2,988 and 21,912 free vector DOFs). These are functional reception
+observations, not a convergence or accuracy claim. G+Smo and MFEM remain h0
+only; adaptive marking, p/k and anisotropic refinement are not included.
+Visualization samples still follow analysis cells, so visualization-mesh
+resolution is not yet independent. SolidCraft Results launched the installed
+FieldCraft 0.10.1 app for the h0 witness, but the pointwise appearance of
+stress and strain was not accepted: both are exported as cell-center samples
+and appear piecewise constant. See
+[S6.1 reception](reviews/s61-h-refinement/README.md).
+
+The plugin's Results action now reports the companion's actual state and
+failure detail when the current study has no solution, instead of mislabeling
+a failed solve as a stale revision. On the 59-parent orthogonal pocket-cut
+witness, h0 completed; h1 currently refuses during exact analysis knot
+insertion, and the user's h3 request exceeded the study's 1,024-cell budget.
+This connected repartitioned body is therefore not yet qualified for h
+refinement. The GUI result-open failure was a misleading status message; it
+did not indicate that the revision digest was stale. A graphical inspection
+of the rebuilt plugin remains outstanding.
+
+On the current 59-parent crossed-pocket document, selections on the new side
+cut floor/intersection are outside the cap-treatment contract. The attempted
+top-outline selection also included two side seams at z=5.1875 mm and omitted
+the two top-cap edges along y=0; the native operation refused before changing
+the body. This confirms a selection error for that attempt and a separate
+unqualified capability for treatments on the transverse-cut floor. The
+current picker recognizes original vertical section edges, complete planar
+end-cap contours and the circular floor rim of a blind pocket. Treatment of
+new transverse-cut edges needs its own admissible scope and history replay
+rule. See the [S6.1 reception](reviews/s61-h-refinement/README.md).
+
 **Crossing a pocket in a connected stock arm.** A rectangular side cut can intersect a circular pocket in the same single-span rectangular parent of a connected stock. The unchanged neighbor of the planner-built L retained its native controls, identity and design regions across a partial interface. The full history reproduced the result. Independent OCCT solid differences found no added or missing material, including in the protected fillet band. [Connected witness](reviews/connected-crossing-profile/README.md).
 
 **Orthogonal crossing of a blind pocket and a rectangular cutter.** The rational-event witness now runs through native history and SolidCraft. An independent OCCT comparison of material and the protected opening band passes. Its five-parent operand is repartitioned into 59 parents. Replacement of the prior pocket depth and opening radius reproduces direct construction. The original drawing uses shared rational contacts with a certified displacement below 1 µm. Independent OCCT readback found one closed solid at 328.7591515839891 mm³, differing from the ideal planar cut by 0.00142452123 mm³. Its protected fillet band matches the original. [Scope](capabilities/rectangular-cut-crossing-circular-pocket.md) · [Desktop witnesses](reviews/crossing-profile-desktop/README.md).

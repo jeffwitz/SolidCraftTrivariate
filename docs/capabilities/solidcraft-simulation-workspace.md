@@ -8,11 +8,15 @@ The host owns the viewport, picking, browser, ribbon and parameter dialogs.
 2. Select the face(s) to clamp, press **Appuis** and apply.
 3. Select the face(s) to load, press **Traction**, set the three components
    in MPa and apply. The coordinates refer to the native body axes.
-4. Choose **Calculer**, the engine and quadrature order (1–32 points per
-   direction). Rust defaults to certified polynomial Q2/C0 with automatic
-   tensor Gauss or transverse Duffy. G+Smo and MFEM request their regular
-   polynomial Q2/C0 profile. Each engine runs only if installed and admitted.
-5. **État** displays the verified status, energy and reactions in the **Étude élastique** panel. A host design change clears the panel. **Résultats** opens the
+4. Choose **Calculer**, the engine, quadrature order (1–32 points per
+   direction), and h level. Rust defaults to certified polynomial Q2/C0 at
+   h0 and accepts exact uniform h levels within the job's cell budget. The
+   temporary analysis geometry preserves the native NURBS maps and history.
+   Gauss/Duffy remains independently selected per certified cell. G+Smo and
+   MFEM currently use h0 and their regular polynomial Q2/C0 profile. Each
+   engine runs only if installed and admitted.
+5. **État** displays the verified status, h level, energy and reactions in the
+   **Étude élastique** panel. A host design change clears the panel. **Résultats** opens the
    current solution in FieldCraft. The optional ParaView choice opens the same
    VTU. Select fields and set the deformation scale in the post-processor.
 

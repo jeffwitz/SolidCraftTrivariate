@@ -1,5 +1,7 @@
 //! Independent polynomial Q2 displacement on replayed native geometry with certified span admission.
+mod refinement;
 mod space;
+use self::refinement::uniform_h_refine;
 use self::space::{index, Cell, Result, Space};
 use super::{cross, finite, n, norm, numbers, text, vector};
 use crate::{
@@ -238,7 +240,7 @@ fn cell_output(
 
 #[cfg(test)]
 fn solve(body: &NurbsBody, job: &Json) -> Result<Json> {
-    solve_body(body, job, None, false)
+    solve_body(body, job, None, false, 0)
 }
 
 fn solve_body(
@@ -246,6 +248,7 @@ fn solve_body(
     job: &Json,
     rule: Option<SingularQuadrature>,
     diagnostic: bool,
+    h_level: usize,
 ) -> Result<Json> {
     job.keys(&[
         "schema",
@@ -269,14 +272,23 @@ fn solve_body(
     )?;
     let order = job.field("order")?.number::<usize>()?;
     let plan = parse_refinement_plan(job.field("plan")?)?;
+    if !plan.steps.is_empty() {
+        return Err("certified polynomial field currently requires no adaptive plan steps");
+    }
+    let refined_body = if h_level == 0 {
+        None
+    } else {
+        Some(uniform_h_refine(body, h_level, plan.max_cells)?)
+    };
+    let body = refined_body.as_ref().unwrap_or(body);
     body.validate_interface_orientation()?;
     let space = if rule.is_some() {
         space::build_certified(body, plan.max_cells)?
     } else {
         space::build(body)?
     };
-    if !plan.steps.is_empty() || space.cells.len() > plan.max_cells {
-        return Err("independent field requires an unrefined plan within the cell budget");
+    if space.cells.len() > plan.max_cells {
+        return Err("independent field exceeds the certified cell budget");
     }
     let fixed = supports(body, &space, job.field("supports")?, rule.is_some())?;
     let force = boundary_force(body, &space, job.field("loads")?, order, rule.is_some())?;
@@ -316,6 +328,15 @@ fn solve_body(
     let mut result = object([
         ("engine", text("rust")),
         ("field_basis", text("polynomial_Q2_C0")),
+        ("analysis_h_level", n(h_level)),
+        (
+            "analysis_refinement",
+            text(if h_level == 0 {
+                "none"
+            } else {
+                "exact_uniform_knot_insertion"
+            }),
+        ),
         ("q", n(order)),
         ("cells", n(space.cells.len())),
         ("parents", n(body.parents.len())),
@@ -394,14 +415,26 @@ pub fn solve_certified_polynomial_native(
     rule: SingularQuadrature,
     diagnostic: bool,
 ) -> Result<Json> {
+    solve_certified_polynomial_native_at_h_level(feature, job, rule, 0, diagnostic)
+}
+
+/// Solve with an exact uniform h refinement of the temporary native support.
+/// The replayed persistent definition is never changed by this operation.
+pub fn solve_certified_polynomial_native_at_h_level(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    h_level: usize,
+    diagnostic: bool,
+) -> Result<Json> {
     let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
-    solve_body(&body, job, Some(rule), diagnostic)
+    solve_body(&body, job, Some(rule), diagnostic, h_level)
 }
 
 /// Reconstruct the native definition and certify every geometric span before analysis.
 pub fn solve_polynomial_native(feature: &Json, job: &Json) -> Result<Json> {
     let certified = NativeFeature::from_json(feature)?.regular_analysis_parents()?;
-    solve_body(&certified, job, None, false)
+    solve_body(&certified, job, None, false, 0)
 }
 
 #[cfg(test)]

@@ -593,6 +593,12 @@
               "minimum": 1,
               "maximum": 32,
               "default": 16
+            },
+            "analysis_h_level": {
+              "type": "integer",
+              "title": "Raffinement h (Rust uniquement)",
+              "minimum": 0,
+              "default": 0
             }
           },
           "x-solidcraft-icon": "icons/simulation-solve.svg"

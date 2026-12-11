@@ -1,4 +1,4 @@
-# Rust polynomial Q2 displacement on regular native geometry
+# Rust polynomial Q2 displacement on native NURBS geometry
 
 Kind: Capability.
 
@@ -69,6 +69,32 @@ constrain the trace coefficients directly. The force resultant and individual
 nodal loads are checked against the independent assembly in the reception.
 Unsupported or inconclusive singularities refuse the solve.
 
+## Uniform h refinement of the certified Q2 C0 field
+
+The certified Rust profile accepts `--h-level N` through
+`scripts/solve_native.py` and the `solve_polynomial_native` executable. At each
+level it bisects every current exact conforming analysis cell in all three
+parametric directions by inserting the cell midpoints as exact knots into a
+temporary copy of the replayed NURBS parents. Knot multiplicity is raised to
+the geometry degree, so the resulting polynomial Q2 field is C0 at the new
+analysis boundaries. Exact knot insertion preserves each rational geometry
+map; parent IDs, interfaces, design faces and the saved native history remain
+unchanged.
+
+Each level produces eight children per current conforming cell. The existing
+`plan.max_cells` is the hard budget; the input job must still have no adaptive
+plan steps. This h refinement changes field supports and DDL counts. It does
+not alter quadrature subdivision or the geometry persisted by the CAD history.
+The current result samples fields per analysis cell, so its sample count follows
+the h level; an independent visualization mesh control remains open. Gauss/Duffy
+is independently selected per certified cell. Only `certified-polynomial-q2-c0` in the Rust
+engine currently admits this option. Anisotropic refinement, adaptive error
+marking, p/k enrichment, and external-engine support are not admitted.
+
+The near-miss case is a requested h level whose predicted or closed conforming
+partition exceeds the job's cell budget; it refuses before solving and leaves
+the input feature and job unchanged.
+
 Build the Rust executable and solve the stored filleted pocket:
 
 ```sh
@@ -76,7 +102,8 @@ cargo build --locked --release --example solve_polynomial_native
 python3 scripts/solve_native.py --engine rust --field certified-polynomial-q2-c0 \
   --rust-polynomial target/release/examples/solve_polynomial_native \
   --model docs/reviews/compact-pocket-fillet-rails/native-feature.json \
-  --job docs/reviews/compact-pocket-singular/history-job.json --output results-fillet
+  --job docs/reviews/compact-pocket-singular/history-job.json \
+  --h-level 1 --output results-fillet-h1
 ```
 
 The optional `--stiffness` switch records the full unconstrained matrix as

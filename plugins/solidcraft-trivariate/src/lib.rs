@@ -11,6 +11,7 @@ const GRANT: &str = "companion";
 const SNAPSHOT_NAME: &str = "timeline.json";
 const DESCRIPTOR_SCHEMA: &str = "solidcraft_sketch_preview_v1";
 const MAX_DESCRIPTOR_BYTES: usize = 1_048_576;
+const NON_DESIGN_TIMELINE_OMISSIONS: &[&str] = &["the Home view"];
 
 mod face_extrude;
 mod face_spline;
@@ -56,20 +57,37 @@ impl Guest for Plugin {
 fn export_timeline() -> Result<Value, PluginError> {
     let raw = commands::run("timeline.export_script", "{}")?;
     let export: Value = serde_json::from_str(&raw).map_err(|e| invalid("timeline", e))?;
-    if export
-        .get("omitted")
-        .and_then(Value::as_array)
-        .is_some_and(|items| !items.is_empty())
-    {
-        return Err(invalid(
-            "timeline",
-            "the native companion requires a complete timeline snapshot; SolidCraft reports omitted design content",
-        ));
+    validate_timeline_export(&export)?;
+    Ok(export)
+}
+
+fn validate_timeline_export(export: &Value) -> Result<(), PluginError> {
+    if let Some(omitted) = export.get("omitted") {
+        let items = omitted
+            .as_array()
+            .ok_or_else(|| invalid("timeline", "host returned an invalid omitted-content list"))?;
+        let unhandled = items
+            .iter()
+            .filter(|item| {
+                item.as_str()
+                    .map_or(true, |name| !NON_DESIGN_TIMELINE_OMISSIONS.contains(&name))
+            })
+            .map(|item| item.as_str().unwrap_or("<non-string omission>"))
+            .collect::<Vec<_>>();
+        if !unhandled.is_empty() {
+            return Err(invalid(
+                "timeline",
+                format!(
+                    "the native companion cannot snapshot omitted design content: {}",
+                    unhandled.join(", ")
+                ),
+            ));
+        }
     }
     if export.get("script").is_none() {
         return Err(invalid("timeline", "host export did not return a script"));
     }
-    Ok(export)
+    Ok(())
 }
 
 fn snapshot_timeline() -> Result<String, PluginError> {
@@ -677,3 +695,34 @@ fn invalid(field: &str, reason: impl ToString) -> PluginError {
 }
 
 export!(Plugin);
+
+#[cfg(test)]
+mod timeline_export_tests {
+    use super::*;
+
+    #[test]
+    fn view_state_omission_does_not_block_design_snapshot() {
+        let export = json!({
+            "script": {"commands": []},
+            "omitted": ["the Home view"]
+        });
+        assert!(validate_timeline_export(&export).is_ok());
+    }
+
+    #[test]
+    fn unknown_omitted_design_content_still_refuses_snapshot() {
+        let export = json!({
+            "script": {"commands": []},
+            "omitted": ["a sketch feature"]
+        });
+        let error = validate_timeline_export(&export).unwrap_err();
+        assert!(error.to_string().contains("omitted design content"));
+        assert!(error.to_string().contains("a sketch feature"));
+    }
+
+    #[test]
+    fn malformed_omission_report_refuses_snapshot() {
+        let export = json!({"script": {"commands": []}, "omitted": "the Home view"});
+        assert!(validate_timeline_export(&export).is_err());
+    }
+}

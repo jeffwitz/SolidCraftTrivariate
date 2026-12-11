@@ -52,8 +52,9 @@ These process settings are controlled by the local launcher.
 The desktop dispatches solve and open actions via dedicated files in its
 existing companion grant. Plugin requests cannot supply executables or
 output paths. The current solution is associated with a plugin-generated
-study identity covering the revision, selections, material, engine, field
-and quadrature. The plugin checks this against its current study before
+study identity covering the revision, selections, material, engine, field,
+quadrature and analysis h level. The h level is companion request metadata;
+`solidcraft_mechanical_job_v1` remains unchanged. The plugin checks this against its current study before
 enabling results. The companion checks it against its latest completed
 receipt again before opening a post-processor. A new run keeps prior snapshots and
 logs. An interrupted or refused study is reported as such. A visualization

@@ -56,7 +56,7 @@ fn reversed(orientation: Orientation, axis: usize) -> bool {
 }
 
 /// Input/output indices are local tangent axes, not physical coordinates.
-fn transport(
+pub(super) fn transport(
     link: &VolumeInterface,
     first_to_second: bool,
     input: usize,

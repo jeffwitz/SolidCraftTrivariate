@@ -453,3 +453,42 @@ fn three_faces_on_one_exact_edge_remain_nonmanifold() {
     assert!(error.contains("nonmanifold"), "unexpected refusal: {error}");
     assert_eq!(body, source, "nonmanifold refusal must be atomic");
 }
+
+#[test]
+fn curved_interface_trace_sews_across_unequal_patch_knot_partitions() {
+    for knot in [r(1, 4), r(2, 5), r(3, 4)] {
+        let make = |id, range| {
+            let mut p = slab(id, range, [(0, 1), (2, 2), (2, 1)]);
+            for (i, h) in p.controls.iter_mut().enumerate() {
+                if i / 2 % 3 == 1 {
+                    h[2] += h[3];
+                }
+            }
+            p
+        };
+        let left = make("left", [0, 1]);
+        let right = make("right", [1, 2]).insert_knot(1, knot, 2).unwrap();
+        let link = VolumeInterface {
+            first: whole(&left, 0, true),
+            second: whole(&right, 0, false),
+            orientation: Orientation {
+                swap: false,
+                flip_first: false,
+                flip_second: false,
+            },
+        };
+        let mut body = one_parent_body(left);
+        let mut neighbour = one_parent_body(right);
+        body.boundary_regions.retain(|d| d.region != link.first);
+        neighbour
+            .boundary_regions
+            .retain(|d| d.region != link.second);
+        body.parents.extend(neighbour.parents);
+        body.interfaces.push(link);
+        body.boundary_regions.extend(neighbour.boundary_regions);
+        body.validate_structure().unwrap();
+        let original = body.to_json();
+        body.export_step_split_edges().unwrap();
+        assert_eq!(body.to_json(), original);
+    }
+}

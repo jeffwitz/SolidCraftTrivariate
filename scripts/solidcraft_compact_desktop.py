@@ -154,13 +154,12 @@ def _run_fieldcraft_request(request_path, companion, fieldcraft, trivariate_cli,
         processing.unlink(missing_ok=True)
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path, help="Installable trivariate plugin ZIP")
-    document_choice = parser.add_mutually_exclusive_group()
-    document_choice.add_argument("document", type=Path, nargs="?",
+    parser.add_argument("document", type=Path, nargs="?",
                                  help="SolidCraft document to open (default: example bracket)")
-    document_choice.add_argument("--new-document", action="store_true",
+    parser.add_argument("--new-document", action="store_true",
                                  help="Begin a blank SolidCraft design in the selected profile")
     parser.add_argument("--profile", type=Path, default=ROOT / "build/compact-solidcraft")
     parser.add_argument("--prepare-only", action="store_true", help="Install and verify without opening a window")
@@ -176,7 +175,14 @@ def main():
                         help="Use explicit SolidCraft CLI ceilings during package installation")
     parser.add_argument("--control", type=int, metavar="PORT",
                         help="Enable SolidCraft's localhost control interface on PORT")
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args(argv)
+    if args.document is not None and args.new_document:
+        parser.error("choose either a saved document or --new-document")
+    return args
+
+
+def main():
+    args = parse_args()
     profile = args.profile.resolve()
     document = None
     if not args.new_document:

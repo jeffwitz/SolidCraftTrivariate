@@ -18,6 +18,15 @@ SPEC.loader.exec_module(desktop)
 
 
 class FieldCraftDiscoveryTests(unittest.TestCase):
+    def test_saved_document_accepts_the_packaged_profile_option_on_either_side(self):
+        for args in (["package.zip", "--profile", "profile", "part.sc"],
+                     ["package.zip", "part.sc", "--profile", "profile"]):
+            with self.subTest(args=args):
+                parsed = desktop.parse_args(args)
+                self.assertEqual((parsed.document, parsed.profile), (Path("part.sc"), Path("profile")))
+        with self.assertRaises(SystemExit), patch("sys.stderr"):
+            desktop.parse_args(["package.zip", "--new-document", "part.sc"])
+
     def _executable(self, path):
         path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
         path.chmod(0o755)

@@ -16,11 +16,11 @@ type Result<T> = std::result::Result<T, &'static str>;
 const PLACEHOLDER_PREFIX: &str = "connected-blind-interface/";
 
 #[derive(Clone, Debug)]
-struct InterfacePlaceholder {
-    interface_index: usize,
-    target_is_first: bool,
-    region: BoundaryRegion,
-    feature: String,
+pub(super) struct InterfacePlaceholder {
+    pub(super) interface_index: usize,
+    pub(super) target_is_first: bool,
+    pub(super) region: BoundaryRegion,
+    pub(super) feature: String,
 }
 
 /// Construct a circular blind pocket in one untreated parent of a connected body.
@@ -94,7 +94,7 @@ fn validate_connected_target(body: &NurbsBody, target_parent_id: &str) -> Result
     Ok(())
 }
 
-fn isolated_target(
+pub(super) fn isolated_target(
     body: &NurbsBody,
     target_index: usize,
 ) -> Result<(NurbsBody, Vec<InterfacePlaceholder>)> {

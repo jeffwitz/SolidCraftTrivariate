@@ -5,6 +5,7 @@ mod cartesian;
 mod crossing;
 mod crossing_geometry;
 mod join;
+mod neighbor;
 use super::{
     through_cut::{localize_pocket_volume, worldize_pocket_volume},
     NativeHistory, NativeOperation, PocketFrame, SectionHistory,
@@ -347,6 +348,18 @@ pub fn transverse_profile_cut(
     }
     super::through_cut::validate_pocket_frame(frame)?;
     let stock_world = section.body()?;
+    if stock_world.parents.len() > 1 {
+        return neighbor::cut(
+            before,
+            &stock_world,
+            previous,
+            contour,
+            entry_face_identity,
+            frame,
+            depth,
+            profile,
+        );
+    }
     let stock = local(&stock_world, frame)?;
     let bounds = box_bounds(&stock, entry_face_identity)?;
     if section.steps().is_empty() && section.caps().is_empty() && previous.is_empty() {

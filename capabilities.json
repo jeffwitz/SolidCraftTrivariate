@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-11",
-  "main": "644d861c1b25258028542601f03f7b16ab614c7e",
+  "main": "847a7a5bed78fe5622b851e65669a7ecc5652e38",
   "s44_qualified_tree": "c90090f",
   "columns": [
     "Capability",
@@ -108,6 +108,14 @@
       "Automatic local Duffy quadrature for certified simple parallel rails in a cell. Inconclusive or unsupported singularities refuse the solve."
     ],
     [
+      "Uniform h refinement of certified native Q2/C0 fields",
+      "Candidate on luna/s61-h-refinement",
+      "Rust certified polynomial Q2/C0; exact uniform h levels",
+      "CLI, companion and Simulation workspace; Rust only",
+      "50 generated rail cases at h0/h1; native five-parent filleted pocket solved at h0/h1/h2",
+      "Cell budget is plan.max_cells; adaptive, anisotropic and external-engine refinement are not admitted. Display samples currently follow analysis cells; no graphical S6.1 reception yet."
+    ],
+    [
       "Common C0 mechanical job, Rust and G+Smo",
       "Integrated",
       "Optional external G+Smo driver",
@@ -156,6 +164,7 @@
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md"
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/luna/s61-h-refinement/docs/reviews/s61-h-refinement/README.md"
   ]
 }

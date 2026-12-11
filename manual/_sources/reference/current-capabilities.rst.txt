@@ -105,6 +105,12 @@ Implementation snapshot: main ``8c7188ae7795426839826337874e8311f6a874fe``; S4.4
      - SolidCraft 0.52, plugin 0.6.1
      - Edited five-parent filleted pocket in Rust; drilled part with three engines
      - Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Results opens the current study in FieldCraft 0.10.1. ParaView and the original VTU are available.
+   * - `Circular pocket floor chamfer <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md>`_
+     - Integrated
+     - Native exact conical chamfer
+     - Deep circular rim of compact pockets
+     - Connected native corpus and opening-fillet replay
+     - Positive radial and axial setbacks with clearance. Five persistent parents. A single verified arc selects the circular design edge.
 
 .. capabilities-end
 

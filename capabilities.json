@@ -122,6 +122,14 @@
       "SolidCraft 0.52, plugin 0.6.1",
       "Edited five-parent filleted pocket in Rust; drilled part with three engines",
       "Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Results opens the current study in FieldCraft 0.10.1. ParaView and the original VTU are available."
+    ],
+    [
+      "Circular pocket floor chamfer",
+      "Integrated",
+      "Native exact conical chamfer",
+      "Deep circular rim of compact pockets",
+      "Connected native corpus and opening-fillet replay",
+      "Positive radial and axial setbacks with clearance. Five persistent parents. A single verified arc selects the circular design edge."
     ]
   ],
   "evidence": [
@@ -138,6 +146,7 @@
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s56-singular-rust/README.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md"
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md"
   ]
 }

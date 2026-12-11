@@ -271,7 +271,7 @@
 <a href=#268 id=268 data-nosnippet>268</a>}
 <a href=#269 id=269 data-nosnippet>269</a>
 <a href=#270 id=270 data-nosnippet>270</a><span class="doccomment">/// Homogeneous planar controls `(X, Y, W)` of side controls `idx`.
-<a href=#271 id=271 data-nosnippet>271</a></span><span class="kw">fn </span>side_controls(e: <span class="kw-2">&amp;</span>Extrusion, fixed: usize, upper: bool, idx: <span class="kw-2">&amp;</span>[usize]) -&gt; Vec&lt;H&gt; {
+<a href=#271 id=271 data-nosnippet>271</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>side_controls(e: <span class="kw-2">&amp;</span>Extrusion, fixed: usize, upper: bool, idx: <span class="kw-2">&amp;</span>[usize]) -&gt; Vec&lt;H&gt; {
 <a href=#272 id=272 data-nosnippet>272</a>    <span class="kw">let </span>last = [e.parent.shape[<span class="number">0</span>] - <span class="number">1</span>, e.parent.shape[<span class="number">1</span>] - <span class="number">1</span>];
 <a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">let </span>f = <span class="kw">if </span>upper { last[fixed] } <span class="kw">else </span>{ <span class="number">0 </span>};
 <a href=#274 id=274 data-nosnippet>274</a>    idx.iter()

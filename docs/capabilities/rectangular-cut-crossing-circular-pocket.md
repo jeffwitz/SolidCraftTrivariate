@@ -1,0 +1,59 @@
+# Circular pocket crossed by a transverse rectangular pocket
+
+The stock is an affine rectangular prism. Its native history contains one
+upper circular blind pocket, optionally followed by a circular fillet of
+its opening. The second sketch is a rectangle on a lateral stock face.
+Its extrusion ends on the plane through the circular axis, with negative
+clearance on both the existing cylindrical wall and the floor. The side
+planes of the new rectangle straddle the axis and meet the cylinder at
+ordered transversal points. The active axial levels must satisfy
+stock bottom < rectangle bottom < old pocket floor < rectangle top <
+fillet start (or stock top). Exact events require rational coordinates on
+the circle. The three orthonormal directions come from the two native
+sketch frames. Source geometry, operation order, section and prior material
+are verified against native history.
+
+## Construction and geometric certificate
+
+In a transverse section, partition the ring between the stock and the
+circle into ruled sectors. Place sector junctions at both intersections,
+and join those points to the exact corners of the lateral footprint. The
+additional points that connect to corners of the stock are obtained by
+rational restriction on the circle. Six oriented Coons charts tile the
+disk: two sectors separated on the transverse floor plane between the
+contact ordinates, and four surrounding caps. Shared arc endpoints have
+unit homogeneous weight after exact degree elevation and multiplication
+by a positive linear factor. The parameter maps of the two uses of each
+curve agree, including orientation.
+
+Extrude this arrangement across the sorted event heights. Omit a prism if
+either request removes its interior there. Thus the volume of overlap is
+removed exactly once; the retained part of the old floor and both portions
+of the intersection contour are design boundaries. At the top, revolve the
+exact quarter-circle meridian of the old fillet about the old pocket axis.
+The ruled maps meet the original outer stock planes. The rational
+parameter t of the meridian runs from 0 to 1, with
+
+    rho(t) = R + d * 2 t² / (1 + t²)
+    z(t) = z_top - d + d * 2 t / (1 + t²)
+
+for fillet size d. The resulting torus portion is the original physical
+fillet. Its patch partition and persistent parents change. Geometric data
+for the original pocket and its treatment are never read from a STEP
+reconstruction.
+
+The exact Bernstein determinant checks admit boundary zeros only at the
+declared cap corners and the top rail of a filleted sector. No interior
+fold is admitted. Every shared volume face must have a unique matching
+orientation and identical parametrized traces. Unexplained exterior faces
+refuse the operation. The stock and cut identities are supplied by their
+design definitions. This geometric qualification does not assess an
+analysis space on the resulting charts.
+
+## Refusals
+
+A radius that reaches the boundary of the stock, an unsupported treatment,
+multiple earlier removes, a nonrectangular crossing profile, an incompatible
+depth or ordering of heights, an unrepresentable event, or a failed
+certificate refuses atomically. The previously qualified disjoint profile
+operator remains the first construction attempted.

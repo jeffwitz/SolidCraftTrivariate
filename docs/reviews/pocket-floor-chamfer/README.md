@@ -21,3 +21,7 @@ leaves a flat floor of radius 0.75 mm and a straight wall between the upper
 chamfer edge and the start of the existing opening fillet. The expected
 material added by the chamfer is π(R d² − d³/3) mm³, obtained by integrating
 the circular shell wedge through its height, with R = 1 mm and d = 0.25 mm.
+
+[Original 0.6.1 desktop error](baseline-refusal.png). After selecting an arc
+through the connected host, actual button clicks opened **Chanfrein** and
+submitted the displayed default. The red dialog diagnostic matches both API trials.

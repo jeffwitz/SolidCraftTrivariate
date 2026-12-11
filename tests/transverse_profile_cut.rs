@@ -284,8 +284,8 @@ fn crossing_rational_wall_and_floor_uses_the_union_of_voids() {
         let y = s / 2.;
         let floor = 3. * s / 4.;
         let radius = s / 8.;
-        let sine = |bit| {
-            if (random >> bit) & 1u64 == 0 {
+        let sine = |bit: u32| {
+            if (random >> bit) & 1u64 == 0u64 {
                 0.6
             } else {
                 0.8

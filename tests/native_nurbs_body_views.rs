@@ -741,13 +741,28 @@ fn persisted_pockets_have_exact_conforming_views_without_rewriting_native_bodies
 
 #[test]
 fn t_junction_preserves_small_intervals_and_reports_propagation_budget() {
+    let native = partial_strip(1, 1);
+    let before = native.to_json();
+    let error = native.conforming_view_with_budget(7).unwrap_err();
+    assert!(error.contains("at least 8 cells"), "{error}");
+    let shape = native.conforming_partition_shape(8).unwrap();
+    assert_eq!(shape["stock"], [1, 2, 2]);
+    assert_eq!(shape["sliver"], [1, 1, 2]);
+    let view = native.conforming_view_with_budget(8).unwrap();
+    assert_eq!(cell_count(&view, "stock"), 4);
+    assert_eq!(cell_count(&view, "sliver"), 2);
+    assert_eq!(cell_count(&view, "rest"), 2);
+    assert_eq!(before, native.to_json());
+}
+
+fn partial_strip(width: i64, cuts: i64) -> NurbsBody {
     let (a, _) = box_parent("stock", [0, 0, 0], [1, 10000, 1], 0, IDENTITY);
-    let (b, _) = box_parent("sliver", [1, 0, 0], [1, 1, 1], 0, IDENTITY);
-    let (c, _) = box_parent("rest", [1, 1, 0], [1, 9999, 1], 0, IDENTITY);
+    let (b, _) = box_parent("sliver", [1, 0, 0], [1, width, 1], 0, IDENTITY);
+    let (c, _) = box_parent("rest", [1, width, 0], [1, 10000 - width, 1], 0, IDENTITY);
     let mut lower = BoundaryRegion::whole(&a, 0, true).unwrap();
     let mut upper = lower.clone();
     let [lo, hi] = lower.domain[0].map(q);
-    let split = rq(&lo + (hi - &lo) * q(r(1, 10000)));
+    let split = rq(&lo + (hi - &lo) * q(r(width.into(), 10000)));
     lower.domain[0][1] = split;
     upper.domain[0][0] = split;
     let link = |first, second| VolumeInterface {
@@ -763,19 +778,46 @@ fn t_junction_preserves_small_intervals_and_reports_propagation_budget() {
             BoundaryRegion::whole(&c, 1, false).unwrap(),
         ),
     ];
-    let mut native = body(vec![a, insert(&b, 2, r(1, 3)), c], links);
+    let b = (1..=cuts).fold(b, |b, i| insert(&b, 2, r(i.into(), (cuts + 2).into())));
+    let mut native = body(vec![a, b, c], links);
     native
         .boundary_regions
         .retain(|f| !(f.region.parent_id == "stock" && f.region.axis == 0 && f.region.upper));
-    let before = native.to_json();
-    let error = native.conforming_view_with_budget(7).unwrap_err();
-    assert!(error.contains("at least 8 cells"), "{error}");
-    let shape = native.conforming_partition_shape(8).unwrap();
-    assert_eq!(shape["stock"], [1, 2, 2]);
-    assert_eq!(shape["sliver"], [1, 1, 2]);
-    let view = native.conforming_view_with_budget(8).unwrap();
-    assert_eq!(cell_count(&view, "stock"), 4);
-    assert_eq!(cell_count(&view, "sliver"), 2);
-    assert_eq!(cell_count(&view, "rest"), 2);
-    assert_eq!(before, native.to_json());
+    native
+}
+
+#[test]
+fn t_junction_counts_separate_offset_from_number_of_transverse_knots() {
+    for (width, cuts) in [
+        (1000, 1),
+        (100, 1),
+        (10, 1),
+        (1, 1),
+        (1, 0),
+        (1, 2),
+        (1, 4),
+        (1, 8),
+    ] {
+        let native = partial_strip(width, cuts);
+        let before = native.to_json();
+        native.validate_structure().unwrap();
+        native.validate_interface_orientation().unwrap();
+        let layers = cuts as usize + 1;
+        let budget = 4 * layers;
+        let shape = native.conforming_partition_shape(budget).unwrap();
+        assert_eq!(shape["stock"], [1, 2, layers]);
+        for id in ["sliver", "rest"] {
+            assert_eq!(shape[id], [1, 1, layers]);
+        }
+        let view = native.conforming_view_with_budget(budget).unwrap();
+        for (id, expected) in [("stock", 2 * layers), ("sliver", layers), ("rest", layers)] {
+            assert_eq!(cell_count(&view, id), expected);
+        }
+        assert!(native.conforming_partition_shape(budget - 1).is_err());
+        assert_eq!(native.to_json(), before);
+        println!(
+            "width={width}/10000 knots={cuts} native_cells={} derived_cells={budget}",
+            layers + 2
+        );
+    }
 }

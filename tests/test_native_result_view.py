@@ -9,7 +9,6 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from native_analysis.sample_nodal_fields import evaluate
-from native_result_view import open_result
 
 
 class NativeFields(unittest.TestCase):
@@ -40,13 +39,6 @@ class NativeFields(unittest.TestCase):
                                        rtol=1e-11)
         with self.assertRaisesRegex(ValueError, "strictly inside"):
             evaluate(parent, cell, np.array([0., .5]), material, stresses=True)
-
-    def test_view_parameters(self):
-        for factor in (-1, float("nan"), float("inf")):
-            with self.assertRaisesRegex(ValueError, "magnification"):
-                open_result(Path("unused.vtu"), factor)
-        with self.assertRaisesRegex(ValueError, "unknown display"):
-            open_result(Path("unused.vtu"), quantity="unrecognized")
 
 
 if __name__ == "__main__":

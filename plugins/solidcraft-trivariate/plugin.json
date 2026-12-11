@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
@@ -654,24 +654,18 @@
               },
               "maxItems": 1
             },
-            "amplification": {
-              "type": "number",
-              "title": "Amplification de la déformée",
-              "default": 1,
-              "minimum": 0
-            },
-            "quantity": {
+            "viewer": {
               "type": "string",
-              "title": "Champ affiché",
-              "default": "displacement_norm_mm",
+              "title": "Post-traitement",
+              "default": "fieldcraft",
               "oneOf": [
                 {
-                  "const": "displacement_norm_mm",
-                  "title": "Norme du déplacement (mm)"
+                  "const": "fieldcraft",
+                  "title": "FieldCraft"
                 },
                 {
-                  "const": "von_mises_mpa",
-                  "title": "Von Mises (MPa)"
+                  "const": "paraview",
+                  "title": "ParaView (VTU)"
                 }
               ]
             }

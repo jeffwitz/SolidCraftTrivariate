@@ -375,23 +375,16 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
             if read(OPEN)?.is_some() {
                 return Err(bad("Résultats", "Ouverture déjà demandée."));
             }
-            let amplification = params
-                .get("amplification")
-                .map(|v| v.as_f64().unwrap_or(f64::NAN))
-                .unwrap_or(1.);
-            if !amplification.is_finite() || amplification < 0. {
-                return Err(bad("Déformée", "Amplification positive ou nulle requise."));
-            }
-            let quantity = params
-                .get("quantity")
+            let viewer = params
+                .get("viewer")
                 .and_then(Value::as_str)
-                .unwrap_or("displacement_norm_mm");
-            if !matches!(quantity, "displacement_norm_mm" | "von_mises_mpa") {
-                return Err(bad("Champ", "Champ de visualisation inconnu."));
+                .unwrap_or("fieldcraft");
+            if !matches!(viewer, "fieldcraft" | "paraview") {
+                return Err(bad("Résultats", "Post-processeur inconnu."));
             }
             write(
                 OPEN,
-                &json!({"uuid":import.reference.uuid,"revision":import.reference.revision,"study_id":state["study_id"],"amplification":amplification,"quantity":quantity}),
+                &json!({"uuid":import.reference.uuid,"revision":import.reference.revision,"study_id":state["study_id"],"viewer":viewer}),
             )?;
             json!({"message":"Ouverture des champs de la solution courante."})
         }

@@ -225,7 +225,10 @@ def main():
         "fieldcraft_archive_helper": str(archive_helper) if archive_helper else None,
     }
     _write_status(companion, state)
-    simulation_worker = simulation.Companion(companion, simulation.installed(trivariate_cli, executable))
+    tools = simulation.installed(trivariate_cli, executable)
+    tools.update({"fieldcraft": fieldcraft["app"], "fieldcraft-cli": fieldcraft["cli"],
+                  "paraview": executable("paraview")})
+    simulation_worker = simulation.Companion(companion, tools)
     if consumer_active:
         simulation_worker.start()
     else:

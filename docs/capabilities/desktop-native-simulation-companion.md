@@ -28,16 +28,18 @@ the Python packages are `python3-numpy python3-scipy python3-vtk9`. Extract
 the workstation tarball and run this command **inside the extracted kit**:
 
 ```sh
-python3 scripts/solidcraft_compact_desktop.py ./solidcraft-trivariate-*.zip \
-  --profile "$HOME/.local/share/solidcraft-trivariate/simulation" --new-document
+./Lancer-SolidCraft.sh
 ```
 
 This opens a new document in an isolated profile. In SolidCraft create a native
 extrusion, choose the Simulation workspace, set the material, select the
 support and load faces, and press **Calculer**. **État du calcul** reports the
 solve and **Résultats** opens the selected field. Keep the launcher running.
-To reopen a saved native design, replace `--new-document` with its `.sc` path
-and reuse the profile that owns its immutable companion revisions.
+To reopen a saved design in the same profile, run
+`./Lancer-SolidCraft.sh /path/to/design.sc`. By default this script keeps
+the profile in `$XDG_DATA_HOME/solidcraft-trivariate/simulation`, or under
+`$HOME/.local/share` when XDG_DATA_HOME is unset. You may pass an explicit
+`--profile /path/to/profile` if its sidecars live elsewhere.
 
 From a source checkout run `scripts/launch_solidcraft_edges.sh`. It
 builds the kernel, Rust solver, regular-parent preparer and plugin.

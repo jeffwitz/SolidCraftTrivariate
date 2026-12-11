@@ -20,6 +20,7 @@ def bundle(package, kernel, helper, notices, dependency_licenses, output):
         ROOT / "plugins/solidcraft-trivariate/README.md": "README.md",
         dependency_licenses: "notices/fieldcraft/THIRD-PARTY-LICENSES.txt",
         ROOT / "docs/capabilities/desktop-native-simulation-companion.md": "SIMULATION.md",
+        ROOT / "scripts/launch_simulation_kit.sh": "Lancer-SolidCraft.sh",
     }
     for executable in ("solve_polynomial_native", "prepare_regular_parents"):
         files[kernel.parent / "examples" / executable] = "target/release/examples/" + executable

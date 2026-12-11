@@ -131,11 +131,15 @@ jobs:
           echo "$dest/usr/bin" >> "$GITHUB_PATH"
           echo "FIELDCRAFT_LICENSES=$dest/usr/share/doc/fieldcraft/THIRD-PARTY-LICENSES.txt" >> "$GITHUB_ENV"
 
+      - name: Install native result field bindings
+        run: sudo apt-get install -y python3-numpy python3-scipy python3-vtk9
+
       - name: Solve from the installed ZIP and read back the real FieldCraft contours
         run: |
           bundle=$(python3 scripts/package_fieldcraft_workstation.py "$PLUGIN_ZIP" target/release/solidcraft-trivariate target/release/fieldcraft-iga-archive-bridge upstream/fieldcraft "$FIELDCRAFT_LICENSES" dist)
           mkdir "$RUNNER_TEMP/installed-kit"
           tar -xf "$bundle" -C "$RUNNER_TEMP/installed-kit"
+          /usr/bin/python3 scripts/check_native_simulation_kit.py "$RUNNER_TEMP"/installed-kit/solidcraft-trivariate-* docs/reviews/s56-singular-rust/reception.zip "$RUNNER_TEMP/native-kit-reception"
           python3 scripts/check_fieldcraft_desktop.py "$RUNNER_TEMP"/installed-kit/solidcraft-trivariate-* build/fieldcraft-desktop
           xvfb-run -a -s '-screen 0 1280x900x24' python3 scripts/check_fieldcraft_window.py \
             build/fieldcraft-desktop/profile/companion/results/*/loaded-bracket.fieldcraft build/fieldcraft-desktop/readback/window.png

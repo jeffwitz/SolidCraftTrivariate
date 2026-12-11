@@ -70,3 +70,17 @@ engines using stub solvers. Other tests cover unexpected fields and engines,
 digest failures, stale openings, simultaneous consumers and preservation of
 old results. Those tests exercise the companion independently of the
 end-to-end desktop reception.
+
+The Linux kit build also runs the following from the source checkout:
+
+```sh
+/usr/bin/python3 scripts/check_native_simulation_kit.py /path/to/extracted-kit \
+  docs/reviews/s56-singular-rust/reception.zip /path/to/new-reception-folder
+```
+
+This installs the packaged plugin in an isolated profile, runs the companion
+from an unrelated working directory, confirms that it used the distributed
+Rust binary, compares the filleted pocket against the independent SciPy
+reference and reads its VTU. It tests the installation and transport using a
+stored history. Creating the pocket and setting its loads interactively is
+covered by the separate SolidCraft UI reception.

@@ -251,6 +251,38 @@ fn same_result(status: &Value, import: &SectionImport, state: &Value) -> bool {
         && status["revision"] == import.reference.revision
 }
 
+fn show_study(value: &Value) -> Result<(), PluginError> {
+    use crate::craft::plugin::{
+        types::{Datum, Value as DisplayValue},
+        ui,
+    };
+    let status = value["message"]
+        .as_str()
+        .or(value["Message"].as_str())
+        .or(value["state"].as_str())
+        .unwrap_or("Étude");
+    let display = |key: &str| match &value[key] {
+        Value::Null => String::new(),
+        Value::String(s) => s.clone(),
+        v => v.to_string(),
+    };
+    let entries = [
+        ("etat", status.to_owned()),
+        ("moteur", display("Moteur")),
+        ("energie", display("Énergie (N·mm)")),
+        ("reaction", display("Réaction (N)")),
+    ];
+    let data: Vec<_> = entries
+        .into_iter()
+        .map(|(key, v)| Datum {
+            path: format!("/etude/{key}"),
+            value: DisplayValue::Text(v),
+        })
+        .collect();
+    ui::set_data("etude", &data)?;
+    ui::show_panel("etude", true)
+}
+
 pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, PluginError> {
     let capture_key = match entry {
         "simulation-support" => Some("supports"),
@@ -258,7 +290,9 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
         _ => None,
     };
     if let Some(key) = capture_key {
-        return Ok(capture(params, key)?.to_string());
+        let result = capture(params, key)?;
+        show_study(&result)?;
+        return Ok(result.to_string());
     }
     let body = body_name(params)?;
     let import = current(&body)?;
@@ -267,7 +301,9 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
         let selected = material(params)?;
         update_study(&mut state, "material", selected.clone());
         write(&draft_path(&import), &state)?;
-        return Ok(json!({"message":"Matériau défini.","material":selected}).to_string());
+        let result = json!({"message":"Matériau défini.","material":selected});
+        show_study(&result)?;
+        return Ok(result.to_string());
     }
     let status = read(STATUS)?.ok_or_else(|| {
         bad(
@@ -360,6 +396,7 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
         }
         _ => return Err(bad("Simulation", "Commande inconnue.")),
     };
+    show_study(&result)?;
     Ok(result.to_string())
 }
 

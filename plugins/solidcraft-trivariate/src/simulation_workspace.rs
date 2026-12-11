@@ -1,7 +1,8 @@
 //! SolidCraft draws the declared workspace and opens its standard command forms.
 use super::{Plugin, PluginError};
 use crate::craft::plugin::ui::{
-    Declarations, DesignKind, RibbonGroup, RibbonTab, UiEvent, WorkspaceSpec,
+    Declarations, DesignKind, DockZone, Field, FieldKind, FormSpec, Layout, Node, PanelSpec,
+    RibbonGroup, RibbonTab, UiEvent, Widget, WorkspaceSpec,
 };
 
 impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
@@ -20,7 +21,34 @@ impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
         };
         Declarations {
             ui_version: 1,
-            panels: vec![],
+            panels: vec![PanelSpec {
+                id: "etude".into(),
+                title: "Étude élastique".into(),
+                zones: vec![DockZone::Right],
+                layout: Layout {
+                    root: 0,
+                    nodes: vec![Node {
+                        widget: Widget::Form(
+                            FormSpec {
+                                bind: "/etude".into(),
+                                fields: manifest["runtime"]["ui"]["panels"][0]["layout"]["nodes"]
+                                    [0]["widget"]["form"]["fields"]
+                                    .as_array()
+                                    .unwrap()
+                                    .iter()
+                                    .map(|f| Field {
+                                        key: text(&f["key"]),
+                                        label: text(&f["label"]),
+                                        kind: FieldKind::Text,
+                                        choices: vec![],
+                                        on_change: None,
+                                    })
+                                    .collect(),
+                            },
+                        ),
+                    }],
+                },
+            }],
             workspaces: vec![WorkspaceSpec {
                 id: text(&ws["id"]),
                 name: text(&ws["name"]),
@@ -43,7 +71,7 @@ impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
                             .collect(),
                     })
                     .collect(),
-                panels: vec![],
+                panels: vec![(DockZone::Right, vec!["etude".into()])],
                 builtin_panels: strings(&ws["builtin_panels"]),
                 on_enter: None,
                 on_exit: None,

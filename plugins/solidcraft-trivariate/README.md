@@ -29,7 +29,7 @@ For the integrated workflow on Linux x86-64, download the
 Extract the tarball and run this from the extracted directory:
 
 ```sh
-python3 scripts/solidcraft_compact_desktop.py ./solidcraft-trivariate-0.5.0.zip
+python3 scripts/solidcraft_compact_desktop.py ./solidcraft-trivariate-0.6.0.zip
 ```
 
 Keep the launcher running while SolidCraft is open. It prepares a separate
@@ -127,7 +127,7 @@ The added wire declarations and license notice appear in
 
 ## Install in SolidCraft
 
-1. Download `solidcraft-trivariate-0.5.0.zip` from the successful **SolidCraft Trivariate plugin** workflow artifact.
+1. Download `solidcraft-trivariate-0.6.0.zip` from the successful **SolidCraft Trivariate plugin** workflow artifact.
 2. In SolidCraft, open **Preferences > Plugins > Install plugin…** and choose the ZIP.
 3. Approve the `file` command group and choose a folder named `companion` with read/write access. The plugin reads recipes and writes `timeline.json`, `partition.json`, and `result.step` there.
 4. Use the entries in the Model ribbon or Plugins menu. Place a recipe JSON in the approved folder and run **Build Recipe**. `operation` defaults to `from_recipe`; choose one of the four operations for the tall box-cylinder suite. `rim` defaults to `sharp` and also offers `chamfer` or `fillet` for the supported FieldCraft recipe. Incompatible operation overrides are refused before a feature is added.
@@ -146,7 +146,7 @@ redistribution of the WIT-derived interface.
 From the repository root, run:
 
 ```sh
-python3 scripts/solidcraft_compact_desktop.py /path/to/solidcraft-trivariate-0.5.0.zip
+python3 scripts/solidcraft_compact_desktop.py /path/to/solidcraft-trivariate-0.6.0.zip
 ```
 
 The launcher installs the package in its own desktop profile and opens the sharp
@@ -171,7 +171,7 @@ so new native edits begin from a reproducible baseline. To start a writable
 session, run the following from the kit.
 
 ```sh
-python3 scripts/open_matched_bracket.py solidcraft-trivariate-0.5.0.zip ./bracket-sessions
+python3 scripts/open_matched_bracket.py solidcraft-trivariate-0.6.0.zip ./bracket-sessions
 ```
 
 Each launch prints the path of the new document and gives it a private

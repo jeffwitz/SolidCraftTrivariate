@@ -1,5 +1,18 @@
 # Project status
 
+**Nonconforming stock perimeter support.** The opening treatment previously
+reached the stock in every annular sector. A complete outer cap edit after
+the compact crossing now isolates a peripheral band using partial interfaces.
+This changes radial charts and leaves the disk and hole boundary intact.
+The 27-parent desktop part has 38 parents after this edit. SolidCraft CLI
+accepted one upper edge with whole-contour selection for both treatments
+at 0.125, 0.25 and 0.5 mm. The 0.125 mm upper fillet replayed from the saved
+document and solved in Rust with certified automatic quadrature at q4
+(127 derived cells, 155 integration subcells, 3729 free vector DOFs).
+This is a functional check only. Single-segment blends, vertical stock
+edges and interrupted floors remain open. No owner decision is needed.
+See the [capability](capabilities/rectangular-cut-crossing-circular-pocket.md).
+
 **Crossed-pocket edge reception.** The circular opening can now switch
 between a fillet and an equal-setback chamfer during transverse-cut replay.
 SolidCraft CLI with the packaged plugin accepted 1/32, 1/8, 1/4 and 1/2 mm
@@ -7,7 +20,7 @@ for both operations on the 27-parent desktop part. All four chamfer sidecars
 replayed, and the OCCT volumes plus the analytical conical removal
 π(Rd² + d³/3) recovered the same sharp volume of 328.764492237129 mm³.
 A single opening arc also selected the chamfer at 1/8 mm.
-At 1/32 and 1/8 mm the stock perimeters lack a plain span, a single
+The original stock perimeters lacked a plain span. A single
 vertical stock pick fails replay on the newly partitioned prism, and
 the interrupted pocket floor lacks its compact disk. Transverse edges
 remain outside cap selection. See the [crossed-cut contract](capabilities/rectangular-cut-crossing-circular-pocket.md).

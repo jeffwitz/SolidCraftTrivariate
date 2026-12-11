@@ -2,7 +2,7 @@
 //! circular pocket. Two rectangular slabs are partitioned by the existing
 //! native operators and joined along their exact affine subface maps.
 mod cartesian;
-mod crossing;
+pub(super) mod crossing;
 mod crossing_geometry;
 mod join;
 mod neighbor;

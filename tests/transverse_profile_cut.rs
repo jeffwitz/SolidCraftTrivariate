@@ -995,3 +995,93 @@ fn analysis_on_native_history_preserves_subsequent_cuts_and_treatment_replay() {
     assert!(reopened.body().export_step_split_edges().is_ok());
     assert!(analyze(&reopened) > 0);
 }
+
+#[test]
+fn isolated_stock_contours_after_crossing() {
+    use solidcraft_trivariate::section_patches::TransverseProfileRequest;
+    let mut seed = 0x8c375b5_u64;
+    for i in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let size = [4, 6, 8][i % 3];
+        let off = [(seed % 9) as i64 - 4, ((seed >> 8) % 7) as i64 - 3];
+        let mut f = stock(size, off, true);
+        let (frame, entry_face_identity) = face_frame(i % 4, size, off);
+        let w = if seed & 128 == 0 { 0.6 } else { 0.5 };
+        let pts = [[4. - w, 5.75], [4. + w, 5.75], [4. + w, 6.5], [4. - w, 6.5]]
+            .map(|xy| xy.map(|v| v * size as f64 / 8.));
+        let profile = recipe(&polygon(&pts), 1., "tool")
+            .field("outer")
+            .unwrap()
+            .clone();
+        f.set_transverse_profile(TransverseProfileRequest {
+            contour: profile.field("id").unwrap().text().unwrap().into(),
+            profile,
+            sketch_feature: "lateral".into(),
+            host_entry_face: "attached".into(),
+            entry_face_identity,
+            frame,
+            depth: q(size, 2),
+        })
+        .unwrap_or_else(|e| panic!("input {i}: {e}"));
+        let before = f.body().clone();
+        let upper = i / 4 % 2 == 0;
+        if i == 0 {
+            let large = EdgeOperation::Fillet {
+                radius_mm: RationalMeasure {
+                    numerator: size.into(),
+                    denominator: 4,
+                },
+            };
+            assert!(f.cap_edit("stock-outline", upper, large).is_err());
+            assert_eq!(f.body(), &before);
+        }
+        let d = RationalMeasure {
+            numerator: size.into(),
+            denominator: if seed & 256 == 0 { 32 } else { 64 },
+        };
+        let op = if i / 8 % 2 == 0 {
+            EdgeOperation::Fillet { radius_mm: d }
+        } else {
+            EdgeOperation::Chamfer {
+                setback_first_mm: d,
+                setback_second_mm: d,
+            }
+        };
+        f.cap_edit("stock-outline", upper, op)
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
+        let b = f.body();
+        // The disk under the pocket and the old axial partition survive.
+        assert!(
+            before
+                .parents
+                .iter()
+                .filter(|p| p.id.contains("/disk/"))
+                .count()
+                > 0
+        );
+        for p in &before.parents {
+            let new = b.parents.iter().find(|q| q.id == p.id).unwrap();
+            assert_eq!(p.knots, new.knots);
+            if p.id.contains("/disk/") {
+                assert_eq!(p, new);
+            }
+        }
+        assert_eq!(b.parents.len(), 38);
+        b.validate_interface_orientation().unwrap();
+        if i % 8 == 0 {
+            let copy = b.clone();
+            let shape = b.conforming_partition_shape(4096).unwrap();
+            assert!(
+                shape
+                    .values()
+                    .map(|a| a.iter().product::<usize>())
+                    .sum::<usize>()
+                    > b.parents.len()
+            );
+            b.export_step_split_edges().unwrap();
+            assert_eq!(b, &copy);
+            let restored = NativeFeature::from_json(&f.to_json()).unwrap();
+            assert_eq!(restored.definition_body().unwrap(), copy);
+        }
+    }
+}

@@ -101,7 +101,7 @@ fn source_parameters(
     }))
 }
 
-fn transported_metadata(
+pub(crate) fn transported_metadata(
     source: &NurbsBody,
     semantic: &DesignBoundaryRegion,
     old: &BoundaryRegion,

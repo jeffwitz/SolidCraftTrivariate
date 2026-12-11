@@ -7,6 +7,7 @@ pub(crate) mod assembly;
 pub mod codec;
 pub(crate) mod geometry;
 mod lineage;
+pub(crate) use lineage::transported_metadata as transport_face_metadata;
 mod source_domain;
 mod split_shell;
 pub(crate) mod straight_segment;

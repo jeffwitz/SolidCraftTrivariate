@@ -34,6 +34,8 @@ mod offset_fit;
 mod pocket_rim;
 mod sketch_input;
 mod through_cut;
+mod transverse_profile;
+pub use transverse_profile::transverse_profile_cut;
 mod treatments;
 
 pub use caps::CapTreatment;

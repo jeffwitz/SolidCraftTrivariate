@@ -311,7 +311,7 @@ pub(super) fn profile_cut_operation(
 }
 
 /// Decimal exponent of a power-of-ten quantum denominator.
-fn exponent(denominator: i128) -> Result<u32> {
+pub(super) fn exponent(denominator: i128) -> Result<u32> {
     let mut d = denominator;
     let mut e = 0;
     while d > 1 && d % 10 == 0 {

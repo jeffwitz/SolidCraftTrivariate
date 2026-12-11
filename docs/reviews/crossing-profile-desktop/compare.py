@@ -15,6 +15,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--candidate-a", type=Path, help="the displayed native STEP after case A")
+    parser.add_argument("--candidate-b", type=Path, help="the displayed native STEP after case B")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     source = Part.read(str(args.source))
@@ -41,6 +43,23 @@ def main():
                          analytic_remaining_mm3=expected, analytic_removed_mm3=source_volume-expected,
                          guard_from_z_mm=4.5, guard_symmetric_difference_solids=[len(lost.Solids),len(added.Solids)],
                          solid_count=len(result.Solids), valid=result.isValid(), closed=result.isClosed()))
+        candidate_file = args.candidate_a if case == "A" else args.candidate_b
+        if candidate_file:
+            candidate = Part.read(str(candidate_file))
+            assert candidate.isValid() and candidate.isClosed() and len(candidate.Solids) == 1
+            candidate_band = candidate.common(guard)
+            assert candidate_band.Solids
+            assert not old_band.cut(candidate_band).Solids
+            assert not candidate_band.cut(old_band).Solids
+            extra = candidate.cut(result)
+            missing = result.cut(candidate)
+            rows[-1]["candidate"] = {
+                "file": candidate_file.name, "solids": len(candidate.Solids),
+                "valid": candidate.isValid(), "closed": candidate.isClosed(),
+                "extra_components": len(extra.Solids), "missing_components": len(missing.Solids),
+                "extra_material_mm3": sum(s.Volume for s in extra.Solids),
+                "missing_material_mm3": sum(s.Volume for s in missing.Solids),
+            }
     (args.output/"occt.json").write_text(json.dumps(rows,indent=2))
 
 

@@ -114,3 +114,24 @@ of 3 mm fell outside the crossing contract and preserved the old revision.
 Run `cargo test --profile iter --locked --offline --test transverse_profile_cut bounded_crossing_side`
 and `cargo test --profile iter --locked --offline --test transverse_circle_contact`
 to repeat the generated and independent point checks.
+
+## A rectangular parent in a connected stock
+
+A pocketed rectangular arm may belong to a larger stock. The prior native
+history resolves the original pocket to exactly one stock parent. The
+lateral entrance must belong to this same parent, whose stock sides are
+complete rectangles in the sketch frame. The old pocket and rectangle
+must meet the existing crossing predicates. A single-span neighbor face
+or a union of whole Bézier spans may participate in a partial interface.
+Each replacement subface must have an exact affine parameter overlap
+with the correct original neighbor region, and its rational traces and
+opposed orientations must agree. Full boundary coverage is checked on
+the reassembled connected body. Other parent data, boundary identities
+and unaffected interfaces are retained.
+
+A target face divided between a neighbor and an exterior design face lies
+outside this first connected class. An entrance on a second parent, a
+cut through two stock parents, unrepresented partial spans, and edited
+embedded edges on the target refuse transactionally. Exact and bounded
+circle/plane events use the same local operator as the isolated arm.
+See the [native L demonstration](../reviews/connected-crossing-profile/README.md).

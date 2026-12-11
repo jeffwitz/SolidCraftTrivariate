@@ -12,7 +12,7 @@ use std::collections::{BTreeSet, HashMap};
 mod section_edges;
 pub(crate) use section_edges::{
     ensure_host_cut_fallback_allowed, existing_blind_pocket_matches_sketch, native_through_cut,
-    new_feature_step, referenced_step,
+    new_feature_step, referenced_step, simulation_command,
 };
 
 struct NativeImport {

@@ -10,6 +10,9 @@
 //! geometric construction here.
 
 use super::*;
+#[path = "simulation.rs"]
+mod simulation;
+pub(crate) use simulation::simulation_command;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
     allocate_uuid, identity_json, identity_path, is_history, is_reference, reference_from_json,

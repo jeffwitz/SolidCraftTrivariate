@@ -1,9 +1,9 @@
 """Verify matching occupied material using FreeCAD's independent OCCT Boolean."""
-import json
 import sys
 
 import FreeCAD
 import Part
+import json
 
 source, result = [Part.read(path) for path in sys.argv[1:]]
 assert source.isValid() and source.isClosed() and len(source.Solids) == 1

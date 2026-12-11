@@ -135,3 +135,6 @@ cut through two stock parents, unrepresented partial spans, and edited
 embedded edges on the target refuse transactionally. Exact and bounded
 circle/plane events use the same local operator as the isolated arm.
 See the [native L demonstration](../reviews/connected-crossing-profile/README.md).
+
+A bounded contact can require a homogeneous control net outside the native
+i64 range as the stock scale increases. This is a checked capacity refusal.

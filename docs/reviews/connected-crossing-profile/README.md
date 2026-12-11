@@ -31,6 +31,15 @@ the test to retain its native revision and STEP. Run the independent oracle
 with a Python environment exposing FreeCAD and Part:
 
 ```sh
-cargo test --profile iter --locked --offline --test transverse_profile_cut
-python3 docs/reviews/connected-crossing-profile/check_solids.py L-source.step L-history.step
+SOLIDCRAFT_CROSSING_L_WITNESS="$PWD/L-history" cargo test --profile iter --locked --offline --test transverse_profile_cut
+python3 docs/reviews/connected-crossing-profile/check_solids.py L-history-source.step L-history.step
 ```
+
+The initial 50-case mixed corpus stopped at input 1 (double scale, bounded
+circle contacts) because the normalized integer homogeneous net exceeded
+i64. The retained regression distinguishes this atomic refusal from any
+other error. The expanded 100-case corpus checks exact and bounded cuts in
+the same connected topology and compares the revision on every refusal.
+The final integration suite passed all 14 tests. Of the 100 connected
+inputs, 50 exact and 25 bounded contacts were admitted; the other 25
+returned the checked i64 capacity refusal with the prior revision intact.

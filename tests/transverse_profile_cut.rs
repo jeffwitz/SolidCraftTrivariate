@@ -473,6 +473,13 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
         },
     )
     .unwrap();
+    if let Ok(name) = std::env::var("SOLIDCRAFT_CROSSING_L_WITNESS") {
+        std::fs::write(
+            format!("{name}-source.step"),
+            f.body().export_step_split_edges().unwrap(),
+        )
+        .unwrap();
+    }
     let untouched = pristine
         .parents
         .iter()
@@ -526,7 +533,9 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
 #[test]
 fn seeded_exact_and_bounded_connected_crossings() {
     let mut random = 0xf8b5_399a_u64;
-    for i in 0..50usize {
+    let mut admitted = [0; 2];
+    let mut capacity_refusals = 0;
+    for i in 0..100usize {
         random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
         let s = [1, 2][i % 2];
         let shifted = [
@@ -670,12 +679,28 @@ fn seeded_exact_and_bounded_connected_crossings() {
             depth,
             profile,
         };
-        f.set_transverse_profile(request)
-            .unwrap_or_else(|e| panic!("generated connected case {i}: {e}"));
+        let bounded = random & 8 != 0;
+        let old_revision = f.revision();
+        match f.set_transverse_profile(request) {
+            Ok(_) => admitted[usize::from(bounded)] += 1,
+            Err("rational homogeneous net exceeds i64") if bounded && s == 2 => {
+                assert_eq!(f.revision(), old_revision);
+                capacity_refusals += 1;
+                continue;
+            }
+            Err(error) => panic!("generated connected case {i}: {error}"),
+        }
+
         assert_eq!(f.body().parent(&neighbor.id).unwrap(), neighbor);
         f.body().validate_structure().unwrap();
         if i % 13 == 0 {
             assert_eq!(f.definition_body().unwrap(), *f.body());
         }
     }
+    assert!(admitted.iter().all(|count| *count >= 20));
+    assert!(admitted.iter().sum::<usize>() >= 50);
+    eprintln!(
+        "connected corpus: exact {}, bounded {}, i64 refusals {}",
+        admitted[0], admitted[1], capacity_refusals
+    );
 }

@@ -157,8 +157,11 @@ def _run_fieldcraft_request(request_path, companion, fieldcraft, trivariate_cli,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path, help="Installable trivariate plugin ZIP")
-    parser.add_argument("document", type=Path, nargs="?",
-                        default=ROOT / "plugins/solidcraft-trivariate/tests/ribbon-bracket.sc")
+    document_choice = parser.add_mutually_exclusive_group()
+    document_choice.add_argument("document", type=Path, nargs="?",
+                                 help="SolidCraft document to open (default: example bracket)")
+    document_choice.add_argument("--new-document", action="store_true",
+                                 help="Begin a blank SolidCraft design in the selected profile")
     parser.add_argument("--profile", type=Path, default=ROOT / "build/compact-solidcraft")
     parser.add_argument("--prepare-only", action="store_true", help="Install and verify without opening a window")
     parser.add_argument("--fieldcraft", help="FieldCraft desktop executable (auto-detected when omitted)")
@@ -175,7 +178,9 @@ def main():
                         help="Enable SolidCraft's localhost control interface on PORT")
     args = parser.parse_args()
     profile = args.profile.resolve()
-    document = args.document.resolve(strict=True)
+    document = None
+    if not args.new_document:
+        document = (args.document or ROOT / "plugins/solidcraft-trivariate/tests/ribbon-bracket.sc").resolve(strict=True)
     package = args.package.resolve(strict=True)
     settings = profile / "settings"
     limits_path = args.plugin_limits.resolve(strict=True) if args.plugin_limits else None
@@ -279,7 +284,8 @@ def main():
         launch = [app, "--new-instance", "--view", "model"]
         if args.control is not None:
             launch.extend(["--control", str(args.control)])
-        launch.append(str(document))
+        if document is not None:
+            launch.append(str(document))
         process = subprocess.Popen(launch, env=env)
         request_path = companion / REQUEST_NAME
         try:

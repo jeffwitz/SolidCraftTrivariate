@@ -1,6 +1,6 @@
 """Write native polynomial Q2 solutions to ParaView VTU and open a field viewer."""
 import json
-from math import isfinite
+from math import hypot, isfinite
 from pathlib import Path
 import shutil
 import subprocess
@@ -110,8 +110,13 @@ def open_result(vtu, amplification=1.0, quantity="displacement_norm_mm"):
         path = source.with_name(f"deformation-x{scale:.17g}.vtu")
         write_grid(grid, path)
     if Path(viewer).name == "f3d":
+        bounds = grid.GetBounds()
+        center = [(lo+hi)/2 for lo, hi in zip(bounds[::2], bounds[1::2])]
+        diagonal = hypot(*(hi-lo for lo, hi in zip(bounds[::2], bounds[1::2])))
+        eye = [c + diagonal*direction for c, direction in zip(center, (1.45, -1.45, 1.15))]
         args = [viewer, "--scalars=" + quantity, "--comp=0", "--bar", "--filename",
-                "--camera-direction=-1,1,-1", "--camera-view-up=0,0,1"]
+                "--camera-view-up=0,0,1", "--camera-position=" + ",".join(map(str, eye)),
+                "--camera-focal-point=" + ",".join(map(str, center))]
         if quantity == "von_mises_mpa":
             args.append("--cells")
         return subprocess.Popen([*args, str(path)])

@@ -27,8 +27,10 @@ class Desktop:
     height = 5.25
     def __init__(self, profile, port, out):
         self.profile, self.out = profile, out
+        if not out.is_relative_to(profile):
+            raise ValueError("place the receipt directory under the isolated desktop profile")
         self.client = McpClient(port, dict(os.environ, SOLIDCRAFT_CONTROL_DIR=str(profile/"control")),
-                                out, response_timeout=120)
+                                profile, response_timeout=120)
         self.trace = []
         self.rows = []
         grants = self.command("plugin.grants", {})["grants"]

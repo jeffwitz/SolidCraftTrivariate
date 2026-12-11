@@ -88,3 +88,29 @@ multiple earlier removes, a nonrectangular crossing profile, an incompatible
 depth or ordering of heights, an unrepresentable event, or a failed
 certificate refuses atomically. The previously qualified disjoint profile
 operator remains the first construction attempted.
+
+## Bounded-trim reception
+
+On implementation `f40e88c1`, the section with radius 1 mm and half-width
+0.5 mm produced a valid body and native STEP. The frozen generator at
+`5e3b4417` exercised 50 rotated, translated and scaled solids, including
+mixed rational and irrational contacts. All 50 passed the body checks and
+the four orientation witnesses passed the STEP shell check.
+
+The actual compact-pocket desktop history and the transverse sketch with
+four line entities produced 59 parents and 118 exterior regions. Six cutter
+wall regions carry the certified event bound 58/78351 mm. The independent
+OCCT Boolean comparison read one closed valid solid, zero additional material
+and 0.00142452123117 mm³ of missing material, below the 3/901 mm³ bound.
+The candidate native body and its split-edge STEP have respective SHA-256
+digests `0f009b4edf1ea320f81b5851f2dc6fad4fea234f33284a13392be7fc64c60fb7`
+and `f9d856463c66c28e6cd4ed417fc450caba27faf522a571ace65c8c1063fef5cb`.
+
+Reopening the stored feature reproduced the cached body. Updating the
+antecedent pocket depth to 13/8 mm or its opening fillet to 1/32 mm gave
+exactly the same body as directly building the revised history. A depth
+of 3 mm fell outside the crossing contract and preserved the old revision.
+
+Run `cargo test --profile iter --locked --offline --test transverse_profile_cut bounded_crossing_side`
+and `cargo test --profile iter --locked --offline --test transverse_circle_contact`
+to repeat the generated and independent point checks.

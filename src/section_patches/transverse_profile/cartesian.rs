@@ -10,7 +10,10 @@ use crate::{
 };
 use std::collections::BTreeMap;
 
-fn rectangle(profile: &Json, extent: &[[Q; 2]; 2]) -> Result<BTreeMap<(usize, usize), String>> {
+pub(super) fn rectangle(
+    profile: &Json,
+    extent: &[[Q; 2]; 2],
+) -> Result<BTreeMap<(usize, usize), String>> {
     let mut sides = BTreeMap::new();
     for row in profile.field("nurbs_entities")?.items()? {
         let data = row.field("controls")?.items()?;

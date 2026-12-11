@@ -2,6 +2,8 @@
 //! circular pocket. Two rectangular slabs are partitioned by the existing
 //! native operators and joined along their exact affine subface maps.
 mod cartesian;
+mod crossing;
+mod crossing_geometry;
 mod join;
 use super::{
     through_cut::{localize_pocket_volume, worldize_pocket_volume},
@@ -431,6 +433,26 @@ pub fn transverse_profile_cut(
             Err(e) => {
                 first_refusal.get_or_insert(e);
             }
+        }
+    }
+    if first_refusal.is_none() {
+        match crossing::build(
+            before,
+            &stock_world,
+            previous,
+            contour,
+            frame,
+            depth,
+            profile,
+        ) {
+            Ok(body) => return Ok(body),
+            Err(
+                "crossing_nonrational_trim"
+                | "transverse_profile_backing_chart_unsupported"
+                | "crossing_rectangle_must_reach_pocket_diameter"
+                | "crossing_rectangle_must_intersect_wall_and_floor",
+            ) => {}
+            Err(reason) => return Err(reason),
         }
     }
     Err(first_refusal.unwrap_or("transverse_profile_no_certified_separator"))

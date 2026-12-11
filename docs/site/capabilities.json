@@ -37,11 +37,11 @@
     ],
     [
       "Closed-profile subtractive extrusion",
-      "Available in 0.6.3",
+      "Available in 0.6.4",
       "Native section and transverse operators",
       "Rectangular stock with supported sketch attachments",
       "Saved desktop lateral cut with four cubic splines; STEP readback",
-      "Single certified closed contour. Side cuts must admit an exact separating partition from earlier pockets. Intersecting removals remain open."
+      "Single certified closed contour. Side cuts admit separable stock and a bounded rectangular crossing of a circular pocket wall and floor. General intersecting spline cuts remain open."
     ],
     [
       "Native feature history",

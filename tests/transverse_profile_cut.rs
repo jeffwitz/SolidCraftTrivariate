@@ -269,3 +269,158 @@ fn desktop_periodic_spline_and_rounded_rectangle_keep_partial_side_intervals() {
             .contains("MANIFOLD_SOLID_BREP"));
     }
 }
+
+#[test]
+fn crossing_rational_wall_and_floor_uses_the_union_of_voids() {
+    // All these right triangles are scaled copies of a rational point on
+    // the unit circle. Decimal input is exactly representable at QUANTUM.
+    let mut random = 0x5f17_d9b3_u64;
+    for i in 0..50usize {
+        random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let size = 8 * (1 + i % 3) as i64;
+        let offset = [(i % 7) as i64 - 4, 2 * (i % 9) as i64 - 7];
+        let f = stock(size, offset, true);
+        let s = size as f64;
+        let y = s / 2.;
+        let floor = 3. * s / 4.;
+        let radius = s / 8.;
+        let sine = |bit: u32| {
+            if (random >> bit) & 1u64 == 0u64 {
+                0.6
+            } else {
+                0.8
+            }
+        };
+        let ys = [y - radius * sine(16), y + radius * sine(30)];
+        let zs = [
+            floor - s * (1 + (random >> 29) % 4) as f64 / 64.,
+            floor + s * (1 + (random >> 37) % 4) as f64 / 64.,
+        ];
+        let v = [
+            [ys[0], zs[0]],
+            [ys[1], zs[0]],
+            [ys[1], zs[1]],
+            [ys[0], zs[1]],
+        ];
+        let p = recipe(&polygon(&v), 1., "tool")
+            .field("outer")
+            .unwrap()
+            .clone();
+        let body = cut(&f, i % 4, size, offset, &p, q(size, 2))
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
+        body.validate_structure().unwrap();
+        for role in [
+            "blind_floor",
+            "blind_wall",
+            "cap_fillet",
+            "pocket_wall",
+            "pocket_floor",
+        ] {
+            assert!(body.boundary_regions.iter().any(|r| r
+                .lineage
+                .field("role")
+                .and_then(Json::text)
+                == Ok(role)));
+        }
+        if i < 4 {
+            assert!(body
+                .export_step_split_edges()
+                .unwrap()
+                .contains("MANIFOLD_SOLID_BREP"));
+        }
+    }
+}
+
+#[test]
+fn crossing_irrational_event_preserves_circle_and_cutter_anchors() {
+    let f = stock(8, [0, 0], true);
+    let profile = recipe(
+        &polygon(&[[3.5, 5.75], [4.5, 5.75], [4.5, 6.25], [3.5, 6.25]]),
+        1.,
+        "tool",
+    )
+    .field("outer")
+    .unwrap()
+    .clone();
+    let body = cut(&f, 0, 8, [0, 0], &profile, q(4, 1)).unwrap();
+    body.validate_structure().unwrap();
+    let approximated: Vec<_> = body
+        .boundary_regions
+        .iter()
+        .filter(|r| {
+            r.metadata.field("construction").and_then(Json::text)
+                == Ok("shared_rational_circular_contact")
+        })
+        .collect();
+    assert!(!approximated.is_empty());
+    assert!(body
+        .export_step_split_edges()
+        .unwrap()
+        .contains("MANIFOLD_SOLID_BREP"));
+}
+
+fn bounded_crossing_cases(side: usize) {
+    let mut random = 0x8173_b24c_u64;
+    for i in 0..50usize {
+        random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
+        if i % 4 != side {
+            continue;
+        }
+        let size = [4_i64, 6, 8][i % 3];
+        let offset = [
+            ((random >> 25) % 7) as i64 - 3,
+            ((random >> 46) % 7) as i64 - 3,
+        ];
+        let s = size as f64;
+        let y = s / 2.;
+        let floor = 3. * s / 4.;
+        let lower = y - s / 16.;
+        let upper = y + if random & 8 == 0 {
+            s / 16.
+        } else {
+            3. * s / 40.
+        };
+        let z0 = floor - s * (1 + (random >> 32) % 2) as f64 / 32.;
+        let z1 = floor + s * (1 + (random >> 42) % 2) as f64 / 32.;
+        let f = stock(size, offset, true);
+        let profile = recipe(
+            &polygon(&[[lower, z0], [upper, z0], [upper, z1], [lower, z1]]),
+            1.,
+            "tool",
+        )
+        .field("outer")
+        .unwrap()
+        .clone();
+        let body = cut(&f, side, size, offset, &profile, q(size, 2))
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
+        body.validate_structure().unwrap();
+        assert!(body.boundary_regions.iter().any(|r| r
+            .metadata
+            .field("construction")
+            .and_then(Json::text)
+            == Ok("shared_rational_circular_contact")));
+        if i < 4 {
+            assert!(body
+                .export_step_split_edges()
+                .unwrap()
+                .contains("MANIFOLD_SOLID_BREP"));
+        }
+    }
+}
+
+#[test]
+fn bounded_crossing_side_zero() {
+    bounded_crossing_cases(0);
+}
+#[test]
+fn bounded_crossing_side_one() {
+    bounded_crossing_cases(1);
+}
+#[test]
+fn bounded_crossing_side_two() {
+    bounded_crossing_cases(2);
+}
+#[test]
+fn bounded_crossing_side_three() {
+    bounded_crossing_cases(3);
+}

@@ -240,7 +240,7 @@ fn polygon(value: &Json) -> Result<Vec<Span>, &'static str> {
         .collect())
 }
 
-fn contour(value: &Json, extra: &[&str]) -> Result<Loop, &'static str> {
+pub(super) fn contour(value: &Json, extra: &[&str]) -> Result<Loop, &'static str> {
     let recipe_id = identity(value.field("id")?, "curved_sketch_invalid_loop_id")?;
     let mut spans = Vec::new();
     if let Ok(entities) = value.field("nurbs_entities") {

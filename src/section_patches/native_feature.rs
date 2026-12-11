@@ -26,7 +26,7 @@ use super::native_cap::NativeCapSelection;
 use super::native_edit_json::{edit_from_json, edit_json};
 use super::native_history::{
     BlindPocketRequest, NativeEdit, NativeHistory, NativeOperation, NativeRequest, Rebuilt, Source,
-    ThroughCutRequest,
+    ThroughCutRequest, TransverseProfileRequest,
 };
 use super::through_cut::PocketConstruction;
 use crate::edge_ops::EdgeOperation;
@@ -44,7 +44,13 @@ pub const IDENTITY_SCHEMA: &str = "native_feature_identity_v1";
 const BLIND_POCKET_CONTEXT: &str = "blind-pocket-policy-v1:compact-then-regular";
 
 fn validation_context(edits: &[NativeEdit]) -> String {
-    let base = super::jacobian3::context();
+    let mut base = super::jacobian3::context();
+    if edits
+        .iter()
+        .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }))
+    {
+        base.push_str(";transverse-profile-repartition-v1");
+    }
     if edits
         .iter()
         .any(|edit| matches!(edit.operation, NativeOperation::BlindPocket { .. }))
@@ -125,11 +131,20 @@ fn contour_of(feature: &str) -> Result<&str> {
 struct SectionSource<'a>(&'a SectionHistory);
 
 impl Source for SectionSource<'_> {
+    fn section_definition(&self) -> Option<&SectionHistory> {
+        Some(self.0)
+    }
     fn base(&self) -> Result<NurbsBody> {
         self.0.body()
     }
 
     fn rebuild(&self, requests: &[NativeRequest]) -> Result<Rebuilt> {
+        if requests
+            .iter()
+            .any(|r| matches!(r, NativeOperation::TransverseProfile { .. }))
+        {
+            return Err("transverse_profile_section_rebuild_unsupported");
+        }
         if requests
             .iter()
             .any(|request| matches!(request, NativeOperation::BlindPocket { .. }))
@@ -252,6 +267,52 @@ impl NativeFeature {
         })
     }
 
+    pub fn transverse_profile(&self, contour: &str) -> Option<(usize, &TransverseProfileRequest)> {
+        self.edits()
+            .iter()
+            .enumerate()
+            .find_map(|(i, e)| match &e.operation {
+                NativeOperation::TransverseProfile { request } if request.contour == contour => {
+                    Some((i, request))
+                }
+                _ => None,
+            })
+    }
+
+    /// Append the requested removal or replace the same attached sketch and replay its suffix.
+    pub fn set_transverse_profile(
+        &mut self,
+        request: TransverseProfileRequest,
+    ) -> Result<CutReport> {
+        if self.cut_index(&request.contour).is_some()
+            || self.blind_pocket_index(&request.contour).is_some()
+            || wall_feature(&self.section.recipe()?, &request.contour).is_ok()
+        {
+            return Err("native_feature_duplicate_contour");
+        }
+        let existing = self.transverse_profile(&request.contour);
+        if existing.is_some_and(|(_, r)| {
+            r.host_entry_face != request.host_entry_face
+                || r.sketch_feature != request.sketch_feature
+                || r.entry_face_identity != request.entry_face_identity
+        }) {
+            return Err("transverse_profile_attachment_mismatch");
+        }
+        let mut next = self.history.clone();
+        let source = SectionSource(&self.section);
+        let operation = NativeOperation::TransverseProfile { request };
+        let index = if let Some((index, _)) = existing {
+            next.replace_operation(index, operation, Some(&source))?;
+            index
+        } else {
+            next.push_operation(operation, Some(&source))?;
+            next.edits().len() - 1
+        };
+        let edit = next.edits()[index].clone();
+        self.history = next;
+        Ok(CutReport { index, edit })
+    }
+
     /// The design feature of a contour's walls: a recipe contour, or a hole
     /// created by a through cut.
     fn wall_feature_of(&self, contour: &str) -> Result<String> {
@@ -267,6 +328,7 @@ impl NativeFeature {
     pub fn through_cut(&mut self, request: ThroughCutRequest) -> Result<CutReport> {
         let contour = request.cut.contour.as_str();
         if self.cut_index(contour).is_some()
+            || self.transverse_profile(contour).is_some()
             || self.blind_pocket_index(contour).is_some()
             || wall_feature(&self.section.recipe()?, contour).is_ok()
         {
@@ -287,6 +349,7 @@ impl NativeFeature {
     pub fn blind_pocket(&mut self, request: BlindPocketRequest) -> Result<BlindPocketReport> {
         let contour = request.pocket.contour.as_str();
         if self.cut_index(contour).is_some()
+            || self.transverse_profile(contour).is_some()
             || self.blind_pocket_index(contour).is_some()
             || wall_feature(&self.section.recipe()?, contour).is_ok()
         {
@@ -382,6 +445,14 @@ impl NativeFeature {
     /// ordinal is resolved against the current split-edge face map and is
     /// never persisted as a design identity.
     pub fn entry_face_identity_for_host_ordinal(&self, ordinal: usize) -> Result<String> {
+        super::native_history::design_face_identity(self.host_region(ordinal)?)
+    }
+
+    pub fn lateral_entry_for_host_ordinal(&self, ordinal: usize) -> Result<String> {
+        super::native_history::lateral_identity(self.host_region(ordinal)?)
+    }
+
+    fn host_region(&self, ordinal: usize) -> Result<&crate::nurbs_body::DesignBoundaryRegion> {
         let body = self.body();
         let faces = body
             .split_edge_face_regions()
@@ -389,11 +460,9 @@ impl NativeFeature {
         let region_index = *faces
             .get(ordinal)
             .ok_or("blind_pocket_host_face_ordinal_unknown")?;
-        let region = body
-            .boundary_regions
+        body.boundary_regions
             .get(region_index)
-            .ok_or("blind_pocket_host_face_region_unknown")?;
-        super::native_history::design_face_identity(region)
+            .ok_or("blind_pocket_host_face_region_unknown")
     }
 
     /// Treat a whole cap contour: a new native edit, or the replacement of
@@ -636,6 +705,10 @@ fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
                             .and_then(Json::text)
                             == Ok(cap)
                 })
+            }
+            NativeOperation::TransverseProfile { request } => {
+                let wall = format!("feature/{}/wall", request.contour);
+                body.boundary_regions.iter().any(|r| r.feature == wall)
             }
             NativeOperation::ThroughCut { request } => {
                 let feature = format!("feature/{}/wall", request.cut.contour);

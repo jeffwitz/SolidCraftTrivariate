@@ -297,16 +297,7 @@ pub(super) fn profile_cut_operation(
     let h = ticks(height)?;
     let d = ticks(depth)?.min(h);
     let extent = if upper { [h - d, h] } else { [0, d] };
-    let rows = spans
-        .iter()
-        .zip(ids)
-        .map(|(s, id)| Ok((quantize(s)?, id.clone())))
-        .collect::<Result<Vec<_>>>()?;
-    let chains = loops(rows)?;
-    let [chain] = chains.as_slice() else {
-        return Err("profile_cut_needs_one_closed_contour");
-    };
-    let Json::Object(mut op) = contour(name.to_owned(), chain) else {
+    let Json::Object(mut op) = closed_profile_from_spans(spans, ids, name)? else {
         unreachable!()
     };
     let e = exponent(scale)?;
@@ -331,4 +322,30 @@ fn exponent(denominator: i128) -> Result<u32> {
         return Err("sketch_input_quantum_not_decimal");
     }
     Ok(e)
+}
+
+/// Convert one authored closed sketch loop into the exact persisted section contour.
+pub fn closed_profile_from_spans(
+    spans: &[Vec<[f64; 3]>],
+    ids: &[String],
+    name: &str,
+) -> Result<Json> {
+    if name.is_empty()
+        || spans.is_empty()
+        || ids.iter().any(String::is_empty)
+        || spans.len() != ids.len()
+        || spans.iter().any(|s| s.len() < 2)
+    {
+        return Err("profile_cut_invalid_sketch");
+    }
+    let rows = spans
+        .iter()
+        .zip(ids)
+        .map(|(s, id)| Ok((quantize(s)?, id.clone())))
+        .collect::<Result<Vec<_>>>()?;
+    let chains = loops(rows)?;
+    let [chain] = chains.as_slice() else {
+        return Err("profile_cut_needs_one_closed_contour");
+    };
+    Ok(contour(name.to_owned(), chain))
 }

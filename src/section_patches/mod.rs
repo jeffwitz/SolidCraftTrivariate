@@ -15,6 +15,7 @@
 
 mod cap_parent;
 mod caps;
+mod circle_contact;
 mod conforming;
 mod connected_blind_pocket;
 mod coons;
@@ -34,6 +35,7 @@ mod offset_fit;
 mod pocket_rim;
 mod sketch_input;
 mod through_cut;
+pub use circle_contact::{left_circle_contacts, CircleContact};
 mod transverse_profile;
 pub use transverse_profile::transverse_profile_cut;
 mod treatments;

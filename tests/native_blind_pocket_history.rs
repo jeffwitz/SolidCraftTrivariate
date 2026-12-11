@@ -371,8 +371,13 @@ fn host_face_resolver_rejects_non_cap_and_unknown_ordinals() {
 #[test]
 fn circular_floor_chamfer_composes_with_opening_fillet_and_replays() {
     let mut feature = NativeFeature::new("floor-chamfer".into(), recipe()).unwrap();
-    let mut req = request(&feature, q(2, 1));
-    feature.blind_pocket(req.clone()).unwrap();
+    let req = request(&feature, q(2, 1));
+    let first = feature.blind_pocket(req).unwrap();
+    let mut req = feature.edits()[first.index]
+        .operation
+        .blind_pocket()
+        .unwrap()
+        .clone();
     feature
         .cap_edit(
             "pocket-a",

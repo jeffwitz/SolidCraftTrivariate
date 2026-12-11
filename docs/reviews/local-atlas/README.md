@@ -32,3 +32,9 @@ docs/reviews/local-atlas/replay.sh route-c-inputs/crossed.json "$contour" route-
 ```
 
 [History edit and subsequent local cut](../conforming-route-c/history.md) · [Small intervals and cut count](../conforming-route-c/t-junction.md)
+
+## SolidCraft and STEP
+
+The WASM plugin built the crossing from a sketch in a separate SolidCraft desktop session. The saved/reopened isolated part has 27 parents. OCCT 7.8.1 gave 328.7591515839893 mm³ for the embedded STEP and 328.7591515839891 mm³ for the host export. Both directional differences against the previous 59-parent geometry had zero solid components. These observations compare the two representations of the bounded crossing, not the unapproximated ideal cylinder/plane intersection.
+
+On an L stock drawn in SolidCraft, the cut was placed on the regular arm. The reopened part has 28 parents and volume 1241.2732245940765 mm³. Its untouched neighbour was preserved. The post-crossing opening-fillet replacement also succeeded on the isolated part. The bottom outside chamfer returned `native_cap_no_plain_span`; it is still outside this construction's edge-treatment capability.

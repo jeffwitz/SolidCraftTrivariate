@@ -11,15 +11,19 @@ axial_load_transmitted_across_a_partial_q2_trace -- --nocapture`. This is a
 linear patch test for affine half-face joins; it does not assess bending,
 general mortar coupling or singular interfaces.
 
-**Derived conforming analysis (route C), first desktop-model replay.** At
-`313f9898`, the certified Rust polynomial Q2/C0 driver solved the compact
-filleted pocket at h0 with 5 native parents, 13 analysis cells and 438 free
-vector DOFs. The crossed desktop revision `48141c4d` gave 59 parents, 59
-cells and 1,947 free DOFs with the start face fixed and end face loaded.
-Both native input files retained their SHA-256 after solving. The crossed
-construction already produced the 59 parents before analysis. Demonstrating
-local editing after a crossing and measuring amplification on progressively
-closer partitions remain open. No owner decision is needed.
+**Local construction and derived conforming analysis (route C).** The crossing
+constructor sweeps each planar chart over its own material intervals. The
+27-parent filleted desktop model produces the same 59 conforming cells and
+1,947 free vector DOFs as the old 59-parent revision at h0. Old revisions
+retain their original replay context; editing the crossing creates a separate
+revision. SolidCraft saved and reopened both the isolated part and the
+28-parent L stock. The latter preserves its adjacent stock parent. A subsequent
+local bore on the opposite arm preserves all crossed-region parents. Replacing
+the earlier opening fillet replays the crossing. An additional chamfer on
+the bottom stock perimeter is still refused. The local interval connector
+supports oriented columns with affine axial overlap; crossing arbitrary
+unsynchronised closed splines remains outside the geometric contract.
+See [reproduction and inputs](reviews/local-atlas/README.md).
 
 **S6.1 — uniform h refinement for certified native Q2/C0 fields (candidate, 2026-12-11).**
 Branch `luna/s61-h-refinement`, based on `847a7a5b`. The certified Rust

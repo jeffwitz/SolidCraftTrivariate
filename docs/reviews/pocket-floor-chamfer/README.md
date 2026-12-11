@@ -43,3 +43,9 @@ The initial export had 15 faces. The independent volume increment was
 0.179987063577471 mm³, within 1.6 × 10⁻⁸ mm³ of the analytic witness.
 
 ![Native pocket after a 0.25 mm floor chamfer and 0.0625 mm opening fillet](pocket-chamfer.png)
+
+[Download the saved SolidCraft document, native sidecar, STEP and audits](reception.zip).
+The final design ribbon plugin (0.6.2) passed creation and both contact edits.
+The release CLI replayed all three edits from the native sidecar. The final
+STEP also passed the independent OCCT check. The packaged workstation launcher
+opened a fresh copy of the original document in a separate SolidCraft window.

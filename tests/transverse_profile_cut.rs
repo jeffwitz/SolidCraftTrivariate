@@ -797,6 +797,15 @@ fn assert_same_crossed_maps(layered: &NurbsBody, compact: &NurbsBody) {
 
 #[test]
 fn compact_crossing_preserves_the_layered_maps() {
+    compare_crossings(false);
+}
+
+#[test]
+fn crossed_chamfer_preserves_the_conical_opening() {
+    compare_crossings(true);
+}
+
+fn compare_crossings(bevel: bool) {
     let mut random = 0xbfb5_d562_u64;
     for i in 0..50usize {
         random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -804,7 +813,22 @@ fn compact_crossing_preserves_the_layered_maps() {
         let s = size as f64;
         let offset = [(i % 7) as i64 - 3, (i % 11) as i64 - 5];
         let mut f = stock(size, offset, true);
-        let lip = i % 3 != 0;
+        let lip = bevel || i % 3 != 0;
+        if bevel {
+            let d = RationalMeasure {
+                numerator: size.into(),
+                denominator: 128,
+            };
+            f.cap_edit(
+                "bore",
+                true,
+                EdgeOperation::Chamfer {
+                    setback_first_mm: d,
+                    setback_second_mm: d,
+                },
+            )
+            .unwrap();
+        }
         if !lip {
             f.remove_cap("bore", true).unwrap();
         }
@@ -841,6 +865,27 @@ fn compact_crossing_preserves_the_layered_maps() {
         assert_eq!(compact.parents.len(), if lip { 27 } else { 17 });
         assert!(compact.parents.len() < legacy.parents.len());
         assert_same_crossed_maps(&legacy, &compact);
+        if bevel {
+            let mut count = 0;
+            for face in &compact.boundary_regions {
+                if face.lineage.field("role").and_then(Json::text) != Ok("cap_chamfer") {
+                    continue;
+                }
+                count += 1;
+                let p = compact.parent(&face.region.parent_id).unwrap();
+                for i in [0, p.shape[0] - 1] {
+                    for j in 0..2 {
+                        let [x, y, z, w] = p.controls[i * p.shape[1] * 2 + j];
+                        let dx = q(x, w) - q(2 * offset[0] + size, 2);
+                        let dy = q(y, w) - q(2 * offset[1] + size, 2);
+                        let radius = q(size, 8) + q(j as i64 * size, 128);
+                        assert_eq!(&dx * &dx + &dy * &dy, &radius * &radius);
+                        assert_eq!(q(z, w), q(size, 1) - q((1 - j) as i64 * size, 128));
+                    }
+                }
+            }
+            assert!(count > 0);
+        }
         if i < 4 {
             assert!(compact
                 .export_step_split_edges()
@@ -930,8 +975,23 @@ fn analysis_on_native_history_preserves_subsequent_cuts_and_treatment_replay() {
     reopened.cap_edit("bore", true, smaller).unwrap();
     let mut direct = NativeFeature::from_json(&initial).unwrap();
     direct.cap_edit("bore", true, smaller).unwrap();
-    direct.set_transverse_profile(cut).unwrap();
+    direct.set_transverse_profile(cut.clone()).unwrap();
     assert_eq!(direct.revision(), reopened.revision());
     assert_eq!(reopened.definition_body().unwrap(), *reopened.body());
     assert_ne!(feature.revision(), reopened.revision());
+    let size = RationalMeasure {
+        numerator: 1,
+        denominator: 32,
+    };
+    let bevel = EdgeOperation::Chamfer {
+        setback_first_mm: size,
+        setback_second_mm: size,
+    };
+    reopened.cap_edit("bore", true, bevel).unwrap();
+    let mut fresh = NativeFeature::from_json(&initial).unwrap();
+    fresh.cap_edit("bore", true, bevel).unwrap();
+    fresh.set_transverse_profile(cut).unwrap();
+    assert_eq!(fresh.revision(), reopened.revision());
+    assert!(reopened.body().export_step_split_edges().is_ok());
+    assert!(analyze(&reopened) > 0);
 }

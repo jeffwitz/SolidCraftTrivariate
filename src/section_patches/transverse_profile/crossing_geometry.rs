@@ -245,17 +245,25 @@ pub(super) fn extrude(id: String, cell: &Core, z: &[Q; 2]) -> Result<BracketBloc
 }
 /// Ruled annulus. At a fillet, lift the inner edge along the exact meridian;
 /// the stock edge rises linearly. Both use the same axial homogeneous gauge.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Rim {
+    Straight,
+    Fillet,
+    Chamfer,
+}
+
 pub(super) fn ring(
     id: String,
     s: &Strip,
     c: &P,
     r: &Q,
     z: &[Q; 2],
-    lip: bool,
+    rim: Rim,
 ) -> Result<BracketBlock> {
     let degree = s.arcs.len() - 1;
     let out = elevate(&s.outer, degree)?;
     let dz = &z[1] - &z[0];
+    let lip = rim == Rim::Fillet;
     let meridian = if lip {
         vec![
             [r.clone(), z[0].clone(), Q::one()],
@@ -265,7 +273,15 @@ pub(super) fn ring(
     } else {
         vec![
             [r.clone(), z[0].clone(), Q::one()],
-            [r.clone(), z[1].clone(), Q::one()],
+            [
+                if rim == Rim::Chamfer {
+                    r + &dz
+                } else {
+                    r.clone()
+                },
+                z[1].clone(),
+                Q::one(),
+            ],
         ]
     };
     let d = if lip { 3 } else { 1 };
@@ -336,7 +352,17 @@ mod tests {
                 if s.cut && (j == 1 || j == 2) {
                     continue;
                 }
-                blocks.push(ring(format!("corona-{k}-{j}"), s, &c, &Q::one(), &z, j == 4).unwrap());
+                blocks.push(
+                    ring(
+                        format!("corona-{k}-{j}"),
+                        s,
+                        &c,
+                        &Q::one(),
+                        &z,
+                        if j == 4 { Rim::Fillet } else { Rim::Straight },
+                    )
+                    .unwrap(),
+                );
             }
             if j < 2 {
                 for (k, b) in p.core.iter().enumerate() {

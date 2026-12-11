@@ -35,7 +35,8 @@ struct Cut {
     edge: BTreeMap<(usize, usize), String>,
     floor: Q,
     radius: Q,
-    fillet: Q,
+    setback: Q,
+    rim: charts::Rim,
     contour: String,
 }
 struct Tagged {
@@ -93,7 +94,7 @@ impl Cut {
             &self.side[0],
         )?;
         let roof = &self.stock[2][1];
-        let lip_start = roof - &self.fillet;
+        let lip_start = roof - &self.setback;
         let mut z = vec![
             self.stock[2][0].clone(),
             self.side[1][0].clone(),
@@ -117,7 +118,14 @@ impl Cut {
                 }
                 let id = format!("{}/corona/{k}/{j}", self.contour);
                 out.push(Tagged {
-                    block: charts::ring(id, s, &c, &self.radius, &height, lip)?,
+                    block: charts::ring(
+                        id,
+                        s,
+                        &c,
+                        &self.radius,
+                        &height,
+                        if lip { self.rim } else { charts::Rim::Straight },
+                    )?,
                     ring: true,
                     lip,
                 });
@@ -220,7 +228,13 @@ impl Cut {
                 })
             });
             let role = if ring && s.axis == 1 && !s.upper {
-                Some(if lip { "cap_fillet" } else { "blind_wall" })
+                Some(if !lip {
+                    "blind_wall"
+                } else if self.rim == charts::Rim::Chamfer {
+                    "cap_chamfer"
+                } else {
+                    "cap_fillet"
+                })
             } else if !ring && s.axis == 2 && s.upper && on_plane(p, &r, 2, &self.floor) {
                 Some("blind_floor")
             } else {
@@ -307,17 +321,25 @@ pub(super) fn build(
     if request.pocket.entry != PocketEntry::Upper || !before.embedded_edges.is_empty() {
         return Err("crossing_prior_history_unsupported");
     }
-    let fillet = match suffix {
-        [] => Q::zero(),
-        [op] => match op.cap() {
-            Some((s, EdgeOperation::Fillet { radius_mm }))
-                if s.upper
-                    && s.wall_feature == format!("feature/{}/wall", request.pocket.contour) =>
+    let (rim, setback) = match suffix {
+        [] => (charts::Rim::Straight, Q::zero()),
+        [op] => {
+            let (selection, treatment) = op.cap().ok_or("crossing_prior_treatment_unsupported")?;
+            if !selection.upper
+                || selection.wall_feature != format!("feature/{}/wall", request.pocket.contour)
             {
-                Q::new(radius_mm.numerator.into(), radius_mm.denominator.into())
+                return Err("crossing_prior_treatment_unsupported");
             }
-            _ => return Err("crossing_prior_treatment_unsupported"),
-        },
+            let (rim, size) = match treatment {
+                EdgeOperation::Fillet { radius_mm } => (charts::Rim::Fillet, radius_mm),
+                EdgeOperation::Chamfer {
+                    setback_first_mm: a,
+                    setback_second_mm: b,
+                } if a == b => (charts::Rim::Chamfer, a),
+                _ => return Err("crossing_prior_treatment_unsupported"),
+            };
+            (rim, Q::new(size.numerator.into(), size.denominator.into()))
+        }
         _ => return Err("crossing_prior_history_unsupported"),
     };
     let ex = frame.normal.clone().map(|x| -x);
@@ -374,13 +396,13 @@ pub(super) fn build(
     if !(bounds[2][0] < side[1][0]
         && side[1][0] < floor
         && floor < side[1][1]
-        && side[1][1] < &bounds[2][1] - &fillet)
+        && side[1][1] < &bounds[2][1] - &setback)
     {
         return Err("crossing_rectangle_must_intersect_wall_and_floor");
     }
     for interval in &bounds[..2] {
-        if interval[0] >= -(&request.pocket.radius + &fillet)
-            || interval[1] <= &request.pocket.radius + &fillet
+        if interval[0] >= -(&request.pocket.radius + &setback)
+            || interval[1] <= &request.pocket.radius + &setback
         {
             return Err("crossing_prior_pocket_outside_stock");
         }
@@ -398,7 +420,8 @@ pub(super) fn build(
         edge,
         floor,
         radius: request.pocket.radius.clone(),
-        fillet,
+        rim,
+        setback,
         contour: contour.to_string(),
     };
     let mut out = cut.body(before, &stock, request, compact)?;

@@ -243,7 +243,7 @@
 <a href=#240 id=240 data-nosnippet>240</a>        .collect())
 <a href=#241 id=241 data-nosnippet>241</a>}
 <a href=#242 id=242 data-nosnippet>242</a>
-<a href=#243 id=243 data-nosnippet>243</a><span class="kw">fn </span>contour(value: <span class="kw-2">&amp;</span>Json, extra: <span class="kw-2">&amp;</span>[<span class="kw-2">&amp;</span>str]) -&gt; <span class="prelude-ty">Result</span>&lt;Loop, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#243 id=243 data-nosnippet>243</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>contour(value: <span class="kw-2">&amp;</span>Json, extra: <span class="kw-2">&amp;</span>[<span class="kw-2">&amp;</span>str]) -&gt; <span class="prelude-ty">Result</span>&lt;Loop, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
 <a href=#244 id=244 data-nosnippet>244</a>    <span class="kw">let </span>recipe_id = identity(value.field(<span class="string">"id"</span>)<span class="question-mark">?</span>, <span class="string">"curved_sketch_invalid_loop_id"</span>)<span class="question-mark">?</span>;
 <a href=#245 id=245 data-nosnippet>245</a>    <span class="kw">let </span><span class="kw-2">mut </span>spans = Vec::new();
 <a href=#246 id=246 data-nosnippet>246</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(entities) = value.field(<span class="string">"nurbs_entities"</span>) {

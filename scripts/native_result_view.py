@@ -110,7 +110,8 @@ def open_result(vtu, amplification=1.0, quantity="displacement_norm_mm"):
         path = source.with_name(f"deformation-x{scale:.17g}.vtu")
         write_grid(grid, path)
     if Path(viewer).name == "f3d":
-        args = [viewer, "--scalars=" + quantity, "--bar", "--filename"]
+        args = [viewer, "--scalars=" + quantity, "--comp=0", "--bar", "--filename",
+                "--camera-direction=-1,1,-1", "--camera-view-up=0,0,1"]
         if quantity == "von_mises_mpa":
             args.append("--cells")
         return subprocess.Popen([*args, str(path)])

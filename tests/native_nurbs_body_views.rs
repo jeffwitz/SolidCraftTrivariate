@@ -738,3 +738,44 @@ fn persisted_pockets_have_exact_conforming_views_without_rewriting_native_bodies
         assert_eq!(body.to_json(), before);
     }
 }
+
+#[test]
+fn t_junction_preserves_small_intervals_and_reports_propagation_budget() {
+    let (a, _) = box_parent("stock", [0, 0, 0], [1, 10000, 1], 0, IDENTITY);
+    let (b, _) = box_parent("sliver", [1, 0, 0], [1, 1, 1], 0, IDENTITY);
+    let (c, _) = box_parent("rest", [1, 1, 0], [1, 9999, 1], 0, IDENTITY);
+    let mut lower = BoundaryRegion::whole(&a, 0, true).unwrap();
+    let mut upper = lower.clone();
+    let [lo, hi] = lower.domain[0].map(q);
+    let split = rq(&lo + (hi - &lo) * q(r(1, 10000)));
+    lower.domain[0][1] = split;
+    upper.domain[0][0] = split;
+    let link = |first, second| VolumeInterface {
+        first,
+        second,
+        orientation: IDENTITY,
+    };
+    let links = vec![
+        link(lower, BoundaryRegion::whole(&b, 0, false).unwrap()),
+        link(upper, BoundaryRegion::whole(&c, 0, false).unwrap()),
+        link(
+            BoundaryRegion::whole(&b, 1, true).unwrap(),
+            BoundaryRegion::whole(&c, 1, false).unwrap(),
+        ),
+    ];
+    let mut native = body(vec![a, insert(&b, 2, r(1, 3)), c], links);
+    native
+        .boundary_regions
+        .retain(|f| !(f.region.parent_id == "stock" && f.region.axis == 0 && f.region.upper));
+    let before = native.to_json();
+    let error = native.conforming_view_with_budget(7).unwrap_err();
+    assert!(error.contains("at least 8 cells"), "{error}");
+    let shape = native.conforming_partition_shape(8).unwrap();
+    assert_eq!(shape["stock"], [1, 2, 2]);
+    assert_eq!(shape["sliver"], [1, 1, 2]);
+    let view = native.conforming_view_with_budget(8).unwrap();
+    assert_eq!(cell_count(&view, "stock"), 4);
+    assert_eq!(cell_count(&view, "sliver"), 2);
+    assert_eq!(cell_count(&view, "rest"), 2);
+    assert_eq!(before, native.to_json());
+}

@@ -1,5 +1,10 @@
 # Project status
 
+**Derived partition diagnostics.** The exact rectangular-interface conformer now
+provides prospective span counts per parent and axis under a caller-supplied
+cell budget. A T junction with a 1/10000-width branch exercises propagation,
+budget refusal, and unchanged persistent parents.
+
 **Derived conforming analysis (route C), first desktop-model replay.** At
 `313f9898`, the certified Rust polynomial Q2/C0 driver solved the compact
 filleted pocket at h0 with 5 native parents, 13 analysis cells and 438 free

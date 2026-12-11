@@ -18,7 +18,7 @@ use crate::{
 };
 use num_rational::BigRational as Q;
 use num_traits::{One, ToPrimitive, Zero};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 const DEFAULT_CELL_BUDGET: usize = 4_096;
 const SHELL_METHOD: &str = "temporary_native_parent_boundary";
@@ -84,19 +84,20 @@ pub(super) fn transport(
     Some((output, q(to[0]) + parameter * (q(to[1]) - q(to[0]))))
 }
 
-fn check_budget(grid: &Grid, budget: usize) -> Result<()> {
-    let count = grid.iter().try_fold(0usize, |total, parent| {
-        let cells = parent
-            .iter()
-            .try_fold(1usize, |n, axis| n.checked_mul(axis.len() - 1))?;
-        total.checked_add(cells)
-    });
-    if count.is_none_or(|n| n > budget) {
-        return Err(format!(
-            "temporary conforming view cell budget exceeded ({budget})"
-        ));
+fn cell_count(grid: &Grid, budget: usize) -> Result<usize> {
+    let count = grid
+        .iter()
+        .try_fold(0usize, |total, parent| {
+            let cells = parent
+                .iter()
+                .try_fold(1usize, |n, axis| n.checked_mul(axis.len() - 1))?;
+            total.checked_add(cells)
+        })
+        .ok_or("temporary conforming view cell count overflow")?;
+    if count > budget {
+        return Err(format!("temporary conforming view cell budget exceeded ({budget}): at least {count} cells required"));
     }
-    Ok(())
+    Ok(count)
 }
 
 fn close_grid(body: &NurbsBody, budget: usize) -> Result<Grid> {
@@ -124,39 +125,58 @@ fn close_grid(body: &NurbsBody, budget: usize) -> Result<Grid> {
             grid[parent][axis].extend(region.domain[local].map(q));
         }
     }
-    check_budget(&grid, budget)?;
-    loop {
-        let mut changed = false;
-        for link in &body.interfaces {
-            for forward in [true, false] {
-                let (from, to) = if forward {
-                    (&link.first, &link.second)
-                } else {
-                    (&link.second, &link.first)
-                };
-                let a = index[from.parent_id.as_str()];
-                let b = index[to.parent_id.as_str()];
-                for (local, axis) in tangents(from.axis).into_iter().enumerate() {
-                    let values: Vec<_> = grid[a][axis]
-                        .iter()
-                        .filter_map(|value| transport(link, forward, local, value))
-                        .collect();
-                    for (target, value) in values {
-                        // The public knot field is Ratio<i128>; stop before an
-                        // affine cycle grows arbitrarily large rational data.
-                        ratio(&value)?;
-                        if grid[b][tangents(to.axis)[target]].insert(value) {
-                            changed = true;
-                            check_budget(&grid, budget)?;
-                        }
-                    }
-                }
+    let mut count = cell_count(&grid, budget)?;
+    // Propagate each newly introduced coordinate once through its incident
+    // rectangles. A small rational interval is never merged with a neighbour.
+    let mut routes = vec![[Vec::new(), Vec::new(), Vec::new()]; grid.len()];
+    for link in &body.interfaces {
+        for forward in [true, false] {
+            let (from, to) = if forward {
+                (&link.first, &link.second)
+            } else {
+                (&link.second, &link.first)
+            };
+            for (local, axis) in tangents(from.axis).into_iter().enumerate() {
+                routes[index[from.parent_id.as_str()]][axis].push((
+                    link,
+                    forward,
+                    local,
+                    index[to.parent_id.as_str()],
+                    to.axis,
+                ));
             }
         }
-        if !changed {
-            return Ok(grid);
+    }
+    let mut pending = VecDeque::new();
+    for (p, axes) in grid.iter().enumerate() {
+        for (axis, values) in axes.iter().enumerate() {
+            pending.extend(values.iter().cloned().map(|value| (p, axis, value)));
         }
     }
+    while let Some((parent, axis, cut)) = pending.pop_front() {
+        for &(link, forward, local, target_parent, normal) in &routes[parent][axis] {
+            let Some((target, value)) = transport(link, forward, local, &cut) else {
+                continue;
+            };
+            let target_axis = tangents(normal)[target];
+            if grid[target_parent][target_axis].contains(&value) {
+                continue;
+            }
+            let name = &body.parents[target_parent].id;
+            ratio(&value).map_err(|e| format!("{e} on parent {name} axis {target_axis}"))?;
+            let [u, v] = tangents(target_axis);
+            let added = (grid[target_parent][u].len() - 1) * (grid[target_parent][v].len() - 1);
+            count = count
+                .checked_add(added)
+                .ok_or("temporary conforming view cell count overflow")?;
+            if count > budget {
+                return Err(format!("temporary conforming view cell budget exceeded ({budget}): at least {count} cells required on propagation to parent {name} axis {target_axis}"));
+            }
+            grid[target_parent][target_axis].insert(value.clone());
+            pending.push_back((target_parent, target_axis, value));
+        }
+    }
+    Ok(grid)
 }
 
 fn extract(body: &NurbsBody, grid: Grid) -> Result<Vec<BezierCellView>> {
@@ -493,6 +513,23 @@ fn raw_view(body: &NurbsBody, budget: usize) -> Result<Json> {
 }
 
 impl NurbsBody {
+    /// Predict the temporary span counts per parent and parametric axis.
+    /// Uses the same exact closure and limit as extraction without encoding any
+    /// control nets. A successful plan alone does not certify geometric traces.
+    pub fn conforming_partition_shape(
+        &self,
+        budget: usize,
+    ) -> Result<BTreeMap<String, [usize; 3]>> {
+        self.validate_structure()?;
+        let grid = close_grid(self, budget)?;
+        Ok(self
+            .parents
+            .iter()
+            .zip(grid)
+            .map(|(parent, axes)| (parent.id.clone(), axes.map(|axis| axis.len() - 1)))
+            .collect())
+    }
+
     /// Exact temporary tensor cells, including propagated partial interface
     /// and exterior bounds, retaining each persistent parent's parameter domain.
     pub(crate) fn exact_conforming_cells(&self, budget: usize) -> Result<Vec<BezierCellView>> {

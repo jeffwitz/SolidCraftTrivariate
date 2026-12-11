@@ -212,3 +212,16 @@ which still persist a Bezier partition. They are retained for reuse and audit,
 not marked as completion of N1–N5. Work on enlarging that legacy construction
 is paused by the owner's architecture correction. The next accepted operator
 must satisfy the parent-preservation gates above.
+
+### Temporary conforming partition diagnostics
+
+`NurbsBody::conforming_partition_shape(budget)` reports the number of spans
+on each local axis for every parent before extracting any control nets. It
+closes the native rectangular interfaces under their exact affine parameter
+maps, including axis swaps and reversals. Distinct rational bounds remain
+distinct regardless of separation. Each new coordinate propagates through
+its incident interfaces once. The limit counts the sum of tensor-product
+cell counts across parents. A refusal reports the required lower bound;
+when a transported split exceeds the budget it also identifies the receiving
+parent and axis. Trace validation and homogeneous control encoding at
+extraction can still fail after a successful partition plan.

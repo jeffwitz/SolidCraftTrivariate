@@ -1,0 +1,418 @@
+//! Desktop study commands. Only semantic feature names cross the solver boundary.
+//! The companion holds disposable per-revision UI selections, outside the document.
+use super::*;
+
+const REQUEST: &str = "simulation-request.json";
+const OPEN: &str = "simulation-open.json";
+const STATUS: &str = "simulation-status.json";
+
+fn read(path: &str) -> Result<Option<Value>, PluginError> {
+    match files::read_file(GRANT, path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map(Some)
+            .map_err(|e| bad("Simulation", e)),
+        Err(PluginError::InvalidInput(f)) if f.field == "path" && f.reason == "no such file" => {
+            Ok(None)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+fn write(path: &str, value: &Value) -> Result<(), PluginError> {
+    files::write_file(
+        GRANT,
+        path,
+        &serde_json::to_vec(value).map_err(|e| bad("Simulation", e))?,
+    )
+}
+
+fn body_name(params: &Value) -> Result<String, PluginError> {
+    let picks = params["target_body"].as_array();
+    match picks.map(Vec::as_slice).unwrap_or_default() {
+        [] => {
+            let raw = commands::run("model.body_features", "{}")?;
+            let data: Value = serde_json::from_str(&raw).map_err(|e| bad("Corps", e))?;
+            if let Some([row]) = data["bodies"].as_array().map(Vec::as_slice) {
+                if let Some(name) = row["body"].as_str() {
+                    return Ok(name.to_owned());
+                }
+            }
+        }
+        [p] if p["type"] == "body" => {
+            if let Some(n) = p["name"].as_str() {
+                return Ok(n.to_owned());
+            }
+        }
+        _ => {}
+    }
+    Err(bad("Corps", "Sélectionnez un seul corps natif."))
+}
+
+fn current(body: &str) -> Result<SectionImport, PluginError> {
+    section_import(body)?.ok_or_else(|| {
+        bad(
+            "Corps",
+            "Sélectionnez un corps avec un historique volumique natif vérifiable.",
+        )
+    })
+}
+
+fn draft_path(import: &SectionImport) -> String {
+    format!("simulation-selection-{}.json", import.reference.uuid)
+}
+
+fn draft(import: &SectionImport) -> Result<Value, PluginError> {
+    Ok(read(&draft_path(import))?
+        .filter(|v| v["revision"] == import.reference.revision)
+        .unwrap_or_else(|| json!({"revision":import.reference.revision})))
+}
+
+/// The mechanical v1 feature predicate selects every presented face with this
+/// owner. Each merged face has homogeneous ownership by the split-shell contract.
+/// Compare both complete sets so a pick can never expand to an unpicked face.
+fn complete_features(
+    owners: &[&str],
+    picked: &BTreeSet<usize>,
+) -> Result<Vec<String>, PluginError> {
+    let mut features = BTreeSet::new();
+    for &i in picked {
+        let f = owners
+            .get(i)
+            .ok_or_else(|| bad("Faces", "Face absente de la révision native."))?;
+        if f.is_empty() || *f == "*" {
+            return Err(bad("Faces", "Identité de conception ambiguë."));
+        }
+        features.insert(*f);
+    }
+    let expanded: BTreeSet<_> = owners
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| features.contains(**f))
+        .map(|(i, _)| i)
+        .collect();
+    if picked.is_empty() || *picked != expanded {
+        return Err(bad(
+            "Faces",
+            "Sélectionnez toutes les faces de cette région de conception. Cette sélection partielle élargirait la condition mécanique.",
+        ));
+    }
+    Ok(features.into_iter().map(str::to_owned).collect())
+}
+
+fn capture(params: &Value, key: &str) -> Result<Value, PluginError> {
+    let items = params["selection"]
+        .as_array()
+        .ok_or_else(|| bad("Faces", "Sélectionnez les faces du corps natif."))?;
+    let body = one_body(items)?;
+    let import = current(&body)?;
+    let rows = faces(&body)?;
+    let native = import.feature.body();
+    let map = native
+        .split_edge_face_regions()
+        .map_err(|e| bad("Faces", e))?;
+    let owners: Vec<_> = map
+        .iter()
+        .map(|&i| native.boundary_regions[i].feature.as_str())
+        .collect();
+    let host: BTreeSet<_> = rows
+        .iter()
+        .map(|r| face_ordinal(r.name.as_deref().unwrap_or(""), import.feature_id))
+        .collect::<Result<_, _>>()?;
+    if rows.len() != owners.len() || !host.into_iter().eq(0..owners.len()) {
+        return Err(bad(
+            "Faces",
+            "La topologie présentée ne correspond pas à la frontière native.",
+        ));
+    }
+    let mut picked = BTreeSet::new();
+    for item in items {
+        if item["type"] != "face" {
+            return Err(bad("Faces", "Sélectionnez uniquement des faces."));
+        }
+        let row = rows
+            .iter()
+            .find(|r| Some(r.index) == item["index"].as_u64())
+            .ok_or_else(|| bad("Faces", "Face absente du corps courant."))?;
+        let name = row
+            .name
+            .as_deref()
+            .ok_or_else(|| bad("Faces", "Face sans identité hôte."))?;
+        verify_face_witness(&body, name, point_witness(item)?)?;
+        picked.insert(face_ordinal(name, import.feature_id)?);
+    }
+    let features = complete_features(&owners, &picked)?;
+    let mut state = draft(&import)?;
+    update_study(&mut state, key, json!(features));
+    if key == "loads" {
+        let vector = [
+            number(params, "traction_x", 0.)?,
+            number(params, "traction_y", 0.)?,
+            number(params, "traction_z", -1.)?,
+        ];
+        update_study(&mut state, "traction", json!(vector));
+    }
+    write(&draft_path(&import), &state)?;
+    Ok(
+        json!({"message": if key=="supports" {"Encastrement défini."} else {"Faces chargées définies."}, "faces":picked.len(),"features":features}),
+    )
+}
+
+fn number(params: &Value, key: &str, default: f64) -> Result<f64, PluginError> {
+    match params.get(key) {
+        None => Ok(default),
+        Some(v) => v
+            .as_f64()
+            .filter(|x| x.is_finite())
+            .ok_or_else(|| bad(key, "Valeur numérique invalide.")),
+    }
+}
+
+fn material(params: &Value) -> Result<Value, PluginError> {
+    let e = number(params, "young_mpa", 70000.)?;
+    let nu = number(params, "poisson", 0.33)?;
+    if e <= 0. || nu <= -1. || nu >= 0.5 {
+        return Err(bad(
+            "Matériau",
+            "E doit être positif et ν compris strictement entre −1 et 0,5.",
+        ));
+    }
+    Ok(json!({"young_mpa":e,"poisson":nu}))
+}
+
+fn update_study(state: &mut Value, key: &str, value: Value) {
+    if state[key] != value {
+        state["study_id"] = Value::Null;
+        state[key] = value;
+    }
+}
+
+fn job(params: &Value, state: &Value) -> Result<Value, PluginError> {
+    let m = material(&state["material"])?;
+    let t = state
+        .get("traction")
+        .cloned()
+        .unwrap_or_else(|| json!([0., 0., -1.]));
+    let order = params
+        .get("order")
+        .map(|v| v.as_u64().unwrap_or(0))
+        .unwrap_or(16);
+    if !(1..=32).contains(&order) {
+        return Err(bad(
+            "Quadrature",
+            "Choisissez de 1 à 32 points par direction.",
+        ));
+    }
+    let picks = |key: &str| {
+        state[key]
+            .as_array()
+            .filter(|p| !p.is_empty())
+            .ok_or_else(|| {
+                bad(
+                    "Faces",
+                    "Définissez l’encastrement et les faces chargées sur la révision courante.",
+                )
+            })
+    };
+    let supports = picks("supports")?;
+    let loads = picks("loads")?;
+    if loads.iter().any(|f| supports.contains(f)) {
+        return Err(bad(
+            "Faces",
+            "Les faces chargées et encastrées doivent être distinctes.",
+        ));
+    }
+    Ok(json!({"schema":"solidcraft_mechanical_job_v1","material":m,
+       "formulation":"displacement","order":order,"plan":{"schema":"adaptive_refinement_plan_v1","max_depth":0,"max_cells":1024,"steps":[]},
+       "supports":supports.iter().map(|f| json!({"select":{"feature":f},"components":[0,1,2]})).collect::<Vec<_>>(),
+       "loads":loads.iter().map(|f| json!({"select":{"feature":f},"vector_mpa":t})).collect::<Vec<_>>() }))
+}
+
+fn request(params: &Value, import: &SectionImport, state: &Value) -> Result<Value, PluginError> {
+    let engine = params
+        .get("engine")
+        .and_then(Value::as_str)
+        .unwrap_or("rust");
+    let field = match engine {
+        "rust" => "certified-polynomial-q2-c0",
+        "gismo" | "mfem" => "polynomial-q2-c0",
+        _ => return Err(bad("Moteur", "Moteur de calcul inconnu.")),
+    };
+    let mut request = json!({"uuid":import.reference.uuid,"revision":import.reference.revision,"engine":engine,"field":field,"job":job(params,state)?});
+    request["study_id"] = json!(solidcraft_trivariate::digest::sha256_hex(
+        request.to_string().as_bytes()
+    ));
+    Ok(request)
+}
+
+fn same_result(status: &Value, import: &SectionImport, state: &Value) -> bool {
+    state["study_id"].as_str().is_some()
+        && status["study_id"] == state["study_id"]
+        && status["uuid"] == import.reference.uuid
+        && status["revision"] == import.reference.revision
+}
+
+pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, PluginError> {
+    let capture_key = match entry {
+        "simulation-support" => Some("supports"),
+        "simulation-load" => Some("loads"),
+        _ => None,
+    };
+    if let Some(key) = capture_key {
+        return Ok(capture(params, key)?.to_string());
+    }
+    let body = body_name(params)?;
+    let import = current(&body)?;
+    let mut state = draft(&import)?;
+    if entry == "simulation-material" {
+        let selected = material(params)?;
+        update_study(&mut state, "material", selected.clone());
+        write(&draft_path(&import), &state)?;
+        return Ok(json!({"message":"Matériau défini.","material":selected}).to_string());
+    }
+    let status = read(STATUS)?.ok_or_else(|| {
+        bad(
+            "Simulation",
+            "Le compagnon de simulation est arrêté. Ouvrez SolidCraft avec son lanceur Simulation.",
+        )
+    })?;
+    let result = match entry {
+        "simulation-solve" => {
+            if status["available"] != true
+                || status["state"] == "running"
+                || read(REQUEST)?.is_some()
+            {
+                return Err(bad(
+                    "Simulation",
+                    "Compagnon indisponible ou calcul déjà en cours.",
+                ));
+            }
+            let req = request(params, &import, &state)?;
+            if !status["engines"]
+                .as_array()
+                .is_some_and(|engines| engines.contains(&req["engine"]))
+            {
+                return Err(bad(
+                    "Moteur",
+                    format!(
+                        "Le moteur {} est indisponible dans ce profil.",
+                        req["engine"]
+                    ),
+                ));
+            }
+            state["study_id"] = req["study_id"].clone();
+            write(&draft_path(&import), &state)?;
+            write(REQUEST, &req)?;
+            json!({"message":"Calcul demandé. Consultez État du calcul.","engine":req["engine"],"study_id":req["study_id"]})
+        }
+        "simulation-status" if same_result(&status, &import, &state) => {
+            let mut shown = json!({"state":status["state"],"Moteur":status["engine"],"Message":status["message"]});
+            for (key, label) in [
+                ("energy_n_mm", "Énergie (N·mm)"),
+                ("reactions_n", "Réaction (N)"),
+            ] {
+                if let Some(value) = status.get(key) {
+                    shown[label] = value.clone();
+                }
+            }
+            shown
+        }
+        "simulation-status"
+            if read(REQUEST)?
+                .as_ref()
+                .is_some_and(|req| same_result(req, &import, &state)) =>
+        {
+            json!({"state":"queued","message":"Calcul en attente de prise en charge."})
+        }
+        "simulation-status" => {
+            json!({"message":"Aucun résultat actuel pour cette révision et ces conditions.","state":"uncomputed"})
+        }
+        "simulation-open"
+            if same_result(&status, &import, &state) && status["state"] == "complete" =>
+        {
+            if read(OPEN)?.is_some() {
+                return Err(bad("Résultats", "Ouverture déjà demandée."));
+            }
+            let amplification = params
+                .get("amplification")
+                .map(|v| v.as_f64().unwrap_or(f64::NAN))
+                .unwrap_or(1.);
+            if !amplification.is_finite() || amplification < 0. {
+                return Err(bad("Déformée", "Amplification positive ou nulle requise."));
+            }
+            let quantity = params
+                .get("quantity")
+                .and_then(Value::as_str)
+                .unwrap_or("displacement_norm_mm");
+            if !matches!(quantity, "displacement_norm_mm" | "von_mises_mpa") {
+                return Err(bad("Champ", "Champ de visualisation inconnu."));
+            }
+            write(
+                OPEN,
+                &json!({"uuid":import.reference.uuid,"revision":import.reference.revision,"study_id":state["study_id"],"amplification":amplification,"quantity":quantity}),
+            )?;
+            json!({"message":"Ouverture des champs de la solution courante."})
+        }
+        "simulation-open" => {
+            return Err(bad(
+                "Résultats",
+                "Calculez la révision actuelle avant d’ouvrir ses résultats.",
+            ));
+        }
+        _ => return Err(bad("Simulation", "Commande inconnue.")),
+    };
+    Ok(result.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn exact_face_sets_across_fifty_permuted_presentations() {
+        for seed in 0..50usize {
+            let count = 3 + seed % 9;
+            let ids: Vec<_> = (0..count)
+                .map(|i| format!("feature-{seed}-{}", i % 3))
+                .collect();
+            let mut owners: Vec<_> = ids.iter().map(String::as_str).collect();
+            owners.rotate_left(seed % count);
+            if seed % 2 == 0 {
+                owners.reverse();
+            }
+            let selected: BTreeSet<_> = owners
+                .iter()
+                .enumerate()
+                .filter(|(_, name)| **name == owners[0])
+                .map(|(i, _)| i)
+                .collect();
+            assert_eq!(
+                complete_features(&owners, &selected).unwrap(),
+                vec![owners[0]]
+            );
+            let mut incomplete = selected;
+            incomplete.remove(&0);
+            assert!(complete_features(&owners, &incomplete).is_err());
+        }
+        assert!(complete_features(&["*"], &[0].into()).is_err());
+        assert!(complete_features(&["cap"], &[1].into()).is_err());
+    }
+    #[test]
+    fn material_loads_and_selections_remain_explicit() {
+        let state = json!({"supports":["start"],"loads":["end"],"material":{"young_mpa":87000,"poisson":0.21},"traction":[-2.5,0.,0.8]});
+        let p =
+            json!({"order":8,"young_mpa":87000,"poisson":0.21,"traction_x":-2.5,"traction_z":0.8});
+        let val = job(&p, &state).unwrap();
+        assert_eq!(val["material"], json!({"young_mpa":87000.0,"poisson":0.21}));
+        assert_eq!(
+            val["loads"][0],
+            json!({"select":{"feature":"end"},"vector_mpa":[-2.5,0.,0.8]})
+        );
+        assert_eq!(val["order"], 8);
+        for bad in [json!({"order":0}), json!({"order":33})] {
+            assert!(job(&bad, &state).is_err());
+        }
+        assert!(material(&json!({"poisson":0.5})).is_err());
+        assert!(material(&json!({"young_mpa":0})).is_err());
+        assert!(job(&p, &json!({"supports":["cap"],"loads":["cap"]})).is_err());
+        assert!(job(&p, &json!({"supports":["cap"]})).is_err());
+    }
+}

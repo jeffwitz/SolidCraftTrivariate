@@ -1,0 +1,45 @@
+# SolidCraft Simulation workspace
+
+**Capability.** A French workspace for linear isotropic native elasticity in
+SolidCraft 0.52.0. Select **Simulation** in the workspace switcher of a part.
+The host owns the viewport, picking, browser, ribbon and parameter dialogs.
+
+1. Choose **Matériau** and set Young’s modulus in MPa and Poisson’s ratio.
+2. Select the face(s) to clamp, press **Encastrement** and apply.
+3. Select the face(s) to load, press **Traction**, set the three components
+   in MPa and apply. The coordinates refer to the native body axes.
+4. Choose **Calculer**, the engine and quadrature order (1–32 points per
+   direction). Rust defaults to certified polynomial Q2/C0 with automatic
+   tensor Gauss or transverse Duffy. G+Smo and MFEM request their regular
+   polynomial Q2/C0 profile. Each engine runs only if installed and admitted.
+5. **État du calcul** queries the current revision. **Résultats** opens the
+   current solution with a displacement amplification and choice of initial
+   field. A zero amplification shows the original shape.
+
+The selected faces identify the native body. Other dialogs accept a body
+picker and default to the sole body when the design contains exactly one.
+Each pick belongs to the current import and its point is verified by
+SolidCraft. The authenticated split-edge STEP of the native revision must
+reproduce the displayed import data. The adapter maps every presented face
+to its native region using the same presentation that produced the STEP.
+A merged planar cap keeps the semantic feature shared by its member regions.
+A mechanical v1 feature selector denotes **all** faces that own the feature.
+A selection is admitted only if its expansion equals the complete selected
+set of presented faces, including disconnected pieces. A literal wildcard,
+an incomplete group, conflicting support/load groups, foreign bodies, edited
+host B-reps and ambiguous body choices are refused. No mesh/STEP face ordinal
+is sent to the solver.
+
+Per-revision study selections are disposable files in the approved companion
+directory. The CAD document and its immutable native sidecar retain their
+existing formats. Changes of material, traction, boundary region or native
+revision invalidate the current solution. A CAD edit requires a fresh
+selection of support and load faces. An edit confined to the solver choice
+uses the same physical job. The plugin and companion check the study identity
+again when opening a result. The host cannot start arbitrary processes from
+this plugin. External engine availability is reported by the companion.
+
+The exact selection check is independent of parametrization regularity.
+Regularity, admissibility and quadrature belong to the selected solver.
+See [Rust certified mechanics](rust-polynomial-q2.md). No additional
+geometric tolerance is introduced by this adapter.

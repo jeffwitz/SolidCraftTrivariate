@@ -28,6 +28,7 @@ def design_ribbon(manifest):
                 prop.pop("enum", None)
                 prop["oneOf"] = [{"const": v, "title": t} for v, t in choices.items()]
         entries.append(entry)
+    entries.extend(entry for entry in by_name.values() if entry["name"].startswith("simulation-"))
     manifest["runtime"]["entries"] = entries
 
 
@@ -60,6 +61,11 @@ def package(staged, destination, guest_ms=None, fuel=None, design=False):
             entry.external_attr = 0o100644 << 16
             contents = manifest_bytes if file.name == "plugin.json" else file.read_bytes()
             archive.writestr(entry, contents, compress_type=ZIP_DEFLATED, compresslevel=9)
+        notice = Path(__file__).resolve().parents[1] / "plugins/solidcraft-trivariate/wit/SOLIDCRAFT-NOTICE.txt"
+        entry = ZipInfo("SOLIDCRAFT-NOTICE.txt", (1980, 1, 1, 0, 0, 0))
+        entry.create_system = 3
+        entry.external_attr = 0o100644 << 16
+        archive.writestr(entry, notice.read_bytes(), compress_type=ZIP_DEFLATED)
     return target
 
 
@@ -69,6 +75,6 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path)
     parser.add_argument("--guest-ms", type=int, help="override this package's requested guest budget")
     parser.add_argument("--fuel", type=int, help="override this package’s requested instruction budget")
-    parser.add_argument("--design-ribbon", action="store_true", help="French three-command native design ribbon")
+    parser.add_argument("--design-ribbon", action="store_true", help="French native design ribbon and Simulation workspace")
     args = parser.parse_args()
     print(package(args.staged, args.destination, args.guest_ms, args.fuel, args.design_ribbon))

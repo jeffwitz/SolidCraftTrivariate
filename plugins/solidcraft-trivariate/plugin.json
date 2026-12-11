@@ -4,7 +4,8 @@
   "version": "0.5.0",
   "description": "Constructs solids in the trivariate kernel and displays their boundary in SolidCraft.",
   "capabilities": [
-    "commands@0.2"
+    "commands@0.2",
+    "ui@0.1"
   ],
   "runtime": {
     "module": "solidcraft-trivariate.wasm",
@@ -426,6 +427,221 @@
           "title": "FieldCraft IGA Bridge Status",
           "properties": {}
         }
+      },
+      {
+        "name": "simulation-material",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Matériau",
+          "properties": {
+            "target_body": {
+              "type": "array",
+              "title": "Corps natif (facultatif si unique)",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              },
+              "maxItems": 1
+            },
+            "young_mpa": {
+              "type": "number",
+              "title": "Module de Young E (MPa)",
+              "default": 70000
+            },
+            "poisson": {
+              "type": "number",
+              "title": "Coefficient de Poisson ν",
+              "default": 0.33
+            }
+          },
+          "x-solidcraft-icon": "icons/simulation-material.svg"
+        }
+      },
+      {
+        "name": "simulation-support",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Encastrement",
+          "description": "Sélectionnez les faces du corps à immobiliser.",
+          "properties": {
+            "selection": {
+              "type": "array",
+              "title": "Faces encastrées",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "x-solidcraft-icon": "icons/simulation-support.svg",
+          "required": [
+            "selection"
+          ]
+        }
+      },
+      {
+        "name": "simulation-load",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Traction",
+          "description": "Sélectionnez les faces recevant une traction uniforme.",
+          "properties": {
+            "selection": {
+              "type": "array",
+              "title": "Faces chargées",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              },
+              "minItems": 1
+            },
+            "traction_x": {
+              "type": "number",
+              "title": "Traction X (MPa)",
+              "default": 0
+            },
+            "traction_y": {
+              "type": "number",
+              "title": "Traction Y (MPa)",
+              "default": 0
+            },
+            "traction_z": {
+              "type": "number",
+              "title": "Traction Z (MPa)",
+              "default": -1
+            }
+          },
+          "x-solidcraft-icon": "icons/simulation-load.svg",
+          "required": [
+            "selection"
+          ]
+        }
+      },
+      {
+        "name": "simulation-solve",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Calculer",
+          "description": "Élasticité 3D · champ polynomial Q2, interfaces C⁰. Rust utilise Gauss ou Duffy selon la cellule certifiée.",
+          "properties": {
+            "target_body": {
+              "type": "array",
+              "title": "Corps natif (facultatif si unique)",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              },
+              "maxItems": 1
+            },
+            "engine": {
+              "type": "string",
+              "title": "Moteur",
+              "default": "rust",
+              "oneOf": [
+                {
+                  "const": "rust",
+                  "title": "Rust — certifié"
+                },
+                {
+                  "const": "gismo",
+                  "title": "G+Smo — cartes régulières"
+                },
+                {
+                  "const": "mfem",
+                  "title": "MFEM — cartes régulières"
+                }
+              ]
+            },
+            "order": {
+              "type": "integer",
+              "title": "Quadrature (points par direction)",
+              "minimum": 1,
+              "maximum": 32,
+              "default": 16
+            }
+          },
+          "x-solidcraft-icon": "icons/simulation-solve.svg"
+        }
+      },
+      {
+        "name": "simulation-status",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "title": "État du calcul",
+          "description": "Consultez le calcul associé à la révision actuelle.",
+          "properties": {
+            "target_body": {
+              "type": "array",
+              "title": "Corps natif (facultatif si unique)",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              },
+              "maxItems": 1
+            }
+          },
+          "x-solidcraft-icon": "icons/simulation-status.svg"
+        }
+      },
+      {
+        "name": "simulation-open",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Résultats",
+          "description": "Ouvrez les champs mécaniques du calcul courant.",
+          "properties": {
+            "target_body": {
+              "type": "array",
+              "title": "Corps natif (facultatif si unique)",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              },
+              "maxItems": 1
+            },
+            "amplification": {
+              "type": "number",
+              "title": "Amplification de la déformée",
+              "default": 1,
+              "minimum": 0
+            },
+            "quantity": {
+              "type": "string",
+              "title": "Champ affiché",
+              "default": "displacement_norm_mm",
+              "oneOf": [
+                {
+                  "const": "displacement_norm_mm",
+                  "title": "Norme du déplacement (mm)"
+                },
+                {
+                  "const": "von_mises_mpa",
+                  "title": "Von Mises (MPa)"
+                }
+              ]
+            }
+          },
+          "x-solidcraft-icon": "icons/simulation-open.svg"
+        }
       }
     ],
     "permissions": {
@@ -444,6 +660,51 @@
       "fuel": 100000000000,
       "memory_mib": 64,
       "deadline_ms": 30000
+    },
+    "ui": {
+      "ui_version": 1,
+      "panels": [],
+      "workspaces": [
+        {
+          "id": "simulation",
+          "name": "Simulation",
+          "icon": "measure",
+          "applies_to": [
+            "part"
+          ],
+          "ribbon": [
+            {
+              "name": "Simulation",
+              "groups": [
+                {
+                  "name": "Propriétés",
+                  "entries": [
+                    "simulation-material"
+                  ]
+                },
+                {
+                  "name": "Conditions aux limites",
+                  "entries": [
+                    "simulation-support",
+                    "simulation-load"
+                  ]
+                },
+                {
+                  "name": "Étude élastique",
+                  "entries": [
+                    "simulation-solve",
+                    "simulation-status",
+                    "simulation-open"
+                  ]
+                }
+              ]
+            }
+          ],
+          "builtin_panels": [
+            "browser"
+          ]
+        }
+      ]
     }
   }
 }

@@ -117,7 +117,13 @@ feature and renders the resulting body itself.
 The component imports the `craft:plugin@0.2.0` `commands` and `files` interfaces from
 SolidCraft's plugin contract. The workflow at
 `.github/workflows/solidcraft-trivariate-plugin.yml` builds it, checks it with the
-SolidCraft 0.48.1 CLI, tests the entries, and packages `plugin.json` with the component.
+SolidCraft 0.52.0 CLI, tests the entries, and packages `plugin.json` with the component.
+
+The plugin also exports SolidCraft 0.52.0’s UI provider. Its **Simulation**
+workspace opens the standard French dialogs for material, boundary picks,
+solver and results. See the [workspace contract](../../docs/capabilities/solidcraft-simulation-workspace.md).
+The added wire declarations and license notice appear in
+[the UI contract provenance](wit/SOLIDCRAFT-NOTICE.txt).
 
 ## Install in SolidCraft
 

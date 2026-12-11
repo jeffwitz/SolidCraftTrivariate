@@ -63,3 +63,20 @@ a valid, closed single solid. Adaptive OCCT integration reported
 components in either directional difference with the independent Boolean
 oracle, and in either directional difference with the original protected
 band at z ≥ 4.5 mm. This band contains the complete original opening fillet.
+
+## Approximate shared contacts on B
+
+On the sidecar used by the desktop and its B rectangle, the native history
+produced 59 parents. OCCT found one closed valid solid of volume
+328.7591515839891 mm³. Relative to the ideal Boolean of 328.7605761052206
+mm³, the two differences contain no extra material and two missing slivers
+totalling 0.00142452123117 mm³. Both directional differences of the original
+protected fillet band are empty. The independent Boolean does not call any
+SolidCraft native construction.
+
+Run `python3 wall_deviation.py history-B.json` on the exported native body.
+Positive rational weights make the convex hull of each face's Euclidean
+controls an enclosure. On all six marked faces, their largest distance
+from the requested lateral planes is 0.000554938956715 mm, attained at a
+corner. The native upper bound for the trim displacement is
+0.000740258579980 mm. Both are below the 0.001 mm approximation envelope.

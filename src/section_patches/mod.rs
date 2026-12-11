@@ -39,7 +39,7 @@ mod treatments;
 pub use caps::CapTreatment;
 pub use connected_blind_pocket::blind_pocket_in_connected_body;
 pub use history::{
-    is_history, CapPick, CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep,
+    is_history, CapPick, PocketFloorPick, CornerPick, CornerTarget, PickResolver, SectionHistory, TreatmentStep,
     SCHEMA as HISTORY_SCHEMA,
 };
 pub use native::{

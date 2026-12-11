@@ -510,6 +510,11 @@ impl NativeFeature {
             }
             if let Some(r) = e.operation.blind_pocket() {
                 resolver.add_closed_contour(&r.pocket.contour, &[r.pocket.entity.clone()]);
+                let floor_upper = r.pocket.entry == super::PocketEntry::Lower;
+                let treatment = self.cap_index(&r.pocket.contour, floor_upper)
+                    .and_then(|i| self.edits()[i].cap())
+                    .map(|(_, operation)| operation);
+                resolver.register_pocket_floor(self.body(), r, treatment)?;
             }
         }
         Ok(resolver)

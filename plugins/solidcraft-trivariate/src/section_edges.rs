@@ -370,6 +370,9 @@ pub(super) fn apply(
                 .name
                 .as_deref()
                 .ok_or_else(|| bad("selection", "a selected edge has no host name"))?;
+            if item.get("name").and_then(Value::as_str).is_some_and(|saved| saved != name) {
+                return Err(bad("selection", "Le nom de l’arête ne correspond plus à la sélection. Sélectionnez de nouveau le bord sur la pièce actuelle."));
+            }
             let sides = edge_face_sides(name);
             let [a, b] = sides.as_slice() else {
                 return Err(bad("selection", "a selected edge must join two faces"));
@@ -377,6 +380,10 @@ pub(super) fn apply(
             Ok((
                 edge,
                 [face_ordinal(a, feature_id)?, face_ordinal(b, feature_id)?],
+                item.get("point")
+                    .filter(|p| !p.is_null())
+                    .map(|p| vec3(p, "selection"))
+                    .transpose()?,
             ))
         })
         .collect::<Result<Vec<_>, PluginError>>()?;
@@ -389,7 +396,7 @@ pub(super) fn apply(
         )
     };
     let vertical = match picked.as_slice() {
-        [(edge, faces)] => resolver.resolve(*faces).ok().map(|pick| (edge, pick)),
+        [(edge, faces, _)] => resolver.resolve(*faces).ok().map(|pick| (edge, pick)),
         _ => None,
     };
     let mut report = match vertical {
@@ -423,8 +430,26 @@ pub(super) fn apply(
             })
         }
         None => {
-            let (contour, upper) = cap_target(&feature, &resolver, &picked)?;
+            let CapTarget { contour, upper, floor } = cap_target(&feature, &resolver, &picked)?;
+            if floor && entry != "chamfer" {
+                return Err(bad(
+                    "selection",
+                    "Le congé du bord de fond de poche n’est pas pris en charge.",
+                ));
+            }
             let r = feature.cap_edit(&contour, upper, operation).map_err(|e| {
+                if floor {
+                    let message = match e {
+                        "blind_floor_chamfer_radial_clearance" => "La distance du chanfrein doit être strictement inférieure au rayon du fond de poche.",
+                        "blind_floor_chamfer_wall_clearance" => "La distance du chanfrein doit être strictement inférieure à la hauteur de paroi disponible entre le fond et le traitement de l’ouverture.",
+                        "blind_floor_chamfer_requires_compact_disk" => "Le chanfrein de fond requiert une poche circulaire à remplissage compact.",
+                        "blind_floor_chamfer_cell_folds" => "Cette distance entraînerait un repli du volume. Réduisez la distance du chanfrein.",
+                        "blind_floor_chamfer_cell_inconclusive" => "Le noyau ne peut pas certifier cette géométrie de chanfrein.",
+                        _ => "Le noyau a refusé la construction du chanfrein de fond.",
+                    };
+                    return bad("selection", format!("{message} ({e})"));
+                }
+
                 if matches!(e, "native_cap_treatment_exceeds_layer" | "native_cap_blind_floor_clearance") {
                     let limit = feature.section().recipe().ok().and_then(|recipe| {
                         let ops = recipe.field("operations").ok()?.items().ok()?;
@@ -449,7 +474,7 @@ pub(super) fn apply(
                 "partition_change": partition,
                 "fallback_reason": reason,
                 "contour": contour,
-                "cap": if upper { "end" } else { "start" },
+                "cap": if floor { "pocket_floor" } else if upper { "end" } else { "start" },
             })
         }
     };
@@ -946,45 +971,62 @@ fn engine_report(engine: &EditEngine) -> (&'static str, Option<String>) {
     }
 }
 
+#[derive(PartialEq, Eq)]
+struct CapTarget {
+    contour: String,
+    upper: bool,
+    floor: bool,
+}
+
 /// Horizontal edges of one cap contour: they must cover every sketch
 /// entity of the contour (a whole-contour treatment) and lie in the cap
 /// plane; returns the contour and the cap side.
 fn cap_target(
     feature: &NativeFeature,
     resolver: &solidcraft_trivariate::section_patches::PickResolver,
-    picked: &[(&EdgeRow, [usize; 2])],
-) -> Result<(String, bool), PluginError> {
-    let mut target: Option<(String, bool)> = None;
+    picked: &[(&EdgeRow, [usize; 2], Option<[f64; 3]>)],
+) -> Result<CapTarget, PluginError> {
+    let mut target = None;
     let mut covered = std::collections::BTreeSet::new();
-    for (edge, faces) in picked {
-        let pick = resolver.resolve_cap(*faces).map_err(|e| {
-            bad(
+    for (edge, faces, witness) in picked {
+        let selection = if let Some(pick) = resolver
+            .resolve_pocket_floor(*faces)
+            .map_err(|e| bad("selection", e))?
+        {
+            verify_floor_circle(edge, *witness, pick)?;
+            // Each derived arc belongs to the single circular sketch entity.
+            CapTarget { contour: pick.contour.clone(), upper: pick.upper, floor: true }
+        } else {
+            let pick = resolver.resolve_cap(*faces).map_err(|e| {
+                bad("selection", format!("Sélectionnez une arête verticale, le contour d’une face d’extrémité ou le cercle du fond d’une poche native ({e})."))
+            })?;
+            verify_cap_edge(
+                edge,
+                if pick.upper {
+                    feature.section().height_mm().map_err(|e| bad("model", e))?
+                } else {
+                    0.0
+                },
+            )?;
+            covered.insert(pick.entity);
+            CapTarget { contour: pick.contour, upper: pick.upper, floor: false }
+        };
+        if target
+            .as_ref()
+            .is_some_and(|previous| previous != &selection)
+        {
+            return Err(bad(
                 "selection",
-                format!("Select one vertical edge, or every edge of one contour of a top or bottom face ({e})."),
-            )
-        })?;
-        match &target {
-            None => target = Some((pick.contour.clone(), pick.upper)),
-            Some((c, u)) if *c == pick.contour && *u == pick.upper => {}
-            Some(_) => {
-                return Err(bad(
-                    "selection",
-                    "The selected edges belong to several contours or caps: treat one contour at a time.",
-                ));
-            }
+                "Les arêtes sélectionnées appartiennent à plusieurs contours. Sélectionnez uniquement les arêtes d’un même bord.",
+            ));
         }
-        verify_cap_edge(
-            edge,
-            if pick.upper {
-                feature.section().height_mm().map_err(|e| bad("model", e))?
-            } else {
-                0.0
-            },
-        )?;
-        covered.insert(pick.entity);
+        target = Some(selection);
     }
-    let (contour, upper) = target.ok_or_else(|| bad("selection", "no edge selected"))?;
-    let required = resolver.contour_entities(&contour);
+    let target = target.ok_or_else(|| bad("selection", "no edge selected"))?;
+    if target.floor {
+        return Ok(target);
+    }
+    let required = resolver.contour_entities(&target.contour);
     let missing = required.iter().filter(|e| !covered.contains(*e)).count();
     if missing > 0 {
         return Err(bad(
@@ -995,7 +1037,42 @@ fn cap_target(
             ),
         ));
     }
-    Ok((contour, upper))
+    Ok(target)
+}
+
+/// Endpoints of the *identified* B-rep arc must lie on its native floor circle.
+fn verify_floor_circle(
+    edge: &EdgeRow,
+    witness: Option<[f64; 3]>,
+    pick: &solidcraft_trivariate::section_patches::PocketFloorPick,
+) -> Result<(), PluginError> {
+    let envelope =
+        solidcraft_trivariate::tolerance::host_match(solidcraft_trivariate::tolerance::QUANTUM)
+            .map_err(|e| bad("selection", e))?;
+    let tol = envelope.numerator as f64 / envelope.denominator as f64;
+    let in_plane = |p: [f64; 3]| {
+        (0..3)
+            .map(|k| (p[k] - pick.centre_mm[k]) * pick.normal[k])
+            .sum::<f64>()
+            .abs()
+            <= tol
+    };
+    let valid = witness.is_none_or(in_plane)
+        && [edge.start, edge.end].into_iter().all(|p| {
+            p.is_some_and(|p| {
+                let d = std::array::from_fn::<_, 3, _>(|k| p[k] - pick.centre_mm[k]);
+                let r = d.iter().map(|a| a * a).sum::<f64>().sqrt();
+                in_plane(p) && (r - pick.radius_mm).abs() <= tol
+            })
+        });
+    if valid {
+        Ok(())
+    } else {
+        Err(bad(
+            "selection",
+            "L’arête sélectionnée ne correspond plus au cercle de fond de la poche. Sélectionnez le bord sur le corps actuel.",
+        ))
+    }
 }
 
 /// A cap edge is horizontal in the cap plane, within the host match
@@ -1029,6 +1106,37 @@ mod tests {
             start: Some(start),
             end: Some(end),
             mid: None,
+        }
+    }
+
+    #[test]
+    fn native_floor_witness_checks_circle_and_plane_on_fifty_poses() {
+        use solidcraft_trivariate::section_patches::PocketFloorPick;
+        let mut seed = 7521u32;
+        for i in 0..50 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let centre = [f64::from(seed % 301), -f64::from(seed % 173), f64::from(seed % 31)];
+            let radius = f64::from(1 + seed % 43) / 8.0;
+            let axis = i % 3;
+            let mut normal = [0.; 3];
+            normal[axis] = if i % 2 == 0 { 1. } else { -1. };
+            let pick = PocketFloorPick {
+                contour: format!("circle-{i}"),
+                upper: i % 2 == 0,
+                centre_mm: centre,
+                normal,
+                radius_mm: radius,
+            };
+            let mut a = centre;
+            let mut b = centre;
+            a[(axis + 1) % 3] += radius;
+            b[(axis + 2) % 3] -= radius;
+            let arc = edge(a, b);
+            assert!(verify_floor_circle(&arc, Some(a), &pick).is_ok());
+            let mut stale = a;
+            stale[axis] += radius;
+            assert!(verify_floor_circle(&arc, Some(stale), &pick).is_err());
+            assert!(verify_floor_circle(&edge(centre, b), None, &pick).is_err());
         }
     }
 

@@ -239,6 +239,70 @@ fn blind_pocket_cap_wall_edge_resolves_to_its_native_contour() {
 }
 
 #[test]
+fn floor_arc_picks_keep_their_own_pocket_and_cap_polarity() {
+    for entry in [PocketEntry::Upper, PocketEntry::Lower] {
+        let mut feature = NativeFeature::new("pick-floor".into(), recipe()).unwrap();
+        let mut req = request(&feature, q(3, 1));
+        if entry == PocketEntry::Lower {
+            let body = feature.body();
+            let lower = body
+                .split_edge_face_regions()
+                .unwrap()
+                .iter()
+                .position(|&i| {
+                    body.boundary_regions[i]
+                        .lineage
+                        .field("role")
+                        .and_then(Json::text)
+                        == Ok("cap_start")
+                })
+                .unwrap();
+            req.entry_face_identity = feature.entry_face_identity_for_host_ordinal(lower).unwrap();
+            req.pocket.entry = entry;
+        }
+        feature.blind_pocket(req).unwrap();
+        let body = feature.body();
+        let map = body.split_edge_face_regions().unwrap();
+        let faces = |role: &str| {
+            map.iter()
+                .enumerate()
+                .filter_map(|(i, &r)| {
+                    (body.boundary_regions[r]
+                        .lineage
+                        .field("role")
+                        .and_then(Json::text)
+                        == Ok(role))
+                    .then_some(i)
+                })
+                .collect::<Vec<_>>()
+        };
+        let resolver = feature.pick_resolver().unwrap();
+        let floor = faces("blind_floor")[0];
+        let upper = entry == PocketEntry::Lower;
+        let opening = faces(if upper { "cap_start" } else { "cap_end" })[0];
+        let walls = faces("blind_wall");
+        assert_eq!(walls.len(), 4);
+        for wall in walls {
+            for pair in [[wall, floor], [floor, wall]] {
+                let pick = resolver.resolve_pocket_floor(pair).unwrap().unwrap();
+                assert_eq!(pick.contour, "pocket-a");
+                assert_eq!(pick.upper, upper);
+                assert_eq!(pick.centre_mm, [5., 5., if upper { 3. } else { 5. }]);
+                assert_eq!(pick.radius_mm, 2.);
+            }
+            assert!(resolver
+                .resolve_pocket_floor([opening, wall])
+                .unwrap()
+                .is_none());
+        }
+        assert!(resolver
+            .resolve_pocket_floor([opening, floor])
+            .unwrap()
+            .is_none());
+    }
+}
+
+#[test]
 fn cli_audit_reports_blind_pocket_operation_kind() {
     let mut feature = NativeFeature::new("native-pocket-cli-audit".into(), recipe()).unwrap();
     let pocket_request = request(&feature, q(2, 1));

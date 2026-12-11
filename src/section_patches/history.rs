@@ -8,6 +8,9 @@
 //! A refused edit leaves the history unchanged (all edits are tentative
 //! until the rebuilt body is a valid ring body).
 
+mod floor_pick;
+pub use floor_pick::PocketFloorPick;
+
 use super::caps::CapTreatment;
 use super::treatments::{treat_vertex, VertexTreatment};
 use crate::edge_ops::{EdgeOperation, RationalMeasure};
@@ -574,6 +577,8 @@ fn contours(recipe: &Json) -> Result<Vec<(String, Vec<RecipeEntity>)>> {
 /// Pick resolution data of one state: the wall entity of every split-edge
 /// STEP face, the contours of the treated recipe and the treatments.
 pub struct PickResolver {
+    face_regions: Vec<usize>,
+    floor_rims: Vec<floor_pick::FloorRim>,
     /// Role and sketch entity of every split-edge STEP face.
     faces: Vec<Option<(String, Option<String>)>>,
     contours: Vec<(String, Vec<RecipeEntity>)>,
@@ -600,9 +605,8 @@ impl SectionHistory {
     /// The resolver of another body of this definition (a native state):
     /// its split-edge faces, this history's contours and vertical steps.
     pub fn resolver_for(&self, body: &NurbsBody) -> Result<PickResolver> {
-        let faces = body
-            .split_edge_face_regions()?
-            .into_iter()
+        let face_regions = body.split_edge_face_regions()?;
+        let faces = face_regions.iter().copied()
             .map(|r| {
                 let lineage = &body.boundary_regions.get(r)?.lineage;
                 let role = lineage.field("role").ok()?.text().ok()?.to_owned();
@@ -616,6 +620,8 @@ impl SectionHistory {
             .collect();
         Ok(PickResolver {
             faces,
+            face_regions,
+            floor_rims: Vec::new(),
             contours: contours(&self.recipe()?)?,
             steps: self.steps.clone(),
         })

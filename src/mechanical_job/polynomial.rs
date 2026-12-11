@@ -301,6 +301,8 @@ fn solve_body(
     });
     let [x, y, z] = lifts;
     let lifts = [x?, y?, z?];
+    let mut volume_quadrature_points = 0usize;
+    let mut volume_integration_subcells = 0usize;
     let assembly = assemble_sampled_weighted(
         space.ndof,
         space.cells.len(),
@@ -308,14 +310,18 @@ fn solve_body(
         mu,
         order,
         |i, gauss| {
-            cell_points(
+            let points = cell_points(
                 gauss,
                 if rule == Some(SingularQuadrature::Auto) {
                     &space.cells[i].rails
                 } else {
                     &[]
                 },
-            )
+            )?;
+            // Every tensor box or Duffy prism contributes one q-by-q-by-q rule.
+            volume_quadrature_points += points.len();
+            volume_integration_subcells += points.len() / gauss.len().pow(3);
+            Ok(points)
         },
         |i, p| space.cells[i].sample(p),
         |_| [0.; 3],
@@ -338,6 +344,8 @@ fn solve_body(
             }),
         ),
         ("q", n(order)),
+        ("volume_quadrature_points", n(volume_quadrature_points)),
+        ("volume_integration_subcells", n(volume_integration_subcells)),
         ("cells", n(space.cells.len())),
         ("parents", n(body.parents.len())),
         ("scalar_dofs", n(space.ndof)),

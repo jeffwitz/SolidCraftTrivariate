@@ -111,3 +111,5 @@ block CSR, the nodal loads, the cell-local coefficient indices, and physical
 stress tensors at the eight interior points of the two-point tensor rule.
 Only the independent reception and field visualization use Python scientific
 libraries. The common CLI launcher requires the Python standard library.
+
+The Rust result distinguishes conforming field cells (`cells`) from volume integration boxes or Duffy prisms (`volume_integration_subcells`) and actual weighted volume samples (`volume_quadrature_points`). Boundary quadrature is excluded from both volume counters.

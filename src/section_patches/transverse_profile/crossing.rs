@@ -26,6 +26,46 @@ struct Tagged {
     ring: bool,
     lip: bool,
 }
+/// A straight interpolation from an exact wall anchor to its shared cylindrical
+/// event. The endpoint y displacement bounds the whole connector as its
+/// affine weight increases from 0 to 1. Check all homogeneous controls on
+/// the plane and both ends of the segment, so no unrelated wall is selected.
+fn shared_wall(p: &NurbsVolume, side: &BlockSide, anchor: &[Q; 2], event: &[Q; 2]) -> bool {
+    let dx = &event[0] - &anchor[0];
+    let dy = &event[1] - &anchor[1];
+    if dx.is_zero() {
+        return false;
+    }
+    let tip = if side.upper {
+        p.shape[side.axis] - 1
+    } else {
+        0
+    };
+    let (mut first, mut last) = (false, false);
+    for (i, h) in p.controls.iter().enumerate() {
+        let local = [
+            i / (p.shape[1] * p.shape[2]),
+            i / p.shape[2] % p.shape[1],
+            i % p.shape[2],
+        ];
+        if local[side.axis] != tip {
+            continue;
+        }
+        let x = coord(h, 0) - &anchor[0];
+        let y = coord(h, 1) - &anchor[1];
+        if &dx * &y != &dy * &x || h[3] <= 0 {
+            return false;
+        }
+        let t = x / &dx;
+        if t.is_negative() || t > Q::one() {
+            return false;
+        }
+        first |= t.is_zero();
+        last |= t.is_one();
+    }
+    first && last
+}
+
 impl Cut {
     fn blocks(&self) -> Result<Vec<Tagged>> {
         let c = [Q::zero(), Q::zero()];
@@ -107,6 +147,11 @@ impl Cut {
             .iter()
             .map(|p| (p.id.as_str(), p))
             .collect::<BTreeMap<_, _>>();
+        let contacts = super::super::left_circle_contacts(
+            &[Q::zero(), Q::zero()],
+            &self.radius,
+            &self.side[0],
+        )?;
         let mut boundary_regions = vec![];
         let region = |s: &BlockSide| BoundaryRegion {
             parent_id: s.block.clone(),
@@ -160,17 +205,41 @@ impl Cut {
                     ("operation_id", Json::String(format!("{}-op", self.contour))),
                     ("role", Json::String("pocket_floor".into())),
                 ]);
-            } else if let Some((_, entity)) = self
-                .edge
-                .iter()
-                .find(|((k, j), _)| on_plane(p, &r, 1 + *k, &self.side[*k][*j]))
-            {
+            } else if let Some((_, entity)) = self.edge.iter().find(|((k, j), _)| {
+                on_plane(p, &r, 1 + *k, &self.side[*k][*j])
+                    || (*k == 0
+                        && !contacts[*j].error_mm.is_zero()
+                        && [self.stock[0][0].clone(), Q::zero()].into_iter().any(|x| {
+                            let anchor = [x, self.side[0][*j].clone()];
+                            shared_wall(p, s, &anchor, &contacts[*j].point)
+                        }))
+            }) {
                 r.feature = format!("feature/{}/wall", self.contour);
                 r.lineage = object([
                     ("operation_id", Json::String(format!("{}-op", self.contour))),
                     ("role", Json::String("pocket_wall".into())),
                     ("sketch_entity_id", Json::String(entity.clone())),
                 ]);
+                if let Some((_, j)) = self
+                    .edge
+                    .iter()
+                    .find(|(_, id)| *id == entity)
+                    .map(|(key, _)| *key)
+                    .filter(|(k, _)| *k == 0)
+                {
+                    if !contacts[j].error_mm.is_zero() {
+                        r.metadata = object([
+                            (
+                                "construction",
+                                Json::String("shared_rational_circular_contact".into()),
+                            ),
+                            (
+                                "trim_error_upper_mm",
+                                Json::String(contacts[j].error_mm.to_string()),
+                            ),
+                        ]);
+                    }
+                }
             } else {
                 return Err("crossing_unexplained_exterior_face");
             }

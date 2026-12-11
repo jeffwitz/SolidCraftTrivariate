@@ -14,9 +14,11 @@ observations, not a convergence or accuracy claim. G+Smo and MFEM remain h0
 only; adaptive marking, p/k and anisotropic refinement are not included.
 Visualization samples still follow analysis cells, so visualization-mesh
 resolution is not yet independent. SolidCraft Results launched the installed
-FieldCraft 0.10.1 app for the h0 witness, but the pointwise appearance of
-stress and strain was not accepted: both are exported as cell-center samples
-and appear piecewise constant. See
+FieldCraft 0.10.1 app for the h0 witness, and now opens the crossed-pocket study with pointwise von Mises stress.
+Display tensors use chart-local displacement derivatives. Coincident interface
+points remain independent and display vertices on certified singular rails
+move into the chart for evaluation. Existing studies regenerate display data
+from saved coefficients when first opened in FieldCraft. See
 [S6.1 reception](reviews/s61-h-refinement/README.md).
 
 The plugin's Results action now reports the companion's actual state and
@@ -39,6 +41,13 @@ current picker recognizes original vertical section edges, complete planar
 end-cap contours and the circular floor rim of a blind pocket. Treatment of
 new transverse-cut edges needs its own admissible scope and history replay
 rule. See the [S6.1 reception](reviews/s61-h-refinement/README.md).
+
+A direct trial on the corrected exterior selection also refused the upper
+outline at a 1/32 mm fillet radius. The current top layer lacks a plain
+extrusion span. The rectangular passage has reentrant longitudinal edges
+ending at a cylindrical surface. Its treatment requires additional native
+material with matching terminal traces.
+[Construction limits](blockers/2026-12-11-crossed-cut-edge-treatments.md).
 
 **Crossing a pocket in a connected stock arm.** A rectangular side cut can intersect a circular pocket in the same single-span rectangular parent of a connected stock. The unchanged neighbor of the planner-built L retained its native controls, identity and design regions across a partial interface. The full history reproduced the result. Independent OCCT solid differences found no added or missing material, including in the protected fillet band. [Connected witness](reviews/connected-crossing-profile/README.md).
 

@@ -12,6 +12,19 @@ from native_analysis.sample_nodal_fields import evaluate
 
 
 class NativeFields(unittest.TestCase):
+    def test_point_stress_varies_within_cell(self):
+        knots = [[[0, 1], [0, 1], [1, 1], [1, 1]]] * 3
+        parent = dict(knots=knots, degrees=[1]*3, shape=[2]*3,
+                      controls=[[*p, 1] for p in product((0., 1.), repeat=3)])
+        cell = dict(domain=[[0, 1]]*3, u_mm=[[x*x, 0, 0]
+                    for x, y, z in product((0., .5, 1.), repeat=3)])
+        samples = np.array([[0., 0., 1.], [.25, .75, .5], [1., 1., 0.]])
+        eps, sig, vm = evaluate(parent, cell, samples, {"young_mpa": 10., "poisson": 0.},
+                                stresses=True, point_cloud=True)
+        np.testing.assert_allclose(eps[:, 0, 0], 2*samples[:, 0])
+        np.testing.assert_allclose(sig[:, 0, 0], 20*samples[:, 0])
+        np.testing.assert_allclose(vm, 20*samples[:, 0])
+
     def test_seeded_affine_fields(self):
         random_values = random.Random(57031)
         knots = [[[0, 1], [0, 1], [1, 1], [1, 1]]] * 3

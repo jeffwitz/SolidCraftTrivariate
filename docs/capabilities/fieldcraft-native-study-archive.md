@@ -11,11 +11,18 @@ require the External Results importer.
 The archive contains undeformed positions and displacements (mm at input),
 all nine physical components of the strain and Cauchy stress tensors (MPa for
 stress), and von Mises stress (MPa). Positions are stored in FieldCraft's SI
-coordinates. Its saved displacement unit is mm. Interior tensors and von Mises
-occupy **CellData** throughout. The six independent components of each symmetric
+coordinates. Its saved displacement unit is mm. New studies carry chart-local **PointData** for strain, stress and von Mises.
+The initial contour interpolates pointwise von Mises inside each display
+hex. Q2 gradients use the one-sided physical map derivative. Separate
+point IDs at interfaces preserve jumps. Each visualization vertex on a
+certified singular rail is clipped inward in a transverse direction by
+half a display interval. Its position, displacement and stress are all
+evaluated at that clipped location. The rendered boundary therefore omits
+a narrow strip beside each such rail. Cell samples remain available and
+legacy VTU files open with their cell-associated contour. The six independent components of each symmetric
 tensor are also exposed as scalar contours because the 0.10.1 contour menu
 selects scalar and vector arrays. A cell component is copied from the original
-tuple. No interpolation, nodal averaging, FE mesh generation or solve is needed.
+tuple. Point interpolation stays inside each chart.
 Coincident chart-boundary points retain their independent indices.
 
 The standard ZIP comment carries the input VTU SHA-256, native revision,

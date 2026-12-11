@@ -265,6 +265,12 @@
         "input_schema": {
           "type": "object",
           "properties": {
+            "whole_cap_contour": {
+              "type": "boolean",
+              "title": "Traiter le contour entier de la face d’extrémité",
+              "description": "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.",
+              "default": false
+            },
             "selection": {
               "type": "array",
               "title": "Native design edges or face",
@@ -303,6 +309,12 @@
         "input_schema": {
           "type": "object",
           "properties": {
+            "whole_cap_contour": {
+              "type": "boolean",
+              "title": "Traiter le contour entier de la face d’extrémité",
+              "description": "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.",
+              "default": false
+            },
             "selection": {
               "type": "array",
               "title": "Native design edges or face",

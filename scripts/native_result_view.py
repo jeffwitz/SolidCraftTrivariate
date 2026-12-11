@@ -8,7 +8,7 @@ def _read(path):
     return json.loads(Path(path).read_bytes())
 
 
-def export_result(run_dir, feature_path, job_path, engine):
+def export_result(run_dir, feature_path, job_path, engine, *, output_path=None):
     import numpy as np
     import vtk
     from vtk.util.numpy_support import numpy_to_vtk
@@ -27,17 +27,30 @@ def export_result(run_dir, feature_path, job_path, engine):
     points.SetDataTypeToDouble()
     grid.SetPoints(points)
     quantities = {k: [] for k in ("displacement_mm", "displacement_norm_mm", "strain",
-                                   "stress_mpa", "von_mises_mpa")}
+                                   "stress_mpa", "von_mises_mpa", "point_strain",
+                                   "point_stress_mpa", "point_von_mises_mpa")}
     subdivisions = 6
     x = np.linspace(0, 1, subdivisions + 1)
-    centers = (x[1:] + x[:-1])/2
     offsets = [(0,0,0), (1,0,0), (1,1,0), (0,1,0), (0,0,1), (1,0,1), (1,1,1), (0,1,1)]
     for parent, cell in cells(result, parents, order):
-        xyz, u = evaluate(parent, cell, x, material, stresses=False)
-        eps, sig, mises = evaluate(parent, cell, centers, material, stresses=True)
+        samples = np.stack(np.meshgrid(x, x, x, indexing="ij"), axis=-1).reshape(-1, 3)
+        # Clip only the display vertices on certified singular rails. Samples
+        # and coordinates move together, so no stress is assigned to the rail.
+        for (axis, upper), (other, side) in cell.get("rails", []):
+            rail = (samples[:, axis] == upper) & (samples[:, other] == side)
+            samples[rail, axis] += (-1 if upper else 1) / (2 * subdivisions)
+        xyz, u = evaluate(parent, cell, samples, material, stresses=False, point_cloud=True)
+        nodal_eps, nodal_sig, nodal_vm = evaluate(
+            parent, cell, samples, material, stresses=True, point_cloud=True)
+        lattice = samples.reshape(len(x), len(x), len(x), 3)
+        centers = sum(lattice[a:a+subdivisions, b:b+subdivisions, c:c+subdivisions]
+                      for a, b, c in offsets) / len(offsets)
+        eps, sig, mises = evaluate(parent, cell, centers.reshape(-1, 3), material,
+                                   stresses=True, point_cloud=True)
         for key, data, size in (("displacement_mm", u, 3),
                                 ("displacement_norm_mm", np.linalg.norm(u, axis=-1), 1),
-                                ("strain", eps, 9), ("stress_mpa", sig, 9),
+                                ("point_strain", nodal_eps, 9), ("point_stress_mpa", nodal_sig, 9),
+                                ("point_von_mises_mpa", nodal_vm, 1), ("strain", eps, 9), ("stress_mpa", sig, 9),
                                 ("von_mises_mpa", mises, 1)):
             if not np.all(np.isfinite(data)):
                 raise ValueError(f"nonfinite field {key}")
@@ -53,7 +66,7 @@ def export_result(run_dir, feature_path, job_path, engine):
     if grid.GetNumberOfCells() == 0:
         raise ValueError("no analysis cells to visualize")
     for name, chunks in quantities.items():
-        target = grid.GetPointData() if name.startswith("displacement") else grid.GetCellData()
+        target = grid.GetPointData() if name.startswith(("displacement", "point_")) else grid.GetCellData()
         arr = numpy_to_vtk(np.vstack(chunks), deep=True)
         arr.SetName(name)
         target.AddArray(arr)
@@ -72,7 +85,7 @@ def export_result(run_dir, feature_path, job_path, engine):
         arr = numpy_to_vtk(np.asarray(result[name], dtype=float).reshape(1,-1), deep=True)
         arr.SetName(name)
         grid.GetFieldData().AddArray(arr)
-    path = run_dir / "result.vtu"
+    path = Path(output_path) if output_path else run_dir / "result.vtu"
     write_grid(grid, path)
     return path
 

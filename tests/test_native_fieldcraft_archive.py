@@ -60,10 +60,11 @@ def compare_archive(vtu, archive, receipt):
                 required.remove(name)
                 expected = vtk_to_numpy(original).reshape(count, width)
             else:
-                tensor, component, *_ = name.split("_")
+                association = "point_" if name.startswith("point_") else ""
+                tensor, component, *_ = name.removeprefix(association).split("_")
                 tensor_name = "stress_mpa" if tensor == "stress" else "strain"
                 axis = {"xx": 0, "yy": 4, "zz": 8, "xy": 1, "xz": 2, "yz": 5}[component]
-                expected = vtk_to_numpy(arrays.GetArray(tensor_name))[:, axis:axis+1]
+                expected = vtk_to_numpy(arrays.GetArray(association + tensor_name))[:, axis:axis+1]
             np.testing.assert_array_equal(saved, expected, err_msg=name)
         assert not required, required
     assert not data.read(1)
@@ -98,7 +99,17 @@ def discontinuous_cells(path, rng, index):
         array = numpy_to_vtk(np.ascontiguousarray(values), deep=True)
         array.SetName(name)
         assoc.AddArray(array)
+    if index % 2:
+        for name in ("strain", "stress_mpa", "von_mises_mpa"):
+            cell_values = vtk_to_numpy(grid.GetCellData().GetArray(name))
+            values = np.repeat(cell_values, 8, axis=0)
+            for vertex in range(8):
+                values[vertex::8] *= 1 + vertex / 8
+            array = numpy_to_vtk(np.ascontiguousarray(values), deep=True)
+            array.SetName("point_" + name)
+            grid.GetPointData().AddArray(array)
     writer = vtk.vtkXMLUnstructuredGridWriter()
+    writer.SetDataModeToBinary()
     writer.SetInputData(grid)
     writer.SetFileName(str(path))
     assert writer.Write() == 1

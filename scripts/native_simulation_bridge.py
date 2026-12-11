@@ -231,6 +231,7 @@ class Companion:
             raise RuntimeError(
                 f"Calcul terminé. L’export des champs a échoué. {error}"
             ) from error
+        meta["display_version"] = 2
         meta["vtu"] = str(vtu.resolve(strict=True))
         self.record("complete", "Calcul terminé. Les champs sont disponibles.", meta)
 
@@ -257,7 +258,18 @@ class Companion:
                                  "Le VTU reste disponible dans ParaView.")
             from native_fieldcraft_archive import export_archive
 
-            archive = vtu.parent / f"{last['engine']}-{Path(last['folder']).name}.fieldcraft"
+            if last.get("display_version") != 2:
+                from native_result_view import export_result
+
+                run = Path(last["folder"])
+                with tempfile.TemporaryDirectory(dir=vtu.parent) as temp:
+                    staged = Path(temp) / "fields.vtu"
+                    export_result(vtu.parent, run / "feature.json", run / "job.json",
+                                  last["engine"], output_path=staged)
+                    vtu = vtu.with_name("fields-v2.vtu")
+                    staged.replace(vtu)
+                last = {**last, "display_version": 2, "vtu": str(vtu)}
+            archive = vtu.parent / f"{last['engine']}-{Path(last['folder']).name}-v2.fieldcraft"
             if not archive.exists():
                 with tempfile.TemporaryDirectory(dir=vtu.parent) as temp:
                     staged = Path(temp) / archive.name

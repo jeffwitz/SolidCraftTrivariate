@@ -1,7 +1,7 @@
 """Sample polynomial Q2 displacements on original NURBS maps for display.
 
 This adapts the independent S5.5 chamfer field receiver (render_solution.py).
-Tensor stresses are evaluated only at interior display-cell centers.
+Stress samples use the gradient on the selected cell.
 """
 from itertools import product
 
@@ -13,32 +13,45 @@ def tensor(factors, coefficients):
     return np.einsum("ui,vj,wk,ijkh->uvwh", *factors, coefficients, optimize=True)
 
 
-def evaluate(parent, cell, x, material, *, stresses):
+def evaluate(parent, cell, x, material, *, stresses, point_cloud=False):
+    """Sample a tensor grid or the chart-local coordinates of distinct points."""
+    axes = x.T if point_cloud else [x] * 3
+
+    def contract(factors, net):
+        if point_cloud:
+            return np.einsum("ni,nj,nk,ijkh->nh", *factors, net, optimize=True)
+        return tensor(factors, net)
+
     bounds = np.asarray(cell["domain"])
     widths = bounds[:, 1] - bounds[:, 0]
     knots = [[a / b for a, b in axis] for axis in parent["knots"]]
     bases = [BSpline(k, np.eye(n), d, extrapolate=False)
              for k, n, d in zip(knots, parent["shape"], parent["degrees"])]
-    params = [lower + x * width for lower, width in zip(bounds[:, 0], widths)]
+    params = [lower + t * width for t, lower, width in zip(axes, bounds[:, 0], widths)]
+    if stresses and point_cloud:
+        # Select the interior span at a repeated upper knot (left derivative).
+        for i, t in enumerate(axes):
+            upper = bounds[i, 1]
+            params[i][t == 1] = np.nextafter(upper, bounds[i, 0])
     native = [basis(t) for basis, t in zip(bases, params)]
     net = np.asarray(parent["controls"], dtype=float).reshape(*parent["shape"], 4)
-    h = tensor(native, net)
+    h = contract(native, net)
     xyz = h[..., :3] / h[..., 3:]
-    lag = np.stack((2*(x-.5)*(x-1), 4*x*(1-x), 2*x*(x-.5)), axis=1)
+    lag = [np.stack((2*(t-.5)*(t-1), 4*t*(1-t), 2*t*(t-.5)), axis=1) for t in axes]
     nodes = np.asarray(cell["u_mm"]).reshape(3, 3, 3, 3)
-    displacement = tensor([lag]*3, nodes)
+    displacement = contract(lag, nodes)
     if not stresses:
         return xyz, displacement
-    if np.any((x <= 0) | (x >= 1)):
+    if not point_cloud and np.any((x <= 0) | (x >= 1)):
         raise ValueError("stress samples must lie strictly inside each cell")
     jac, du = [], []
-    deriv = np.stack((4*x-3, 4-8*x, 4*x-1), axis=1)
+    deriv = [np.stack((4*t-3, 4-8*t, 4*t-1), axis=1) for t in axes]
     for i in range(3):
         factors = native.copy()
         factors[i] = bases[i](params[i], nu=1) * widths[i]
-        dh = tensor(factors, net)
+        dh = contract(factors, net)
         jac.append((dh[..., :3] - xyz*dh[..., 3:]) / h[..., 3:])
-        du.append(tensor([deriv if j == i else lag for j in range(3)], nodes))
+        du.append(contract([deriv[j] if j == i else lag[j] for j in range(3)], nodes))
     jac = np.stack(jac, axis=-1)
     if not np.all(np.linalg.det(jac) > 0):
         raise ValueError("invalid interior geometry in display sampling")

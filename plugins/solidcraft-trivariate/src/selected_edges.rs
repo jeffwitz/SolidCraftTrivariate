@@ -1876,6 +1876,14 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .and_then(Value::as_array)
         .ok_or_else(|| bad("selection", "expected a nonempty selection array"))?;
     let body = one_body(selection)?;
+    let whole_cap_contour = params
+        .get("whole_cap_contour")
+        .map(|v| {
+            v.as_bool()
+                .ok_or_else(|| bad("whole_cap_contour", "Expected a boolean."))
+        })
+        .transpose()?
+        .unwrap_or(false);
     if let Some(import) = section_edges::section_import(&body)? {
         let (face_items, edge_items): (Vec<_>, Vec<_>) = selection
             .iter()
@@ -1887,7 +1895,13 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                 "A face is selected. Pick one vertical edge of the native body.",
             ));
         }
-        return section_edges::apply(import, &body, entry, amount, &edge_items);
+        return section_edges::apply(import, &body, entry, amount, &edge_items, whole_cap_contour);
+    }
+    if whole_cap_contour {
+        return Err(bad(
+            "selection",
+            "Le contour entier requiert une extrusion à historique natif.",
+        ));
     }
     let NativeImport {
         feature_id,

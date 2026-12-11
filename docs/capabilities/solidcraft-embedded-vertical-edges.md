@@ -179,3 +179,15 @@ and the measured solid volume with the two recorded states. When delivering
 an interactive undo example, open the preceding geometry and apply the final
 edit in the visible session; opening a file with the edit already saved
 does not put that edit on the session's undo stack.
+
+### Whole cap contour from a single edge
+
+The desktop fillet and chamfer commands expose an opt-in whole-contour
+selection for native section histories. One or more verified horizontal
+edges must resolve to the same sketch contour and the same cap side. With
+the option disabled all sketch entities on that contour must be selected.
+The native constructor still decides whether it can treat the full contour.
+An interior split between two connected presentation faces with identical
+design identity and identical certified oriented axis-plane normals is
+reported as a partition seam. Unknown curved edges retain the usual
+selection refusal. The option adds no native history or geometry format.

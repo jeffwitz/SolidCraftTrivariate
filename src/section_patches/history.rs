@@ -12,9 +12,9 @@ mod floor_pick;
 pub use floor_pick::PocketFloorPick;
 
 use super::caps::CapTreatment;
-use super::treatments::{treat_vertex, VertexTreatment};
+use super::treatments::{VertexTreatment, treat_vertex};
 use crate::edge_ops::{EdgeOperation, RationalMeasure};
-use crate::json::{object, Json};
+use crate::json::{Json, object};
 use crate::nurbs_body::NurbsBody;
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -577,6 +577,7 @@ fn contours(recipe: &Json) -> Result<Vec<(String, Vec<RecipeEntity>)>> {
 /// Pick resolution data of one state: the wall entity of every split-edge
 /// STEP face, the contours of the treated recipe and the treatments.
 pub struct PickResolver {
+    plane_normals: std::collections::BTreeMap<usize, (usize, bool)>,
     face_regions: Vec<usize>,
     floor_rims: Vec<floor_pick::FloorRim>,
     /// Role and sketch entity of every split-edge STEP face.
@@ -605,7 +606,11 @@ impl SectionHistory {
     /// The resolver of another body of this definition (a native state):
     /// its split-edge faces, this history's contours and vertical steps.
     pub fn resolver_for(&self, body: &NurbsBody) -> Result<PickResolver> {
-        let face_regions = body.split_edge_face_regions()?;
+        let (_, planes, face_regions) = body.split_edge_presentation()?;
+        let plane_normals = planes
+            .into_iter()
+            .map(|(i, plane)| (i, plane.normal))
+            .collect();
         let faces = face_regions
             .iter()
             .copied()
@@ -621,6 +626,7 @@ impl SectionHistory {
             })
             .collect();
         Ok(PickResolver {
+            plane_normals,
             faces,
             face_regions,
             floor_rims: Vec::new(),
@@ -636,6 +642,28 @@ impl SectionHistory {
 }
 
 impl PickResolver {
+    /// An actual shared host edge inside the same design face. For separate
+    /// regions, equal oriented exact plane normals and the common edge prove
+    /// coplanarity. Curved carriers require separate evidence.
+    pub fn is_planar_partition_seam(&self, body: &NurbsBody, faces: [usize; 2]) -> bool {
+        let [a, b] = faces;
+        let (Some(ra), Some(rb)) = (self.face_regions.get(a), self.face_regions.get(b)) else {
+            return false;
+        };
+        let (Some(ra), Some(rb)) = (
+            body.boundary_regions.get(*ra),
+            body.boundary_regions.get(*rb),
+        ) else {
+            return false;
+        };
+        ra.feature == rb.feature
+            && ra.lineage == rb.lineage
+            && self
+                .plane_normals
+                .get(&a)
+                .is_some_and(|normal| self.plane_normals.get(&b) == Some(normal))
+    }
+
     /// Resolve a horizontal edge between a cap face and a wall (or a cap
     /// treatment surface) to the wall's contour and the cap side.
     pub fn resolve_cap(&self, faces: [usize; 2]) -> Result<CapPick> {

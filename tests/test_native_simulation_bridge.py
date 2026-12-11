@@ -167,6 +167,27 @@ class NativeCompanionTests(unittest.TestCase):
             self.assertEqual(archive.read_bytes(), b"archive")
             self.assertEqual(self.solves, 2)
 
+    def test_reopen_upgrades_cached_display_without_solving(self):
+        receipt = self.simulate(self.request)
+        receipt.pop("display_version")
+        bridge.write_json(self.worker.receipt, receipt)
+        original = Path(receipt["vtu"])
+        original.write_bytes(b"old")
+        def export(run, feature, job, engine, *, output_path):
+            self.assertEqual(run, original.parent)
+            output_path.write_bytes(b"new")
+        def archive(vtu, receipt, cli, destination):
+            self.assertEqual(vtu.read_bytes(), b"new")
+            destination.write_bytes(b"new project")
+        with patch.dict(sys.modules, {
+            "native_result_view": SimpleNamespace(export_result=export),
+            "native_fieldcraft_archive": SimpleNamespace(export_archive=archive),
+        }), patch.object(bridge.subprocess, "Popen"):
+            self.worker.open(bridge.identity(self.request))
+        self.assertEqual(original.read_bytes(), b"old")
+        self.assertEqual(self.status()["display_version"], 2)
+        self.assertEqual(self.solves, 1)
+
     def test_failed_open_preserves_solution_and_explicit_paraview_retry(self):
         result = self.simulate(self.request)
         request = bridge.identity(self.request)

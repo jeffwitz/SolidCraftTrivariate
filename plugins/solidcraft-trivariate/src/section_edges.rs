@@ -335,6 +335,7 @@ pub(super) fn apply(
     entry: &str,
     amount: f64,
     edge_items: &[Value],
+    whole_cap_contour: bool,
 ) -> Result<String, PluginError> {
     let SectionImport {
         feature_id,
@@ -380,9 +381,13 @@ pub(super) fn apply(
             let [a, b] = sides.as_slice() else {
                 return Err(bad("selection", "a selected edge must join two faces"));
             };
+            let faces = [face_ordinal(a, feature_id)?, face_ordinal(b, feature_id)?];
+            if faces[0] == faces[1] || resolver.is_planar_partition_seam(feature.body(), faces) {
+                return Err(bad("selection", "Cette couture appartient à la même face. Sélectionnez une arête entre deux faces de conception."));
+            }
             Ok((
                 edge,
-                [face_ordinal(a, feature_id)?, face_ordinal(b, feature_id)?],
+                faces,
                 item.get("point")
                     .filter(|p| !p.is_null())
                     .map(|p| vec3(p, "selection"))
@@ -399,7 +404,9 @@ pub(super) fn apply(
         )
     };
     let vertical = match picked.as_slice() {
-        [(edge, faces, _)] => resolver.resolve(*faces).ok().map(|pick| (edge, pick)),
+        [(edge, faces, _)] if !whole_cap_contour => {
+            resolver.resolve(*faces).ok().map(|pick| (edge, pick))
+        }
         _ => None,
     };
     let mut report = match vertical {
@@ -437,7 +444,7 @@ pub(super) fn apply(
                 contour,
                 upper,
                 floor,
-            } = cap_target(&feature, &resolver, &picked)?;
+            } = cap_target(&feature, &resolver, &picked, whole_cap_contour)?;
             if floor && entry != "chamfer" {
                 return Err(bad(
                     "selection",
@@ -457,6 +464,9 @@ pub(super) fn apply(
                     return bad("selection", format!("{message} ({e})"));
                 }
 
+                if e == "native_cap_no_plain_span" {
+                    return bad("selection", "Le noyau a reconnu le contour mais ne trouve aucune portée d’extrusion droite pour y construire le traitement (native_cap_no_plain_span).");
+                }
                 if matches!(e, "native_cap_treatment_exceeds_layer" | "native_cap_blind_floor_clearance") {
                     let limit = feature.section().recipe().ok().and_then(|recipe| {
                         let ops = recipe.field("operations").ok()?.items().ok()?;
@@ -986,6 +996,7 @@ fn cap_target(
     feature: &NativeFeature,
     resolver: &solidcraft_trivariate::section_patches::PickResolver,
     picked: &[(&EdgeRow, [usize; 2], Option<[f64; 3]>)],
+    whole_cap_contour: bool,
 ) -> Result<CapTarget, PluginError> {
     let mut target = None;
     let mut covered = std::collections::BTreeSet::new();
@@ -1037,11 +1048,11 @@ fn cap_target(
     }
     let required = resolver.contour_entities(&target.contour);
     let missing = required.iter().filter(|e| !covered.contains(*e)).count();
-    if missing > 0 {
+    if missing > 0 && !whole_cap_contour {
         return Err(bad(
             "selection",
             format!(
-                "Select every edge of this contour on the cap ({missing} of {} edges are missing); partial contours are not supported yet.",
+                "Sélectionnez toutes les arêtes du contour (il en manque {missing} sur {}) ou activez « Traiter le contour entier ».",
                 required.len()
             ),
         ));

@@ -546,7 +546,7 @@ impl NurbsBody {
 
     /// The exported shell, its plane presentations and the region of each
     /// face.
-    fn split_edge_presentation(
+    pub(crate) fn split_edge_presentation(
         &self,
     ) -> std::result::Result<
         (

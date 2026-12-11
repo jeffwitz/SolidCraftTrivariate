@@ -9,9 +9,7 @@ from fieldcraft_iga_bridge import run, sha256
 
 
 def _write_display_copy(source, output):
-    import numpy as np
     import vtk
-    from vtk.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 
     reader = vtk.vtkXMLUnstructuredGridReader()
     reader.SetFileName(str(source))
@@ -21,24 +19,34 @@ def _write_display_copy(source, output):
         raise ValueError("Invalid native VTU display grid")
     # FieldCraft stores nine-component tensors, but its contour selector only
     # offers scalar and vector arrays. Expose all independent physical entries.
-    fields = grid.GetCellData()
-    for name, prefix, suffix in (("stress_mpa", "stress", "_mpa"), ("strain", "strain", "")):
-        array = fields.GetArray(name)
-        if array is None or array.GetNumberOfComponents() != 9:
-            raise ValueError(f"Missing native cell tensor: {name}")
-        values = vtk_to_numpy(array)
-        if len(values) != grid.GetNumberOfCells() or not np.isfinite(values).all():
-            raise ValueError(f"Invalid native cell tensor: {name}")
-        for component, index in (("xx", 0), ("yy", 4), ("zz", 8), ("xy", 1), ("xz", 2), ("yz", 5)):
-            display = numpy_to_vtk(np.ascontiguousarray(values[:, index]), deep=True)
-            display.SetName(f"{prefix}_{component}{suffix}")
-            fields.AddArray(display)
+    for fields, prefix in ((grid.GetCellData(), ""), (grid.GetPointData(), "point_")):
+        if prefix and not fields.HasArray("point_stress_mpa"):
+            continue
+        _add_components(fields, prefix, grid.GetNumberOfPoints() if prefix else grid.GetNumberOfCells())
     writer = vtk.vtkXMLUnstructuredGridWriter()
+    writer.SetDataModeToBinary()
     writer.SetInputData(grid)
     writer.SetFileName(str(output))
     if writer.Write() != 1 or writer.GetErrorCode():
         raise OSError("Could not write FieldCraft display grid")
-    return grid.GetNumberOfPoints(), grid.GetNumberOfCells()
+    return grid.GetNumberOfPoints(), grid.GetNumberOfCells(), bool(grid.GetPointData().HasArray("point_von_mises_mpa"))
+
+
+def _add_components(fields, association_prefix, count):
+    import numpy as np
+    from vtk.util.numpy_support import numpy_to_vtk, vtk_to_numpy
+
+    for name, prefix, suffix in (("stress_mpa", "stress", "_mpa"), ("strain", "strain", "")):
+        array = fields.GetArray(association_prefix + name)
+        if array is None or array.GetNumberOfComponents() != 9:
+            raise ValueError(f"Missing native cell tensor: {name}")
+        values = vtk_to_numpy(array)
+        if len(values) != count or not np.isfinite(values).all():
+            raise ValueError(f"Invalid native cell tensor: {name}")
+        for component, index in (("xx", 0), ("yy", 4), ("zz", 8), ("xy", 1), ("xz", 2), ("yz", 5)):
+            display = numpy_to_vtk(np.ascontiguousarray(values[:, index]), deep=True)
+            display.SetName(f"{association_prefix}{prefix}_{component}{suffix}")
+            fields.AddArray(display)
 
 
 def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
@@ -65,7 +73,9 @@ def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
         display = stage / "display.vtu"
         archive = stage / "study.fieldcraft"
         script = stage / "commands.json"
-        points, cells = _write_display_copy(source, display)
+        points, cells, point_stress = _write_display_copy(source, display)
+        if quantity == "von_mises_mpa" and point_stress:
+            quantity = "point_von_mises_mpa"
         view = {"field": quantity, "association": "cell" if quantity == "von_mises_mpa" else "point",
                 "displacement": "displacement_mm", "scale": amplification, "show": True}
         def command_sequence(commands):

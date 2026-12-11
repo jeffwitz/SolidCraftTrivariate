@@ -21,8 +21,10 @@ Coincident chart-boundary points retain their independent indices.
 The standard ZIP comment carries the input VTU SHA-256, native revision,
 geometry and job digests, study identifier, engine and field, energy, total
 reaction and free DOF count. It can be read with `unzip -z study.fieldcraft`.
-FieldCraft may omit this comment when resaving its own project. Keep the
-original companion archive and immutable study receipt for provenance.
+The 0.10.1 Save As command removed this comment in a real read/save test.
+The embedded external field frame survived. This release has no native project
+note or user-metadata slot. Keep the original companion archive and immutable
+study receipt for provenance.
 
 Incomplete inputs, unsupported initial contours, negative or nonfinite
 magnification and invalid reader round trips leave the existing archive intact.
@@ -40,3 +42,8 @@ FIELDCRAFT_EXTERNAL_CLI=/path/to/fieldcraft-cli python3 -m unittest discover -s 
 This reception used release v0.10.1 (6058f82af98fbfb8524fbd74a55926a6787956b5).
 It also compared every tuple in five native studies from the S5.7 desktop reception
 (two Rust filleted pockets and the common Rust/G+Smo/MFEM drilled part).
+
+In the 2 mm pocket, chart-local cells 2159 and 2627 (zero-based VTU order)
+share a physical face with distinct point IDs. Their interior von Mises values
+are 1.1016361091710978 and 2.119509790499509 MPa. Both values survived the
+archive round trip exactly. These are interior samples beside the interface.

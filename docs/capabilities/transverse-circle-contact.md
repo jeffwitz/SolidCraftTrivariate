@@ -26,7 +26,12 @@ The historical crossed-tool Boolean splits paired Bernstein spans at exact
 levels. Its bounded NURBS counterpart synchronizes four full graph profiles
 on a shared ordinate partition. The centered box/cylinder constructor
 requires a through-cylinder. None directly accepts a native pocket with an
-existing floor and upper fillet as an operand.
+existing floor and upper fillet as an operand. The travelling-bore family
+already uses half-angle parameters and homogeneous arc middles. Its bounded
+variant keeps clipping lines fixed and bounds the deviation of its rounded arc
+from a specific circle. Here the original cylindrical wall stays exact, with
+the error carried by the new transverse trace. The Steinmetz charts apply to
+equal-radius crossed through-bores and do not supply a blind floor.
 
 Run `cargo test --profile iter --locked --offline --test transverse_circle_contact`
 for both desktop witnesses, 50 seeded translated and scaled section frames,

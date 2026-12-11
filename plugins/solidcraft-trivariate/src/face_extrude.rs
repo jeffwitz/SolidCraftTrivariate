@@ -271,10 +271,14 @@ fn treated_stock_section(
     frame: &Frame,
 ) -> Result<Option<([[f64; 2]; 2], f64)>, PluginError> {
     let bad_model = |e| invalid("model", e);
-    let root = stock
-        .field("solidcraft_operand")
-        .and_then(|h| h.field("root_model"))
-        .map_err(bad_model)?;
+    let root = if face_profile_extrusion::is_persistent_cap_stock(stock) {
+        stock.field("source_model")
+    } else {
+        stock
+            .field("solidcraft_operand")
+            .and_then(|h| h.field("root_model"))
+    }
+    .map_err(bad_model)?;
     let blocks = root
         .field("blocks")
         .and_then(|v| v.items())
@@ -385,6 +389,9 @@ fn stock_route(
     support: Option<&str>,
     depth: f64,
 ) -> Result<StockRoute, PluginError> {
+    if operation == "cut" && face_profile_extrusion::is_persistent_cap_stock(stock) {
+        return Ok(StockRoute::ReplayTreatedStock);
+    }
     if solidcraft_trivariate::embedded_edge_edit::is_operand(stock) {
         if operation == "cut" && support.is_some() {
             return Ok(StockRoute::EmbeddedThroughCut);

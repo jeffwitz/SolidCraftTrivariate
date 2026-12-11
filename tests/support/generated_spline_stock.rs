@@ -78,8 +78,9 @@ fn generate(seed: u64, rational: bool, scalloped: bool) -> Result<Json, String> 
     let base = interchange::build(&source)?;
     let rounded = match treat_edges(request(
         &base,
-        SelectionTarget::Face {
+        SelectionTarget::OuterCapEdges {
             design_face: cap("cap_end"),
+            lateral_faces: ["south", "east", "north", "west"].map(wall),
         },
         EdgeOperation::Fillet {
             radius_mm: mm(2 * scale as i128, 1),

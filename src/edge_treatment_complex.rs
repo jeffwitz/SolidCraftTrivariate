@@ -2018,7 +2018,7 @@ pub(crate) fn replay_independent_operations(
         replay_legacy_operations(root, &operations[..split])?
     };
     let mut before_cut = None;
-    for request in &operations[split..] {
+    for (offset, request) in operations[split..].iter().enumerate() {
         if request.field("selection_space").and_then(|v| v.text()).ok() != Some("current") {
             return Err("native operation history cannot return to root selection space");
         }
@@ -2031,7 +2031,17 @@ pub(crate) fn replay_independent_operations(
                 .and_then(|v| v.text())
                 .ok()
                 == Some("outer_cap_edges");
-        let next = if outer {
+        let next = if outer && split + offset == 0 {
+            // The through-cut following a closed cap edit operates on a
+            // temporary span view of the authenticated persistent NURBS parent.
+            let edge = crate::edge_ops::history::decode_treat_edges_v1(root, request)?;
+            let crate::edge_ops::EdgeTreatmentOutcome::Accepted { model, .. } =
+                crate::edge_ops::treat_edges(edge)
+            else {
+                return Err("persistent cap before through cut failed replay");
+            };
+            crate::face_profile_extrusion::persistent_cap_cut_view(&model)?
+        } else if outer {
             let (stock, cut) = before_cut
                 .take()
                 .ok_or("outer perimeter requires a preceding native through cut")?;

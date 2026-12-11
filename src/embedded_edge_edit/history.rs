@@ -230,6 +230,37 @@ fn replay(model: &Json) -> Result<(State, Option<LipHistory>)> {
             "native operation replay budget exceeded",
         ));
     }
+    if crate::face_profile_extrusion::is_persistent_cap_stock(model) {
+        let request = crate::edge_ops::history::decode_treat_edges_v1(source, &operations[0])
+            .map_err(|e| error(RefusalCode::OperandNotNative, e))?;
+        if crate::edge_ops::history::encode_treat_edges_v1(&request) != operations[0]
+            || policy_json(&policy) != policy_json(&PreparationPolicy::default())
+            || source.field("solidcraft_operand").is_ok()
+            || is_operand(source)
+            || request.regularity != RegularityMode::Geometric
+        {
+            return Err(error(
+                RefusalCode::OperandNotNative,
+                "invalid native perimeter source or record",
+            ));
+        }
+        let (body, _) = crate::edge_ops::request::native_perimeter::construct(&request)?;
+        if model.field("body").ok() != Some(&body.to_json()) {
+            return Err(error(
+                RefusalCode::OperandNotNative,
+                "stored perimeter differs from exact parent replay",
+            ));
+        }
+        return Ok((
+            State {
+                baseline: body.clone(),
+                current: body,
+                latest: BTreeMap::new(),
+                latest_parent_ids: BTreeMap::new(),
+            },
+            None,
+        ));
+    }
     // A curved lip keeps the audited preceding edit history as its source.
     // Rebuild its unchanged parent layout and its edited wall from that source.
     if source.field("solidcraft_operand").is_ok() {

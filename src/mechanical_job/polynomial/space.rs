@@ -113,21 +113,29 @@ fn face_nodes(
 }
 
 pub(super) fn build(body: &NurbsBody) -> Result<Space> {
-    build_space(body, None)
+    build_space(body, None, 0)
 }
 
 pub(super) fn build_certified(body: &NurbsBody, max_cells: usize) -> Result<Space> {
+    build_certified_at_level(body, max_cells, 0)
+}
+pub(super) fn build_certified_at_level(
+    body: &NurbsBody,
+    budget: usize,
+    level: usize,
+) -> Result<Space> {
     body.validate_interface_orientation()?;
-    build_space(body, Some(max_cells))
+    build_space(body, Some(budget), level)
 }
 
-fn build_space(body: &NurbsBody, budget: Option<usize>) -> Result<Space> {
+fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<Space> {
     let certified = budget.is_some();
     let mut by_parent = BTreeMap::<String, Vec<_>>::new();
     if let Some(budget) = budget {
         let views = body
             .exact_conforming_cells(budget)
             .map_err(|_| "native conforming span extraction failed or exceeded cell budget")?;
+        super::refinement::check_budget(views.len(), level, budget)?;
         for cell in views {
             by_parent
                 .entry(cell.parent_id.clone())
@@ -153,42 +161,35 @@ fn build_space(body: &NurbsBody, budget: Option<usize>) -> Result<Space> {
                 .extract_bezier()
                 .map_err(|_| "native span extraction failed")?
         };
-        for cell in views {
-            let coords = cell.domain.map(|[a, b]| {
-                let lo = q(a);
-                let hi = q(b);
-                let mid = (&lo + &hi) / num_bigint::BigInt::from(2);
-                [lo, mid, hi]
-            });
-            let dofs = std::array::from_fn(|n| {
-                let at = index(n);
-                let key = [0, 1, 2].map(|a| coords[a][at[a]].clone());
-                *nodes.entry(key).or_insert_with(|| {
-                    count += 1;
-                    count - 1
-                })
-            });
-            let geometry = RationalBezierMap::native_span(
-                cell.block.degrees,
-                cell.block
-                    .controls
-                    .iter()
-                    .map(|p| p.map(|v| v as f64))
-                    .collect(),
-            )
-            .map_err(|_| "invalid native span map")?;
+        for source in views {
             let rails = if certified {
-                certificate::classify(cell.block.degrees, &cell.block.controls)?
+                certificate::classify(source.block.degrees, &source.block.controls)?
             } else {
                 Vec::new()
             };
-            cells.push(Cell {
-                rails,
-                patch,
-                domain: cell.domain,
-                dofs,
-                geometry,
-            });
+            for restricted in super::refinement::subcells(&source, &rails, level)? {
+                let coords = restricted.domain.map(|[a, b]| {
+                    let lo = q(a);
+                    let hi = q(b);
+                    let mid = (&lo + &hi) / num_bigint::BigInt::from(2);
+                    [lo, mid, hi]
+                });
+                let dofs = std::array::from_fn(|n| {
+                    let at = index(n);
+                    let key = [0, 1, 2].map(|a| coords[a][at[a]].clone());
+                    *nodes.entry(key).or_insert_with(|| {
+                        count += 1;
+                        count - 1
+                    })
+                });
+                cells.push(Cell {
+                    rails: restricted.rails,
+                    patch,
+                    domain: restricted.domain,
+                    dofs,
+                    geometry: restricted.geometry,
+                });
+            }
         }
         lattices.push(nodes);
     }

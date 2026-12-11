@@ -1,19 +1,34 @@
 # Project status
 
-**Derived conforming analysis (route C), first desktop-model replay.** At
-`313f9898`, the certified Rust polynomial Q2/C0 driver solved the compact
-filleted pocket at h0 with 5 native parents, 13 analysis cells and 438 free
-vector DOFs. The crossed desktop revision `48141c4d` gave 59 parents, 59
-cells and 1,947 free DOFs with the start face fixed and end face loaded.
-Both native input files retained their SHA-256 after solving. The crossed
-construction already produced the 59 parents before analysis. Demonstrating
-local editing after a crossing and measuring amplification on progressively
-closer partitions remain open. No owner decision is needed.
+**Derived partition diagnostics.** The exact rectangular-interface conformer now
+provides prospective span counts per parent and axis under a caller-supplied
+cell budget. A T junction with a 1/10000-width branch exercises propagation,
+budget refusal, and unchanged persistent parents. On one three-parent axial bar,
+exact Q2 hanging-face restrictions (144 free vector DOFs) and the derived
+four-cell conforming solve (180) both recover the analytical displacement and
+0.064 N mm energy. Reproduce with `cargo test --profile iter --lib
+axial_load_transmitted_across_a_partial_q2_trace -- --nocapture`. This is a
+linear patch test for affine half-face joins; it does not assess bending,
+general mortar coupling or singular interfaces.
+
+**Local construction and derived conforming analysis (route C).** The crossing
+constructor sweeps each planar chart over its own material intervals. The
+27-parent filleted desktop model produces the same 59 conforming cells and
+1,947 free vector DOFs as the old 59-parent revision at h0. Old revisions
+retain their original replay context; editing the crossing creates a separate
+revision. SolidCraft saved and reopened both the isolated part and the
+28-parent L stock. The latter preserves its adjacent stock parent. A subsequent
+local bore on the opposite arm preserves all crossed-region parents. Replacing
+the earlier opening fillet replays the crossing. An additional chamfer on
+the bottom stock perimeter is still refused. The local interval connector
+supports oriented columns with affine axial overlap; crossing arbitrary
+unsynchronised closed splines remains outside the geometric contract.
+See [reproduction and inputs](reviews/local-atlas/README.md).
 
 **S6.1 — uniform h refinement for certified native Q2/C0 fields (candidate, 2026-12-11).**
 Branch `luna/s61-h-refinement`, based on `847a7a5b`. The certified Rust
 mechanics path now accepts a uniform h level from the CLI, desktop companion
-and Simulation workspace. Exact knot insertion on a temporary body copy
+and Simulation workspace. Exact restriction of conforming Bézier cells
 splits each current conforming analysis cell in three parametric directions;
 the five persistent parents and the native history remain unchanged. The
 50-case generated rail suite passes at h0 and h1, with exact axial-energy
@@ -33,15 +48,14 @@ from saved coefficients when first opened in FieldCraft. See
 
 The plugin's Results action now reports the companion's actual state and
 failure detail when the current study has no solution, instead of mislabeling
-a failed solve as a stale revision. On the 59-parent orthogonal pocket-cut
-witness, h0 completed; h1 currently refuses during exact analysis knot
-insertion, and the user's h3 request exceeded the study's 1,024-cell budget.
-This connected repartitioned body is therefore not yet qualified for h
-refinement. The GUI result-open failure was a misleading status message; it
-did not indicate that the revision digest was stale. A graphical inspection
-of the rebuilt plugin remains outstanding.
+a failed solve as a stale revision. The previous whole-parent refinement hit integer capacity on the
+crossed document. Direct analysis restriction now solves the compact
+27-parent revision at h1 with 472 cells and 13,425 free vector DOFs.
+The lower reentrant rails still require a persistent paired-face
+selection and certified material addition at the bend. See the
+[edge blocker](blockers/2026-12-11-crossed-cut-edge-treatments.md).
 
-On the current 59-parent crossed-pocket document, selections on the new side
+On the historical 59-parent crossed-pocket document, selections on the new side
 cut floor/intersection are outside the cap-treatment contract. The attempted
 top-outline selection also included two side seams at z=5.1875 mm and omitted
 the two top-cap edges along y=0; the native operation refused before changing

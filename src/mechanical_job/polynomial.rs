@@ -1,7 +1,6 @@
 //! Independent polynomial Q2 displacement on replayed native geometry with certified span admission.
 mod refinement;
 mod space;
-use self::refinement::uniform_h_refine;
 use self::space::{index, Cell, Result, Space};
 use super::{cross, finite, n, norm, numbers, text, vector};
 use crate::{
@@ -275,15 +274,9 @@ fn solve_body(
     if !plan.steps.is_empty() {
         return Err("certified polynomial field currently requires no adaptive plan steps");
     }
-    let refined_body = if h_level == 0 {
-        None
-    } else {
-        Some(uniform_h_refine(body, h_level, plan.max_cells)?)
-    };
-    let body = refined_body.as_ref().unwrap_or(body);
     body.validate_interface_orientation()?;
     let space = if rule.is_some() {
-        space::build_certified(body, plan.max_cells)?
+        space::build_certified_at_level(body, plan.max_cells, h_level)?
     } else {
         space::build(body)?
     };
@@ -301,6 +294,8 @@ fn solve_body(
     });
     let [x, y, z] = lifts;
     let lifts = [x?, y?, z?];
+    let mut volume_quadrature_points = 0usize;
+    let mut volume_integration_subcells = 0usize;
     let assembly = assemble_sampled_weighted(
         space.ndof,
         space.cells.len(),
@@ -308,14 +303,18 @@ fn solve_body(
         mu,
         order,
         |i, gauss| {
-            cell_points(
+            let points = cell_points(
                 gauss,
                 if rule == Some(SingularQuadrature::Auto) {
                     &space.cells[i].rails
                 } else {
                     &[]
                 },
-            )
+            )?;
+            // Every tensor box or Duffy prism contributes one q-by-q-by-q rule.
+            volume_quadrature_points += points.len();
+            volume_integration_subcells += points.len() / gauss.len().pow(3);
+            Ok(points)
         },
         |i, p| space.cells[i].sample(p),
         |_| [0.; 3],
@@ -334,10 +333,15 @@ fn solve_body(
             text(if h_level == 0 {
                 "none"
             } else {
-                "exact_uniform_knot_insertion"
+                "exact_uniform_bezier_restriction"
             }),
         ),
         ("q", n(order)),
+        ("volume_quadrature_points", n(volume_quadrature_points)),
+        (
+            "volume_integration_subcells",
+            n(volume_integration_subcells),
+        ),
         ("cells", n(space.cells.len())),
         ("parents", n(body.parents.len())),
         ("scalar_dofs", n(space.ndof)),

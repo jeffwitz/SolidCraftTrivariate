@@ -138,3 +138,29 @@ See the [native L demonstration](../reviews/connected-crossing-profile/README.md
 
 A bounded contact can require a homogeneous control net outside the native
 i64 range as the stock scale increases. This is a checked capacity refusal.
+
+## Local axial partition
+
+The compact constructor sweeps each planar chart over the maximal axial
+intervals on which it is both present and straight. A circular opening
+fillet uses a separate interval for its rational meridian. A rectangular
+cut interrupts only the chart columns whose material it removes. The
+circular floor ends the core columns. Other columns remain continuous.
+
+The planar footprint determines the ordering and orientation of adjacent
+sides. For two neighbouring columns the constructor intersects their
+physical height intervals and maps each overlap into the two parent
+parameter domains. The result can be a partial rectangular interface.
+Single-sided intervals are classified against the original design faces.
+The certified positive map, orientation and exact trace checks also apply
+to the new partition. A unit-height footprint used for incidence is
+temporary. No common axial refinement is stored in the design.
+
+The 50 seeded comparisons in
+`compact_crossing_preserves_the_layered_maps` exercise exact and bounded
+circle contacts, unilateral width changes, four entry faces, translated
+and scaled stocks, and optional opening fillets. The reference is the
+previous layered construction. The test compares complete homogeneous
+control nets after exact affine restriction and checks the native STEP
+shell on the first four cases. For the connected L stock it separately
+checks the unmodified neighbouring parent and the native shell.

@@ -4,6 +4,7 @@
 //! construction-specific proof of global material coverage.
 
 pub(crate) mod assembly;
+pub(crate) mod axial_columns;
 pub mod codec;
 pub(crate) mod geometry;
 mod lineage;
@@ -13,6 +14,7 @@ mod split_shell;
 pub(crate) mod straight_segment;
 mod validation;
 mod views;
+pub(crate) use views::restricted_controls;
 
 use crate::{
     constraint_system::Ratio,

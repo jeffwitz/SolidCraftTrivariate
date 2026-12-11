@@ -252,6 +252,21 @@ fn certified_rail_solves_generated_extrusions_under_axial_traction() {
         let force = vector(r.field("applied_force_n").unwrap()).unwrap();
         assert!(norm([0, 1, 2].map(|d| force[d] - area * direction[d])) < 1e-9);
         let cells = r.field("sampled_cells").unwrap().items().unwrap();
+        assert_eq!(
+            r.field("volume_integration_subcells")
+                .unwrap()
+                .number::<usize>()
+                .unwrap(),
+            2
+        );
+        let order = r.field("q").unwrap().number::<usize>().unwrap();
+        assert_eq!(
+            r.field("volume_quadrature_points")
+                .unwrap()
+                .number::<usize>()
+                .unwrap(),
+            2 * order.pow(3)
+        );
         assert_eq!(cells[0].field("rails").unwrap().items().unwrap().len(), 1);
 
         let refined = solve_body(&body, &job, Some(SingularQuadrature::Auto), false, 1).unwrap();
@@ -274,3 +289,5 @@ fn certified_rail_solves_generated_extrusions_under_axial_traction() {
         assert_eq!(body, original);
     }
 }
+
+mod hanging_trace;

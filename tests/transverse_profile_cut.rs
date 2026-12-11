@@ -491,23 +491,43 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
         .unwrap()
         .clone();
     let id = profile.field("id").unwrap().text().unwrap().to_string();
-    f.set_transverse_profile(
-        solidcraft_trivariate::section_patches::TransverseProfileRequest {
-            contour: id,
-            sketch_feature: "lateral-sketch".into(),
-            host_entry_face: "attached-to-arm".into(),
-            entry_face_identity: r#"["stock-op","lateral","e4"]"#.into(),
-            frame: PocketFrame {
-                origin: xyz([10, 10, 0]),
-                x_axis: xyz([-1, 0, 0]),
-                y_axis: xyz([0, 0, 1]),
-                normal: xyz([0, 1, 0]),
-            },
-            depth: q(5, 2),
-            profile,
+    let cut = solidcraft_trivariate::section_patches::TransverseProfileRequest {
+        contour: id,
+        sketch_feature: "lateral-sketch".into(),
+        host_entry_face: "attached-to-arm".into(),
+        entry_face_identity: r#"["stock-op","lateral","e4"]"#.into(),
+        frame: PocketFrame {
+            origin: xyz([10, 10, 0]),
+            x_axis: xyz([-1, 0, 0]),
+            y_axis: xyz([0, 0, 1]),
+            normal: xyz([0, 1, 0]),
         },
+        depth: q(5, 2),
+        profile,
+    };
+    let ops = f
+        .edits()
+        .iter()
+        .map(|edit| edit.operation.clone())
+        .collect::<Vec<_>>();
+    let compact = solidcraft_trivariate::section_patches::transverse_profile_cut_compact(
+        f.body(),
+        f.section(),
+        &ops,
+        &cut.contour,
+        &cut.entry_face_identity,
+        &cut.frame,
+        &cut.depth,
+        &cut.profile,
     )
     .unwrap();
+    assert_eq!(compact.parent(&untouched.id).unwrap(), untouched);
+    assert_eq!(compact.parents.len(), 28);
+    assert!(compact
+        .export_step_split_edges()
+        .unwrap()
+        .contains("MANIFOLD_SOLID_BREP"));
+    f.set_transverse_profile(cut).unwrap();
     assert_eq!(f.body().parent(&untouched.id).unwrap(), untouched);
     assert_eq!(
         pristine
@@ -528,6 +548,28 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
         std::fs::write(format!("{name}.step"), step).unwrap();
         std::fs::write(format!("{name}.json"), f.to_json().to_string()).unwrap();
     }
+    let before = f.body().clone();
+    let result = f
+        .through_cut(solidcraft_trivariate::section_patches::ThroughCutRequest {
+            cut: solidcraft_trivariate::section_patches::ThroughCut {
+                contour: "remote-bore".into(),
+                operation_id: "remote-op".into(),
+                entity: "remote-circle".into(),
+                centre: [q(25, 2), q(5, 2)],
+                radius: q(1, 2),
+            },
+            sketch_feature: "remote-sketch".into(),
+            entities: vec!["remote-circle".into()],
+            upper: true,
+        })
+        .unwrap();
+    assert_eq!(result.index, 3);
+    for parent in &before.parents {
+        if parent.id != untouched.id {
+            assert_eq!(f.body().parent(&parent.id).unwrap(), parent);
+        }
+    }
+    assert_eq!(f.definition_body().unwrap(), *f.body());
 }
 
 #[test]
@@ -703,4 +745,193 @@ fn seeded_exact_and_bounded_connected_crossings() {
         "connected corpus: exact {}, bounded {}, i64 refusals {}",
         admitted[0], admitted[1], capacity_refusals
     );
+}
+
+/// Compare all homogeneous coefficients after exact axial restriction.
+/// This oracle includes the fillet, whose complete rational map must survive.
+fn assert_same_crossed_maps(layered: &NurbsBody, compact: &NurbsBody) {
+    use solidcraft_trivariate::nurbs_volume::NurbsVolume;
+    let height = |p: &NurbsVolume, end: usize| {
+        let h = p.controls[end * (p.shape[2] - 1)];
+        q(h[2], h[3])
+    };
+    for old in &layered.parents {
+        let column = old.id.rsplit_once('/').unwrap().0;
+        let h = [height(old, 0), height(old, 1)];
+        let candidates: Vec<_> = compact
+            .parents
+            .iter()
+            .filter(|p| {
+                p.id.rsplit_once('/').unwrap().0 == column
+                    && height(p, 0) <= h[0]
+                    && height(p, 1) >= h[1]
+            })
+            .collect();
+        let [p] = candidates.as_slice() else {
+            panic!("missing or overlapping run for {}", old.id)
+        };
+        assert_eq!(p.shape, old.shape);
+        if p.shape[2] != 2 {
+            assert_eq!(p.controls, old.controls);
+            continue;
+        }
+        let lo = height(p, 0);
+        let dz = height(p, 1) - &lo;
+        for (pair, expected) in p.controls.chunks_exact(2).zip(old.controls.chunks_exact(2)) {
+            for j in 0..2 {
+                let t = (&h[j] - &lo) / &dz;
+                let got: [Q; 4] = std::array::from_fn(|k| {
+                    q(pair[0][k], 1) * (q(1, 1) - &t) + q(pair[1][k], 1) * &t
+                });
+                // One common homogeneous gauge for the entire net.
+                for k in 0..4 {
+                    assert_eq!(
+                        &got[k] * q(old.controls[0][3], 1),
+                        q(expected[j][k], 1) * q(p.controls[0][3], 1)
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn compact_crossing_preserves_the_layered_maps() {
+    let mut random = 0xbfb5_d562_u64;
+    for i in 0..50usize {
+        random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let size = 8 * (1 + i % 3) as i64;
+        let s = size as f64;
+        let offset = [(i % 7) as i64 - 3, (i % 11) as i64 - 5];
+        let mut f = stock(size, offset, true);
+        let lip = i % 3 != 0;
+        if !lip {
+            f.remove_cap("bore", true).unwrap();
+        }
+        let lo = s * (0.5 - if random & 8 == 0 { 0.075 } else { 0.0625 });
+        let hi = s * 0.575;
+        let bottom = 0.75 * s - s * (1 + (random >> 31) % 3) as f64 / 64.;
+        let top = 0.75 * s + s * (1 + (random >> 39) % 3) as f64 / 64.;
+        let p = recipe(
+            &polygon(&[[lo, bottom], [hi, bottom], [hi, top], [lo, top]]),
+            1.,
+            "tool",
+        )
+        .field("outer")
+        .unwrap()
+        .clone();
+        let (frame, face) = face_frame(i % 4, size, offset);
+        let previous = f
+            .edits()
+            .iter()
+            .map(|e| e.operation.clone())
+            .collect::<Vec<_>>();
+        let compact = solidcraft_trivariate::section_patches::transverse_profile_cut_compact(
+            f.body(),
+            f.section(),
+            &previous,
+            p.field("id").unwrap().text().unwrap(),
+            &face,
+            &frame,
+            &q(size, 2),
+            &p,
+        )
+        .unwrap_or_else(|e| panic!("case {i}: {e}"));
+        let legacy = cut(&f, i % 4, size, offset, &p, q(size, 2)).unwrap();
+        assert_eq!(compact.parents.len(), if lip { 27 } else { 17 });
+        assert!(compact.parents.len() < legacy.parents.len());
+        assert_same_crossed_maps(&legacy, &compact);
+        if i < 4 {
+            assert!(compact
+                .export_step_split_edges()
+                .unwrap()
+                .contains("MANIFOLD_SOLID_BREP"));
+        }
+    }
+}
+
+#[test]
+fn analysis_on_native_history_preserves_subsequent_cuts_and_treatment_replay() {
+    use solidcraft_trivariate::mechanical_job::{
+        solve_certified_polynomial_native, SingularQuadrature,
+    };
+    use solidcraft_trivariate::section_patches::TransverseProfileRequest;
+
+    let mut feature = stock(8, [0, 0], true);
+    let initial = feature.to_json();
+    let job = solidcraft_trivariate::json::parse(
+        r#"{
+        "schema":"solidcraft_mechanical_job_v1",
+        "material":{"young_mpa":210000,"poisson":0.3},"formulation":"displacement","order":4,
+        "plan":{"schema":"adaptive_refinement_plan_v1","max_depth":0,"max_cells":256,"steps":[]},
+        "supports":[{"select":{"feature":"start"},"components":[0,1,2]}],
+        "loads":[{"select":{"feature":"end"},"vector_mpa":[0.25,0,1]}]
+    }"#,
+    )
+    .unwrap();
+    let analyze = |current: &NativeFeature| {
+        let saved = current.revision();
+        let solution = solve_certified_polynomial_native(
+            &current.to_json(),
+            &job,
+            SingularQuadrature::Auto,
+            false,
+        )
+        .unwrap();
+        assert_eq!(saved, current.revision());
+        assert_eq!(
+            solution
+                .field("parents")
+                .unwrap()
+                .number::<usize>()
+                .unwrap(),
+            current.body().parents.len()
+        );
+        assert!(
+            solution
+                .field("strain_energy_n_mm")
+                .unwrap()
+                .number::<f64>()
+                .unwrap()
+                > 0.
+        );
+        solution.field("cells").unwrap().number::<usize>().unwrap()
+    };
+    assert_eq!(feature.body().parents.len(), 5);
+    assert_eq!(analyze(&feature), 13);
+
+    let (frame, entry_face_identity) = face_frame(0, 8, [0, 0]);
+    let coords = [[3.4, 5.75], [4.6, 5.75], [4.6, 6.5], [3.4, 6.5]];
+    let profile = recipe(&polygon(&coords), 1., "tool")
+        .field("outer")
+        .unwrap()
+        .clone();
+    let cut = TransverseProfileRequest {
+        contour: profile.field("id").unwrap().text().unwrap().into(),
+        profile,
+        sketch_feature: "lateral-sketch".into(),
+        host_entry_face: "attached".into(),
+        entry_face_identity,
+        frame,
+        depth: q(4, 1),
+    };
+
+    feature.set_transverse_profile(cut.clone()).unwrap();
+    assert_eq!(feature.edits().len(), 3);
+    assert!(analyze(&feature) >= feature.body().parents.len());
+
+    let smaller = EdgeOperation::Fillet {
+        radius_mm: RationalMeasure {
+            numerator: 1,
+            denominator: 32,
+        },
+    };
+    let mut reopened = NativeFeature::from_json(&feature.to_json()).unwrap();
+    reopened.cap_edit("bore", true, smaller).unwrap();
+    let mut direct = NativeFeature::from_json(&initial).unwrap();
+    direct.cap_edit("bore", true, smaller).unwrap();
+    direct.set_transverse_profile(cut).unwrap();
+    assert_eq!(direct.revision(), reopened.revision());
+    assert_eq!(reopened.definition_body().unwrap(), *reopened.body());
+    assert_ne!(feature.revision(), reopened.revision());
 }

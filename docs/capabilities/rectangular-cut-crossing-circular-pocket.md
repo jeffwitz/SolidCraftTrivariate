@@ -50,6 +50,37 @@ refuse the operation. The stock and cut identities are supplied by their
 design definitions. This geometric qualification does not assess an
 analysis space on the resulting charts.
 
+## Certified approximation at a nonrational crossing
+
+The ideal plane/cylinder vertex can have an irrational Cartesian coordinate.
+The shared contact is then a rational point on the *original* circle under
+the [circle contact contract](transverse-circle-contact.md). Each inclined
+cutter side connects that point to its exact sketch ordinate at both the
+stock entry and the transverse floor. Between an anchor and the event the
+side is a ruled plane. At fixed x its departure from the requested plane is
+a linear fraction of the event's y displacement, hence at most the certified
+event error. Above and below the cutter's vertical interval no modification
+to the physical material is made. The cylindrical and filleted surfaces
+retain their original profile. Both adjoining material charts share their
+whole interface. Positive weights, exact coplanarity and the two anchors
+are checked before attaching the sketch entity identity. Such side regions
+carry the rational upper bound in millimeters in their metadata.
+
+For the centered radius-1-mm witness with ordinates ±1/2 mm the half-angle
+parameters are ±11/41, with unit circle coordinates (−780/901, ±451/901).
+The vertical discrepancy of either cutter side is exactly 1/1802 mm, below
+APPROX. Between the two exact anchors its lateral error increases to
+1/1802 mm at the shared event and decreases to zero. This scope permits a
+correction along the two cut sides. It does not certify compact support in
+a smaller, prescribed neighborhood of each vertex.
+
+The cut has length L, height H and side-ordinate deviations bounded by
+δ₁ and δ₂. Cross-sections at each x and z then bound the volume of the
+symmetric difference of the two cutter tools by L H (δ₁+δ₂). Subtracting
+these tools from the same existing stock can only reduce that difference.
+For L=4 mm and H=0.75 mm this bound is 3/901 mm³. Identical solid volumes
+are only expected when all trim events are exact.
+
 ## Refusals
 
 A radius that reaches the boundary of the stock, an unsupported treatment,

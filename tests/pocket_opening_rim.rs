@@ -1130,3 +1130,104 @@ fn opening_rim_accepts_r12_and_r8_on_fifty_seeded_connected_bodies() {
     }
     assert_eq!(accepted, 200);
 }
+
+/// For the complete circle the independent meridian equation is
+/// rho = R - a + a |z-zfloor| / b at every intermediate height.
+#[test]
+fn floor_chamfer_certifies_and_matches_cone_on_fifty_connected_pockets() {
+    use solidcraft_trivariate::edge_ops::request::design_face_name;
+    use solidcraft_trivariate::json::object;
+    use solidcraft_trivariate::section_patches::{
+        BlindPocketRequest, NativeHistory, NativeOperation,
+    };
+    for case in 0..50 {
+        let (mut source, pocket, frame) = generated_case(case);
+        let upper = pocket.entry == PocketEntry::Upper;
+        let role = if upper { "cap_end" } else { "cap_start" };
+        for r in &mut source.boundary_regions {
+            if r.region.axis == 2 && r.region.upper == upper && r.region.parent_id == "target" {
+                r.lineage = object([
+                    ("role", Json::String(role.into())),
+                    ("operation_id", Json::String("stock-op".into())),
+                ]);
+            }
+        }
+        let neighbor = source.parent("neighbor").unwrap().clone();
+        let mut h = NativeHistory::new(source).unwrap();
+        h.push_operation(
+            NativeOperation::BlindPocket {
+                request: BlindPocketRequest {
+                    pocket: pocket.clone(),
+                    frame: frame.clone(),
+                    sketch_feature: "circle-sketch".into(),
+                    entities: vec![pocket.entity.clone()],
+                    host_entry_face: "entry".into(),
+                    entry_face_identity: design_face_name("stock-op", role, None),
+                    entry_region: None,
+                    target_parent_hint: None,
+                },
+            },
+            None,
+        )
+        .unwrap();
+        let selection = NativeCapSelection {
+            wall_feature: format!("feature/{}/wall", pocket.contour),
+            upper: !upper,
+        };
+        let a = &pocket.radius / q(4, 1);
+        let b = &pocket.depth / q(5, 1);
+        h.push(
+            selection,
+            EdgeOperation::Chamfer {
+                setback_first_mm: measure_q(&a),
+                setback_second_mm: measure_q(&b),
+            },
+        )
+        .unwrap_or_else(|e| panic!("case {case}: {e}"));
+        let body = h.body();
+        assert_eq!(body.parent("neighbor").unwrap(), &neighbor);
+        assert_eq!(body.parents.len(), 6);
+        body.export_step_split_edges()
+            .unwrap_or_else(|e| panic!("case {case}: {e}"));
+        let mut tested = 0;
+        for r in body
+            .boundary_regions
+            .iter()
+            .filter(|r| r.lineage.field("role").and_then(Json::text) == Ok("cap_chamfer"))
+        {
+            let side = &r.region;
+            let parent = body.parent(&side.parent_id).unwrap();
+            let dom = parent.domain().unwrap();
+            let mut uvw = [Ratio::zero(); 3];
+            uvw[side.axis] = dom[side.axis][usize::from(side.upper)];
+            let to_q = |v: Ratio| Q::new(v.numerator().into(), v.denominator().into());
+            let to_r = |v: &Q| {
+                Ratio::new(v.numer().to_i128().unwrap(), v.denom().to_i128().unwrap()).unwrap()
+            };
+            let [u0, u1] = side.domain[0].map(to_q);
+            uvw[1 - side.axis] = to_r(&((&u0 + u1) / q(2, 1)));
+            let [lo, hi] = side.domain[1].map(to_q);
+            let mut zvals = Vec::new();
+            for l in [q(0, 1), q(1, 3), q(1, 1)] {
+                let t = if upper { l.clone() } else { q(1, 1) - &l };
+                uvw[2] = to_r(&(&lo + (&hi - &lo) * t));
+                let point = parent.evaluate(uvw).unwrap().point;
+                let local = |axis: &[Q; 3]| {
+                    (0..3)
+                        .map(|d| (&point[d] - &frame.origin[d]) * &axis[d])
+                        .sum::<Q>()
+                };
+                let x = local(&frame.x_axis) - &pocket.centre[0];
+                let y = local(&frame.y_axis) - &pocket.centre[1];
+                let radius = &pocket.radius - &a + &a * &l;
+                assert_eq!(&x * &x + &y * &y, &radius * &radius, "case {case}, t={l}");
+                zvals.push(local(&frame.normal));
+            }
+            let dz = if upper { b.clone() } else { -b.clone() };
+            assert_eq!(&zvals[1] - &zvals[0], &dz / q(3, 1));
+            assert_eq!(&zvals[2] - &zvals[0], dz);
+            tested += 1;
+        }
+        assert_eq!(tested, 4);
+    }
+}

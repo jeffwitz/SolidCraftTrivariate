@@ -303,3 +303,41 @@ fn host_face_resolver_rejects_non_cap_and_unknown_ordinals() {
         "blind_pocket_host_face_ordinal_unknown"
     );
 }
+
+#[test]
+fn circular_floor_chamfer_composes_with_opening_fillet_and_replays() {
+    let mut feature = NativeFeature::new("floor-chamfer".into(), recipe()).unwrap();
+    let mut req = request(&feature, q(2, 1));
+    feature.blind_pocket(req.clone()).unwrap();
+    feature
+        .cap_edit(
+            "pocket-a",
+            true,
+            EdgeOperation::Fillet {
+                radius_mm: measure(1, 8),
+            },
+        )
+        .unwrap();
+    let chamfer = EdgeOperation::Chamfer {
+        setback_first_mm: measure(1, 4),
+        setback_second_mm: measure(1, 4),
+    };
+    let opening = feature.body().clone();
+    feature.cap_edit("pocket-a", false, chamfer).unwrap();
+    assert_eq!(feature.body().parents.len(), 5);
+    assert_eq!(feature.body().interfaces, opening.interfaces);
+    feature.body().export_step_split_edges().unwrap();
+    assert_eq!(feature.definition_body().unwrap(), *feature.body());
+    let saved = NativeFeature::from_json(&feature.to_json()).unwrap();
+    assert_eq!(saved.body(), feature.body());
+    let orig = feature.revision();
+    let too_large = EdgeOperation::Chamfer {
+        setback_first_mm: measure(2, 1),
+        setback_second_mm: measure(2, 1),
+    };
+    assert!(feature.cap_edit("pocket-a", false, too_large).is_err());
+    assert_eq!(orig, feature.revision());
+    req.pocket.depth = q(3, 2);
+    feature.replace_blind_pocket("pocket-a", req).unwrap();
+    assert_eq!(feature.definition_body().unwrap(), *feature.body());
+}

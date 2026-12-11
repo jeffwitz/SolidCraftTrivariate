@@ -59,7 +59,8 @@ coefficient certificate fails; the transformed candidate cannot be
 represented in the stored integer format; or the final interface audit
 fails. The original body is immutable on both success and refusal.
 
-The lower wall-to-floor rim is not admitted. Treatments of that junction,
+See [Circular pocket floor chamfer](circular-pocket-floor-chamfer.md) for the deep junction.
+For the opening operator,
 partial opening contours, interacting treatments, multiple pockets in one
 operation, non-circular profiles, and history/plugin integration remain open.
 

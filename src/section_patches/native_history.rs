@@ -447,10 +447,10 @@ fn apply_blind_pocket_rim(
     if selection.wall_feature != format!("feature/{}/wall", request.pocket.contour) {
         return Err("blind_pocket_rim_request_missing");
     }
-    if selection.upper != (request.pocket.entry == PocketEntry::Upper) {
-        return Err("blind_pocket_rim_entry_side_mismatch");
-    }
     validate_pocket_rim_context(body, request)?;
+    if selection.upper != (request.pocket.entry == PocketEntry::Upper) {
+        return super::native_cap::chamfer_pocket_floor(body, request, selection, operation);
+    }
     edit_blind_pocket_opening_rim(body, selection, &request.frame, operation)
 }
 

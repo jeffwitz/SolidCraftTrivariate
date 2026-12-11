@@ -897,7 +897,9 @@ impl NativeHistory {
         let mut list = self.requests();
         match list.get_mut(k).ok_or("native_history_unknown_edit")? {
             NativeOperation::CapTreatment { operation: o, .. } => *o = operation,
-            NativeOperation::ThroughCut { .. } | NativeOperation::BlindPocket { .. } | NativeOperation::TransverseProfile { .. } => {
+            NativeOperation::ThroughCut { .. }
+            | NativeOperation::BlindPocket { .. }
+            | NativeOperation::TransverseProfile { .. } => {
                 return Err("native_history_not_a_cap_edit")
             }
         }

@@ -118,7 +118,7 @@ jobs:
 
       - name: Build native analysis and archive executables
         run: |
-          cargo build --locked --release --bin solidcraft-trivariate
+          cargo build --locked --release --bin solidcraft-trivariate --example solve_polynomial_native --example prepare_regular_parents
           cargo build --manifest-path scripts/fieldcraft_iga_bridge/Cargo.toml --target-dir target --locked --release
 
       - name: Verify and unpack the released FieldCraft reader

@@ -10,6 +10,7 @@ import tempfile
 import time
 import hashlib
 
+import native_simulation_bridge as simulation
 from solidcraft_compact_profile import seed
 
 
@@ -213,6 +214,11 @@ def main():
         "fieldcraft_archive_helper": str(archive_helper) if archive_helper else None,
     }
     _write_status(companion, state)
+    simulation_worker = simulation.Companion(companion, simulation.installed(trivariate_cli, executable))
+    if consumer_active:
+        simulation_worker.start()
+    else:
+        simulation_worker.status("stopped", "Le compagnon de simulation est arrêté.")
     env = {**os.environ, "XDG_DATA_HOME": str(profile / "data"), "SOLIDCRAFT_SETTINGS_DIR": str(settings)}
     if args.control is not None:
         if not 1 <= args.control <= 65535:
@@ -244,6 +250,11 @@ def main():
     if not any(p["manifest"]["id"] == review["id"] and not p["disabled"] for p in inventory):
         parser.error("the trivariate plugin is disabled in this profile")
     if args.process_once:
+        if simulation_worker.consume():
+            outcome = json.loads((companion / simulation.STATUS).read_text())
+            if outcome["state"] == "failed":
+                parser.error(outcome["message"])
+            return
         if not bridge_ready:
             parser.error("FieldCraft bridge executables are unavailable")
         request_path = companion / REQUEST_NAME
@@ -273,6 +284,7 @@ def main():
         request_path = companion / REQUEST_NAME
         try:
             while process.poll() is None:
+                simulation_worker.consume()
                 if bridge_ready and request_path.exists():
                     _run_fieldcraft_request(request_path, companion, fieldcraft,
                                             trivariate_cli, archive_helper, bridge)
@@ -285,6 +297,8 @@ def main():
                 "message": "The SolidCraft desktop bridge has stopped; CAD features are unchanged.",
             })
             raise
+        finally:
+            simulation_worker.status("stopped", "Le compagnon de simulation est arrêté.")
         _write_status(companion, {
             **state, "available": False, "state": "stopped",
             "message": "The SolidCraft desktop bridge has stopped; CAD features are unchanged.",

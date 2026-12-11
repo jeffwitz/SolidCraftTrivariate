@@ -330,6 +330,7 @@ pub trait Source {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeHistory {
+    pub(crate) legacy_crossing: bool,
     edits: Vec<NativeEdit>,
     /// `states[k]`: the body after the first `k` edits, when known.
     states: Vec<Option<NurbsBody>>,
@@ -713,6 +714,7 @@ fn apply_blind_pocket(
 
 /// Apply the last request of `requests` to `state`.
 fn apply(
+    legacy_crossing: bool,
     state: &NurbsBody,
     requests: &[NativeRequest],
     source: Option<&dyn Source>,
@@ -732,7 +734,12 @@ fn apply(
             let section = source
                 .and_then(Source::section_definition)
                 .ok_or("transverse_profile_requires_section_definition")?;
-            let body = super::transverse_profile_cut(
+            let construct = if legacy_crossing {
+                super::transverse_profile_cut
+            } else {
+                super::transverse_profile_cut_compact
+            };
+            let body = construct(
                 state,
                 section,
                 &requests[..requests.len() - 1],
@@ -776,6 +783,7 @@ impl NativeHistory {
     pub fn new(base: NurbsBody) -> Result<Self> {
         base.validate_structure()?;
         Ok(Self {
+            legacy_crossing: false,
             edits: Vec::new(),
             states: vec![Some(base)],
         })
@@ -787,7 +795,11 @@ impl NativeHistory {
         current.validate_structure()?;
         let mut states = vec![None; edits.len() + 1];
         states[edits.len()] = Some(current);
-        Ok(Self { edits, states })
+        Ok(Self {
+            edits,
+            states,
+            legacy_crossing: false,
+        })
     }
 
     /// The current native body.
@@ -820,7 +832,7 @@ impl NativeHistory {
         };
         let requests = self.requests();
         for i in start..k {
-            body = apply(&body, &requests[..=i], source)?.0;
+            body = apply(self.legacy_crossing, &body, &requests[..=i], source)?.0;
         }
         Ok(body)
     }
@@ -864,7 +876,7 @@ impl NativeHistory {
     ) -> Result<Option<PocketConstruction>> {
         let mut requests = self.requests();
         requests.push(operation);
-        let (body, edit, diagnostic) = apply(self.body(), &requests, source)?;
+        let (body, edit, diagnostic) = apply(self.legacy_crossing, self.body(), &requests, source)?;
         self.edits.push(edit);
         self.states.push(Some(body));
         Ok(diagnostic)
@@ -959,7 +971,7 @@ impl NativeHistory {
         let mut target_diagnostic = None;
         for i in k..list.len() {
             let state = states.last().and_then(Option::as_ref).expect("state");
-            let (body, edit, diagnostic) = apply(state, &list[..=i], source)?;
+            let (body, edit, diagnostic) = apply(self.legacy_crossing, state, &list[..=i], source)?;
             if i == k {
                 target_diagnostic = diagnostic;
             }
@@ -979,6 +991,7 @@ impl NativeHistory {
         base.validate_structure()?;
         let list = self.requests();
         let mut next = Self {
+            legacy_crossing: self.legacy_crossing,
             edits: Vec::new(),
             states: vec![Some(base)],
         };

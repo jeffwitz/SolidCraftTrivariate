@@ -43,13 +43,17 @@ pub const REFERENCE_SCHEMA: &str = "native_feature_ref_v1";
 pub const IDENTITY_SCHEMA: &str = "native_feature_identity_v1";
 const BLIND_POCKET_CONTEXT: &str = "blind-pocket-policy-v1:compact-then-regular";
 
-fn validation_context(edits: &[NativeEdit]) -> String {
+fn validation_context(edits: &[NativeEdit], legacy_crossing: bool) -> String {
     let mut base = super::jacobian3::context();
     if edits
         .iter()
         .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }))
     {
-        base.push_str(";transverse-profile-repartition-v1");
+        base.push_str(if legacy_crossing {
+            ";transverse-profile-repartition-v1"
+        } else {
+            ";transverse-profile-local-intervals-v2"
+        });
     }
     if edits
         .iter()
@@ -300,6 +304,15 @@ impl NativeFeature {
         }
         let mut next = self.history.clone();
         let source = SectionSource(&self.section);
+        // A replacement of the first crossing creates a fresh revision. Earlier
+        // saved crossings retain their construction context on read and audit.
+        let prefix = existing.map_or(next.edits().len(), |(index, _)| index);
+        if !next.edits()[..prefix]
+            .iter()
+            .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }))
+        {
+            next.legacy_crossing = false;
+        }
         let operation = NativeOperation::TransverseProfile { request };
         let index = if let Some((index, _)) = existing {
             next.replace_operation(index, operation, Some(&source))?;
@@ -600,7 +613,13 @@ impl NativeFeature {
             ("edits", Json::Array(edits)),
             ("body", self.body().to_json()),
             ("body_digest", Json::String(digest(self.body()))),
-            ("context", Json::String(validation_context(self.edits()))),
+            (
+                "context",
+                Json::String(validation_context(
+                    self.edits(),
+                    self.history.legacy_crossing,
+                )),
+            ),
         ])
     }
 
@@ -645,9 +664,13 @@ impl NativeFeature {
             return Err("native_feature_body_digest_mismatch");
         }
         let uuid = value.field("uuid")?.text()?.to_owned();
-        if value.field("context")?.text()? != validation_context(&edits) {
+        let stored_context = value.field("context")?.text()?;
+        let current_context = validation_context(&edits, false);
+        let legacy_crossing =
+            stored_context != current_context && stored_context == validation_context(&edits, true);
+        if !legacy_crossing && stored_context != current_context {
             // Stale certificates: rebuild the state from the definition.
-            let history = replayed(&section, &edits)?;
+            let history = replayed(&section, &edits, false)?;
             return Ok(Self {
                 uuid,
                 section,
@@ -655,10 +678,12 @@ impl NativeFeature {
             });
         }
         check_edits_present(&body, &edits)?;
+        let mut history = NativeHistory::restore(edits, body)?;
+        history.legacy_crossing = legacy_crossing;
         Ok(Self {
             uuid,
             section,
-            history: NativeHistory::restore(edits, body)?,
+            history,
         })
     }
 }
@@ -668,13 +693,22 @@ impl NativeFeature {
     /// then every native edit with the same fallback rules), for audits of
     /// the stored state.
     pub fn definition_body(&self) -> Result<NurbsBody> {
-        Ok(replayed(&self.section, self.edits())?.body().clone())
+        Ok(
+            replayed(&self.section, self.edits(), self.history.legacy_crossing)?
+                .body()
+                .clone(),
+        )
     }
 }
 
 /// The history of `edits` replayed on the planner base of `section`.
-fn replayed(section: &SectionHistory, edits: &[NativeEdit]) -> Result<NativeHistory> {
+fn replayed(
+    section: &SectionHistory,
+    edits: &[NativeEdit],
+    legacy_crossing: bool,
+) -> Result<NativeHistory> {
     let mut history = NativeHistory::new(section.body()?)?;
+    history.legacy_crossing = legacy_crossing;
     let source = SectionSource(section);
     for e in edits {
         history.push_operation(e.operation.clone(), Some(&source))?;

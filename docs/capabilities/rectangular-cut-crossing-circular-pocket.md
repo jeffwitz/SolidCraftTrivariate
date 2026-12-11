@@ -1,8 +1,8 @@
 # Circular pocket crossed by a transverse rectangular pocket
 
 The stock is an affine rectangular prism. Its native history contains one
-upper circular blind pocket, optionally followed by a circular fillet of
-its opening. The second sketch is a rectangle on a lateral stock face.
+upper circular blind pocket, optionally followed by a circular fillet or an
+equal-setback chamfer of its opening. The second sketch is a rectangle on a lateral stock face.
 Its extrusion ends on the plane through the circular axis, with negative
 clearance on both the existing cylindrical wall and the floor. The side
 planes of the new rectangle straddle the axis and meet the cylinder at
@@ -164,3 +164,14 @@ previous layered construction. The test compares complete homogeneous
 control nets after exact affine restriction and checks the native STEP
 shell on the first four cases. For the connected L stock it separately
 checks the unmodified neighbouring parent and the native shell.
+
+## Opening chamfer replay
+
+For equal setbacks d, the radial meridian is the straight segment from
+(R, top − d) to (R + d, top). The arc weights are retained on both ends.
+The inner face is a cone and carries the original cap_chamfer lineage.
+The side cut must terminate strictly below this band. The determinant
+certificate for the chamfer permits no singular contact rail. Unequal
+setbacks are outside this contract. The 50-case seeded crossing test
+checks both endpoint radii and heights on every conical sector, compares
+the restricted homogeneous maps and checks STEP on four orientations.

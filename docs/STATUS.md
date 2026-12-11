@@ -1,5 +1,17 @@
 # Project status
 
+**Crossed-pocket edge reception.** The circular opening can now switch
+between a fillet and an equal-setback chamfer during transverse-cut replay.
+SolidCraft CLI with the packaged plugin accepted 1/32, 1/8, 1/4 and 1/2 mm
+for both operations on the 27-parent desktop part. All four chamfer sidecars
+replayed, and the OCCT volumes plus the analytical conical removal
+π(Rd² + d³/3) recovered the same sharp volume of 328.764492237129 mm³.
+A single opening arc also selected the chamfer at 1/8 mm.
+At 1/32 and 1/8 mm the stock perimeters lack a plain span, a single
+vertical stock pick fails replay on the newly partitioned prism, and
+the interrupted pocket floor lacks its compact disk. Transverse edges
+remain outside cap selection. See the [crossed-cut contract](capabilities/rectangular-cut-crossing-circular-pocket.md).
+
 **Derived partition diagnostics.** The exact rectangular-interface conformer now
 provides prospective span counts per parent and axis under a caller-supplied
 cell budget. A T junction with a 1/10000-width branch exercises propagation,

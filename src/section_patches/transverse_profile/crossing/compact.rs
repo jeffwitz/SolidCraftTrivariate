@@ -14,7 +14,7 @@ impl Cut {
         let mut columns = BTreeMap::new();
         let [base, roof] = &self.stock[2];
         let [cut_lo, cut_hi] = &self.side[1];
-        let lip_start = roof - &self.fillet;
+        let lip_start = roof - &self.setback;
         for (ring, count) in [(true, plan.outer.len()), (false, plan.core.len())] {
             for i in 0..count {
                 let key = format!(
@@ -29,7 +29,14 @@ impl Cut {
                 };
                 let block = |id, h: &[Q; 2], lip| {
                     if ring {
-                        charts::ring(id, &plan.outer[i], &c, &self.radius, h, lip)
+                        charts::ring(
+                            id,
+                            &plan.outer[i],
+                            &c,
+                            &self.radius,
+                            h,
+                            if lip { self.rim } else { charts::Rim::Straight },
+                        )
                     } else {
                         charts::extrude(id, &plan.core[i], h)
                     }

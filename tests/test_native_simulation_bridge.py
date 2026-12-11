@@ -114,6 +114,8 @@ class NativeCompanionTests(unittest.TestCase):
         def submit_while_solving():
             bridge.write_json(self.folder / bridge.REQUEST, new)
             second = bridge.Companion(self.folder, self.tools)
+            self.assertFalse(second.start())
+            self.assertEqual(self.status()["state"], "running")
             self.assertFalse(second.consume())
 
         result = self.simulate(old, submit_while_solving)
@@ -154,6 +156,14 @@ class NativeCompanionTests(unittest.TestCase):
         sidecar.write_text("{}")
         self.assertEqual(self.simulate(self.request)["state"], "failed")
         self.assertEqual(self.solves, 0)
+
+    def test_interrupted_calculation_is_retained_as_failed_on_restart(self):
+        self.worker.record(
+            "running", "Assemblage en cours.", bridge.identity(self.request)
+        )
+        self.worker.start()
+        self.assertEqual(self.status()["state"], "failed")
+        self.assertEqual(bridge.read_json(self.worker.receipt)["state"], "failed")
 
     def test_rust_without_optional_external_engines(self):
         tools = {key: None for key in self.tools}

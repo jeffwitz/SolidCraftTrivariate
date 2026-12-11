@@ -261,16 +261,23 @@ fn show_study(value: &Value) -> Result<(), PluginError> {
         .or(value["Message"].as_str())
         .or(value["state"].as_str())
         .unwrap_or("Étude");
-    let display = |key: &str| match &value[key] {
-        Value::Null => String::new(),
-        Value::String(s) => s.clone(),
-        v => v.to_string(),
+    let number = |value: &Value| {
+        value
+            .as_f64()
+            .map(|n| format!("{n:.5e}"))
+            .unwrap_or_default()
     };
+    let reaction = &value["Réaction (N)"];
     let entries = [
         ("etat", status.to_owned()),
-        ("moteur", display("Moteur")),
-        ("energie", display("Énergie (N·mm)")),
-        ("reaction", display("Réaction (N)")),
+        (
+            "moteur",
+            value["Moteur"].as_str().unwrap_or_default().to_owned(),
+        ),
+        ("energie", number(&value["Énergie (N·mm)"])),
+        ("rx", number(&reaction[0])),
+        ("ry", number(&reaction[1])),
+        ("rz", number(&reaction[2])),
     ];
     let data: Vec<_> = entries
         .into_iter()

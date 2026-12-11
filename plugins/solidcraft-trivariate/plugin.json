@@ -752,8 +752,22 @@
                         "on_change": null
                       },
                       {
-                        "key": "reaction",
-                        "label": "Réaction (N)",
+                        "key": "rx",
+                        "label": "Rx (N)",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "ry",
+                        "label": "Ry (N)",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "rz",
+                        "label": "Rz (N)",
                         "kind": "text",
                         "choices": [],
                         "on_change": null

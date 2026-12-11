@@ -443,7 +443,7 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
             contour: "bore".into(),
             operation_id: "bore-op".into(),
             entity: "circle".into(),
-            centre: [q(25, 2), q(5, 2)],
+            centre: [q(5, 1), q(15, 2)],
             radius: q(1, 1),
             depth: q(2, 1),
             entry: PocketEntry::Upper,
@@ -478,7 +478,7 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
         .iter()
         .find(|p| p.id != prior.target_parent)
         .unwrap();
-    let coords = [[1.9, 7.5], [3.1, 7.5], [3.1, 8.5], [1.9, 8.5]];
+    let coords = [[4.4, 7.5], [5.6, 7.5], [5.6, 8.5], [4.4, 8.5]];
     let profile = recipe(&polygon(&coords), 1., "tool")
         .field("outer")
         .unwrap()
@@ -489,12 +489,12 @@ fn crossing_on_a_planner_built_l_stock_preserves_its_external_neighbor() {
             contour: id,
             sketch_feature: "lateral-sketch".into(),
             host_entry_face: "attached-to-arm".into(),
-            entry_face_identity: r#"["stock-op","lateral","e1"]"#.into(),
+            entry_face_identity: r#"["stock-op","lateral","e4"]"#.into(),
             frame: PocketFrame {
-                origin: xyz([15, 0, 0]),
-                x_axis: xyz([0, 1, 0]),
+                origin: xyz([10, 10, 0]),
+                x_axis: xyz([-1, 0, 0]),
                 y_axis: xyz([0, 0, 1]),
-                normal: xyz([1, 0, 0]),
+                normal: xyz([0, 1, 0]),
             },
             depth: q(5, 2),
             profile,

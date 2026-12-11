@@ -345,7 +345,10 @@ fn solve_body(
         ),
         ("q", n(order)),
         ("volume_quadrature_points", n(volume_quadrature_points)),
-        ("volume_integration_subcells", n(volume_integration_subcells)),
+        (
+            "volume_integration_subcells",
+            n(volume_integration_subcells),
+        ),
         ("cells", n(space.cells.len())),
         ("parents", n(body.parents.len())),
         ("scalar_dofs", n(space.ndof)),

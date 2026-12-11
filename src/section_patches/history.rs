@@ -12,9 +12,9 @@ mod floor_pick;
 pub use floor_pick::PocketFloorPick;
 
 use super::caps::CapTreatment;
-use super::treatments::{VertexTreatment, treat_vertex};
+use super::treatments::{treat_vertex, VertexTreatment};
 use crate::edge_ops::{EdgeOperation, RationalMeasure};
-use crate::json::{Json, object};
+use crate::json::{object, Json};
 use crate::nurbs_body::NurbsBody;
 
 type Result<T> = std::result::Result<T, &'static str>;

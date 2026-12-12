@@ -312,3 +312,27 @@ fn repartition_cannot_bypass_layer_clearance() {
         .is_err());
     assert_eq!(before, feature.to_json());
 }
+
+/// Alternate continuations alone exhaust the primary corner layout here.
+/// Exercise the public transaction, not just construction of a trial plan.
+#[test]
+fn alternate_junction_replay() {
+    use section_patches::{EditEngine, NativeFeature};
+    let spec = corpus::spec(10, 0x0bad_cafe_2026);
+    let mut feature = NativeFeature::new(spec.id.clone(), corpus::recipe(&spec)).unwrap();
+    let contour = format!("{}-outline", spec.id);
+    let report = feature
+        .cap_edit(&contour, true, EdgeOperation::Fillet { radius_mm: m(2) })
+        .unwrap();
+    assert!(matches!(
+        report.edit.engine,
+        EditEngine::SectionRebuild {
+            on_base_plan: false,
+            ..
+        }
+    ));
+    let snapshot = feature.to_json();
+    let loaded = NativeFeature::from_json(&snapshot).unwrap();
+    assert_eq!(loaded.body().to_json(), feature.body().to_json());
+    assert!(!loaded.body().certified_spans(4096).unwrap().is_empty());
+}

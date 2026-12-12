@@ -1,5 +1,11 @@
 # Project status
 
+**[Cap rebuild search](reviews/cap-plan/search.md).** Exact duplicate elimination
+and four extra cap layouts recover nine U edits. T3 now admits 1225/1284
+with certified spans. Both desktop U fillets and solves passed at stock limits.
+Tilted holes, 32 U edits and the initial trapezoid refusal remain open.
+No change to O2/O4, tolerances or budgets.
+
 **[Cap history T3](reviews/cap-plan/t3.md).** Run make check-cap-history.
 The two replication seeds gave 397/420 and four additional seeds 819/864.
 All accepted edits reached span preparation. Same-site replacements and

@@ -1,5 +1,12 @@
 # Project status
 
+**[Cap history T3](reviews/cap-plan/t3.md).** Run make check-cap-history.
+The two replication seeds gave 397/420 and four additional seeds 819/864.
+All accepted edits reached span preparation. Same-site replacements and
+semantic load transfer passed. The desktop invalidates old selections.
+Jacobian checks dominate the measured edit. O2 and O4 remain proposals
+for owner review. No production or budget change.
+
 **[Alternate cap partitions](capabilities/alternate-cap-partition.md).**
 Full-contour history edits can retry alternating reentrant cuts after the
 original ring plans fail. The fixed-atlas refusals are retained. The

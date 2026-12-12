@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["codec"],"struct":["BodyStructure","DesignBoundaryRegion","EmbeddedDesignEdge","FoldSegment","NurbsBody"]};
+window.SIDEBAR_ITEMS = {"mod":["codec","map_class"],"struct":["BodyStructure","DesignBoundaryRegion","EmbeddedDesignEdge","FoldSegment","NurbsBody"]};

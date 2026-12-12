@@ -192,6 +192,12 @@ fn cell_output(
         return Ok(result);
     }
     if let Json::Object(fields) = &mut result {
+        if let Some(vertex) = cell.vertex {
+            fields.insert(
+                "singular_vertex".into(),
+                Json::Array(vertex.map(Json::Bool).into()),
+            );
+        }
         if diagnostic {
             fields.insert("scalar_dofs".into(), numbers(cell.dofs));
             let mut interior = Vec::new();
@@ -303,14 +309,20 @@ fn solve_body(
         mu,
         order,
         |i, gauss| {
-            let points = cell_points(
-                gauss,
-                if rule == Some(SingularQuadrature::Auto) {
-                    &space.cells[i].rails
-                } else {
-                    &[]
-                },
-            )?;
+            let points = if let (Some(SingularQuadrature::Auto), Some(vertex)) =
+                (rule, space.cells[i].vertex)
+            {
+                crate::extracted_space::quadrature::vertex_points(gauss, vertex)?
+            } else {
+                cell_points(
+                    gauss,
+                    if rule == Some(SingularQuadrature::Auto) {
+                        &space.cells[i].rails
+                    } else {
+                        &[]
+                    },
+                )?
+            };
             // Every tensor box or Duffy prism contributes one q-by-q-by-q rule.
             volume_quadrature_points += points.len();
             volume_integration_subcells += points.len() / gauss.len().pow(3);

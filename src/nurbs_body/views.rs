@@ -179,7 +179,11 @@ fn close_grid(body: &NurbsBody, budget: usize) -> Result<Grid> {
     Ok(grid)
 }
 
-fn extract(body: &NurbsBody, grid: Grid) -> Result<Vec<BezierCellView>> {
+fn extract<T>(
+    body: &NurbsBody,
+    grid: Grid,
+    make: impl Fn(&BezierCellView, [[Q; 2]; 3], [usize; 3]) -> Result<T>,
+) -> Result<Vec<T>> {
     let mut cells = Vec::new();
     for (source, coordinates) in body.parents.iter().zip(grid) {
         let expected = coordinates
@@ -207,7 +211,7 @@ fn extract(body: &NurbsBody, grid: Grid) -> Result<Vec<BezierCellView>> {
                         let index = [*i, *j, *k];
                         descendants.push((
                             index,
-                            restrict_view(&cell, [u.clone(), v.clone(), w.clone()], index)?,
+                            make(&cell, [u.clone(), v.clone(), w.clone()], index)?,
                         ));
                     }
                 }
@@ -222,6 +226,16 @@ fn extract(body: &NurbsBody, grid: Grid) -> Result<Vec<BezierCellView>> {
     Ok(cells)
 }
 
+fn stored_domain(domain: &[[Q; 2]; 3]) -> Result<[[Ratio; 2]; 3]> {
+    let mut stored_domain = [[Ratio::zero(); 2]; 3];
+    for axis in 0..3 {
+        for end in 0..2 {
+            stored_domain[axis][end] = ratio(&domain[axis][end])?;
+        }
+    }
+    Ok(stored_domain)
+}
+
 /// A separate positive homogeneous gauge is selected for each final view.
 /// Encoding an entire refined parent first would impose an unnecessary LCM
 /// across unrelated spans and can overflow even when all views fit in i64.
@@ -230,12 +244,7 @@ fn restrict_view(
     domain: [[Q; 2]; 3],
     index: [usize; 3],
 ) -> Result<BezierCellView> {
-    let mut stored_domain = [[Ratio::zero(); 2]; 3];
-    for axis in 0..3 {
-        for end in 0..2 {
-            stored_domain[axis][end] = ratio(&domain[axis][end])?;
-        }
-    }
+    let stored_domain = stored_domain(&domain)?;
     let net = restricted_controls(source, &domain)?;
     let controls = encode_homogeneous_q(&net)
         .map_err(|e| format!("temporary cell coefficient encoding: {e}"))?;
@@ -546,7 +555,26 @@ impl NurbsBody {
     /// and exterior bounds, retaining each persistent parent's parameter domain.
     pub(crate) fn exact_conforming_cells(&self, budget: usize) -> Result<Vec<BezierCellView>> {
         self.validate_structure()?;
-        extract(self, close_grid(self, budget)?)
+        extract(self, close_grid(self, budget)?, restrict_view)
+    }
+
+    /// Keep a certified source span and an exact target interval when a
+    /// conforming restriction cannot be stored as an integer control net.
+    pub(crate) fn analysis_spans(
+        &self,
+        budget: usize,
+    ) -> Result<Vec<(BezierCellView, [[Ratio; 2]; 3])>> {
+        self.validate_structure()?;
+        extract(self, close_grid(self, budget)?, |cell, domain, index| {
+            let bounds = stored_domain(&domain)?;
+            match restrict_view(cell, domain, index) {
+                Ok(view) => Ok((view, bounds)),
+                Err(e) if e.starts_with("temporary cell coefficient encoding:") => {
+                    Ok((cell.clone(), bounds))
+                }
+                Err(e) => Err(e),
+            }
+        })
     }
 
     /// Builds and checks one closed exterior shell from temporary cell views.

@@ -34,8 +34,12 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None):
     offsets = [(0,0,0), (1,0,0), (1,1,0), (0,1,0), (0,0,1), (1,0,1), (1,1,1), (0,1,1)]
     for parent, cell in cells(result, parents, order):
         samples = np.stack(np.meshgrid(x, x, x, indexing="ij"), axis=-1).reshape(-1, 3)
-        # Clip only the display vertices on certified singular rails. Samples
+        # Clip only display samples on certified singular edges or vertices. Samples
         # and coordinates move together, so no stress is assigned to the rail.
+        if "singular_vertex" in cell:
+            corner = np.asarray(cell["singular_vertex"], dtype=float)
+            mask = (samples == corner).all(axis=1)
+            samples[mask] += (1 - 2 * corner) / (4 * subdivisions)
         for (axis, upper), (other, side) in cell.get("rails", []):
             rail = (samples[:, axis] == upper) & (samples[:, other] == side)
             samples[rail, axis] += (-1 if upper else 1) / (2 * subdivisions)

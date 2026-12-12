@@ -9,11 +9,12 @@ reread on separate copies. Desktop save, audit and reopen passed.
 Extension past the segment, multiple simultaneous picks and bevels
 inside the passage remain open.
 
-**Analysis remains separate.** The original three-edge exterior round
-failed the certified polynomial profile before assembly. Reproduced
-from the actual study. [Collapsed pole](blockers/2026-12-12-stock-round-pole.md)
-requires a constrained field and a new integrability certificate. No
-change to solver admission. No pending decision for the CAD fix.
+**[Stock round mechanics](reviews/stock-round-pole/README.md).** Rust
+certified polynomial Q2 now identifies the trace at a certified collapsed
+quadratic pole and integrates simple isolated vertices by pyramid Duffy.
+The previously refused exterior round passed the original q16 job and VTU
+export. Other orders of degeneracy remain outside this extension. No owner
+decision pending.
 
 **Orthogonal stock junctions.** [Selective edges](capabilities/selective-stock-edges.md)
 now accept a straight exterior vertical alone or with both incident

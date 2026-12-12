@@ -33,10 +33,6 @@
 52c94d83a107/gen22/gen22-outline/C05
 52c94d83a107/gen22/gen22-outline/F05
 52c94d83a107/gen22/gen22-outline/F1
-9a7b36c8ed04/gen16/gen16-outline/C03
-9a7b36c8ed04/gen16/gen16-outline/C05
-9a7b36c8ed04/gen16/gen16-outline/F05
-9a7b36c8ed04/gen16/gen16-outline/F1
 9a7b36c8ed04/gen18/gen18-outline/F1
 9a7b36c8ed04/gen18/hole0/C03
 9a7b36c8ed04/gen18/hole0/C05
@@ -46,10 +42,6 @@
 9a7b36c8ed04/gen22/gen22-outline/C05
 9a7b36c8ed04/gen22/gen22-outline/F05
 9a7b36c8ed04/gen22/gen22-outline/F1
-badcafe2026/gen10/gen10-outline/C03
-badcafe2026/gen10/gen10-outline/C05
-badcafe2026/gen10/gen10-outline/F05
-badcafe2026/gen10/gen10-outline/F1
 badcafe2026/gen16/gen16-outline/C03
 badcafe2026/gen16/gen16-outline/C05
 badcafe2026/gen16/gen16-outline/F05
@@ -66,4 +58,3 @@ ea8127b64950/gen10/gen10-outline/F05
 ea8127b64950/gen10/gen10-outline/F1
 ea8127b64950/gen11/gen11-outline/F1
 ea8127b64950/gen15/hole0/F1
-ea8127b64950/gen22/gen22-outline/F1

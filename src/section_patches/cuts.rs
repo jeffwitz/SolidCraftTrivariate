@@ -15,7 +15,7 @@ use crate::exact::bezier::Q;
 use num_traits::{One, Zero};
 
 /// A straight cut between two exact points of the arrangement.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Cut {
     pub from: P,
     pub to: P,

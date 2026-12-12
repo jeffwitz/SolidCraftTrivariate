@@ -366,10 +366,11 @@ pub fn native_body_capped_reported(
         .ok_or("section_patches_no_ring_plan")?;
     let mut refusal = None;
     let plans: Vec<usize> = std::iter::once(base)
-        .chain((0..super::ring_variant_count() + 2).filter(|&k| k != base))
+        .chain((0..super::ring_variant_count() + super::CAP_LAYOUTS.len()).filter(|&k| k != base))
         .collect();
+    let mut seen = Vec::new();
     for k in plans {
-        let Some(plan) = super::ring_plan(recipe, k) else {
+        let Some(plan) = super::ring_plan_once(recipe, k, Some(&mut seen)) else {
             continue;
         };
         match plan.and_then(|p| checked_capped(p, caps, true)) {
@@ -835,12 +836,15 @@ mod alternate_corner_tests {
                     EdgeOperation::Fillet { radius_mm: size }
                 },
             };
-            let plan = super::super::ring_plan(&recipe, first + i / 4 % 2)
-                .unwrap()
-                .unwrap();
+            let plan =
+                super::super::ring_plan(&recipe, first + i / 4 % super::super::CAP_LAYOUTS.len())
+                    .unwrap()
+                    .unwrap();
             let body = checked_capped(plan, &[cap], true).unwrap();
             assert!(!body.certified_spans(4096).unwrap().is_empty());
-            assert!(super::super::ring_plan(&recipe, first + 2).is_none());
+            assert!(
+                super::super::ring_plan(&recipe, first + super::super::CAP_LAYOUTS.len()).is_none()
+            );
         }
     }
 }

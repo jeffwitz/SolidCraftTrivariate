@@ -81,7 +81,7 @@ use geometry::*;
 use num_traits::Zero;
 
 /// A piece of a contour with the design entity it comes from.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Piece {
     pub controls: Vec<H>,
     pub entity: String,
@@ -92,7 +92,7 @@ pub(crate) struct Piece {
     pub source: Option<(usize, [Q; 2])>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Contour {
     pub pieces: Vec<Piece>,
 }
@@ -420,21 +420,38 @@ pub(crate) fn ring_variant_count() -> usize {
 
 /// One ring plan variant (index in `ring_variants`), computed alone.
 pub(crate) fn ring_plan(recipe: &Json, k: usize) -> Option<Result<Planned, &'static str>> {
-    // Keep the original indices stable for serialized section histories.
+    ring_plan_once(recipe, k, None)
+}
+
+// Preserve the two historical phases first. Each pair uses the next
+// corner-selection rule (convex, junctions, outward from the hole).
+const CAP_LAYOUTS: [(usize, usize); 6] = [(0, 1), (0, 0), (1, 1), (1, 0), (2, 1), (2, 0)];
+
+#[derive(PartialEq)]
+struct ArrangementInput {
+    contours: Vec<Contour>,
+    cuts: Vec<cuts::Cut>,
+    designated: std::collections::BTreeSet<P>,
+}
+
+fn ring_plan_once(
+    recipe: &Json,
+    k: usize,
+    seen: Option<&mut Vec<ArrangementInput>>,
+) -> Option<Result<Planned, &'static str>> {
     let count = ring_variant_count();
-    if k < count {
-        return ring_variants()
-            .nth(k)
-            .map(|v| planned_layout(recipe, Some(v), &[], None));
-    }
-    // Append both alternating phases with the primary ring layout only.
-    // These are cap rebuild candidates, never initial stock partitions.
-    let parity = [1, 0].get(k - count)?;
-    Some(planned_layout(
+    let (layout, phase) = if k < count {
+        (k, None)
+    } else {
+        let &(layout, phase) = CAP_LAYOUTS.get(k - count)?;
+        (layout, Some(phase))
+    };
+    Some(planned_layout_once(
         recipe,
-        ring_variants().next(),
+        Some(ring_variants().nth(layout)?),
         &[],
-        Some(*parity),
+        phase,
+        seen,
     ))
 }
 
@@ -450,6 +467,16 @@ fn planned_layout(
     rings: Option<(bool, bool, bool, bool)>,
     extra_levels: &[Q],
     reverse_parity: Option<usize>,
+) -> Result<Planned, &'static str> {
+    planned_layout_once(recipe, rings, extra_levels, reverse_parity, None)
+}
+
+fn planned_layout_once(
+    recipe: &Json,
+    rings: Option<(bool, bool, bool, bool)>,
+    extra_levels: &[Q],
+    reverse_parity: Option<usize>,
+    seen: Option<&mut Vec<ArrangementInput>>,
 ) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
@@ -481,6 +508,19 @@ fn planned_layout(
     } else {
         (cuts::conforming_cuts(&mut contours)?, Default::default())
     };
+    // A cache lives for just one recipe, level set and list of cap
+    // requests. From here on only these exact arrangement inputs matter.
+    if let Some(seen) = seen {
+        let input = ArrangementInput {
+            contours: contours.clone(),
+            cuts: cuts.clone(),
+            designated: designated.clone(),
+        };
+        if seen.contains(&input) {
+            return Err("duplicate_cap_layout");
+        }
+        seen.push(input);
+    }
     // A material face needs four nodes: halve the longest piece of a face
     // with fewer, in the arrangement itself (both neighbours see the node).
     let (arrangement, all) = loop {

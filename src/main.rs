@@ -45,7 +45,12 @@ fn audit_native_feature(path: &str, target: &str) -> Result<Json, String> {
         .edits()
         .iter()
         .map(|e| {
-            let kind = if e.cap().is_some() {
+            let kind = if matches!(
+                &e.operation,
+                solidcraft_trivariate::section_patches::NativeOperation::StockJunction { .. }
+            ) {
+                "stock_junction"
+            } else if e.cap().is_some() {
                 "cap_treatment"
             } else if e.operation.blind_pocket().is_some() {
                 "blind_pocket"

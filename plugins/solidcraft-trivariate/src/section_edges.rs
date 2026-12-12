@@ -409,50 +409,63 @@ pub(super) fn apply(
         }
         _ => None,
     };
-    let mut report = match vertical {
-        Some((edge, pick)) => {
-            verify_corner(edge, pick.point_mm)?;
-            let (treatment, result) = match pick.target {
-                CornerTarget::Corner {
-                    contour,
-                    first,
-                    second,
-                } => (
-                    "added",
-                    feature.push_step(TreatmentStep {
+    let local = if !whole_cap_contour {
+        stock_corner_pick(&feature, &resolver, &picked)?
+    } else {
+        None
+    };
+    let mut report = if let Some((contour, entities, cap)) = local {
+        let r = feature.stock_junction(&contour, entities, cap, operation).map_err(|e| {
+            bad("selection", format!("Le raccord de cet angle nécessite deux bandes latérales droites et assez de matière. La pièce est inchangée ({e})."))
+        })?;
+        json!({"treatment":r.treatment,"edit_engine":"native_parent_edit",
+               "partition_change":r.edit.partition_change.name(),"fallback_reason":null,
+               "contour":contour,"corner":true})
+    } else {
+        match vertical {
+            Some((edge, pick)) => {
+                verify_corner(edge, pick.point_mm)?;
+                let (treatment, result) = match pick.target {
+                    CornerTarget::Corner {
                         contour,
                         first,
                         second,
-                        operation,
-                    }),
-                ),
-                CornerTarget::Treatment(k) => ("replaced", feature.replace_step(k, operation)),
-            };
-            result.map_err(|e| refused(e))?;
-            // A section change: the base is replanned, the native edits are
-            // replayed on it natively.
-            json!({
-                "treatment": treatment,
-                "edit_engine": "section_rebuild",
-                "partition_change": "section_changed",
-                "fallback_reason": null,
-                "native_edits_replayed": feature.edits().len(),
-            })
-        }
-        None => {
-            let CapTarget {
-                entities,
-                contour,
-                upper,
-                floor,
-            } = cap_target(&feature, &resolver, &picked, whole_cap_contour)?;
-            if floor && entry != "chamfer" {
-                return Err(bad(
-                    "selection",
-                    "Le congé du bord de fond de poche n’est pas pris en charge.",
-                ));
+                    } => (
+                        "added",
+                        feature.push_step(TreatmentStep {
+                            contour,
+                            first,
+                            second,
+                            operation,
+                        }),
+                    ),
+                    CornerTarget::Treatment(k) => ("replaced", feature.replace_step(k, operation)),
+                };
+                result.map_err(|e| refused(e))?;
+                // A section change: the base is replanned, the native edits are
+                // replayed on it natively.
+                json!({
+                    "treatment": treatment,
+                    "edit_engine": "section_rebuild",
+                    "partition_change": "section_changed",
+                    "fallback_reason": null,
+                    "native_edits_replayed": feature.edits().len(),
+                })
             }
-            let r = feature.continue_cap(&contour, upper, operation,entities).map_err(|e| {
+            None => {
+                let CapTarget {
+                    entities,
+                    contour,
+                    upper,
+                    floor,
+                } = cap_target(&feature, &resolver, &picked, whole_cap_contour)?;
+                if floor && entry != "chamfer" {
+                    return Err(bad(
+                        "selection",
+                        "Le congé du bord de fond de poche n’est pas pris en charge.",
+                    ));
+                }
+                let r = feature.continue_cap(&contour, upper, operation,entities).map_err(|e| {
                 if floor {
                     let message = match e {
                         "blind_floor_chamfer_radial_clearance" => "La distance du chanfrein doit être strictement inférieure au rayon du fond de poche.",
@@ -494,16 +507,17 @@ pub(super) fn apply(
                     refused(e)
                 }
             })?;
-            let (engine, reason) = engine_report(&r.edit.engine);
-            let partition = r.edit.partition_change.name();
-            json!({
-                "treatment": r.treatment,
-                "edit_engine": engine,
-                "partition_change": partition,
-                "fallback_reason": reason,
-                "contour": contour,
-                "cap": if floor { "pocket_floor" } else if upper { "end" } else { "start" },
-            })
+                let (engine, reason) = engine_report(&r.edit.engine);
+                let partition = r.edit.partition_change.name();
+                json!({
+                    "treatment": r.treatment,
+                    "edit_engine": engine,
+                    "partition_change": partition,
+                    "fallback_reason": reason,
+                    "contour": contour,
+                    "cap": if floor { "pocket_floor" } else if upper { "end" } else { "start" },
+                })
+            }
         }
     };
     let (step, revision, _) = publish(&feature, Some(feature_id))?;
@@ -991,6 +1005,63 @@ fn engine_report(engine: &EditEngine) -> (&'static str, Option<String>) {
         EditEngine::NativeTopologyEdit => ("native_topology_edit", None),
         EditEngine::SectionRebuild { reason, .. } => ("section_rebuild", Some(reason.clone())),
     }
+}
+
+/// A vertical rail and two cap rails must resolve to the *same* sketch
+/// corner. Several host fragments of a rail still name one design edge.
+fn stock_corner_pick(
+    feature: &NativeFeature,
+    resolver: &solidcraft_trivariate::section_patches::PickResolver,
+    picked: &[(&EdgeRow, [usize; 2], Option<[f64; 3]>)],
+) -> Result<Option<(String, Vec<String>, Option<bool>)>, PluginError> {
+    use solidcraft_trivariate::section_patches::NativeOperation;
+    if !feature
+        .edits()
+        .iter()
+        .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }))
+    {
+        return Ok(None);
+    }
+    let mut corner = None;
+    let mut rails = Vec::new();
+    for &(edge, faces, point) in picked {
+        let Ok(pick) = resolver.resolve(faces) else {
+            rails.push((edge, faces, point));
+            continue;
+        };
+        let CornerTarget::Corner {
+            contour,
+            first,
+            second,
+        } = pick.target
+        else {
+            return Ok(None);
+        };
+        verify_corner(edge, pick.point_mm)?;
+        let mut ids = vec![first, second];
+        ids.sort();
+        let key = (contour, ids);
+        if corner.as_ref().is_some_and(|prior| prior != &key) {
+            return Err(bad(
+                "selection",
+                "Choisissez les arêtes d’un seul angle à la fois.",
+            ));
+        }
+        corner = Some(key);
+    }
+    let Some((contour, ids)) = corner else {
+        return Ok(None);
+    };
+    let cap = if rails.is_empty() {
+        None
+    } else {
+        let cap = cap_target(feature, resolver, &rails, false)?;
+        if cap.floor || cap.contour != contour || cap.entities != ids {
+            return Err(bad("selection","Choisissez la verticale seule ou avec les deux arêtes du dessus ou du dessous qui rejoignent cet angle."));
+        }
+        Some(cap.upper)
+    };
+    Ok(Some((contour, ids, cap)))
 }
 
 #[derive(PartialEq, Eq)]

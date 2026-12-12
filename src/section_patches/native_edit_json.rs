@@ -393,6 +393,22 @@ fn engine_from_json(engine: &Json) -> Result<EditEngine> {
 pub(super) fn edit_json(e: &NativeEdit) -> Json {
     let names = |v: &[String]| Json::Array(v.iter().cloned().map(Json::String).collect());
     let mut fields = match &e.operation {
+        NativeOperation::StockJunction {
+            selection,
+            entities,
+            operation,
+            with_cap,
+        } => vec![
+            ("kind", Json::String("stock_junction".into())),
+            ("wall_feature", Json::String(selection.wall_feature.clone())),
+            ("cap", cap_side(selection.upper)),
+            (
+                "scope",
+                Json::String(if *with_cap { "trihedral" } else { "vertical" }.into()),
+            ),
+            ("entities", names(entities)),
+            ("operation", super::history::operation_json(*operation)),
+        ],
         NativeOperation::CapTreatment {
             entities: _,
             selection,
@@ -445,6 +461,42 @@ pub(super) fn edit_from_json(v: &Json) -> Result<NativeEdit> {
         None => {
             v.keys(&["wall_feature", "cap", "operation", "engine", "changed"])?;
             cap_operation(v)?
+        }
+        Some("stock_junction") => {
+            v.keys(&[
+                "kind",
+                "wall_feature",
+                "cap",
+                "scope",
+                "entities",
+                "operation",
+                "engine",
+                "partition_change",
+                "changed",
+                "deleted",
+            ])?;
+            let NativeOperation::CapTreatment {
+                selection,
+                operation,
+                entities,
+            } = cap_operation(v)?
+            else {
+                unreachable!()
+            };
+            if entities.len() != 2 {
+                return Err("stock_corner_identity");
+            }
+            let with_cap = match v.field("scope")?.text()? {
+                "trihedral" => true,
+                "vertical" => false,
+                _ => return Err("stock_corner_scope"),
+            };
+            NativeOperation::StockJunction {
+                selection,
+                operation,
+                entities,
+                with_cap,
+            }
         }
         Some("cap_treatment") => {
             let mut keys = vec![

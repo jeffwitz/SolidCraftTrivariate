@@ -510,6 +510,37 @@ impl NativeFeature {
         self.cap_edit_entities(contour, upper, operation, vec![])
     }
 
+    /// One longitudinal edge, optionally with its two incident cap rails.
+    pub fn stock_junction(
+        &mut self,
+        contour: &str,
+        mut entities: Vec<String>,
+        cap: Option<bool>,
+        operation: EdgeOperation,
+    ) -> Result<CapReport> {
+        entities.sort();
+        let selection = NativeCapSelection {
+            wall_feature: self.wall_feature_of(contour)?,
+            upper: cap.unwrap_or(true),
+        };
+        let request = NativeOperation::StockJunction {
+            selection,
+            entities,
+            operation,
+            with_cap: cap.is_some(),
+        };
+        let mut next = self.history.clone();
+        let index = self.edits().len();
+        next.push_operation(request, Some(&SectionSource(&self.section)))?;
+        let edit = next.edits()[index].clone();
+        self.history = next;
+        Ok(CapReport {
+            index,
+            edit,
+            treatment: "added",
+        })
+    }
+
     /// Set the complete selection for this treatment. Empty means the full contour.
     pub fn cap_edit_entities(
         &mut self,
@@ -760,6 +791,27 @@ fn replayed(
 fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
     for e in edits {
         let present = match &e.operation {
+            NativeOperation::StockJunction {
+                selection,
+                entities,
+                operation,
+                ..
+            } => {
+                let role = if matches!(operation, EdgeOperation::Fillet { .. }) {
+                    "stock_corner_fillet"
+                } else {
+                    "stock_corner_chamfer"
+                };
+                entities.iter().all(|id| {
+                    body.boundary_regions.iter().any(|r| {
+                        r.feature == selection.wall_feature
+                            && r.lineage.field("role").and_then(Json::text) == Ok(role)
+                            && r.lineage.field("sketch_entity_id").and_then(Json::text)
+                                == Ok(id.as_str())
+                    })
+                })
+            }
+
             NativeOperation::CapTreatment {
                 entities,
                 selection,

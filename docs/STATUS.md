@@ -1,5 +1,16 @@
 # Project status
 
+**Orthogonal stock junctions.** [Selective edges](capabilities/selective-stock-edges.md)
+now accept a straight exterior vertical alone or with both incident
+cap edges on a plain local collar. SolidCraft accepted three upper
+corners, a lower corner, a vertical and a cap pair on separate copies
+of the crossed pocket. Desktop selection replay at 0.25 mm retained
+38 parents (31 identical). Saved document audit and CLI reopen passed.
+FreeCAD read 24 single-solid STEP variants (four corners, three scopes,
+round and bevel). Other valences, oblique corners, partial mixed picks
+and repeated edits on the same reshaped bands are outside this scope.
+No change to the original document or to the analysis path.
+
 **Local perimeter and unequal fillets.** New SolidCraft single-stock
 [crossings](capabilities/rectangular-cut-crossing-circular-pocket.md)
 isolate the treated opening during construction. The reconstructed

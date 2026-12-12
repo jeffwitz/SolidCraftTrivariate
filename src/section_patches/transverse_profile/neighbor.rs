@@ -107,6 +107,7 @@ pub(super) fn cut(
         depth,
         profile,
         compact,
+        false,
     )?;
     let mut joins = Vec::new();
     for link in &placeholders {

@@ -41,6 +41,7 @@ mod floor;
 pub(super) use floor::chamfer_pocket_floor;
 mod continuation;
 mod spans;
+mod unequal;
 
 use super::caps::sizes;
 use super::jacobian3::{self, Rail};
@@ -210,7 +211,7 @@ fn edit_cap_with(
     let [a, b] = sizes(operation)?;
     // Certified direction bound of curve pieces for an offset of `a`.
     let eps = super::caps::approx() / &a;
-    let already = continuation::physical_chamfer(body, selection, operation, ids)?;
+    let (already, small) = continuation::physical_chamfer(body, selection, operation, ids)?;
     let mut pieces = treated_pieces(body, &selection.wall_feature, upper)?;
     contour::select(&mut pieces, ids)?;
     if pieces.iter().any(|piece| {
@@ -334,9 +335,22 @@ fn edit_cap_with(
             return Err("native_cap_treatments_overlap");
         }
         let e = spans::split_at(e, &w_split)?;
+        let e = if let Some(r) = &small {
+            unequal::prepare(e, upper, r, &b)?
+        } else {
+            e
+        };
         let banded = band.and_then(|(b, axes)| axes.get(&e.parent.id).map(|a| (b, *a)));
         let field = coons_field(&e, &nodes, &pieces, &fits, banded)?;
-        let composed = spans::compose(&e, &field, upper, operation, &w_split, already)?;
+        let composed = spans::compose(
+            &e,
+            &field,
+            upper,
+            operation,
+            &w_split,
+            already,
+            small.as_ref(),
+        )?;
         let fillet_sides = treated.get(&e.parent.id).cloned().unwrap_or_default();
         let rails = Rails {
             fillet: matches!(operation, EdgeOperation::Fillet { .. }),
@@ -376,6 +390,7 @@ fn edit_cap_with(
         &selection.wall_feature,
         &splits,
         &approximated,
+        small.is_some(),
         ids,
         upper,
         operation,
@@ -682,6 +697,7 @@ fn regions(
     feature: &str,
     splits: &BTreeMap<String, Split>,
     approximated: &BTreeSet<(String, usize, bool)>,
+    unequal: bool,
     ids: &[String],
     upper: bool,
     operation: EdgeOperation,
@@ -738,12 +754,22 @@ fn regions(
             // A curve's treatment surface is a certified approximation:
             // method and bound (AGENTS 4), as in the history path.
             let r = &region.region;
-            if approximated.contains(&(r.parent_id.clone(), r.axis, r.upper)) {
+            if unequal || approximated.contains(&(r.parent_id.clone(), r.axis, r.upper)) {
                 let bound = crate::tolerance::APPROX;
                 f.insert(
                     "offset_approximation".into(),
                     object([
-                        ("method", Json::String("certified_normal_fit".into())),
+                        (
+                            "method",
+                            Json::String(
+                                if unequal {
+                                    "common_depth_bernstein_residual"
+                                } else {
+                                    "certified_normal_fit"
+                                }
+                                .into(),
+                            ),
+                        ),
                         (
                             "bound_mm",
                             Json::Array(vec![

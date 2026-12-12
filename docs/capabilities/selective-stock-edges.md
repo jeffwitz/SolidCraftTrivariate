@@ -11,11 +11,11 @@ by exact size. The native definition stores the resulting groups, not a
 chronological click log. Whole-contour edits supersede the entire set.
 
 On a contiguous set of treatments on one cap, replay fillets first.
-Equal-radius fillets share a miter. Chamfers may differ in size.
+Equal-radius fillets share a miter. Two distinct radii use the common-depth construction below. Chamfers may differ in size.
 For mixed profiles use the actual rational height on the fillet to
 intersect the chamfer plane. Its axial extent must cover the fillet
 radius. These guards apply across the cap, even for disjoint selections.
-Refuse different radii, insufficient support, failed Jacobian checks,
+Refuse more than two radii, insufficient support, failed Jacobian checks,
 partial edits after a full contour and interleaved groups. A refusal
 preserves the prior definition and body. Run the same integration test
 target with filter `successive_original_stock_edges` for 50 generated
@@ -46,3 +46,22 @@ the 14 proper nonempty subsets of four sides, replay and atomic refusal.
 For a rectangle, the analytical removal equals selected length times
 the integral of the offset minus one integral of its square per selected
 corner shared by two selected edges. See the [crossing contract](rectangular-cut-crossing-circular-pocket.md).
+
+## Two round sizes
+
+Replay the smaller radius r first. On the common strip, affine depth d
+maps to H = d² / (r (1+(1-d/r)²)), the exact smaller circle height law.
+For d between r and R use H=d. The larger round is a certified profile
+fit, recorded on its treatment regions. A piecewise cubic Hermite
+candidate x approximates sqrt(H(2R-H)). Check monotone Bernstein rows,
+endpoint contacts and both signs of the cleared polynomial inequality
+|x²-H(2R-H)| <= APPROX x. Since x is nonnegative, the offset error
+at equal physical height is at most APPROX, including the shared zero.
+This bounds the meridian, not arbitrary extrapolations of the joint.
+Both wall patches use one corner trace. The join can have a crease.
+Only straight stock selections with orthogonal transitions qualify.
+Reject extra radii, incompatible gauges, insufficient depth, unresolved
+bounds after six bisections, integer overflow and inconclusive Jacobians.
+Contact rails follow the existing singular-set contract. Mechanical
+admissibility is separate. Test `unequal_stock_rounds` exercises 50
+seeded pairs with both pick orders, scales, translations and replay.

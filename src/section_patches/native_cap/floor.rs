@@ -274,6 +274,7 @@ pub(in crate::section_patches) fn chamfer_pocket_floor(
         &selection.wall_feature,
         &splits,
         &BTreeSet::new(),
+        false,
         &[],
         selection.upper,
         operation,

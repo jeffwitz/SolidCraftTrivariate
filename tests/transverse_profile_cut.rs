@@ -1088,6 +1088,15 @@ fn isolated_stock_contours_after_crossing() {
 
 #[test]
 fn selective_perimeters_after_crossing() {
+    check_selective(false);
+}
+
+#[test]
+fn local_perimeters_after_crossing() {
+    check_selective(true);
+}
+
+fn check_selective(local: bool) {
     use solidcraft_trivariate::section_patches::TransverseProfileRequest;
     let mut seed = 0x9acf3_u64;
     for i in 0..50 {
@@ -1103,7 +1112,7 @@ fn selective_perimeters_after_crossing() {
             .field("outer")
             .unwrap()
             .clone();
-        f.set_transverse_profile(TransverseProfileRequest {
+        let request = TransverseProfileRequest {
             contour: profile.field("id").unwrap().text().unwrap().into(),
             profile,
             sketch_feature: "lateral".into(),
@@ -1111,8 +1120,26 @@ fn selective_perimeters_after_crossing() {
             entry_face_identity,
             frame,
             depth: q(size, 2),
-        })
-        .unwrap();
+        };
+        if local {
+            f.set_local_transverse_profile(request).unwrap();
+            let outer: Vec<_> = f
+                .body()
+                .boundary_regions
+                .iter()
+                .filter(|r| r.feature == "outer/stock-outline")
+                .collect();
+            assert!(!outer.is_empty());
+            for face in outer {
+                let p = f.body().parent(&face.region.parent_id).unwrap();
+                assert!(p.id.contains("/collar/"));
+                assert_eq!(p.degrees[2], 1);
+                assert_eq!(p.shape[2], 2);
+            }
+            f.body().validate_interface_orientation().unwrap();
+        } else {
+            f.set_transverse_profile(request).unwrap();
+        }
         let upper = i / 4 % 2 == 0;
         let d = RationalMeasure {
             numerator: size.into(),
@@ -1252,7 +1279,7 @@ fn successive_original_stock_edges() {
         let mut f = NativeFeature::from_json(&f.to_json()).unwrap();
         if i == 0 {
             let original = f.to_json();
-            assert!(apply(&mut f, b, op(true, 1)).is_err());
+            assert!(apply(&mut f, b, op(true, 0)).is_err());
             assert!(apply(&mut f, b, op(false, 1)).is_err());
             assert_eq!(f.to_json(), original);
         }
@@ -1270,5 +1297,45 @@ fn successive_original_stock_edges() {
         {
             assert_eq!(other.body(), f.body());
         }
+    }
+}
+
+#[test]
+fn unequal_stock_rounds() {
+    let mut seed = 0x9fe5_u64;
+    for i in 0..50usize {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let size = [4, 6, 8][i % 3];
+        let off = [(seed % 9) as i64 - 4, ((seed >> 8) % 7) as i64 - 3];
+        let mut f = stock(size, off, false);
+        let mut reverse = f.clone();
+        let upper = i / 4 % 2 == 0;
+        let apply = |body: &mut NativeFeature, side: usize, n: i128| {
+            let radius_mm = RationalMeasure {
+                numerator: n * size as i128,
+                denominator: 128,
+            };
+            body.continue_cap(
+                "stock-outline",
+                upper,
+                EdgeOperation::Fillet { radius_mm },
+                vec![format!("e{}", side % 4)],
+            )
+        };
+        let large = if seed & 128 == 0 { 4 } else { 3 };
+        apply(&mut f, i, 2).unwrap();
+        apply(&mut f, i + 1, large).unwrap_or_else(|e| panic!("case {i}: {e}"));
+        apply(&mut reverse, i + 1, large).unwrap();
+        apply(&mut reverse, i, 2).unwrap();
+        assert_eq!(f.body(), reverse.body());
+        let reload = NativeFeature::from_json(&f.to_json()).unwrap();
+        assert_eq!(reload.definition_body().unwrap(), *f.body());
+        f.body().validate_interface_orientation().unwrap();
+        if i < 4 {
+            f.body().export_step_split_edges().unwrap();
+        }
+        let saved = f.to_json();
+        assert!(apply(&mut f, i + 2, 1).is_err());
+        assert_eq!(saved, f.to_json());
     }
 }

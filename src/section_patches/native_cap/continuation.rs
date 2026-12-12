@@ -6,7 +6,8 @@ pub(super) fn physical_chamfer(
     selection: &NativeCapSelection,
     operation: EdgeOperation,
     ids: &[String],
-) -> Result<bool> {
+) -> Result<(bool, Option<Q>)> {
+    let mut small = None;
     let upper = selection.upper;
     let [_, b] = sizes(operation)?;
     let tag = if upper { "end" } else { "start" };
@@ -40,7 +41,9 @@ pub(super) fn physical_chamfer(
             if ids.iter().any(|e| e == id) {
                 return Err("native_cap_contour_already_treated");
             }
-            if matches!(operation, EdgeOperation::Fillet { .. }) {
+            if matches!(operation, EdgeOperation::Fillet { .. })
+                && r.lineage.field("role")?.text()? != "cap_fillet"
+            {
                 return Err("partial_cap_distinct_fillet_profiles");
             }
             if r.lineage.field("role")?.text()? == "cap_fillet" {
@@ -51,11 +54,17 @@ pub(super) fn physical_chamfer(
                     .ok_or("native_cap_unknown_parent")?;
                 let e = Extrusion::read(p)?;
                 let start = e.z_of(&rational(r.region.domain[1][usize::from(!upper)].clone()));
-                if (&e.z[usize::from(upper)] - start).abs() > b {
+                let radius = (&e.z[usize::from(upper)] - start).abs();
+                if matches!(operation, EdgeOperation::Fillet { .. }) {
+                    if radius >= b || small.as_ref().is_some_and(|s| s != &radius) {
+                        return Err("partial_cap_distinct_fillet_profiles");
+                    }
+                    small = Some(radius);
+                } else if radius > b {
                     return Err("partial_cap_chamfer_inside_fillet");
                 }
             }
         }
     }
-    Ok(already)
+    Ok((already, small))
 }

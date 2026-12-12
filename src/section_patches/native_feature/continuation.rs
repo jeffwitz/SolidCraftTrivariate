@@ -58,7 +58,10 @@ impl NativeFeature {
         picks.dedup();
         groups.push((operation, picks));
         // Compose planes in physical height after circular meridians.
-        groups.sort_by_key(|(op, _)| matches!(op, EdgeOperation::Chamfer { .. }));
+        groups.sort_by_key(|(op, _)| match op {
+            EdgeOperation::Fillet { .. } => (false, super::super::caps::sizes(*op).ok()),
+            _ => (true, None),
+        });
         let index = k + groups.iter().position(|(op, _)| *op == operation).unwrap();
         let replacements =
             groups

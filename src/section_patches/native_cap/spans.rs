@@ -86,6 +86,7 @@ pub(super) fn compose(
     operation: EdgeOperation,
     w_split: &Q,
     physical_chamfer: bool,
+    small: Option<&Q>,
 ) -> Result<Composed> {
     let [a, b] = super::sizes(operation)?;
     let z_cap = e.z[usize::from(upper)].clone();
@@ -114,6 +115,7 @@ pub(super) fn compose(
         pq: Polynomial,
         a: Polynomial,
     }
+    let mut shared: Vec<Option<super::unequal::Segment>> = (0..spans).map(|_| None).collect();
     let mut factors: Vec<Option<Factors>> = Vec::with_capacity(spans);
     for s in 0..spans {
         let (w0, w1) = (&e.w_breaks[s], &e.w_breaks[s + 1]);
@@ -122,6 +124,17 @@ pub(super) fn compose(
             continue;
         }
         let (z0, z1) = (e.z_of(w0), e.z_of(w1));
+        if let Some(r) = small {
+            use num_traits::Signed;
+            shared[s] = Some(super::unequal::segment(
+                &(&z0 - &z_cap).abs(),
+                &(&z1 - &z_cap).abs(),
+                r,
+                &b,
+            )?);
+            factors.push(None);
+            continue;
+        }
         let (ta, tb) = ((&z0 - &own[0]) / &b, (&z1 - &own[0]) / &b);
         let restrict = |c: &[Q]| -> Result<Polynomial> {
             Ok(poly::bernstein_to_power(&poly::restrict_bernstein(
@@ -146,26 +159,51 @@ pub(super) fn compose(
             let mut col = Vec::with_capacity(spans);
             for (span, f) in factors.iter().enumerate() {
                 let [x1, y1, z1, w1] = column(e, i, j, span).map(|c| poly::bernstein_to_power(&c));
-                let row = match f {
-                    None => [x1, y1, z1, w1],
-                    Some(f) => {
-                        // On an existing circular meridian the physical height is
-                        // rational. Use its homogeneous numerator to intersect
-                        // the chamfer plane, rather than the linear span height.
-                        let offset = if physical_chamfer {
-                            let z_start = &own[usize::from(!upper)];
-                            let delta = poly::sub(&z1, &poly::scale(&w1, z_start));
-                            let slope = if upper { &a / &b } else { -&a / &b };
-                            poly::scale(&delta, &(slope / q(e.control(i, j, e.k0())[3])))
-                        } else {
-                            f.pq.clone()
-                        };
-                        [
-                            poly::add(&poly::mul(&f.q, &x1), &poly::scale(&offset, hx)),
-                            poly::add(&poly::mul(&f.q, &y1), &poly::scale(&offset, hy)),
-                            poly::add(&poly::mul(&f.q, &z1), &poly::scale(&f.a, s)),
-                            poly::mul(&f.q, &w1),
-                        ]
+                let row = if let Some(seg) = &shared[span] {
+                    let w = q(e.control(i, j, e.k0())[3]);
+                    let target = poly::scale(&seg.weight, &w);
+                    let factor = if w1 == target {
+                        vec![q(1)]
+                    } else if w1 == vec![w.clone()] {
+                        seg.weight.clone()
+                    } else {
+                        return Err("unequal_round_gauge");
+                    };
+                    let z = poly::mul(&factor, &z1);
+                    let height = poly::add(
+                        &poly::scale(&seg.weight, &z_cap),
+                        &poly::scale(&seg.depth, &q(if upper { -1 } else { 1 })),
+                    );
+                    let diff = poly::sub(&height, &poly::scale(&z, &w.recip()));
+                    let offset = poly::mul(&seg.offset, &seg.weight);
+                    [
+                        poly::add(&poly::mul(&factor, &x1), &poly::scale(&offset, hx)),
+                        poly::add(&poly::mul(&factor, &y1), &poly::scale(&offset, hy)),
+                        poly::add(&z, &poly::scale(&diff, s)),
+                        target,
+                    ]
+                } else {
+                    match f {
+                        None => [x1, y1, z1, w1],
+                        Some(f) => {
+                            // On an existing circular meridian the physical height is
+                            // rational. Use its homogeneous numerator to intersect
+                            // the chamfer plane, rather than the linear span height.
+                            let offset = if physical_chamfer {
+                                let z_start = &own[usize::from(!upper)];
+                                let delta = poly::sub(&z1, &poly::scale(&w1, z_start));
+                                let slope = if upper { &a / &b } else { -&a / &b };
+                                poly::scale(&delta, &(slope / q(e.control(i, j, e.k0())[3])))
+                            } else {
+                                f.pq.clone()
+                            };
+                            [
+                                poly::add(&poly::mul(&f.q, &x1), &poly::scale(&offset, hx)),
+                                poly::add(&poly::mul(&f.q, &y1), &poly::scale(&offset, hy)),
+                                poly::add(&poly::mul(&f.q, &z1), &poly::scale(&f.a, s)),
+                                poly::mul(&f.q, &w1),
+                            ]
+                        }
                     }
                 };
                 degree = row.iter().map(poly::degree).fold(degree, usize::max);

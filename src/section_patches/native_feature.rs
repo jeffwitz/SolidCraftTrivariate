@@ -34,6 +34,7 @@ use crate::json::{object, Json};
 use crate::nurbs_body::NurbsBody;
 
 mod continuation;
+use super::native_history::CrossingPolicy;
 type Result<T> = std::result::Result<T, &'static str>;
 
 /// Schema of a sidecar revision.
@@ -44,14 +45,16 @@ pub const REFERENCE_SCHEMA: &str = "native_feature_ref_v1";
 pub const IDENTITY_SCHEMA: &str = "native_feature_identity_v1";
 const BLIND_POCKET_CONTEXT: &str = "blind-pocket-policy-v1:compact-then-regular";
 
-fn validation_context(edits: &[NativeEdit], legacy_crossing: bool) -> String {
+fn validation_context(edits: &[NativeEdit], crossing_policy: CrossingPolicy) -> String {
     let mut base = super::jacobian3::context();
     if edits
         .iter()
         .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }))
     {
-        base.push_str(if legacy_crossing {
+        base.push_str(if crossing_policy == CrossingPolicy::Layered {
             ";transverse-profile-repartition-v1"
+        } else if crossing_policy == CrossingPolicy::Local {
+            ";transverse-profile-local-perimeter-v3"
         } else {
             ";transverse-profile-local-intervals-v2"
         });
@@ -289,6 +292,22 @@ impl NativeFeature {
         &mut self,
         request: TransverseProfileRequest,
     ) -> Result<CutReport> {
+        self.set_crossing(request, CrossingPolicy::Compact)
+    }
+
+    /// Keep a straight exterior band around a treated crossed pocket.
+    pub fn set_local_transverse_profile(
+        &mut self,
+        request: TransverseProfileRequest,
+    ) -> Result<CutReport> {
+        self.set_crossing(request, CrossingPolicy::Local)
+    }
+
+    fn set_crossing(
+        &mut self,
+        request: TransverseProfileRequest,
+        policy: CrossingPolicy,
+    ) -> Result<CutReport> {
         if self.cut_index(&request.contour).is_some()
             || self.blind_pocket_index(&request.contour).is_some()
             || wall_feature(&self.section.recipe()?, &request.contour).is_ok()
@@ -312,7 +331,7 @@ impl NativeFeature {
             .iter()
             .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }))
         {
-            next.legacy_crossing = false;
+            next.crossing_policy = policy;
         }
         let operation = NativeOperation::TransverseProfile { request };
         let index = if let Some((index, _)) = existing {
@@ -635,7 +654,7 @@ impl NativeFeature {
                 "context",
                 Json::String(validation_context(
                     self.edits(),
-                    self.history.legacy_crossing,
+                    self.history.crossing_policy,
                 )),
             ),
         ])
@@ -683,21 +702,23 @@ impl NativeFeature {
         }
         let uuid = value.field("uuid")?.text()?.to_owned();
         let stored_context = value.field("context")?.text()?;
-        let current_context = validation_context(&edits, false);
-        let legacy_crossing =
-            stored_context != current_context && stored_context == validation_context(&edits, true);
-        if !legacy_crossing && stored_context != current_context {
-            // Stale certificates: rebuild the state from the definition.
-            let history = replayed(&section, &edits, false)?;
+        let Some(crossing_policy) = [
+            CrossingPolicy::Compact,
+            CrossingPolicy::Layered,
+            CrossingPolicy::Local,
+        ]
+        .into_iter()
+        .find(|mode| stored_context == validation_context(&edits, *mode)) else {
+            let history = replayed(&section, &edits, CrossingPolicy::Compact)?;
             return Ok(Self {
                 uuid,
                 section,
                 history,
             });
-        }
+        };
         check_edits_present(&body, &edits)?;
         let mut history = NativeHistory::restore(edits, body)?;
-        history.legacy_crossing = legacy_crossing;
+        history.crossing_policy = crossing_policy;
         Ok(Self {
             uuid,
             section,
@@ -712,7 +733,7 @@ impl NativeFeature {
     /// the stored state.
     pub fn definition_body(&self) -> Result<NurbsBody> {
         Ok(
-            replayed(&self.section, self.edits(), self.history.legacy_crossing)?
+            replayed(&self.section, self.edits(), self.history.crossing_policy)?
                 .body()
                 .clone(),
         )
@@ -723,10 +744,10 @@ impl NativeFeature {
 fn replayed(
     section: &SectionHistory,
     edits: &[NativeEdit],
-    legacy_crossing: bool,
+    crossing_policy: CrossingPolicy,
 ) -> Result<NativeHistory> {
     let mut history = NativeHistory::new(section.body()?)?;
-    history.legacy_crossing = legacy_crossing;
+    history.crossing_policy = crossing_policy;
     let source = SectionSource(section);
     for e in edits {
         history.push_operation(e.operation.clone(), Some(&source))?;

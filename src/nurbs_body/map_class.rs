@@ -1,4 +1,4 @@
-//! Closed-span certificate for polynomial H1 fields on regular maps and simple rails.
+//! Exact local map classification for native geometry and derived views.
 //!
 //! On a proof leaf meeting a single rail, s+t (inward normalized distances)
 //! has zero Bernstein coefficients precisely on that rail and positive
@@ -9,14 +9,15 @@
 //! inward derivatives are positive on the rail, where the map has rank two.
 //! Bounded parametric Q2 gradients and cofactors give stiffness density
 //! O(1/(s+t)), integrable across the two transverse coordinates.
-use super::Result;
+use crate::{constraint_system::Ratio, nurbs_volume::BezierCellView};
+type Result<T> = std::result::Result<T, &'static str>;
 use crate::exact::{
     tensor_jacobian::homogeneous_jacobian_coefficients, tensor_subdivision::split_axis_half,
 };
 use num_rational::BigRational;
 use num_traits::{Signed, Zero};
 
-pub(super) type Rail = [(usize, bool); 2];
+pub type Rail = [(usize, bool); 2];
 const PROOF_SPLITS: usize = 6;
 
 fn indices(degrees: [usize; 3], n: usize) -> [usize; 3] {
@@ -55,7 +56,7 @@ fn detect(degrees: [usize; 3], values: &[BigRational]) -> Vec<Rail> {
 
 /// All homogeneous controls along the edge project to a single point.
 /// Products of two signed 64-bit components fit in signed 128 bits.
-pub(super) fn collapsed(d: [usize; 3], h: &[[i64; 4]], rail: &Rail) -> bool {
+fn collapsed(d: [usize; 3], h: &[[i64; 4]], rail: &Rail) -> bool {
     let mut edge = h
         .iter()
         .enumerate()
@@ -126,13 +127,10 @@ fn prove(
 
 #[cfg(test)]
 fn classify(degrees: [usize; 3], controls: &[[i64; 4]]) -> Result<Vec<Rail>> {
-    Ok(analyze(degrees, controls)?.0)
+    Ok(analyze(degrees, controls)?.parts().0.to_vec())
 }
 
-pub(super) fn analyze(
-    degrees: [usize; 3],
-    controls: &[[i64; 4]],
-) -> Result<(Vec<Rail>, Option<[bool; 3]>)> {
+fn analyze(degrees: [usize; 3], controls: &[[i64; 4]]) -> Result<MapClass> {
     if controls.iter().any(|h| h[3] <= 0) {
         return Err("nonpositive native geometry weight");
     }
@@ -149,7 +147,7 @@ pub(super) fn analyze(
     }
     if let [rail] = rails.as_slice() {
         if collapsed(original, controls, rail) && quadratic(degrees, &coefficients, rail) {
-            return Ok((rails, None));
+            return Ok(MapClass::QuadraticPole(*rail));
         }
     }
     // A single zero corner coefficient and all other coefficients
@@ -163,55 +161,26 @@ pub(super) fn analyze(
                     .enumerate()
                     .all(|(j, x)| j == i || x.is_positive())
             {
-                return Ok((rails, Some(at.map(|x| x != 0))));
+                return Ok(MapClass::SimpleVertex(at.map(|x| x != 0)));
             }
         }
     }
     prove(degrees, &coefficients, &rails, 0)?;
-    Ok((rails, None))
+    if rails.is_empty() {
+        return Ok(MapClass::Regular);
+    }
+    if rails.iter().any(|r| collapsed(original, controls, r)) {
+        if rails.len() != 1 {
+            return Err("multiple rails including a collapsed trace");
+        }
+        return Ok(MapClass::SimplePole(rails[0]));
+    }
+    Ok(MapClass::SimpleEdges(rails))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        json::parse, mechanical_job::polynomial::space::build_certified, nurbs_body::NurbsBody,
-    };
-
-    #[test]
-    fn native_sharp_and_filleted_pocket_span_certificates() {
-        let cases = [
-            (
-                include_str!("../../../../tests/regressions/pocket_source_domain/compact.json"),
-                9,
-                123,
-                4,
-            ),
-            (
-                include_str!(
-                    "../../../../docs/reviews/compact-pocket-fillet-rails/native-feature.json"
-                ),
-                13,
-                171,
-                8,
-            ),
-        ];
-        for (history, cells, dofs, rails) in cases {
-            let history = parse(history).unwrap();
-            let body = NurbsBody::from_json(history.field("body").unwrap()).unwrap();
-            let original = body.to_json();
-            let space = build_certified(&body, cells).unwrap();
-            assert!(build_certified(&body, cells - 1).is_err());
-            assert_eq!(space.cells.len(), cells);
-            assert_eq!(space.ndof, dofs);
-            assert_eq!(
-                space.cells.iter().map(|c| c.rails.len()).sum::<usize>(),
-                rails
-            );
-            assert_eq!(body.to_json(), original);
-        }
-    }
-
     // X=(u,2uv+v^2,w) has det DX=2(u+v). The oracle tracks cyclic
     // permutations of the reference axes and independent chart reflections.
     #[test]
@@ -305,7 +274,7 @@ mod tests {
                 });
                 net.push([p[0], p[1], p[2], 1]);
             }
-            assert_eq!(analyze(d, &net).unwrap(), (vec![], Some(upper)));
+            assert_eq!(analyze(d, &net).unwrap(), MapClass::SimpleVertex(upper));
         }
     }
 
@@ -348,5 +317,59 @@ mod tests {
                 .collect::<Vec<_>>();
             assert!(prove(d, &net, &detect(d, &net), 0).is_err());
         }
+    }
+}
+
+/// Local determinant bounds in inward coordinates on a certified span.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MapClass {
+    Regular,
+    SimpleEdges(Vec<Rail>),
+    SimpleVertex([bool; 3]),
+    SimplePole(Rail),
+    QuadraticPole(Rail),
+}
+impl MapClass {
+    pub(crate) fn parts(&self) -> (&[Rail], Option<[bool; 3]>, Option<Rail>) {
+        match self {
+            Self::Regular => (&[], None, None),
+            Self::SimpleEdges(e) => (e, None, None),
+            Self::SimpleVertex(v) => (&[], Some(*v), None),
+            Self::SimplePole(e) | Self::QuadraticPole(e) => {
+                (std::slice::from_ref(e), None, Some(*e))
+            }
+        }
+    }
+}
+/// Exact temporary restriction. Singular locations refer to the source
+/// span; descendants inherit only incident loci.
+pub struct CertifiedSpan {
+    pub source: BezierCellView,
+    pub bounds: [[Ratio; 2]; 3],
+    pub class: MapClass,
+}
+impl BezierCellView {
+    /// Classify directly from constructor output without a mechanical job.
+    pub fn map_class(&self) -> Result<MapClass> {
+        let b = &self.block;
+        analyze(b.degrees, &b.controls)
+    }
+}
+impl super::NurbsBody {
+    /// Geometry-only certificate plan, independent of material, load and basis.
+    pub fn certified_spans(&self, budget: usize) -> Result<Vec<CertifiedSpan>> {
+        self.validate_interface_orientation()?;
+        self.analysis_spans(budget)
+            .map_err(|_| "native conforming span extraction failed or exceeded cell budget")?
+            .into_iter()
+            .map(|(source, bounds)| {
+                let class = source.map_class()?;
+                Ok(CertifiedSpan {
+                    source,
+                    bounds,
+                    class,
+                })
+            })
+            .collect()
     }
 }

@@ -350,3 +350,4 @@ fn collapsed_pole_trace_is_single_valued_under_refinement() {
         assert_eq!(body.to_json(), saved);
     }
 }
+mod paired;

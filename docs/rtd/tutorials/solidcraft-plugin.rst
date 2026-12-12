@@ -1,5 +1,5 @@
-Edit a bracket from the compact ribbon
-======================================
+Historical bracket tutorial (0.48.1)
+=====================================
 
 .. note::
 

@@ -4,6 +4,7 @@ How-to guides
 .. toctree::
    :maxdepth: 1
 
+   diagnose-singular
    solidcraft-fieldcraft
    compare-native-elasticity
 
@@ -63,9 +64,9 @@ Rebuild the manual and API
    python3 -m venv .venv
    .venv/bin/pip install -r docs/rtd/requirements.txt
    make docs SPHINXBUILD=.venv/bin/sphinx-build
-   python3 -m http.server --directory build/manual 8000
+   python3 -m http.server --bind 127.0.0.1 --directory build/manual 8000
 
-Open ``http://localhost:8000/``. The build generates the command and recipe
+Open ``http://127.0.0.1:8000/``. The build generates the command and recipe
 catalogue from the Rust executable, includes the crate's rustdoc and
 regenerates the construction guide's SVG figures. After that first build,
 a prose or illustration change can use the shorter loop:

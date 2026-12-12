@@ -1,5 +1,7 @@
 # Project status
 
+**Terminal junctions (experiment).** [FreeCAD controls and native limitations](blockers/2026-12-12-terminal-junctions.md). Remove the tip at first contact on the regular pyramid probe. Native unequal-radius and apex construction remain open. No further owner input required for the probe.
+
 **Successive exterior edges.** [Original sketch lineage](capabilities/selective-stock-edges.md)
 now drives adjacent picks and replay on the same stock cap. Equal fillets,
 different chamfers and compatible mixed joints are supported subject to

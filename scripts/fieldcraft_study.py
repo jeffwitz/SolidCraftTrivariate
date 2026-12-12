@@ -28,6 +28,10 @@ FC = Path(
 STORE = Path.home() / "solidcraft-artifacts" / "FieldCraft-IGA"
 
 
+def label(fr, en):
+    return en if os.environ.get("SCT_STUDY_LANGUAGE") == "en" else fr
+
+
 def run(*args):
     p = subprocess.run(args, capture_output=True, text=True)
     if p.returncode:
@@ -75,7 +79,9 @@ def resolve(path):
         dirs.insert(0, Path(os.environ["SCT_COMPANION"]))
     native = next((d / name for d in dirs if (d / name).is_file()), None)
     if not native:
-        native = pick("Révision native du plugin · " + name)
+        native = pick(
+            label("Révision native du plugin · ", "Native plugin revision · ") + name
+        )
     if sha256(native) != rev or read_json(native)["uuid"] != uid:
         raise ValueError("Révision incorrecte.")
     return native, step
@@ -85,7 +91,9 @@ def dimensions(f):
     base = f["section"]["base"]
     if base.get("operations") or not isinstance(base.get("height_mm"), (int, float)):
         return []
-    items = [("height_mm", "Hauteur extrusion", base["height_mm"])]
+    items = [
+        ("height_mm", label("Hauteur extrusion", "Extrusion height"), base["height_mm"])
+    ]
 
     def ratio(q):
         return float(Fraction(int(q["numerator"]), int(q["denominator"])))
@@ -97,12 +105,12 @@ def dimensions(f):
                 [
                     (
                         f"{i}.depth",
-                        f"Poche {i + 1} · profondeur",
+                        label(f"Poche {i + 1} · profondeur", f"Pocket {i + 1} · depth"),
                         ratio(r["extent"]["depth"]),
                     ),
                     (
                         f"{i}.radius",
-                        f"Poche {i + 1} · rayon",
+                        label(f"Poche {i + 1} · rayon", f"Pocket {i + 1} · radius"),
                         ratio(r["profile"]["radius"]),
                     ),
                 ]
@@ -113,7 +121,7 @@ def dimensions(f):
                 items.append(
                     (
                         f"{i}.fillet",
-                        f"Congé {i + 1} · rayon",
+                        label(f"Congé {i + 1} · rayon", f"Fillet {i + 1} · radius"),
                         float(Fraction(*op["radius_mm"])),
                     )
                 )
@@ -242,7 +250,9 @@ def execute(folder, data, mode):
     write_json(out / "settings.json", data)
     if mode == "preview":
         return dict(
-            path=str(step), summary=f"{len(f['body']['parents'])} parents · aperçu STEP"
+            path=str(step),
+            summary=f"{len(f['body']['parents'])} parents · "
+            + label("aperçu STEP", "STEP preview"),
         )
     job = out / "job.json"
     write_json(job, job_for(data, faces(f)))
@@ -274,7 +284,9 @@ def execute(folder, data, mode):
     export_archive(vtu, receipt, FC / "fieldcraft-cli", archive)
     return dict(
         path=str(archive),
-        summary=f"{out.name} · {receipt['free_dofs']} DDL libres\nÉnergie {receipt['energy_n_mm']:.8g} N·mm",
+        summary=f"{out.name} · {receipt['free_dofs']} "
+        + label("DDL libres\nÉnergie", "free DOFs\nEnergy")
+        + f" {receipt['energy_n_mm']:.8g} N·mm",
     )
 
 
@@ -294,7 +306,12 @@ if __name__ == "__main__":
             folder = new_study(
                 Path(sys.argv[1]).resolve()
                 if len(sys.argv) > 1
-                else pick("Pièce SolidCraft ou historique natif")
+                else pick(
+                    label(
+                        "Pièce SolidCraft ou historique natif",
+                        "SolidCraft part or native history",
+                    )
+                )
             )
             os.environ.update(
                 SCT_STUDY_INPUT=str(folder / "settings.json"),

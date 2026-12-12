@@ -1,6 +1,6 @@
 # Project status
 
-**[Desktop study tutorial](rtd/tutorials/pocket-study.rst).** The manual now follows a pocket through sketch constraints, native replay, parameter transfer and FieldCraft stress inspection in 26 screenshots. The optional adapted desktop is required. No owner decision pending.
+**[Desktop study tutorial](rtd/tutorials/pocket-study.rst).** The English walkthrough follows a pocket through sketch constraints, native replay, parameter transfer and FieldCraft stress inspection in 26 screenshots. Build the matching ribbon with `--english-ribbon` and launch the study with `SCT_STUDY_LANGUAGE=en`. French remains the default for both adaptations. The optional adapted desktop is required. No owner decision pending.
 
 **[SolidCraft driving dimensions](capabilities/solidcraft-driving-dimensions.md).** Plugin 0.6.5 publishes favorite lengths for supported native extrusions, pocket dimensions and cap fillets. Refresh explicitly in SolidCraft and save before opening a detached FieldCraft study. Verified host expression replay and a Rust solve with five preserved parents. Sketch constraint replay and write-back remain open. No owner decision pending.
 

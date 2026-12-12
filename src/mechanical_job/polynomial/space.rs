@@ -1,6 +1,8 @@
 //! Tensor Q2 Lagrange coefficients per native knot span, linked exclusively by native incidence.
-mod certificate;
+#[cfg(test)]
+mod pocket_tests;
 use super::super::{cross, dot};
+
 use crate::{
     analysis_space::{face_axes, UnionFind},
     bezier::RationalBezierMap,
@@ -142,7 +144,6 @@ pub(super) fn build_certified_at_level(
     budget: usize,
     level: usize,
 ) -> Result<Space> {
-    body.validate_interface_orientation()?;
     build_space(body, Some(budget), level)
 }
 
@@ -150,15 +151,13 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
     let certified = budget.is_some();
     let mut by_parent = BTreeMap::<String, Vec<_>>::new();
     if let Some(budget) = budget {
-        let views = body
-            .analysis_spans(budget)
-            .map_err(|_| "native conforming span extraction failed or exceeded cell budget")?;
+        let views = body.certified_spans(budget)?;
         super::refinement::check_budget(views.len(), level, budget)?;
         for cell in views {
             by_parent
-                .entry(cell.0.parent_id.clone())
+                .entry(cell.source.parent_id.clone())
                 .or_default()
-                .push(cell);
+                .push((cell.source, cell.bounds, Some(cell.class)));
         }
     }
     let mut ties = Vec::new();
@@ -182,17 +181,17 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
                 .into_iter()
                 .map(|v| {
                     let domain = v.domain;
-                    (v, domain)
+                    (v, domain, None)
                 })
                 .collect()
         };
-        for (source, bounds) in views {
-            let (rails, vertex) = if certified {
-                certificate::analyze(source.block.degrees, &source.block.controls)?
-            } else {
-                (Vec::new(), None)
-            };
-            for restricted in super::refinement::subcells(&source, bounds, &rails, level)? {
+        for (source, bounds, class) in views {
+            let (rails, vertex, collapsed) =
+                class
+                    .as_ref()
+                    .map(|c| c.parts())
+                    .unwrap_or((&[], None, None));
+            for restricted in super::refinement::subcells(&source, bounds, rails, level)? {
                 let coords = restricted.domain.map(|[a, b]| {
                     let lo = q(a);
                     let hi = q(b);
@@ -210,9 +209,7 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
                 let pole = restricted
                     .rails
                     .iter()
-                    .find(|r| {
-                        certificate::collapsed(source.block.degrees, &source.block.controls, r)
-                    })
+                    .find(|r| Some(**r) == collapsed)
                     .map(|rail| {
                         let axis = 3 - rail[0].0 - rail[1].0;
                         let first = rail

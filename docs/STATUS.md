@@ -1,5 +1,7 @@
 # Project status
 
+**[Geometry-directed analysis](reviews/geometry-plan/README.md).** Native spans expose local map certificates before material or load selection. Certified polynomial Q2 consumes this plan automatically. The paired prism tests cover regular maps, simple edges, simple vertices and simple and quadratic poles with independent tetrahedral FEM controls. No geometry edits or schema change. Mixed collapsed and additional rails on one cell remain outside the profile. No owner decision pending.
+
 **Local [passage rounds](capabilities/passage-round.md).** The desktop
 plugin now resolves a single straight entry segment in the crossed
 rectangular passage, including a merged horizontal face. A 0.1 mm

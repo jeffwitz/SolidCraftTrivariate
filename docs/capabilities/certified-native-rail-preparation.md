@@ -30,6 +30,21 @@ interval scaling. The normalized rational node sets on both sides must
 coincide. A mismatch refuses coupling. Physical point proximity plays no
 role in ownership. Every introduced knot is temporary.
 
+## Geometry plan
+
+Native constructors can inspect each extracted span with
+`BezierCellView::map_class`. The certified path requests
+`NurbsBody::certified_spans` on demand. A source certificate applies to the
+exact target bounds by restriction. Only incident descendants inherit a
+singularity. No material, solution or job is needed for classification.
+The solver translates geometry into field constraints and quadrature.
+Regular cells use Gauss, simple rails use transverse Duffy, and simple
+vertices use pyramid Duffy. A single collapsed trace of either certified
+order uses transverse Duffy and one common displacement. For a simple
+pole the linear bound already ensures finite energy. The tie enforces a
+single physical value. Multiple rails including a collapsed trace are
+outside this profile. See [paired FEM checks](../reviews/geometry-plan/README.md).
+
 ## Volume certificate
 
 On each cell use the exact tensor Bernstein representation of the homogeneous
@@ -38,7 +53,7 @@ Jacobian is N/W⁴, where W is bounded above and below by the largest and
 smallest positive homogeneous weights. A candidate rail is a complete
 parameter edge on which every coefficient of the restricted numerator
 vanishes. This profile admits regular cells, disjoint parallel simple rails and
-either a single certified quadratic pole or a single simple vertex per cell. Crossing rails, a collapsed face, interior folds and unproved
+either a single certified simple or quadratic pole or a single simple vertex per cell. Crossing rails, a collapsed face, interior folds and unproved
 positivity are refused.
 
 The proof permits up to six successive binary halvings along cycling axes.

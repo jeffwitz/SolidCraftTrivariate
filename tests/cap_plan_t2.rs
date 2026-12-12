@@ -242,3 +242,73 @@ fn generated_four_wall_caps() {
         assert_eq!(body.to_json(), before);
     }
 }
+
+/// Replay the full-contour transaction when a fixed atlas cannot carry
+/// the edit. Do not count the unchanged body of a refused edit as a plan.
+#[test]
+fn certified_repartition_after_fixed_plan_refusal() {
+    use section_patches::{EditEngine, NativeFeature};
+    for (case, hole) in [
+        (6, true),
+        (10, false),
+        (11, false),
+        (11, true),
+        (16, false),
+        (22, false),
+    ] {
+        let spec = corpus::spec(case, SEED);
+        let contour = if hole {
+            "hole0".into()
+        } else {
+            format!("{}-outline", spec.id)
+        };
+        let base = NativeFeature::new(spec.id.clone(), corpus::recipe(&spec)).unwrap();
+        for d in [2, 5, 0] {
+            if d == 5 && (hole || case == 11) {
+                continue;
+            }
+            let mut f = base.clone();
+            let operation = if d == 0 {
+                EdgeOperation::Chamfer {
+                    setback_first_mm: m(2),
+                    setback_second_mm: m(2),
+                }
+            } else {
+                EdgeOperation::Fillet { radius_mm: m(d) }
+            };
+            let report = f.cap_edit(&contour, d != 0, operation).unwrap();
+            println!("{case}-{hole}-{d} {:?}", report.edit.engine);
+            if let EditEngine::SectionRebuild { reason, .. } = report.edit.engine {
+                assert!(matches!(
+                    reason.as_str(),
+                    "native_cap_cell_folds" | "native_cap_cell_inconclusive"
+                ));
+            }
+            assert_ne!(base.body().to_json(), f.body().to_json());
+            assert!(!f.body().certified_spans(200000).unwrap().is_empty());
+            let saved = f.to_json();
+            assert_eq!(
+                NativeFeature::from_json(&saved).unwrap().body().to_json(),
+                f.body().to_json()
+            );
+        }
+    }
+}
+
+#[test]
+fn repartition_cannot_bypass_layer_clearance() {
+    use section_patches::NativeFeature;
+    let spec = corpus::spec(22, SEED);
+    let mut feature = NativeFeature::new(spec.id.clone(), corpus::recipe(&spec)).unwrap();
+    let before = feature.to_json();
+    let operation = EdgeOperation::Fillet {
+        radius_mm: RationalMeasure {
+            numerator: i128::from(spec.height) + 1,
+            denominator: 1,
+        },
+    };
+    assert!(feature
+        .cap_edit(&format!("{}-outline", spec.id), true, operation)
+        .is_err());
+    assert_eq!(before, feature.to_json());
+}

@@ -366,7 +366,7 @@ pub fn native_body_capped_reported(
         .ok_or("section_patches_no_ring_plan")?;
     let mut refusal = None;
     let plans: Vec<usize> = std::iter::once(base)
-        .chain((0..super::ring_variant_count()).filter(|&k| k != base))
+        .chain((0..super::ring_variant_count() + 2).filter(|&k| k != base))
         .collect();
     for k in plans {
         let Some(plan) = super::ring_plan(recipe, k) else {
@@ -779,6 +779,68 @@ mod stage_profile {
             println!(
                 "variant {k}: plan {tp:?}; untreated+cert {tb:?} {base:?}; treated cold {tc:?} {cold:?}; warm (fits memoized) {tw:?} {warm:?}; uncertified {tu:?} {uncert:?}"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod alternate_corner_tests {
+    use super::*;
+    use crate::edge_ops::{EdgeOperation, RationalMeasure};
+
+    #[test]
+    fn alternate_corner_plans() {
+        let first = super::super::ring_variant_count();
+        let mut seed = 0x6e0d_2026_1204_u64;
+        for i in 0..50 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let scale = 1 + (seed % 4) as i64;
+            let x = (seed >> 17) as i64 % 101 - 50;
+            let y = (seed >> 29) as i64 % 101 - 50;
+            let h = (6 + (seed >> 43) as i64 % 9) * scale;
+            let a = 14 + (seed >> 7) as i64 % 6;
+            let vs = [
+                [0, 0],
+                [a, 0],
+                [a, 12],
+                [a - 4, 12],
+                [a - 4, 5],
+                [4, 5],
+                [4, 12],
+                [0, 12],
+            ]
+            .map(|[u, v]| {
+                let (u, v) = match i % 4 {
+                    0 => (u, v),
+                    1 => (-v, u),
+                    2 => (-u, -v),
+                    _ => (v, -u),
+                };
+                [x + scale * u, y + scale * v]
+            });
+            let recipe = crate::json::parse(&format!(r#"{{"family":"sketch_layers_v2","base_operation_id":"plate","outer":{{"id":"rim","vertices":{vs:?},"entity_ids":["a","b","c","d","e","f","g","h"]}},"operations":[],"height_mm":{h}}}"#)).unwrap();
+            let size = RationalMeasure {
+                numerator: scale as i128,
+                denominator: 2,
+            };
+            let cap = super::super::CapTreatment {
+                contour: "rim".into(),
+                upper: i % 2 == 0,
+                operation: if i % 3 == 0 {
+                    EdgeOperation::Chamfer {
+                        setback_first_mm: size,
+                        setback_second_mm: size,
+                    }
+                } else {
+                    EdgeOperation::Fillet { radius_mm: size }
+                },
+            };
+            let plan = super::super::ring_plan(&recipe, first + i / 4 % 2)
+                .unwrap()
+                .unwrap();
+            let body = checked_capped(plan, &[cap], true).unwrap();
+            assert!(!body.certified_spans(4096).unwrap().is_empty());
+            assert!(super::super::ring_plan(&recipe, first + 2).is_none());
         }
     }
 }

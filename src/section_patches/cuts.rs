@@ -684,6 +684,7 @@ pub(crate) fn ring_cuts(
     junctions: bool,
     reversed_arcs: bool,
     dyadic: bool,
+    reverse_parity: Option<usize>,
 ) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     let mut cuts = Vec::new();
     // Reentrant outline corners first: they make every face star-shaped
@@ -692,7 +693,11 @@ pub(crate) fn ring_cuts(
     // prolonged, outgoing edge prolonged backwards).
     // A corner already reached by a cut inside the cone of its prolonged
     // edges (both resulting angles at most pi) needs no cut of its own.
-    for (o, u, v) in reentrant_corner_edges(contours) {
+    let corners = reentrant_corner_edges(contours);
+    if reverse_parity.is_some() && corners.len() < 2 {
+        return Err("section_patches_no_alternative_corner");
+    }
+    for (index, (o, u, v)) in corners.into_iter().enumerate() {
         let back: P = [-v[0].clone(), -v[1].clone()];
         let cross = |a: &P, b: &P| &a[0] * &b[1] - &a[1] * &b[0];
         let reached = cuts.iter().any(|c: &Cut| {
@@ -715,7 +720,12 @@ pub(crate) fn ring_cuts(
         if reached {
             continue;
         }
-        place_reentrant_cut(contours, &mut cuts, &[(o.clone(), u), (o, back)])?;
+        let options = if reverse_parity == Some(index % 2) {
+            [(o.clone(), back), (o, u)]
+        } else {
+            [(o.clone(), u), (o, back)]
+        };
+        place_reentrant_cut(contours, &mut cuts, &options)?;
     }
     // Concave arcs of the outline are rounded reentrant corners, cut the
     // same way.

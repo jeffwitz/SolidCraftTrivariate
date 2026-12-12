@@ -370,7 +370,7 @@ fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
 /// of the arrangement pieces makes the knots of every interface coincide.
 /// Faces are not merged.
 pub(crate) fn planned_conforming(recipe: &Json) -> Result<Planned, &'static str> {
-    planned_layout(recipe, None, &[])
+    planned_layout(recipe, None, &[], None)
 }
 
 /// Ring plan (owner decision of 2026-12-05): holes are separated by axis
@@ -398,7 +398,7 @@ fn ring_variants() -> impl Iterator<Item = (bool, bool, bool, bool)> {
 pub(crate) fn planned_rings(recipe: &Json) -> Result<Planned, &'static str> {
     let mut best: Option<Result<Planned, &'static str>> = None;
     for variant in ring_variants() {
-        let plan = planned_layout(recipe, Some(variant), &[]);
+        let plan = planned_layout(recipe, Some(variant), &[], None);
         if matches!(&plan, Ok(p) if p.uncertified() == 0) {
             return plan;
         }
@@ -420,22 +420,36 @@ pub(crate) fn ring_variant_count() -> usize {
 
 /// One ring plan variant (index in `ring_variants`), computed alone.
 pub(crate) fn ring_plan(recipe: &Json, k: usize) -> Option<Result<Planned, &'static str>> {
-    ring_variants()
-        .nth(k)
-        .map(|v| planned_layout(recipe, Some(v), &[]))
+    // Keep the original indices stable for serialized section histories.
+    let count = ring_variant_count();
+    if k < count {
+        return ring_variants()
+            .nth(k)
+            .map(|v| planned_layout(recipe, Some(v), &[], None));
+    }
+    // Append both alternating phases with the primary ring layout only.
+    // These are cap rebuild candidates, never initial stock partitions.
+    let parity = [1, 0].get(k - count)?;
+    Some(planned_layout(
+        recipe,
+        ring_variants().next(),
+        &[],
+        Some(*parity),
+    ))
 }
 
 pub(crate) fn certified_ring_plans<'a>(
     recipe: &'a Json,
     extra_levels: &'a [Q],
 ) -> impl Iterator<Item = Result<Planned, &'static str>> + 'a {
-    ring_variants().map(move |v| planned_layout(recipe, Some(v), extra_levels))
+    ring_variants().map(move |v| planned_layout(recipe, Some(v), extra_levels, None))
 }
 
 fn planned_layout(
     recipe: &Json,
     rings: Option<(bool, bool, bool, bool)>,
     extra_levels: &[Q],
+    reverse_parity: Option<usize>,
 ) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
     let contour = |l: &crate::curved_skeleton::Loop| Contour {
@@ -456,7 +470,14 @@ fn planned_layout(
     let mut contours = vec![contour(&sketch.outer)];
     contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
     let (mut cuts, designated) = if let Some((from_hole, junctions, arcs, dyadic)) = rings {
-        cuts::ring_cuts(&mut contours, from_hole, junctions, arcs, dyadic)?
+        cuts::ring_cuts(
+            &mut contours,
+            from_hole,
+            junctions,
+            arcs,
+            dyadic,
+            reverse_parity,
+        )?
     } else {
         (cuts::conforming_cuts(&mut contours)?, Default::default())
     };

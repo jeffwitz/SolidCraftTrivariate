@@ -1,5 +1,7 @@
 # Project status
 
+**[Desktop study tutorial](rtd/tutorials/pocket-study.rst).** The manual now follows a pocket through sketch constraints, native replay, parameter transfer and FieldCraft stress inspection in 26 screenshots. The optional adapted desktop is required. No owner decision pending.
+
 **[SolidCraft driving dimensions](capabilities/solidcraft-driving-dimensions.md).** Plugin 0.6.5 publishes favorite lengths for supported native extrusions, pocket dimensions and cap fillets. Refresh explicitly in SolidCraft and save before opening a detached FieldCraft study. Verified host expression replay and a Rust solve with five preserved parents. Sketch constraint replay and write-back remain open. No owner decision pending.
 
 **[FieldCraft study editor](capabilities/fieldcraft-native-study-editor.md).** Optional Linux desktop. Load a native revision before solving, set material, clamp and traction groups and launch certified Rust Q2. Replayed pocket depth changes from 1.5 to 1.6 mm in FieldCraft and verified result invalidation. The crossed part also solved from its unmodified revision. Its dimensions, sketch constraints, viewport picking, write-back and engine switching remain outside this editor. No owner decision pending.

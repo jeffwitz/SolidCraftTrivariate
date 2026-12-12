@@ -75,6 +75,7 @@ def check():
             targets.add(dest)
     required_entries = [
         "tutorials/index.html", "how-to/index.html",
+        "tutorials/pocket-study.html",
         "reference/index.html", "explanation/index.html",
         "tutorials/compact-pocket.html", "how-to/diagnose-singular.html",
         "reference/singular-maps.html", "explanation/singular-maps.html",

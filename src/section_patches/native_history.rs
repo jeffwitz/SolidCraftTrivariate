@@ -151,6 +151,12 @@ pub(super) fn lateral_identity(region: &crate::nurbs_body::DesignBoundaryRegion)
 /// A typed native operation (owner contract of 2026-12-07).
 #[derive(Clone, Debug, PartialEq)]
 pub enum NativeOperation {
+    StockJunction {
+        selection: NativeCapSelection,
+        entities: Vec<String>,
+        operation: EdgeOperation,
+        with_cap: bool,
+    },
     TransverseProfile {
         request: TransverseProfileRequest,
     },
@@ -180,9 +186,10 @@ impl NativeOperation {
                 operation,
                 ..
             } => Some((selection, *operation)),
-            Self::ThroughCut { .. } | Self::BlindPocket { .. } | Self::TransverseProfile { .. } => {
-                None
-            }
+            Self::StockJunction { .. }
+            | Self::ThroughCut { .. }
+            | Self::BlindPocket { .. }
+            | Self::TransverseProfile { .. } => None,
         }
     }
 
@@ -190,7 +197,8 @@ impl NativeOperation {
     pub fn cut(&self) -> Option<&ThroughCutRequest> {
         match self {
             Self::ThroughCut { request } => Some(request),
-            Self::CapTreatment { .. }
+            Self::StockJunction { .. }
+            | Self::CapTreatment { .. }
             | Self::BlindPocket { .. }
             | Self::TransverseProfile { .. } => None,
         }
@@ -200,7 +208,8 @@ impl NativeOperation {
     pub fn blind_pocket(&self) -> Option<&BlindPocketRequest> {
         match self {
             Self::BlindPocket { request } => Some(request),
-            Self::CapTreatment { .. }
+            Self::StockJunction { .. }
+            | Self::CapTreatment { .. }
             | Self::ThroughCut { .. }
             | Self::TransverseProfile { .. } => None,
         }
@@ -809,6 +818,26 @@ fn apply(
             };
             Ok((body, edit, None))
         }
+        NativeOperation::StockJunction {
+            selection,
+            entities,
+            operation,
+            with_cap,
+        } => {
+            let body = super::native_cap::junction::apply(
+                state, selection, entities, *operation, *with_cap,
+            )?;
+            let changes = changed(state, &body);
+            Ok(record_edit(
+                state,
+                cut_in_definition,
+                request.clone(),
+                body,
+                EditEngine::NativeParentEdit,
+                changes,
+                None,
+            ))
+        }
         NativeOperation::CapTreatment {
             entities,
             selection,
@@ -962,7 +991,8 @@ impl NativeHistory {
     ) -> Result<()> {
         let mut list = self.requests();
         match list.get_mut(k).ok_or("native_history_unknown_edit")? {
-            NativeOperation::CapTreatment { operation: o, .. } => *o = operation,
+            NativeOperation::StockJunction { operation: o, .. }
+            | NativeOperation::CapTreatment { operation: o, .. } => *o = operation,
             NativeOperation::ThroughCut { .. }
             | NativeOperation::BlindPocket { .. }
             | NativeOperation::TransverseProfile { .. } => {

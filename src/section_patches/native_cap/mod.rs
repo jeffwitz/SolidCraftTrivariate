@@ -40,6 +40,7 @@ mod contour;
 mod floor;
 pub(super) use floor::chamfer_pocket_floor;
 mod continuation;
+pub(super) mod junction;
 mod spans;
 mod unequal;
 

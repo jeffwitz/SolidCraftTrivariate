@@ -65,3 +65,25 @@ bounds after six bisections, integer overflow and inconclusive Jacobians.
 Contact rails follow the existing singular-set contract. Mechanical
 admissibility is separate. Test `unequal_stock_rounds` exercises 50
 seeded pairs with both pick orders, scales, translations and replay.
+
+## Orthogonal exterior junction
+
+On the isolated perimeter of a crossed stock, select the vertical edge
+alone or together with both adjacent design edges on one end cap.
+Leave whole-contour selection off. The plugin verifies the vertical pick
+and matches the two wall identities against the cap selection.
+The native stock_junction edit stores the sorted sketch entities, wall,
+cap, scope and operation. Replay resolves the shared vertex again.
+
+Require two straight, untrimmed bilinear perimeter bands, perpendicular
+inward directions and positive clearance beyond the radius or equal
+setback. Retain the cap construction's interior radial rows and the
+opposite seam of each band. Two rational circular arcs meet on the
+vertical round. Their radius follows the end meridian down to zero,
+giving a spherical octant. Linear profiles give a planar bevel closure.
+Exact on quantized inputs. Require certified span orientation allowing
+the declared cap contact rail, exact interface agreement and shell
+validation. Mechanical admissibility is separate. Refuse ambiguous,
+incomplete mixed picks, incompatible bands or failed certificates.
+The generated three_incident_stock_edges suite covers 50 crossed
+histories including replay, split STEP and transactional refusals.

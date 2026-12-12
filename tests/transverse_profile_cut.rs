@@ -1088,15 +1088,20 @@ fn isolated_stock_contours_after_crossing() {
 
 #[test]
 fn selective_perimeters_after_crossing() {
-    check_selective(false);
+    check_selective(false, false);
 }
 
 #[test]
 fn local_perimeters_after_crossing() {
-    check_selective(true);
+    check_selective(true, false);
 }
 
-fn check_selective(local: bool) {
+#[test]
+fn three_incident_stock_edges() {
+    check_selective(true, true);
+}
+
+fn check_selective(local: bool, junction: bool) {
     use solidcraft_trivariate::section_patches::TransverseProfileRequest;
     let mut seed = 0x9acf3_u64;
     for i in 0..50 {
@@ -1153,6 +1158,38 @@ fn check_selective(local: bool) {
                 setback_second_mm: d,
             }
         };
+        if junction {
+            let old = f.body().clone();
+            let k = (i / 3) % 4;
+            let ids = vec![format!("e{k}"), format!("e{}", (k + 1) % 4)];
+            let cap = if i % 5 == 1 { None } else { Some(upper) };
+            if i == 0 {
+                let saved = f.to_json();
+                for bad in [
+                    vec!["e0".into(), "e2".into()],
+                    vec!["e0".into(), "e0".into()],
+                    vec!["missing".into(), "e0".into()],
+                ] {
+                    assert!(f.stock_junction("stock-outline", bad, cap, op).is_err());
+                    assert_eq!(saved, f.to_json());
+                }
+            }
+            f.stock_junction("stock-outline", ids, cap, op)
+                .unwrap_or_else(|e| panic!("corner {i}: {e}"));
+            assert_eq!(old.parents.len(), f.body().parents.len());
+            for p in &old.parents {
+                if !p.id.contains("/collar/") {
+                    assert_eq!(p, f.body().parent(&p.id).unwrap());
+                }
+            }
+            f.body().validate_interface_orientation().unwrap();
+            if i % 5 == 0 || i < 5 {
+                let restored = NativeFeature::from_json(&f.to_json()).unwrap();
+                assert_eq!(&restored.definition_body().unwrap(), f.body());
+                f.body().export_step_split_edges().unwrap();
+            }
+            continue;
+        }
         let mask = 1 + i % 14;
         let selected: Vec<_> = (0..4)
             .filter(|j| mask & (1 << j) != 0)

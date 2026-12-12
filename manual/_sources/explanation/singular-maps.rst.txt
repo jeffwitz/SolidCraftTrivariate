@@ -11,7 +11,7 @@ physical cylinder is smooth along it.
    :class: atlas
    :alt: Square grid mapped onto a disk with four tangent corners and extruded into a cylinder.
 
-   Illustrative square-to-disk map :math:`(a,b)\mapsto(a\sqrt{1-b^2/2},b\sqrt{1-a^2/2})` on the centered square of side two. The dashed lines indicate hidden rails. This is a teaching map, not the native rational control net.
+   Illustrative square-to-disk map :math:`(a,b)\mapsto(a\sqrt{1-b^2/2},b\sqrt{1-a^2/2})` on the centered square of side two. Follow a green line to the front rim. Its endpoint continues vertically down the wall at fixed :math:`(a,b)`. Equal parameter steps give unequal angular steps. The dashed orange lines indicate hidden rails. This is a teaching map, not the native rational control net.
 
 This trade allows one central volume under a pocket floor to replace
 several regular volumes. See :doc:`../reference/pocket-terminations`.

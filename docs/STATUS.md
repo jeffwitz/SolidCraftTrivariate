@@ -1,5 +1,7 @@
 # Project status
 
+**[Open the RTD manual](https://jeffwitz.github.io/SolidCraftTrivariate/manual/).** The root MANUEL-RTD.html opens the published edition. See [documentation paths](README.md) for offline access, sources and generated output. No owner decision pending.
+
 **[Manual audit](reviews/manual-diataxis.md).** The compact-pocket lesson,
 refusal guide, singular-map reference and explanation now form a complete
 route. The public registry links the correct evidence for the last five

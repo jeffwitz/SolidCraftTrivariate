@@ -1,6 +1,18 @@
 # Documentation
 
-[Scientific manual and Rust API](https://jeffwitz.github.io/SolidCraftTrivariate/manual/) · [Documentation source](rtd/index.rst)
+## [Open the scientific manual (RTD)](https://jeffwitz.github.io/SolidCraftTrivariate/manual/)
+
+Double-click **MANUEL-RTD.html** at the repository root for the published manual.
+
+| Purpose | Location |
+|---|---|
+| Read offline | Extract the packaged site and open `manual/index.html`. Use the included HTTP launcher for interactive galleries. |
+| Edit manual sources | [docs/rtd/index.rst](rtd/index.rst) |
+| Preview after `make docs` | `build/manual/index.html` (generated) |
+| Edit the project homepage | [docs/site](site/README.md) |
+| Check research evidence | [Reviews](reviews/) and [results](results/) |
+
+The source site includes a navigation page under `docs/site/manual/`. Packaging replaces it with the complete Sphinx build.
 
 Start with the [project README](../README.md) to build the Rust CLI and run a sketch through planning, construction and audit. The [interactive gallery](https://jeffwitz.github.io/SolidCraftTrivariate/) lets you inspect published models and download their inputs.
 

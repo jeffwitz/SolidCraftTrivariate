@@ -277,24 +277,25 @@
 <a href=#274 id=274 data-nosnippet>274</a>        <span class="kw-2">&amp;</span>selection.wall_feature,
 <a href=#275 id=275 data-nosnippet>275</a>        <span class="kw-2">&amp;</span>splits,
 <a href=#276 id=276 data-nosnippet>276</a>        <span class="kw-2">&amp;</span>BTreeSet::new(),
-<a href=#277 id=277 data-nosnippet>277</a>        selection.upper,
-<a href=#278 id=278 data-nosnippet>278</a>        operation,
-<a href=#279 id=279 data-nosnippet>279</a>    )<span class="question-mark">?</span>;
-<a href=#280 id=280 data-nosnippet>280</a>    out.validate_structure()<span class="question-mark">?</span>;
-<a href=#281 id=281 data-nosnippet>281</a>    out.validate_interface_orientation()<span class="question-mark">?</span>;
-<a href=#282 id=282 data-nosnippet>282</a>    <span class="kw">let </span>protected_interfaces = body
-<a href=#283 id=283 data-nosnippet>283</a>        .interfaces
-<a href=#284 id=284 data-nosnippet>284</a>        .iter()
-<a href=#285 id=285 data-nosnippet>285</a>        .filter(|link| {
-<a href=#286 id=286 data-nosnippet>286</a>            changes.contains_key(<span class="kw-2">&amp;</span>link.first.parent_id)
-<a href=#287 id=287 data-nosnippet>287</a>                != changes.contains_key(<span class="kw-2">&amp;</span>link.second.parent_id)
-<a href=#288 id=288 data-nosnippet>288</a>        })
-<a href=#289 id=289 data-nosnippet>289</a>        .count();
-<a href=#290 id=290 data-nosnippet>290</a>    <span class="prelude-val">Ok</span>(NativeCapEdit {
-<a href=#291 id=291 data-nosnippet>291</a>        body: out,
-<a href=#292 id=292 data-nosnippet>292</a>        changed,
-<a href=#293 id=293 data-nosnippet>293</a>        protected_interfaces,
-<a href=#294 id=294 data-nosnippet>294</a>        certified_cells: count,
-<a href=#295 id=295 data-nosnippet>295</a>    })
-<a href=#296 id=296 data-nosnippet>296</a>}
+<a href=#277 id=277 data-nosnippet>277</a>        <span class="kw-2">&amp;</span>[],
+<a href=#278 id=278 data-nosnippet>278</a>        selection.upper,
+<a href=#279 id=279 data-nosnippet>279</a>        operation,
+<a href=#280 id=280 data-nosnippet>280</a>    )<span class="question-mark">?</span>;
+<a href=#281 id=281 data-nosnippet>281</a>    out.validate_structure()<span class="question-mark">?</span>;
+<a href=#282 id=282 data-nosnippet>282</a>    out.validate_interface_orientation()<span class="question-mark">?</span>;
+<a href=#283 id=283 data-nosnippet>283</a>    <span class="kw">let </span>protected_interfaces = body
+<a href=#284 id=284 data-nosnippet>284</a>        .interfaces
+<a href=#285 id=285 data-nosnippet>285</a>        .iter()
+<a href=#286 id=286 data-nosnippet>286</a>        .filter(|link| {
+<a href=#287 id=287 data-nosnippet>287</a>            changes.contains_key(<span class="kw-2">&amp;</span>link.first.parent_id)
+<a href=#288 id=288 data-nosnippet>288</a>                != changes.contains_key(<span class="kw-2">&amp;</span>link.second.parent_id)
+<a href=#289 id=289 data-nosnippet>289</a>        })
+<a href=#290 id=290 data-nosnippet>290</a>        .count();
+<a href=#291 id=291 data-nosnippet>291</a>    <span class="prelude-val">Ok</span>(NativeCapEdit {
+<a href=#292 id=292 data-nosnippet>292</a>        body: out,
+<a href=#293 id=293 data-nosnippet>293</a>        changed,
+<a href=#294 id=294 data-nosnippet>294</a>        protected_interfaces,
+<a href=#295 id=295 data-nosnippet>295</a>        certified_cells: count,
+<a href=#296 id=296 data-nosnippet>296</a>    })
+<a href=#297 id=297 data-nosnippet>297</a>}
 </code></pre></div></section></main></body></html>

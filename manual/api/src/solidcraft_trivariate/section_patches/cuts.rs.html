@@ -687,433 +687,443 @@
 <a href=#684 id=684 data-nosnippet>684</a>    junctions: bool,
 <a href=#685 id=685 data-nosnippet>685</a>    reversed_arcs: bool,
 <a href=#686 id=686 data-nosnippet>686</a>    dyadic: bool,
-<a href=#687 id=687 data-nosnippet>687</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;Cut&gt;, std::collections::BTreeSet&lt;P&gt;), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#688 id=688 data-nosnippet>688</a>    <span class="kw">let </span><span class="kw-2">mut </span>cuts = Vec::new();
-<a href=#689 id=689 data-nosnippet>689</a>    <span class="comment">// Reentrant outline corners first: they make every face star-shaped
-<a href=#690 id=690 data-nosnippet>690</a>    // enough for its ring.
-<a href=#691 id=691 data-nosnippet>691</a>    // A reentrant corner is cut along one of its two edges (incoming edge
-<a href=#692 id=692 data-nosnippet>692</a>    // prolonged, outgoing edge prolonged backwards).
-<a href=#693 id=693 data-nosnippet>693</a>    // A corner already reached by a cut inside the cone of its prolonged
-<a href=#694 id=694 data-nosnippet>694</a>    // edges (both resulting angles at most pi) needs no cut of its own.
-<a href=#695 id=695 data-nosnippet>695</a>    </span><span class="kw">for </span>(o, u, v) <span class="kw">in </span>reentrant_corner_edges(contours) {
-<a href=#696 id=696 data-nosnippet>696</a>        <span class="kw">let </span>back: P = [-v[<span class="number">0</span>].clone(), -v[<span class="number">1</span>].clone()];
-<a href=#697 id=697 data-nosnippet>697</a>        <span class="kw">let </span>cross = |a: <span class="kw-2">&amp;</span>P, b: <span class="kw-2">&amp;</span>P| <span class="kw-2">&amp;</span>a[<span class="number">0</span>] * <span class="kw-2">&amp;</span>b[<span class="number">1</span>] - <span class="kw-2">&amp;</span>a[<span class="number">1</span>] * <span class="kw-2">&amp;</span>b[<span class="number">0</span>];
-<a href=#698 id=698 data-nosnippet>698</a>        <span class="kw">let </span>reached = cuts.iter().any(|c: <span class="kw-2">&amp;</span>Cut| {
-<a href=#699 id=699 data-nosnippet>699</a>            <span class="kw">let </span>other = <span class="kw">if </span>c.from == o {
-<a href=#700 id=700 data-nosnippet>700</a>                <span class="kw-2">&amp;</span>c.to
-<a href=#701 id=701 data-nosnippet>701</a>            } <span class="kw">else if </span>c.to == o {
-<a href=#702 id=702 data-nosnippet>702</a>                <span class="kw-2">&amp;</span>c.from
-<a href=#703 id=703 data-nosnippet>703</a>            } <span class="kw">else </span>{
-<a href=#704 id=704 data-nosnippet>704</a>                <span class="kw">return </span><span class="bool-val">false</span>;
-<a href=#705 id=705 data-nosnippet>705</a>            };
-<a href=#706 id=706 data-nosnippet>706</a>            <span class="kw">let </span>d: P = [<span class="kw-2">&amp;</span>other[<span class="number">0</span>] - <span class="kw-2">&amp;</span>o[<span class="number">0</span>], <span class="kw-2">&amp;</span>other[<span class="number">1</span>] - <span class="kw-2">&amp;</span>o[<span class="number">1</span>]];
-<a href=#707 id=707 data-nosnippet>707</a>            <span class="kw">let </span>s = cross(<span class="kw-2">&amp;</span>u, <span class="kw-2">&amp;</span>back);
-<a href=#708 id=708 data-nosnippet>708</a>            <span class="kw">let </span>(a, b) = (cross(<span class="kw-2">&amp;</span>u, <span class="kw-2">&amp;</span>d), cross(<span class="kw-2">&amp;</span>d, <span class="kw-2">&amp;</span>back));
-<a href=#709 id=709 data-nosnippet>709</a>            <span class="kw">if </span>s.is_zero() {
-<a href=#710 id=710 data-nosnippet>710</a>                <span class="kw">return </span><span class="bool-val">false</span>;
-<a href=#711 id=711 data-nosnippet>711</a>            }
-<a href=#712 id=712 data-nosnippet>712</a>            <span class="kw">let </span>same = |x: <span class="kw-2">&amp;</span>Q| x.is_zero() || (x &gt; <span class="kw-2">&amp;</span>Q::zero()) == (s &gt; Q::zero());
-<a href=#713 id=713 data-nosnippet>713</a>            same(<span class="kw-2">&amp;</span>a) &amp;&amp; same(<span class="kw-2">&amp;</span>b)
-<a href=#714 id=714 data-nosnippet>714</a>        });
-<a href=#715 id=715 data-nosnippet>715</a>        <span class="kw">if </span>reached {
-<a href=#716 id=716 data-nosnippet>716</a>            <span class="kw">continue</span>;
-<a href=#717 id=717 data-nosnippet>717</a>        }
-<a href=#718 id=718 data-nosnippet>718</a>        place_reentrant_cut(contours, <span class="kw-2">&amp;mut </span>cuts, <span class="kw-2">&amp;</span>[(o.clone(), u), (o, back)])<span class="question-mark">?</span>;
-<a href=#719 id=719 data-nosnippet>719</a>    }
-<a href=#720 id=720 data-nosnippet>720</a>    <span class="comment">// Concave arcs of the outline are rounded reentrant corners, cut the
-<a href=#721 id=721 data-nosnippet>721</a>    // same way.
-<a href=#722 id=722 data-nosnippet>722</a>    </span><span class="kw">for </span><span class="kw-2">mut </span>options <span class="kw">in </span>concave_arcs(contours) {
-<a href=#723 id=723 data-nosnippet>723</a>        <span class="kw">if </span>reversed_arcs {
-<a href=#724 id=724 data-nosnippet>724</a>            options.reverse();
-<a href=#725 id=725 data-nosnippet>725</a>        }
-<a href=#726 id=726 data-nosnippet>726</a>        place_reentrant_cut(contours, <span class="kw-2">&amp;mut </span>cuts, <span class="kw-2">&amp;</span>options)<span class="question-mark">?</span>;
-<a href=#727 id=727 data-nosnippet>727</a>    }
-<a href=#728 id=728 data-nosnippet>728</a>    <span class="comment">// Convex arcs of the outline are rounded convex corners: split at their
-<a href=#729 id=729 data-nosnippet>729</a>    // exact middle, which becomes a corner candidate (turns are measured on
-<a href=#730 id=730 data-nosnippet>730</a>    // chords below).
-<a href=#731 id=731 data-nosnippet>731</a>    </span>split_convex_arcs(contours);
-<a href=#732 id=732 data-nosnippet>732</a>    <span class="kw">let </span>(rounded, contacts) = split_rounded_hole_corners(contours);
-<a href=#733 id=733 data-nosnippet>733</a>    separate(contours, <span class="kw-2">&amp;mut </span>cuts, (<span class="number">1</span>..contours.len()).collect())<span class="question-mark">?</span>;
-<a href=#734 id=734 data-nosnippet>734</a>    <span class="kw">let </span>arrangement = <span class="kw">super</span>::faces::arrangement(contours, <span class="kw-2">&amp;</span>cuts);
-<a href=#735 id=735 data-nosnippet>735</a>    <span class="kw">let </span>faces = <span class="kw">super</span>::faces::faces(<span class="kw-2">&amp;</span>arrangement);
-<a href=#736 id=736 data-nosnippet>736</a>    <span class="kw">let </span>polylines: Vec&lt;Vec&lt;[f64; <span class="number">2</span>]&gt;&gt; = contours
-<a href=#737 id=737 data-nosnippet>737</a>        .iter()
-<a href=#738 id=738 data-nosnippet>738</a>        .map(|c| {
-<a href=#739 id=739 data-nosnippet>739</a>            c.pieces
-<a href=#740 id=740 data-nosnippet>740</a>                .iter()
-<a href=#741 id=741 data-nosnippet>741</a>                .flat_map(|p| samples(<span class="kw-2">&amp;</span>p.controls, <span class="number">32</span>))
-<a href=#742 id=742 data-nosnippet>742</a>                .collect()
-<a href=#743 id=743 data-nosnippet>743</a>        })
-<a href=#744 id=744 data-nosnippet>744</a>        .collect();
-<a href=#745 id=745 data-nosnippet>745</a>    <span class="kw">let </span><span class="kw-2">mut </span>designated = std::collections::BTreeSet::new();
-<a href=#746 id=746 data-nosnippet>746</a>    <span class="kw">let </span><span class="kw-2">mut </span>plans = Vec::new();
-<a href=#747 id=747 data-nosnippet>747</a>    <span class="kw">for </span>face <span class="kw">in </span><span class="kw-2">&amp;</span>faces {
-<a href=#748 id=748 data-nosnippet>748</a>        <span class="kw">let </span>outline: Vec&lt;[f64; <span class="number">2</span>]&gt; = face
-<a href=#749 id=749 data-nosnippet>749</a>            .sides
-<a href=#750 id=750 data-nosnippet>750</a>            .iter()
-<a href=#751 id=751 data-nosnippet>751</a>            .flat_map(|(c, <span class="kw">_</span>)| samples(c, <span class="number">16</span>))
-<a href=#752 id=752 data-nosnippet>752</a>            .collect();
-<a href=#753 id=753 data-nosnippet>753</a>        <span class="kw">if </span>!inside(<span class="kw-2">&amp;</span>polylines[<span class="number">0</span>], face.probe) {
-<a href=#754 id=754 data-nosnippet>754</a>            <span class="kw">continue</span>;
-<a href=#755 id=755 data-nosnippet>755</a>        }
-<a href=#756 id=756 data-nosnippet>756</a>        <span class="comment">// The hole of this face: a contour whose interior point lies inside
-<a href=#757 id=757 data-nosnippet>757</a>        // the face outline.
-<a href=#758 id=758 data-nosnippet>758</a>        </span><span class="kw">let </span><span class="prelude-val">Some</span>(hole) = (<span class="number">1</span>..contours.len()).find(|<span class="kw-2">&amp;</span>c| {
-<a href=#759 id=759 data-nosnippet>759</a>            <span class="kw">let </span>b = bounds(<span class="kw-2">&amp;</span>contours[c]);
-<a href=#760 id=760 data-nosnippet>760</a>            <span class="kw">let </span>centre = [(b[<span class="number">0</span>][<span class="number">0</span>] + b[<span class="number">0</span>][<span class="number">1</span>]) / <span class="number">2.0</span>, (b[<span class="number">1</span>][<span class="number">0</span>] + b[<span class="number">1</span>][<span class="number">1</span>]) / <span class="number">2.0</span>];
-<a href=#761 id=761 data-nosnippet>761</a>            inside(<span class="kw-2">&amp;</span>outline, centre) &amp;&amp; !inside(<span class="kw-2">&amp;</span>polylines[c], face.probe)
-<a href=#762 id=762 data-nosnippet>762</a>        }) <span class="kw">else </span>{
-<a href=#763 id=763 data-nosnippet>763</a>            <span class="kw">continue</span>;
-<a href=#764 id=764 data-nosnippet>764</a>        };
-<a href=#765 id=765 data-nosnippet>765</a>        <span class="comment">// Four best face corners (largest left turns).
-<a href=#766 id=766 data-nosnippet>766</a>        </span><span class="kw">let </span>n = face.sides.len();
-<a href=#767 id=767 data-nosnippet>767</a>        <span class="kw">let </span>node = |i: usize| affine(<span class="kw-2">&amp;</span>face.sides[i].<span class="number">0</span>[<span class="number">0</span>]);
-<a href=#768 id=768 data-nosnippet>768</a>        <span class="comment">// Turn between the chords of the two pieces meeting at a node: a
-<a href=#769 id=769 data-nosnippet>769</a>        // rounded corner split at its middle keeps its turn there.
-<a href=#770 id=770 data-nosnippet>770</a>        </span><span class="kw">let </span>turn = |i: usize| {
-<a href=#771 id=771 data-nosnippet>771</a>            <span class="kw">let </span>prev = <span class="kw-2">&amp;</span>face.sides[(i + n - <span class="number">1</span>) % n].<span class="number">0</span>;
-<a href=#772 id=772 data-nosnippet>772</a>            <span class="kw">let </span>a = float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>prev[<span class="number">0</span>]));
-<a href=#773 id=773 data-nosnippet>773</a>            <span class="kw">let </span>b = float_point(<span class="kw-2">&amp;</span>node(i));
-<a href=#774 id=774 data-nosnippet>774</a>            <span class="kw">let </span>c = float_point(<span class="kw-2">&amp;</span>affine(face.sides[i].<span class="number">0</span>.last().unwrap()));
-<a href=#775 id=775 data-nosnippet>775</a>            turning(a, b, c)
-<a href=#776 id=776 data-nosnippet>776</a>        };
-<a href=#777 id=777 data-nosnippet>777</a>        <span class="kw">let </span>b = bounds(<span class="kw-2">&amp;</span>contours[hole]);
-<a href=#778 id=778 data-nosnippet>778</a>        <span class="kw">let </span>centre = [(b[<span class="number">0</span>][<span class="number">0</span>] + b[<span class="number">0</span>][<span class="number">1</span>]) / <span class="number">2.0</span>, (b[<span class="number">1</span>][<span class="number">0</span>] + b[<span class="number">1</span>][<span class="number">1</span>]) / <span class="number">2.0</span>];
-<a href=#779 id=779 data-nosnippet>779</a>        <span class="comment">// Four face corners spread around the hole: among the convex
-<a href=#780 id=780 data-nosnippet>780</a>        // corners, the quadruple maximizing the smallest angular gap seen
-<a href=#781 id=781 data-nosnippet>781</a>        // from the hole centre (ties: larger total turn).
-<a href=#782 id=782 data-nosnippet>782</a>        // Candidates: convex corners, and junctions where a cut meets the
-<a href=#783 id=783 data-nosnippet>783</a>        // face boundary (flat for this face, but a node of its neighbour).
-<a href=#784 id=784 data-nosnippet>784</a>        </span><span class="kw">let </span>junction = |i: usize| {
-<a href=#785 id=785 data-nosnippet>785</a>            <span class="kw">let </span>prev = <span class="kw-2">&amp;</span>face.sides[(i + n - <span class="number">1</span>) % n].<span class="number">1</span>;
-<a href=#786 id=786 data-nosnippet>786</a>            <span class="kw">let </span>next = <span class="kw-2">&amp;</span>face.sides[i].<span class="number">1</span>;
-<a href=#787 id=787 data-nosnippet>787</a>            <span class="macro">matches!</span>(prev, <span class="kw">super</span>::faces::Origin::Cut) != <span class="macro">matches!</span>(next, <span class="kw">super</span>::faces::Origin::Cut)
-<a href=#788 id=788 data-nosnippet>788</a>                || (<span class="macro">matches!</span>(prev, <span class="kw">super</span>::faces::Origin::Cut)
-<a href=#789 id=789 data-nosnippet>789</a>                    &amp;&amp; <span class="macro">matches!</span>(next, <span class="kw">super</span>::faces::Origin::Cut))
-<a href=#790 id=790 data-nosnippet>790</a>        };
-<a href=#791 id=791 data-nosnippet>791</a>        <span class="comment">// A ring corner must see the hole from inside its face: a small step
-<a href=#792 id=792 data-nosnippet>792</a>        // from it towards the hole centre stays in the face.
-<a href=#793 id=793 data-nosnippet>793</a>        </span><span class="kw">let </span>scale = (b[<span class="number">0</span>][<span class="number">1</span>] - b[<span class="number">0</span>][<span class="number">0</span>]).max(b[<span class="number">1</span>][<span class="number">1</span>] - b[<span class="number">1</span>][<span class="number">0</span>]);
-<a href=#794 id=794 data-nosnippet>794</a>        <span class="kw">let </span>enters = |i: usize| {
-<a href=#795 id=795 data-nosnippet>795</a>            <span class="kw">let </span>p = float_point(<span class="kw-2">&amp;</span>node(i));
-<a href=#796 id=796 data-nosnippet>796</a>            <span class="kw">let </span>d = [centre[<span class="number">0</span>] - p[<span class="number">0</span>], centre[<span class="number">1</span>] - p[<span class="number">1</span>]];
-<a href=#797 id=797 data-nosnippet>797</a>            <span class="kw">let </span>l = d[<span class="number">0</span>].hypot(d[<span class="number">1</span>]);
-<a href=#798 id=798 data-nosnippet>798</a>            <span class="kw">let </span>step = <span class="number">1e-3 </span>* scale;
-<a href=#799 id=799 data-nosnippet>799</a>            l &gt; <span class="number">0.0 </span>&amp;&amp; inside(<span class="kw-2">&amp;</span>outline, [p[<span class="number">0</span>] + d[<span class="number">0</span>] / l * step, p[<span class="number">1</span>] + d[<span class="number">1</span>] / l * step])
+<a href=#687 id=687 data-nosnippet>687</a>    reverse_parity: <span class="prelude-ty">Option</span>&lt;usize&gt;,
+<a href=#688 id=688 data-nosnippet>688</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;Cut&gt;, std::collections::BTreeSet&lt;P&gt;), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#689 id=689 data-nosnippet>689</a>    <span class="kw">let </span><span class="kw-2">mut </span>cuts = Vec::new();
+<a href=#690 id=690 data-nosnippet>690</a>    <span class="comment">// Reentrant outline corners first: they make every face star-shaped
+<a href=#691 id=691 data-nosnippet>691</a>    // enough for its ring.
+<a href=#692 id=692 data-nosnippet>692</a>    // A reentrant corner is cut along one of its two edges (incoming edge
+<a href=#693 id=693 data-nosnippet>693</a>    // prolonged, outgoing edge prolonged backwards).
+<a href=#694 id=694 data-nosnippet>694</a>    // A corner already reached by a cut inside the cone of its prolonged
+<a href=#695 id=695 data-nosnippet>695</a>    // edges (both resulting angles at most pi) needs no cut of its own.
+<a href=#696 id=696 data-nosnippet>696</a>    </span><span class="kw">let </span>corners = reentrant_corner_edges(contours);
+<a href=#697 id=697 data-nosnippet>697</a>    <span class="kw">if </span>reverse_parity.is_some() &amp;&amp; corners.len() &lt; <span class="number">2 </span>{
+<a href=#698 id=698 data-nosnippet>698</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_no_alternative_corner"</span>);
+<a href=#699 id=699 data-nosnippet>699</a>    }
+<a href=#700 id=700 data-nosnippet>700</a>    <span class="kw">for </span>(index, (o, u, v)) <span class="kw">in </span>corners.into_iter().enumerate() {
+<a href=#701 id=701 data-nosnippet>701</a>        <span class="kw">let </span>back: P = [-v[<span class="number">0</span>].clone(), -v[<span class="number">1</span>].clone()];
+<a href=#702 id=702 data-nosnippet>702</a>        <span class="kw">let </span>cross = |a: <span class="kw-2">&amp;</span>P, b: <span class="kw-2">&amp;</span>P| <span class="kw-2">&amp;</span>a[<span class="number">0</span>] * <span class="kw-2">&amp;</span>b[<span class="number">1</span>] - <span class="kw-2">&amp;</span>a[<span class="number">1</span>] * <span class="kw-2">&amp;</span>b[<span class="number">0</span>];
+<a href=#703 id=703 data-nosnippet>703</a>        <span class="kw">let </span>reached = cuts.iter().any(|c: <span class="kw-2">&amp;</span>Cut| {
+<a href=#704 id=704 data-nosnippet>704</a>            <span class="kw">let </span>other = <span class="kw">if </span>c.from == o {
+<a href=#705 id=705 data-nosnippet>705</a>                <span class="kw-2">&amp;</span>c.to
+<a href=#706 id=706 data-nosnippet>706</a>            } <span class="kw">else if </span>c.to == o {
+<a href=#707 id=707 data-nosnippet>707</a>                <span class="kw-2">&amp;</span>c.from
+<a href=#708 id=708 data-nosnippet>708</a>            } <span class="kw">else </span>{
+<a href=#709 id=709 data-nosnippet>709</a>                <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#710 id=710 data-nosnippet>710</a>            };
+<a href=#711 id=711 data-nosnippet>711</a>            <span class="kw">let </span>d: P = [<span class="kw-2">&amp;</span>other[<span class="number">0</span>] - <span class="kw-2">&amp;</span>o[<span class="number">0</span>], <span class="kw-2">&amp;</span>other[<span class="number">1</span>] - <span class="kw-2">&amp;</span>o[<span class="number">1</span>]];
+<a href=#712 id=712 data-nosnippet>712</a>            <span class="kw">let </span>s = cross(<span class="kw-2">&amp;</span>u, <span class="kw-2">&amp;</span>back);
+<a href=#713 id=713 data-nosnippet>713</a>            <span class="kw">let </span>(a, b) = (cross(<span class="kw-2">&amp;</span>u, <span class="kw-2">&amp;</span>d), cross(<span class="kw-2">&amp;</span>d, <span class="kw-2">&amp;</span>back));
+<a href=#714 id=714 data-nosnippet>714</a>            <span class="kw">if </span>s.is_zero() {
+<a href=#715 id=715 data-nosnippet>715</a>                <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#716 id=716 data-nosnippet>716</a>            }
+<a href=#717 id=717 data-nosnippet>717</a>            <span class="kw">let </span>same = |x: <span class="kw-2">&amp;</span>Q| x.is_zero() || (x &gt; <span class="kw-2">&amp;</span>Q::zero()) == (s &gt; Q::zero());
+<a href=#718 id=718 data-nosnippet>718</a>            same(<span class="kw-2">&amp;</span>a) &amp;&amp; same(<span class="kw-2">&amp;</span>b)
+<a href=#719 id=719 data-nosnippet>719</a>        });
+<a href=#720 id=720 data-nosnippet>720</a>        <span class="kw">if </span>reached {
+<a href=#721 id=721 data-nosnippet>721</a>            <span class="kw">continue</span>;
+<a href=#722 id=722 data-nosnippet>722</a>        }
+<a href=#723 id=723 data-nosnippet>723</a>        <span class="kw">let </span>options = <span class="kw">if </span>reverse_parity == <span class="prelude-val">Some</span>(index % <span class="number">2</span>) {
+<a href=#724 id=724 data-nosnippet>724</a>            [(o.clone(), back), (o, u)]
+<a href=#725 id=725 data-nosnippet>725</a>        } <span class="kw">else </span>{
+<a href=#726 id=726 data-nosnippet>726</a>            [(o.clone(), u), (o, back)]
+<a href=#727 id=727 data-nosnippet>727</a>        };
+<a href=#728 id=728 data-nosnippet>728</a>        place_reentrant_cut(contours, <span class="kw-2">&amp;mut </span>cuts, <span class="kw-2">&amp;</span>options)<span class="question-mark">?</span>;
+<a href=#729 id=729 data-nosnippet>729</a>    }
+<a href=#730 id=730 data-nosnippet>730</a>    <span class="comment">// Concave arcs of the outline are rounded reentrant corners, cut the
+<a href=#731 id=731 data-nosnippet>731</a>    // same way.
+<a href=#732 id=732 data-nosnippet>732</a>    </span><span class="kw">for </span><span class="kw-2">mut </span>options <span class="kw">in </span>concave_arcs(contours) {
+<a href=#733 id=733 data-nosnippet>733</a>        <span class="kw">if </span>reversed_arcs {
+<a href=#734 id=734 data-nosnippet>734</a>            options.reverse();
+<a href=#735 id=735 data-nosnippet>735</a>        }
+<a href=#736 id=736 data-nosnippet>736</a>        place_reentrant_cut(contours, <span class="kw-2">&amp;mut </span>cuts, <span class="kw-2">&amp;</span>options)<span class="question-mark">?</span>;
+<a href=#737 id=737 data-nosnippet>737</a>    }
+<a href=#738 id=738 data-nosnippet>738</a>    <span class="comment">// Convex arcs of the outline are rounded convex corners: split at their
+<a href=#739 id=739 data-nosnippet>739</a>    // exact middle, which becomes a corner candidate (turns are measured on
+<a href=#740 id=740 data-nosnippet>740</a>    // chords below).
+<a href=#741 id=741 data-nosnippet>741</a>    </span>split_convex_arcs(contours);
+<a href=#742 id=742 data-nosnippet>742</a>    <span class="kw">let </span>(rounded, contacts) = split_rounded_hole_corners(contours);
+<a href=#743 id=743 data-nosnippet>743</a>    separate(contours, <span class="kw-2">&amp;mut </span>cuts, (<span class="number">1</span>..contours.len()).collect())<span class="question-mark">?</span>;
+<a href=#744 id=744 data-nosnippet>744</a>    <span class="kw">let </span>arrangement = <span class="kw">super</span>::faces::arrangement(contours, <span class="kw-2">&amp;</span>cuts);
+<a href=#745 id=745 data-nosnippet>745</a>    <span class="kw">let </span>faces = <span class="kw">super</span>::faces::faces(<span class="kw-2">&amp;</span>arrangement);
+<a href=#746 id=746 data-nosnippet>746</a>    <span class="kw">let </span>polylines: Vec&lt;Vec&lt;[f64; <span class="number">2</span>]&gt;&gt; = contours
+<a href=#747 id=747 data-nosnippet>747</a>        .iter()
+<a href=#748 id=748 data-nosnippet>748</a>        .map(|c| {
+<a href=#749 id=749 data-nosnippet>749</a>            c.pieces
+<a href=#750 id=750 data-nosnippet>750</a>                .iter()
+<a href=#751 id=751 data-nosnippet>751</a>                .flat_map(|p| samples(<span class="kw-2">&amp;</span>p.controls, <span class="number">32</span>))
+<a href=#752 id=752 data-nosnippet>752</a>                .collect()
+<a href=#753 id=753 data-nosnippet>753</a>        })
+<a href=#754 id=754 data-nosnippet>754</a>        .collect();
+<a href=#755 id=755 data-nosnippet>755</a>    <span class="kw">let </span><span class="kw-2">mut </span>designated = std::collections::BTreeSet::new();
+<a href=#756 id=756 data-nosnippet>756</a>    <span class="kw">let </span><span class="kw-2">mut </span>plans = Vec::new();
+<a href=#757 id=757 data-nosnippet>757</a>    <span class="kw">for </span>face <span class="kw">in </span><span class="kw-2">&amp;</span>faces {
+<a href=#758 id=758 data-nosnippet>758</a>        <span class="kw">let </span>outline: Vec&lt;[f64; <span class="number">2</span>]&gt; = face
+<a href=#759 id=759 data-nosnippet>759</a>            .sides
+<a href=#760 id=760 data-nosnippet>760</a>            .iter()
+<a href=#761 id=761 data-nosnippet>761</a>            .flat_map(|(c, <span class="kw">_</span>)| samples(c, <span class="number">16</span>))
+<a href=#762 id=762 data-nosnippet>762</a>            .collect();
+<a href=#763 id=763 data-nosnippet>763</a>        <span class="kw">if </span>!inside(<span class="kw-2">&amp;</span>polylines[<span class="number">0</span>], face.probe) {
+<a href=#764 id=764 data-nosnippet>764</a>            <span class="kw">continue</span>;
+<a href=#765 id=765 data-nosnippet>765</a>        }
+<a href=#766 id=766 data-nosnippet>766</a>        <span class="comment">// The hole of this face: a contour whose interior point lies inside
+<a href=#767 id=767 data-nosnippet>767</a>        // the face outline.
+<a href=#768 id=768 data-nosnippet>768</a>        </span><span class="kw">let </span><span class="prelude-val">Some</span>(hole) = (<span class="number">1</span>..contours.len()).find(|<span class="kw-2">&amp;</span>c| {
+<a href=#769 id=769 data-nosnippet>769</a>            <span class="kw">let </span>b = bounds(<span class="kw-2">&amp;</span>contours[c]);
+<a href=#770 id=770 data-nosnippet>770</a>            <span class="kw">let </span>centre = [(b[<span class="number">0</span>][<span class="number">0</span>] + b[<span class="number">0</span>][<span class="number">1</span>]) / <span class="number">2.0</span>, (b[<span class="number">1</span>][<span class="number">0</span>] + b[<span class="number">1</span>][<span class="number">1</span>]) / <span class="number">2.0</span>];
+<a href=#771 id=771 data-nosnippet>771</a>            inside(<span class="kw-2">&amp;</span>outline, centre) &amp;&amp; !inside(<span class="kw-2">&amp;</span>polylines[c], face.probe)
+<a href=#772 id=772 data-nosnippet>772</a>        }) <span class="kw">else </span>{
+<a href=#773 id=773 data-nosnippet>773</a>            <span class="kw">continue</span>;
+<a href=#774 id=774 data-nosnippet>774</a>        };
+<a href=#775 id=775 data-nosnippet>775</a>        <span class="comment">// Four best face corners (largest left turns).
+<a href=#776 id=776 data-nosnippet>776</a>        </span><span class="kw">let </span>n = face.sides.len();
+<a href=#777 id=777 data-nosnippet>777</a>        <span class="kw">let </span>node = |i: usize| affine(<span class="kw-2">&amp;</span>face.sides[i].<span class="number">0</span>[<span class="number">0</span>]);
+<a href=#778 id=778 data-nosnippet>778</a>        <span class="comment">// Turn between the chords of the two pieces meeting at a node: a
+<a href=#779 id=779 data-nosnippet>779</a>        // rounded corner split at its middle keeps its turn there.
+<a href=#780 id=780 data-nosnippet>780</a>        </span><span class="kw">let </span>turn = |i: usize| {
+<a href=#781 id=781 data-nosnippet>781</a>            <span class="kw">let </span>prev = <span class="kw-2">&amp;</span>face.sides[(i + n - <span class="number">1</span>) % n].<span class="number">0</span>;
+<a href=#782 id=782 data-nosnippet>782</a>            <span class="kw">let </span>a = float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>prev[<span class="number">0</span>]));
+<a href=#783 id=783 data-nosnippet>783</a>            <span class="kw">let </span>b = float_point(<span class="kw-2">&amp;</span>node(i));
+<a href=#784 id=784 data-nosnippet>784</a>            <span class="kw">let </span>c = float_point(<span class="kw-2">&amp;</span>affine(face.sides[i].<span class="number">0</span>.last().unwrap()));
+<a href=#785 id=785 data-nosnippet>785</a>            turning(a, b, c)
+<a href=#786 id=786 data-nosnippet>786</a>        };
+<a href=#787 id=787 data-nosnippet>787</a>        <span class="kw">let </span>b = bounds(<span class="kw-2">&amp;</span>contours[hole]);
+<a href=#788 id=788 data-nosnippet>788</a>        <span class="kw">let </span>centre = [(b[<span class="number">0</span>][<span class="number">0</span>] + b[<span class="number">0</span>][<span class="number">1</span>]) / <span class="number">2.0</span>, (b[<span class="number">1</span>][<span class="number">0</span>] + b[<span class="number">1</span>][<span class="number">1</span>]) / <span class="number">2.0</span>];
+<a href=#789 id=789 data-nosnippet>789</a>        <span class="comment">// Four face corners spread around the hole: among the convex
+<a href=#790 id=790 data-nosnippet>790</a>        // corners, the quadruple maximizing the smallest angular gap seen
+<a href=#791 id=791 data-nosnippet>791</a>        // from the hole centre (ties: larger total turn).
+<a href=#792 id=792 data-nosnippet>792</a>        // Candidates: convex corners, and junctions where a cut meets the
+<a href=#793 id=793 data-nosnippet>793</a>        // face boundary (flat for this face, but a node of its neighbour).
+<a href=#794 id=794 data-nosnippet>794</a>        </span><span class="kw">let </span>junction = |i: usize| {
+<a href=#795 id=795 data-nosnippet>795</a>            <span class="kw">let </span>prev = <span class="kw-2">&amp;</span>face.sides[(i + n - <span class="number">1</span>) % n].<span class="number">1</span>;
+<a href=#796 id=796 data-nosnippet>796</a>            <span class="kw">let </span>next = <span class="kw-2">&amp;</span>face.sides[i].<span class="number">1</span>;
+<a href=#797 id=797 data-nosnippet>797</a>            <span class="macro">matches!</span>(prev, <span class="kw">super</span>::faces::Origin::Cut) != <span class="macro">matches!</span>(next, <span class="kw">super</span>::faces::Origin::Cut)
+<a href=#798 id=798 data-nosnippet>798</a>                || (<span class="macro">matches!</span>(prev, <span class="kw">super</span>::faces::Origin::Cut)
+<a href=#799 id=799 data-nosnippet>799</a>                    &amp;&amp; <span class="macro">matches!</span>(next, <span class="kw">super</span>::faces::Origin::Cut))
 <a href=#800 id=800 data-nosnippet>800</a>        };
-<a href=#801 id=801 data-nosnippet>801</a>        <span class="comment">// Preference: convex corners (and junctions); condition for every
-<a href=#802 id=802 data-nosnippet>802</a>        // candidate, fallback included: it sees the hole from its face.
-<a href=#803 id=803 data-nosnippet>803</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>convex: Vec&lt;usize&gt; = (<span class="number">0</span>..n)
-<a href=#804 id=804 data-nosnippet>804</a>            .filter(|<span class="kw-2">&amp;</span>i| (turn(i) &gt; <span class="number">1e-9 </span>|| (junctions &amp;&amp; junction(i))) &amp;&amp; enters(i))
-<a href=#805 id=805 data-nosnippet>805</a>            .collect();
-<a href=#806 id=806 data-nosnippet>806</a>        <span class="kw">if </span>convex.len() &lt; <span class="number">4 </span>{
-<a href=#807 id=807 data-nosnippet>807</a>            <span class="kw">let </span><span class="kw-2">mut </span>order: Vec&lt;usize&gt; = (<span class="number">0</span>..n).filter(|<span class="kw-2">&amp;</span>i| enters(i)).collect();
-<a href=#808 id=808 data-nosnippet>808</a>            order.sort_by(|<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b| turn(b).partial_cmp(<span class="kw-2">&amp;</span>turn(a)).unwrap().then(a.cmp(<span class="kw-2">&amp;</span>b)));
-<a href=#809 id=809 data-nosnippet>809</a>            convex = order.into_iter().take(<span class="number">4</span>).collect();
-<a href=#810 id=810 data-nosnippet>810</a>        }
-<a href=#811 id=811 data-nosnippet>811</a>        <span class="kw">if </span>convex.len() &lt; <span class="number">4 </span>{
-<a href=#812 id=812 data-nosnippet>812</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_ring_corners_cannot_see_hole"</span>);
-<a href=#813 id=813 data-nosnippet>813</a>        }
-<a href=#814 id=814 data-nosnippet>814</a>        <span class="kw">let </span>angle = |i: usize| {
-<a href=#815 id=815 data-nosnippet>815</a>            <span class="kw">let </span>p = float_point(<span class="kw-2">&amp;</span>node(i));
-<a href=#816 id=816 data-nosnippet>816</a>            (p[<span class="number">1</span>] - centre[<span class="number">1</span>]).atan2(p[<span class="number">0</span>] - centre[<span class="number">0</span>])
-<a href=#817 id=817 data-nosnippet>817</a>        };
-<a href=#818 id=818 data-nosnippet>818</a>        <span class="kw">let </span><span class="kw-2">mut </span>best: <span class="prelude-ty">Option</span>&lt;(f64, f64, [usize; <span class="number">4</span>])&gt; = <span class="prelude-val">None</span>;
-<a href=#819 id=819 data-nosnippet>819</a>        <span class="kw">let </span>k = convex.len();
-<a href=#820 id=820 data-nosnippet>820</a>        <span class="kw">for </span>a <span class="kw">in </span><span class="number">0</span>..k {
-<a href=#821 id=821 data-nosnippet>821</a>            <span class="kw">for </span>b <span class="kw">in </span>a + <span class="number">1</span>..k {
-<a href=#822 id=822 data-nosnippet>822</a>                <span class="kw">for </span>c <span class="kw">in </span>b + <span class="number">1</span>..k {
-<a href=#823 id=823 data-nosnippet>823</a>                    <span class="kw">for </span>d <span class="kw">in </span>c + <span class="number">1</span>..k {
-<a href=#824 id=824 data-nosnippet>824</a>                        <span class="kw">let </span>set = [convex[a], convex[b], convex[c], convex[d]];
-<a href=#825 id=825 data-nosnippet>825</a>                        <span class="kw">let </span><span class="kw-2">mut </span>angles: Vec&lt;f64&gt; = set.iter().map(|<span class="kw-2">&amp;</span>i| angle(i)).collect();
-<a href=#826 id=826 data-nosnippet>826</a>                        angles.sort_by(|x, y| x.partial_cmp(y).unwrap());
-<a href=#827 id=827 data-nosnippet>827</a>                        <span class="kw">let </span>gap = (<span class="number">0</span>..<span class="number">4</span>)
-<a href=#828 id=828 data-nosnippet>828</a>                            .map(|j| {
-<a href=#829 id=829 data-nosnippet>829</a>                                <span class="kw">let </span>next = <span class="kw">if </span>j == <span class="number">3 </span>{
-<a href=#830 id=830 data-nosnippet>830</a>                                    angles[<span class="number">0</span>] + std::f64::consts::TAU
-<a href=#831 id=831 data-nosnippet>831</a>                                } <span class="kw">else </span>{
-<a href=#832 id=832 data-nosnippet>832</a>                                    angles[j + <span class="number">1</span>]
-<a href=#833 id=833 data-nosnippet>833</a>                                };
-<a href=#834 id=834 data-nosnippet>834</a>                                next - angles[j]
-<a href=#835 id=835 data-nosnippet>835</a>                            })
-<a href=#836 id=836 data-nosnippet>836</a>                            .fold(f64::INFINITY, f64::min);
-<a href=#837 id=837 data-nosnippet>837</a>                        <span class="kw">let </span>total: f64 = set.iter().map(|<span class="kw-2">&amp;</span>i| turn(i)).sum();
-<a href=#838 id=838 data-nosnippet>838</a>                        <span class="kw">if </span>best.as_ref().is_none_or(|(g, t, <span class="kw">_</span>)| {
-<a href=#839 id=839 data-nosnippet>839</a>                            gap &gt; g + <span class="number">1e-9 </span>|| (gap &gt; g - <span class="number">1e-9 </span>&amp;&amp; total &gt; <span class="kw-2">*</span>t)
-<a href=#840 id=840 data-nosnippet>840</a>                        }) {
-<a href=#841 id=841 data-nosnippet>841</a>                            best = <span class="prelude-val">Some</span>((gap, total, set));
-<a href=#842 id=842 data-nosnippet>842</a>                        }
-<a href=#843 id=843 data-nosnippet>843</a>                    }
-<a href=#844 id=844 data-nosnippet>844</a>                }
-<a href=#845 id=845 data-nosnippet>845</a>            }
-<a href=#846 id=846 data-nosnippet>846</a>        }
-<a href=#847 id=847 data-nosnippet>847</a>        <span class="kw">let </span><span class="kw-2">mut </span>corners: Vec&lt;usize&gt; = best.ok_or(<span class="string">"section_patches_corners"</span>)<span class="question-mark">?</span>.<span class="number">2</span>.to_vec();
-<a href=#848 id=848 data-nosnippet>848</a>        corners.sort();
-<a href=#849 id=849 data-nosnippet>849</a>        plans.push((
-<a href=#850 id=850 data-nosnippet>850</a>            hole,
-<a href=#851 id=851 data-nosnippet>851</a>            corners.into_iter().map(node).collect::&lt;Vec&lt;P&gt;&gt;(),
-<a href=#852 id=852 data-nosnippet>852</a>            centre,
-<a href=#853 id=853 data-nosnippet>853</a>        ));
-<a href=#854 id=854 data-nosnippet>854</a>    }
-<a href=#855 id=855 data-nosnippet>855</a>    <span class="kw">if </span>from_hole {
-<a href=#856 id=856 data-nosnippet>856</a>        <span class="kw">for </span>(hole, <span class="kw">_</span>, centre) <span class="kw">in </span>plans {
-<a href=#857 id=857 data-nosnippet>857</a>            outward_ring(
-<a href=#858 id=858 data-nosnippet>858</a>                contours,
-<a href=#859 id=859 data-nosnippet>859</a>                <span class="kw-2">&amp;mut </span>cuts,
-<a href=#860 id=860 data-nosnippet>860</a>                <span class="kw-2">&amp;mut </span>designated,
-<a href=#861 id=861 data-nosnippet>861</a>                hole,
-<a href=#862 id=862 data-nosnippet>862</a>                centre,
-<a href=#863 id=863 data-nosnippet>863</a>                <span class="kw-2">&amp;</span>contacts,
-<a href=#864 id=864 data-nosnippet>864</a>            )<span class="question-mark">?</span>;
-<a href=#865 id=865 data-nosnippet>865</a>        }
-<a href=#866 id=866 data-nosnippet>866</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>((cuts, designated));
-<a href=#867 id=867 data-nosnippet>867</a>    }
-<a href=#868 id=868 data-nosnippet>868</a>    <span class="kw">for </span>(hole, corners, centre) <span class="kw">in </span>plans {
-<a href=#869 id=869 data-nosnippet>869</a>        <span class="kw">for </span>o <span class="kw">in </span>corners {
-<a href=#870 id=870 data-nosnippet>870</a>            <span class="kw">let </span>of = float_point(<span class="kw-2">&amp;</span>o);
-<a href=#871 id=871 data-nosnippet>871</a>            <span class="kw">let </span>towards = [centre[<span class="number">0</span>] - of[<span class="number">0</span>], centre[<span class="number">1</span>] - of[<span class="number">1</span>]];
-<a href=#872 id=872 data-nosnippet>872</a>            <span class="kw">let </span>norm = towards[<span class="number">0</span>].hypot(towards[<span class="number">1</span>]);
-<a href=#873 id=873 data-nosnippet>873</a>            <span class="comment">// Hole vertices in that direction, closest angle first; a vertex
-<a href=#874 id=874 data-nosnippet>874</a>            // qualifies only if the cut arrives inside the cone of the
-<a href=#875 id=875 data-nosnippet>875</a>            // prolonged hole edges there, so that both material angles at
-<a href=#876 id=876 data-nosnippet>876</a>            // the vertex stay below pi in the two ring patches.
-<a href=#877 id=877 data-nosnippet>877</a>            </span><span class="kw">let </span>pieces = <span class="kw-2">&amp;</span>contours[hole].pieces;
-<a href=#878 id=878 data-nosnippet>878</a>            <span class="kw">let </span>m = pieces.len();
-<a href=#879 id=879 data-nosnippet>879</a>            <span class="kw">let </span>admissible = |k: usize| -&gt; bool {
-<a href=#880 id=880 data-nosnippet>880</a>                <span class="kw">if </span>contacts.contains(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">0</span>])) {
-<a href=#881 id=881 data-nosnippet>881</a>                    <span class="kw">return </span><span class="bool-val">false</span>;
-<a href=#882 id=882 data-nosnippet>882</a>                }
-<a href=#883 id=883 data-nosnippet>883</a>                <span class="kw">let </span>v = float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">0</span>]));
-<a href=#884 id=884 data-nosnippet>884</a>                <span class="kw">let </span>next = float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">1</span>]));
-<a href=#885 id=885 data-nosnippet>885</a>                <span class="kw">let </span>prev_piece = <span class="kw-2">&amp;</span>pieces[(k + m - <span class="number">1</span>) % m].controls;
-<a href=#886 id=886 data-nosnippet>886</a>                <span class="kw">let </span>prev = float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>prev_piece[prev_piece.len() - <span class="number">2</span>]));
-<a href=#887 id=887 data-nosnippet>887</a>                <span class="comment">// At the middle of a rounded corner: the directions of the
-<a href=#888 id=888 data-nosnippet>888</a>                // straight edges on both sides of the corner (the cone of the
-<a href=#889 id=889 data-nosnippet>889</a>                // sharp corner it rounds).
-<a href=#890 id=890 data-nosnippet>890</a>                </span><span class="kw">let </span>(next, prev) = <span class="kw">if </span>rounded.contains(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">0</span>])) {
-<a href=#891 id=891 data-nosnippet>891</a>                    <span class="kw">let </span>after = <span class="kw-2">&amp;</span>pieces[(k + <span class="number">1</span>) % m].controls;
-<a href=#892 id=892 data-nosnippet>892</a>                    <span class="kw">let </span>before = <span class="kw-2">&amp;</span>pieces[(k + m - <span class="number">2</span>) % m].controls;
-<a href=#893 id=893 data-nosnippet>893</a>                    <span class="kw">let </span>(a0, a1) = (
-<a href=#894 id=894 data-nosnippet>894</a>                        float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>after[<span class="number">0</span>])),
-<a href=#895 id=895 data-nosnippet>895</a>                        float_point(<span class="kw-2">&amp;</span>affine(after.last().unwrap())),
-<a href=#896 id=896 data-nosnippet>896</a>                    );
-<a href=#897 id=897 data-nosnippet>897</a>                    <span class="kw">let </span>(b0, b1) = (
-<a href=#898 id=898 data-nosnippet>898</a>                        float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>before[<span class="number">0</span>])),
-<a href=#899 id=899 data-nosnippet>899</a>                        float_point(<span class="kw-2">&amp;</span>affine(before.last().unwrap())),
-<a href=#900 id=900 data-nosnippet>900</a>                    );
-<a href=#901 id=901 data-nosnippet>901</a>                    (
-<a href=#902 id=902 data-nosnippet>902</a>                        [v[<span class="number">0</span>] + a1[<span class="number">0</span>] - a0[<span class="number">0</span>], v[<span class="number">1</span>] + a1[<span class="number">1</span>] - a0[<span class="number">1</span>]],
-<a href=#903 id=903 data-nosnippet>903</a>                        [v[<span class="number">0</span>] + b0[<span class="number">0</span>] - b1[<span class="number">0</span>], v[<span class="number">1</span>] + b0[<span class="number">1</span>] - b1[<span class="number">1</span>]],
-<a href=#904 id=904 data-nosnippet>904</a>                    )
-<a href=#905 id=905 data-nosnippet>905</a>                } <span class="kw">else </span>{
-<a href=#906 id=906 data-nosnippet>906</a>                    (next, prev)
-<a href=#907 id=907 data-nosnippet>907</a>                };
-<a href=#908 id=908 data-nosnippet>908</a>                <span class="kw">let </span>a = [v[<span class="number">0</span>] - next[<span class="number">0</span>], v[<span class="number">1</span>] - next[<span class="number">1</span>]]; <span class="comment">// prolonged edges
-<a href=#909 id=909 data-nosnippet>909</a>                </span><span class="kw">let </span>b = [v[<span class="number">0</span>] - prev[<span class="number">0</span>], v[<span class="number">1</span>] - prev[<span class="number">1</span>]];
-<a href=#910 id=910 data-nosnippet>910</a>                <span class="kw">let </span>c = [of[<span class="number">0</span>] - v[<span class="number">0</span>], of[<span class="number">1</span>] - v[<span class="number">1</span>]];
-<a href=#911 id=911 data-nosnippet>911</a>                <span class="kw">let </span>cr = |x: [f64; <span class="number">2</span>], y: [f64; <span class="number">2</span>]| x[<span class="number">0</span>] * y[<span class="number">1</span>] - x[<span class="number">1</span>] * y[<span class="number">0</span>];
-<a href=#912 id=912 data-nosnippet>912</a>                <span class="kw">let </span>ab = cr(a, b);
-<a href=#913 id=913 data-nosnippet>913</a>                <span class="kw">let </span>norm = |x: [f64; <span class="number">2</span>]| x[<span class="number">0</span>].hypot(x[<span class="number">1</span>]);
-<a href=#914 id=914 data-nosnippet>914</a>                <span class="kw">if </span>ab.abs() &lt;= <span class="number">1e-9 </span>* norm(a) * norm(b) {
-<a href=#915 id=915 data-nosnippet>915</a>                    <span class="comment">// Smooth joint: any clearly transversal cut splits the
-<a href=#916 id=916 data-nosnippet>916</a>                    // straight angle into two angles below pi.
-<a href=#917 id=917 data-nosnippet>917</a>                    </span><span class="kw">return </span>(cr(a, c) / (norm(a) * norm(c))).abs() &gt; TANGENTIAL;
-<a href=#918 id=918 data-nosnippet>918</a>                }
-<a href=#919 id=919 data-nosnippet>919</a>                cr(a, c) * ab &gt; <span class="number">0.0 </span>&amp;&amp; cr(c, b) * ab &gt; <span class="number">0.0
-<a href=#920 id=920 data-nosnippet>920</a>            </span>};
-<a href=#921 id=921 data-nosnippet>921</a>            <span class="kw">let </span><span class="kw-2">mut </span>vertices: Vec&lt;(f64, P)&gt; = (<span class="number">0</span>..m)
-<a href=#922 id=922 data-nosnippet>922</a>                .filter(|<span class="kw-2">&amp;</span>k| admissible(k))
-<a href=#923 id=923 data-nosnippet>923</a>                .map(|k| affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">0</span>]))
-<a href=#924 id=924 data-nosnippet>924</a>                .map(|v| {
-<a href=#925 id=925 data-nosnippet>925</a>                    <span class="kw">let </span>vf = float_point(<span class="kw-2">&amp;</span>v);
-<a href=#926 id=926 data-nosnippet>926</a>                    <span class="kw">let </span>d = [vf[<span class="number">0</span>] - of[<span class="number">0</span>], vf[<span class="number">1</span>] - of[<span class="number">1</span>]];
-<a href=#927 id=927 data-nosnippet>927</a>                    <span class="kw">let </span>cos = (d[<span class="number">0</span>] * towards[<span class="number">0</span>] + d[<span class="number">1</span>] * towards[<span class="number">1</span>]) / (d[<span class="number">0</span>].hypot(d[<span class="number">1</span>]) * norm);
-<a href=#928 id=928 data-nosnippet>928</a>                    (cos, v)
-<a href=#929 id=929 data-nosnippet>929</a>                })
-<a href=#930 id=930 data-nosnippet>930</a>                .collect();
-<a href=#931 id=931 data-nosnippet>931</a>            vertices.sort_by(|a, b| b.<span class="number">0</span>.partial_cmp(<span class="kw-2">&amp;</span>a.<span class="number">0</span>).unwrap());
-<a href=#932 id=932 data-nosnippet>932</a>            <span class="kw">let </span><span class="kw-2">mut </span>done = <span class="bool-val">false</span>;
-<a href=#933 id=933 data-nosnippet>933</a>            <span class="kw">for </span>(cos, v) <span class="kw">in </span>vertices.into_iter().take(<span class="number">3</span>) {
-<a href=#934 id=934 data-nosnippet>934</a>                <span class="kw">if </span>cos &lt; <span class="number">0.8 </span>{
-<a href=#935 id=935 data-nosnippet>935</a>                    <span class="kw">break</span>;
-<a href=#936 id=936 data-nosnippet>936</a>                }
-<a href=#937 id=937 data-nosnippet>937</a>                <span class="kw">let </span>d: P = [<span class="kw-2">&amp;</span>v[<span class="number">0</span>] - <span class="kw-2">&amp;</span>o[<span class="number">0</span>], <span class="kw-2">&amp;</span>v[<span class="number">1</span>] - <span class="kw-2">&amp;</span>o[<span class="number">1</span>]];
-<a href=#938 id=938 data-nosnippet>938</a>                <span class="kw">let </span>df = float_point(<span class="kw-2">&amp;</span>d);
-<a href=#939 id=939 data-nosnippet>939</a>                <span class="kw">let </span><span class="prelude-val">Some</span>((s, Hit::Piece { contour, .. })) = first_hit(contours, <span class="kw-2">&amp;</span>cuts, of, df)
-<a href=#940 id=940 data-nosnippet>940</a>                <span class="kw">else </span>{
-<a href=#941 id=941 data-nosnippet>941</a>                    <span class="kw">continue</span>;
-<a href=#942 id=942 data-nosnippet>942</a>                };
-<a href=#943 id=943 data-nosnippet>943</a>                <span class="kw">if </span>contour == hole &amp;&amp; (s - <span class="number">1.0</span>).abs() &lt; <span class="number">1e-9 </span>{
-<a href=#944 id=944 data-nosnippet>944</a>                    designated.insert(o.clone());
-<a href=#945 id=945 data-nosnippet>945</a>                    designated.insert(v.clone());
-<a href=#946 id=946 data-nosnippet>946</a>                    cuts.push(Cut {
-<a href=#947 id=947 data-nosnippet>947</a>                        from: o.clone(),
-<a href=#948 id=948 data-nosnippet>948</a>                        to: v,
-<a href=#949 id=949 data-nosnippet>949</a>                    });
-<a href=#950 id=950 data-nosnippet>950</a>                    done = <span class="bool-val">true</span>;
-<a href=#951 id=951 data-nosnippet>951</a>                    <span class="kw">break</span>;
-<a href=#952 id=952 data-nosnippet>952</a>                }
-<a href=#953 id=953 data-nosnippet>953</a>            }
-<a href=#954 id=954 data-nosnippet>954</a>            <span class="kw">if </span>!done &amp;&amp; dyadic {
-<a href=#955 id=955 data-nosnippet>955</a>                <span class="comment">// Arrive at a short dyadic parameter of the hole piece met
-<a href=#956 id=956 data-nosnippet>956</a>                // towards the centre (small exact denominators), when that
-<a href=#957 id=957 data-nosnippet>957</a>                // point is seen directly from the corner.
-<a href=#958 id=958 data-nosnippet>958</a>                </span><span class="kw">if let </span><span class="prelude-val">Some</span>((<span class="kw">_</span>, Hit::Piece { contour, piece, t })) =
-<a href=#959 id=959 data-nosnippet>959</a>                    first_hit(contours, <span class="kw-2">&amp;</span>cuts, of, [towards[<span class="number">0</span>] / norm, towards[<span class="number">1</span>] / norm])
-<a href=#960 id=960 data-nosnippet>960</a>                {
-<a href=#961 id=961 data-nosnippet>961</a>                    <span class="kw">let </span>lo = (t - <span class="number">0.02</span>).max(<span class="number">0.02</span>);
-<a href=#962 id=962 data-nosnippet>962</a>                    <span class="kw">let </span>hi = (t + <span class="number">0.02</span>).min(<span class="number">0.98</span>);
-<a href=#963 id=963 data-nosnippet>963</a>                    <span class="kw">let </span>dyadic = (contour == hole &amp;&amp; lo &lt; hi)
-<a href=#964 id=964 data-nosnippet>964</a>                        .then(|| <span class="kw">crate</span>::section_patches::coons::dyadic_between(lo, hi))
-<a href=#965 id=965 data-nosnippet>965</a>                        .flatten();
-<a href=#966 id=966 data-nosnippet>966</a>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(u) = dyadic {
-<a href=#967 id=967 data-nosnippet>967</a>                        <span class="kw">let </span>controls = <span class="kw-2">&amp;</span>contours[hole].pieces[piece].controls;
-<a href=#968 id=968 data-nosnippet>968</a>                        <span class="kw">let </span>target = affine(<span class="kw-2">&amp;</span><span class="kw">crate</span>::exact::bezier::evaluate(controls, <span class="kw-2">&amp;</span>u));
-<a href=#969 id=969 data-nosnippet>969</a>                        <span class="kw">let </span>tf = float_point(<span class="kw-2">&amp;</span>target);
-<a href=#970 id=970 data-nosnippet>970</a>                        <span class="kw">let </span>df = [tf[<span class="number">0</span>] - of[<span class="number">0</span>], tf[<span class="number">1</span>] - of[<span class="number">1</span>]];
-<a href=#971 id=971 data-nosnippet>971</a>                        <span class="kw">let </span>seen = <span class="macro">matches!</span>(
-<a href=#972 id=972 data-nosnippet>972</a>                            first_hit(contours, <span class="kw-2">&amp;</span>cuts, of, df),
-<a href=#973 id=973 data-nosnippet>973</a>                            <span class="prelude-val">Some</span>((s, Hit::Piece { contour: c, .. })) <span class="kw">if </span>c == hole &amp;&amp; (s - <span class="number">1.0</span>).abs() &lt; <span class="number">1e-9
-<a href=#974 id=974 data-nosnippet>974</a>                        </span>);
-<a href=#975 id=975 data-nosnippet>975</a>                        <span class="kw">if </span>seen {
-<a href=#976 id=976 data-nosnippet>976</a>                            <span class="kw">let </span>node = split_piece(<span class="kw-2">&amp;mut </span>contours[hole], piece, <span class="kw-2">&amp;</span>u);
-<a href=#977 id=977 data-nosnippet>977</a>                            designated.insert(o.clone());
-<a href=#978 id=978 data-nosnippet>978</a>                            designated.insert(node.clone());
-<a href=#979 id=979 data-nosnippet>979</a>                            cuts.push(Cut {
-<a href=#980 id=980 data-nosnippet>980</a>                                from: o.clone(),
-<a href=#981 id=981 data-nosnippet>981</a>                                to: node,
-<a href=#982 id=982 data-nosnippet>982</a>                            });
-<a href=#983 id=983 data-nosnippet>983</a>                            done = <span class="bool-val">true</span>;
-<a href=#984 id=984 data-nosnippet>984</a>                        }
-<a href=#985 id=985 data-nosnippet>985</a>                    }
-<a href=#986 id=986 data-nosnippet>986</a>                }
-<a href=#987 id=987 data-nosnippet>987</a>            }
-<a href=#988 id=988 data-nosnippet>988</a>            <span class="kw">if </span>!done {
-<a href=#989 id=989 data-nosnippet>989</a>                <span class="comment">// A small integer direction close to the hole centre direction.
-<a href=#990 id=990 data-nosnippet>990</a>                </span><span class="kw">let </span>d: P = [<span class="number">0</span>, <span class="number">1</span>].map(|k| {
-<a href=#991 id=991 data-nosnippet>991</a>                    Q::from_integer(
-<a href=#992 id=992 data-nosnippet>992</a>                        ((towards[k] / norm) * <span class="number">1024.0</span>)
-<a href=#993 id=993 data-nosnippet>993</a>                            .round()
-<a href=#994 id=994 data-nosnippet>994</a>                            .to_string()
-<a href=#995 id=995 data-nosnippet>995</a>                            .parse::&lt;i64&gt;()
-<a href=#996 id=996 data-nosnippet>996</a>                            .unwrap_or(<span class="number">0</span>)
-<a href=#997 id=997 data-nosnippet>997</a>                            .into(),
-<a href=#998 id=998 data-nosnippet>998</a>                    )
-<a href=#999 id=999 data-nosnippet>999</a>                });
-<a href=#1000 id=1000 data-nosnippet>1000</a>                <span class="kw">let </span>(cut, arrived) =
-<a href=#1001 id=1001 data-nosnippet>1001</a>                    cast(contours, <span class="kw-2">&amp;mut </span>cuts, <span class="kw-2">&amp;</span>o, <span class="kw-2">&amp;</span>d).ok_or(<span class="string">"section_patches_ring_cut_refused"</span>)<span class="question-mark">?</span>;
-<a href=#1002 id=1002 data-nosnippet>1002</a>                <span class="kw">if </span>arrived != <span class="prelude-val">Some</span>(hole) {
-<a href=#1003 id=1003 data-nosnippet>1003</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_ring_cut_misses_hole"</span>);
-<a href=#1004 id=1004 data-nosnippet>1004</a>                }
-<a href=#1005 id=1005 data-nosnippet>1005</a>                designated.insert(cut.from.clone());
-<a href=#1006 id=1006 data-nosnippet>1006</a>                designated.insert(cut.to.clone());
-<a href=#1007 id=1007 data-nosnippet>1007</a>                cuts.push(cut);
-<a href=#1008 id=1008 data-nosnippet>1008</a>            }
-<a href=#1009 id=1009 data-nosnippet>1009</a>        }
-<a href=#1010 id=1010 data-nosnippet>1010</a>    }
-<a href=#1011 id=1011 data-nosnippet>1011</a>    <span class="prelude-val">Ok</span>((cuts, designated))
-<a href=#1012 id=1012 data-nosnippet>1012</a>}
-<a href=#1013 id=1013 data-nosnippet>1013</a>
-<a href=#1014 id=1014 data-nosnippet>1014</a><span class="doccomment">/// Halve the contour piece joining `ends` (in either direction).
-<a href=#1015 id=1015 data-nosnippet>1015</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>split_contour_piece(
-<a href=#1016 id=1016 data-nosnippet>1016</a>    contour: <span class="kw-2">&amp;mut </span>Contour,
-<a href=#1017 id=1017 data-nosnippet>1017</a>    ends: <span class="kw-2">&amp;</span>[P; <span class="number">2</span>],
-<a href=#1018 id=1018 data-nosnippet>1018</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#1019 id=1019 data-nosnippet>1019</a>    <span class="kw">let </span>k = contour
-<a href=#1020 id=1020 data-nosnippet>1020</a>        .pieces
-<a href=#1021 id=1021 data-nosnippet>1021</a>        .iter()
-<a href=#1022 id=1022 data-nosnippet>1022</a>        .position(|p| {
-<a href=#1023 id=1023 data-nosnippet>1023</a>            <span class="kw">let </span>(a, b) = (affine(<span class="kw-2">&amp;</span>p.controls[<span class="number">0</span>]), affine(p.controls.last().unwrap()));
-<a href=#1024 id=1024 data-nosnippet>1024</a>            (a == ends[<span class="number">0</span>] &amp;&amp; b == ends[<span class="number">1</span>]) || (a == ends[<span class="number">1</span>] &amp;&amp; b == ends[<span class="number">0</span>])
-<a href=#1025 id=1025 data-nosnippet>1025</a>        })
-<a href=#1026 id=1026 data-nosnippet>1026</a>        .ok_or(<span class="string">"section_patches_piece_not_found"</span>)<span class="question-mark">?</span>;
-<a href=#1027 id=1027 data-nosnippet>1027</a>    split_piece(contour, k, <span class="kw-2">&amp;</span>Q::new(<span class="number">1</span>.into(), <span class="number">2</span>.into()));
-<a href=#1028 id=1028 data-nosnippet>1028</a>    <span class="prelude-val">Ok</span>(())
-<a href=#1029 id=1029 data-nosnippet>1029</a>}
-<a href=#1030 id=1030 data-nosnippet>1030</a>
-<a href=#1031 id=1031 data-nosnippet>1031</a><span class="doccomment">/// Four ring cuts cast outward from hole points spread around the hole:
-<a href=#1032 id=1032 data-nosnippet>1032</a>/// vertices (or joints) maximizing the smallest angular gap seen from the
-<a href=#1033 id=1033 data-nosnippet>1033</a>/// hole centre, each cast along the direction from the centre to it, up to
-<a href=#1034 id=1034 data-nosnippet>1034</a>/// the first contour or cut.
-<a href=#1035 id=1035 data-nosnippet>1035</a></span><span class="kw">fn </span>outward_ring(
-<a href=#1036 id=1036 data-nosnippet>1036</a>    contours: <span class="kw-2">&amp;mut </span>[Contour],
-<a href=#1037 id=1037 data-nosnippet>1037</a>    cuts: <span class="kw-2">&amp;mut </span>Vec&lt;Cut&gt;,
-<a href=#1038 id=1038 data-nosnippet>1038</a>    designated: <span class="kw-2">&amp;mut </span>std::collections::BTreeSet&lt;P&gt;,
-<a href=#1039 id=1039 data-nosnippet>1039</a>    hole: usize,
-<a href=#1040 id=1040 data-nosnippet>1040</a>    centre: [f64; <span class="number">2</span>],
-<a href=#1041 id=1041 data-nosnippet>1041</a>    contacts: <span class="kw-2">&amp;</span>std::collections::BTreeSet&lt;P&gt;,
-<a href=#1042 id=1042 data-nosnippet>1042</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#1043 id=1043 data-nosnippet>1043</a>    <span class="comment">// A hole of fewer than four pieces: halve its longest piece (exact
-<a href=#1044 id=1044 data-nosnippet>1044</a>    // dyadic midpoint) until four points exist.
-<a href=#1045 id=1045 data-nosnippet>1045</a>    </span><span class="kw">while </span>contours[hole].pieces.len() &lt; <span class="number">4 </span>{
-<a href=#1046 id=1046 data-nosnippet>1046</a>        <span class="kw">let </span>k = (<span class="number">0</span>..contours[hole].pieces.len())
-<a href=#1047 id=1047 data-nosnippet>1047</a>            .max_by(|<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b| {
-<a href=#1048 id=1048 data-nosnippet>1048</a>                <span class="kw">let </span>l = |k: usize| {
-<a href=#1049 id=1049 data-nosnippet>1049</a>                    <span class="kw">crate</span>::section_patches::coons::length(<span class="kw-2">&amp;</span>contours[hole].pieces[k].controls)
-<a href=#1050 id=1050 data-nosnippet>1050</a>                };
-<a href=#1051 id=1051 data-nosnippet>1051</a>                l(a).partial_cmp(<span class="kw-2">&amp;</span>l(b)).unwrap().then(b.cmp(<span class="kw-2">&amp;</span>a))
-<a href=#1052 id=1052 data-nosnippet>1052</a>            })
-<a href=#1053 id=1053 data-nosnippet>1053</a>            .ok_or(<span class="string">"section_patches_empty_hole"</span>)<span class="question-mark">?</span>;
-<a href=#1054 id=1054 data-nosnippet>1054</a>        split_piece(<span class="kw-2">&amp;mut </span>contours[hole], k, <span class="kw-2">&amp;</span>Q::new(<span class="number">1</span>.into(), <span class="number">2</span>.into()));
-<a href=#1055 id=1055 data-nosnippet>1055</a>    }
-<a href=#1056 id=1056 data-nosnippet>1056</a>    <span class="comment">// Contact points of rounded corners are never ring cut ends (common
-<a href=#1057 id=1057 data-nosnippet>1057</a>    // condition of every ring variant).
-<a href=#1058 id=1058 data-nosnippet>1058</a>    </span><span class="kw">let </span>points: Vec&lt;P&gt; = contours[hole]
-<a href=#1059 id=1059 data-nosnippet>1059</a>        .pieces
-<a href=#1060 id=1060 data-nosnippet>1060</a>        .iter()
-<a href=#1061 id=1061 data-nosnippet>1061</a>        .map(|p| affine(<span class="kw-2">&amp;</span>p.controls[<span class="number">0</span>]))
-<a href=#1062 id=1062 data-nosnippet>1062</a>        .filter(|p| !contacts.contains(p))
-<a href=#1063 id=1063 data-nosnippet>1063</a>        .collect();
-<a href=#1064 id=1064 data-nosnippet>1064</a>    <span class="kw">let </span>angle = |p: <span class="kw-2">&amp;</span>P| {
-<a href=#1065 id=1065 data-nosnippet>1065</a>        <span class="kw">let </span>f = float_point(p);
-<a href=#1066 id=1066 data-nosnippet>1066</a>        (f[<span class="number">1</span>] - centre[<span class="number">1</span>]).atan2(f[<span class="number">0</span>] - centre[<span class="number">0</span>])
-<a href=#1067 id=1067 data-nosnippet>1067</a>    };
-<a href=#1068 id=1068 data-nosnippet>1068</a>    <span class="kw">let </span>k = points.len();
-<a href=#1069 id=1069 data-nosnippet>1069</a>    <span class="kw">if </span>k &lt; <span class="number">4 </span>{
-<a href=#1070 id=1070 data-nosnippet>1070</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_hole_needs_four_points"</span>);
-<a href=#1071 id=1071 data-nosnippet>1071</a>    }
-<a href=#1072 id=1072 data-nosnippet>1072</a>    <span class="kw">let </span><span class="kw-2">mut </span>best: <span class="prelude-ty">Option</span>&lt;(f64, [usize; <span class="number">4</span>])&gt; = <span class="prelude-val">None</span>;
-<a href=#1073 id=1073 data-nosnippet>1073</a>    <span class="kw">for </span>a <span class="kw">in </span><span class="number">0</span>..k {
-<a href=#1074 id=1074 data-nosnippet>1074</a>        <span class="kw">for </span>b <span class="kw">in </span>a + <span class="number">1</span>..k {
-<a href=#1075 id=1075 data-nosnippet>1075</a>            <span class="kw">for </span>c <span class="kw">in </span>b + <span class="number">1</span>..k {
-<a href=#1076 id=1076 data-nosnippet>1076</a>                <span class="kw">for </span>d <span class="kw">in </span>c + <span class="number">1</span>..k {
-<a href=#1077 id=1077 data-nosnippet>1077</a>                    <span class="kw">let </span>set = [a, b, c, d];
-<a href=#1078 id=1078 data-nosnippet>1078</a>                    <span class="kw">let </span><span class="kw-2">mut </span>angles: Vec&lt;f64&gt; = set.iter().map(|<span class="kw-2">&amp;</span>i| angle(<span class="kw-2">&amp;</span>points[i])).collect();
-<a href=#1079 id=1079 data-nosnippet>1079</a>                    angles.sort_by(|x, y| x.partial_cmp(y).unwrap());
-<a href=#1080 id=1080 data-nosnippet>1080</a>                    <span class="kw">let </span>gap = (<span class="number">0</span>..<span class="number">4</span>)
-<a href=#1081 id=1081 data-nosnippet>1081</a>                        .map(|j| {
-<a href=#1082 id=1082 data-nosnippet>1082</a>                            <span class="kw">let </span>next = <span class="kw">if </span>j == <span class="number">3 </span>{
-<a href=#1083 id=1083 data-nosnippet>1083</a>                                angles[<span class="number">0</span>] + std::f64::consts::TAU
-<a href=#1084 id=1084 data-nosnippet>1084</a>                            } <span class="kw">else </span>{
-<a href=#1085 id=1085 data-nosnippet>1085</a>                                angles[j + <span class="number">1</span>]
-<a href=#1086 id=1086 data-nosnippet>1086</a>                            };
-<a href=#1087 id=1087 data-nosnippet>1087</a>                            next - angles[j]
-<a href=#1088 id=1088 data-nosnippet>1088</a>                        })
-<a href=#1089 id=1089 data-nosnippet>1089</a>                        .fold(f64::INFINITY, f64::min);
-<a href=#1090 id=1090 data-nosnippet>1090</a>                    <span class="kw">if </span>best.as_ref().is_none_or(|(g, <span class="kw">_</span>)| gap &gt; g + <span class="number">1e-9</span>) {
-<a href=#1091 id=1091 data-nosnippet>1091</a>                        best = <span class="prelude-val">Some</span>((gap, set));
-<a href=#1092 id=1092 data-nosnippet>1092</a>                    }
-<a href=#1093 id=1093 data-nosnippet>1093</a>                }
-<a href=#1094 id=1094 data-nosnippet>1094</a>            }
-<a href=#1095 id=1095 data-nosnippet>1095</a>        }
-<a href=#1096 id=1096 data-nosnippet>1096</a>    }
-<a href=#1097 id=1097 data-nosnippet>1097</a>    <span class="kw">let </span>(<span class="kw">_</span>, set) = best.ok_or(<span class="string">"section_patches_corners"</span>)<span class="question-mark">?</span>;
-<a href=#1098 id=1098 data-nosnippet>1098</a>    <span class="kw">for </span>i <span class="kw">in </span>set {
-<a href=#1099 id=1099 data-nosnippet>1099</a>        <span class="kw">let </span>v = points[i].clone();
-<a href=#1100 id=1100 data-nosnippet>1100</a>        <span class="kw">let </span>f = float_point(<span class="kw-2">&amp;</span>v);
-<a href=#1101 id=1101 data-nosnippet>1101</a>        <span class="kw">let </span>out = [f[<span class="number">0</span>] - centre[<span class="number">0</span>], f[<span class="number">1</span>] - centre[<span class="number">1</span>]];
-<a href=#1102 id=1102 data-nosnippet>1102</a>        <span class="kw">let </span>norm = out[<span class="number">0</span>].hypot(out[<span class="number">1</span>]);
-<a href=#1103 id=1103 data-nosnippet>1103</a>        <span class="kw">let </span>d: P =
-<a href=#1104 id=1104 data-nosnippet>1104</a>            [<span class="number">0</span>, <span class="number">1</span>].map(|k| Q::from_integer((((out[k] / norm) * <span class="number">1024.0</span>).round() <span class="kw">as </span>i64).into()));
-<a href=#1105 id=1105 data-nosnippet>1105</a>        <span class="kw">let </span>(cut, arrived) =
-<a href=#1106 id=1106 data-nosnippet>1106</a>            cast(contours, cuts, <span class="kw-2">&amp;</span>v, <span class="kw-2">&amp;</span>d).ok_or(<span class="string">"section_patches_ring_cut_refused"</span>)<span class="question-mark">?</span>;
-<a href=#1107 id=1107 data-nosnippet>1107</a>        <span class="kw">if </span>arrived == <span class="prelude-val">Some</span>(hole) {
-<a href=#1108 id=1108 data-nosnippet>1108</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_ring_cut_reenters_hole"</span>);
-<a href=#1109 id=1109 data-nosnippet>1109</a>        }
-<a href=#1110 id=1110 data-nosnippet>1110</a>        designated.insert(cut.from.clone());
-<a href=#1111 id=1111 data-nosnippet>1111</a>        designated.insert(cut.to.clone());
-<a href=#1112 id=1112 data-nosnippet>1112</a>        cuts.push(cut);
-<a href=#1113 id=1113 data-nosnippet>1113</a>    }
-<a href=#1114 id=1114 data-nosnippet>1114</a>    <span class="prelude-val">Ok</span>(())
-<a href=#1115 id=1115 data-nosnippet>1115</a>}
+<a href=#801 id=801 data-nosnippet>801</a>        <span class="comment">// A ring corner must see the hole from inside its face: a small step
+<a href=#802 id=802 data-nosnippet>802</a>        // from it towards the hole centre stays in the face.
+<a href=#803 id=803 data-nosnippet>803</a>        </span><span class="kw">let </span>scale = (b[<span class="number">0</span>][<span class="number">1</span>] - b[<span class="number">0</span>][<span class="number">0</span>]).max(b[<span class="number">1</span>][<span class="number">1</span>] - b[<span class="number">1</span>][<span class="number">0</span>]);
+<a href=#804 id=804 data-nosnippet>804</a>        <span class="kw">let </span>enters = |i: usize| {
+<a href=#805 id=805 data-nosnippet>805</a>            <span class="kw">let </span>p = float_point(<span class="kw-2">&amp;</span>node(i));
+<a href=#806 id=806 data-nosnippet>806</a>            <span class="kw">let </span>d = [centre[<span class="number">0</span>] - p[<span class="number">0</span>], centre[<span class="number">1</span>] - p[<span class="number">1</span>]];
+<a href=#807 id=807 data-nosnippet>807</a>            <span class="kw">let </span>l = d[<span class="number">0</span>].hypot(d[<span class="number">1</span>]);
+<a href=#808 id=808 data-nosnippet>808</a>            <span class="kw">let </span>step = <span class="number">1e-3 </span>* scale;
+<a href=#809 id=809 data-nosnippet>809</a>            l &gt; <span class="number">0.0 </span>&amp;&amp; inside(<span class="kw-2">&amp;</span>outline, [p[<span class="number">0</span>] + d[<span class="number">0</span>] / l * step, p[<span class="number">1</span>] + d[<span class="number">1</span>] / l * step])
+<a href=#810 id=810 data-nosnippet>810</a>        };
+<a href=#811 id=811 data-nosnippet>811</a>        <span class="comment">// Preference: convex corners (and junctions); condition for every
+<a href=#812 id=812 data-nosnippet>812</a>        // candidate, fallback included: it sees the hole from its face.
+<a href=#813 id=813 data-nosnippet>813</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>convex: Vec&lt;usize&gt; = (<span class="number">0</span>..n)
+<a href=#814 id=814 data-nosnippet>814</a>            .filter(|<span class="kw-2">&amp;</span>i| (turn(i) &gt; <span class="number">1e-9 </span>|| (junctions &amp;&amp; junction(i))) &amp;&amp; enters(i))
+<a href=#815 id=815 data-nosnippet>815</a>            .collect();
+<a href=#816 id=816 data-nosnippet>816</a>        <span class="kw">if </span>convex.len() &lt; <span class="number">4 </span>{
+<a href=#817 id=817 data-nosnippet>817</a>            <span class="kw">let </span><span class="kw-2">mut </span>order: Vec&lt;usize&gt; = (<span class="number">0</span>..n).filter(|<span class="kw-2">&amp;</span>i| enters(i)).collect();
+<a href=#818 id=818 data-nosnippet>818</a>            order.sort_by(|<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b| turn(b).partial_cmp(<span class="kw-2">&amp;</span>turn(a)).unwrap().then(a.cmp(<span class="kw-2">&amp;</span>b)));
+<a href=#819 id=819 data-nosnippet>819</a>            convex = order.into_iter().take(<span class="number">4</span>).collect();
+<a href=#820 id=820 data-nosnippet>820</a>        }
+<a href=#821 id=821 data-nosnippet>821</a>        <span class="kw">if </span>convex.len() &lt; <span class="number">4 </span>{
+<a href=#822 id=822 data-nosnippet>822</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_ring_corners_cannot_see_hole"</span>);
+<a href=#823 id=823 data-nosnippet>823</a>        }
+<a href=#824 id=824 data-nosnippet>824</a>        <span class="kw">let </span>angle = |i: usize| {
+<a href=#825 id=825 data-nosnippet>825</a>            <span class="kw">let </span>p = float_point(<span class="kw-2">&amp;</span>node(i));
+<a href=#826 id=826 data-nosnippet>826</a>            (p[<span class="number">1</span>] - centre[<span class="number">1</span>]).atan2(p[<span class="number">0</span>] - centre[<span class="number">0</span>])
+<a href=#827 id=827 data-nosnippet>827</a>        };
+<a href=#828 id=828 data-nosnippet>828</a>        <span class="kw">let </span><span class="kw-2">mut </span>best: <span class="prelude-ty">Option</span>&lt;(f64, f64, [usize; <span class="number">4</span>])&gt; = <span class="prelude-val">None</span>;
+<a href=#829 id=829 data-nosnippet>829</a>        <span class="kw">let </span>k = convex.len();
+<a href=#830 id=830 data-nosnippet>830</a>        <span class="kw">for </span>a <span class="kw">in </span><span class="number">0</span>..k {
+<a href=#831 id=831 data-nosnippet>831</a>            <span class="kw">for </span>b <span class="kw">in </span>a + <span class="number">1</span>..k {
+<a href=#832 id=832 data-nosnippet>832</a>                <span class="kw">for </span>c <span class="kw">in </span>b + <span class="number">1</span>..k {
+<a href=#833 id=833 data-nosnippet>833</a>                    <span class="kw">for </span>d <span class="kw">in </span>c + <span class="number">1</span>..k {
+<a href=#834 id=834 data-nosnippet>834</a>                        <span class="kw">let </span>set = [convex[a], convex[b], convex[c], convex[d]];
+<a href=#835 id=835 data-nosnippet>835</a>                        <span class="kw">let </span><span class="kw-2">mut </span>angles: Vec&lt;f64&gt; = set.iter().map(|<span class="kw-2">&amp;</span>i| angle(i)).collect();
+<a href=#836 id=836 data-nosnippet>836</a>                        angles.sort_by(|x, y| x.partial_cmp(y).unwrap());
+<a href=#837 id=837 data-nosnippet>837</a>                        <span class="kw">let </span>gap = (<span class="number">0</span>..<span class="number">4</span>)
+<a href=#838 id=838 data-nosnippet>838</a>                            .map(|j| {
+<a href=#839 id=839 data-nosnippet>839</a>                                <span class="kw">let </span>next = <span class="kw">if </span>j == <span class="number">3 </span>{
+<a href=#840 id=840 data-nosnippet>840</a>                                    angles[<span class="number">0</span>] + std::f64::consts::TAU
+<a href=#841 id=841 data-nosnippet>841</a>                                } <span class="kw">else </span>{
+<a href=#842 id=842 data-nosnippet>842</a>                                    angles[j + <span class="number">1</span>]
+<a href=#843 id=843 data-nosnippet>843</a>                                };
+<a href=#844 id=844 data-nosnippet>844</a>                                next - angles[j]
+<a href=#845 id=845 data-nosnippet>845</a>                            })
+<a href=#846 id=846 data-nosnippet>846</a>                            .fold(f64::INFINITY, f64::min);
+<a href=#847 id=847 data-nosnippet>847</a>                        <span class="kw">let </span>total: f64 = set.iter().map(|<span class="kw-2">&amp;</span>i| turn(i)).sum();
+<a href=#848 id=848 data-nosnippet>848</a>                        <span class="kw">if </span>best.as_ref().is_none_or(|(g, t, <span class="kw">_</span>)| {
+<a href=#849 id=849 data-nosnippet>849</a>                            gap &gt; g + <span class="number">1e-9 </span>|| (gap &gt; g - <span class="number">1e-9 </span>&amp;&amp; total &gt; <span class="kw-2">*</span>t)
+<a href=#850 id=850 data-nosnippet>850</a>                        }) {
+<a href=#851 id=851 data-nosnippet>851</a>                            best = <span class="prelude-val">Some</span>((gap, total, set));
+<a href=#852 id=852 data-nosnippet>852</a>                        }
+<a href=#853 id=853 data-nosnippet>853</a>                    }
+<a href=#854 id=854 data-nosnippet>854</a>                }
+<a href=#855 id=855 data-nosnippet>855</a>            }
+<a href=#856 id=856 data-nosnippet>856</a>        }
+<a href=#857 id=857 data-nosnippet>857</a>        <span class="kw">let </span><span class="kw-2">mut </span>corners: Vec&lt;usize&gt; = best.ok_or(<span class="string">"section_patches_corners"</span>)<span class="question-mark">?</span>.<span class="number">2</span>.to_vec();
+<a href=#858 id=858 data-nosnippet>858</a>        corners.sort();
+<a href=#859 id=859 data-nosnippet>859</a>        plans.push((
+<a href=#860 id=860 data-nosnippet>860</a>            hole,
+<a href=#861 id=861 data-nosnippet>861</a>            corners.into_iter().map(node).collect::&lt;Vec&lt;P&gt;&gt;(),
+<a href=#862 id=862 data-nosnippet>862</a>            centre,
+<a href=#863 id=863 data-nosnippet>863</a>        ));
+<a href=#864 id=864 data-nosnippet>864</a>    }
+<a href=#865 id=865 data-nosnippet>865</a>    <span class="kw">if </span>from_hole {
+<a href=#866 id=866 data-nosnippet>866</a>        <span class="kw">for </span>(hole, <span class="kw">_</span>, centre) <span class="kw">in </span>plans {
+<a href=#867 id=867 data-nosnippet>867</a>            outward_ring(
+<a href=#868 id=868 data-nosnippet>868</a>                contours,
+<a href=#869 id=869 data-nosnippet>869</a>                <span class="kw-2">&amp;mut </span>cuts,
+<a href=#870 id=870 data-nosnippet>870</a>                <span class="kw-2">&amp;mut </span>designated,
+<a href=#871 id=871 data-nosnippet>871</a>                hole,
+<a href=#872 id=872 data-nosnippet>872</a>                centre,
+<a href=#873 id=873 data-nosnippet>873</a>                <span class="kw-2">&amp;</span>contacts,
+<a href=#874 id=874 data-nosnippet>874</a>            )<span class="question-mark">?</span>;
+<a href=#875 id=875 data-nosnippet>875</a>        }
+<a href=#876 id=876 data-nosnippet>876</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>((cuts, designated));
+<a href=#877 id=877 data-nosnippet>877</a>    }
+<a href=#878 id=878 data-nosnippet>878</a>    <span class="kw">for </span>(hole, corners, centre) <span class="kw">in </span>plans {
+<a href=#879 id=879 data-nosnippet>879</a>        <span class="kw">for </span>o <span class="kw">in </span>corners {
+<a href=#880 id=880 data-nosnippet>880</a>            <span class="kw">let </span>of = float_point(<span class="kw-2">&amp;</span>o);
+<a href=#881 id=881 data-nosnippet>881</a>            <span class="kw">let </span>towards = [centre[<span class="number">0</span>] - of[<span class="number">0</span>], centre[<span class="number">1</span>] - of[<span class="number">1</span>]];
+<a href=#882 id=882 data-nosnippet>882</a>            <span class="kw">let </span>norm = towards[<span class="number">0</span>].hypot(towards[<span class="number">1</span>]);
+<a href=#883 id=883 data-nosnippet>883</a>            <span class="comment">// Hole vertices in that direction, closest angle first; a vertex
+<a href=#884 id=884 data-nosnippet>884</a>            // qualifies only if the cut arrives inside the cone of the
+<a href=#885 id=885 data-nosnippet>885</a>            // prolonged hole edges there, so that both material angles at
+<a href=#886 id=886 data-nosnippet>886</a>            // the vertex stay below pi in the two ring patches.
+<a href=#887 id=887 data-nosnippet>887</a>            </span><span class="kw">let </span>pieces = <span class="kw-2">&amp;</span>contours[hole].pieces;
+<a href=#888 id=888 data-nosnippet>888</a>            <span class="kw">let </span>m = pieces.len();
+<a href=#889 id=889 data-nosnippet>889</a>            <span class="kw">let </span>admissible = |k: usize| -&gt; bool {
+<a href=#890 id=890 data-nosnippet>890</a>                <span class="kw">if </span>contacts.contains(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">0</span>])) {
+<a href=#891 id=891 data-nosnippet>891</a>                    <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#892 id=892 data-nosnippet>892</a>                }
+<a href=#893 id=893 data-nosnippet>893</a>                <span class="kw">let </span>v = float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">0</span>]));
+<a href=#894 id=894 data-nosnippet>894</a>                <span class="kw">let </span>next = float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">1</span>]));
+<a href=#895 id=895 data-nosnippet>895</a>                <span class="kw">let </span>prev_piece = <span class="kw-2">&amp;</span>pieces[(k + m - <span class="number">1</span>) % m].controls;
+<a href=#896 id=896 data-nosnippet>896</a>                <span class="kw">let </span>prev = float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>prev_piece[prev_piece.len() - <span class="number">2</span>]));
+<a href=#897 id=897 data-nosnippet>897</a>                <span class="comment">// At the middle of a rounded corner: the directions of the
+<a href=#898 id=898 data-nosnippet>898</a>                // straight edges on both sides of the corner (the cone of the
+<a href=#899 id=899 data-nosnippet>899</a>                // sharp corner it rounds).
+<a href=#900 id=900 data-nosnippet>900</a>                </span><span class="kw">let </span>(next, prev) = <span class="kw">if </span>rounded.contains(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">0</span>])) {
+<a href=#901 id=901 data-nosnippet>901</a>                    <span class="kw">let </span>after = <span class="kw-2">&amp;</span>pieces[(k + <span class="number">1</span>) % m].controls;
+<a href=#902 id=902 data-nosnippet>902</a>                    <span class="kw">let </span>before = <span class="kw-2">&amp;</span>pieces[(k + m - <span class="number">2</span>) % m].controls;
+<a href=#903 id=903 data-nosnippet>903</a>                    <span class="kw">let </span>(a0, a1) = (
+<a href=#904 id=904 data-nosnippet>904</a>                        float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>after[<span class="number">0</span>])),
+<a href=#905 id=905 data-nosnippet>905</a>                        float_point(<span class="kw-2">&amp;</span>affine(after.last().unwrap())),
+<a href=#906 id=906 data-nosnippet>906</a>                    );
+<a href=#907 id=907 data-nosnippet>907</a>                    <span class="kw">let </span>(b0, b1) = (
+<a href=#908 id=908 data-nosnippet>908</a>                        float_point(<span class="kw-2">&amp;</span>affine(<span class="kw-2">&amp;</span>before[<span class="number">0</span>])),
+<a href=#909 id=909 data-nosnippet>909</a>                        float_point(<span class="kw-2">&amp;</span>affine(before.last().unwrap())),
+<a href=#910 id=910 data-nosnippet>910</a>                    );
+<a href=#911 id=911 data-nosnippet>911</a>                    (
+<a href=#912 id=912 data-nosnippet>912</a>                        [v[<span class="number">0</span>] + a1[<span class="number">0</span>] - a0[<span class="number">0</span>], v[<span class="number">1</span>] + a1[<span class="number">1</span>] - a0[<span class="number">1</span>]],
+<a href=#913 id=913 data-nosnippet>913</a>                        [v[<span class="number">0</span>] + b0[<span class="number">0</span>] - b1[<span class="number">0</span>], v[<span class="number">1</span>] + b0[<span class="number">1</span>] - b1[<span class="number">1</span>]],
+<a href=#914 id=914 data-nosnippet>914</a>                    )
+<a href=#915 id=915 data-nosnippet>915</a>                } <span class="kw">else </span>{
+<a href=#916 id=916 data-nosnippet>916</a>                    (next, prev)
+<a href=#917 id=917 data-nosnippet>917</a>                };
+<a href=#918 id=918 data-nosnippet>918</a>                <span class="kw">let </span>a = [v[<span class="number">0</span>] - next[<span class="number">0</span>], v[<span class="number">1</span>] - next[<span class="number">1</span>]]; <span class="comment">// prolonged edges
+<a href=#919 id=919 data-nosnippet>919</a>                </span><span class="kw">let </span>b = [v[<span class="number">0</span>] - prev[<span class="number">0</span>], v[<span class="number">1</span>] - prev[<span class="number">1</span>]];
+<a href=#920 id=920 data-nosnippet>920</a>                <span class="kw">let </span>c = [of[<span class="number">0</span>] - v[<span class="number">0</span>], of[<span class="number">1</span>] - v[<span class="number">1</span>]];
+<a href=#921 id=921 data-nosnippet>921</a>                <span class="kw">let </span>cr = |x: [f64; <span class="number">2</span>], y: [f64; <span class="number">2</span>]| x[<span class="number">0</span>] * y[<span class="number">1</span>] - x[<span class="number">1</span>] * y[<span class="number">0</span>];
+<a href=#922 id=922 data-nosnippet>922</a>                <span class="kw">let </span>ab = cr(a, b);
+<a href=#923 id=923 data-nosnippet>923</a>                <span class="kw">let </span>norm = |x: [f64; <span class="number">2</span>]| x[<span class="number">0</span>].hypot(x[<span class="number">1</span>]);
+<a href=#924 id=924 data-nosnippet>924</a>                <span class="kw">if </span>ab.abs() &lt;= <span class="number">1e-9 </span>* norm(a) * norm(b) {
+<a href=#925 id=925 data-nosnippet>925</a>                    <span class="comment">// Smooth joint: any clearly transversal cut splits the
+<a href=#926 id=926 data-nosnippet>926</a>                    // straight angle into two angles below pi.
+<a href=#927 id=927 data-nosnippet>927</a>                    </span><span class="kw">return </span>(cr(a, c) / (norm(a) * norm(c))).abs() &gt; TANGENTIAL;
+<a href=#928 id=928 data-nosnippet>928</a>                }
+<a href=#929 id=929 data-nosnippet>929</a>                cr(a, c) * ab &gt; <span class="number">0.0 </span>&amp;&amp; cr(c, b) * ab &gt; <span class="number">0.0
+<a href=#930 id=930 data-nosnippet>930</a>            </span>};
+<a href=#931 id=931 data-nosnippet>931</a>            <span class="kw">let </span><span class="kw-2">mut </span>vertices: Vec&lt;(f64, P)&gt; = (<span class="number">0</span>..m)
+<a href=#932 id=932 data-nosnippet>932</a>                .filter(|<span class="kw-2">&amp;</span>k| admissible(k))
+<a href=#933 id=933 data-nosnippet>933</a>                .map(|k| affine(<span class="kw-2">&amp;</span>pieces[k].controls[<span class="number">0</span>]))
+<a href=#934 id=934 data-nosnippet>934</a>                .map(|v| {
+<a href=#935 id=935 data-nosnippet>935</a>                    <span class="kw">let </span>vf = float_point(<span class="kw-2">&amp;</span>v);
+<a href=#936 id=936 data-nosnippet>936</a>                    <span class="kw">let </span>d = [vf[<span class="number">0</span>] - of[<span class="number">0</span>], vf[<span class="number">1</span>] - of[<span class="number">1</span>]];
+<a href=#937 id=937 data-nosnippet>937</a>                    <span class="kw">let </span>cos = (d[<span class="number">0</span>] * towards[<span class="number">0</span>] + d[<span class="number">1</span>] * towards[<span class="number">1</span>]) / (d[<span class="number">0</span>].hypot(d[<span class="number">1</span>]) * norm);
+<a href=#938 id=938 data-nosnippet>938</a>                    (cos, v)
+<a href=#939 id=939 data-nosnippet>939</a>                })
+<a href=#940 id=940 data-nosnippet>940</a>                .collect();
+<a href=#941 id=941 data-nosnippet>941</a>            vertices.sort_by(|a, b| b.<span class="number">0</span>.partial_cmp(<span class="kw-2">&amp;</span>a.<span class="number">0</span>).unwrap());
+<a href=#942 id=942 data-nosnippet>942</a>            <span class="kw">let </span><span class="kw-2">mut </span>done = <span class="bool-val">false</span>;
+<a href=#943 id=943 data-nosnippet>943</a>            <span class="kw">for </span>(cos, v) <span class="kw">in </span>vertices.into_iter().take(<span class="number">3</span>) {
+<a href=#944 id=944 data-nosnippet>944</a>                <span class="kw">if </span>cos &lt; <span class="number">0.8 </span>{
+<a href=#945 id=945 data-nosnippet>945</a>                    <span class="kw">break</span>;
+<a href=#946 id=946 data-nosnippet>946</a>                }
+<a href=#947 id=947 data-nosnippet>947</a>                <span class="kw">let </span>d: P = [<span class="kw-2">&amp;</span>v[<span class="number">0</span>] - <span class="kw-2">&amp;</span>o[<span class="number">0</span>], <span class="kw-2">&amp;</span>v[<span class="number">1</span>] - <span class="kw-2">&amp;</span>o[<span class="number">1</span>]];
+<a href=#948 id=948 data-nosnippet>948</a>                <span class="kw">let </span>df = float_point(<span class="kw-2">&amp;</span>d);
+<a href=#949 id=949 data-nosnippet>949</a>                <span class="kw">let </span><span class="prelude-val">Some</span>((s, Hit::Piece { contour, .. })) = first_hit(contours, <span class="kw-2">&amp;</span>cuts, of, df)
+<a href=#950 id=950 data-nosnippet>950</a>                <span class="kw">else </span>{
+<a href=#951 id=951 data-nosnippet>951</a>                    <span class="kw">continue</span>;
+<a href=#952 id=952 data-nosnippet>952</a>                };
+<a href=#953 id=953 data-nosnippet>953</a>                <span class="kw">if </span>contour == hole &amp;&amp; (s - <span class="number">1.0</span>).abs() &lt; <span class="number">1e-9 </span>{
+<a href=#954 id=954 data-nosnippet>954</a>                    designated.insert(o.clone());
+<a href=#955 id=955 data-nosnippet>955</a>                    designated.insert(v.clone());
+<a href=#956 id=956 data-nosnippet>956</a>                    cuts.push(Cut {
+<a href=#957 id=957 data-nosnippet>957</a>                        from: o.clone(),
+<a href=#958 id=958 data-nosnippet>958</a>                        to: v,
+<a href=#959 id=959 data-nosnippet>959</a>                    });
+<a href=#960 id=960 data-nosnippet>960</a>                    done = <span class="bool-val">true</span>;
+<a href=#961 id=961 data-nosnippet>961</a>                    <span class="kw">break</span>;
+<a href=#962 id=962 data-nosnippet>962</a>                }
+<a href=#963 id=963 data-nosnippet>963</a>            }
+<a href=#964 id=964 data-nosnippet>964</a>            <span class="kw">if </span>!done &amp;&amp; dyadic {
+<a href=#965 id=965 data-nosnippet>965</a>                <span class="comment">// Arrive at a short dyadic parameter of the hole piece met
+<a href=#966 id=966 data-nosnippet>966</a>                // towards the centre (small exact denominators), when that
+<a href=#967 id=967 data-nosnippet>967</a>                // point is seen directly from the corner.
+<a href=#968 id=968 data-nosnippet>968</a>                </span><span class="kw">if let </span><span class="prelude-val">Some</span>((<span class="kw">_</span>, Hit::Piece { contour, piece, t })) =
+<a href=#969 id=969 data-nosnippet>969</a>                    first_hit(contours, <span class="kw-2">&amp;</span>cuts, of, [towards[<span class="number">0</span>] / norm, towards[<span class="number">1</span>] / norm])
+<a href=#970 id=970 data-nosnippet>970</a>                {
+<a href=#971 id=971 data-nosnippet>971</a>                    <span class="kw">let </span>lo = (t - <span class="number">0.02</span>).max(<span class="number">0.02</span>);
+<a href=#972 id=972 data-nosnippet>972</a>                    <span class="kw">let </span>hi = (t + <span class="number">0.02</span>).min(<span class="number">0.98</span>);
+<a href=#973 id=973 data-nosnippet>973</a>                    <span class="kw">let </span>dyadic = (contour == hole &amp;&amp; lo &lt; hi)
+<a href=#974 id=974 data-nosnippet>974</a>                        .then(|| <span class="kw">crate</span>::section_patches::coons::dyadic_between(lo, hi))
+<a href=#975 id=975 data-nosnippet>975</a>                        .flatten();
+<a href=#976 id=976 data-nosnippet>976</a>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(u) = dyadic {
+<a href=#977 id=977 data-nosnippet>977</a>                        <span class="kw">let </span>controls = <span class="kw-2">&amp;</span>contours[hole].pieces[piece].controls;
+<a href=#978 id=978 data-nosnippet>978</a>                        <span class="kw">let </span>target = affine(<span class="kw-2">&amp;</span><span class="kw">crate</span>::exact::bezier::evaluate(controls, <span class="kw-2">&amp;</span>u));
+<a href=#979 id=979 data-nosnippet>979</a>                        <span class="kw">let </span>tf = float_point(<span class="kw-2">&amp;</span>target);
+<a href=#980 id=980 data-nosnippet>980</a>                        <span class="kw">let </span>df = [tf[<span class="number">0</span>] - of[<span class="number">0</span>], tf[<span class="number">1</span>] - of[<span class="number">1</span>]];
+<a href=#981 id=981 data-nosnippet>981</a>                        <span class="kw">let </span>seen = <span class="macro">matches!</span>(
+<a href=#982 id=982 data-nosnippet>982</a>                            first_hit(contours, <span class="kw-2">&amp;</span>cuts, of, df),
+<a href=#983 id=983 data-nosnippet>983</a>                            <span class="prelude-val">Some</span>((s, Hit::Piece { contour: c, .. })) <span class="kw">if </span>c == hole &amp;&amp; (s - <span class="number">1.0</span>).abs() &lt; <span class="number">1e-9
+<a href=#984 id=984 data-nosnippet>984</a>                        </span>);
+<a href=#985 id=985 data-nosnippet>985</a>                        <span class="kw">if </span>seen {
+<a href=#986 id=986 data-nosnippet>986</a>                            <span class="kw">let </span>node = split_piece(<span class="kw-2">&amp;mut </span>contours[hole], piece, <span class="kw-2">&amp;</span>u);
+<a href=#987 id=987 data-nosnippet>987</a>                            designated.insert(o.clone());
+<a href=#988 id=988 data-nosnippet>988</a>                            designated.insert(node.clone());
+<a href=#989 id=989 data-nosnippet>989</a>                            cuts.push(Cut {
+<a href=#990 id=990 data-nosnippet>990</a>                                from: o.clone(),
+<a href=#991 id=991 data-nosnippet>991</a>                                to: node,
+<a href=#992 id=992 data-nosnippet>992</a>                            });
+<a href=#993 id=993 data-nosnippet>993</a>                            done = <span class="bool-val">true</span>;
+<a href=#994 id=994 data-nosnippet>994</a>                        }
+<a href=#995 id=995 data-nosnippet>995</a>                    }
+<a href=#996 id=996 data-nosnippet>996</a>                }
+<a href=#997 id=997 data-nosnippet>997</a>            }
+<a href=#998 id=998 data-nosnippet>998</a>            <span class="kw">if </span>!done {
+<a href=#999 id=999 data-nosnippet>999</a>                <span class="comment">// A small integer direction close to the hole centre direction.
+<a href=#1000 id=1000 data-nosnippet>1000</a>                </span><span class="kw">let </span>d: P = [<span class="number">0</span>, <span class="number">1</span>].map(|k| {
+<a href=#1001 id=1001 data-nosnippet>1001</a>                    Q::from_integer(
+<a href=#1002 id=1002 data-nosnippet>1002</a>                        ((towards[k] / norm) * <span class="number">1024.0</span>)
+<a href=#1003 id=1003 data-nosnippet>1003</a>                            .round()
+<a href=#1004 id=1004 data-nosnippet>1004</a>                            .to_string()
+<a href=#1005 id=1005 data-nosnippet>1005</a>                            .parse::&lt;i64&gt;()
+<a href=#1006 id=1006 data-nosnippet>1006</a>                            .unwrap_or(<span class="number">0</span>)
+<a href=#1007 id=1007 data-nosnippet>1007</a>                            .into(),
+<a href=#1008 id=1008 data-nosnippet>1008</a>                    )
+<a href=#1009 id=1009 data-nosnippet>1009</a>                });
+<a href=#1010 id=1010 data-nosnippet>1010</a>                <span class="kw">let </span>(cut, arrived) =
+<a href=#1011 id=1011 data-nosnippet>1011</a>                    cast(contours, <span class="kw-2">&amp;mut </span>cuts, <span class="kw-2">&amp;</span>o, <span class="kw-2">&amp;</span>d).ok_or(<span class="string">"section_patches_ring_cut_refused"</span>)<span class="question-mark">?</span>;
+<a href=#1012 id=1012 data-nosnippet>1012</a>                <span class="kw">if </span>arrived != <span class="prelude-val">Some</span>(hole) {
+<a href=#1013 id=1013 data-nosnippet>1013</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_ring_cut_misses_hole"</span>);
+<a href=#1014 id=1014 data-nosnippet>1014</a>                }
+<a href=#1015 id=1015 data-nosnippet>1015</a>                designated.insert(cut.from.clone());
+<a href=#1016 id=1016 data-nosnippet>1016</a>                designated.insert(cut.to.clone());
+<a href=#1017 id=1017 data-nosnippet>1017</a>                cuts.push(cut);
+<a href=#1018 id=1018 data-nosnippet>1018</a>            }
+<a href=#1019 id=1019 data-nosnippet>1019</a>        }
+<a href=#1020 id=1020 data-nosnippet>1020</a>    }
+<a href=#1021 id=1021 data-nosnippet>1021</a>    <span class="prelude-val">Ok</span>((cuts, designated))
+<a href=#1022 id=1022 data-nosnippet>1022</a>}
+<a href=#1023 id=1023 data-nosnippet>1023</a>
+<a href=#1024 id=1024 data-nosnippet>1024</a><span class="doccomment">/// Halve the contour piece joining `ends` (in either direction).
+<a href=#1025 id=1025 data-nosnippet>1025</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>split_contour_piece(
+<a href=#1026 id=1026 data-nosnippet>1026</a>    contour: <span class="kw-2">&amp;mut </span>Contour,
+<a href=#1027 id=1027 data-nosnippet>1027</a>    ends: <span class="kw-2">&amp;</span>[P; <span class="number">2</span>],
+<a href=#1028 id=1028 data-nosnippet>1028</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#1029 id=1029 data-nosnippet>1029</a>    <span class="kw">let </span>k = contour
+<a href=#1030 id=1030 data-nosnippet>1030</a>        .pieces
+<a href=#1031 id=1031 data-nosnippet>1031</a>        .iter()
+<a href=#1032 id=1032 data-nosnippet>1032</a>        .position(|p| {
+<a href=#1033 id=1033 data-nosnippet>1033</a>            <span class="kw">let </span>(a, b) = (affine(<span class="kw-2">&amp;</span>p.controls[<span class="number">0</span>]), affine(p.controls.last().unwrap()));
+<a href=#1034 id=1034 data-nosnippet>1034</a>            (a == ends[<span class="number">0</span>] &amp;&amp; b == ends[<span class="number">1</span>]) || (a == ends[<span class="number">1</span>] &amp;&amp; b == ends[<span class="number">0</span>])
+<a href=#1035 id=1035 data-nosnippet>1035</a>        })
+<a href=#1036 id=1036 data-nosnippet>1036</a>        .ok_or(<span class="string">"section_patches_piece_not_found"</span>)<span class="question-mark">?</span>;
+<a href=#1037 id=1037 data-nosnippet>1037</a>    split_piece(contour, k, <span class="kw-2">&amp;</span>Q::new(<span class="number">1</span>.into(), <span class="number">2</span>.into()));
+<a href=#1038 id=1038 data-nosnippet>1038</a>    <span class="prelude-val">Ok</span>(())
+<a href=#1039 id=1039 data-nosnippet>1039</a>}
+<a href=#1040 id=1040 data-nosnippet>1040</a>
+<a href=#1041 id=1041 data-nosnippet>1041</a><span class="doccomment">/// Four ring cuts cast outward from hole points spread around the hole:
+<a href=#1042 id=1042 data-nosnippet>1042</a>/// vertices (or joints) maximizing the smallest angular gap seen from the
+<a href=#1043 id=1043 data-nosnippet>1043</a>/// hole centre, each cast along the direction from the centre to it, up to
+<a href=#1044 id=1044 data-nosnippet>1044</a>/// the first contour or cut.
+<a href=#1045 id=1045 data-nosnippet>1045</a></span><span class="kw">fn </span>outward_ring(
+<a href=#1046 id=1046 data-nosnippet>1046</a>    contours: <span class="kw-2">&amp;mut </span>[Contour],
+<a href=#1047 id=1047 data-nosnippet>1047</a>    cuts: <span class="kw-2">&amp;mut </span>Vec&lt;Cut&gt;,
+<a href=#1048 id=1048 data-nosnippet>1048</a>    designated: <span class="kw-2">&amp;mut </span>std::collections::BTreeSet&lt;P&gt;,
+<a href=#1049 id=1049 data-nosnippet>1049</a>    hole: usize,
+<a href=#1050 id=1050 data-nosnippet>1050</a>    centre: [f64; <span class="number">2</span>],
+<a href=#1051 id=1051 data-nosnippet>1051</a>    contacts: <span class="kw-2">&amp;</span>std::collections::BTreeSet&lt;P&gt;,
+<a href=#1052 id=1052 data-nosnippet>1052</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#1053 id=1053 data-nosnippet>1053</a>    <span class="comment">// A hole of fewer than four pieces: halve its longest piece (exact
+<a href=#1054 id=1054 data-nosnippet>1054</a>    // dyadic midpoint) until four points exist.
+<a href=#1055 id=1055 data-nosnippet>1055</a>    </span><span class="kw">while </span>contours[hole].pieces.len() &lt; <span class="number">4 </span>{
+<a href=#1056 id=1056 data-nosnippet>1056</a>        <span class="kw">let </span>k = (<span class="number">0</span>..contours[hole].pieces.len())
+<a href=#1057 id=1057 data-nosnippet>1057</a>            .max_by(|<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b| {
+<a href=#1058 id=1058 data-nosnippet>1058</a>                <span class="kw">let </span>l = |k: usize| {
+<a href=#1059 id=1059 data-nosnippet>1059</a>                    <span class="kw">crate</span>::section_patches::coons::length(<span class="kw-2">&amp;</span>contours[hole].pieces[k].controls)
+<a href=#1060 id=1060 data-nosnippet>1060</a>                };
+<a href=#1061 id=1061 data-nosnippet>1061</a>                l(a).partial_cmp(<span class="kw-2">&amp;</span>l(b)).unwrap().then(b.cmp(<span class="kw-2">&amp;</span>a))
+<a href=#1062 id=1062 data-nosnippet>1062</a>            })
+<a href=#1063 id=1063 data-nosnippet>1063</a>            .ok_or(<span class="string">"section_patches_empty_hole"</span>)<span class="question-mark">?</span>;
+<a href=#1064 id=1064 data-nosnippet>1064</a>        split_piece(<span class="kw-2">&amp;mut </span>contours[hole], k, <span class="kw-2">&amp;</span>Q::new(<span class="number">1</span>.into(), <span class="number">2</span>.into()));
+<a href=#1065 id=1065 data-nosnippet>1065</a>    }
+<a href=#1066 id=1066 data-nosnippet>1066</a>    <span class="comment">// Contact points of rounded corners are never ring cut ends (common
+<a href=#1067 id=1067 data-nosnippet>1067</a>    // condition of every ring variant).
+<a href=#1068 id=1068 data-nosnippet>1068</a>    </span><span class="kw">let </span>points: Vec&lt;P&gt; = contours[hole]
+<a href=#1069 id=1069 data-nosnippet>1069</a>        .pieces
+<a href=#1070 id=1070 data-nosnippet>1070</a>        .iter()
+<a href=#1071 id=1071 data-nosnippet>1071</a>        .map(|p| affine(<span class="kw-2">&amp;</span>p.controls[<span class="number">0</span>]))
+<a href=#1072 id=1072 data-nosnippet>1072</a>        .filter(|p| !contacts.contains(p))
+<a href=#1073 id=1073 data-nosnippet>1073</a>        .collect();
+<a href=#1074 id=1074 data-nosnippet>1074</a>    <span class="kw">let </span>angle = |p: <span class="kw-2">&amp;</span>P| {
+<a href=#1075 id=1075 data-nosnippet>1075</a>        <span class="kw">let </span>f = float_point(p);
+<a href=#1076 id=1076 data-nosnippet>1076</a>        (f[<span class="number">1</span>] - centre[<span class="number">1</span>]).atan2(f[<span class="number">0</span>] - centre[<span class="number">0</span>])
+<a href=#1077 id=1077 data-nosnippet>1077</a>    };
+<a href=#1078 id=1078 data-nosnippet>1078</a>    <span class="kw">let </span>k = points.len();
+<a href=#1079 id=1079 data-nosnippet>1079</a>    <span class="kw">if </span>k &lt; <span class="number">4 </span>{
+<a href=#1080 id=1080 data-nosnippet>1080</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_hole_needs_four_points"</span>);
+<a href=#1081 id=1081 data-nosnippet>1081</a>    }
+<a href=#1082 id=1082 data-nosnippet>1082</a>    <span class="kw">let </span><span class="kw-2">mut </span>best: <span class="prelude-ty">Option</span>&lt;(f64, [usize; <span class="number">4</span>])&gt; = <span class="prelude-val">None</span>;
+<a href=#1083 id=1083 data-nosnippet>1083</a>    <span class="kw">for </span>a <span class="kw">in </span><span class="number">0</span>..k {
+<a href=#1084 id=1084 data-nosnippet>1084</a>        <span class="kw">for </span>b <span class="kw">in </span>a + <span class="number">1</span>..k {
+<a href=#1085 id=1085 data-nosnippet>1085</a>            <span class="kw">for </span>c <span class="kw">in </span>b + <span class="number">1</span>..k {
+<a href=#1086 id=1086 data-nosnippet>1086</a>                <span class="kw">for </span>d <span class="kw">in </span>c + <span class="number">1</span>..k {
+<a href=#1087 id=1087 data-nosnippet>1087</a>                    <span class="kw">let </span>set = [a, b, c, d];
+<a href=#1088 id=1088 data-nosnippet>1088</a>                    <span class="kw">let </span><span class="kw-2">mut </span>angles: Vec&lt;f64&gt; = set.iter().map(|<span class="kw-2">&amp;</span>i| angle(<span class="kw-2">&amp;</span>points[i])).collect();
+<a href=#1089 id=1089 data-nosnippet>1089</a>                    angles.sort_by(|x, y| x.partial_cmp(y).unwrap());
+<a href=#1090 id=1090 data-nosnippet>1090</a>                    <span class="kw">let </span>gap = (<span class="number">0</span>..<span class="number">4</span>)
+<a href=#1091 id=1091 data-nosnippet>1091</a>                        .map(|j| {
+<a href=#1092 id=1092 data-nosnippet>1092</a>                            <span class="kw">let </span>next = <span class="kw">if </span>j == <span class="number">3 </span>{
+<a href=#1093 id=1093 data-nosnippet>1093</a>                                angles[<span class="number">0</span>] + std::f64::consts::TAU
+<a href=#1094 id=1094 data-nosnippet>1094</a>                            } <span class="kw">else </span>{
+<a href=#1095 id=1095 data-nosnippet>1095</a>                                angles[j + <span class="number">1</span>]
+<a href=#1096 id=1096 data-nosnippet>1096</a>                            };
+<a href=#1097 id=1097 data-nosnippet>1097</a>                            next - angles[j]
+<a href=#1098 id=1098 data-nosnippet>1098</a>                        })
+<a href=#1099 id=1099 data-nosnippet>1099</a>                        .fold(f64::INFINITY, f64::min);
+<a href=#1100 id=1100 data-nosnippet>1100</a>                    <span class="kw">if </span>best.as_ref().is_none_or(|(g, <span class="kw">_</span>)| gap &gt; g + <span class="number">1e-9</span>) {
+<a href=#1101 id=1101 data-nosnippet>1101</a>                        best = <span class="prelude-val">Some</span>((gap, set));
+<a href=#1102 id=1102 data-nosnippet>1102</a>                    }
+<a href=#1103 id=1103 data-nosnippet>1103</a>                }
+<a href=#1104 id=1104 data-nosnippet>1104</a>            }
+<a href=#1105 id=1105 data-nosnippet>1105</a>        }
+<a href=#1106 id=1106 data-nosnippet>1106</a>    }
+<a href=#1107 id=1107 data-nosnippet>1107</a>    <span class="kw">let </span>(<span class="kw">_</span>, set) = best.ok_or(<span class="string">"section_patches_corners"</span>)<span class="question-mark">?</span>;
+<a href=#1108 id=1108 data-nosnippet>1108</a>    <span class="kw">for </span>i <span class="kw">in </span>set {
+<a href=#1109 id=1109 data-nosnippet>1109</a>        <span class="kw">let </span>v = points[i].clone();
+<a href=#1110 id=1110 data-nosnippet>1110</a>        <span class="kw">let </span>f = float_point(<span class="kw-2">&amp;</span>v);
+<a href=#1111 id=1111 data-nosnippet>1111</a>        <span class="kw">let </span>out = [f[<span class="number">0</span>] - centre[<span class="number">0</span>], f[<span class="number">1</span>] - centre[<span class="number">1</span>]];
+<a href=#1112 id=1112 data-nosnippet>1112</a>        <span class="kw">let </span>norm = out[<span class="number">0</span>].hypot(out[<span class="number">1</span>]);
+<a href=#1113 id=1113 data-nosnippet>1113</a>        <span class="kw">let </span>d: P =
+<a href=#1114 id=1114 data-nosnippet>1114</a>            [<span class="number">0</span>, <span class="number">1</span>].map(|k| Q::from_integer((((out[k] / norm) * <span class="number">1024.0</span>).round() <span class="kw">as </span>i64).into()));
+<a href=#1115 id=1115 data-nosnippet>1115</a>        <span class="kw">let </span>(cut, arrived) =
+<a href=#1116 id=1116 data-nosnippet>1116</a>            cast(contours, cuts, <span class="kw-2">&amp;</span>v, <span class="kw-2">&amp;</span>d).ok_or(<span class="string">"section_patches_ring_cut_refused"</span>)<span class="question-mark">?</span>;
+<a href=#1117 id=1117 data-nosnippet>1117</a>        <span class="kw">if </span>arrived == <span class="prelude-val">Some</span>(hole) {
+<a href=#1118 id=1118 data-nosnippet>1118</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_ring_cut_reenters_hole"</span>);
+<a href=#1119 id=1119 data-nosnippet>1119</a>        }
+<a href=#1120 id=1120 data-nosnippet>1120</a>        designated.insert(cut.from.clone());
+<a href=#1121 id=1121 data-nosnippet>1121</a>        designated.insert(cut.to.clone());
+<a href=#1122 id=1122 data-nosnippet>1122</a>        cuts.push(cut);
+<a href=#1123 id=1123 data-nosnippet>1123</a>    }
+<a href=#1124 id=1124 data-nosnippet>1124</a>    <span class="prelude-val">Ok</span>(())
+<a href=#1125 id=1125 data-nosnippet>1125</a>}
 </code></pre></div></section></main></body></html>

@@ -64,11 +64,12 @@ class Plate:
     def curve(self, f, c=GREEN, w=2, n=60):
         self.line([f(i / n) for i in range(n + 1)], c, w)
 
-    def grid(self, f, n=8):
+    def grid(self, f, n=8, borders=(INK, INK)):
         for i in range(n + 1):
-            c, w = (INK, 2.4) if i in (0, n) else (GREEN, 1.25)
-            self.curve(lambda t: f(i / n, t), c, w, 32)
-            self.curve(lambda t: f(t, i / n), c, w, 32)
+            edge = i in (0, n)
+            w = 2.4 if edge else 1.25
+            self.curve(lambda t: f(i / n, t), borders[0] if edge else GREEN, w, 32)
+            self.curve(lambda t: f(t, i / n), borders[1] if edge else GREEN, w, 32)
 
     def save(self):
         return "\n".join(self.svg + ["</svg>", ""])
@@ -133,13 +134,23 @@ def maps():
                     continue  # The two front corners are highlighted below.
                 a, b = rim(k, n)
                 p.line([(a, b), (a, b + 105)], GREEN, 1.25)
-        p.grid(f, n)
+        p.grid(f, n, ("#2164ac", "#872e70"))
         for u in [0, 1]:
             for v in [0, 1]:
                 a, b = f(u, v)
                 if i == 2:
                     p.line([(a, b), (a, b + 105)], GOLD, 3, dash=bool(v))
-                p.dot(a, b)
+                p.dot(round(a, 2), round(b, 2))
+                label = (("D", "A"), ("C", "B"))[u][v]
+                dx, dy = (9, 20) if i == 2 and not v else (15, 7)
+                p.text(
+                    a + (2 * u - 1) * dx,
+                    b + (1 - 2 * v) * dy + 5,
+                    label,
+                    15,
+                    INK,
+                    weight=700,
+                )
         p.text(
             x,
             327,

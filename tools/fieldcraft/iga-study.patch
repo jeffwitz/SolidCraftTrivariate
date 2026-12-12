@@ -1,0 +1,230 @@
+diff --git a/crates/ui-egui/src/document.rs b/crates/ui-egui/src/document.rs
+index 60e316e..127c765 100644
+--- a/crates/ui-egui/src/document.rs
++++ b/crates/ui-egui/src/document.rs
+@@ -34,6 +34,8 @@ impl ModelApp {
+         let monitoring = crate::monitor::active(self);
+         let ModelApp {
+             // The document itself, replaced by the command.
++            #[cfg(not(target_arch = "wasm32"))]
++            iga: _,
+             session: _,
+             ui,
+             // The camera is framed home on the new document ([`ModelApp::frame_new_document`]).
+diff --git a/crates/ui-egui/src/iga.rs b/crates/ui-egui/src/iga.rs
+new file mode 100644
+index 0000000..81d23d2
+--- /dev/null
++++ b/crates/ui-egui/src/iga.rs
+@@ -0,0 +1,171 @@
++//! Optional detached native study. Only a trusted local launcher sets these paths.
++use serde_json::{Value, json};
++use std::process::Command;
++use std::sync::mpsc::{Receiver, channel};
++
++pub(crate) struct Study {
++    data: Value,
++    running: Option<Receiver<Result<Value, String>>>,
++    message: String,
++    output: Option<(Value, String)>,
++    visible: bool,
++}
++fn face_label(name: &str) -> String {
++    match name {
++        "start" => "Face de départ".into(),
++        "end" => "Face de fin".into(),
++        "" => "Choisir un groupe".into(),
++        _ if name.starts_with("outer/") => format!("Contour · {}", &name[6..]),
++        _ if name.ends_with("/floor") => format!("Fond · {}", name.trim_start_matches("feature/").trim_end_matches("/floor")),
++        _ if name.ends_with("/wall") => format!("Paroi · {}", name.trim_start_matches("feature/").trim_end_matches("/wall")),
++        _ => name.into(),
++    }
++}
++impl Study {
++    pub fn from_launcher() -> Option<Self> {
++        let file = std::env::var_os("SCT_STUDY_INPUT")?;
++        let data = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
++        Some(Self { data, running: None, message: String::new(), output: None, visible: true })
++    }
++    fn start(&mut self, mode: &'static str) {
++        let args = self.data.to_string();
++        let (tx, rx) = channel();
++        self.running = Some(rx);
++        self.output = None;
++        self.message = "Traitement de la variante en cours…".into();
++        std::thread::spawn(move || {
++            let result = (|| {
++                let script = std::env::var("SCT_STUDY_WORKER").map_err(|e| e.to_string())?;
++                let out = Command::new("python3").arg(script).arg(mode).arg(args).output().map_err(|e| e.to_string())?;
++                if !out.status.success() {
++                    return Err(String::from_utf8_lossy(&out.stderr).into_owned());
++                }
++                serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())
++            })();
++            let _ = tx.send(result);
++        });
++    }
++    fn controls(&mut self, ui: &mut egui::Ui) {
++        let data = &mut self.data;
++        ui.strong("Géométrie · mm");
++        ui.small(data["source"].as_str().unwrap_or_default());
++        for item in data["dimensions"].as_array_mut().unwrap() {
++            let mut value = item["value"].as_f64().unwrap();
++            ui.horizontal(|ui| {
++                ui.label(item["label"].as_str().unwrap());
++                if ui.add(egui::DragValue::new(&mut value).speed(0.001).min_decimals(3).max_decimals(6)).changed() {
++                    item["value"] = json!(value);
++                }
++            });
++        }
++        ui.separator();
++        ui.strong("Élasticité isotrope");
++        for (key, label, speed) in [("young", "E · MPa", 100.), ("nu", "Poisson ν", 0.01)] {
++            let mut value = data[key].as_f64().unwrap();
++            ui.horizontal(|ui| {
++                ui.label(label);
++                if ui.add(egui::DragValue::new(&mut value).speed(speed)).changed() {
++                    data[key] = json!(value);
++                }
++            });
++        }
++        let faces = data["faces"].clone();
++        for (key, label) in [("fixed", "Encastrement"), ("loaded", "Traction")] {
++            ui.horizontal(|ui| {
++                ui.label(label);
++                egui::ComboBox::from_id_salt(key).width(175.).selected_text(face_label(data[key].as_str().unwrap())).show_ui(ui, |ui| {
++                    for face in faces.as_array().unwrap() {
++                        ui.selectable_value(&mut data[key], face.clone(), face_label(face.as_str().unwrap()));
++                    }
++                });
++            });
++        }
++        ui.horizontal(|ui| {
++            ui.label("XYZ · MPa");
++            for item in data["traction"].as_array_mut().unwrap() {
++                let mut v = item.as_f64().unwrap();
++                if ui.add(egui::DragValue::new(&mut v).speed(0.01)).changed() {
++                    *item = json!(v);
++                }
++            }
++        });
++        ui.separator();
++        ui.strong("Rust IGA · Q2 C⁰ · Gauss / Duffy");
++        let mut order = data["order"].as_u64().unwrap();
++        ui.horizontal(|ui| {
++            ui.label("Quadrature");
++            if ui.add(egui::DragValue::new(&mut order).range(1..=32)).changed() {
++                data["order"] = json!(order);
++            }
++        });
++        ui.horizontal(|ui| {
++            if ui.button("Aperçu 3D").clicked() {
++                self.start("preview");
++            }
++            if ui.button("Calculer").clicked() {
++                self.start("solve");
++            }
++        });
++    }
++    pub fn show(&mut self, ctx: &egui::Context) {
++        if let Some(rx) = &self.running {
++            ctx.request_repaint_after(std::time::Duration::from_millis(250));
++            if let Ok(result) = rx.try_recv() {
++                self.running = None;
++                match result {
++                    Ok(reply) => {
++                        self.message = reply["summary"].as_str().unwrap_or_default().into();
++                        self.output = Some((self.data.clone(), reply["path"].as_str().unwrap().into()));
++                    }
++                    Err(e) => self.message = e,
++                }
++            }
++        }
++        if !self.visible {
++            egui::Area::new(egui::Id::unique("iga-return")).anchor(egui::Align2::RIGHT_TOP, [-20., 125.]).show(ctx, |ui| {
++                if ui.button("Étude IGA").clicked() {
++                    self.visible = true;
++                }
++            });
++            return;
++        }
++        egui::Window::new("Étude IGA · variante")
++            .default_pos([16., 161.])
++            .default_width(310.)
++            .default_height(530.)
++            .resizable(true)
++            .vscroll(true)
++            .show(ctx, |ui| {
++                ui.spacing_mut().item_spacing.y = 3.;
++                ui.small("Source fixe · aperçu et résultats séparés");
++                let before = self.data.clone();
++                ui.add_enabled_ui(self.running.is_none(), |ui| self.controls(ui));
++                if self.data != before {
++                    self.output = None;
++                    self.message = "Paramètres modifiés · recalcul requis".into();
++                }
++                if self.running.is_some() {
++                    ui.spinner();
++                }
++                ui.label(&self.message);
++                if let Some((params, path)) = &self.output
++                    && params == &self.data
++                    && ui.button(if path.ends_with(".step") { "Voir la variante" } else { "Afficher les résultats" }).clicked()
++                {
++                    if let Err(e) = std::env::current_exe().and_then(|exe| {
++                        Command::new(exe)
++                            .env_remove("SCT_STUDY_INPUT")
++                            .env_remove("SCT_STUDY_WORKER")
++                            .env_remove("FIELDCRAFT_CONTROL_PORT")
++                            .arg(path)
++                            .spawn()
++                    }) {
++                        self.message = e.to_string();
++                    }
++                }
++                if ui.small_button("Masquer").clicked() {
++                    self.visible = false;
++                }
++            });
++    }
++}
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index 6de20a1..578d447 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -35,6 +35,8 @@ pub mod describe;
+ mod document;
+ pub mod elide;
+ mod external_results;
++#[cfg(not(target_arch = "wasm32"))]
++mod iga;
+ pub mod feature_graph;
+ pub mod fields;
+ pub mod files;
+@@ -544,6 +546,8 @@ pub struct ModelApp {
+     external_display_error: Option<String>,
+     external_picking: bool,
+     external_probe: Option<(u64, u32, f64)>,
++    #[cfg(not(target_arch = "wasm32"))]
++    iga: Option<iga::Study>,
+     external_limits: Option<(String, f64, f64)>,
+     /// The step and mode shown last ([`fieldcraft_engine::results::ResultsView`]): another one
+     /// is framed if part of it is out of view.
+@@ -766,6 +770,8 @@ impl ModelApp {
+             external_display_error: None,
+             external_picking: true,
+             external_probe: None,
++            #[cfg(not(target_arch = "wasm32"))]
++            iga: iga::Study::from_launcher(),
+             external_limits: None,
+             shape_shown: None,
+             reframe: None,
+@@ -2966,6 +2972,8 @@ impl ModelApp {
+         // frame's entries go first (the registry's contract), or they pile up for the session.
+         solidcraft_ui_registry::clear_handles();
+         self.show_gpu_errors();
++        #[cfg(not(target_arch = "wasm32"))]
++        if let Some(study) = self.iga.as_mut() { study.show(ui.ctx()); }
+         self.layout.clear();
+         if !self.chrome_drawn() {
+             self.shell.clear(self.ui.history_dock);

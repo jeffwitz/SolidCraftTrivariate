@@ -1,0 +1,57 @@
+# Detached native studies in FieldCraft
+
+**Capability.** The optional Linux desktop patch adds a French IGA editor to
+FieldCraft 0.10.1 when launched with the study companion. The unmodified
+FieldCraft release cannot run it. The editor works on a snapshot. All variants
+are separate from the SolidCraft document and its plugin profile.
+
+## Start
+
+Build with `bash scripts/build_fieldcraft_post.sh`. The desktop dependencies
+are the same as for the [interactive viewer](fieldcraft-native-study-archive.md).
+Use Python 3.10+ with NumPy, SciPy, VTK and Zenity for the file chooser.
+
+```sh
+python3 scripts/fieldcraft_study.py
+python3 scripts/fieldcraft_study.py /path/to/part.sc
+python3 scripts/fieldcraft_study.py tests/regressions/pocket_source_domain/compact.json
+```
+
+Choose the last native import of a single part. For a saved SolidCraft
+document the companion locates the immutable revision in the adjacent
+`profil/companion`, `profile/companion`, `companion`, `SCT_COMPANION` or document directory.
+If needed, select the referenced sidecar. The UUID, SHA-256 and exported
+STEP data must agree. Direct native feature files are accepted too.
+The importer extracts an individual revision, not an assembly, active host
+selection or downstream host edits. STEP serves only as a visual preview.
+
+## Edit and solve
+
+1. Edit exposed dimensions in mm. Simple extrusion histories support the
+   height, circular blind pocket radius and depth and cap fillet radius.
+   Unsupported histories can have an empty dimension list. Sketch constraints
+   and attachment offsets are not editable. Values use the native nm grid.
+2. Choose **Aperçu 3D**, then **Voir la variante** for a separate STEP view.
+   The original viewport stays fixed. Changes in FieldCraft's FEM tree do
+   not affect the detached IGA study.
+3. Set Young's modulus in MPa, Poisson ratio, one fully clamped native
+   feature group and one distinct group under constant XYZ traction in MPa.
+   Groups include all regions of the named feature. No individual picking.
+4. Choose **Calculer**. The worker replays from the source, checks the
+   group names and invokes the existing certified Rust polynomial Q2 C0
+   solver at h0 with automatic Gauss/Duffy integration. The native
+   certification and load restrictions apply unchanged. Invalid dimensions,
+   unsupported edits, failed certificates and missing groups are errors.
+5. Choose **Afficher les résultats**. The archive opens in a separate
+   FieldCraft window. A parameter change removes the link to the previous
+   result. Previously opened windows remain independent snapshots.
+
+Each run under `~/solidcraft-artifacts/FieldCraft-IGA/` keeps the input,
+variant, v1 mechanical job, solver log, receipt, VTU and FieldCraft output
+when produced. Saved .fieldcraft archives contain results only. The native
+feature.json in a run can start another study. No source revision is overwritten.
+
+Run `python3 scripts/check_fieldcraft_study.py` after building. Pass a compatible
+filleted pocket .sc as an additional argument to exercise its 50 variants too.
+The test checks dimensional replay, refusals, immutable inputs and inverse
+energy scaling under a material change. This does not qualify new map classes.

@@ -233,3 +233,10 @@ The host-only side-opening fixtures are refusal regressions.
 Open `tests/ribbon-bracket.sc` for the bore treatments, `tests/ribbon-box.sc` for
 drilling, or `tests/ribbon-pair.sc` for Boolean combinations (features 1 and 2).
 Reopen the original or use Undo when comparing alternative results.
+
+### Driving a study from SolidCraft
+
+Use **Publier les cotes** once on a supported extrusion. Edit the resulting
+favorites in **Change Parameters**, choose **Actualiser**, then save the
+document before opening it in FieldCraft. See [supported dimensions and
+expression replay](../../docs/capabilities/solidcraft-driving-dimensions.md).

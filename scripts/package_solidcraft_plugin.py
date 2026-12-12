@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 def design_ribbon(manifest):
-    labels = {"extrude": "Extrusion", "fillet": "Congé", "chamfer": "Chanfrein"}
+    labels = {"extrude": "Extrusion", "fillet": "Congé", "chamfer": "Chanfrein", "publish-dimensions": "Publier les cotes", "refresh-dimensions": "Actualiser"}
     fields = {"source_feature_id": "Esquisse (0 = dernière)", "target_body": "Corps cible",
               "height_mm": "Profondeur (mm)", "operation": "Opération sur la matière",
               "radius_mm": "Rayon (mm)", "distance_mm": "Distance (mm)", "selection": "Arêtes"}

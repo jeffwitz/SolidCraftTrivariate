@@ -55,3 +55,9 @@ Run `python3 scripts/check_fieldcraft_study.py` after building. Pass a compatibl
 filleted pocket .sc as an additional argument to exercise its 50 variants too.
 The test checks dimensional replay, refusals, immutable inputs and inverse
 energy scaling under a material change. This does not qualify new map classes.
+
+## Linked documents
+
+For a saved SolidCraft document with [published dimensions](solidcraft-driving-dimensions.md),
+the editor exposes the independent favorite length inputs driving these dimensions.
+SolidCraft evaluates dependent expressions for each detached variant.

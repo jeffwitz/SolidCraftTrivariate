@@ -1,5 +1,7 @@
 # Project status
 
+**[FieldCraft study editor](capabilities/fieldcraft-native-study-editor.md).** Optional Linux desktop. Load a native revision before solving, set material, clamp and traction groups and launch certified Rust Q2. Replayed pocket depth changes from 1.5 to 1.6 mm in FieldCraft and verified result invalidation. The crossed part also solved from its unmodified revision. Its dimensions, sketch constraints, viewport picking, write-back and engine switching remain outside this editor. No owner decision pending.
+
 **[Open the RTD manual](https://jeffwitz.github.io/SolidCraftTrivariate/manual/).** The root MANUEL-RTD.html opens the published edition. See [documentation paths](README.md) for offline access, sources and generated output. No owner decision pending.
 
  **Corner correspondence.** The disk figure labels A–D and tracks the two boundary families through extrusion.

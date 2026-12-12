@@ -14,6 +14,10 @@ git checkout -q --detach "$rev"
 patch="$root/tools/fieldcraft/interactive-external.patch"
 git apply --check "$patch"
 git apply "$patch"
+study="$root/tools/fieldcraft/iga-study.patch"
+git apply --check "$study"
+git apply "$study"
+cargo build --release --locked --target-dir "$root/target" --manifest-path "$root/Cargo.toml" --bin solidcraft-trivariate --example solve_polynomial_native --example fieldcraft_variant
 export CARGO_TARGET_DIR="$base/fieldcraft-build" CARGO_PROFILE_DEV_DEBUG=0
 cargo build --locked --bin fieldcraft --bin fieldcraft-cli
 cargo test --locked -p fieldcraft-engine --lib external_view
@@ -25,5 +29,10 @@ for bin in fieldcraft fieldcraft-cli; do
     mv "$dest/bin/$bin.new" "$dest/bin/$bin"
 done
 echo "$rev" > "$dest/revision"
-sha256sum "$patch" >> "$dest/revision"
+sha256sum "$patch" "$study" >> "$dest/revision"
 echo "Installed $dest/bin from $src"
+mkdir -p "$dest/scripts/native_analysis" "$dest/target/release/examples"
+install -m755 "$root/target/release/solidcraft-trivariate" "$dest/target/release/"
+install -m755 "$root"/target/release/examples/{fieldcraft_variant,solve_polynomial_native} "$dest/target/release/examples/"
+install -m644 "$root"/scripts/{native_fieldcraft_archive,fieldcraft_iga_bridge,native_simulation_bridge,native_result_view,solve_native,fieldcraft_study}.py "$dest/scripts/"
+install -m644 "$root"/scripts/native_analysis/*.py "$dest/scripts/native_analysis/"

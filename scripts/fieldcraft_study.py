@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Open a detached native study editor in the optional FieldCraft desktop."""
+
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+from fractions import Fraction
+from native_simulation_bridge import read_json, write_json, solve_native
+from native_fieldcraft_archive import export_archive, sha256
+from native_result_view import export_result
+
+ROOT = Path(__file__).resolve().parents[1]
+BIN = Path(os.environ.get("SCT_NATIVE_BIN", ROOT / "target/release")).resolve()
+FC = Path(
+    os.environ.get(
+        "SCT_FIELDCRAFT_BIN",
+        Path.home() / ".local/share/solidcraft-trivariate/fieldcraft-post/bin",
+    )
+).resolve()
+STORE = Path.home() / "solidcraft-artifacts" / "FieldCraft-IGA"
+
+
+def run(*args):
+    p = subprocess.run(args, capture_output=True, text=True)
+    if p.returncode:
+        raise ValueError((p.stderr or p.stdout)[-800:])
+    return p.stdout
+
+
+def pick(title):
+    return Path(run("zenity", "--file-selection", "--title", title).strip()).resolve()
+
+
+def resolve(path):
+    if path.suffix.lower() not in (".sc", ".solidcraft"):
+        return path, None
+    with zipfile.ZipFile(path) as z:
+        timeline = json.loads(z.read("document.json"))["features"]
+        active = [
+            f for f in timeline if not f.get("suppressed") and f["type"] != "remove"
+        ]
+        if not active or active[-1]["type"] != "import":
+            raise ValueError("Sélectionnez une révision native exportée par le plugin.")
+        step = z.read(active[-1]["step_blob"])
+    chunks = re.findall(
+        rb"SOLIDCRAFT_TRIVARIATE_MODEL_V1_PART:(\d+)/(\d+):([a-fA-F0-9]+)", step
+    )
+    if not chunks or any(
+        int(i) != k or int(n) != len(chunks) for k, (i, n, _) in enumerate(chunks, 1)
+    ):
+        raise ValueError(
+            "La dernière importation ne contient pas une référence native complète."
+        )
+    ref = json.loads(bytes.fromhex(b"".join(c for _, _, c in chunks).decode()))
+    rev = ref["revision"].removeprefix("sha256:")
+    uid = ref["uuid"]
+    if not re.fullmatch("[a-f0-9-]+", uid) or not re.fullmatch("[a-f0-9]{64}", rev):
+        raise ValueError("Invalid reference")
+    name = f"native-{uid}-{rev}.json"
+    dirs = [
+        path.parent / "profil/companion",
+        path.parent / "profile/companion",
+        path.parent / "companion",
+        path.parent,
+    ]
+    if os.getenv("SCT_COMPANION"):
+        dirs.insert(0, Path(os.environ["SCT_COMPANION"]))
+    native = next((d / name for d in dirs if (d / name).is_file()), None)
+    if not native:
+        native = pick("Révision native du plugin · " + name)
+    if sha256(native) != rev or read_json(native)["uuid"] != uid:
+        raise ValueError("Révision incorrecte.")
+    return native, step
+
+
+def dimensions(f):
+    base = f["section"]["base"]
+    if base.get("operations") or not isinstance(base.get("height_mm"), (int, float)):
+        return []
+    items = [("height_mm", "Hauteur extrusion", base["height_mm"])]
+
+    def ratio(q):
+        return float(Fraction(int(q["numerator"]), int(q["denominator"])))
+
+    for i, e in enumerate(f["edits"]):
+        if e["kind"] == "blind_pocket":
+            r = e["request"]
+            items.extend(
+                [
+                    (
+                        f"{i}.depth",
+                        f"Poche {i + 1} · profondeur",
+                        ratio(r["extent"]["depth"]),
+                    ),
+                    (
+                        f"{i}.radius",
+                        f"Poche {i + 1} · rayon",
+                        ratio(r["profile"]["radius"]),
+                    ),
+                ]
+            )
+        elif e["kind"] == "cap_treatment":
+            op = e["operation"]
+            if op["kind"] == "fillet":
+                items.append(
+                    (
+                        f"{i}.fillet",
+                        f"Congé {i + 1} · rayon",
+                        float(Fraction(*op["radius_mm"])),
+                    )
+                )
+        else:
+            return []
+    return [dict(key=k, label=label, value=v) for k, label, v in items]
+
+
+def faces(f):
+    return sorted({b["feature"] for b in f["body"]["boundary_regions"]})
+
+
+def new_study(path):
+    native, step = resolve(path)
+    STORE.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(dir=STORE, prefix="study-"))
+    source = folder / "source.json"
+    shutil.copyfile(native, source)
+    f = read_json(source)
+    preview = folder / "source.step"
+    run(BIN / "solidcraft-trivariate", "audit-native-feature", source, preview)
+    if step:
+
+        def payload(s):
+            return s.split(b"\nDATA;", 1)[1]
+
+        if payload(step) != payload(preview.read_bytes()):
+            raise ValueError("STEP et historique natif incompatibles.")
+    names = faces(f)
+    initial = dict(
+        source=path.name + " · " + sha256(source)[:10],
+        digest=sha256(source),
+        dimensions=dimensions(f),
+        faces=names,
+        young=70000.0,
+        nu=0.33,
+        traction=[0.0, 0.0, -1.0],
+        order=8,
+        fixed="start" if "start" in names else "",
+        loaded="end" if "end" in names else "",
+    )
+    write_json(folder / "settings.json", initial)
+    return folder
+
+
+def job_for(data, names):
+    fixed, loaded = data["fixed"], data["loaded"]
+    if fixed == loaded or not {fixed, loaded} <= set(names):
+        raise ValueError("Sélectionnez deux groupes distincts.")
+    v = data["traction"]
+    if len(v) != 3 or not any(v) or not all(map(math.isfinite, v)):
+        raise ValueError("Traction invalide.")
+    if not (
+        math.isfinite(data["young"])
+        and data["young"] > 0
+        and -1 < data["nu"] < 0.5
+        and type(data["order"]) is int
+        and 1 <= data["order"] <= 32
+    ):
+        raise ValueError("Matériau ou quadrature invalide.")
+    return dict(
+        schema="solidcraft_mechanical_job_v1",
+        formulation="displacement",
+        order=data["order"],
+        material=dict(young_mpa=data["young"], poisson=data["nu"]),
+        plan=dict(
+            schema="adaptive_refinement_plan_v1", max_cells=4096, max_depth=0, steps=[]
+        ),
+        supports=[dict(components=[0, 1, 2], select=dict(feature=fixed))],
+        loads=[dict(select=dict(feature=loaded), vector_mpa=v)],
+    )
+
+
+def execute(folder, data, mode):
+    source = folder / "source.json"
+    if sha256(source) != data["digest"]:
+        raise ValueError("La révision source a changé.")
+    original = read_json(source)
+    before = dimensions(original)
+    changes = {}
+    for old, new in zip(before, data["dimensions"], strict=True):
+        k = old["key"]
+        if k != new["key"]:
+            raise ValueError("Unknown dimension")
+        v = new["value"]
+        if v == old["value"]:
+            continue
+        n = Fraction(str(v)) * 1000000
+        if n <= 0 or n.denominator != 1:
+            raise ValueError("Cote positive requise, six décimales maximum.")
+        changes[k] = v if k == "height_mm" else int(n)
+    out = Path(tempfile.mkdtemp(dir=folder, prefix=mode + "-"))
+    feature = out / "feature.json"
+    if changes:
+        run(BIN / "examples/fieldcraft_variant", source, feature, json.dumps(changes))
+    else:
+        shutil.copyfile(source, feature)
+    f = read_json(feature)
+    step = out / "variant.step"
+    run(BIN / "solidcraft-trivariate", "audit-native-feature", feature, step)
+    if faces(f) != faces(original):
+        raise ValueError("Les groupes de faces ont changé.")
+    write_json(out / "settings.json", data)
+    if mode == "preview":
+        return dict(
+            path=str(step), summary=f"{len(f['body']['parents'])} parents · aperçu STEP"
+        )
+    job = out / "job.json"
+    write_json(job, job_for(data, faces(f)))
+    field = "certified-polynomial-q2-c0"
+    solution = solve_native(
+        out,
+        feature,
+        job,
+        "rust",
+        field,
+        {"rust-polynomial": BIN / "examples/solve_polynomial_native"},
+    )
+    result = read_json(solution / "result.json")
+    vtu = export_result(solution, feature, job, "rust")
+    receipt = dict(
+        engine="rust",
+        field=field,
+        uuid=f["uuid"],
+        revision="sha256:" + sha256(feature),
+        body_digest=f["body_digest"],
+        job_sha256=sha256(job),
+        study_id=out.name,
+        energy_n_mm=result["strain_energy_n_mm"],
+        reactions_n=result["reaction_force_n"],
+        free_dofs=result["free_dofs"],
+    )
+    write_json(out / "receipt.json", receipt)
+    archive = out / (out.name + ".fieldcraft")
+    export_archive(vtu, receipt, FC / "fieldcraft-cli", archive)
+    return dict(
+        path=str(archive),
+        summary=f"{out.name} · {receipt['free_dofs']} DDL libres\nÉnergie {receipt['energy_n_mm']:.8g} N·mm",
+    )
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) == 3 and sys.argv[1] in ("solve", "preview"):
+            print(
+                json.dumps(
+                    execute(
+                        Path(os.environ["SCT_STUDY_INPUT"]).parent,
+                        json.loads(sys.argv[2]),
+                        sys.argv[1],
+                    )
+                )
+            )
+        else:
+            folder = new_study(
+                Path(sys.argv[1]).resolve()
+                if len(sys.argv) > 1
+                else pick("Pièce SolidCraft ou historique natif")
+            )
+            os.environ.update(
+                SCT_STUDY_INPUT=str(folder / "settings.json"),
+                SCT_STUDY_WORKER=str(Path(__file__).resolve()),
+            )
+            os.execv(
+                FC / "fieldcraft", [str(FC / "fieldcraft"), str(folder / "source.step")]
+            )
+    except Exception as exc:
+        if len(sys.argv) < 3 and shutil.which("zenity") and str(exc):
+            subprocess.run(["zenity", "--error", "--no-markup", "--text", str(exc)])
+        sys.exit(str(exc) or "Ouverture annulée.")

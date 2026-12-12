@@ -352,173 +352,200 @@
 <a href=#349 id=349 data-nosnippet>349</a>        depth,
 <a href=#350 id=350 data-nosnippet>350</a>        profile,
 <a href=#351 id=351 data-nosnippet>351</a>        <span class="bool-val">false</span>,
-<a href=#352 id=352 data-nosnippet>352</a>    )
-<a href=#353 id=353 data-nosnippet>353</a>}
-<a href=#354 id=354 data-nosnippet>354</a><span class="doccomment">/// Construct maximal straight axial parents, including partial lateral interfaces.
-<a href=#355 id=355 data-nosnippet>355</a></span><span class="kw">pub fn </span>transverse_profile_cut_compact(
-<a href=#356 id=356 data-nosnippet>356</a>    before: <span class="kw-2">&amp;</span>NurbsBody,
-<a href=#357 id=357 data-nosnippet>357</a>    section: <span class="kw-2">&amp;</span>SectionHistory,
-<a href=#358 id=358 data-nosnippet>358</a>    previous: <span class="kw-2">&amp;</span>[NativeOperation],
-<a href=#359 id=359 data-nosnippet>359</a>    contour: <span class="kw-2">&amp;</span>str,
-<a href=#360 id=360 data-nosnippet>360</a>    entry_face_identity: <span class="kw-2">&amp;</span>str,
-<a href=#361 id=361 data-nosnippet>361</a>    frame: <span class="kw-2">&amp;</span>PocketFrame,
-<a href=#362 id=362 data-nosnippet>362</a>    depth: <span class="kw-2">&amp;</span>Q,
-<a href=#363 id=363 data-nosnippet>363</a>    profile: <span class="kw-2">&amp;</span>Json,
-<a href=#364 id=364 data-nosnippet>364</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
-<a href=#365 id=365 data-nosnippet>365</a>    cut_with_partition(
-<a href=#366 id=366 data-nosnippet>366</a>        before,
-<a href=#367 id=367 data-nosnippet>367</a>        section,
-<a href=#368 id=368 data-nosnippet>368</a>        previous,
-<a href=#369 id=369 data-nosnippet>369</a>        contour,
-<a href=#370 id=370 data-nosnippet>370</a>        entry_face_identity,
-<a href=#371 id=371 data-nosnippet>371</a>        frame,
-<a href=#372 id=372 data-nosnippet>372</a>        depth,
-<a href=#373 id=373 data-nosnippet>373</a>        profile,
-<a href=#374 id=374 data-nosnippet>374</a>        <span class="bool-val">true</span>,
-<a href=#375 id=375 data-nosnippet>375</a>    )
-<a href=#376 id=376 data-nosnippet>376</a>}
-<a href=#377 id=377 data-nosnippet>377</a><span class="kw">fn </span>cut_with_partition(
-<a href=#378 id=378 data-nosnippet>378</a>    before: <span class="kw-2">&amp;</span>NurbsBody,
-<a href=#379 id=379 data-nosnippet>379</a>    section: <span class="kw-2">&amp;</span>SectionHistory,
-<a href=#380 id=380 data-nosnippet>380</a>    previous: <span class="kw-2">&amp;</span>[NativeOperation],
-<a href=#381 id=381 data-nosnippet>381</a>    contour: <span class="kw-2">&amp;</span>str,
-<a href=#382 id=382 data-nosnippet>382</a>    entry_face_identity: <span class="kw-2">&amp;</span>str,
-<a href=#383 id=383 data-nosnippet>383</a>    frame: <span class="kw-2">&amp;</span>PocketFrame,
-<a href=#384 id=384 data-nosnippet>384</a>    depth: <span class="kw-2">&amp;</span>Q,
-<a href=#385 id=385 data-nosnippet>385</a>    profile: <span class="kw-2">&amp;</span>Json,
-<a href=#386 id=386 data-nosnippet>386</a>    compact: bool,
-<a href=#387 id=387 data-nosnippet>387</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
-<a href=#388 id=388 data-nosnippet>388</a>    <span class="kw">crate</span>::curved_skeleton::validate_profile(profile)<span class="question-mark">?</span>;
-<a href=#389 id=389 data-nosnippet>389</a>    <span class="kw">if </span>profile.field(<span class="string">"id"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">? </span>!= contour {
-<a href=#390 id=390 data-nosnippet>390</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_identity_mismatch"</span>);
-<a href=#391 id=391 data-nosnippet>391</a>    }
-<a href=#392 id=392 data-nosnippet>392</a>    <span class="kw">if </span>!depth.is_positive() {
-<a href=#393 id=393 data-nosnippet>393</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_depth_nonpositive"</span>);
-<a href=#394 id=394 data-nosnippet>394</a>    }
-<a href=#395 id=395 data-nosnippet>395</a>    <span class="kw">super</span>::through_cut::validate_pocket_frame(frame)<span class="question-mark">?</span>;
-<a href=#396 id=396 data-nosnippet>396</a>    <span class="kw">let </span>stock_world = section.body()<span class="question-mark">?</span>;
-<a href=#397 id=397 data-nosnippet>397</a>    <span class="kw">if </span>stock_world.parents.len() &gt; <span class="number">1 </span>{
-<a href=#398 id=398 data-nosnippet>398</a>        <span class="kw">return </span>neighbor::cut(
-<a href=#399 id=399 data-nosnippet>399</a>            before,
-<a href=#400 id=400 data-nosnippet>400</a>            <span class="kw-2">&amp;</span>stock_world,
-<a href=#401 id=401 data-nosnippet>401</a>            previous,
-<a href=#402 id=402 data-nosnippet>402</a>            contour,
-<a href=#403 id=403 data-nosnippet>403</a>            entry_face_identity,
-<a href=#404 id=404 data-nosnippet>404</a>            frame,
-<a href=#405 id=405 data-nosnippet>405</a>            depth,
-<a href=#406 id=406 data-nosnippet>406</a>            profile,
-<a href=#407 id=407 data-nosnippet>407</a>            compact,
-<a href=#408 id=408 data-nosnippet>408</a>        );
-<a href=#409 id=409 data-nosnippet>409</a>    }
-<a href=#410 id=410 data-nosnippet>410</a>    <span class="kw">let </span>stock = local(<span class="kw-2">&amp;</span>stock_world, frame)<span class="question-mark">?</span>;
-<a href=#411 id=411 data-nosnippet>411</a>    <span class="kw">let </span>bounds = box_bounds(<span class="kw-2">&amp;</span>stock, entry_face_identity)<span class="question-mark">?</span>;
-<a href=#412 id=412 data-nosnippet>412</a>    <span class="kw">if </span>section.steps().is_empty() &amp;&amp; section.caps().is_empty() &amp;&amp; previous.is_empty() {
-<a href=#413 id=413 data-nosnippet>413</a>        <span class="kw">if </span>before != <span class="kw-2">&amp;</span>stock_world {
-<a href=#414 id=414 data-nosnippet>414</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_operand_mismatch"</span>);
-<a href=#415 id=415 data-nosnippet>415</a>        }
-<a href=#416 id=416 data-nosnippet>416</a>        <span class="kw">let </span><span class="kw-2">mut </span>cut = new_slab(<span class="kw-2">&amp;</span>bounds, contour, depth, profile)<span class="question-mark">?</span>;
-<a href=#417 id=417 data-nosnippet>417</a>        join::inherit(<span class="kw-2">&amp;mut </span>cut, <span class="kw-2">&amp;</span>stock, <span class="kw-2">&amp;</span>bounds)<span class="question-mark">?</span>;
-<a href=#418 id=418 data-nosnippet>418</a>        world(<span class="kw-2">&amp;mut </span>cut, frame)<span class="question-mark">?</span>;
-<a href=#419 id=419 data-nosnippet>419</a>        cut.validate_structure()<span class="question-mark">?</span>;
-<a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(cut);
-<a href=#421 id=421 data-nosnippet>421</a>    }
-<a href=#422 id=422 data-nosnippet>422</a>    <span class="kw">let </span>[NativeOperation::BlindPocket { request }, suffix @ ..] = previous <span class="kw">else </span>{
-<a href=#423 id=423 data-nosnippet>423</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_history_class_unsupported"</span>);
-<a href=#424 id=424 data-nosnippet>424</a>    };
-<a href=#425 id=425 data-nosnippet>425</a>    <span class="kw">if </span>suffix.iter().any(|op| op.cap().is_none())
-<a href=#426 id=426 data-nosnippet>426</a>        || !section.steps().is_empty()
-<a href=#427 id=427 data-nosnippet>427</a>        || !section.caps().is_empty()
-<a href=#428 id=428 data-nosnippet>428</a>    {
-<a href=#429 id=429 data-nosnippet>429</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_history_class_unsupported"</span>);
-<a href=#430 id=430 data-nosnippet>430</a>    }
-<a href=#431 id=431 data-nosnippet>431</a>    <span class="kw">if </span>!dot3_q(<span class="kw-2">&amp;</span>request.frame.normal, <span class="kw-2">&amp;</span>frame.normal).is_zero() {
-<a href=#432 id=432 data-nosnippet>432</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_requires_orthogonal_pocket"</span>);
-<a href=#433 id=433 data-nosnippet>433</a>    }
-<a href=#434 id=434 data-nosnippet>434</a>    <span class="kw">let </span>current = local(before, frame)<span class="question-mark">?</span>;
-<a href=#435 id=435 data-nosnippet>435</a>    <span class="kw">let </span><span class="kw-2">mut </span>first_refusal = <span class="prelude-val">None</span>;
-<a href=#436 id=436 data-nosnippet>436</a>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
-<a href=#437 id=437 data-nosnippet>437</a>        <span class="kw">let </span>axis = [<span class="kw-2">&amp;</span>frame.x_axis, <span class="kw-2">&amp;</span>frame.y_axis, <span class="kw-2">&amp;</span>frame.normal][k];
-<a href=#438 id=438 data-nosnippet>438</a>        <span class="kw">if </span>!dot3_q(<span class="kw-2">&amp;</span>request.frame.normal, axis).is_zero() {
-<a href=#439 id=439 data-nosnippet>439</a>            <span class="kw">continue</span>;
-<a href=#440 id=440 data-nosnippet>440</a>        }
-<a href=#441 id=441 data-nosnippet>441</a>        <span class="kw">let </span>a = <span class="kw">if </span>k == <span class="number">2 </span>{
-<a href=#442 id=442 data-nosnippet>442</a>            [-depth.clone(), Q::zero()]
-<a href=#443 id=443 data-nosnippet>443</a>        } <span class="kw">else </span>{
-<a href=#444 id=444 data-nosnippet>444</a>            profile_bounds(profile, k)<span class="question-mark">?
-<a href=#445 id=445 data-nosnippet>445</a>        </span>};
-<a href=#446 id=446 data-nosnippet>446</a>        <span class="kw">let </span>centre = std::array::from_fn(|j| {
-<a href=#447 id=447 data-nosnippet>447</a>            <span class="kw-2">&amp;</span>request.frame.origin[j] - <span class="kw-2">&amp;</span>frame.origin[j]
-<a href=#448 id=448 data-nosnippet>448</a>                + <span class="kw-2">&amp;</span>request.frame.x_axis[j] * <span class="kw-2">&amp;</span>request.pocket.centre[<span class="number">0</span>]
-<a href=#449 id=449 data-nosnippet>449</a>                + <span class="kw-2">&amp;</span>request.frame.y_axis[j] * <span class="kw-2">&amp;</span>request.pocket.centre[<span class="number">1</span>]
-<a href=#450 id=450 data-nosnippet>450</a>        });
-<a href=#451 id=451 data-nosnippet>451</a>        <span class="kw">let </span>projection = dot3_q(<span class="kw-2">&amp;</span>centre, axis);
-<a href=#452 id=452 data-nosnippet>452</a>        <span class="kw">let </span>disk = [
-<a href=#453 id=453 data-nosnippet>453</a>            <span class="kw-2">&amp;</span>projection - <span class="kw-2">&amp;</span>request.pocket.radius,
-<a href=#454 id=454 data-nosnippet>454</a>            <span class="kw-2">&amp;</span>projection + <span class="kw-2">&amp;</span>request.pocket.radius,
-<a href=#455 id=455 data-nosnippet>455</a>        ];
-<a href=#456 id=456 data-nosnippet>456</a>        <span class="kw">let </span>b = protected_bounds(
-<a href=#457 id=457 data-nosnippet>457</a>            <span class="kw-2">&amp;</span>current,
-<a href=#458 id=458 data-nosnippet>458</a>            k,
-<a href=#459 id=459 data-nosnippet>459</a>            <span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"feature/{}/floor"</span>, request.pocket.contour),
-<a href=#460 id=460 data-nosnippet>460</a>            <span class="kw-2">&amp;</span>disk,
-<a href=#461 id=461 data-nosnippet>461</a>        )<span class="question-mark">?</span>;
-<a href=#462 id=462 data-nosnippet>462</a>        <span class="kw">let </span>(near, lo, hi) = <span class="kw">if </span>a[<span class="number">1</span>] &lt; b[<span class="number">0</span>] {
-<a href=#463 id=463 data-nosnippet>463</a>            (<span class="bool-val">true</span>, <span class="kw-2">&amp;</span>a[<span class="number">1</span>], <span class="kw-2">&amp;</span>b[<span class="number">0</span>])
-<a href=#464 id=464 data-nosnippet>464</a>        } <span class="kw">else if </span>b[<span class="number">1</span>] &lt; a[<span class="number">0</span>] {
-<a href=#465 id=465 data-nosnippet>465</a>            (<span class="bool-val">false</span>, <span class="kw-2">&amp;</span>b[<span class="number">1</span>], <span class="kw-2">&amp;</span>a[<span class="number">0</span>])
-<a href=#466 id=466 data-nosnippet>466</a>        } <span class="kw">else </span>{
-<a href=#467 id=467 data-nosnippet>467</a>            <span class="kw">continue</span>;
-<a href=#468 id=468 data-nosnippet>468</a>        };
-<a href=#469 id=469 data-nosnippet>469</a>        <span class="kw">let </span>split = <span class="kw">crate</span>::exact::simplest_rational_between(lo, hi)
-<a href=#470 id=470 data-nosnippet>470</a>            .filter(|t| t &gt; lo &amp;&amp; t &lt; hi)
-<a href=#471 id=471 data-nosnippet>471</a>            .unwrap_or_else(|| (lo + hi) / Q::from_integer(<span class="number">2</span>.into()));
-<a href=#472 id=472 data-nosnippet>472</a>        <span class="kw">let </span><span class="kw-2">mut </span>new = bounds.clone();
-<a href=#473 id=473 data-nosnippet>473</a>        <span class="kw">let </span><span class="kw-2">mut </span>keep = bounds.clone();
-<a href=#474 id=474 data-nosnippet>474</a>        new[k][usize::from(near)] = split.clone();
-<a href=#475 id=475 data-nosnippet>475</a>        keep[k][usize::from(!near)] = split.clone();
-<a href=#476 id=476 data-nosnippet>476</a>        <span class="kw">let </span>candidate = (|| {
-<a href=#477 id=477 data-nosnippet>477</a>            <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="kw">if </span>k == <span class="number">2 </span>{
-<a href=#478 id=478 data-nosnippet>478</a>                cartesian::slab(<span class="kw-2">&amp;</span>new, contour, depth, profile)<span class="question-mark">?
-<a href=#479 id=479 data-nosnippet>479</a>            </span>} <span class="kw">else </span>{
-<a href=#480 id=480 data-nosnippet>480</a>                new_slab(<span class="kw-2">&amp;</span>new, contour, depth, profile)<span class="question-mark">?
-<a href=#481 id=481 data-nosnippet>481</a>            </span>};
-<a href=#482 id=482 data-nosnippet>482</a>            <span class="kw">let </span><span class="kw-2">mut </span>b = retained_slab(<span class="kw-2">&amp;</span>stock, <span class="kw-2">&amp;</span>bounds, <span class="kw-2">&amp;</span>keep, k)<span class="question-mark">?</span>;
-<a href=#483 id=483 data-nosnippet>483</a>            join::assemble_slabs(<span class="kw-2">&amp;mut </span>a, <span class="kw-2">&amp;mut </span>b, <span class="kw-2">&amp;</span>stock, k, <span class="kw-2">&amp;</span>split, <span class="kw-2">&amp;</span>bounds)<span class="question-mark">?</span>;
-<a href=#484 id=484 data-nosnippet>484</a>            world(<span class="kw-2">&amp;mut </span>b, frame)<span class="question-mark">?</span>;
-<a href=#485 id=485 data-nosnippet>485</a>            <span class="kw">let </span><span class="kw-2">mut </span>history = NativeHistory::new(b)<span class="question-mark">?</span>;
-<a href=#486 id=486 data-nosnippet>486</a>            <span class="kw">for </span>op <span class="kw">in </span>previous {
-<a href=#487 id=487 data-nosnippet>487</a>                history.push_operation(op.clone(), <span class="prelude-val">None</span>)<span class="question-mark">?</span>;
-<a href=#488 id=488 data-nosnippet>488</a>            }
-<a href=#489 id=489 data-nosnippet>489</a>            <span class="prelude-val">Ok</span>(history.body().clone())
-<a href=#490 id=490 data-nosnippet>490</a>        })();
-<a href=#491 id=491 data-nosnippet>491</a>        <span class="kw">match </span>candidate {
-<a href=#492 id=492 data-nosnippet>492</a>            <span class="prelude-val">Ok</span>(body) =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>(body),
-<a href=#493 id=493 data-nosnippet>493</a>            <span class="prelude-val">Err</span>(e) =&gt; {
-<a href=#494 id=494 data-nosnippet>494</a>                first_refusal.get_or_insert(e);
-<a href=#495 id=495 data-nosnippet>495</a>            }
-<a href=#496 id=496 data-nosnippet>496</a>        }
-<a href=#497 id=497 data-nosnippet>497</a>    }
-<a href=#498 id=498 data-nosnippet>498</a>    <span class="kw">if </span>first_refusal.is_none() {
-<a href=#499 id=499 data-nosnippet>499</a>        <span class="kw">match </span>crossing::build(
-<a href=#500 id=500 data-nosnippet>500</a>            before,
-<a href=#501 id=501 data-nosnippet>501</a>            <span class="kw-2">&amp;</span>stock_world,
-<a href=#502 id=502 data-nosnippet>502</a>            previous,
-<a href=#503 id=503 data-nosnippet>503</a>            contour,
-<a href=#504 id=504 data-nosnippet>504</a>            frame,
-<a href=#505 id=505 data-nosnippet>505</a>            depth,
-<a href=#506 id=506 data-nosnippet>506</a>            profile,
-<a href=#507 id=507 data-nosnippet>507</a>            compact,
-<a href=#508 id=508 data-nosnippet>508</a>        ) {
-<a href=#509 id=509 data-nosnippet>509</a>            <span class="prelude-val">Ok</span>(body) =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>(body),
-<a href=#510 id=510 data-nosnippet>510</a>            <span class="prelude-val">Err</span>(
-<a href=#511 id=511 data-nosnippet>511</a>                <span class="string">"crossing_nonrational_trim"
-<a href=#512 id=512 data-nosnippet>512</a>                </span>| <span class="string">"transverse_profile_backing_chart_unsupported"
-<a href=#513 id=513 data-nosnippet>513</a>                </span>| <span class="string">"crossing_rectangle_must_reach_pocket_diameter"
-<a href=#514 id=514 data-nosnippet>514</a>                </span>| <span class="string">"crossing_rectangle_must_intersect_wall_and_floor"</span>,
-<a href=#515 id=515 data-nosnippet>515</a>            ) =&gt; {}
-<a href=#516 id=516 data-nosnippet>516</a>            <span class="prelude-val">Err</span>(reason) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(reason),
-<a href=#517 id=517 data-nosnippet>517</a>        }
-<a href=#518 id=518 data-nosnippet>518</a>    }
-<a href=#519 id=519 data-nosnippet>519</a>    <span class="prelude-val">Err</span>(first_refusal.unwrap_or(<span class="string">"transverse_profile_no_certified_separator"</span>))
-<a href=#520 id=520 data-nosnippet>520</a>}
+<a href=#352 id=352 data-nosnippet>352</a>        <span class="bool-val">false</span>,
+<a href=#353 id=353 data-nosnippet>353</a>    )
+<a href=#354 id=354 data-nosnippet>354</a>}
+<a href=#355 id=355 data-nosnippet>355</a><span class="doccomment">/// Construct maximal straight axial parents, including partial lateral interfaces.
+<a href=#356 id=356 data-nosnippet>356</a></span><span class="kw">pub fn </span>transverse_profile_cut_compact(
+<a href=#357 id=357 data-nosnippet>357</a>    before: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#358 id=358 data-nosnippet>358</a>    section: <span class="kw-2">&amp;</span>SectionHistory,
+<a href=#359 id=359 data-nosnippet>359</a>    previous: <span class="kw-2">&amp;</span>[NativeOperation],
+<a href=#360 id=360 data-nosnippet>360</a>    contour: <span class="kw-2">&amp;</span>str,
+<a href=#361 id=361 data-nosnippet>361</a>    entry_face_identity: <span class="kw-2">&amp;</span>str,
+<a href=#362 id=362 data-nosnippet>362</a>    frame: <span class="kw-2">&amp;</span>PocketFrame,
+<a href=#363 id=363 data-nosnippet>363</a>    depth: <span class="kw-2">&amp;</span>Q,
+<a href=#364 id=364 data-nosnippet>364</a>    profile: <span class="kw-2">&amp;</span>Json,
+<a href=#365 id=365 data-nosnippet>365</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
+<a href=#366 id=366 data-nosnippet>366</a>    cut_with_partition(
+<a href=#367 id=367 data-nosnippet>367</a>        before,
+<a href=#368 id=368 data-nosnippet>368</a>        section,
+<a href=#369 id=369 data-nosnippet>369</a>        previous,
+<a href=#370 id=370 data-nosnippet>370</a>        contour,
+<a href=#371 id=371 data-nosnippet>371</a>        entry_face_identity,
+<a href=#372 id=372 data-nosnippet>372</a>        frame,
+<a href=#373 id=373 data-nosnippet>373</a>        depth,
+<a href=#374 id=374 data-nosnippet>374</a>        profile,
+<a href=#375 id=375 data-nosnippet>375</a>        <span class="bool-val">true</span>,
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="bool-val">false</span>,
+<a href=#377 id=377 data-nosnippet>377</a>    )
+<a href=#378 id=378 data-nosnippet>378</a>}
+<a href=#379 id=379 data-nosnippet>379</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>local_cut(
+<a href=#380 id=380 data-nosnippet>380</a>    before: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#381 id=381 data-nosnippet>381</a>    section: <span class="kw-2">&amp;</span>SectionHistory,
+<a href=#382 id=382 data-nosnippet>382</a>    previous: <span class="kw-2">&amp;</span>[NativeOperation],
+<a href=#383 id=383 data-nosnippet>383</a>    contour: <span class="kw-2">&amp;</span>str,
+<a href=#384 id=384 data-nosnippet>384</a>    entry_face_identity: <span class="kw-2">&amp;</span>str,
+<a href=#385 id=385 data-nosnippet>385</a>    frame: <span class="kw-2">&amp;</span>PocketFrame,
+<a href=#386 id=386 data-nosnippet>386</a>    depth: <span class="kw-2">&amp;</span>Q,
+<a href=#387 id=387 data-nosnippet>387</a>    profile: <span class="kw-2">&amp;</span>Json,
+<a href=#388 id=388 data-nosnippet>388</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
+<a href=#389 id=389 data-nosnippet>389</a>    cut_with_partition(
+<a href=#390 id=390 data-nosnippet>390</a>        before,
+<a href=#391 id=391 data-nosnippet>391</a>        section,
+<a href=#392 id=392 data-nosnippet>392</a>        previous,
+<a href=#393 id=393 data-nosnippet>393</a>        contour,
+<a href=#394 id=394 data-nosnippet>394</a>        entry_face_identity,
+<a href=#395 id=395 data-nosnippet>395</a>        frame,
+<a href=#396 id=396 data-nosnippet>396</a>        depth,
+<a href=#397 id=397 data-nosnippet>397</a>        profile,
+<a href=#398 id=398 data-nosnippet>398</a>        <span class="bool-val">true</span>,
+<a href=#399 id=399 data-nosnippet>399</a>        <span class="bool-val">true</span>,
+<a href=#400 id=400 data-nosnippet>400</a>    )
+<a href=#401 id=401 data-nosnippet>401</a>}
+<a href=#402 id=402 data-nosnippet>402</a><span class="kw">fn </span>cut_with_partition(
+<a href=#403 id=403 data-nosnippet>403</a>    before: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#404 id=404 data-nosnippet>404</a>    section: <span class="kw-2">&amp;</span>SectionHistory,
+<a href=#405 id=405 data-nosnippet>405</a>    previous: <span class="kw-2">&amp;</span>[NativeOperation],
+<a href=#406 id=406 data-nosnippet>406</a>    contour: <span class="kw-2">&amp;</span>str,
+<a href=#407 id=407 data-nosnippet>407</a>    entry_face_identity: <span class="kw-2">&amp;</span>str,
+<a href=#408 id=408 data-nosnippet>408</a>    frame: <span class="kw-2">&amp;</span>PocketFrame,
+<a href=#409 id=409 data-nosnippet>409</a>    depth: <span class="kw-2">&amp;</span>Q,
+<a href=#410 id=410 data-nosnippet>410</a>    profile: <span class="kw-2">&amp;</span>Json,
+<a href=#411 id=411 data-nosnippet>411</a>    compact: bool,
+<a href=#412 id=412 data-nosnippet>412</a>    local_band: bool,
+<a href=#413 id=413 data-nosnippet>413</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
+<a href=#414 id=414 data-nosnippet>414</a>    <span class="kw">crate</span>::curved_skeleton::validate_profile(profile)<span class="question-mark">?</span>;
+<a href=#415 id=415 data-nosnippet>415</a>    <span class="kw">if </span>profile.field(<span class="string">"id"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">? </span>!= contour {
+<a href=#416 id=416 data-nosnippet>416</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_identity_mismatch"</span>);
+<a href=#417 id=417 data-nosnippet>417</a>    }
+<a href=#418 id=418 data-nosnippet>418</a>    <span class="kw">if </span>!depth.is_positive() {
+<a href=#419 id=419 data-nosnippet>419</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_depth_nonpositive"</span>);
+<a href=#420 id=420 data-nosnippet>420</a>    }
+<a href=#421 id=421 data-nosnippet>421</a>    <span class="kw">super</span>::through_cut::validate_pocket_frame(frame)<span class="question-mark">?</span>;
+<a href=#422 id=422 data-nosnippet>422</a>    <span class="kw">let </span>stock_world = section.body()<span class="question-mark">?</span>;
+<a href=#423 id=423 data-nosnippet>423</a>    <span class="kw">if </span>stock_world.parents.len() &gt; <span class="number">1 </span>{
+<a href=#424 id=424 data-nosnippet>424</a>        <span class="kw">return </span>neighbor::cut(
+<a href=#425 id=425 data-nosnippet>425</a>            before,
+<a href=#426 id=426 data-nosnippet>426</a>            <span class="kw-2">&amp;</span>stock_world,
+<a href=#427 id=427 data-nosnippet>427</a>            previous,
+<a href=#428 id=428 data-nosnippet>428</a>            contour,
+<a href=#429 id=429 data-nosnippet>429</a>            entry_face_identity,
+<a href=#430 id=430 data-nosnippet>430</a>            frame,
+<a href=#431 id=431 data-nosnippet>431</a>            depth,
+<a href=#432 id=432 data-nosnippet>432</a>            profile,
+<a href=#433 id=433 data-nosnippet>433</a>            compact,
+<a href=#434 id=434 data-nosnippet>434</a>        );
+<a href=#435 id=435 data-nosnippet>435</a>    }
+<a href=#436 id=436 data-nosnippet>436</a>    <span class="kw">let </span>stock = local(<span class="kw-2">&amp;</span>stock_world, frame)<span class="question-mark">?</span>;
+<a href=#437 id=437 data-nosnippet>437</a>    <span class="kw">let </span>bounds = box_bounds(<span class="kw-2">&amp;</span>stock, entry_face_identity)<span class="question-mark">?</span>;
+<a href=#438 id=438 data-nosnippet>438</a>    <span class="kw">if </span>section.steps().is_empty() &amp;&amp; section.caps().is_empty() &amp;&amp; previous.is_empty() {
+<a href=#439 id=439 data-nosnippet>439</a>        <span class="kw">if </span>before != <span class="kw-2">&amp;</span>stock_world {
+<a href=#440 id=440 data-nosnippet>440</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_operand_mismatch"</span>);
+<a href=#441 id=441 data-nosnippet>441</a>        }
+<a href=#442 id=442 data-nosnippet>442</a>        <span class="kw">let </span><span class="kw-2">mut </span>cut = new_slab(<span class="kw-2">&amp;</span>bounds, contour, depth, profile)<span class="question-mark">?</span>;
+<a href=#443 id=443 data-nosnippet>443</a>        join::inherit(<span class="kw-2">&amp;mut </span>cut, <span class="kw-2">&amp;</span>stock, <span class="kw-2">&amp;</span>bounds)<span class="question-mark">?</span>;
+<a href=#444 id=444 data-nosnippet>444</a>        world(<span class="kw-2">&amp;mut </span>cut, frame)<span class="question-mark">?</span>;
+<a href=#445 id=445 data-nosnippet>445</a>        cut.validate_structure()<span class="question-mark">?</span>;
+<a href=#446 id=446 data-nosnippet>446</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(cut);
+<a href=#447 id=447 data-nosnippet>447</a>    }
+<a href=#448 id=448 data-nosnippet>448</a>    <span class="kw">let </span>[NativeOperation::BlindPocket { request }, suffix @ ..] = previous <span class="kw">else </span>{
+<a href=#449 id=449 data-nosnippet>449</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_history_class_unsupported"</span>);
+<a href=#450 id=450 data-nosnippet>450</a>    };
+<a href=#451 id=451 data-nosnippet>451</a>    <span class="kw">if </span>suffix.iter().any(|op| op.cap().is_none())
+<a href=#452 id=452 data-nosnippet>452</a>        || !section.steps().is_empty()
+<a href=#453 id=453 data-nosnippet>453</a>        || !section.caps().is_empty()
+<a href=#454 id=454 data-nosnippet>454</a>    {
+<a href=#455 id=455 data-nosnippet>455</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_history_class_unsupported"</span>);
+<a href=#456 id=456 data-nosnippet>456</a>    }
+<a href=#457 id=457 data-nosnippet>457</a>    <span class="kw">if </span>!dot3_q(<span class="kw-2">&amp;</span>request.frame.normal, <span class="kw-2">&amp;</span>frame.normal).is_zero() {
+<a href=#458 id=458 data-nosnippet>458</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"transverse_profile_requires_orthogonal_pocket"</span>);
+<a href=#459 id=459 data-nosnippet>459</a>    }
+<a href=#460 id=460 data-nosnippet>460</a>    <span class="kw">let </span>current = local(before, frame)<span class="question-mark">?</span>;
+<a href=#461 id=461 data-nosnippet>461</a>    <span class="kw">let </span><span class="kw-2">mut </span>first_refusal = <span class="prelude-val">None</span>;
+<a href=#462 id=462 data-nosnippet>462</a>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
+<a href=#463 id=463 data-nosnippet>463</a>        <span class="kw">let </span>axis = [<span class="kw-2">&amp;</span>frame.x_axis, <span class="kw-2">&amp;</span>frame.y_axis, <span class="kw-2">&amp;</span>frame.normal][k];
+<a href=#464 id=464 data-nosnippet>464</a>        <span class="kw">if </span>!dot3_q(<span class="kw-2">&amp;</span>request.frame.normal, axis).is_zero() {
+<a href=#465 id=465 data-nosnippet>465</a>            <span class="kw">continue</span>;
+<a href=#466 id=466 data-nosnippet>466</a>        }
+<a href=#467 id=467 data-nosnippet>467</a>        <span class="kw">let </span>a = <span class="kw">if </span>k == <span class="number">2 </span>{
+<a href=#468 id=468 data-nosnippet>468</a>            [-depth.clone(), Q::zero()]
+<a href=#469 id=469 data-nosnippet>469</a>        } <span class="kw">else </span>{
+<a href=#470 id=470 data-nosnippet>470</a>            profile_bounds(profile, k)<span class="question-mark">?
+<a href=#471 id=471 data-nosnippet>471</a>        </span>};
+<a href=#472 id=472 data-nosnippet>472</a>        <span class="kw">let </span>centre = std::array::from_fn(|j| {
+<a href=#473 id=473 data-nosnippet>473</a>            <span class="kw-2">&amp;</span>request.frame.origin[j] - <span class="kw-2">&amp;</span>frame.origin[j]
+<a href=#474 id=474 data-nosnippet>474</a>                + <span class="kw-2">&amp;</span>request.frame.x_axis[j] * <span class="kw-2">&amp;</span>request.pocket.centre[<span class="number">0</span>]
+<a href=#475 id=475 data-nosnippet>475</a>                + <span class="kw-2">&amp;</span>request.frame.y_axis[j] * <span class="kw-2">&amp;</span>request.pocket.centre[<span class="number">1</span>]
+<a href=#476 id=476 data-nosnippet>476</a>        });
+<a href=#477 id=477 data-nosnippet>477</a>        <span class="kw">let </span>projection = dot3_q(<span class="kw-2">&amp;</span>centre, axis);
+<a href=#478 id=478 data-nosnippet>478</a>        <span class="kw">let </span>disk = [
+<a href=#479 id=479 data-nosnippet>479</a>            <span class="kw-2">&amp;</span>projection - <span class="kw-2">&amp;</span>request.pocket.radius,
+<a href=#480 id=480 data-nosnippet>480</a>            <span class="kw-2">&amp;</span>projection + <span class="kw-2">&amp;</span>request.pocket.radius,
+<a href=#481 id=481 data-nosnippet>481</a>        ];
+<a href=#482 id=482 data-nosnippet>482</a>        <span class="kw">let </span>b = protected_bounds(
+<a href=#483 id=483 data-nosnippet>483</a>            <span class="kw-2">&amp;</span>current,
+<a href=#484 id=484 data-nosnippet>484</a>            k,
+<a href=#485 id=485 data-nosnippet>485</a>            <span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"feature/{}/floor"</span>, request.pocket.contour),
+<a href=#486 id=486 data-nosnippet>486</a>            <span class="kw-2">&amp;</span>disk,
+<a href=#487 id=487 data-nosnippet>487</a>        )<span class="question-mark">?</span>;
+<a href=#488 id=488 data-nosnippet>488</a>        <span class="kw">let </span>(near, lo, hi) = <span class="kw">if </span>a[<span class="number">1</span>] &lt; b[<span class="number">0</span>] {
+<a href=#489 id=489 data-nosnippet>489</a>            (<span class="bool-val">true</span>, <span class="kw-2">&amp;</span>a[<span class="number">1</span>], <span class="kw-2">&amp;</span>b[<span class="number">0</span>])
+<a href=#490 id=490 data-nosnippet>490</a>        } <span class="kw">else if </span>b[<span class="number">1</span>] &lt; a[<span class="number">0</span>] {
+<a href=#491 id=491 data-nosnippet>491</a>            (<span class="bool-val">false</span>, <span class="kw-2">&amp;</span>b[<span class="number">1</span>], <span class="kw-2">&amp;</span>a[<span class="number">0</span>])
+<a href=#492 id=492 data-nosnippet>492</a>        } <span class="kw">else </span>{
+<a href=#493 id=493 data-nosnippet>493</a>            <span class="kw">continue</span>;
+<a href=#494 id=494 data-nosnippet>494</a>        };
+<a href=#495 id=495 data-nosnippet>495</a>        <span class="kw">let </span>split = <span class="kw">crate</span>::exact::simplest_rational_between(lo, hi)
+<a href=#496 id=496 data-nosnippet>496</a>            .filter(|t| t &gt; lo &amp;&amp; t &lt; hi)
+<a href=#497 id=497 data-nosnippet>497</a>            .unwrap_or_else(|| (lo + hi) / Q::from_integer(<span class="number">2</span>.into()));
+<a href=#498 id=498 data-nosnippet>498</a>        <span class="kw">let </span><span class="kw-2">mut </span>new = bounds.clone();
+<a href=#499 id=499 data-nosnippet>499</a>        <span class="kw">let </span><span class="kw-2">mut </span>keep = bounds.clone();
+<a href=#500 id=500 data-nosnippet>500</a>        new[k][usize::from(near)] = split.clone();
+<a href=#501 id=501 data-nosnippet>501</a>        keep[k][usize::from(!near)] = split.clone();
+<a href=#502 id=502 data-nosnippet>502</a>        <span class="kw">let </span>candidate = (|| {
+<a href=#503 id=503 data-nosnippet>503</a>            <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="kw">if </span>k == <span class="number">2 </span>{
+<a href=#504 id=504 data-nosnippet>504</a>                cartesian::slab(<span class="kw-2">&amp;</span>new, contour, depth, profile)<span class="question-mark">?
+<a href=#505 id=505 data-nosnippet>505</a>            </span>} <span class="kw">else </span>{
+<a href=#506 id=506 data-nosnippet>506</a>                new_slab(<span class="kw-2">&amp;</span>new, contour, depth, profile)<span class="question-mark">?
+<a href=#507 id=507 data-nosnippet>507</a>            </span>};
+<a href=#508 id=508 data-nosnippet>508</a>            <span class="kw">let </span><span class="kw-2">mut </span>b = retained_slab(<span class="kw-2">&amp;</span>stock, <span class="kw-2">&amp;</span>bounds, <span class="kw-2">&amp;</span>keep, k)<span class="question-mark">?</span>;
+<a href=#509 id=509 data-nosnippet>509</a>            join::assemble_slabs(<span class="kw-2">&amp;mut </span>a, <span class="kw-2">&amp;mut </span>b, <span class="kw-2">&amp;</span>stock, k, <span class="kw-2">&amp;</span>split, <span class="kw-2">&amp;</span>bounds)<span class="question-mark">?</span>;
+<a href=#510 id=510 data-nosnippet>510</a>            world(<span class="kw-2">&amp;mut </span>b, frame)<span class="question-mark">?</span>;
+<a href=#511 id=511 data-nosnippet>511</a>            <span class="kw">let </span><span class="kw-2">mut </span>history = NativeHistory::new(b)<span class="question-mark">?</span>;
+<a href=#512 id=512 data-nosnippet>512</a>            <span class="kw">for </span>op <span class="kw">in </span>previous {
+<a href=#513 id=513 data-nosnippet>513</a>                history.push_operation(op.clone(), <span class="prelude-val">None</span>)<span class="question-mark">?</span>;
+<a href=#514 id=514 data-nosnippet>514</a>            }
+<a href=#515 id=515 data-nosnippet>515</a>            <span class="prelude-val">Ok</span>(history.body().clone())
+<a href=#516 id=516 data-nosnippet>516</a>        })();
+<a href=#517 id=517 data-nosnippet>517</a>        <span class="kw">match </span>candidate {
+<a href=#518 id=518 data-nosnippet>518</a>            <span class="prelude-val">Ok</span>(body) =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>(body),
+<a href=#519 id=519 data-nosnippet>519</a>            <span class="prelude-val">Err</span>(e) =&gt; {
+<a href=#520 id=520 data-nosnippet>520</a>                first_refusal.get_or_insert(e);
+<a href=#521 id=521 data-nosnippet>521</a>            }
+<a href=#522 id=522 data-nosnippet>522</a>        }
+<a href=#523 id=523 data-nosnippet>523</a>    }
+<a href=#524 id=524 data-nosnippet>524</a>    <span class="kw">if </span>first_refusal.is_none() {
+<a href=#525 id=525 data-nosnippet>525</a>        <span class="kw">match </span>crossing::build(
+<a href=#526 id=526 data-nosnippet>526</a>            before,
+<a href=#527 id=527 data-nosnippet>527</a>            <span class="kw-2">&amp;</span>stock_world,
+<a href=#528 id=528 data-nosnippet>528</a>            previous,
+<a href=#529 id=529 data-nosnippet>529</a>            contour,
+<a href=#530 id=530 data-nosnippet>530</a>            frame,
+<a href=#531 id=531 data-nosnippet>531</a>            depth,
+<a href=#532 id=532 data-nosnippet>532</a>            profile,
+<a href=#533 id=533 data-nosnippet>533</a>            compact,
+<a href=#534 id=534 data-nosnippet>534</a>            local_band,
+<a href=#535 id=535 data-nosnippet>535</a>        ) {
+<a href=#536 id=536 data-nosnippet>536</a>            <span class="prelude-val">Ok</span>(body) =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>(body),
+<a href=#537 id=537 data-nosnippet>537</a>            <span class="prelude-val">Err</span>(
+<a href=#538 id=538 data-nosnippet>538</a>                <span class="string">"crossing_nonrational_trim"
+<a href=#539 id=539 data-nosnippet>539</a>                </span>| <span class="string">"transverse_profile_backing_chart_unsupported"
+<a href=#540 id=540 data-nosnippet>540</a>                </span>| <span class="string">"crossing_rectangle_must_reach_pocket_diameter"
+<a href=#541 id=541 data-nosnippet>541</a>                </span>| <span class="string">"crossing_rectangle_must_intersect_wall_and_floor"</span>,
+<a href=#542 id=542 data-nosnippet>542</a>            ) =&gt; {}
+<a href=#543 id=543 data-nosnippet>543</a>            <span class="prelude-val">Err</span>(reason) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(reason),
+<a href=#544 id=544 data-nosnippet>544</a>        }
+<a href=#545 id=545 data-nosnippet>545</a>    }
+<a href=#546 id=546 data-nosnippet>546</a>    <span class="prelude-val">Err</span>(first_refusal.unwrap_or(<span class="string">"transverse_profile_no_certified_separator"</span>))
+<a href=#547 id=547 data-nosnippet>547</a>}
 </code></pre></div></section></main></body></html>

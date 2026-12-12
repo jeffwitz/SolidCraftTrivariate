@@ -88,134 +88,148 @@
 <a href=#85 id=85 data-nosnippet>85</a>    upper: bool,
 <a href=#86 id=86 data-nosnippet>86</a>    operation: EdgeOperation,
 <a href=#87 id=87 data-nosnippet>87</a>    w_split: <span class="kw-2">&amp;</span>Q,
-<a href=#88 id=88 data-nosnippet>88</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Composed&gt; {
-<a href=#89 id=89 data-nosnippet>89</a>    <span class="kw">let </span>[<span class="kw">_</span>, b] = <span class="kw">super</span>::sizes(operation)<span class="question-mark">?</span>;
-<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">let </span>z_cap = e.z[usize::from(upper)].clone();
-<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">let </span>own = <span class="kw">if </span>upper {
-<a href=#92 id=92 data-nosnippet>92</a>        [<span class="kw-2">&amp;</span>z_cap - <span class="kw-2">&amp;</span>b, z_cap.clone()]
-<a href=#93 id=93 data-nosnippet>93</a>    } <span class="kw">else </span>{
-<a href=#94 id=94 data-nosnippet>94</a>        [z_cap.clone(), <span class="kw-2">&amp;</span>z_cap + <span class="kw-2">&amp;</span>b]
-<a href=#95 id=95 data-nosnippet>95</a>    };
-<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">let </span>cap = CapTreatment {
-<a href=#97 id=97 data-nosnippet>97</a>        contour: String::new(),
-<a href=#98 id=98 data-nosnippet>98</a>        upper,
-<a href=#99 id=99 data-nosnippet>99</a>        operation,
-<a href=#100 id=100 data-nosnippet>100</a>    };
-<a href=#101 id=101 data-nosnippet>101</a>    <span class="kw">let </span>[qq, pp, hh] = <span class="kw">crate</span>::section_patches::cap_parent::profile(<span class="kw-2">&amp;</span>cap, <span class="kw-2">&amp;</span>own)<span class="question-mark">?</span>;
-<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">let </span>w_cap = e.w_breaks[<span class="kw">if </span>upper { e.w_breaks.len() - <span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">0 </span>}].clone();
-<a href=#103 id=103 data-nosnippet>103</a>    <span class="kw">let </span>range = <span class="kw">if </span>upper {
-<a href=#104 id=104 data-nosnippet>104</a>        [w_split.clone(), w_cap]
-<a href=#105 id=105 data-nosnippet>105</a>    } <span class="kw">else </span>{
-<a href=#106 id=106 data-nosnippet>106</a>        [w_cap, w_split.clone()]
-<a href=#107 id=107 data-nosnippet>107</a>    };
-<a href=#108 id=108 data-nosnippet>108</a>    <span class="kw">let </span>spans = e.w_breaks.len() - <span class="number">1</span>;
-<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">let </span>(nu, nv) = (e.parent.shape[<span class="number">0</span>], e.parent.shape[<span class="number">1</span>]);
-<a href=#110 id=110 data-nosnippet>110</a>    <span class="comment">// Per span: None (kept) or the span's column-independent factors.
-<a href=#111 id=111 data-nosnippet>111</a>    </span><span class="kw">struct </span>Factors {
-<a href=#112 id=112 data-nosnippet>112</a>        q: Polynomial,
-<a href=#113 id=113 data-nosnippet>113</a>        pq: Polynomial,
-<a href=#114 id=114 data-nosnippet>114</a>        a: Polynomial,
-<a href=#115 id=115 data-nosnippet>115</a>    }
-<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">let </span><span class="kw-2">mut </span>factors: Vec&lt;<span class="prelude-ty">Option</span>&lt;Factors&gt;&gt; = Vec::with_capacity(spans);
-<a href=#117 id=117 data-nosnippet>117</a>    <span class="kw">for </span>s <span class="kw">in </span><span class="number">0</span>..spans {
-<a href=#118 id=118 data-nosnippet>118</a>        <span class="kw">let </span>(w0, w1) = (<span class="kw-2">&amp;</span>e.w_breaks[s], <span class="kw-2">&amp;</span>e.w_breaks[s + <span class="number">1</span>]);
-<a href=#119 id=119 data-nosnippet>119</a>        <span class="kw">if </span>w0 &lt; <span class="kw-2">&amp;</span>range[<span class="number">0</span>] || w1 &gt; <span class="kw-2">&amp;</span>range[<span class="number">1</span>] {
-<a href=#120 id=120 data-nosnippet>120</a>            factors.push(<span class="prelude-val">None</span>);
-<a href=#121 id=121 data-nosnippet>121</a>            <span class="kw">continue</span>;
-<a href=#122 id=122 data-nosnippet>122</a>        }
-<a href=#123 id=123 data-nosnippet>123</a>        <span class="kw">let </span>(z0, z1) = (e.z_of(w0), e.z_of(w1));
-<a href=#124 id=124 data-nosnippet>124</a>        <span class="kw">let </span>(ta, tb) = ((<span class="kw-2">&amp;</span>z0 - <span class="kw-2">&amp;</span>own[<span class="number">0</span>]) / <span class="kw-2">&amp;</span>b, (<span class="kw-2">&amp;</span>z1 - <span class="kw-2">&amp;</span>own[<span class="number">0</span>]) / <span class="kw-2">&amp;</span>b);
-<a href=#125 id=125 data-nosnippet>125</a>        <span class="kw">let </span>restrict = |c: <span class="kw-2">&amp;</span>[Q]| -&gt; <span class="prelude-ty">Result</span>&lt;Polynomial&gt; {
-<a href=#126 id=126 data-nosnippet>126</a>            <span class="prelude-val">Ok</span>(poly::bernstein_to_power(<span class="kw-2">&amp;</span>poly::restrict_bernstein(
-<a href=#127 id=127 data-nosnippet>127</a>                c, <span class="kw-2">&amp;</span>ta, <span class="kw-2">&amp;</span>tb,
-<a href=#128 id=128 data-nosnippet>128</a>            )<span class="question-mark">?</span>))
-<a href=#129 id=129 data-nosnippet>129</a>        };
-<a href=#130 id=130 data-nosnippet>130</a>        <span class="kw">let </span>(q_s, p_s, h_s) = (restrict(<span class="kw-2">&amp;</span>qq)<span class="question-mark">?</span>, restrict(<span class="kw-2">&amp;</span>pp)<span class="question-mark">?</span>, restrict(<span class="kw-2">&amp;</span>hh)<span class="question-mark">?</span>);
-<a href=#131 id=131 data-nosnippet>131</a>        <span class="kw">let </span>big_q = poly::bernstein_to_power(<span class="kw-2">&amp;</span>weight_factor(e, s)<span class="question-mark">?</span>);
-<a href=#132 id=132 data-nosnippet>132</a>        <span class="kw">let </span>zl: Polynomial = <span class="macro">vec!</span>[z0.clone(), <span class="kw-2">&amp;</span>z1 - <span class="kw-2">&amp;</span>z0];
-<a href=#133 id=133 data-nosnippet>133</a>        factors.push(<span class="prelude-val">Some</span>(Factors {
-<a href=#134 id=134 data-nosnippet>134</a>            pq: poly::mul(<span class="kw-2">&amp;</span>p_s, <span class="kw-2">&amp;</span>big_q),
-<a href=#135 id=135 data-nosnippet>135</a>            a: poly::mul(<span class="kw-2">&amp;</span>big_q, <span class="kw-2">&amp;</span>poly::sub(<span class="kw-2">&amp;</span>h_s, <span class="kw-2">&amp;</span>poly::mul(<span class="kw-2">&amp;</span>q_s, <span class="kw-2">&amp;</span>zl))),
-<a href=#136 id=136 data-nosnippet>136</a>            q: q_s,
-<a href=#137 id=137 data-nosnippet>137</a>        }));
-<a href=#138 id=138 data-nosnippet>138</a>    }
-<a href=#139 id=139 data-nosnippet>139</a>    <span class="comment">// Power-basis rows of every column and span.
-<a href=#140 id=140 data-nosnippet>140</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>rows: Vec&lt;Vec&lt;[Polynomial; <span class="number">4</span>]&gt;&gt; = Vec::with_capacity(nu * nv);
-<a href=#141 id=141 data-nosnippet>141</a>    <span class="kw">let </span><span class="kw-2">mut </span>degree = e.parent.degrees[<span class="number">2</span>].max(<span class="number">1</span>);
-<a href=#142 id=142 data-nosnippet>142</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..nu {
-<a href=#143 id=143 data-nosnippet>143</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..nv {
-<a href=#144 id=144 data-nosnippet>144</a>            <span class="kw">let </span>[hx, hy, s] = <span class="kw-2">&amp;</span>field[i * nv + j];
-<a href=#145 id=145 data-nosnippet>145</a>            <span class="kw">let </span><span class="kw-2">mut </span>col = Vec::with_capacity(spans);
-<a href=#146 id=146 data-nosnippet>146</a>            <span class="kw">for </span>(span, f) <span class="kw">in </span>factors.iter().enumerate() {
-<a href=#147 id=147 data-nosnippet>147</a>                <span class="kw">let </span>[x1, y1, z1, w1] = column(e, i, j, span).map(|c| poly::bernstein_to_power(<span class="kw-2">&amp;</span>c));
-<a href=#148 id=148 data-nosnippet>148</a>                <span class="kw">let </span>row = <span class="kw">match </span>f {
-<a href=#149 id=149 data-nosnippet>149</a>                    <span class="prelude-val">None </span>=&gt; [x1, y1, z1, w1],
-<a href=#150 id=150 data-nosnippet>150</a>                    <span class="prelude-val">Some</span>(f) =&gt; [
-<a href=#151 id=151 data-nosnippet>151</a>                        poly::add(<span class="kw-2">&amp;</span>poly::mul(<span class="kw-2">&amp;</span>f.q, <span class="kw-2">&amp;</span>x1), <span class="kw-2">&amp;</span>poly::scale(<span class="kw-2">&amp;</span>f.pq, hx)),
-<a href=#152 id=152 data-nosnippet>152</a>                        poly::add(<span class="kw-2">&amp;</span>poly::mul(<span class="kw-2">&amp;</span>f.q, <span class="kw-2">&amp;</span>y1), <span class="kw-2">&amp;</span>poly::scale(<span class="kw-2">&amp;</span>f.pq, hy)),
-<a href=#153 id=153 data-nosnippet>153</a>                        poly::add(<span class="kw-2">&amp;</span>poly::mul(<span class="kw-2">&amp;</span>f.q, <span class="kw-2">&amp;</span>z1), <span class="kw-2">&amp;</span>poly::scale(<span class="kw-2">&amp;</span>f.a, s)),
-<a href=#154 id=154 data-nosnippet>154</a>                        poly::mul(<span class="kw-2">&amp;</span>f.q, <span class="kw-2">&amp;</span>w1),
-<a href=#155 id=155 data-nosnippet>155</a>                    ],
-<a href=#156 id=156 data-nosnippet>156</a>                };
-<a href=#157 id=157 data-nosnippet>157</a>                degree = row.iter().map(poly::degree).fold(degree, usize::max);
-<a href=#158 id=158 data-nosnippet>158</a>                col.push(row);
-<a href=#159 id=159 data-nosnippet>159</a>            }
-<a href=#160 id=160 data-nosnippet>160</a>            rows.push(col);
-<a href=#161 id=161 data-nosnippet>161</a>        }
-<a href=#162 id=162 data-nosnippet>162</a>    }
-<a href=#163 id=163 data-nosnippet>163</a>    <span class="kw">let </span><span class="kw-2">mut </span>controls: Vec&lt;[Q; <span class="number">4</span>]&gt; = Vec::with_capacity(nu * nv * (degree * spans + <span class="number">1</span>));
-<a href=#164 id=164 data-nosnippet>164</a>    <span class="kw">for </span>col <span class="kw">in </span><span class="kw-2">&amp;</span>rows {
-<a href=#165 id=165 data-nosnippet>165</a>        <span class="kw">let </span><span class="kw-2">mut </span>previous: <span class="prelude-ty">Option</span>&lt;[Q; <span class="number">4</span>]&gt; = <span class="prelude-val">None</span>;
-<a href=#166 id=166 data-nosnippet>166</a>        <span class="kw">for </span>row <span class="kw">in </span>col {
-<a href=#167 id=167 data-nosnippet>167</a>            <span class="kw">let </span>bern: Vec&lt;Vec&lt;Q&gt;&gt; = row
-<a href=#168 id=168 data-nosnippet>168</a>                .iter()
-<a href=#169 id=169 data-nosnippet>169</a>                .map(|p| poly::power_to_bernstein(p, degree))
-<a href=#170 id=170 data-nosnippet>170</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;<span class="kw">_</span>&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#171 id=171 data-nosnippet>171</a>            <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..=degree {
-<a href=#172 id=172 data-nosnippet>172</a>                <span class="kw">let </span>c = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>].map(|m| bern[m][k].clone());
-<a href=#173 id=173 data-nosnippet>173</a>                <span class="kw">if </span>k == <span class="number">0 </span>{
-<a href=#174 id=174 data-nosnippet>174</a>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = previous.take() {
-<a href=#175 id=175 data-nosnippet>175</a>                        <span class="comment">// Consecutive spans share their joint exactly.
-<a href=#176 id=176 data-nosnippet>176</a>                        </span><span class="kw">if </span>p != c {
-<a href=#177 id=177 data-nosnippet>177</a>                            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_span_joint"</span>);
-<a href=#178 id=178 data-nosnippet>178</a>                        }
-<a href=#179 id=179 data-nosnippet>179</a>                        <span class="kw">continue</span>;
-<a href=#180 id=180 data-nosnippet>180</a>                    }
-<a href=#181 id=181 data-nosnippet>181</a>                }
-<a href=#182 id=182 data-nosnippet>182</a>                <span class="kw">if </span>k == degree {
-<a href=#183 id=183 data-nosnippet>183</a>                    previous = <span class="prelude-val">Some</span>(c.clone());
-<a href=#184 id=184 data-nosnippet>184</a>                }
-<a href=#185 id=185 data-nosnippet>185</a>                controls.push(c);
-<a href=#186 id=186 data-nosnippet>186</a>            }
-<a href=#187 id=187 data-nosnippet>187</a>        }
-<a href=#188 id=188 data-nosnippet>188</a>    }
-<a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">let </span><span class="kw-2">mut </span>w_knots = Vec::new();
-<a href=#190 id=190 data-nosnippet>190</a>    <span class="kw">for </span>(n, kn) <span class="kw">in </span>e.w_breaks.iter().enumerate() {
-<a href=#191 id=191 data-nosnippet>191</a>        <span class="kw">let </span>times = <span class="kw">if </span>n == <span class="number">0 </span>|| n + <span class="number">1 </span>== e.w_breaks.len() {
-<a href=#192 id=192 data-nosnippet>192</a>            degree + <span class="number">1
-<a href=#193 id=193 data-nosnippet>193</a>        </span>} <span class="kw">else </span>{
-<a href=#194 id=194 data-nosnippet>194</a>            degree
-<a href=#195 id=195 data-nosnippet>195</a>        };
-<a href=#196 id=196 data-nosnippet>196</a>        <span class="kw">let </span>k = <span class="kw">crate</span>::nurbs_body::geometry::stored(kn)<span class="question-mark">?</span>;
-<a href=#197 id=197 data-nosnippet>197</a>        w_knots.extend(std::iter::repeat_n(k, times));
-<a href=#198 id=198 data-nosnippet>198</a>    }
-<a href=#199 id=199 data-nosnippet>199</a>    <span class="kw">let </span>volume = NurbsVolume {
-<a href=#200 id=200 data-nosnippet>200</a>        id: e.parent.id.clone(),
-<a href=#201 id=201 data-nosnippet>201</a>        degrees: [e.parent.degrees[<span class="number">0</span>], e.parent.degrees[<span class="number">1</span>], degree],
-<a href=#202 id=202 data-nosnippet>202</a>        knots: [
-<a href=#203 id=203 data-nosnippet>203</a>            e.parent.knots[<span class="number">0</span>].clone(),
-<a href=#204 id=204 data-nosnippet>204</a>            e.parent.knots[<span class="number">1</span>].clone(),
-<a href=#205 id=205 data-nosnippet>205</a>            w_knots,
-<a href=#206 id=206 data-nosnippet>206</a>        ],
-<a href=#207 id=207 data-nosnippet>207</a>        shape: [nu, nv, degree * spans + <span class="number">1</span>],
-<a href=#208 id=208 data-nosnippet>208</a>        controls: <span class="kw">crate</span>::curved_skeleton::integral_controls(<span class="kw-2">&amp;</span>controls)
-<a href=#209 id=209 data-nosnippet>209</a>            .map_err(|<span class="kw">_</span>| <span class="string">"native_cap_exceeds_native_integers"</span>)<span class="question-mark">?</span>,
-<a href=#210 id=210 data-nosnippet>210</a>    };
-<a href=#211 id=211 data-nosnippet>211</a>    volume.validate().map_err(|<span class="kw">_</span>| <span class="string">"native_cap_invalid_parent"</span>)<span class="question-mark">?</span>;
-<a href=#212 id=212 data-nosnippet>212</a>    <span class="prelude-val">Ok</span>(Composed {
-<a href=#213 id=213 data-nosnippet>213</a>        volume,
-<a href=#214 id=214 data-nosnippet>214</a>        w_split: w_split.clone(),
-<a href=#215 id=215 data-nosnippet>215</a>        range,
-<a href=#216 id=216 data-nosnippet>216</a>    })
-<a href=#217 id=217 data-nosnippet>217</a>}
+<a href=#88 id=88 data-nosnippet>88</a>    physical_chamfer: bool,
+<a href=#89 id=89 data-nosnippet>89</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Composed&gt; {
+<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">let </span>[a, b] = <span class="kw">super</span>::sizes(operation)<span class="question-mark">?</span>;
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">let </span>z_cap = e.z[usize::from(upper)].clone();
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">let </span>own = <span class="kw">if </span>upper {
+<a href=#93 id=93 data-nosnippet>93</a>        [<span class="kw-2">&amp;</span>z_cap - <span class="kw-2">&amp;</span>b, z_cap.clone()]
+<a href=#94 id=94 data-nosnippet>94</a>    } <span class="kw">else </span>{
+<a href=#95 id=95 data-nosnippet>95</a>        [z_cap.clone(), <span class="kw-2">&amp;</span>z_cap + <span class="kw-2">&amp;</span>b]
+<a href=#96 id=96 data-nosnippet>96</a>    };
+<a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">let </span>cap = CapTreatment {
+<a href=#98 id=98 data-nosnippet>98</a>        contour: String::new(),
+<a href=#99 id=99 data-nosnippet>99</a>        upper,
+<a href=#100 id=100 data-nosnippet>100</a>        operation,
+<a href=#101 id=101 data-nosnippet>101</a>    };
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">let </span>[qq, pp, hh] = <span class="kw">crate</span>::section_patches::cap_parent::profile(<span class="kw-2">&amp;</span>cap, <span class="kw-2">&amp;</span>own)<span class="question-mark">?</span>;
+<a href=#103 id=103 data-nosnippet>103</a>    <span class="kw">let </span>w_cap = e.w_breaks[<span class="kw">if </span>upper { e.w_breaks.len() - <span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">0 </span>}].clone();
+<a href=#104 id=104 data-nosnippet>104</a>    <span class="kw">let </span>range = <span class="kw">if </span>upper {
+<a href=#105 id=105 data-nosnippet>105</a>        [w_split.clone(), w_cap]
+<a href=#106 id=106 data-nosnippet>106</a>    } <span class="kw">else </span>{
+<a href=#107 id=107 data-nosnippet>107</a>        [w_cap, w_split.clone()]
+<a href=#108 id=108 data-nosnippet>108</a>    };
+<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">let </span>spans = e.w_breaks.len() - <span class="number">1</span>;
+<a href=#110 id=110 data-nosnippet>110</a>    <span class="kw">let </span>(nu, nv) = (e.parent.shape[<span class="number">0</span>], e.parent.shape[<span class="number">1</span>]);
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="comment">// Per span: None (kept) or the span's column-independent factors.
+<a href=#112 id=112 data-nosnippet>112</a>    </span><span class="kw">struct </span>Factors {
+<a href=#113 id=113 data-nosnippet>113</a>        q: Polynomial,
+<a href=#114 id=114 data-nosnippet>114</a>        pq: Polynomial,
+<a href=#115 id=115 data-nosnippet>115</a>        a: Polynomial,
+<a href=#116 id=116 data-nosnippet>116</a>    }
+<a href=#117 id=117 data-nosnippet>117</a>    <span class="kw">let </span><span class="kw-2">mut </span>factors: Vec&lt;<span class="prelude-ty">Option</span>&lt;Factors&gt;&gt; = Vec::with_capacity(spans);
+<a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">for </span>s <span class="kw">in </span><span class="number">0</span>..spans {
+<a href=#119 id=119 data-nosnippet>119</a>        <span class="kw">let </span>(w0, w1) = (<span class="kw-2">&amp;</span>e.w_breaks[s], <span class="kw-2">&amp;</span>e.w_breaks[s + <span class="number">1</span>]);
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="kw">if </span>w0 &lt; <span class="kw-2">&amp;</span>range[<span class="number">0</span>] || w1 &gt; <span class="kw-2">&amp;</span>range[<span class="number">1</span>] {
+<a href=#121 id=121 data-nosnippet>121</a>            factors.push(<span class="prelude-val">None</span>);
+<a href=#122 id=122 data-nosnippet>122</a>            <span class="kw">continue</span>;
+<a href=#123 id=123 data-nosnippet>123</a>        }
+<a href=#124 id=124 data-nosnippet>124</a>        <span class="kw">let </span>(z0, z1) = (e.z_of(w0), e.z_of(w1));
+<a href=#125 id=125 data-nosnippet>125</a>        <span class="kw">let </span>(ta, tb) = ((<span class="kw-2">&amp;</span>z0 - <span class="kw-2">&amp;</span>own[<span class="number">0</span>]) / <span class="kw-2">&amp;</span>b, (<span class="kw-2">&amp;</span>z1 - <span class="kw-2">&amp;</span>own[<span class="number">0</span>]) / <span class="kw-2">&amp;</span>b);
+<a href=#126 id=126 data-nosnippet>126</a>        <span class="kw">let </span>restrict = |c: <span class="kw-2">&amp;</span>[Q]| -&gt; <span class="prelude-ty">Result</span>&lt;Polynomial&gt; {
+<a href=#127 id=127 data-nosnippet>127</a>            <span class="prelude-val">Ok</span>(poly::bernstein_to_power(<span class="kw-2">&amp;</span>poly::restrict_bernstein(
+<a href=#128 id=128 data-nosnippet>128</a>                c, <span class="kw-2">&amp;</span>ta, <span class="kw-2">&amp;</span>tb,
+<a href=#129 id=129 data-nosnippet>129</a>            )<span class="question-mark">?</span>))
+<a href=#130 id=130 data-nosnippet>130</a>        };
+<a href=#131 id=131 data-nosnippet>131</a>        <span class="kw">let </span>(q_s, p_s, h_s) = (restrict(<span class="kw-2">&amp;</span>qq)<span class="question-mark">?</span>, restrict(<span class="kw-2">&amp;</span>pp)<span class="question-mark">?</span>, restrict(<span class="kw-2">&amp;</span>hh)<span class="question-mark">?</span>);
+<a href=#132 id=132 data-nosnippet>132</a>        <span class="kw">let </span>big_q = poly::bernstein_to_power(<span class="kw-2">&amp;</span>weight_factor(e, s)<span class="question-mark">?</span>);
+<a href=#133 id=133 data-nosnippet>133</a>        <span class="kw">let </span>zl: Polynomial = <span class="macro">vec!</span>[z0.clone(), <span class="kw-2">&amp;</span>z1 - <span class="kw-2">&amp;</span>z0];
+<a href=#134 id=134 data-nosnippet>134</a>        factors.push(<span class="prelude-val">Some</span>(Factors {
+<a href=#135 id=135 data-nosnippet>135</a>            pq: poly::mul(<span class="kw-2">&amp;</span>p_s, <span class="kw-2">&amp;</span>big_q),
+<a href=#136 id=136 data-nosnippet>136</a>            a: poly::mul(<span class="kw-2">&amp;</span>big_q, <span class="kw-2">&amp;</span>poly::sub(<span class="kw-2">&amp;</span>h_s, <span class="kw-2">&amp;</span>poly::mul(<span class="kw-2">&amp;</span>q_s, <span class="kw-2">&amp;</span>zl))),
+<a href=#137 id=137 data-nosnippet>137</a>            q: q_s,
+<a href=#138 id=138 data-nosnippet>138</a>        }));
+<a href=#139 id=139 data-nosnippet>139</a>    }
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="comment">// Power-basis rows of every column and span.
+<a href=#141 id=141 data-nosnippet>141</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>rows: Vec&lt;Vec&lt;[Polynomial; <span class="number">4</span>]&gt;&gt; = Vec::with_capacity(nu * nv);
+<a href=#142 id=142 data-nosnippet>142</a>    <span class="kw">let </span><span class="kw-2">mut </span>degree = e.parent.degrees[<span class="number">2</span>].max(<span class="number">1</span>);
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..nu {
+<a href=#144 id=144 data-nosnippet>144</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..nv {
+<a href=#145 id=145 data-nosnippet>145</a>            <span class="kw">let </span>[hx, hy, s] = <span class="kw-2">&amp;</span>field[i * nv + j];
+<a href=#146 id=146 data-nosnippet>146</a>            <span class="kw">let </span><span class="kw-2">mut </span>col = Vec::with_capacity(spans);
+<a href=#147 id=147 data-nosnippet>147</a>            <span class="kw">for </span>(span, f) <span class="kw">in </span>factors.iter().enumerate() {
+<a href=#148 id=148 data-nosnippet>148</a>                <span class="kw">let </span>[x1, y1, z1, w1] = column(e, i, j, span).map(|c| poly::bernstein_to_power(<span class="kw-2">&amp;</span>c));
+<a href=#149 id=149 data-nosnippet>149</a>                <span class="kw">let </span>row = <span class="kw">match </span>f {
+<a href=#150 id=150 data-nosnippet>150</a>                    <span class="prelude-val">None </span>=&gt; [x1, y1, z1, w1],
+<a href=#151 id=151 data-nosnippet>151</a>                    <span class="prelude-val">Some</span>(f) =&gt; {
+<a href=#152 id=152 data-nosnippet>152</a>                        <span class="comment">// On an existing circular meridian the physical height is
+<a href=#153 id=153 data-nosnippet>153</a>                        // rational. Use its homogeneous numerator to intersect
+<a href=#154 id=154 data-nosnippet>154</a>                        // the chamfer plane, rather than the linear span height.
+<a href=#155 id=155 data-nosnippet>155</a>                        </span><span class="kw">let </span>offset = <span class="kw">if </span>physical_chamfer {
+<a href=#156 id=156 data-nosnippet>156</a>                            <span class="kw">let </span>z_start = <span class="kw-2">&amp;</span>own[usize::from(!upper)];
+<a href=#157 id=157 data-nosnippet>157</a>                            <span class="kw">let </span>delta = poly::sub(<span class="kw-2">&amp;</span>z1, <span class="kw-2">&amp;</span>poly::scale(<span class="kw-2">&amp;</span>w1, z_start));
+<a href=#158 id=158 data-nosnippet>158</a>                            <span class="kw">let </span>slope = <span class="kw">if </span>upper { <span class="kw-2">&amp;</span>a / <span class="kw-2">&amp;</span>b } <span class="kw">else </span>{ -<span class="kw-2">&amp;</span>a / <span class="kw-2">&amp;</span>b };
+<a href=#159 id=159 data-nosnippet>159</a>                            poly::scale(<span class="kw-2">&amp;</span>delta, <span class="kw-2">&amp;</span>(slope / q(e.control(i, j, e.k0())[<span class="number">3</span>])))
+<a href=#160 id=160 data-nosnippet>160</a>                        } <span class="kw">else </span>{
+<a href=#161 id=161 data-nosnippet>161</a>                            f.pq.clone()
+<a href=#162 id=162 data-nosnippet>162</a>                        };
+<a href=#163 id=163 data-nosnippet>163</a>                        [
+<a href=#164 id=164 data-nosnippet>164</a>                            poly::add(<span class="kw-2">&amp;</span>poly::mul(<span class="kw-2">&amp;</span>f.q, <span class="kw-2">&amp;</span>x1), <span class="kw-2">&amp;</span>poly::scale(<span class="kw-2">&amp;</span>offset, hx)),
+<a href=#165 id=165 data-nosnippet>165</a>                            poly::add(<span class="kw-2">&amp;</span>poly::mul(<span class="kw-2">&amp;</span>f.q, <span class="kw-2">&amp;</span>y1), <span class="kw-2">&amp;</span>poly::scale(<span class="kw-2">&amp;</span>offset, hy)),
+<a href=#166 id=166 data-nosnippet>166</a>                            poly::add(<span class="kw-2">&amp;</span>poly::mul(<span class="kw-2">&amp;</span>f.q, <span class="kw-2">&amp;</span>z1), <span class="kw-2">&amp;</span>poly::scale(<span class="kw-2">&amp;</span>f.a, s)),
+<a href=#167 id=167 data-nosnippet>167</a>                            poly::mul(<span class="kw-2">&amp;</span>f.q, <span class="kw-2">&amp;</span>w1),
+<a href=#168 id=168 data-nosnippet>168</a>                        ]
+<a href=#169 id=169 data-nosnippet>169</a>                    }
+<a href=#170 id=170 data-nosnippet>170</a>                };
+<a href=#171 id=171 data-nosnippet>171</a>                degree = row.iter().map(poly::degree).fold(degree, usize::max);
+<a href=#172 id=172 data-nosnippet>172</a>                col.push(row);
+<a href=#173 id=173 data-nosnippet>173</a>            }
+<a href=#174 id=174 data-nosnippet>174</a>            rows.push(col);
+<a href=#175 id=175 data-nosnippet>175</a>        }
+<a href=#176 id=176 data-nosnippet>176</a>    }
+<a href=#177 id=177 data-nosnippet>177</a>    <span class="kw">let </span><span class="kw-2">mut </span>controls: Vec&lt;[Q; <span class="number">4</span>]&gt; = Vec::with_capacity(nu * nv * (degree * spans + <span class="number">1</span>));
+<a href=#178 id=178 data-nosnippet>178</a>    <span class="kw">for </span>col <span class="kw">in </span><span class="kw-2">&amp;</span>rows {
+<a href=#179 id=179 data-nosnippet>179</a>        <span class="kw">let </span><span class="kw-2">mut </span>previous: <span class="prelude-ty">Option</span>&lt;[Q; <span class="number">4</span>]&gt; = <span class="prelude-val">None</span>;
+<a href=#180 id=180 data-nosnippet>180</a>        <span class="kw">for </span>row <span class="kw">in </span>col {
+<a href=#181 id=181 data-nosnippet>181</a>            <span class="kw">let </span>bern: Vec&lt;Vec&lt;Q&gt;&gt; = row
+<a href=#182 id=182 data-nosnippet>182</a>                .iter()
+<a href=#183 id=183 data-nosnippet>183</a>                .map(|p| poly::power_to_bernstein(p, degree))
+<a href=#184 id=184 data-nosnippet>184</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;<span class="kw">_</span>&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#185 id=185 data-nosnippet>185</a>            <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..=degree {
+<a href=#186 id=186 data-nosnippet>186</a>                <span class="kw">let </span>c = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>].map(|m| bern[m][k].clone());
+<a href=#187 id=187 data-nosnippet>187</a>                <span class="kw">if </span>k == <span class="number">0 </span>{
+<a href=#188 id=188 data-nosnippet>188</a>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = previous.take() {
+<a href=#189 id=189 data-nosnippet>189</a>                        <span class="comment">// Consecutive spans share their joint exactly.
+<a href=#190 id=190 data-nosnippet>190</a>                        </span><span class="kw">if </span>p != c {
+<a href=#191 id=191 data-nosnippet>191</a>                            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_span_joint"</span>);
+<a href=#192 id=192 data-nosnippet>192</a>                        }
+<a href=#193 id=193 data-nosnippet>193</a>                        <span class="kw">continue</span>;
+<a href=#194 id=194 data-nosnippet>194</a>                    }
+<a href=#195 id=195 data-nosnippet>195</a>                }
+<a href=#196 id=196 data-nosnippet>196</a>                <span class="kw">if </span>k == degree {
+<a href=#197 id=197 data-nosnippet>197</a>                    previous = <span class="prelude-val">Some</span>(c.clone());
+<a href=#198 id=198 data-nosnippet>198</a>                }
+<a href=#199 id=199 data-nosnippet>199</a>                controls.push(c);
+<a href=#200 id=200 data-nosnippet>200</a>            }
+<a href=#201 id=201 data-nosnippet>201</a>        }
+<a href=#202 id=202 data-nosnippet>202</a>    }
+<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">let </span><span class="kw-2">mut </span>w_knots = Vec::new();
+<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">for </span>(n, kn) <span class="kw">in </span>e.w_breaks.iter().enumerate() {
+<a href=#205 id=205 data-nosnippet>205</a>        <span class="kw">let </span>times = <span class="kw">if </span>n == <span class="number">0 </span>|| n + <span class="number">1 </span>== e.w_breaks.len() {
+<a href=#206 id=206 data-nosnippet>206</a>            degree + <span class="number">1
+<a href=#207 id=207 data-nosnippet>207</a>        </span>} <span class="kw">else </span>{
+<a href=#208 id=208 data-nosnippet>208</a>            degree
+<a href=#209 id=209 data-nosnippet>209</a>        };
+<a href=#210 id=210 data-nosnippet>210</a>        <span class="kw">let </span>k = <span class="kw">crate</span>::nurbs_body::geometry::stored(kn)<span class="question-mark">?</span>;
+<a href=#211 id=211 data-nosnippet>211</a>        w_knots.extend(std::iter::repeat_n(k, times));
+<a href=#212 id=212 data-nosnippet>212</a>    }
+<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span>volume = NurbsVolume {
+<a href=#214 id=214 data-nosnippet>214</a>        id: e.parent.id.clone(),
+<a href=#215 id=215 data-nosnippet>215</a>        degrees: [e.parent.degrees[<span class="number">0</span>], e.parent.degrees[<span class="number">1</span>], degree],
+<a href=#216 id=216 data-nosnippet>216</a>        knots: [
+<a href=#217 id=217 data-nosnippet>217</a>            e.parent.knots[<span class="number">0</span>].clone(),
+<a href=#218 id=218 data-nosnippet>218</a>            e.parent.knots[<span class="number">1</span>].clone(),
+<a href=#219 id=219 data-nosnippet>219</a>            w_knots,
+<a href=#220 id=220 data-nosnippet>220</a>        ],
+<a href=#221 id=221 data-nosnippet>221</a>        shape: [nu, nv, degree * spans + <span class="number">1</span>],
+<a href=#222 id=222 data-nosnippet>222</a>        controls: <span class="kw">crate</span>::curved_skeleton::integral_controls(<span class="kw-2">&amp;</span>controls)
+<a href=#223 id=223 data-nosnippet>223</a>            .map_err(|<span class="kw">_</span>| <span class="string">"native_cap_exceeds_native_integers"</span>)<span class="question-mark">?</span>,
+<a href=#224 id=224 data-nosnippet>224</a>    };
+<a href=#225 id=225 data-nosnippet>225</a>    volume.validate().map_err(|<span class="kw">_</span>| <span class="string">"native_cap_invalid_parent"</span>)<span class="question-mark">?</span>;
+<a href=#226 id=226 data-nosnippet>226</a>    <span class="prelude-val">Ok</span>(Composed {
+<a href=#227 id=227 data-nosnippet>227</a>        volume,
+<a href=#228 id=228 data-nosnippet>228</a>        w_split: w_split.clone(),
+<a href=#229 id=229 data-nosnippet>229</a>        range,
+<a href=#230 id=230 data-nosnippet>230</a>    })
+<a href=#231 id=231 data-nosnippet>231</a>}
 </code></pre></div></section></main></body></html>

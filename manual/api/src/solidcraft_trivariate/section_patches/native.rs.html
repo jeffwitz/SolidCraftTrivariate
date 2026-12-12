@@ -839,16 +839,23 @@
 <a href=#836 id=836 data-nosnippet>836</a>                    EdgeOperation::Fillet { radius_mm: size }
 <a href=#837 id=837 data-nosnippet>837</a>                },
 <a href=#838 id=838 data-nosnippet>838</a>            };
-<a href=#839 id=839 data-nosnippet>839</a>            <span class="kw">let </span>plan =
-<a href=#840 id=840 data-nosnippet>840</a>                <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, first + i / <span class="number">4 </span>% <span class="kw">super</span>::<span class="kw">super</span>::CAP_LAYOUTS.len())
-<a href=#841 id=841 data-nosnippet>841</a>                    .unwrap()
-<a href=#842 id=842 data-nosnippet>842</a>                    .unwrap();
-<a href=#843 id=843 data-nosnippet>843</a>            <span class="kw">let </span>body = checked_capped(plan, <span class="kw-2">&amp;</span>[cap], <span class="bool-val">true</span>).unwrap();
-<a href=#844 id=844 data-nosnippet>844</a>            <span class="macro">assert!</span>(!body.certified_spans(<span class="number">4096</span>).unwrap().is_empty());
-<a href=#845 id=845 data-nosnippet>845</a>            <span class="macro">assert!</span>(
-<a href=#846 id=846 data-nosnippet>846</a>                <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, first + <span class="kw">super</span>::<span class="kw">super</span>::CAP_LAYOUTS.len()).is_none()
-<a href=#847 id=847 data-nosnippet>847</a>            );
-<a href=#848 id=848 data-nosnippet>848</a>        }
-<a href=#849 id=849 data-nosnippet>849</a>    }
-<a href=#850 id=850 data-nosnippet>850</a>}
+<a href=#839 id=839 data-nosnippet>839</a>            <span class="kw">let </span>plan = <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(
+<a href=#840 id=840 data-nosnippet>840</a>                <span class="kw-2">&amp;</span>recipe,
+<a href=#841 id=841 data-nosnippet>841</a>                first
+<a href=#842 id=842 data-nosnippet>842</a>                    + i / <span class="number">4
+<a href=#843 id=843 data-nosnippet>843</a>                        </span>% <span class="kw">super</span>::<span class="kw">super</span>::CAP_LAYOUTS
+<a href=#844 id=844 data-nosnippet>844</a>                            .iter()
+<a href=#845 id=845 data-nosnippet>845</a>                            .take_while(|(<span class="kw">_</span>, p)| !<span class="macro">matches!</span>(p, <span class="kw">super</span>::<span class="kw">super</span>::CornerPlan::Frame(<span class="kw">_</span>)))
+<a href=#846 id=846 data-nosnippet>846</a>                            .count(),
+<a href=#847 id=847 data-nosnippet>847</a>            )
+<a href=#848 id=848 data-nosnippet>848</a>            .unwrap()
+<a href=#849 id=849 data-nosnippet>849</a>            .unwrap();
+<a href=#850 id=850 data-nosnippet>850</a>            <span class="kw">let </span>body = checked_capped(plan, <span class="kw-2">&amp;</span>[cap], <span class="bool-val">true</span>).unwrap();
+<a href=#851 id=851 data-nosnippet>851</a>            <span class="macro">assert!</span>(!body.certified_spans(<span class="number">4096</span>).unwrap().is_empty());
+<a href=#852 id=852 data-nosnippet>852</a>            <span class="macro">assert!</span>(
+<a href=#853 id=853 data-nosnippet>853</a>                <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, first + <span class="kw">super</span>::<span class="kw">super</span>::CAP_LAYOUTS.len()).is_none()
+<a href=#854 id=854 data-nosnippet>854</a>            );
+<a href=#855 id=855 data-nosnippet>855</a>        }
+<a href=#856 id=856 data-nosnippet>856</a>    }
+<a href=#857 id=857 data-nosnippet>857</a>}
 </code></pre></div></section></main></body></html>

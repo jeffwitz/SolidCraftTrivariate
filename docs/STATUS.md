@@ -12,7 +12,10 @@ SolidCraft CLI accepted a 0.25 mm fillet followed by either 0.125 or
 OCCT volume checks. Three seeded suites of 50 cases passed. No change
 to solver admission. No pending owner decision for this class.
 
-**Terminal junctions (experiment).** [FreeCAD controls and native limitations](blockers/2026-12-12-terminal-junctions.md). Remove the tip at first contact on the regular pyramid probe. Native faceted apex construction remains open. No further owner input required for the probe.
+**Terminal junctions (experiment).** [FreeCAD controls and native limitations](blockers/2026-12-12-terminal-junctions.md). Remove the tip at first contact on the regular pyramid probe. [Native terminal charts](capabilities/terminal-charts.md) now cover regular
+pyramid experiments. All 58 cases passed interface, Jacobian and OCCT checks.
+The SolidCraft apex operator and a certified conic approximation bound
+remain open. No further owner input required for the probe.
 
 **Successive exterior edges.** [Original sketch lineage](capabilities/selective-stock-edges.md)
 now drives adjacent picks and replay on the same stock cap. Equal fillets,

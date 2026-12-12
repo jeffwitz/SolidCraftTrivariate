@@ -33,6 +33,7 @@ use crate::edge_ops::EdgeOperation;
 use crate::json::{object, Json};
 use crate::nurbs_body::NurbsBody;
 
+mod continuation;
 type Result<T> = std::result::Result<T, &'static str>;
 
 /// Schema of a sidecar revision.
@@ -763,8 +764,26 @@ fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
                     let actual = faces
                         .map(|r| r.lineage.field("sketch_entity_id")?.text())
                         .collect::<Result<std::collections::BTreeSet<_>>>()?;
-                    selection.wall_feature.starts_with("outer/")
-                        && actual.into_iter().eq(entities.iter().map(String::as_str))
+                    let mut expected = std::collections::BTreeSet::new();
+                    for entry in edits {
+                        if let NativeOperation::CapTreatment {
+                            selection: s,
+                            operation: op,
+                            entities: ids,
+                        } = &entry.operation
+                        {
+                            if s == selection
+                                && std::mem::discriminant(op) == std::mem::discriminant(operation)
+                            {
+                                for id in ids {
+                                    if !expected.insert(id.as_str()) {
+                                        return Err("duplicate_cap_entity");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    selection.wall_feature.starts_with("outer/") && actual == expected
                 }
             }
             NativeOperation::TransverseProfile { request } => {

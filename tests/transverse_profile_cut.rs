@@ -1212,3 +1212,63 @@ fn selective_stock_replacement_and_stale_selection() {
         assert!(NativeFeature::from_json(&data).is_err());
     }
 }
+
+#[test]
+fn successive_original_stock_edges() {
+    let mut seed = 0x1234_u64;
+    let op = |round: bool, n: i128| {
+        let d = RationalMeasure {
+            numerator: n,
+            denominator: 16,
+        };
+        if round {
+            EdgeOperation::Fillet { radius_mm: d }
+        } else {
+            EdgeOperation::Chamfer {
+                setback_first_mm: d,
+                setback_second_mm: d,
+            }
+        }
+    };
+    for i in 0..50usize {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let size = [4, 6, 8][i % 3];
+        let off = [(seed % 9) as i64 - 4, ((seed >> 8) % 7) as i64 - 3];
+        let mut f = stock(size, off, false);
+        let a = i % 4;
+        let b = (a + 1) % 4;
+        let upper = i / 4 % 2 == 0;
+        let (first, second) = match i / 8 % 5 {
+            0 => (op(true, 2), op(true, 2)),
+            1 => (op(false, 2), op(false, 3)),
+            2 => (op(true, 2), op(false, 3)),
+            3 => (op(false, 3), op(true, 2)),
+            _ => (op(true, 2), op(false, 2)),
+        };
+        let apply = |f: &mut NativeFeature, id, kind| {
+            f.continue_cap("stock-outline", upper, kind, vec![format!("e{id}")])
+        };
+        apply(&mut f, a, first).unwrap();
+        let mut f = NativeFeature::from_json(&f.to_json()).unwrap();
+        if i == 0 {
+            let original = f.to_json();
+            assert!(apply(&mut f, b, op(true, 1)).is_err());
+            assert!(apply(&mut f, b, op(false, 1)).is_err());
+            assert_eq!(f.to_json(), original);
+        }
+        apply(&mut f, b, second).unwrap_or_else(|e| panic!("case {i}: {e}"));
+        let restored = NativeFeature::from_json(&f.to_json()).unwrap();
+        assert_eq!(restored.definition_body().unwrap(), *f.body());
+        assert_eq!(f.edits().len(), if first == second { 1 } else { 2 });
+        f.body().export_step_split_edges().unwrap();
+        let mut other = stock(size, off, false);
+        apply(&mut other, b, second).unwrap();
+        apply(&mut other, a, first).unwrap();
+        if first == second
+            || matches!(first, EdgeOperation::Fillet { .. })
+            || matches!(second, EdgeOperation::Fillet { .. })
+        {
+            assert_eq!(other.body(), f.body());
+        }
+    }
+}

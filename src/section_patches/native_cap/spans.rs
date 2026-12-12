@@ -85,8 +85,9 @@ pub(super) fn compose(
     upper: bool,
     operation: EdgeOperation,
     w_split: &Q,
+    physical_chamfer: bool,
 ) -> Result<Composed> {
-    let [_, b] = super::sizes(operation)?;
+    let [a, b] = super::sizes(operation)?;
     let z_cap = e.z[usize::from(upper)].clone();
     let own = if upper {
         [&z_cap - &b, z_cap.clone()]
@@ -147,12 +148,25 @@ pub(super) fn compose(
                 let [x1, y1, z1, w1] = column(e, i, j, span).map(|c| poly::bernstein_to_power(&c));
                 let row = match f {
                     None => [x1, y1, z1, w1],
-                    Some(f) => [
-                        poly::add(&poly::mul(&f.q, &x1), &poly::scale(&f.pq, hx)),
-                        poly::add(&poly::mul(&f.q, &y1), &poly::scale(&f.pq, hy)),
-                        poly::add(&poly::mul(&f.q, &z1), &poly::scale(&f.a, s)),
-                        poly::mul(&f.q, &w1),
-                    ],
+                    Some(f) => {
+                        // On an existing circular meridian the physical height is
+                        // rational. Use its homogeneous numerator to intersect
+                        // the chamfer plane, rather than the linear span height.
+                        let offset = if physical_chamfer {
+                            let z_start = &own[usize::from(!upper)];
+                            let delta = poly::sub(&z1, &poly::scale(&w1, z_start));
+                            let slope = if upper { &a / &b } else { -&a / &b };
+                            poly::scale(&delta, &(slope / q(e.control(i, j, e.k0())[3])))
+                        } else {
+                            f.pq.clone()
+                        };
+                        [
+                            poly::add(&poly::mul(&f.q, &x1), &poly::scale(&offset, hx)),
+                            poly::add(&poly::mul(&f.q, &y1), &poly::scale(&offset, hy)),
+                            poly::add(&poly::mul(&f.q, &z1), &poly::scale(&f.a, s)),
+                            poly::mul(&f.q, &w1),
+                        ]
+                    }
                 };
                 degree = row.iter().map(poly::degree).fold(degree, usize::max);
                 col.push(row);

@@ -1004,7 +1004,7 @@ impl NativeHistory {
 
     /// Replace edits `k..` by `list[k..]`, applied from the state before
     /// `k`; all or nothing.
-    fn replay(
+    pub(super) fn replay(
         &mut self,
         k: usize,
         list: Vec<NativeRequest>,

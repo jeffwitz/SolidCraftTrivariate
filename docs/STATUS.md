@@ -1,5 +1,11 @@
 # Project status
 
+**Successive exterior edges.** [Original sketch lineage](capabilities/selective-stock-edges.md)
+now drives adjacent picks and replay on the same stock cap. Equal fillets,
+different chamfers and compatible mixed joints are supported subject to
+the local support certificate. Unequal fillet radii remain open. No owner
+decision needed for this subset.
+
 **Selective exterior edges.** Leave “Traiter le contour entier” unchecked
 and select one or several design edges of a single outer stock cap.
 An optional sorted entity set on cap_treatment survives save, replacement

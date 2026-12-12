@@ -1,6 +1,8 @@
 Run a native analysis and inspect it in FieldCraft
 ==================================================
 
+For a complete illustrated walkthrough, follow :doc:`../tutorials/pocket-study`.
+
 Current native studies
 ----------------------
 

@@ -4,6 +4,7 @@ Tutorials
 .. toctree::
    :maxdepth: 1
 
+   pocket-study
    compact-pocket
    solidcraft-plugin
 

@@ -211,3 +211,22 @@ volume check on a rectangular stock of perimeter L, the removed volume
 is L times the integral of the inward offset minus four times the integral
 of its square. For an equal chamfer of size d these integrals are d²/2 and
 d³/3. For a fillet they are d²(1−π/4) and d³(5/3−π/2).
+
+## Local perimeter at construction
+
+For a single rectangular stock with a treated circular opening and an
+intersecting transverse rectangle, the SolidCraft adapter requests
+`set_local_transverse_profile`. In the local-perimeter-v3 validation
+context it isolates the exterior during construction. The width is the
+smaller of the pocket radius and half the minimum clearance from the
+treated opening to the stock. The trim events retain their existing
+midpoint split along the actual bounded cutter wall. The opening's
+axial break stops at partial interfaces with straight peripheral columns.
+Cuts through those columns still create real external edges. There is
+no promise of a single STEP face per wall. The existing chart orientation,
+coverage, trace and approximation checks still apply. Insufficient
+clearance or invalid charts refuse construction. No solver admission is
+implied. Layered v1 and compact v2 histories retain their original
+construction on replay. Connected stock and disjoint cuts retain the
+existing construction. Test `local_perimeters_after_crossing` covers 50
+seeded stocks and checks exterior axial spans before editing.

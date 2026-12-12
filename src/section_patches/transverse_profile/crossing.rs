@@ -322,6 +322,7 @@ pub(super) fn build(
     depth: &Q,
     profile: &Json,
     compact: bool,
+    local_band: bool,
 ) -> Result<NurbsBody> {
     construct(
         before,
@@ -332,6 +333,7 @@ pub(super) fn build(
         depth,
         profile,
         compact,
+        local_band,
         None,
     )
 }
@@ -355,6 +357,7 @@ pub(in crate::section_patches) fn isolate(
         &p.depth,
         &p.profile,
         true,
+        false,
         Some(width),
     )
 }
@@ -369,6 +372,7 @@ fn construct(
     depth: &Q,
     profile: &Json,
     compact: bool,
+    local_band: bool,
     collar: Option<Q>,
 ) -> Result<NurbsBody> {
     let [NativeOperation::BlindPocket { request }, suffix @ ..] = prior else {
@@ -488,6 +492,23 @@ fn construct(
         world(&mut original, &axes)?;
         if original != *before {
             return Err("crossing_support_history_mismatch");
+        }
+        cut.collar = Some(width);
+    }
+    if local_band && cut.setback.is_positive() {
+        let clearance = cut.stock[..2]
+            .iter()
+            .flat_map(|[lo, hi]| [-lo, hi.clone()])
+            .min()
+            .ok_or("crossing_collar_clearance")?
+            - &cut.radius
+            - &cut.setback;
+        let width = cut
+            .radius
+            .clone()
+            .min(clearance / Q::from_integer(2.into()));
+        if !width.is_positive() {
+            return Err("crossing_collar_clearance");
         }
         cut.collar = Some(width);
     }

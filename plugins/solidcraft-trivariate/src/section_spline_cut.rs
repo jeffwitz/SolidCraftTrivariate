@@ -226,7 +226,7 @@ fn transverse(
     };
     let identity = bind_feature_identity(&mut feature, reference, feature_id)?;
     let cut = feature
-        .set_transverse_profile(request)
+        .set_local_transverse_profile(request)
         .map_err(|e| bad("contour", transverse_message(e)))?;
     let (step, revision, _) = publish(&feature, None)?;
     Ok((

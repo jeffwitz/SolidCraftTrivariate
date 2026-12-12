@@ -1,11 +1,23 @@
 # Project status
 
-**Terminal junctions (experiment).** [FreeCAD controls and native limitations](blockers/2026-12-12-terminal-junctions.md). Remove the tip at first contact on the regular pyramid probe. Native unequal-radius and apex construction remain open. No further owner input required for the probe.
+**Local perimeter and unequal fillets.** New SolidCraft single-stock
+[crossings](capabilities/rectangular-cut-crossing-circular-pocket.md)
+isolate the treated opening during construction. The reconstructed
+desktop part has 38 parents, including 11 straight perimeter columns
+with one axial span each. Prior validation contexts retain their replay.
+[Selected exterior edges](capabilities/selective-stock-edges.md) support
+two distinct radii using a bounded second meridian and a shared corner.
+SolidCraft CLI accepted a 0.25 mm fillet followed by either 0.125 or
+0.375 mm on its neighbor. Four saved documents passed native replay and
+OCCT volume checks. Three seeded suites of 50 cases passed. No change
+to solver admission. No pending owner decision for this class.
+
+**Terminal junctions (experiment).** [FreeCAD controls and native limitations](blockers/2026-12-12-terminal-junctions.md). Remove the tip at first contact on the regular pyramid probe. Native faceted apex construction remains open. No further owner input required for the probe.
 
 **Successive exterior edges.** [Original sketch lineage](capabilities/selective-stock-edges.md)
 now drives adjacent picks and replay on the same stock cap. Equal fillets,
 different chamfers and compatible mixed joints are supported subject to
-the local support certificate. Unequal fillet radii remain open. No owner
+the local support certificate. Two different radii now use common-depth replay. No owner
 decision needed for this subset.
 
 **Selective exterior edges.** Leave “Traiter le contour entier” unchecked
@@ -15,7 +27,7 @@ and replay. Old whole-contour records are unchanged. The crossed-stock
 support now shares one verified prefix replay between identity verification
 and band construction. The seeded suite covers the 14 proper nonempty
 subsets of a rectangular perimeter. See [selection and limits](capabilities/selective-stock-edges.md).
-Arbitrary subsegments, independent sizes on one cap and nonorthogonal
+Arbitrary subsegments, three different radii on one cap and nonorthogonal
 free ends remain open.
 
 **Nonconforming stock perimeter support.** The opening treatment previously

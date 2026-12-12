@@ -226,3 +226,63 @@ fn vertex_pyramids_cover_unit_cube_in_each_orientation() {
         }
     }
 }
+
+/// Integrate in exactly the sectors used for the Bernstein lower bounds.
+/// Each octant has volume 1/8. A positive corner needs no Duffy transform.
+pub(crate) fn sector_points(
+    gauss: &[(f64, f64)],
+    corners: &[crate::nurbs_body::map_class::SectorCorner],
+) -> Result<Vec<WeightedPoint>, &'static str> {
+    let tensor = cell_points(gauss, &[])?;
+    let mut out = Vec::with_capacity((8 + 5 * corners.len()) * tensor.len());
+    for mask in 0..8 {
+        let upper = [0, 1, 2].map(|a| mask & (1 << a) != 0);
+        let emit = |v: Vector| [0, 1, 2].map(|a| if upper[a] { 1. - v[a] / 2. } else { v[a] / 2. });
+        let Some(corner) = corners.iter().find(|c| c.upper == upper) else {
+            out.extend(tensor.iter().map(|&(v, w)| (emit(v), w / 8.)));
+            continue;
+        };
+        for axes in crate::nurbs_body::map_class::ORDERS {
+            for &([r, s, t], weight) in &tensor {
+                let mut x = [0.; 3];
+                let mut jac = r * r * s / 8.;
+                for (a, y) in axes.into_iter().zip([r, r * s, r * s * t]) {
+                    x[a] = match corner.powers[a] {
+                        1 => y,
+                        2 => {
+                            jac *= 2. * y;
+                            y * y
+                        }
+                        _ => return Err("invalid sector power"),
+                    };
+                }
+                let p = emit(x);
+                if p.iter().any(|&v| v <= 0. || v >= 1.) {
+                    return Err("sector point rounded to boundary");
+                }
+                out.push((p, weight * jac));
+            }
+        }
+    }
+    Ok(out)
+}
+
+#[test]
+fn powered_octants_preserve_cube_moments() {
+    use crate::nurbs_body::map_class::SectorCorner;
+    let g = crate::elasticity::gauss(8).unwrap();
+    for mask in 0..8 {
+        let upper = [0, 1, 2].map(|a| mask & (1 << a) != 0);
+        let points = sector_points(
+            &g,
+            &[SectorCorner {
+                upper,
+                powers: [2, 1, 2],
+            }],
+        )
+        .unwrap();
+        let sum: f64 = points.iter().map(|([x, y, z], w)| x * y * z * w).sum();
+        assert!((sum - 0.125).abs() < 1e-12);
+        assert!(points.iter().all(|(_, w)| *w > 0.));
+    }
+}

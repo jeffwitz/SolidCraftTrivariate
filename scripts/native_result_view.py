@@ -36,8 +36,11 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None):
         samples = np.stack(np.meshgrid(x, x, x, indexing="ij"), axis=-1).reshape(-1, 3)
         # Clip only display samples on certified singular edges or vertices. Samples
         # and coordinates move together, so no stress is assigned to the rail.
+        corners = cell.get("singular_corners", [])
         if "singular_vertex" in cell:
-            corner = np.asarray(cell["singular_vertex"], dtype=float)
+            corners = [cell["singular_vertex"]]
+        for vertex in corners:
+            corner = np.asarray(vertex, dtype=float)
             mask = (samples == corner).all(axis=1)
             samples[mask] += (1 - 2 * corner) / (4 * subdivisions)
         for (axis, upper), (other, side) in cell.get("rails", []):

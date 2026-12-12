@@ -135,3 +135,38 @@ exhaustion, inconsistent traces, incomplete interface cover and the named
 Jacobian near misses were refused. On the sharp and filleted native
 histories the same preparation yielded respectively 9 and 13 cells, 4 and
 8 simple singular rails, and 123 and 171 scalar DOFs.
+
+## Mixed corner sectors
+
+The exact fallback applies to positive weights and a nonnegative numerator
+net after the simpler classes fail. It excludes collapsed rails. For each
+of the eight half cubes use inward distances from its outer corner.
+If the corner coefficient is positive the determinant is bounded below
+throughout this half cube. Otherwise a positive Bernstein coefficient
+with inward indices e gives a lower bound proportional to the monomial
+x^e because all opposite factors are at least 1/2.
+
+Try exponents p_i in {1,2}, selecting one triple per corner. In each of
+the six orders set x_i=y_i^p_i/2 with y in ordered coordinates (r,rs,rst).
+The Jacobian of this substitution is r²s times the product of the
+three factors p_i y_i^(p_i-1)/2. For every suffix of each order require
+sum(p_i e_i) < sum(p_i) on that suffix for one positive coefficient
+per order. Terms of total degree six or more can never qualify. This
+exact integer test gives nonnegative powers in the upper bound on the
+transformed reciprocal determinant including the volume measure. It
+bounds every Q2 stiffness entry since cofactors and parameter gradients
+are bounded. A missing witness refuses admission. Positive affine
+restrictions preserve the bound since each inward distance on the source
+is at least its child width times the like-oriented child distance.
+
+The automatic rule uses those same oriented sectors and positive
+weights. No extra mechanical unknowns. Integration points rounded to
+a boundary are refused. Display samples avoid mixed singular corners.
+The certificate establishes neither pointwise stress accuracy at a
+junction nor a prescribed quadrature error. See the [planner sweep](../reviews/cap-plan/README.md).
+
+The optional `edit_cap_for_analysis` returns the edit and its plan
+together or neither. It uses the normal cap tolerances and refuses an
+insufficient budget. Tests include 50 transformed crossing-rail maps,
+50 translated, rotated and scaled stocks, inadequate budgets and a
+noncollapsed double zero with divergent reciprocal determinant.

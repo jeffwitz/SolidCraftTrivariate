@@ -137,14 +137,6 @@ fn analyze(degrees: [usize; 3], controls: &[[i64; 4]]) -> Result<MapClass> {
     let original = degrees;
     let (degrees, coefficients) = homogeneous_jacobian_coefficients(degrees, controls)?;
     let rails = detect(degrees, &coefficients);
-    if let Some(first) = rails.first() {
-        if rails
-            .iter()
-            .any(|r| r.map(|(axis, _)| axis) != first.map(|(axis, _)| axis))
-        {
-            return Err("intersecting or nonparallel singular rails");
-        }
-    }
     if let [rail] = rails.as_slice() {
         if collapsed(original, controls, rail) && quadratic(degrees, &coefficients, rail) {
             return Ok(MapClass::QuadraticPole(*rail));
@@ -165,7 +157,16 @@ fn analyze(degrees: [usize; 3], controls: &[[i64; 4]]) -> Result<MapClass> {
             }
         }
     }
-    prove(degrees, &coefficients, &rails, 0)?;
+    let parallel = rails
+        .windows(2)
+        .all(|r| r[0].map(|a| a.0) == r[1].map(|a| a.0));
+    if !parallel || prove(degrees, &coefficients, &rails, 0).is_err() {
+        if rails.iter().any(|r| collapsed(original, controls, r)) {
+            return Err("unproved collapsed trace");
+        }
+        let corners = sector_plan(degrees, &coefficients)?;
+        return Ok(MapClass::Sectors { rails, corners });
+    }
     if rails.is_empty() {
         return Ok(MapClass::Regular);
     }
@@ -328,12 +329,16 @@ pub enum MapClass {
     SimpleVertex([bool; 3]),
     SimplePole(Rail),
     QuadraticPole(Rail),
+    Sectors {
+        rails: Vec<Rail>,
+        corners: Vec<SectorCorner>,
+    },
 }
 impl MapClass {
     pub(crate) fn parts(&self) -> (&[Rail], Option<[bool; 3]>, Option<Rail>) {
         match self {
             Self::Regular => (&[], None, None),
-            Self::SimpleEdges(e) => (e, None, None),
+            Self::SimpleEdges(e) | Self::Sectors { rails: e, .. } => (e, None, None),
             Self::SimpleVertex(v) => (&[], Some(*v), None),
             Self::SimplePole(e) | Self::QuadraticPole(e) => {
                 (std::slice::from_ref(e), None, Some(*e))
@@ -371,5 +376,101 @@ impl super::NurbsBody {
                 })
             })
             .collect()
+    }
+}
+
+/// A corner of the integration cube and the positive integer powers used
+/// on inward distances. Other corners have a strictly positive constant.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SectorCorner {
+    pub upper: [bool; 3],
+    pub powers: [usize; 3],
+}
+pub(crate) const ORDERS: [[usize; 3]; 6] = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+];
+
+/// In each half cube, every positive Bernstein term bounds the determinant
+/// below by a positive multiple of its inward monomial. Under x_i=y_i^p_i,
+/// y_order=(r,rs,rst), the Jacobian exponent for each variable is its
+/// suffix sum of powers minus one. A witness per ordering therefore bounds
+/// the pulled-back reciprocal determinant including the volume measure.
+fn sector_plan(d: [usize; 3], c: &[BigRational]) -> Result<Vec<SectorCorner>> {
+    if c.iter().any(Signed::is_negative) {
+        return Err("sector proof requires nonnegative coefficients");
+    }
+    let mut out = vec![];
+    for mask in 0..8 {
+        let upper = [0, 1, 2].map(|a| mask & (1 << a) != 0);
+        let mut terms = Vec::new();
+        for (i, _) in c.iter().enumerate().filter(|(_, v)| v.is_positive()) {
+            let at = indices(d, i);
+            let exp = [0, 1, 2].map(|a| if upper[a] { d[a] - at[a] } else { at[a] });
+            if exp.iter().sum::<usize>() < 6 {
+                terms.push(exp);
+            }
+        }
+        if terms.contains(&[0; 3]) {
+            continue;
+        }
+        let powers = (0usize..8)
+            .map(|bits| [0, 1, 2].map(|a| 1 + ((bits >> a) & 1usize)))
+            .find(|p| {
+                ORDERS.iter().all(|order| {
+                    terms.iter().any(|e| {
+                        let (mut need, mut have) = (0, 0);
+                        order.iter().rev().all(|&a| {
+                            need += p[a] * e[a];
+                            have += p[a];
+                            need < have
+                        })
+                    })
+                })
+            })
+            .ok_or("unproved integrability in a native corner sector")?;
+        out.push(SectorCorner { upper, powers });
+    }
+    Ok(out)
+}
+
+#[test]
+fn generated_junctions_have_integrable_sector_witnesses() {
+    // X=(s,t,w*(s*t+w/2)), det=s*t+w. The zero rails intersect
+    // but neither is collapsed. Transform the physical and chart axes.
+    let mut state = 0x94ab67_u32;
+    for seed in 0..50 {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        let shift = seed % 3;
+        let scale = 1 + i64::from(state % 17);
+        let d = [0, 1, 2].map(|a| [1, 1, 2][(a + shift) % 3]);
+        let net = (0..12)
+            .map(|n| {
+                let at = indices(d, n);
+                let mut u = [0i64; 3];
+                for a in 0..3 {
+                    u[(a + shift) % 3] = if (seed >> a) & 1 == 1 {
+                        d[a] - at[a]
+                    } else {
+                        at[a]
+                    } as i64;
+                }
+                let [s, t, w] = u;
+                let xyz = [0, 1, 2].map(|a| {
+                    let sign = if (seed >> a) & 1 == 1 { -1 } else { 1 };
+                    scale * sign * [2 * s, 2 * t, w * s * t + i64::from(w == 2)][(a + shift) % 3]
+                        + i64::from(state % 37)
+                });
+                [xyz[0], xyz[1], xyz[2], 2]
+            })
+            .collect::<Vec<_>>();
+        let MapClass::Sectors { rails, corners } = analyze(d, &net).unwrap() else {
+            panic!("missing sectors")
+        };
+        assert_eq!((rails.len(), corners.len()), (2, 3));
     }
 }

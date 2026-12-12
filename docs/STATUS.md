@@ -2,6 +2,8 @@
 
 **[Open the RTD manual](https://jeffwitz.github.io/SolidCraftTrivariate/manual/).** The root MANUEL-RTD.html opens the published edition. See [documentation paths](README.md) for offline access, sources and generated output. No owner decision pending.
 
+**Atlas trace audit.** The cylinder wall follows the mapped disk grid. The collapsed-edge panels share one subdivision count and the crossed cylinders use the same section throughout. `make check-docs-figures` verifies the visible rail endpoints in the SVG. No geometry changes.
+
 **[Illustrated reference](https://jeffwitz.github.io/SolidCraftTrivariate/manual/reference/).** The visual index connects geometry, field spaces and quadrature. See the [illustration workflow](rtd/reference/illustration-workflow.rst) for regeneration. Analytical diagrams and archived numerical fields are labeled separately. No solver changes or new qualification.
 
 **[Manual audit](reviews/manual-diataxis.md).** The compact-pocket lesson,

@@ -116,34 +116,24 @@ def maps():
             a, b = disk(u, v)
             return (x + 97 * a, 198 - 97 * b) if i == 1 else (x + 108 * a, 145 - 39 * b)
 
+        n = 8
         if i == 2:
-            p.line(
-                [
-                    (x + 108 * cos(pi * t / 50), 250 + 39 * sin(pi * t / 50))
-                    for t in range(51)
-                ]
-                + [(x - 108, 145), (x + 108, 145)],
-                INK,
-                2,
-                MINT,
-            )
-            for k in range(3):
-                p.curve(
-                    lambda t: (x + 108 * cos(pi * t), 145 + 35 * k + 39 * sin(pi * t)),
-                    GREEN,
-                    1,
-                )
-            for k in range(1, 8):
-                a = k * pi / 8
-                p.line(
-                    [
-                        (x + 108 * cos(a), 145 + 39 * sin(a)),
-                        (x + 108 * cos(a), 250 + 39 * sin(a)),
-                    ],
-                    GREEN,
-                    1,
-                )
-        p.grid(f)
+            # Traverse the visible half of the same three parameter edges.
+            # Sample each grid interval with the same chords as Plate.grid.
+            def rim(k, count):
+                t = k / count - 0.5
+                return f(max(0, min(1, t)), max(-t, t - 1, 0))
+
+            front = [rim(k, 32) for k in range(65)]
+            p.line([(a, b + 105) for a, b in front] + front[::-1], INK, 2, MINT)
+            for depth in (35, 70):
+                p.line([(a, b + depth) for a, b in front], GREEN, 1)
+            for k in range(1, 2 * n):
+                if k in (n // 2, 3 * n // 2):
+                    continue  # The two front corners are highlighted below.
+                a, b = rim(k, n)
+                p.line([(a, b), (a, b + 105)], GREEN, 1.25)
+        p.grid(f, n)
         for u in [0, 1]:
             for v in [0, 1]:
                 a, b = f(u, v)
@@ -253,7 +243,7 @@ def integration():
         ["Three parameter nodes", "A single physical point", "Constrained Q2 trace"],
     )
     p.box(65, 118, 190, 154, MINT)
-    p.grid(lambda u, v: (65 + 190 * u, 272 - 154 * v), 4)
+    p.grid(lambda u, v: (65 + 190 * u, 272 - 154 * v), 8)
     for i in range(3):
         p.dot(65, 118 + 77 * i, 6)
         p.text(43, 124 + 77 * i, ["A", "B", "C"][i])
@@ -721,6 +711,7 @@ def examples():
         "Equal-radius cylinders   /   common transverse coordinate",
         ["Section at fixed y", "Moving intersection", "Separating planes"],
     )
+    section_y = sqrt(92**2 - 57**2)
     for i, x in enumerate(p.centers):
         if i == 0:
             p.box(x - 96, 142, 192, 114, MINT, GREEN)
@@ -738,13 +729,13 @@ def examples():
                     3,
                 )
             p.line(
-                [(x + 46, 199 - 46 * sqrt(3)), (x + 46, 199 + 46 * sqrt(3))],
+                [(x + section_y, 199 - 57), (x + section_y, 199 + 57)],
                 INK,
                 1.5,
                 dash=True,
             )
             for a in [-1, 1]:
-                p.dot(x + 46, 199 + a * 46 * sqrt(3), 4, INK)
+                p.dot(x + section_y, 199 + a * 57, 4, INK)
         else:
             p.line([(x, 103), (x, 295)], LIGHT)
             p.line([(x - 96, 199), (x + 96, 199)], LIGHT)

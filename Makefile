@@ -161,6 +161,7 @@ docs-figures:
 check-docs-figures:
 	python3 scripts/generate_kernel_figures.py --check
 	python3 scripts/manual_atlas/plates.py --check
+	python3 scripts/manual_atlas/check_traces.py
 check-docs-status:
 	python3 scripts/sync_public_overview.py
 docs-inputs: docs-figures

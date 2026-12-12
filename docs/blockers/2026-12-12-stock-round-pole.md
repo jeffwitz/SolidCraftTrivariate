@@ -25,3 +25,5 @@ cancellation for the constrained basis, then integrate constrained
 functions before assembling stiffness. Verify load transfer and field
 evaluation separately. This changes analysis admission and the field
 space. Keep the existing refusal until that extension is qualified.
+
+Update: [constrained Q2 reception](../reviews/stock-round-pole/README.md) resolves the exterior study. The original unconstrained space remains inadmissible.

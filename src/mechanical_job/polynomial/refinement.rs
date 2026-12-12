@@ -29,11 +29,12 @@ pub(super) fn check_budget(count: usize, level: usize, budget: usize) -> Result<
 
 pub(super) fn subcells(
     source: &BezierCellView,
+    bounds: [[Ratio; 2]; 3],
     rails: &[[(usize, bool); 2]],
     level: usize,
 ) -> Result<Vec<Subcell>> {
     let degrees = source.block.degrees;
-    if level == 0 {
+    if level == 0 && bounds == source.domain {
         let controls = source
             .block
             .controls
@@ -50,7 +51,7 @@ pub(super) fn subcells(
     let steps = 1usize
         .checked_shl(u32::try_from(level).map_err(|_| "h level exceeds supported range")?)
         .ok_or("h-refined cell count overflow")?;
-    let cuts = source.domain.map(|interval| {
+    let cuts = bounds.map(|interval| {
         let [lo, hi] = interval.map(rational);
         let width = (&hi - &lo) / num_bigint::BigInt::from(steps);
         (0..=steps)
@@ -72,19 +73,21 @@ pub(super) fn subcells(
             .collect::<Result<Vec<_>>>()?;
         let geometry = RationalBezierMap::native_span(degrees, controls)
             .map_err(|_| "invalid restricted native span map")?;
-        let [a, b, c] = domain.map(|v| Ok([stored(&v[0])?, stored(&v[1])?]) as Result<_>);
+        let [a, b, c] = domain.map(|v| Ok([stored(&v[0])?, stored(&v[1])?]) as Result<[Ratio; 2]>);
+        let domain = [a?, b?, c?];
         // An orientation-preserving affine restriction preserves the parent
         // certificate and retains precisely the rails touched by this child.
         let rails = rails
             .iter()
             .copied()
             .filter(|r| {
-                r.iter()
-                    .all(|&(axis, upper)| at[axis] == if upper { steps - 1 } else { 0 })
+                r.iter().all(|&(axis, upper)| {
+                    domain[axis][usize::from(upper)] == source.domain[axis][usize::from(upper)]
+                })
             })
             .collect();
         result.push(Subcell {
-            domain: [a?, b?, c?],
+            domain,
             rails,
             geometry,
         });
@@ -113,8 +116,8 @@ mod tests {
         .unwrap();
         assert!(body.insert_knot(0, Ratio::new(1, 2).unwrap(), 1).is_err());
         let source = body.extract_bezier().unwrap().remove(0);
-        let full = subcells(&source, &[], 0).unwrap().remove(0);
-        let children = subcells(&source, &[], 1).unwrap();
+        let full = subcells(&source, source.domain, &[], 0).unwrap().remove(0);
+        let children = subcells(&source, source.domain, &[], 1).unwrap();
         assert_eq!(children.len(), 8);
         let probe = [0.2, 0.4, 0.7];
         for (at, child) in crate::exact::spline_tensor::coordinates([2; 3]).zip(children) {

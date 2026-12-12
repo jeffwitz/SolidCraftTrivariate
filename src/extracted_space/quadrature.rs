@@ -81,6 +81,25 @@ pub fn cell_points(
     Ok(points)
 }
 
+/// Partition by largest inward coordinate. Each pyramid has Jacobian r².
+pub(crate) fn vertex_points(
+    gauss: &[(f64, f64)],
+    high: [bool; 3],
+) -> Result<Vec<WeightedPoint>, &'static str> {
+    let mut out = Vec::new();
+    for ([r, s, t], weight) in cell_points(gauss, &[])? {
+        for mut pos in [[r, r * s, r * t], [r * t, r, r * s], [r * s, r * t, r]] {
+            for i in 0..3 {
+                if high[i] {
+                    pos[i] = 1. - pos[i];
+                }
+            }
+            out.push((pos, weight * r * r));
+        }
+    }
+    Ok(out)
+}
+
 fn parallel_corners(rails: &[Rail]) -> Result<([usize; 2], [[bool; 2]; 2]), &'static str> {
     let mut corners = [[false; 2]; 2];
     let mut axes = rails[0].map(|(axis, _)| axis);
@@ -185,6 +204,25 @@ mod tests {
             vec![(f64::NAN, 1.)],
         ] {
             assert!(cell_points(&bad, &[]).is_err());
+        }
+    }
+}
+
+#[test]
+fn vertex_pyramids_cover_unit_cube_in_each_orientation() {
+    let g = crate::elasticity::gauss(4).unwrap();
+    for mask in 0..8 {
+        let high = std::array::from_fn(|i| mask & (1 << i) != 0);
+        let points = vertex_points(&g, high).unwrap();
+        assert_eq!(points.len(), 3 * 4usize.pow(3));
+        for degree in 0..=3 {
+            for axis in 0..3 {
+                let integral = points
+                    .iter()
+                    .map(|(p, w)| w * p[axis].powi(degree))
+                    .sum::<f64>();
+                assert!((integral - 1. / f64::from(degree + 1)).abs() < 1e-12);
+            }
         }
     }
 }

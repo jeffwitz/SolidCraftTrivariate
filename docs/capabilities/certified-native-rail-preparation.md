@@ -9,7 +9,9 @@ of injectivity and material coverage. Each homogeneous weight must be
 positive. Store no temporary cuts in the native body. Analysis preparation
 closes an exact tensor grid under the oriented affine interface maps and the
 bounds of design-side regions using the existing native conforming-view
-restriction routines. Budget, extraction or coefficient-storage failures
+restriction routines. If a restricted integer control net overflows, certify the
+original span and restrict its homogeneous controls in arbitrary precision
+before numerical evaluation. Budget, domain and extraction failures still
 refuse the operation. Native parent degree and homogeneous controls are
 independent of the displacement field.
 
@@ -35,8 +37,8 @@ Jacobian numerator N = det(H_u,H_v,H_w,H). The physical normalized-cell
 Jacobian is N/W⁴, where W is bounded above and below by the largest and
 smallest positive homogeneous weights. A candidate rail is a complete
 parameter edge on which every coefficient of the restricted numerator
-vanishes. This profile admits disjoint parallel simple rails and regular
-cells. Crossing rails, a collapsed face, interior folds and unproved
+vanishes. This profile admits regular cells, disjoint parallel simple rails and
+either a single certified quadratic pole or a single simple vertex per cell. Crossing rails, a collapsed face, interior folds and unproved
 positivity are refused.
 
 The proof permits up to six successive binary halvings along cycling axes.
@@ -49,7 +51,7 @@ ratios bound N/(s+t). The dyadic affine leaf maps and the weight bounds
 preserve positive finite lower and upper constants in the original cell.
 The proof gives positive inward derivatives on the entire rail, including
 its endpoints. A matrix of rank at most one has a zero cofactor matrix,
-so its determinant cannot have these first derivatives. On each certified
+so its determinant cannot have these first derivatives. On each certified simple
 rail the geometry has rank exactly two.
 
 Each active polynomial parametric gradient is bounded on its cell, and
@@ -64,7 +66,47 @@ form. It provides no pointwise stress accuracy at a singular rail.
 Named tests cover the original sharp and filleted native pockets. Generated
 exact triangular maps with Jacobian 2(u+v) exercise chart reflections, cyclic
 axis permutations, translations and uniform scalings. Negative examples
-include a double zero, an isolated vertex and a folded region.
+include an uncollapsed double zero, an isolated vertex and a folded region.
+
+## Quadratic collapsed edge
+
+For one complete edge, first verify all its homogeneous controls project
+to the same point by exact cross multiplication with positive weights.
+In inward transverse coordinates s,t require both numerator degrees at
+least two. Require zero Bernstein coefficients for transverse index
+sum below two and strictly positive coefficients everywhere else.
+This is the support of (s+t)² in that degree, so comparison of coefficients
+and the positive weight bounds give c(s+t)² ≤ det J ≤ C(s+t)² with c>0.
+
+A freely varying edge trace can have infinite energy. Identify the three
+Q2 nodal coefficients on the collapsed edge componentwise. The existing
+incidence map carries the same equality across neighbors and refined
+subcells. No proximity-based ties. Sum the corresponding values and
+parametric gradients before inverse mapping in every sample, including
+loads. Output still expands to the original 27 nodal slots per cell.
+
+Let u run along the pole. The geometry derivative X_u and every constrained
+basis derivative N_u vanish there. They are O(s+t) by smoothness of the
+rational span with positive weights. Each term in cof(J) grad N contains
+one such factor, so its squared norm divided by det J is bounded. The
+existing transverse Duffy map then gives a bounded integrand times its
+radial factor. No clipping, no claim of pointwise stress accuracy at the
+pole. A noncollapsed quadratic edge or an unproved bound remains refused.
+
+Tests cover 50 seeded transformed maps with determinant proportional to
+(s+t)(s+2t), a noncollapsed double zero, Q2 partition of unity, gradient
+sum, h refinement and preservation of the original control net.
+
+## Simple isolated vertex
+
+Require one zero corner coefficient and strict positivity of all others.
+Comparison with the Bernstein coefficients of the sum of the three inward
+coordinates bounds the determinant above and below by positive multiples
+of that sum. The stiffness density grows at most as its reciprocal. Split
+the cube by largest inward coordinate r into three pyramids. Each map
+(r,rs,rt) up to axis permutation contributes r² to the measure, giving
+an integrable O(r) bound for all Q2 pairs without constraints. The apex
+is excluded from stress sampling. See the [desktop study](../reviews/stock-round-pole/README.md).
 
 ## Reception
 

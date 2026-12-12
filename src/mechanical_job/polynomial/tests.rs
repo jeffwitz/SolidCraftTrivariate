@@ -291,3 +291,62 @@ fn certified_rail_solves_generated_extrusions_under_axial_traction() {
 }
 
 mod hanging_trace;
+
+#[test]
+fn collapsed_pole_trace_is_single_valued_under_refinement() {
+    // X=(2s,2t(s+t),2u(s+t)), det=8(s+t)(s+2t).
+    let controls = (0..12)
+        .map(|n| {
+            let (i, j, k) = (n / 6, n / 2 % 3, n % 2);
+            [2 * i, i * j + 2 * i64::from(j == 2), k * (2 * i + j), 1]
+        })
+        .collect();
+    let parent = NurbsVolume::from_bezier(&BracketBlock {
+        id: "pole".into(),
+        degrees: [1, 2, 1],
+        controls,
+    })
+    .unwrap();
+    let body = NurbsBody {
+        parents: vec![parent],
+        interfaces: vec![],
+        embedded_edges: vec![],
+        boundary_regions: (0..6)
+            .map(|i| DesignBoundaryRegion {
+                region: side("pole", i / 2, i % 2 == 1),
+                feature: "boundary".into(),
+                lineage: Json::Null,
+                metadata: object([]),
+            })
+            .collect(),
+    };
+    let saved = body.to_json();
+    for level in 0..=1 {
+        let space = space::build_certified_at_level(&body, 8, level).unwrap();
+        let n = 2 * (1usize << level) + 1;
+        assert_eq!(space.ndof, n.pow(3) - (n - 1));
+        let mut poles = BTreeSet::new();
+        for cell in &space.cells {
+            if cell.rails.is_empty() {
+                continue;
+            }
+            poles.extend(cell.dofs[..3].iter().copied());
+            let (_, basis) = cell.sample([0.01, 0.02, 0.4]).unwrap();
+            assert_eq!(basis.dofs.len(), 25);
+            assert!((basis.values.iter().sum::<f64>() - 1.).abs() < 1e-12);
+            for axis in 0..3 {
+                assert!(
+                    basis
+                        .physical_gradients
+                        .iter()
+                        .map(|g| g[axis])
+                        .sum::<f64>()
+                        .abs()
+                        < 1e-9
+                );
+            }
+        }
+        assert_eq!(poles.len(), 1);
+        assert_eq!(body.to_json(), saved);
+    }
+}

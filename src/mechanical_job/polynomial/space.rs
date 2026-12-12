@@ -24,6 +24,8 @@ pub(super) struct Cell {
     pub dofs: [usize; 27],
     pub rails: Vec<[(usize, bool); 2]>,
     geometry: RationalBezierMap,
+    pub vertex: Option<[bool; 3]>,
+    pole: Option<[usize; 3]>,
 }
 
 pub(super) fn index(n: usize) -> [usize; 3] {
@@ -50,14 +52,30 @@ impl Cell {
             ]
         });
         let db = uvw.map(|x| [4. * x - 3., 4. - 8. * x, 4. * x - 1.]);
-        let mut values = Vec::with_capacity(27);
-        let mut gradients = Vec::with_capacity(27);
+        let mut dofs = Vec::with_capacity(27);
+        let mut values: Vec<f64> = Vec::with_capacity(27);
+        let mut gradients: Vec<Vector> = Vec::with_capacity(27);
         for n in 0..27 {
             let at = index(n);
             let v = [0, 1, 2].map(|a| b[a][at[a]]);
             let d = [0, 1, 2].map(|a| db[a][at[a]] * v[(a + 1) % 3] * v[(a + 2) % 3]);
-            values.push(v.iter().product());
-            gradients.push([0, 1, 2].map(|c| (0..3).map(|a| d[a] * cof[a][c]).sum::<f64>() / det));
+            // Reduce parametric derivatives before applying J^-T.
+            // A constant trace kills the longitudinal derivative on the
+            // pole. Other cofactors contain the vanishing pole tangent.
+            // Thus the numerator is O(s+t) and the stiffness integrable.
+            if let Some([i, _, _]) = self.pole.filter(|&[_, j, k]| n == j || n == k) {
+                values[i] += v.iter().product::<f64>();
+                for a in 0..3 {
+                    gradients[i][a] += d[a];
+                }
+            } else {
+                dofs.push(self.dofs[n]);
+                values.push(v.iter().product());
+                gradients.push(d);
+            }
+        }
+        for d in &mut gradients {
+            *d = [0, 1, 2].map(|c| (0..3).map(|a| d[a] * cof[a][c]).sum::<f64>() / det);
         }
         Ok((
             ElementGeometrySample {
@@ -66,7 +84,7 @@ impl Cell {
                 determinant: det,
             },
             ElementBasisSample {
-                dofs: self.dofs.to_vec(),
+                dofs,
                 values,
                 physical_gradients: gradients,
             },
@@ -133,16 +151,17 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
     let mut by_parent = BTreeMap::<String, Vec<_>>::new();
     if let Some(budget) = budget {
         let views = body
-            .exact_conforming_cells(budget)
+            .analysis_spans(budget)
             .map_err(|_| "native conforming span extraction failed or exceeded cell budget")?;
         super::refinement::check_budget(views.len(), level, budget)?;
         for cell in views {
             by_parent
-                .entry(cell.parent_id.clone())
+                .entry(cell.0.parent_id.clone())
                 .or_default()
                 .push(cell);
         }
     }
+    let mut ties = Vec::new();
     let mut count = 0;
     let mut cells = Vec::new();
     let mut lattices = Vec::new();
@@ -160,21 +179,27 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
             parent
                 .extract_bezier()
                 .map_err(|_| "native span extraction failed")?
+                .into_iter()
+                .map(|v| {
+                    let domain = v.domain;
+                    (v, domain)
+                })
+                .collect()
         };
-        for source in views {
-            let rails = if certified {
-                certificate::classify(source.block.degrees, &source.block.controls)?
+        for (source, bounds) in views {
+            let (rails, vertex) = if certified {
+                certificate::analyze(source.block.degrees, &source.block.controls)?
             } else {
-                Vec::new()
+                (Vec::new(), None)
             };
-            for restricted in super::refinement::subcells(&source, &rails, level)? {
+            for restricted in super::refinement::subcells(&source, bounds, &rails, level)? {
                 let coords = restricted.domain.map(|[a, b]| {
                     let lo = q(a);
                     let hi = q(b);
                     let mid = (&lo + &hi) / num_bigint::BigInt::from(2);
                     [lo, mid, hi]
                 });
-                let dofs = std::array::from_fn(|n| {
+                let dofs: [usize; 27] = std::array::from_fn(|n| {
                     let at = index(n);
                     let key = [0, 1, 2].map(|a| coords[a][at[a]].clone());
                     *nodes.entry(key).or_insert_with(|| {
@@ -182,7 +207,31 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
                         count - 1
                     })
                 });
+                let pole = restricted
+                    .rails
+                    .iter()
+                    .find(|r| {
+                        certificate::collapsed(source.block.degrees, &source.block.controls, r)
+                    })
+                    .map(|rail| {
+                        let axis = 3 - rail[0].0 - rail[1].0;
+                        let first = rail
+                            .iter()
+                            .map(|&(a, hi)| usize::from(hi) * 2 * [9, 3, 1][a])
+                            .sum::<usize>();
+                        [0, 1, 2].map(|i| first + i * [9, 3, 1][axis])
+                    });
+                if let Some([a, b, c]) = pole {
+                    ties.extend([(dofs[a], dofs[b]), (dofs[a], dofs[c])]);
+                }
                 cells.push(Cell {
+                    vertex: vertex.filter(|v| {
+                        (0..3).all(|a| {
+                            let end = usize::from(v[a]);
+                            source.domain[a][end] == restricted.domain[a][end]
+                        })
+                    }),
+                    pole,
                     rails: restricted.rails,
                     patch,
                     domain: restricted.domain,
@@ -194,6 +243,9 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
         lattices.push(nodes);
     }
     let mut sets = UnionFind::new(count);
+    for (a, b) in ties {
+        sets.join(a, b);
+    }
     let mut groups = UnionFind::new(lattices.len());
     for interface in &body.interfaces {
         let a = ids[&interface.first.parent_id];

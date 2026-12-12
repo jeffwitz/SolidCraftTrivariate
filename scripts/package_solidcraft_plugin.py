@@ -7,6 +7,72 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
+ENGLISH = {
+    "Construction volumique native et simulation élastique des corps NURBS.": "Native solid modelling and elastic analysis of NURBS bodies.",
+    "Esquisse (0 = dernière)": "Sketch (0 = latest)",
+    "Corps cible": "Target body",
+    "Profondeur (mm)": "Depth (mm)",
+    "Opération sur la matière": "Operation",
+    "Automatique": "Automatic",
+    "Ajouter de la matière": "Add material",
+    "Enlever de la matière": "Remove material",
+    "Nouveau corps": "New body",
+    "Extrusion": "Extrude",
+    "Congé": "Fillet",
+    "Traiter le contour entier de la face d’extrémité": "Treat the entire end face contour",
+    "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.": "Select a segment on a native extrusion to treat its entire contour.",
+    "Arêtes": "Edges",
+    "Rayon (mm)": "Radius (mm)",
+    "Chanfrein": "Chamfer",
+    "Sélectionnez une arête de conception. Pour chanfreiner le fond d’une poche circulaire, cliquez sur un arc à la jonction de la paroi et du fond. Le chanfrein couvre le cercle entier.": "Select a design edge. To chamfer the floor of a circular pocket, select an arc where the wall meets the floor. The chamfer covers the whole circle.",
+    "Publier les cotes": "Publish dimensions",
+    "Créer des paramètres favoris dans SolidCraft pour ce corps natif.": "Create favorite parameters in SolidCraft for this native body.",
+    "Actualiser": "Refresh",
+    "Rejouer les cotes depuis les paramètres SolidCraft et leurs expressions.": "Replay the dimensions using SolidCraft parameters and expressions.",
+    "Matériau": "Material",
+    "Corps natif (facultatif si unique)": "Native body (optional for a single body)",
+    "Module de Young E (MPa)": "Young’s modulus E (MPa)",
+    "Coefficient de Poisson ν": "Poisson ratio ν",
+    "Encastrement": "Clamp",
+    "Sélectionnez les faces du corps à immobiliser.": "Select the faces to fix.",
+    "Faces encastrées": "Clamped faces",
+    "Appuis": "Supports",
+    "Sélectionnez les faces recevant une traction uniforme.": "Select the faces for uniform traction.",
+    "Faces chargées": "Loaded faces",
+    "Calculer": "Solve",
+    "Élasticité 3D · champ polynomial Q2, interfaces C⁰. Rust utilise Gauss ou Duffy selon la cellule certifiée.": "3D elasticity with polynomial Q2 fields and C⁰ interfaces. Rust uses Gauss or Duffy integration for each certified cell.",
+    "Moteur": "Solver",
+    "Rust — certifié": "Rust — certified",
+    "G+Smo — cartes régulières": "G+Smo — regular maps",
+    "MFEM — cartes régulières": "MFEM — regular maps",
+    "Quadrature (points par direction)": "Quadrature (points per direction)",
+    "Raffinement h (Rust uniquement)": "h refinement (Rust only)",
+    "État du calcul": "Solution status",
+    "Consultez le calcul associé à la révision actuelle.": "Inspect the solution for the current revision.",
+    "État": "Status",
+    "Résultats": "Results",
+    "Ouvrez les champs mécaniques du calcul courant.": "Open mechanical fields from the current solution.",
+    "Post-traitement": "Post-processing",
+    "Étude élastique": "Elastic study",
+    "Énergie (N·mm)": "Energy (N·mm)",
+    "Propriétés": "Properties",
+    "Conditions aux limites": "Boundary conditions"
+}
+
+
+def english_labels(node):
+    """Translate presentation strings only, preserving command identifiers."""
+    if isinstance(node, list):
+        for item in node:
+            english_labels(item)
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("label", "title", "name", "description") and isinstance(value, str):
+                node[key] = ENGLISH.get(value, value)
+            else:
+                english_labels(value)
+
+
 def design_ribbon(manifest):
     labels = {"extrude": "Extrusion", "fillet": "Congé", "chamfer": "Chanfrein", "publish-dimensions": "Publier les cotes", "refresh-dimensions": "Actualiser"}
     fields = {"source_feature_id": "Esquisse (0 = dernière)", "target_body": "Corps cible",

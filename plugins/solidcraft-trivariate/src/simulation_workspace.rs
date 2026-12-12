@@ -23,7 +23,7 @@ impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
             ui_version: 1,
             panels: vec![PanelSpec {
                 id: "etude".into(),
-                title: "Étude élastique".into(),
+                title: text(&manifest["runtime"]["ui"]["panels"][0]["title"]),
                 zones: vec![DockZone::Right],
                 layout: Layout {
                     root: 0,

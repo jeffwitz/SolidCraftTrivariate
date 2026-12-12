@@ -1,11 +1,13 @@
 # Detached native studies in FieldCraft
 
-**Capability.** The optional Linux desktop patch adds a French IGA editor to
+**Capability.** The optional Linux desktop patch adds an IGA editor to
 FieldCraft 0.10.1 when launched with the study companion. The unmodified
 FieldCraft release cannot run it. The editor works on a snapshot. All variants
 are separate from the SolidCraft document and its plugin profile.
 
 ## Start
+
+The study panel defaults to French. Set `SCT_STUDY_LANGUAGE=en` before starting the companion for English controls. The optional SolidCraft ribbon uses `bash scripts/headless_plugin/build.sh WORKSPACE --english-ribbon` to compile the English UI declarations into the component and package the matching manifest. See the [walkthrough](../rtd/tutorials/pocket-study.rst) for the full setup. This option does not translate every diagnostic or rename existing parameters.
 
 Build with `bash scripts/build_fieldcraft_post.sh`. The desktop dependencies
 are the same as for the [interactive viewer](fieldcraft-native-study-archive.md).

@@ -6,6 +6,12 @@ union of two crossing tools. Here ``S2`` names the crossed-tool geometry
 experiment in ``docs/results/crossed-interface-iga``; it is unrelated to
 roadmap stage labels elsewhere in this repository.
 
+.. figure:: ../_static/atlas/cross.png
+   :class: atlas
+   :alt: A thin inclined wing passes through a taller curved core near its right end.
+
+   Sampled S2 union, viewed from above. The orange wings rise 3 mm from left to right over 100 mm. Clamp the left end and pull the right end in +x. The dark lines follow the ten source charts.
+
 The native entry point is ``crossed_bending::analyze`` in
 ``src/crossed_bending.rs``. The filesystem command routes through the same
 function:

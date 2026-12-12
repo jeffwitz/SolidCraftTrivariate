@@ -2,6 +2,8 @@
 
 **[Open the RTD manual](https://jeffwitz.github.io/SolidCraftTrivariate/manual/).** The root MANUEL-RTD.html opens the published edition. See [documentation paths](README.md) for offline access, sources and generated output. No owner decision pending.
 
+**[Illustrated reference](https://jeffwitz.github.io/SolidCraftTrivariate/manual/reference/).** The visual index connects geometry, field spaces and quadrature. See the [illustration workflow](rtd/reference/illustration-workflow.rst) for regeneration. Analytical diagrams and archived numerical fields are labeled separately. No solver changes or new qualification.
+
 **[Manual audit](reviews/manual-diataxis.md).** The compact-pocket lesson,
 refusal guide, singular-map reference and explanation now form a complete
 route. The public registry links the correct evidence for the last five

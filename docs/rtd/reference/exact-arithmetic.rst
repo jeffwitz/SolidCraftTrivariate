@@ -84,6 +84,12 @@ Its Euclidean controls are :math:`(1,0),(1,1),(0,1)`, with weights
    x(t)=\frac{1-t^2}{1+t^2},\qquad
    y(t)=\frac{2t}{1+t^2},\qquad 0\leq t\leq1.
 
+.. figure:: ../_static/atlas/circle.svg
+   :class: atlas
+   :alt: Equal parameter steps differ along two coincident unit quarter circles.
+
+   The orange point marks half the parameter interval. Dark dots show increments of ⅛. Both control polygons are identical after projection, but the weights change how quickly the curve moves.
+
 Direct substitution gives :math:`x^2+y^2=1`, with the required endpoints
 and tangents. All stored data are rational. At :math:`t=1/2` the point is
 :math:`(3/5,4/5)`.

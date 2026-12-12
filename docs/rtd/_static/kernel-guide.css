@@ -1,28 +1,122 @@
-/* Readable diagrams and reference tables in the construction guide. */
-.wy-nav-content { max-width: 1080px; }
-.kernel-figure {
-  margin: 1.5rem 0;
-  padding: .6rem;
-  border: 1px solid #dce5eb;
-  border-radius: .4rem;
-  background: #fff;
+/* Match the project overview while retaining Sphinx RTD search and mobile navigation. */
+:root {
+  --paper:#f5f4ef;
+  --panel:#fffefa;
+  --ink:#202722;
+  --line:#dedfd7;
+  --pine:#173b37;
+  --leaf:#245a49;
+  --mint:#e7eee8;
+  --muted:#537b6f;
+  --orange:#d88955;
+  --font:"Aptos","Segoe UI",system-ui,-apple-system,sans-serif;
 }
-.kernel-figure img { width: 100%; height: auto; }
-.kernel-figure figcaption, .kernel-figure .caption {
-  margin: .6rem .5rem .3rem;
-  color: #435467;
-  font-size: .92rem;
-  line-height: 1.5;
+html,body,.wy-body-for-nav,.wy-nav-content-wrap {background:var(--paper);color:var(--ink);font-family:var(--font)}
+body {margin:0}
+body .sct-project-navigation {
+  margin:0 0 0 300px; padding:16px 4%; justify-content:center;
+  border:0;border-bottom:1px solid var(--line);border-radius:0;
+  background:var(--panel);gap:10px 24px;font-family:var(--font)
 }
-.rst-content table.docutils td { vertical-align: top; }
-.rst-content .wy-table-responsive table.kernel-contract-table td,
-.rst-content .wy-table-responsive table.kernel-contract-table th {
-  white-space: normal;
-}
-.rst-content table.kernel-contract-table code.literal {
-  white-space: normal;
-  overflow-wrap: anywhere;
+.wy-nav-side,.wy-side-nav-search,.wy-nav-top {background:var(--pine)}
+.wy-side-nav-search {padding:24px 18px 18px;margin:0}
+.wy-side-nav-search>a {font-size:18px;letter-spacing:-.03em}
+.wy-side-nav-search input[type=text] {border:1px solid #679087;padding:10px 14px;border-radius:8px;box-shadow:none;background:var(--panel);font:14px var(--font)}
+.wy-menu-vertical a {color:#dcf0e9;line-height:1.45;padding:10px 22px}
+.wy-menu-vertical a:hover,.wy-menu-vertical li.current>a:hover {background:#315c51;color:white}
+.wy-menu-vertical li.current, .wy-menu-vertical li.toctree-l2.current>ul,
+.wy-menu-vertical li.toctree-l3.current>ul {background:var(--mint)}
+.wy-menu-vertical li.current a {color:var(--pine);border-right:none}
+.wy-menu-vertical li.current a:hover {background:#c9e2d6;color:var(--pine)}
+.wy-menu-vertical li.current>a,.wy-menu-vertical li.toctree-l2.current>a,
+.wy-menu-vertical li.toctree-l3.current>a {background:var(--panel);color:var(--leaf);border:none;box-shadow:inset 4px 0 var(--orange)}
+.wy-menu-vertical li.current>a button.toctree-expand,.wy-menu-vertical li a button.toctree-expand {color:inherit}
+.wy-nav-content {background:var(--paper);max-width:1110px;margin:auto;padding:20px clamp(20px,4vw,60px) 55px}
+.wy-breadcrumbs {font-size:13px;color:var(--muted)}
+.wy-breadcrumbs+hr {margin:14px 0 24px}
+.rst-content {overflow-wrap:anywhere}
+.rst-content a,.rst-content a:visited {color:var(--leaf);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#91b5a7}
+.rst-content a:hover {color:#a44920;text-decoration-color:currentColor}
+.rst-content .wy-breadcrumbs a,.rst-content .headerlink,.rst-content a.btn {text-decoration:none}
+.rst-content h1,.rst-content h2,.rst-content h3,.rst-content h4 {font-family:var(--font);color:var(--pine);letter-spacing:-.035em;line-height:1.14}
+.rst-content h1 {font-size:clamp(28px,3.2vw,48px);background:var(--pine);padding:30px 34px;border-radius:18px;color:white;box-shadow:0 14px 40px #173b3712}
+.rst-content h1:before {content:"SolidCraft Trivariate   /   Scientific manual";display:block;letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:#b4d2c8;margin-bottom:12px;line-height:1.45}
+.rst-content h1 .headerlink {color:#b4d2c8}
+.rst-content h2 {font-size:clamp(24px,2.2vw,34px);margin-top:40px}
+.rst-content h3 {font-size:22px;margin-top:30px}
+.rst-content p,.rst-content li p,.rst-content .simple li {font-size:16px;line-height:1.72}
+.rst-content p {max-width:80ch;margin-bottom:18px}
+.rst-content .math:not(span) {background:var(--panel);padding:10px 18px;border-left:3px solid var(--orange);border-radius:6px;overflow-x:auto;margin:18px 0}
+.rst-content .math mjx-container[display=true] {margin:.45em 0!important}
+.rst-content code.literal {color:#184d40;background:#e6ede7;border:0;border-radius:4px;padding:2px 5px;white-space:normal;overflow-wrap:anywhere}
+.rst-content div[class^=highlight] {border:1px solid #ceded3;border-radius:10px;overflow:auto}
+.rst-content .highlight {background:#f1f6ef}
+.rst-content .note {background:var(--mint)}
+.rst-content .note .admonition-title {background:var(--leaf)}
+.rst-content .wy-table-responsive {border-radius:10px;overflow:auto}
+.rst-content .wy-table-responsive table.docutils {background:var(--panel);width:100%;margin-bottom:0}
+.rst-content .wy-table-responsive table.docutils :is(td,th) {vertical-align:top;white-space:normal;border-color:var(--line);line-height:1.5;overflow-wrap:normal}
+.rst-content table.docutils thead th {background:var(--leaf);color:white}
+.rst-content table.docutils:not(.field-list) tr:nth-child(odd) td {background:#edf2eb}
+.rst-content figure {margin:26px 0;padding:clamp(10px,1.5vw,20px);background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 20px #173b3707}
+.rst-content figure img {display:block;margin:auto;max-width:100%;height:auto;max-height:640px;object-fit:contain}
+.rst-content figure img[src$=".svg"] {width:100%;max-height:none}
+.rst-content figure img.atlas[src$=".png"] {max-height:420px}
+.rst-content figure figcaption p,.rst-content .study-note p {max-width:none;text-align:left;font:normal 14px/1.6 var(--font);color:#395c51;margin:14px 0 0;padding:12px 4px 0;border-top:1px solid var(--line)}
+.rst-content figure figcaption p:before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-right:8px}
+.rst-content .study-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rst-content .study-pair figure {margin-bottom:0}
+.rst-content .study-pair figcaption p:before {display:none}
+.rst-content .study-pair figcaption p:after {content:"";display:block;height:8px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,#133c39,#21837a,#9cd8ba,#fff3c8,#f6ac61,#b6411b)}
+.rst-content .study-note p {border:0;padding:0 0 20px}
+.rst-content #solidcraft-trivariate:has(.manual-hero) {display:grid;grid-template-columns:1.2fr 1fr;background:var(--pine);border-radius:20px;align-items:center}
+#solidcraft-trivariate:has(.manual-hero)>* {grid-column:1/-1;min-width:0}
+#solidcraft-trivariate:has(.manual-hero)>h1 {grid-column:1;align-self:end;margin:0;padding:36px 0 10px 32px;box-shadow:none;font-size:clamp(32px,4vw,58px);letter-spacing:-.05em}
+#solidcraft-trivariate:has(.manual-hero)>a:has(.manual-hero),#solidcraft-trivariate>.manual-hero {grid-area:1/2/3/3;padding:28px;display:block}
+#solidcraft-trivariate:has(.manual-hero)>p:first-of-type {grid-area:2/1;align-self:start;padding:4px 0 32px 32px;color:#d9e7e0;margin:0}
+#solidcraft-trivariate:has(.manual-hero)>section {background:var(--paper);margin-top:18px;padding-top:1px}
+#choose-a-route>ul.simple {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0}
+#choose-a-route>ul.simple>li {background:var(--panel);padding:20px;list-style:none;border-radius:14px;border:1px solid var(--line);margin:0}
+#choose-a-route>ul.simple p {font-size:15px;margin:0;line-height:1.55}
+#choose-a-route>ul.simple strong {display:block;color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+#choose-a-route>p {margin-top:20px}
+@media(max-width:768px){
+  body .sct-project-navigation {margin:0;padding:10px;gap:6px 12px;font-size:12px}
+  .wy-nav-content {padding:16px}
+  .rst-content h1 {padding:24px}
+  #solidcraft-trivariate:has(.manual-hero)>h1 {grid-column:1/-1;padding:26px 22px 10px}
+  #solidcraft-trivariate:has(.manual-hero)>a:has(.manual-hero),#solidcraft-trivariate>.manual-hero {grid-area:3/1/4/-1;padding:12px 24px;margin:auto;max-width:340px}
+  #solidcraft-trivariate:has(.manual-hero)>p:first-of-type {grid-area:2/1/3/-1;padding:4px 22px}
+  #choose-a-route>ul.simple,.rst-content .study-pair {grid-template-columns:1fr}
 }
 @media print {
-  .kernel-figure { break-inside: avoid; border: 0; padding: 0; }
+ .rst-content figure {break-inside:avoid}
+ body .sct-project-navigation {display:none}
+ .rst-content h1,#solidcraft-trivariate:has(.manual-hero)>p:first-of-type {background:white;color:var(--pine)}
 }
+
+.rst-content figure .atlas-expand,.atlas-view button,.atlas-view a {
+  font:600 13px var(--font);color:var(--leaf);background:var(--mint);
+  border:0;border-radius:7px;cursor:pointer;padding:7px 12px
+}
+.rst-content figure .atlas-expand {display:block;margin:10px 0 0 auto}
+.rst-content figure .atlas-expand:hover,.atlas-view button:hover {background:#badacb}
+.atlas-view {width:96vw;max-width:none;max-height:96vh;padding:0;border:none;border-radius:12px;background:var(--panel);margin:auto}
+.atlas-view::backdrop {background:#0d2525dc}
+.atlas-view>div:first-child {display:flex;align-items:center;gap:12px;background:var(--pine);padding:10px}
+.atlas-view>div:first-child button:last-child {margin-left:auto}
+.atlas-view>div:last-child {overflow:auto;max-height:calc(94vh - 60px);padding:10px}
+.atlas-view img {display:block;width:100%;height:auto;max-height:calc(93vh - 80px);object-fit:contain}
+.atlas-view .zoomed img {max-height:none;max-width:none;width:max(160%,1100px)}
+.wy-menu-vertical li.toctree-l2.current li.toctree-l3>a,.wy-menu-vertical li.toctree-l3.current li.toctree-l4>a {background:#d9e8df;color:var(--pine)}
+.wy-menu-vertical li.toctree-l2.current li.toctree-l3>a:hover {background:#c9e2d6}
+@media print { .rst-content figure .atlas-expand {display:none} }
+.atlas-index {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:16px}
+.atlas-card {background:var(--panel);overflow:hidden;padding:15px;border-radius:14px;border:1px solid var(--line);transition:border-color .15s}
+.atlas-card:hover,.atlas-card:focus-within {border-color:var(--leaf)}
+.atlas-card img {width:100%;height:124px;object-fit:contain}
+.rst-content .atlas-card p {margin:8px 0 0;font-size:14px;line-height:1.45}
+.rst-content .atlas-card a.internal {font-size:18px;font-weight:700;text-decoration:none}
+.rst-content .atlas-card a.internal:hover {text-decoration:underline}
+.rst-content figure figcaption .caption-text {font-style:normal}
+.rst-content #technical-reference .rubric {color:var(--pine);font:700 26px/1.3 var(--font);margin:32px 0 16px}

@@ -86,6 +86,12 @@ The operator must preserve that correspondence, provide an admitted updated
 one, or reject the edit. Parameter identity is a useful exact contract; it
 is more specific than coincidence of two unparameterized surfaces.
 
+.. figure:: ../_static/atlas/coupling.svg
+   :class: atlas
+   :alt: A short interface ends on a longer side. An auxiliary cut aligns the two trace grids.
+
+   Section through a T-junction. The temporary partition serves the conforming Q2 profile. Orange dots are scalar field locations along the interface, not geometry controls.
+
 What this certificate does not establish
 ----------------------------------------
 

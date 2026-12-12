@@ -25,6 +25,12 @@ specific to the **volume stiffness** of this space. For intuition see
    convergence, support constraints, conditioning and solution accuracy
    require separate checks. Display samples have no role in the proof.
 
+.. figure:: ../_static/atlas/classes.svg
+   :class: atlas
+   :alt: Six local maps with orange marks for zero sets on the parameter cube. Poles map a whole edge to a point.
+
+   Read these as parameter cubes. The last cube shows one possible mixed configuration. Linear and quadratic poles look alike until the order of vanishing is measured.
+
 Exact geometry test
 -------------------
 
@@ -53,6 +59,12 @@ rescaling gives :math:`0<c(s+t)\le D\le C(s+t)` there. On the rail
 the two inward derivatives are positive. Rank below two would make
 every cofactor zero and hence every first determinant derivative zero.
 The rank on this simple rail is therefore two.
+
+.. figure:: ../_static/atlas/fold.svg
+   :class: atlas
+   :alt: Horizontal coordinate lines for a regular map, a map with zero speed at the left boundary, and a reversing map.
+
+   The right section doubles back for u below ¼. The orange strip has two preimages in its interior. In the middle section the map remains one-to-one, although the entire left boundary has zero transverse speed. These are geometry examples, not automatic solver admissions.
 
 From a certificate to an integration rule
 ------------------------------------------
@@ -102,6 +114,12 @@ bound alone is not a divergence proof [TJ11]_. In the table,
        No collapsed rail in this fallback.
      - Integrate using the certified corner powers and permutations.
 
+.. figure:: ../_static/atlas/duffy.svg
+   :class: atlas
+   :alt: A square split along its diagonal with quadrature points concentrated near the singular corner.
+
+   An edge viewed in transverse section. Each radial line starts at the same corner. The two triangular maps cover the square up to their common diagonal. The axial coordinate is unchanged.
+
 A pole changes the space
 ------------------------
 
@@ -124,6 +142,12 @@ bound cancels the quadratic denominator. Keeping independent edge
 coefficients can destroy this cancellation. A noncollapsed double
 zero cannot use this argument.
 
+.. figure:: ../_static/atlas/pole.svg
+   :class: atlas
+   :alt: Three interpolation nodes become one physical point and receive one displacement per component.
+
+   Schematic transverse collapse. Three parameter nodes on one edge occupy one physical location. Tying the trace changes the admissible functions before integration.
+
 Mixed corners
 -------------
 
@@ -139,6 +163,12 @@ For each corner try :math:`p_i\in\{1,2\}`. In each of six axis orders use
    x_i=y_i^{p_i}/2,\quad (y_1,y_2,y_3)=(r,rs,rst),\quad
    \left|\det\frac{\partial x}{\partial(r,s,t)}\right|
    =r^2s\prod_i\frac{p_i y_i^{p_i-1}}2.
+
+.. figure:: ../_static/atlas/sectors.svg
+   :class: atlas
+   :alt: A corner box is split into three pyramids. A diagonal on the far face splits one pyramid into two tetrahedral sectors.
+
+   In the intermediate y coordinates, select the largest distance and order the remaining two. The six resulting sectors precede the axis powers in the formula above.
 
 One positive coefficient per order must satisfy, for every suffix
 :math:`S` of that order,
@@ -157,6 +187,12 @@ The particular exponent search and inequalities are the kernel's
 Evidence and limits
 -------------------
 
+.. figure:: ../_static/atlas/study.svg
+   :class: atlas
+   :alt: Axial section with floor, lip detail, support and traction.
+
+   Geometry and loading of the S5.6 filleted witness. Only the lip detail is enlarged. Traction arrows show its projection into the section.
+
 The `S5.6 comparison <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s56-singular-rust/README.md>`_
 uses five parents, thirteen temporary cells and eight simple rails on
 the filleted pocket. Two distinct comparisons matter.
@@ -172,10 +208,36 @@ the filleted pocket. Two distinct comparisons matter.
   :math:`P^T K_{\rm Rust}P` with :math:`K_{\rm SciPy}`.
   Agreement at fixed space and rule cannot estimate continuum error.
 
+.. figure:: ../_static/atlas/sensitivity.svg
+   :class: atlas
+   :alt: Logarithmic stiffness differences decrease from 0.031078 at tensor q8 to 2.2836 times ten to the minus nine at Duffy q12.
+
+   Recorded SciPy matrices for the opening fillet. Each decade spans the same distance. The left edge is a plotting limit, not zero error. Source: S5.6 comparison above.
+
 A constant traction uses the surface factor :math:`\|X_s\times X_t\|`.
 The separate boundary checks concern the named planar faces. Stress
 comparisons use interior points. Do not extrapolate these checks to
 arbitrary boundary loads or pointwise stresses on a singular locus.
+
+.. container:: study-pair
+
+   .. figure:: ../_static/atlas/magnitude.png
+      :alt: Displacement grows from the clamped base to the top of the cut pocket.
+
+      **Displacement magnitude** · 0 to 0.00064 mm
+
+   .. figure:: ../_static/atlas/von_mises_mpa.png
+      :alt: One-sided cell stresses near the lip and floor of the pocket.
+
+      **Von Mises stress** · 0 to 5.5 MPa
+
+.. container:: study-note
+
+   Rust q16, S5.6 archive. The plane y = 5 mm reveals the pocket floor
+   on the undeformed grid. Color runs from dark green to orange over
+   0–0.00064 mm and 0–5.5 MPa respectively. The left view interpolates
+   point magnitudes. The right view preserves each display cell's stress.
+   The grid shows visualization subdivisions, not displacement unknowns.
 
 The `paired FEM checks <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/geometry-plan/README.md>`_
 use alternative maps of the same prism. The

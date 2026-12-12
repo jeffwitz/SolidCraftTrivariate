@@ -19,6 +19,12 @@ The kernel uses its marking rule in elasticity. Error reduction on an
 elastic part must be measured separately.
 `Dörfler (1996) <https://doi.org/10.1137/0733054>`__.
 
+.. figure:: ../_static/atlas/mark.svg
+   :class: atlas
+   :alt: Six cells carry squared indicators 5, 2, 1, 1, 1 and 0. Only the two largest are marked.
+
+   Worked example of bulk marking. The largest cell contribution alone is below the target of 6. The second brings the total to 7. The right view shows the split before any conformity closure.
+
 The constrained multilevel solver assembles a coarse operator
 :math:`P^T K P` using the nested Q2 transfer. It factors the coarsest
 operator by Cholesky and adds an inverse reduced-diagonal correction at each

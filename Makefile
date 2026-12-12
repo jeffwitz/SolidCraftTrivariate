@@ -157,8 +157,10 @@ check-local-thb:
 SPHINXBUILD ?= sphinx-build
 docs-figures:
 	python3 scripts/generate_kernel_figures.py
+	python3 scripts/manual_atlas/plates.py
 check-docs-figures:
 	python3 scripts/generate_kernel_figures.py --check
+	python3 scripts/manual_atlas/plates.py --check
 check-docs-status:
 	python3 scripts/sync_public_overview.py
 docs-inputs: docs-figures

@@ -111,14 +111,15 @@ def add_api_project_navigation(api_root):
             continue
         relative_parent = page.relative_to(api_root).parent.parts
         root = "../" * (2 + len(relative_parent))
-        css = root + "manual/_static/project-navigation.css"
+        manual_root = "../" * (1 + len(relative_parent))
+        css = manual_root + "_static/project-navigation.css"
         nav = (
             '<nav class="sct-project-navigation" aria-label="Project documentation navigation">'
             f'<a class="sct-project-home" href="{root}index.html">Project home</a>'
             f'<a href="{root}index.html#history">Construction tree</a>'
             f'<a href="{root}shapes.html">Geometry gallery</a>'
-            f'<a href="{root}manual/reference/current-capabilities.html">Current capabilities</a>'
-            f'<a href="{root}manual/index.html">Manual home</a></nav>'
+            f'<a href="{manual_root}reference/current-capabilities.html">Current capabilities</a>'
+            f'<a href="{manual_root}index.html">Manual home</a></nav>'
         )
         head = re.search(r"</head\s*>", text, flags=re.IGNORECASE)
         body = re.search(r"<body\b[^>]*>", text, flags=re.IGNORECASE)
@@ -127,6 +128,7 @@ def add_api_project_navigation(api_root):
         link = f'<link rel="stylesheet" href="{css}">\n'
         text = text[:head.start()] + link + text[head.start():]
         body = re.search(r"<body\b[^>]*>", text, flags=re.IGNORECASE)
+        body = re.search(r"<main\b[^>]*>", text, flags=re.IGNORECASE) or body
         text = text[:body.end()] + "\n" + nav + "\n" + text[body.end():]
         page.write_text(text, encoding="utf-8")
 

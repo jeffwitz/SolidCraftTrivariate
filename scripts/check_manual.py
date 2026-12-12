@@ -83,6 +83,10 @@ def check():
         "api/solidcraft_trivariate/index.html", "search.html",
         "_static/kernel-figures/manifest.json",
     ]
+    for page in (SITE.parent / "rtd/reference").glob("*.rst"):
+        html = (ROOT / "reference" / (page.stem + ".html")).read_text()
+        if "<figure" not in html:
+            raise ValueError(f"{page.name} has no rendered reference illustration")
     guide_pages = [
         "kernel-philosophy", "persistent-volumes", "exact-interfaces",
         "embedded-edges", "pocket-terminations", "exact-arithmetic",

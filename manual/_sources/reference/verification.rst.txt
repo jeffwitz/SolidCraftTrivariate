@@ -9,6 +9,12 @@ and comparisons with independent geometry or finite-element software. Each
 method answers a different question; no single pass should be generalized
 beyond its declared domain and discretization.
 
+.. figure:: ../_static/atlas/bernstein.svg
+   :class: atlas
+   :alt: A positive quadratic with a negative middle Bernstein coefficient becomes two positive coefficient nets after subdivision.
+
+   The green polynomial is :math:`1-2.8t(1-t)`. Its minimum is 0.3. The orange control polygons explain why a failed first bound need not imply a negative value.
+
 For the kernel's operation-by-operation obligations, begin with
 :doc:`proof-contract`. It separates runtime certificates, regression tests,
 independent oracles and canonical replay. :doc:`kernel-philosophy` connects

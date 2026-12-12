@@ -10,6 +10,41 @@ generation service, a geometry solve or a mechanical test campaign. The output
 is vector geometry and text, suitable for inspection at full size and reuse
 in a presentation. Labels and colors are shared across the guide.
 
+.. figure:: ../_static/atlas/round.svg
+   :class: atlas
+   :alt: A sharp corner and two alternative cuts of the same stock.
+
+   An analytical plate. The fillet is sampled from a circular arc. The dashed outline gives the original corner. Compare with the sampled block surfaces in :doc:`analysis`.
+
+Mathematical plates and sampled models
+-----------------------------------------
+
+The companion atlas under ``_static/atlas/`` uses three sources.
+
+* ``scripts/manual_atlas/plates.py`` evaluates analytical examples and the
+  published S5.6 matrix sensitivity data. The ordinary figure targets
+  regenerate and check these SVGs with the Python standard library.
+* ``scripts/manual_atlas/models.py`` evaluates tensor Bernstein products
+  on the gallery's homogeneous controls and the S2 crossed-tool union.
+  It divides by weight after summation. The camera fits each object
+  independently. These are sampled views, not dimensional drawings.
+* ``scripts/manual_atlas/study.py`` clips the archived Rust visualization
+  grid at y = 5 mm. It retains cell stresses and interpolates nodal
+  displacement magnitudes for display. It never solves a new problem.
+
+To refresh the committed raster views on a workstation with VTK, NumPy,
+Pillow and an OpenGL context, run from the repository root:
+
+.. code-block:: sh
+
+   cargo build --locked --bin solidcraft-trivariate
+   python3 scripts/manual_atlas/models.py
+   python3 scripts/manual_atlas/study.py
+
+Review the rendered faces and color scales before committing the images.
+Graphics backends may differ in antialiasing. A normal manual build uses
+the committed PNGs and requires no rendering stack.
+
 What is authoritative?
 -----------------------
 
@@ -155,3 +190,18 @@ and the figure description together.
 
 These figures explain the proof strategy. The obligations themselves remain
 those of :doc:`proof-contract` and the active capability specifications.
+
+Inspect the rendered manual
+----------------------------
+
+After building, run the optional offline browser check with Playwright
+and Chromium installed. Use the Playwright browser by default or pass
+a local executable as shown below.
+
+.. code-block:: sh
+
+   python3 scripts/manual_atlas/browser.py --browser /usr/bin/google-chrome
+
+This checks image loading, document overflow, rendered math errors and
+the enlargement controls at three viewport widths. Review the screenshots
+and the drawings themselves for meaning, occlusion and legibility.

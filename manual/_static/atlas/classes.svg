@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img"><title>Where does the determinant vanish?</title>
+<style>text{font-family:DejaVu Sans,sans-serif}path{stroke-linejoin:round;stroke-linecap:round}</style>
+<rect x="0" y="0" width="960" height="520" fill="#fffefa" stroke="none" stroke-width="1.5"/>
+<text x="24" y="33" fill="#173b37" font-size="22" text-anchor="start" font-weight="700">Where does the determinant vanish?</text>
+<path d="M24.00,51.00 936.00,51.00" fill="none" stroke="#afcec2" stroke-width="1"/>
+<path d="M92.00,121.00 174.00,150.00 174.00,235.00 92.00,206.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="1.8"/>
+<path d="M228.00,109.00 174.00,150.00 174.00,235.00 228.00,194.00Z" fill="#94c9b8" stroke="#173b37" stroke-width="1.8"/>
+<path d="M146.00,80.00 228.00,109.00 174.00,150.00 92.00,121.00Z" fill="#edf6ed" stroke="#173b37" stroke-width="1.8"/>
+<text x="160" y="262" fill="#173b37" font-size="18" text-anchor="middle" font-weight="700">Regular</text>
+<text x="160" y="285" fill="#486d63" font-size="15" text-anchor="middle" font-weight="400">D &gt; 0</text>
+<path d="M412.00,121.00 494.00,150.00 494.00,235.00 412.00,206.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="1.8"/>
+<path d="M548.00,109.00 494.00,150.00 494.00,235.00 548.00,194.00Z" fill="#94c9b8" stroke="#173b37" stroke-width="1.8"/>
+<path d="M466.00,80.00 548.00,109.00 494.00,150.00 412.00,121.00Z" fill="#edf6ed" stroke="#173b37" stroke-width="1.8"/>
+<path d="M494.00,150.00 494.00,235.00" fill="none" stroke="#cb632a" stroke-width="6"/>
+<text x="480" y="262" fill="#173b37" font-size="18" text-anchor="middle" font-weight="700">Simple edge</text>
+<text x="480" y="285" fill="#486d63" font-size="15" text-anchor="middle" font-weight="400">D ∼ s + t</text>
+<path d="M732.00,121.00 814.00,150.00 814.00,235.00 732.00,206.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="1.8"/>
+<path d="M868.00,109.00 814.00,150.00 814.00,235.00 868.00,194.00Z" fill="#94c9b8" stroke="#173b37" stroke-width="1.8"/>
+<path d="M786.00,80.00 868.00,109.00 814.00,150.00 732.00,121.00Z" fill="#edf6ed" stroke="#173b37" stroke-width="1.8"/>
+<circle cx="814" cy="150" r="8" fill="#cb632a"/>
+<text x="800" y="262" fill="#173b37" font-size="18" text-anchor="middle" font-weight="700">Simple vertex</text>
+<text x="800" y="285" fill="#486d63" font-size="15" text-anchor="middle" font-weight="400">D ∼ s + t + u</text>
+<path d="M92.00,330.00 174.00,359.00 174.00,444.00 92.00,415.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="1.8"/>
+<path d="M228.00,318.00 174.00,359.00 174.00,444.00 228.00,403.00Z" fill="#94c9b8" stroke="#173b37" stroke-width="1.8"/>
+<path d="M146.00,289.00 228.00,318.00 174.00,359.00 92.00,330.00Z" fill="#edf6ed" stroke="#173b37" stroke-width="1.8"/>
+<path d="M174.00,359.00 174.00,444.00" fill="none" stroke="#cb632a" stroke-width="6"/>
+<path d="M194.00,402.00 223.00,402.00" fill="none" stroke="#cb632a" stroke-width="2"/>
+<circle cx="228" cy="402" r="7" fill="#cb632a"/>
+<text x="160" y="471" fill="#173b37" font-size="18" text-anchor="middle" font-weight="700">Simple pole</text>
+<text x="160" y="494" fill="#486d63" font-size="15" text-anchor="middle" font-weight="400">One point · linear zero</text>
+<path d="M412.00,330.00 494.00,359.00 494.00,444.00 412.00,415.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="1.8"/>
+<path d="M548.00,318.00 494.00,359.00 494.00,444.00 548.00,403.00Z" fill="#94c9b8" stroke="#173b37" stroke-width="1.8"/>
+<path d="M466.00,289.00 548.00,318.00 494.00,359.00 412.00,330.00Z" fill="#edf6ed" stroke="#173b37" stroke-width="1.8"/>
+<path d="M494.00,359.00 494.00,444.00" fill="none" stroke="#cb632a" stroke-width="6"/>
+<path d="M514.00,402.00 543.00,402.00" fill="none" stroke="#cb632a" stroke-width="2"/>
+<circle cx="548" cy="402" r="7" fill="#cb632a"/>
+<text x="480" y="471" fill="#173b37" font-size="18" text-anchor="middle" font-weight="700">Quadratic pole</text>
+<text x="480" y="494" fill="#486d63" font-size="15" text-anchor="middle" font-weight="400">One point · quadratic zero</text>
+<path d="M732.00,330.00 814.00,359.00 814.00,444.00 732.00,415.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="1.8"/>
+<path d="M868.00,318.00 814.00,359.00 814.00,444.00 868.00,403.00Z" fill="#94c9b8" stroke="#173b37" stroke-width="1.8"/>
+<path d="M786.00,289.00 868.00,318.00 814.00,359.00 732.00,330.00Z" fill="#edf6ed" stroke="#173b37" stroke-width="1.8"/>
+<path d="M814.00,359.00 814.00,444.00" fill="none" stroke="#cb632a" stroke-width="6"/>
+<path d="M814.00,359.00 732.00,330.00" fill="none" stroke="#cb632a" stroke-width="6"/>
+<text x="800" y="471" fill="#173b37" font-size="18" text-anchor="middle" font-weight="700">Mixed sectors</text>
+<text x="800" y="494" fill="#486d63" font-size="15" text-anchor="middle" font-weight="400">Ordered corner bounds</text>
+</svg>

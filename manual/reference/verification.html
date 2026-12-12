@@ -9,7 +9,7 @@
   <title>Verification and evidence scope &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -17,6 +17,8 @@
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -117,6 +119,12 @@ analytic oracles, manufactured-solution mechanics, mesh-convergence studies,
 and comparisons with independent geometry or finite-element software. Each
 method answers a different question; no single pass should be generalized
 beyond its declared domain and discretization.</p>
+<figure class="align-default" id="id2">
+<img alt="A positive quadratic with a negative middle Bernstein coefficient becomes two positive coefficient nets after subdivision." class="atlas" src="../_images/bernstein.svg" />
+<figcaption>
+<p><span class="caption-text">The green polynomial is <span class="math notranslate nohighlight">\(1-2.8t(1-t)\)</span>. Its minimum is 0.3. The orange control polygons explain why a failed first bound need not imply a negative value.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 <p>For the kernel’s operation-by-operation obligations, begin with
 <a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a>. It separates runtime certificates, regression tests,
 independent oracles and canonical replay. <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> connects
@@ -221,8 +229,8 @@ accuracy or runtime. Reproduce the selected runs with
 <h2>Development cadence<a class="headerlink" href="#development-cadence" title="Link to this heading"></a></h2>
 <p>The current <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/validation.md">validation cadence</a>
 uses focused development checks and broader milestone campaigns:</p>
-<table class="docutils align-default" id="id2">
-<caption><span class="caption-text">Reproducible targets from the repository root</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
+<table class="docutils align-default" id="id3">
+<caption><span class="caption-text">Reproducible targets from the repository root</span><a class="headerlink" href="#id3" title="Link to this table"></a></caption>
 <colgroup>
 <col style="width: 9.0%" />
 <col style="width: 28.0%" />

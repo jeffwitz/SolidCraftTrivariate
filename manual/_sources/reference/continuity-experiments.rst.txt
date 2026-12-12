@@ -6,6 +6,12 @@ field on its interfaces. The relevant comparison depends on what is held
 fixed: the supporting maps, the integration cells, or the number of free
 displacement coefficients.
 
+.. figure:: ../_static/atlas/jets.svg
+   :class: atlas
+   :alt: Two colored branches meet at a seam, sharing successively their value, slope and curvature.
+
+   One-dimensional field traces in a common coordinate. The extra conditions concern the field derivatives. Joining two independent physical charts also requires their coordinate transition.
+
 Which derivatives can be shared?
 ---------------------------------
 

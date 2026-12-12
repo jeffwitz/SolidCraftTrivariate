@@ -9,7 +9,7 @@
   <title>Selecting displacement continuity &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -17,6 +17,7 @@
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -112,6 +113,12 @@
 field on its interfaces. The relevant comparison depends on what is held
 fixed: the supporting maps, the integration cells, or the number of free
 displacement coefficients.</p>
+<figure class="align-default" id="id1">
+<img alt="Two colored branches meet at a seam, sharing successively their value, slope and curvature." class="atlas" src="../_images/jets.svg" />
+<figcaption>
+<p><span class="caption-text">One-dimensional field traces in a common coordinate. The extra conditions concern the field derivatives. Joining two independent physical charts also requires their coordinate transition.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 <section id="which-derivatives-can-be-shared">
 <h2>Which derivatives can be shared?<a class="headerlink" href="#which-derivatives-can-be-shared" title="Link to this heading"></a></h2>
 <p>A subdivision of one original support inherits its derivatives in that
@@ -219,11 +226,11 @@ At eight subdivisions cubic C¹ uses 3,780 free vector DOFs and has
 relative energy error 5.64e−5; cubic C⁰ uses 4,440 and gives 5.34e−5.
 The observed rate recovers on the bilinear control. The original
 curved-pocket campaign initially measured one coarse level. The curved-pocket section below reports the subsequent refinements.</p>
-<figure class="align-default" id="id1">
+<figure class="align-default" id="id2">
 <img alt="Relative error versus free coefficients for the native pocket and L section." src="../_images/continuity-errors.svg" />
 <figcaption>
 <p><span class="caption-text">Each point is an independent native solve. The left panel counts free
-vector coefficients. The right panel counts free scalar coefficients.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+vector coefficients. The right panel counts free scalar coefficients.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 </section>
@@ -249,14 +256,14 @@ fixed corner boxes qualify one multilevel schedule.
 </section>
 <section id="the-curved-gallery-pocket">
 <h2>The curved gallery pocket<a class="headerlink" href="#the-curved-gallery-pocket" title="Link to this heading"></a></h2>
-<figure class="align-default" id="id2">
+<figure class="align-default" id="id3">
 <img alt="Actual quadratic plan sections below and above the curved pocket floor, with radial and footprint seams distinguished." src="../_images/curved-pocket-sections.svg" />
 <figcaption>
 <p><span class="caption-text">The section curves are extracted from the nine-map gallery model. At z=7 mm,
 the central footprint is solid material; above the z=14 mm floor it is the
 open pocket, and its curved boundary is a free wall. The radial-only field
 constrains all eight radial faces (four at each level) to physical C¹; the
-four footprint joins retain C⁰ continuity.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+four footprint joins retain C⁰ continuity.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>The gallery pocket has nine polynomial maps of degree (2,2,1). Its bottom
@@ -280,14 +287,14 @@ times height pulls back to a field of degree at most (4,4,1). It supplies a
 reproduction test for a quartic section field, and a convergence test for a
 cubic one.</p>
 <p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/tree/main/docs/results/curved-pocket-fields">Curved-pocket measurements and replay</a>.</p>
-<figure class="align-default" id="id3">
+<figure class="align-default" id="id4">
 <img alt="Exact section seams and the effect of enforcing C1 on either seam family, at degrees three and four." src="../_images/curved-pocket-fields.svg" />
 <figcaption>
 <p><span class="caption-text">On the quintic manufactured field, the last observed cubic energy order is
 2.89 with C⁰, 2.99 with only the radial seams constrained, 0.93 with only
 the footprint constrained and 1.07 with all eight seams constrained. The
 corresponding quartic orders are 3.98, 4.03, 3.75 and 3.82. Each segment
-joins two measured refinements. The chart partition and loads are identical.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
+joins two measured refinements. The chart partition and loads are identical.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 </section>

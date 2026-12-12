@@ -33,6 +33,12 @@ integrates exactly the same spans. Recovering the original knot vector can
 change the field dimension. Removing a redundant geometry knot is a separate
 operation with a coefficient-level re-insertion test.
 
+.. figure:: ../_static/atlas/refine.svg
+   :class: atlas
+   :alt: Successive square subdivisions add nodes to an unchanged domain.
+
+   A two-dimensional section of uniform Q2 C⁰ refinement. Each split halves the span length. Counts are for this section before constraints. In a volume the third direction also refines.
+
 Consider the S3 plate. Of its 191 full faces, 62 pairs reconstruct a single
 Bézier parent. A weaker first-derivative test admits 73 interfaces for the
 selected C¹ field. The free field dimension drops from 2,679 to 1,710 on

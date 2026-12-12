@@ -13,6 +13,12 @@ frame, and feature history required by its family. The output is a new
 trivariate partition with active material blocks, exposed boundary faces, and
 an audit record.
 
+.. figure:: ../_static/atlas/cuts.svg
+   :class: atlas
+   :alt: Sections through a blind cut, a through cut, and a side cut meeting a pocket.
+
+   Green indicates retained stock. Orange shows the tools. The dark overlap belongs to both voids and is subtracted only once.
+
 For layered sketch booleans, event levels partition the axial range into
 material and void intervals. A blind pocket adds a floor and side walls; a
 through-hole has no floor. Overlapping cuts are resolved by the family planner
@@ -24,6 +30,12 @@ partition. Tangency, coincident boundaries, unresolved event order, unsupported
 loop topology, excessive search, or exact-arithmetic overflow may cause a
 refusal. A refusal preserves the previous target artifact in transactional
 CLI commands.
+
+.. figure:: ../_static/atlas/crossing.svg
+   :class: atlas
+   :alt: Two equal-radius cylindrical voids intersect at four points in a transverse section.
+
+   Analytical example. For orthogonal bores :math:`x^2+y^2=R^2` and :math:`z^2+y^2=R^2`, subtracting the equations gives two planes. The first and last panels use the same section. This factorization depends on equal radii.
 
 Important modules include the `axial Boolean builder <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/axial_boolean.rs>`_,
 `box/cylinder constructor <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/box_cylinder_boolean.rs>`_,

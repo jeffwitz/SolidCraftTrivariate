@@ -7,6 +7,12 @@ same line. The two derivatives can no longer span a plane. Extruding the
 disk extends each such corner into a parameter edge, even though the
 physical cylinder is smooth along it.
 
+.. figure:: ../_static/atlas/disk.svg
+   :class: atlas
+   :alt: Square grid mapped onto a disk with four tangent corners and extruded into a cylinder.
+
+   Illustrative square-to-disk map :math:`(a,b)\mapsto(a\sqrt{1-b^2/2},b\sqrt{1-a^2/2})` on the centered square of side two. The dashed lines indicate hidden rails. This is a teaching map, not the native rational control net.
+
 This trade allows one central volume under a pocket floor to replace
 several regular volumes. See :doc:`../reference/pocket-terminations`.
 Classical IGA connects design and analysis through spline maps [IGA05]_.
@@ -29,6 +35,12 @@ along :math:`u=v=0`. Its inverse stretches distances near that edge.
 A physical stress concentration at a re-entrant corner is a different
 phenomenon and can occur even with regular maps.
 
+.. figure:: ../_static/atlas/cube.svg
+   :class: atlas
+   :alt: The same square has either uniform coordinate lines or lines crowded at the lower left.
+
+   Section at fixed w. The orange dot locates the same physical point in both grids. The right graph follows the bottom edge from left to right.
+
 Why missing the edge with Gauss points is insufficient
 -------------------------------------------------------
 
@@ -49,6 +61,12 @@ factor :math:`r` cancels the growth in the first case [Duffy82]_.
 
    \frac{du\,dv}{u+v}=\frac{dr\,da}{1+a},\qquad
    \frac{du\,dv}{(u+v)^2}=\frac{dr\,da}{r(1+a)^2}.
+
+.. figure:: ../_static/atlas/duffy.svg
+   :class: atlas
+   :alt: Two fans of parameter lines meet at the singular corner.
+
+   Transverse integration at one rail. The two colors distinguish the integration sectors. No new displacement coefficients are introduced.
 
 The second expression still diverges. **Quadrature cannot repair an
 infinite-energy basis.** At a quadratic pole the solver first constrains

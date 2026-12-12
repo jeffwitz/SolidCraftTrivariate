@@ -10,6 +10,12 @@ certificate is not an IGA convergence proof.
 For the Rust admission tests and the scope of each numerical comparison,
 see :doc:`singular-maps`.
 
+.. figure:: ../_static/atlas/pocket.png
+   :class: atlas
+   :alt: A rectangular plate with a rounded blind cut.
+
+   The gallery model ``plate_blind_pocket`` has nine blocks. Its visible outline alone cannot establish its partition or its mechanical admission. Consult the corresponding class and evidence below.
+
 .. capabilities-start
 
 Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-12``.

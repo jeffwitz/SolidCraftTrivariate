@@ -20,6 +20,12 @@ The material is still constructed from explicit trivariate maps.
    valid only for the admitted translation-prism family; it does not prove
    a general three-dimensional corner construction.
 
+.. figure:: ../_static/atlas/round.svg
+   :class: atlas
+   :alt: Normal sections comparing a sharp edge, an equal setback chamfer and a tangent circular fillet.
+
+   The two tangent points of the quarter circle have the same setbacks as the straight bevel. The green dashed radii meet at the center. This section alone does not determine the termination at a vertex.
+
 Prepare the support before editing the feature
 ----------------------------------------------
 

@@ -7,6 +7,12 @@ spaces attach field basis functions and global degrees of freedom to audited
 blocks and interfaces. A model may therefore preserve exact geometry while an
 analysis space is only a chosen approximation space over it.
 
+.. figure:: ../_static/atlas/basis.svg
+   :class: atlas
+   :alt: The four quadratic B-splines for one internal knot and the five for a double knot.
+
+   Basis values on the same interval. Repeating the central knot allows a kink. Each panel sums to one at every parameter. This is a one-dimensional factor of the tensor basis.
+
 Bézier extraction
 -----------------
 

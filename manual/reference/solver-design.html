@@ -9,7 +9,7 @@
   <title>Adaptive solves, pressure and design derivatives &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -18,6 +18,7 @@
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -123,6 +124,12 @@ leaves. Dörfler proved convergence for an adaptive Poisson algorithm.
 The kernel uses its marking rule in elasticity. Error reduction on an
 elastic part must be measured separately.
 <a class="reference external" href="https://doi.org/10.1137/0733054">Dörfler (1996)</a>.</p>
+<figure class="align-default" id="id1">
+<img alt="Six cells carry squared indicators 5, 2, 1, 1, 1 and 0. Only the two largest are marked." class="atlas" src="../_images/mark.svg" />
+<figcaption>
+<p><span class="caption-text">Worked example of bulk marking. The largest cell contribution alone is below the target of 6. The second brings the total to 7. The right view shows the split before any conformity closure.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 <p>The constrained multilevel solver assembles a coarse operator
 <span class="math notranslate nohighlight">\(P^T K P\)</span> using the nested Q2 transfer. It factors the coarsest
 operator by Cholesky and adds an inverse reduced-diagonal correction at each

@@ -9,7 +9,7 @@
   <title>Technical reference &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -17,6 +17,7 @@
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -100,11 +101,73 @@
              
   <section id="technical-reference">
 <h1>Technical reference<a class="headerlink" href="#technical-reference" title="Link to this heading"></a></h1>
-<p>Begin with <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> for the construction strategy and its
-illustrated chapters. Then use the command and recipe catalogue to identify
-an entry point and consult the corresponding reference for inputs, coordinate
-conventions, evidence and admission limits. Historical analysis studies retain
-their own geometry and field contracts.</p>
+<p>Find a chapter by shape, or jump to the <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>
+and the <a class="reference internal" href="catalog.html"><span class="doc">Command and recipe catalogue</span></a>. The <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> guide connects
+design operations to persistent NURBS volumes.</p>
+<div class="atlas-index docutils container">
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="geometry.html"><img alt="Tensor maps" src="../_images/maps.svg" />
+</a>
+<p><a class="reference internal" href="geometry.html"><span class="doc">Tensor maps</span></a></p>
+<p>How a regular grid bends inside a volume.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="exact-arithmetic.html"><img alt="Rational curves" src="../_images/circle.svg" />
+</a>
+<p><a class="reference internal" href="exact-arithmetic.html"><span class="doc">Rational curves</span></a></p>
+<p>Two ways to trace one quarter circle.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="operations.html"><img alt="Boolean cuts" src="../_images/crossing.svg" />
+</a>
+<p><a class="reference internal" href="operations.html"><span class="doc">Boolean cuts</span></a></p>
+<p>Find the shared void of two cylinders.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="exact-interfaces.html"><img alt="Interfaces" src="../_images/coupling.svg" />
+</a>
+<p><a class="reference internal" href="exact-interfaces.html"><span class="doc">Interfaces</span></a></p>
+<p>Follow a T-junction into the field space.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="crossed-mechanics.html"><img alt="Crossed tools" src="../_images/cross.png" />
+</a>
+<p><a class="reference internal" href="crossed-mechanics.html"><span class="doc">Crossed tools</span></a></p>
+<p>See where the wing meets the core.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="spline-fields.html"><img alt="Spline bases" src="../_images/basis.svg" />
+</a>
+<p><a class="reference internal" href="spline-fields.html"><span class="doc">Spline bases</span></a></p>
+<p>Compare single and double knots.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="singular-maps.html"><img alt="Singular maps" src="../_images/classes.svg" />
+</a>
+<p><a class="reference internal" href="singular-maps.html"><span class="doc">Singular maps</span></a></p>
+<p>Locate rank loss and choose a rule.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="../explanation/singular-maps.html"><img alt="Duffy integration" src="../_images/duffy.svg" />
+</a>
+<p><a class="reference internal" href="../explanation/singular-maps.html"><span class="doc">Duffy integration</span></a></p>
+<p>Inspect the quadrature near one rail.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="../tutorials/compact-pocket.html"><img alt="Pocket study" src="../_images/magnitude.png" />
+</a>
+<p><a class="reference internal" href="../tutorials/compact-pocket.html"><span class="doc">Pocket study</span></a></p>
+<p>Replay a native history and solve it.</p>
+</div>
+</div>
+<p class="rubric">Mechanical example</p>
+<figure class="align-default" id="id1">
+<img alt="An L bracket with one bore on each wing and a curved internal corner." class="atlas" src="../_images/bracket.png" />
+<figcaption>
+<p><span class="caption-text">FieldCraft bracket, sampled from ten rational blocks. Orange marks both bore walls and the inside fillet. See <a class="reference internal" href="analysis.html"><span class="doc">Analysis on audited trivariate models</span></a> for the mechanical study.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p class="rubric">Chapter directory</p>
 <div class="toctree-wrapper compound">
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a><ul>

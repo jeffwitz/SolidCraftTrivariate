@@ -1,11 +1,14 @@
 SolidCraft Trivariate
 =====================
 
-SolidCraft Trivariate is a native volumetric CAD research kernel, built for
-isogeometric analysis. Its Rust implementation constructs and edits material
-as persistent rational NURBS volumes. The STEP boundary is a derived view;
-feature history and exact volume maps remain authoritative. Geometry and
-analysis are qualified separately, on explicitly admitted families.
+.. image:: _static/atlas/bracket.png
+   :alt: Sampled NURBS surfaces of the FieldCraft bracket. Both bores and the inner fillet are orange.
+   :class: manual-hero
+   :target: reference/analysis.html
+
+From an editable NURBS solid to an elastic solution. Explore the construction
+history, inspect the geometry proofs and see how the choice of displacement
+field affects the result.
 
 Choose a route
 --------------
@@ -21,6 +24,7 @@ Choose a route
   why a smooth solid can require special integration. For design intent
   start with :doc:`reference/kernel-philosophy`.
 
+Browse the :doc:`illustrated chapter directory <reference/index>`.
 For the illustrated CAD sequence see :doc:`reference/native-feature-history`.
 Older workstation and benchmark examples retain their original scope.
 

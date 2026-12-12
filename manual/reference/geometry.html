@@ -9,7 +9,7 @@
   <title>Geometry representation and certificates &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -17,6 +17,7 @@
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -126,6 +127,12 @@ parameters are dimensionless. See the
 and <a class="reference internal" href="persistent-volumes.html"><span class="doc">Persistent NURBS volumes</span></a>. The
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/bezier.rs">RationalBezierMap API</a>
 remains a low-level primitive used by derived views and earlier families.</p>
+<figure class="align-default" id="id1">
+<img alt="A square, a pair of quadratic control polygons and the resulting curved coordinate grid." class="atlas" src="../_images/maps.svg" />
+<figcaption>
+<p><span class="caption-text">Analytical example with unit weights. The two middle controls lift their respective curves by half the control displacement at u = ½. The control panel uses a compressed vertical scale.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 <p>A model contains both geometry and topology. Geometry includes degrees, knots,
 homogeneous controls and span domains. Topology includes block sides, oriented
 face incidences, boundary status, provenance, and persistent identities where

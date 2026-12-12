@@ -23,6 +23,12 @@ See :doc:`../how-to/solidcraft-fieldcraft` for the optional interactive
 desktop and the `archive contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/fieldcraft-native-study-archive.md>`_
 for storage details.
 
+.. figure:: ../../reviews/fieldcraft-post/section.jpg
+   :class: atlas
+   :alt: FieldCraft displays a deformed U part with an active Z section and a point probe.
+
+   Actual desktop capture on the U-shaped study. The colors encode displacement magnitude in mm. The amplification factor changes the displayed shape only.
+
 Historical bracket exchange
 ----------------------------
 

@@ -9,7 +9,7 @@
   <title>Reproducible explanatory figures &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -17,6 +17,7 @@
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -129,6 +130,38 @@ a label or the palette can be reviewed and regenerated with the page.</p>
 generation service, a geometry solve or a mechanical test campaign. The output
 is vector geometry and text, suitable for inspection at full size and reuse
 in a presentation. Labels and colors are shared across the guide.</p>
+<figure class="align-default" id="id1">
+<img alt="A sharp corner and two alternative cuts of the same stock." class="atlas" src="../_images/round.svg" />
+<figcaption>
+<p><span class="caption-text">An analytical plate. The fillet is sampled from a circular arc. The dashed outline gives the original corner. Compare with the sampled block surfaces in <a class="reference internal" href="analysis.html"><span class="doc">Analysis on audited trivariate models</span></a>.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="mathematical-plates-and-sampled-models">
+<h2>Mathematical plates and sampled models<a class="headerlink" href="#mathematical-plates-and-sampled-models" title="Link to this heading"></a></h2>
+<p>The companion atlas under <code class="docutils literal notranslate"><span class="pre">_static/atlas/</span></code> uses three sources.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">scripts/manual_atlas/plates.py</span></code> evaluates analytical examples and the
+published S5.6 matrix sensitivity data. The ordinary figure targets
+regenerate and check these SVGs with the Python standard library.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">scripts/manual_atlas/models.py</span></code> evaluates tensor Bernstein products
+on the gallery’s homogeneous controls and the S2 crossed-tool union.
+It divides by weight after summation. The camera fits each object
+independently. These are sampled views, not dimensional drawings.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">scripts/manual_atlas/study.py</span></code> clips the archived Rust visualization
+grid at y = 5 mm. It retains cell stresses and interpolates nodal
+displacement magnitudes for display. It never solves a new problem.</p></li>
+</ul>
+<p>To refresh the committed raster views on a workstation with VTK, NumPy,
+Pillow and an OpenGL context, run from the repository root:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>cargo<span class="w"> </span>build<span class="w"> </span>--locked<span class="w"> </span>--bin<span class="w"> </span>solidcraft-trivariate
+python3<span class="w"> </span>scripts/manual_atlas/models.py
+python3<span class="w"> </span>scripts/manual_atlas/study.py
+</pre></div>
+</div>
+<p>Review the rendered faces and color scales before committing the images.
+Graphics backends may differ in antialiasing. A normal manual build uses
+the committed PNGs and requires no rendering stack.</p>
+</section>
 <section id="what-is-authoritative">
 <h2>What is authoritative?<a class="headerlink" href="#what-is-authoritative" title="Link to this heading"></a></h2>
 <table class="kernel-contract-table docutils align-default">
@@ -269,6 +302,18 @@ drawing. If a capability changes scope, update the page, its evidence links
 and the figure description together.</p>
 <p>These figures explain the proof strategy. The obligations themselves remain
 those of <a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a> and the active capability specifications.</p>
+</section>
+<section id="inspect-the-rendered-manual">
+<h2>Inspect the rendered manual<a class="headerlink" href="#inspect-the-rendered-manual" title="Link to this heading"></a></h2>
+<p>After building, run the optional offline browser check with Playwright
+and Chromium installed. Use the Playwright browser by default or pass
+a local executable as shown below.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/manual_atlas/browser.py<span class="w"> </span>--browser<span class="w"> </span>/usr/bin/google-chrome
+</pre></div>
+</div>
+<p>This checks image loading, document overflow, rendered math errors and
+the enlargement controls at three viewport widths. Review the screenshots
+and the drawings themselves for meaning, occlusion and legibility.</p>
 </section>
 </section>
 

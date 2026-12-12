@@ -9,7 +9,7 @@
   <title>Boolean operations and edge treatments &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -17,6 +17,8 @@
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -123,6 +125,12 @@ crossings. A recipe declares the operation, operand geometry, coordinate
 frame, and feature history required by its family. The output is a new
 trivariate partition with active material blocks, exposed boundary faces, and
 an audit record.</p>
+<figure class="align-default" id="id1">
+<img alt="Sections through a blind cut, a through cut, and a side cut meeting a pocket." class="atlas" src="../_images/cuts.svg" />
+<figcaption>
+<p><span class="caption-text">Green indicates retained stock. Orange shows the tools. The dark overlap belongs to both voids and is subtracted only once.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 <p>For layered sketch booleans, event levels partition the axial range into
 material and void intervals. A blind pocket adds a floor and side walls; a
 through-hole has no floor. Overlapping cuts are resolved by the family planner
@@ -134,6 +142,12 @@ partition. Tangency, coincident boundaries, unresolved event order, unsupported
 loop topology, excessive search, or exact-arithmetic overflow may cause a
 refusal. A refusal preserves the previous target artifact in transactional
 CLI commands.</p>
+<figure class="align-default" id="id2">
+<img alt="Two equal-radius cylindrical voids intersect at four points in a transverse section." class="atlas" src="../_images/crossing.svg" />
+<figcaption>
+<p><span class="caption-text">Analytical example. For orthogonal bores <span class="math notranslate nohighlight">\(x^2+y^2=R^2\)</span> and <span class="math notranslate nohighlight">\(z^2+y^2=R^2\)</span>, subtracting the equations gives two planes. The first and last panels use the same section. This factorization depends on equal radii.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 <p>Important modules include the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/axial_boolean.rs">axial Boolean builder</a>,
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/box_cylinder_boolean.rs">box/cylinder constructor</a>,
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/crossed_tool_boolean.rs">crossed-tool constructor</a>,
@@ -162,10 +176,10 @@ source sides. Tall periodic cylinders are an explicit special case: the
 publisher retains the two- and three-cover constructions in
 <code class="docutils literal notranslate"><span class="pre">scripts/build_box_cylinder_tall_patches.py</span></code> and the native
 <code class="docutils literal notranslate"><span class="pre">src/cylinder_tensor_covers.rs</span></code> implementation.</p>
-<figure class="align-default" id="id1">
+<figure class="align-default" id="id3">
 <img alt="Side-by-side sections of the Boolean difference and the classical four-sector through-hole." src="../_images/parameter-lines.png" />
 <figcaption>
-<p><span class="caption-text">At mid-height the Boolean difference and the sketch-based through-hole produce the same four sector maps. The interior curves are images of constant parameter lines. The two panels use the same physical scale.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+<p><span class="caption-text">At mid-height the Boolean difference and the sketch-based through-hole produce the same four sector maps. The interior curves are images of constant parameter lines. The two panels use the same physical scale.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>Exact command arguments for the current executable are available with <code class="docutils literal notranslate"><span class="pre">--help</span></code>. The

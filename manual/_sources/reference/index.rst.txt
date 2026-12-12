@@ -1,11 +1,111 @@
 Technical reference
 ===================
 
-Begin with :doc:`kernel-philosophy` for the construction strategy and its
-illustrated chapters. Then use the command and recipe catalogue to identify
-an entry point and consult the corresponding reference for inputs, coordinate
-conventions, evidence and admission limits. Historical analysis studies retain
-their own geometry and field contracts.
+Find a chapter by shape, or jump to the :doc:`current-capabilities`
+and the :doc:`catalog`. The :doc:`kernel-philosophy` guide connects
+design operations to persistent NURBS volumes.
+
+.. container:: atlas-index
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/maps.svg
+         :alt: Tensor maps
+         :target: geometry.html
+
+      :doc:`Tensor maps <geometry>`
+
+      How a regular grid bends inside a volume.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/circle.svg
+         :alt: Rational curves
+         :target: exact-arithmetic.html
+
+      :doc:`Rational curves <exact-arithmetic>`
+
+      Two ways to trace one quarter circle.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/crossing.svg
+         :alt: Boolean cuts
+         :target: operations.html
+
+      :doc:`Boolean cuts <operations>`
+
+      Find the shared void of two cylinders.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/coupling.svg
+         :alt: Interfaces
+         :target: exact-interfaces.html
+
+      :doc:`Interfaces <exact-interfaces>`
+
+      Follow a T-junction into the field space.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/cross.png
+         :alt: Crossed tools
+         :target: crossed-mechanics.html
+
+      :doc:`Crossed tools <crossed-mechanics>`
+
+      See where the wing meets the core.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/basis.svg
+         :alt: Spline bases
+         :target: spline-fields.html
+
+      :doc:`Spline bases <spline-fields>`
+
+      Compare single and double knots.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/classes.svg
+         :alt: Singular maps
+         :target: singular-maps.html
+
+      :doc:`Singular maps <singular-maps>`
+
+      Locate rank loss and choose a rule.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/duffy.svg
+         :alt: Duffy integration
+         :target: ../explanation/singular-maps.html
+
+      :doc:`Duffy integration <../explanation/singular-maps>`
+
+      Inspect the quadrature near one rail.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/magnitude.png
+         :alt: Pocket study
+         :target: ../tutorials/compact-pocket.html
+
+      :doc:`Pocket study <../tutorials/compact-pocket>`
+
+      Replay a native history and solve it.
+
+.. rubric:: Mechanical example
+
+.. figure:: ../_static/atlas/bracket.png
+   :class: atlas
+   :alt: An L bracket with one bore on each wing and a curved internal corner.
+
+   FieldCraft bracket, sampled from ten rational blocks. Orange marks both bore walls and the inside fillet. See :doc:`analysis` for the mechanical study.
+
+.. rubric:: Chapter directory
 
 .. toctree::
    :maxdepth: 2

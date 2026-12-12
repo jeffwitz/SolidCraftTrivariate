@@ -9,7 +9,7 @@
   <title>Analysis on audited trivariate models &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -17,6 +17,7 @@
       <script src="../_static/documentation_options.js?v=5929fcd5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -112,6 +113,12 @@ positive local Jacobians, complete face incidence, and an analysis-suitable
 field space are separate claims. A determinant certificate for the geometry
 does not by itself prove that an elasticity discretization is stable or
 accurate.</p>
+<figure class="align-default" id="id4">
+<img alt="Two orthogonal bores through the arms of a bracket." class="atlas" src="../_images/bracket.png" />
+<figcaption>
+<p><span class="caption-text">Geometry behind the energy curve below. The visible grid follows the ten block maps of <code class="docutils literal notranslate"><span class="pre">fieldcraft_x64_y64</span></code>. It does not show the displacement field.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 <p>Hughes, Cottrell and Bazilevs introduce the use of CAD spline bases for
 analysis <a class="reference internal" href="#hughes2005" id="id1"><span>[Hughes2005]</span></a>.</p>
 <p>The central fixed-family entry points are
@@ -180,12 +187,12 @@ patch coupling,” <em>Computational Mechanics</em>, 53(6) (2014), 1163–1182.
 <a class="reference external" href="https://doi.org/10.1007/s00466-013-0955-3">DOI 10.1007/s00466-013-0955-3</a>.</p>
 </div>
 </div>
-<figure class="align-default" id="id4">
+<figure class="align-default" id="id5">
 <img alt="Three strain-energy curves versus scalar field dimension for the same loaded bracket." src="../_images/fieldcraft-bracket-pa5-energy-dof.svg" />
 <figcaption>
 <p><span class="caption-text">Uniform refinement on three geometric partitions of the FieldCraft bracket.
 Follow one curve to see the change with field dimension; compare curves at
-similar dimensions to assess the effect of the partition. Energy is in N·mm.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
+similar dimensions to assess the effect of the partition. Energy is in N·mm.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 </section>

@@ -6,8 +6,31 @@ mechanical solver and to FieldCraft's results viewer. The plugin's WebAssembly
 component can call declared SolidCraft commands and exchange files in the
 approved companion directory. The desktop launcher runs the native processes.
 
+Current revision-bound studies
+--------------------------------
+
+The Simulation workspace opens the completed study for the selected
+native revision. The archive derives from the saved VTU. Its provenance
+includes the revision, body digest, job digest, engine and field.
+Displacement arrays are in mm, stress arrays in MPa and strain is
+dimensionless. The importer receives the length unit. Inspect the
+association as well as the name. Cell tensors are sampled inside
+display cells. Where present, point tensors provide a separate display
+field. Preserve one-sided values across interfaces. Neither array gives
+a certified stress at a singularity.
+
+See :doc:`../how-to/solidcraft-fieldcraft` for the optional interactive
+desktop and the `archive contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/fieldcraft-native-study-archive.md>`_
+for storage details.
+
+Historical bracket exchange
+----------------------------
+
+The remaining sections describe the older recipe and nodal codec.
+Its SI archive conversions apply only to that workflow.
+
 Domain and load
----------------
+~~~~~~~~~~~~~~~
 
 A solve takes an explicit trivariate **recipe** and a **mechanical job**. The
 job selects support and traction surfaces using feature provenance and, where
@@ -20,14 +43,14 @@ The reference bracket has ten blocks and eleven internal interfaces. The
 sharp stock is clamped on the outer profile at :math:`y=0` and loaded on the
 outer profile at :math:`y=50` mm. A uniform traction of 6.25 MPa points in
 positive :math:`x`. The linear elastic material has :math:`E=210000` MPa and
-:math:`\\nu=0.3`. With the Q2 field, order-eight Gauss integration and no
+:math:`\nu=0.3`. With the Q2 field, order-eight Gauss integration and no
 refinement, the run has 171 scalar unknowns before essential constraints,
 a 2000 N applied resultant, a support reaction of approximately −2000 N in
 :math:`x`, and 135.44475 N mm of strain energy. These values identify this
 discretization. See :doc:`solver-design` for the mechanical formulation.
 
 Fields and units
-----------------
+~~~~~~~~~~~~~~~~
 
 .. list-table::
    :header-rows: 1

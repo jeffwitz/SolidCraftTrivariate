@@ -53,8 +53,8 @@ Jacobian is N/W⁴, where W is bounded above and below by the largest and
 smallest positive homogeneous weights. A candidate rail is a complete
 parameter edge on which every coefficient of the restricted numerator
 vanishes. This profile admits regular cells, disjoint parallel simple rails and
-either a single certified simple or quadratic pole or a single simple vertex per cell. Crossing rails, a collapsed face, interior folds and unproved
-positivity are refused.
+either a single certified simple or quadratic pole or a single simple vertex per cell. Some crossing rails pass the mixed corner sector fallback below.
+Collapsed faces, interior folds and unproved positivity remain refused.
 
 The proof permits up to six successive binary halvings along cycling axes.
 A closed regular proof leaf must have strictly positive coefficients. A
@@ -80,8 +80,8 @@ form. It provides no pointwise stress accuracy at a singular rail.
 
 Named tests cover the original sharp and filleted native pockets. Generated
 exact triangular maps with Jacobian 2(u+v) exercise chart reflections, cyclic
-axis permutations, translations and uniform scalings. Negative examples
-include an uncollapsed double zero, an isolated vertex and a folded region.
+axis permutations, translations and uniform scalings. Negative examples include an uncollapsed double zero and a folded
+region. Isolated vertices have a separate admission test below.
 
 ## Quadratic collapsed edge
 

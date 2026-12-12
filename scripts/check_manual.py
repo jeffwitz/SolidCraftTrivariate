@@ -76,6 +76,8 @@ def check():
     required_entries = [
         "tutorials/index.html", "how-to/index.html",
         "reference/index.html", "explanation/index.html",
+        "tutorials/compact-pocket.html", "how-to/diagnose-singular.html",
+        "reference/singular-maps.html", "explanation/singular-maps.html",
         "tutorials/solidcraft-plugin.html", "how-to/solidcraft-fieldcraft.html",
         "reference/fieldcraft-plugin.html", "explanation/plugin-boundaries.html",
         "api/solidcraft_trivariate/index.html", "search.html",

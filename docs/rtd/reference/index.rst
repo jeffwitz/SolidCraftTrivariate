@@ -10,6 +10,7 @@ their own geometry and field contracts.
 .. toctree::
    :maxdepth: 2
 
+   singular-maps
    current-capabilities
    native-feature-history
    kernel-philosophy

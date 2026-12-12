@@ -1,6 +1,9 @@
 The construction and proof contract
 ===================================
 
+For the certified Rust displacement space, boundary zeros and integration
+rules, see :doc:`singular-maps`.
+
 A kernel operation must establish what material its candidate represents
 before publishing it. The central claim is a construction with stated
 preconditions and checked invariants, not a visually plausible boundary.

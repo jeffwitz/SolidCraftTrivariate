@@ -1,5 +1,11 @@
 # Project status
 
+**[Manual audit](reviews/manual-diataxis.md).** The compact-pocket lesson,
+refusal guide, singular-map reference and explanation now form a complete
+route. The public registry links the correct evidence for the last five
+rows. Historical desktop paths remain labeled. No new scientific claim
+or owner decision. Next editorial work is the end-to-end desktop lesson.
+
 **FieldCraft post-processing.** [Optional desktop build](capabilities/fieldcraft-native-study-archive.md#optional-interactive-desktop) for external volume results adds plane cuts, automatic warp, contour limits and probing. Stock 0.10.1 remains available. Native FEM-only tools remain outside this adapter. No owner decision pending.
 
 **[Cap sector checks](reviews/cap-plan/sector.md).** Nine previously

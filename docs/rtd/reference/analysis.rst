@@ -1,6 +1,9 @@
 Analysis on audited trivariate models
 =====================================
 
+For the certified Rust displacement space, boundary zeros and integration
+rules, see :doc:`singular-maps`.
+
 The analysis layer consumes a geometric model only after its family audit has
 accepted it. This is a deliberate boundary: a valid volume representation,
 positive local Jacobians, complete face incidence, and an analysis-suitable

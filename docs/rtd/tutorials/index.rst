@@ -4,6 +4,7 @@ Tutorials
 .. toctree::
    :maxdepth: 1
 
+   compact-pocket
    solidcraft-plugin
 
 Build and load a curved strip

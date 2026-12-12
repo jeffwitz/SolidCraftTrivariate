@@ -1,6 +1,9 @@
 Geometry representation and certificates
 ========================================
 
+For the certified Rust displacement space, boundary zeros and integration
+rules, see :doc:`singular-maps`.
+
 Rational tensor-product maps
 ----------------------------
 

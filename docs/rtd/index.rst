@@ -7,18 +7,22 @@ as persistent rational NURBS volumes. The STEP boundary is a derived view;
 feature history and exact volume maps remain authoritative. Geometry and
 analysis are qualified separately, on explicitly admitted families.
 
-Start with :doc:`reference/current-capabilities` for the dated implementation
-status, and :doc:`reference/native-feature-history` for an illustrated
-construction tree and replay example.
+Choose a route
+--------------
 
-**Start with** :doc:`reference/kernel-philosophy` **to understand the kernel.**
-Its illustrated guide explains why construction begins with sketches and
-features, what a persistent volume is, how a local edit preserves its
-neighbors, and which proofs make a candidate acceptable. Each chapter links
-the idea to its implementation, admitted class and evidence.
+* **Learn by doing.** :doc:`tutorials/compact-pocket` takes you from
+  a native construction history to a checked elastic solution.
+* **Complete a task.** :doc:`how-to/index` covers running a job,
+  diagnosing a refusal and opening results in FieldCraft.
+* **Look up a contract.** :doc:`reference/current-capabilities` lists
+  admitted classes. :doc:`reference/singular-maps` specifies the
+  determinant tests, displacement constraints and automatic quadrature.
+* **Understand a decision.** :doc:`explanation/singular-maps` explains
+  why a smooth solid can require special integration. For design intent
+  start with :doc:`reference/kernel-philosophy`.
 
-For the desktop workflow start with :doc:`tutorials/solidcraft-plugin`.
-For an installed FieldCraft client see :doc:`how-to/solidcraft-fieldcraft`.
+For the illustrated CAD sequence see :doc:`reference/native-feature-history`.
+Older workstation and benchmark examples retain their original scope.
 
 .. toctree::
    :maxdepth: 2

@@ -10,14 +10,15 @@ MANUAL = ROOT / "build/manual"
 def navigation(relative_page: Path) -> tuple[str, str]:
     depth = 1 + len(relative_page.parent.parts)
     project_root = "../" * depth
-    css = f'{project_root}manual/_static/project-navigation.css'
+    manual_root = "../" * (depth - 1)
+    css = f"{manual_root}_static/project-navigation.css"
     nav = (
         '<nav class="sct-project-navigation" aria-label="Project documentation navigation">'
         f'<a class="sct-project-home" href="{project_root}index.html">Project home</a>'
         f'<a href="{project_root}index.html#history">Construction tree</a>'
         f'<a href="{project_root}shapes.html">Geometry gallery</a>'
-        f'<a href="{project_root}manual/reference/current-capabilities.html">Current capabilities</a>'
-        f'<a href="{project_root}manual/index.html">Manual home</a></nav>'
+        f'<a href="{manual_root}reference/current-capabilities.html">Current capabilities</a>'
+        f'<a href="{manual_root}index.html">Manual home</a></nav>'
     )
     return f'<link rel="stylesheet" href="{css}">', nav
 

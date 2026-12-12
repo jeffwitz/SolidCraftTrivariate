@@ -1,6 +1,9 @@
 Pocket-floor terminations: a coupled construction
 =================================================
 
+For the certified Rust displacement space, boundary zeros and integration
+rules, see :doc:`singular-maps`.
+
 The public native path has a tested rectangular blind-pocket fillet with
 one simple polygonal cap, one planar floor lineage, one unique pair of
 lower supports and one straight orthogonal concave edge. The twelve

@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
@@ -12,6 +12,8 @@
     "module": "solidcraft-trivariate.wasm",
     "commands": [
       "plugin.preview",
+      "parameters.list",
+      "parameters.add",
       "timeline.export_script",
       "timeline.add",
       "browser.visibility",
@@ -706,6 +708,66 @@
           "type": "object",
           "properties": {}
         }
+      },
+      {
+        "name": "publish-dimensions",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Publier les cotes",
+          "description": "Créer des paramètres favoris dans SolidCraft pour ce corps natif.",
+          "properties": {
+            "target_body": {
+              "type": "array",
+              "title": "Corps natif (facultatif si unique)",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              },
+              "maxItems": 1
+            }
+          },
+          "x-solidcraft-icon": "icons/simulation-status.svg"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Sketch",
+            "label": "Publier les cotes"
+          }
+        ]
+      },
+      {
+        "name": "refresh-dimensions",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Actualiser",
+          "description": "Rejouer les cotes depuis les paramètres SolidCraft et leurs expressions.",
+          "properties": {
+            "target_body": {
+              "type": "array",
+              "title": "Corps natif (facultatif si unique)",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              },
+              "maxItems": 1
+            }
+          },
+          "x-solidcraft-icon": "icons/simulation-status.svg"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Sketch",
+            "label": "Actualiser"
+          }
+        ]
       }
     ],
     "permissions": {

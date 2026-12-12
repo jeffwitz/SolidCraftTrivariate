@@ -10,7 +10,7 @@ def seed(folder, guest_ceiling_ms=None, max_fuel=None, update_ribbon=False):
               "VIEW", "SHEET METAL", "WELDMENTS"]
     buttons = {"CREATE": ["sketch.create", "sketch.line", "sketch.rectangle.two_point",
                           "sketch.circle.center", "sketch.spline.fit_point", "sketch.spline.control_point"],
-               "MODIFY": [], "PATTERN": [], "REFERENCE": [], "INSPECT": [], "CONFIGURE": [],
+               "MODIFY": ["parameters.change"], "PATTERN": [], "REFERENCE": [], "INSPECT": [], "CONFIGURE": [],
                "CONSTRAIN": ["sketch.constraint.coincident", "sketch.constraint.horizontal_vertical"],
                "FINISH SKETCH": ["sketch.finish", "sketch.cancel"]}
     profile = {"preferences": {"hidden_toolbar_tabs": hidden, "sketch_tab_always": True,

@@ -21,6 +21,7 @@ mod connected_blind_pocket;
 mod coons;
 mod cut_rebuild;
 mod cuts;
+pub mod dimensions;
 mod faces;
 mod geometry;
 mod history;

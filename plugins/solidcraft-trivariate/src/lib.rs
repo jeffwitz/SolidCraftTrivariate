@@ -46,6 +46,7 @@ impl Guest for Plugin {
             "extrude-active-sketch" => extrude_active_sketch(&params),
             "extrude-active-timeline" => extrude_active_timeline(),
             "build-recipe" => build_recipe(&params),
+            "publish-dimensions" | "refresh-dimensions" => ribbon::simulation_command(&entry, &params),
             entry if entry.starts_with("simulation-") => ribbon::simulation_command(entry, &params),
             "fieldcraft-iga-solve-display" => fieldcraft_bridge::queue(&params),
             "fieldcraft-iga-status" => fieldcraft_bridge::status(),

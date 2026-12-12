@@ -123,7 +123,7 @@ pub(crate) fn wall_feature(recipe: &Json, contour: &str) -> Result<String> {
 }
 
 /// The recipe contour of a wall design feature.
-fn contour_of(feature: &str) -> Result<&str> {
+pub(super) fn contour_of(feature: &str) -> Result<&str> {
     feature
         .strip_prefix("outer/")
         .or_else(|| {

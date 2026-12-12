@@ -4,6 +4,8 @@ use solidcraft_trivariate::{edge_treatment_complex, embedded_edge_edit, fieldcra
 
 const COMMANDS: &[&str] = &[
     "plugin.preview",
+    "parameters.list",
+    "parameters.add",
     "timeline.export_script",
     "timeline.add",
     "browser.visibility",

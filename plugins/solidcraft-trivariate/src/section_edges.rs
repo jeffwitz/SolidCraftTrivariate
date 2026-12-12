@@ -12,6 +12,8 @@
 use super::*;
 #[path = "simulation.rs"]
 mod simulation;
+#[path = "parameters.rs"]
+mod parameters;
 pub(crate) use simulation::simulation_command;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{

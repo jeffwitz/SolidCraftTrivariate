@@ -340,6 +340,12 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
     }
     let body = body_name(params)?;
     let import = current(&body)?;
+    if entry == "publish-dimensions" || entry == "refresh-dimensions" {
+        return parameters::apply(&import, entry);
+    }
+    if matches!(entry, "simulation-solve" | "simulation-open") {
+        parameters::apply(&import, entry)?;
+    }
     let mut state = draft(&import)?;
     if entry == "simulation-material" {
         let selected = material(params)?;

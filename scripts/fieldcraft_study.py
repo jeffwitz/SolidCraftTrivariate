@@ -15,6 +15,7 @@ from fractions import Fraction
 from native_simulation_bridge import read_json, write_json, solve_native
 from native_fieldcraft_archive import export_archive, sha256
 from native_result_view import export_result
+from solidcraft_dimensions import evaluated
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = Path(os.environ.get("SCT_NATIVE_BIN", ROOT / "target/release")).resolve()
@@ -154,6 +155,14 @@ def new_study(path):
         fixed="start" if "start" in names else "",
         loaded="end" if "end" in names else "",
     )
+    if step:
+        document = folder / "design.sc"
+        shutil.copyfile(path, document)
+        inputs = evaluated(
+            document, source, f["uuid"], BIN / "examples/fieldcraft_variant"
+        )
+        if inputs is not None:
+            initial.update(dimensions=inputs, design_digest=sha256(document))
     write_json(folder / "settings.json", initial)
     return folder
 
@@ -193,7 +202,22 @@ def execute(folder, data, mode):
     original = read_json(source)
     before = dimensions(original)
     changes = {}
-    for old, new in zip(before, data["dimensions"], strict=True):
+    requested = data["dimensions"]
+    if "design_digest" in data:
+        document = folder / "design.sc"
+        if sha256(document) != data["design_digest"]:
+            raise ValueError("Le document a changé.")
+        values = evaluated(
+            document,
+            source,
+            original["uuid"],
+            BIN / "examples/fieldcraft_variant",
+            requested,
+        )
+        if values is None:
+            raise ValueError("Liaisons manquantes.")
+        requested = [dict(key=d["key"], value=values[d["key"]]) for d in before]
+    for old, new in zip(before, requested, strict=True):
         k = old["key"]
         if k != new["key"]:
             raise ValueError("Unknown dimension")

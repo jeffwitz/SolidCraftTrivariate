@@ -10,7 +10,7 @@
 //! ends at the point of a nearby simple rational parameter.
 
 use super::geometry::*;
-use super::Contour;
+use super::{Contour, CornerPlan};
 use crate::exact::bezier::Q;
 use num_traits::{One, Zero};
 
@@ -668,6 +668,73 @@ fn place_reentrant_cut(
     Ok(())
 }
 
+// The normalized sum needs only a rational ratio of lengths.
+fn bisector(u: &P, v: &P) -> Option<P> {
+    let sq = |d: &P| &d[0] * &d[0] + &d[1] * &d[1];
+    let b = sq(v);
+    if b.is_zero() {
+        return None;
+    }
+    let ratio = crate::exact::polynomial::rational_sqrt(&(sq(u) / b))?;
+    let d: P = [0, 1].map(|i| &u[i] + &ratio * &v[i]);
+    (!sq(&d).is_zero()).then_some(d)
+}
+
+// Work in the frame of the first oblique straight hole edge or its
+// mirror direction. Only the partition changes. Transform homogeneous
+// numerators linearly and undo the similarity on every split and cut.
+fn framed_ring(
+    contours: &mut [Contour],
+    mirror: bool,
+    junctions: bool,
+) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
+    let [a, b] = contours
+        .iter()
+        .skip(1)
+        .flat_map(|c| &c.pieces)
+        .find_map(|p| {
+            if p.controls.len() != 2 {
+                return None;
+            }
+            let [x, y] =
+                crate::exact::planar::sub(&affine(&p.controls[1]), &affine(&p.controls[0]));
+            if x.is_zero() || y.is_zero() {
+                return None;
+            }
+            use num_traits::Signed;
+            let (x, y) = (x.abs(), y.abs());
+            Some(if x >= y { [x, y] } else { [y, x] })
+        })
+        .ok_or("section_patches_no_oblique_hole")?;
+    let b = if mirror { -b } else { b };
+    let norm = &a * &a + &b * &b;
+    let map = |x: &Q, y: &Q, inverse: bool| -> P {
+        if inverse {
+            [(&a * x - &b * y) / &norm, (&b * x + &a * y) / &norm]
+        } else {
+            [&a * x + &b * y, &a * y - &b * x]
+        }
+    };
+    let transform = |cs: &mut [Contour], inverse| {
+        for h in cs
+            .iter_mut()
+            .flat_map(|c| &mut c.pieces)
+            .flat_map(|p| &mut p.controls)
+        {
+            [h[0], h[1]] = map(&h[0], &h[1], inverse);
+        }
+    };
+    transform(contours, false);
+    let (mut cuts, designated) = ring_cuts(contours, false, junctions, false, false, None)?;
+    transform(contours, true);
+    let undo = |p: &P| map(&p[0], &p[1], true);
+    for c in &mut cuts {
+        c.from = undo(&c.from);
+        c.to = undo(&c.to);
+    }
+    Ok((cuts, designated.iter().map(undo).collect()))
+}
+
 /// Ring cuts: holes separated first, then four cuts per face with a hole,
 /// from the face's four best corners to the hole (preferably to a hole
 /// vertex in that direction, else to the exact point towards the hole's
@@ -684,8 +751,11 @@ pub(crate) fn ring_cuts(
     junctions: bool,
     reversed_arcs: bool,
     dyadic: bool,
-    reverse_parity: Option<usize>,
+    reverse_parity: Option<CornerPlan>,
 ) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
+    if let Some(CornerPlan::Frame(mirror)) = reverse_parity {
+        return framed_ring(contours, mirror, junctions);
+    }
     let mut cuts = Vec::new();
     // Reentrant outline corners first: they make every face star-shaped
     // enough for its ring.
@@ -694,7 +764,7 @@ pub(crate) fn ring_cuts(
     // A corner already reached by a cut inside the cone of its prolonged
     // edges (both resulting angles at most pi) needs no cut of its own.
     let corners = reentrant_corner_edges(contours);
-    if reverse_parity.is_some() && corners.len() < 2 {
+    if matches!(reverse_parity, Some(CornerPlan::Alternate(_))) && corners.len() < 2 {
         return Err("section_patches_no_alternative_corner");
     }
     for (index, (o, u, v)) in corners.into_iter().enumerate() {
@@ -720,7 +790,12 @@ pub(crate) fn ring_cuts(
         if reached {
             continue;
         }
-        let options = if reverse_parity == Some(index % 2) {
+        if reverse_parity == Some(CornerPlan::Bisect) {
+            let d = bisector(&u, &back).ok_or("section_patches_nonrational_bisector")?;
+            place_reentrant_cut(contours, &mut cuts, &[(o, d)])?;
+            continue;
+        }
+        let options = if reverse_parity == Some(CornerPlan::Alternate(index % 2)) {
             [(o.clone(), back), (o, u)]
         } else {
             [(o.clone(), u), (o, back)]
@@ -871,6 +946,10 @@ pub(crate) fn ring_cuts(
                 hole,
                 centre,
                 &contacts,
+                matches!(
+                    reverse_parity,
+                    Some(CornerPlan::Bisect | CornerPlan::HoleBisect)
+                ),
             )?;
         }
         return Ok((cuts, designated));
@@ -1049,6 +1128,7 @@ fn outward_ring(
     hole: usize,
     centre: [f64; 2],
     contacts: &std::collections::BTreeSet<P>,
+    exact_rays: bool,
 ) -> Result<(), &'static str> {
     // A hole of fewer than four pieces: halve its longest piece (exact
     // dyadic midpoint) until four points exist.
@@ -1112,6 +1192,15 @@ fn outward_ring(
         let norm = out[0].hypot(out[1]);
         let d: P =
             [0, 1].map(|k| Q::from_integer((((out[k] / norm) * 1024.0).round() as i64).into()));
+        let d = if exact_rays
+            && points.len() == 4
+            && contours[hole].pieces.iter().all(|p| p.controls.len() == 2)
+        {
+            let away = |j: usize| [0, 1].map(|a| &v[a] - &points[j % 4][a]);
+            bisector(&away(i + 1), &away(i + 3)).ok_or("section_patches_nonrational_bisector")?
+        } else {
+            d
+        };
         let (cut, arrived) =
             cast(contours, cuts, &v, &d).ok_or("section_patches_ring_cut_refused")?;
         if arrived == Some(hole) {

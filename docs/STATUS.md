@@ -1,5 +1,11 @@
 # Project status
 
+**[Cap sector checks](reviews/cap-plan/sector.md).** Nine previously
+inconclusive fixed edits have exact fold witnesses. Bisectors and oblique
+partition frames recover eight history edits (1233/1284 with plans).
+The tilted hole fillet and Rust solve passed on desktop. 51 edits remain
+refused plus one initial build. O4 remains open for owner review.
+
 **[Cap rebuild search](reviews/cap-plan/search.md).** Exact duplicate elimination
 and four extra cap layouts recover nine U edits. T3 now admits 1225/1284
 with certified spans. Both desktop U fillets and solves passed at stock limits.

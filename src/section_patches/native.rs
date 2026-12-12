@@ -836,10 +836,17 @@ mod alternate_corner_tests {
                     EdgeOperation::Fillet { radius_mm: size }
                 },
             };
-            let plan =
-                super::super::ring_plan(&recipe, first + i / 4 % super::super::CAP_LAYOUTS.len())
-                    .unwrap()
-                    .unwrap();
+            let plan = super::super::ring_plan(
+                &recipe,
+                first
+                    + i / 4
+                        % super::super::CAP_LAYOUTS
+                            .iter()
+                            .take_while(|(_, p)| !matches!(p, super::super::CornerPlan::Frame(_)))
+                            .count(),
+            )
+            .unwrap()
+            .unwrap();
             let body = checked_capped(plan, &[cap], true).unwrap();
             assert!(!body.certified_spans(4096).unwrap().is_empty());
             assert!(

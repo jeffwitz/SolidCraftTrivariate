@@ -467,7 +467,7 @@ fn certify(
                 }
             }
         }
-        match super::jacobian3::verdict(cell.block.degrees, &cell.block.controls, &rails) {
+        match super::jacobian3::cap_verdict(cell.block.degrees, &cell.block.controls, &rails) {
             super::jacobian3::Verdict::Certified => {}
             super::jacobian3::Verdict::Negative(_) => return Err("cap_treatment_cell_folds"),
             super::jacobian3::Verdict::Inconclusive => {

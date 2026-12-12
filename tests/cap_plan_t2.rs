@@ -336,3 +336,59 @@ fn alternate_junction_replay() {
     assert_eq!(loaded.body().to_json(), feature.body().to_json());
     assert!(!loaded.body().certified_spans(4096).unwrap().is_empty());
 }
+
+#[test]
+fn cap_sector_replay() {
+    use section_patches::{EditEngine, NativeFeature};
+    for (case, target) in [(10, "gen10-outline"), (16, "hole1")] {
+        let spec = corpus::spec(case, 0x41af_20cd_b975);
+        let mut f = NativeFeature::new(spec.id.clone(), corpus::recipe(&spec)).unwrap();
+        let report = f
+            .cap_edit(target, true, EdgeOperation::Fillet { radius_mm: m(2) })
+            .unwrap();
+        let EditEngine::SectionRebuild { variant, .. } = report.edit.engine else {
+            panic!("expected a certified partition change");
+        };
+        println!("case {case}: plan {variant}");
+        let loaded = NativeFeature::from_json(&f.to_json()).unwrap();
+        assert_eq!(loaded.body().to_json(), f.body().to_json());
+        assert!(!loaded.body().certified_spans(200_000).unwrap().is_empty());
+    }
+}
+
+/// Check the fixed partition before any search can recover the edit.
+#[test]
+fn thin_cap_folds_are_refuted() {
+    for (seed, case, hole, denominator) in [
+        (0x1234_5678_9abc, 12, Some(0), 2),
+        (0x1234_5678_9abc, 12, Some(0), 1),
+        (0x9a7b_36c8_ed04, 18, Some(0), 2),
+        (0x9a7b_36c8_ed04, 18, Some(0), 1),
+        (0x41af_20cd_b975, 16, None, 2),
+        (0x41af_20cd_b975, 16, Some(1), 2),
+        (0x41af_20cd_b975, 18, Some(0), 2),
+        (0x0bad_cafe_2026, 20, Some(0), 1),
+        (0x0bad_cafe_2026, 21, Some(0), 2),
+    ] {
+        let spec = corpus::spec(case, seed);
+        let body = section_patches::native_body_rings(&corpus::recipe(&spec)).unwrap();
+        let op = hole.map_or_else(|| format!("{}-op", spec.id), |k| format!("hole{k}-op"));
+        let pick = NativeCapSelection {
+            wall_feature: wall(&body, &op),
+            upper: true,
+        };
+        let res = edit_cap(
+            &body,
+            &pick,
+            EdgeOperation::Fillet {
+                radius_mm: m(denominator),
+            },
+        );
+        assert_eq!(
+            res.err(),
+            Some("native_cap_cell_folds"),
+            "{seed:x}/{} {op}",
+            spec.id
+        );
+    }
+}

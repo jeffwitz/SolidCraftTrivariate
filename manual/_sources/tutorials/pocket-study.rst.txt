@@ -1,0 +1,334 @@
+From a SolidCraft sketch to stresses in FieldCraft
+====================================================
+
+Build an 8 × 8 mm plate with a blind pocket, link the pocket depth to the
+plate height and solve a taller variant. You will finish by cutting through
+the pocket and probing von Mises stress. Click any screenshot to enlarge it.
+
+.. contents:: Follow the study
+   :local:
+   :depth: 1
+
+Before you start
+----------------
+
+Use SolidCraft 0.52 with its CLI, the Trivariate 0.6.5 plugin and the
+compact design ribbon. Open a blank document in millimetres. The screenshots
+show the French ribbon and successive saved stages of the example, including
+copies used to demonstrate sketch constraints. Your tree names may differ.
+
+For the study, use the optional FieldCraft 0.10.1 adaptation on Linux.
+The stock viewer lacks the IGA study panel. With the desktop build
+dependencies, Python 3.10+, NumPy, SciPy, VTK and Zenity installed, run
+this once from the repository root.
+
+.. code-block:: sh
+
+   bash scripts/build_fieldcraft_post.sh
+
+Keep SolidCraft's companion directory with the document. These instructions
+use a single native body and its linked dimensions. If you already have
+the linked example, skip to :ref:`pocket-transfer`.
+
+Constrain the plate
+-------------------
+
+**1. Draw the rectangle**
+
+Choose **Nouvelle esquisse** on XY and **Rectangle**. Snap the first corner to
+the origin and place the opposite corner near (8, 8) mm. Horizontal and
+vertical constraints leave two lengths free.
+
+.. figure:: pocket-study/iga-pocket-01.png
+   :alt: Blue rectangular sketch with two degrees of freedom in the Plaque panel.
+   :width: 100%
+
+**2. Set the width**
+
+Press **D**, select the top segment and click above it. Enter **8 mm** and
+press Enter.
+
+.. figure:: pocket-study/iga-pocket-02.png
+   :alt: The first horizontal dimension is being edited above the square.
+   :width: 100%
+
+**3. Fix the height of the sketch**
+
+Repeat on the left edge with **8 mm** and press Escape. Check for
+**Entièrement contrainte**. If the rectangle can still slide, constrain the
+first corner to the origin. Click **Terminer l’esquisse**.
+
+.. figure:: pocket-study/iga-pocket-03.png
+   :alt: Two 8 mm dimensions and a fully constrained sketch.
+   :width: 100%
+
+Extrude and cut the pocket
+--------------------------
+
+**4. Create the native solid**
+
+Select the sketch. In the **SolidCraft Trivariate** group choose
+**Extrusion**, set **Profondeur** to **5.25 mm** and leave **Automatique**
+selected. Click **Exécuter**. Use this plugin group throughout the build to
+retain the native history.
+
+.. figure:: pocket-study/iga-pocket-04.png
+   :alt: Trivariate extrusion dialog with the initial thickness entered.
+   :width: 100%
+
+**5. Attach the second sketch**
+
+Pick the top face, check that it turns blue and choose **Nouvelle esquisse**.
+Remember this face for the load. The opposite face will be clamped.
+
+.. figure:: pocket-study/iga-pocket-05.png
+   :alt: The upper face highlighted on the extruded plate.
+   :width: 100%
+
+**6. Locate the circle**
+
+Use **Cercle** to place the centre 4 mm from each adjacent edge. Press **D**
+on the circle and set the diameter to **2 mm**. The image shows two remaining
+freedoms. Dimension the centre horizontally and vertically from the projected
+edges to fix both at 4 mm. Finish the sketch.
+
+.. figure:: pocket-study/iga-pocket-06.png
+   :alt: Diameter of 2 mm on the upper face before fixing the centre.
+   :width: 100%
+
+**7. Cut a blind pocket**
+
+Select the circular sketch and open **Extrusion** again. Choose **Enlever de
+la matière**, set **1.5 mm** and select the plate as **Corps cible** if
+prompted. Check the preview and execute. The depth leaves a floor below the
+opening.
+
+.. figure:: pocket-study/iga-pocket-07.png
+   :alt: Material removal selected with a depth of 1.5 mm.
+   :width: 100%
+
+Round the opening
+-----------------
+
+**8. Pick the rim**
+
+Zoom in and click one arc where the cylindrical wall meets the top face. Check
+the blue highlight before clicking **Congé**. Avoid the lower circle at the
+pocket floor.
+
+.. figure:: pocket-study/iga-pocket-08.png
+   :alt: One arc of the opening highlighted in blue.
+   :width: 100%
+
+**9. Extend the fillet around the rim**
+
+Enter **0.0625 mm** for **Rayon**. Enable **Traiter le contour entier de la
+face d’extrémité** to extend the treatment around the opening. Click
+**Exécuter**.
+
+.. figure:: pocket-study/iga-pocket-09.png
+   :alt: Fillet dialog with one selected edge and full contour enabled.
+   :width: 100%
+
+**10. Inspect the transition**
+
+Zoom in far enough to see the narrow rounded band between the wall and the top
+face. If only one arc changed, check the contour option before continuing.
+
+.. figure:: pocket-study/iga-pocket-10.png
+   :alt: Close view of the rounded lip around the opening.
+   :width: 100%
+
+Link the design dimensions
+--------------------------
+
+**11. Publish once**
+
+Expand the arrow under **SolidCraft Trivariate** and choose **Publier les
+cotes**. Skip this step if the body already has linked parameters.
+
+.. figure:: pocket-study/iga-pocket-11.png
+   :alt: Plugin menu with the command to publish dimensions highlighted.
+   :width: 100%
+
+**12. Identify the four lengths**
+
+Click **fx** in **Modifier**. Under **Nommés**, check the four starred
+entries. The initial values in mm are 5.25 for height, 1.5 for depth, 1 for
+pocket radius and 0.0625 for fillet radius. Preserve the IGA comments that
+identify the links.
+
+.. figure:: pocket-study/iga-pocket-12.png
+   :alt: SolidCraft parameters table with four favorite lengths.
+   :width: 100%
+
+**13. Make depth follow height**
+
+Set the expression for ``iga_hauteur`` to ``6.4 mm``. Set ``iga_profondeur_1``
+to ``iga_hauteur / 4``. Leave the field and verify **1.6000 mm** before
+clicking **OK**. FieldCraft will expose only the independent favorite inputs.
+
+.. figure:: pocket-study/iga-pocket-13.png
+   :alt: Depth evaluated from the height expression in SolidCraft.
+   :width: 100%
+
+**14. Refresh and save**
+
+Choose **Actualiser** in the plugin menu. Wait for the rebuild and save the
+**.sc** file. Keep its native revision in an adjacent ``profil/companion``,
+``profile/companion`` or ``companion`` directory, or point ``SCT_COMPANION``
+to that directory. The adapter replays linked dimensions only. It cannot
+regenerate arbitrary sketch constraints.
+
+.. figure:: pocket-study/iga-pocket-14.png
+   :alt: Refresh command below the publication command.
+   :width: 100%
+
+.. _pocket-transfer:
+
+Transfer the saved study
+------------------------
+
+From the repository root, start the study companion.
+
+.. code-block:: sh
+
+   python3 scripts/fieldcraft_study.py
+
+**15. Select the document**
+
+Choose the saved **.sc** file and click **Valider**. The study companion uses
+the last active native import. Importing the STEP alone would lose the design
+links.
+
+.. figure:: pocket-study/iga-pocket-15.png
+   :alt: File chooser with Poche-parametrique.sc selected.
+   :width: 100%
+
+**16. Check the study inputs**
+
+In **Étude IGA · variante**, verify the source name and the three lengths.
+Height should read **6.4 mm**. Depth is absent because SolidCraft computes it
+from height. If the panel is missing, check that you used the companion and
+the adapted desktop.
+
+.. figure:: pocket-study/iga-pocket-16.png
+   :alt: Study panel with height and two radii next to the source solid.
+   :width: 100%
+
+Change the height in FieldCraft
+-------------------------------
+
+**17. Edit the independent height**
+
+Set ``iga_hauteur`` to **7.2 mm** and press Enter. Keep both radii unchanged.
+Depth now follows as **1.8 mm**. The saved source remains at 6.4 mm. Look for
+**Paramètres modifiés · recalcul requis**.
+
+.. figure:: pocket-study/iga-pocket-17.png
+   :alt: Changed height with a notice that a fresh solve is required.
+   :width: 100%
+
+**18. Rebuild the preview**
+
+Click **Aperçu 3D**. Wait for **5 parents · aperçu STEP**, then choose **Voir
+la variante**. The original source may still be visible while the preview is
+generated.
+
+.. figure:: pocket-study/iga-pocket-18.png
+   :alt: Five native parents reported after preview generation.
+   :width: 100%
+
+**19. Inspect the taller plate**
+
+Inspect the new proportions and opening in the separate window. Return to the
+study panel with Alt+Tab. The preview STEP is for inspection. The solver uses
+the reconstructed NURBS parents.
+
+.. figure:: pocket-study/iga-pocket-19.png
+   :alt: FieldCraft displaying the regenerated variant.step.
+   :width: 100%
+
+Load and solve the variant
+--------------------------
+
+**20. Clamp and load**
+
+Set **E** to **70000 MPa** and **Poisson ν** to **0.33**. Choose **Face de
+départ** for **Encastrement** and **Face de fin** for **Traction**. Enter **0,
+0, −1** in the three XYZ fields in MPa. This loads the top face downwards. Set
+**Quadrature** to **8**. Rust selects Gauss or Duffy locally. Click
+**Calculer** in the study panel.
+
+.. figure:: pocket-study/iga-pocket-20.png
+   :alt: Material, end faces, traction vector and quadrature for the Rust solve.
+   :width: 100%
+
+**21. Check the solution**
+
+For this run the panel reported **438 free displacement coefficients** and
+**0.0028335856 N·mm** of strain energy. If your values differ, check the
+height, formula and load before comparing fields. Click **Afficher les
+résultats**.
+
+.. figure:: pocket-study/iga-pocket-21.png
+   :alt: Completed study with the energy and the results button.
+   :width: 100%
+
+Inspect stress and displacement
+-------------------------------
+
+**22. Read von Mises stress**
+
+In **Results**, select ``point_von_mises_mpa`` in **Field**. The displayed
+range here is about **0.473 to 2.971 MPa**. The visible grid samples the
+solution for display. It does not show the five persistent parents.
+
+.. figure:: pocket-study/iga-pocket-22.png
+   :alt: Stress contours with the range and units in the right panel.
+   :width: 100%
+
+**23. Switch fields**
+
+Open **Field**. Use ``point_stress`` components for stress in MPa,
+``point_strain`` components for dimensionless strain and
+``displacement_norm_mm`` for displacement magnitude. Return to von Mises
+stress for the cut.
+
+.. figure:: pocket-study/iga-pocket-23.png
+   :alt: List of displacement, strain and stress fields.
+   :width: 100%
+
+**24. Cut through the centre**
+
+In **Section**, select **X** and move the slider to **50%**. The plane normal
+to X reveals the pocket floor. **Flip side** changes the retained half. The
+cut affects only the view.
+
+.. figure:: pocket-study/iga-pocket-24.png
+   :alt: Midplane section through the blind pocket.
+   :width: 100%
+
+**25. Probe the material**
+
+Enable **Probe**, zoom and click on the solid part of the cut. In this view
+the probe reads **0.9518 MPa** at cell 665. Your sample depends on the click
+position. A display sample cannot establish the stress at a singular edge.
+
+.. figure:: pocket-study/iga-pocket-25.png
+   :alt: Probe reading on the section beside the pocket wall.
+   :width: 100%
+
+**26. Compare the deformed shape**
+
+Turn the section **Off**. Select ``displacement_norm_mm`` and **Auto ×**. The
+clamped end stays blue. Compare **Original** and **True scale**. The displayed
+maximum is about **0.00010182 mm**. The automatic factor of 6585.18 changes
+only the drawn shape.
+
+.. figure:: pocket-study/iga-pocket-26.png
+   :alt: Amplified deformed shape coloured by displacement magnitude.
+   :width: 100%
+
+For the integration rules behind this study, see :doc:`../explanation/singular-maps`.
+To repeat a solve from the command line, follow :doc:`compact-pocket`.

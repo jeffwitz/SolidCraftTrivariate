@@ -1,0 +1,414 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From a SolidCraft sketch to stresses in FieldCraft &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Solve a compact pocket with a fillet" href="compact-pocket.html" />
+    <link rel="prev" title="Tutorials" href="index.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Tutorials</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">From a SolidCraft sketch to stresses in FieldCraft</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#before-you-start">Before you start</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#constrain-the-plate">Constrain the plate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#extrude-and-cut-the-pocket">Extrude and cut the pocket</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#round-the-opening">Round the opening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#link-the-design-dimensions">Link the design dimensions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#transfer-the-saved-study">Transfer the saved study</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#change-the-height-in-fieldcraft">Change the height in FieldCraft</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#load-and-solve-the-variant">Load and solve the variant</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#inspect-stress-and-displacement">Inspect stress and displacement</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="compact-pocket.html">Solve a compact pocket with a fillet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">Historical bracket tutorial (0.48.1)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#build-and-load-a-curved-strip">Build and load a curved strip</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Tutorials</a></li>
+      <li class="breadcrumb-item active">From a SolidCraft sketch to stresses in FieldCraft</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/tutorials/pocket-study.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="from-a-solidcraft-sketch-to-stresses-in-fieldcraft">
+<h1>From a SolidCraft sketch to stresses in FieldCraft<a class="headerlink" href="#from-a-solidcraft-sketch-to-stresses-in-fieldcraft" title="Link to this heading"></a></h1>
+<p>Build an 8 × 8 mm plate with a blind pocket, link the pocket depth to the
+plate height and solve a taller variant. You will finish by cutting through
+the pocket and probing von Mises stress. Click any screenshot to enlarge it.</p>
+<nav class="contents local" id="follow-the-study">
+<p class="topic-title">Follow the study</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#before-you-start" id="id1">Before you start</a></p></li>
+<li><p><a class="reference internal" href="#constrain-the-plate" id="id2">Constrain the plate</a></p></li>
+<li><p><a class="reference internal" href="#extrude-and-cut-the-pocket" id="id3">Extrude and cut the pocket</a></p></li>
+<li><p><a class="reference internal" href="#round-the-opening" id="id4">Round the opening</a></p></li>
+<li><p><a class="reference internal" href="#link-the-design-dimensions" id="id5">Link the design dimensions</a></p></li>
+<li><p><a class="reference internal" href="#transfer-the-saved-study" id="id6">Transfer the saved study</a></p></li>
+<li><p><a class="reference internal" href="#change-the-height-in-fieldcraft" id="id7">Change the height in FieldCraft</a></p></li>
+<li><p><a class="reference internal" href="#load-and-solve-the-variant" id="id8">Load and solve the variant</a></p></li>
+<li><p><a class="reference internal" href="#inspect-stress-and-displacement" id="id9">Inspect stress and displacement</a></p></li>
+</ul>
+</nav>
+<section id="before-you-start">
+<h2><a class="toc-backref" href="#id1" role="doc-backlink">Before you start</a><a class="headerlink" href="#before-you-start" title="Link to this heading"></a></h2>
+<p>Use SolidCraft 0.52 with its CLI, the Trivariate 0.6.5 plugin and the
+compact design ribbon. Open a blank document in millimetres. The screenshots
+show the French ribbon and successive saved stages of the example, including
+copies used to demonstrate sketch constraints. Your tree names may differ.</p>
+<p>For the study, use the optional FieldCraft 0.10.1 adaptation on Linux.
+The stock viewer lacks the IGA study panel. With the desktop build
+dependencies, Python 3.10+, NumPy, SciPy, VTK and Zenity installed, run
+this once from the repository root.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>scripts/build_fieldcraft_post.sh
+</pre></div>
+</div>
+<p>Keep SolidCraft’s companion directory with the document. These instructions
+use a single native body and its linked dimensions. If you already have
+the linked example, skip to <a class="reference internal" href="#pocket-transfer"><span class="std std-ref">Transfer the saved study</span></a>.</p>
+</section>
+<section id="constrain-the-plate">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Constrain the plate</a><a class="headerlink" href="#constrain-the-plate" title="Link to this heading"></a></h2>
+<p><strong>1. Draw the rectangle</strong></p>
+<p>Choose <strong>Nouvelle esquisse</strong> on XY and <strong>Rectangle</strong>. Snap the first corner to
+the origin and place the opposite corner near (8, 8) mm. Horizontal and
+vertical constraints leave two lengths free.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-01.png"><img alt="Blue rectangular sketch with two degrees of freedom in the Plaque panel." src="../_images/iga-pocket-01.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>2. Set the width</strong></p>
+<p>Press <strong>D</strong>, select the top segment and click above it. Enter <strong>8 mm</strong> and
+press Enter.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-02.png"><img alt="The first horizontal dimension is being edited above the square." src="../_images/iga-pocket-02.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>3. Fix the height of the sketch</strong></p>
+<p>Repeat on the left edge with <strong>8 mm</strong> and press Escape. Check for
+<strong>Entièrement contrainte</strong>. If the rectangle can still slide, constrain the
+first corner to the origin. Click <strong>Terminer l’esquisse</strong>.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-03.png"><img alt="Two 8 mm dimensions and a fully constrained sketch." src="../_images/iga-pocket-03.png" style="width: 100%;" />
+</a>
+</figure>
+</section>
+<section id="extrude-and-cut-the-pocket">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Extrude and cut the pocket</a><a class="headerlink" href="#extrude-and-cut-the-pocket" title="Link to this heading"></a></h2>
+<p><strong>4. Create the native solid</strong></p>
+<p>Select the sketch. In the <strong>SolidCraft Trivariate</strong> group choose
+<strong>Extrusion</strong>, set <strong>Profondeur</strong> to <strong>5.25 mm</strong> and leave <strong>Automatique</strong>
+selected. Click <strong>Exécuter</strong>. Use this plugin group throughout the build to
+retain the native history.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-04.png"><img alt="Trivariate extrusion dialog with the initial thickness entered." src="../_images/iga-pocket-04.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>5. Attach the second sketch</strong></p>
+<p>Pick the top face, check that it turns blue and choose <strong>Nouvelle esquisse</strong>.
+Remember this face for the load. The opposite face will be clamped.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-05.png"><img alt="The upper face highlighted on the extruded plate." src="../_images/iga-pocket-05.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>6. Locate the circle</strong></p>
+<p>Use <strong>Cercle</strong> to place the centre 4 mm from each adjacent edge. Press <strong>D</strong>
+on the circle and set the diameter to <strong>2 mm</strong>. The image shows two remaining
+freedoms. Dimension the centre horizontally and vertically from the projected
+edges to fix both at 4 mm. Finish the sketch.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-06.png"><img alt="Diameter of 2 mm on the upper face before fixing the centre." src="../_images/iga-pocket-06.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>7. Cut a blind pocket</strong></p>
+<p>Select the circular sketch and open <strong>Extrusion</strong> again. Choose <strong>Enlever de
+la matière</strong>, set <strong>1.5 mm</strong> and select the plate as <strong>Corps cible</strong> if
+prompted. Check the preview and execute. The depth leaves a floor below the
+opening.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-07.png"><img alt="Material removal selected with a depth of 1.5 mm." src="../_images/iga-pocket-07.png" style="width: 100%;" />
+</a>
+</figure>
+</section>
+<section id="round-the-opening">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Round the opening</a><a class="headerlink" href="#round-the-opening" title="Link to this heading"></a></h2>
+<p><strong>8. Pick the rim</strong></p>
+<p>Zoom in and click one arc where the cylindrical wall meets the top face. Check
+the blue highlight before clicking <strong>Congé</strong>. Avoid the lower circle at the
+pocket floor.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-08.png"><img alt="One arc of the opening highlighted in blue." src="../_images/iga-pocket-08.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>9. Extend the fillet around the rim</strong></p>
+<p>Enter <strong>0.0625 mm</strong> for <strong>Rayon</strong>. Enable <strong>Traiter le contour entier de la
+face d’extrémité</strong> to extend the treatment around the opening. Click
+<strong>Exécuter</strong>.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-09.png"><img alt="Fillet dialog with one selected edge and full contour enabled." src="../_images/iga-pocket-09.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>10. Inspect the transition</strong></p>
+<p>Zoom in far enough to see the narrow rounded band between the wall and the top
+face. If only one arc changed, check the contour option before continuing.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-10.png"><img alt="Close view of the rounded lip around the opening." src="../_images/iga-pocket-10.png" style="width: 100%;" />
+</a>
+</figure>
+</section>
+<section id="link-the-design-dimensions">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Link the design dimensions</a><a class="headerlink" href="#link-the-design-dimensions" title="Link to this heading"></a></h2>
+<p><strong>11. Publish once</strong></p>
+<p>Expand the arrow under <strong>SolidCraft Trivariate</strong> and choose <strong>Publier les
+cotes</strong>. Skip this step if the body already has linked parameters.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-11.png"><img alt="Plugin menu with the command to publish dimensions highlighted." src="../_images/iga-pocket-11.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>12. Identify the four lengths</strong></p>
+<p>Click <strong>fx</strong> in <strong>Modifier</strong>. Under <strong>Nommés</strong>, check the four starred
+entries. The initial values in mm are 5.25 for height, 1.5 for depth, 1 for
+pocket radius and 0.0625 for fillet radius. Preserve the IGA comments that
+identify the links.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-12.png"><img alt="SolidCraft parameters table with four favorite lengths." src="../_images/iga-pocket-12.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>13. Make depth follow height</strong></p>
+<p>Set the expression for <code class="docutils literal notranslate"><span class="pre">iga_hauteur</span></code> to <code class="docutils literal notranslate"><span class="pre">6.4</span> <span class="pre">mm</span></code>. Set <code class="docutils literal notranslate"><span class="pre">iga_profondeur_1</span></code>
+to <code class="docutils literal notranslate"><span class="pre">iga_hauteur</span> <span class="pre">/</span> <span class="pre">4</span></code>. Leave the field and verify <strong>1.6000 mm</strong> before
+clicking <strong>OK</strong>. FieldCraft will expose only the independent favorite inputs.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-13.png"><img alt="Depth evaluated from the height expression in SolidCraft." src="../_images/iga-pocket-13.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>14. Refresh and save</strong></p>
+<p>Choose <strong>Actualiser</strong> in the plugin menu. Wait for the rebuild and save the
+<strong>.sc</strong> file. Keep its native revision in an adjacent <code class="docutils literal notranslate"><span class="pre">profil/companion</span></code>,
+<code class="docutils literal notranslate"><span class="pre">profile/companion</span></code> or <code class="docutils literal notranslate"><span class="pre">companion</span></code> directory, or point <code class="docutils literal notranslate"><span class="pre">SCT_COMPANION</span></code>
+to that directory. The adapter replays linked dimensions only. It cannot
+regenerate arbitrary sketch constraints.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-14.png"><img alt="Refresh command below the publication command." src="../_images/iga-pocket-14.png" style="width: 100%;" />
+</a>
+</figure>
+</section>
+<section id="transfer-the-saved-study">
+<span id="pocket-transfer"></span><h2><a class="toc-backref" href="#id6" role="doc-backlink">Transfer the saved study</a><a class="headerlink" href="#transfer-the-saved-study" title="Link to this heading"></a></h2>
+<p>From the repository root, start the study companion.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/fieldcraft_study.py
+</pre></div>
+</div>
+<p><strong>15. Select the document</strong></p>
+<p>Choose the saved <strong>.sc</strong> file and click <strong>Valider</strong>. The study companion uses
+the last active native import. Importing the STEP alone would lose the design
+links.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-15.png"><img alt="File chooser with Poche-parametrique.sc selected." src="../_images/iga-pocket-15.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>16. Check the study inputs</strong></p>
+<p>In <strong>Étude IGA · variante</strong>, verify the source name and the three lengths.
+Height should read <strong>6.4 mm</strong>. Depth is absent because SolidCraft computes it
+from height. If the panel is missing, check that you used the companion and
+the adapted desktop.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-16.png"><img alt="Study panel with height and two radii next to the source solid." src="../_images/iga-pocket-16.png" style="width: 100%;" />
+</a>
+</figure>
+</section>
+<section id="change-the-height-in-fieldcraft">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Change the height in FieldCraft</a><a class="headerlink" href="#change-the-height-in-fieldcraft" title="Link to this heading"></a></h2>
+<p><strong>17. Edit the independent height</strong></p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">iga_hauteur</span></code> to <strong>7.2 mm</strong> and press Enter. Keep both radii unchanged.
+Depth now follows as <strong>1.8 mm</strong>. The saved source remains at 6.4 mm. Look for
+<strong>Paramètres modifiés · recalcul requis</strong>.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-17.png"><img alt="Changed height with a notice that a fresh solve is required." src="../_images/iga-pocket-17.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>18. Rebuild the preview</strong></p>
+<p>Click <strong>Aperçu 3D</strong>. Wait for <strong>5 parents · aperçu STEP</strong>, then choose <strong>Voir
+la variante</strong>. The original source may still be visible while the preview is
+generated.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-18.png"><img alt="Five native parents reported after preview generation." src="../_images/iga-pocket-18.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>19. Inspect the taller plate</strong></p>
+<p>Inspect the new proportions and opening in the separate window. Return to the
+study panel with Alt+Tab. The preview STEP is for inspection. The solver uses
+the reconstructed NURBS parents.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-19.png"><img alt="FieldCraft displaying the regenerated variant.step." src="../_images/iga-pocket-19.png" style="width: 100%;" />
+</a>
+</figure>
+</section>
+<section id="load-and-solve-the-variant">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Load and solve the variant</a><a class="headerlink" href="#load-and-solve-the-variant" title="Link to this heading"></a></h2>
+<p><strong>20. Clamp and load</strong></p>
+<p>Set <strong>E</strong> to <strong>70000 MPa</strong> and <strong>Poisson ν</strong> to <strong>0.33</strong>. Choose <strong>Face de
+départ</strong> for <strong>Encastrement</strong> and <strong>Face de fin</strong> for <strong>Traction</strong>. Enter <strong>0,
+0, −1</strong> in the three XYZ fields in MPa. This loads the top face downwards. Set
+<strong>Quadrature</strong> to <strong>8</strong>. Rust selects Gauss or Duffy locally. Click
+<strong>Calculer</strong> in the study panel.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-20.png"><img alt="Material, end faces, traction vector and quadrature for the Rust solve." src="../_images/iga-pocket-20.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>21. Check the solution</strong></p>
+<p>For this run the panel reported <strong>438 free displacement coefficients</strong> and
+<strong>0.0028335856 N·mm</strong> of strain energy. If your values differ, check the
+height, formula and load before comparing fields. Click <strong>Afficher les
+résultats</strong>.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-21.png"><img alt="Completed study with the energy and the results button." src="../_images/iga-pocket-21.png" style="width: 100%;" />
+</a>
+</figure>
+</section>
+<section id="inspect-stress-and-displacement">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Inspect stress and displacement</a><a class="headerlink" href="#inspect-stress-and-displacement" title="Link to this heading"></a></h2>
+<p><strong>22. Read von Mises stress</strong></p>
+<p>In <strong>Results</strong>, select <code class="docutils literal notranslate"><span class="pre">point_von_mises_mpa</span></code> in <strong>Field</strong>. The displayed
+range here is about <strong>0.473 to 2.971 MPa</strong>. The visible grid samples the
+solution for display. It does not show the five persistent parents.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-22.png"><img alt="Stress contours with the range and units in the right panel." src="../_images/iga-pocket-22.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>23. Switch fields</strong></p>
+<p>Open <strong>Field</strong>. Use <code class="docutils literal notranslate"><span class="pre">point_stress</span></code> components for stress in MPa,
+<code class="docutils literal notranslate"><span class="pre">point_strain</span></code> components for dimensionless strain and
+<code class="docutils literal notranslate"><span class="pre">displacement_norm_mm</span></code> for displacement magnitude. Return to von Mises
+stress for the cut.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-23.png"><img alt="List of displacement, strain and stress fields." src="../_images/iga-pocket-23.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>24. Cut through the centre</strong></p>
+<p>In <strong>Section</strong>, select <strong>X</strong> and move the slider to <strong>50%</strong>. The plane normal
+to X reveals the pocket floor. <strong>Flip side</strong> changes the retained half. The
+cut affects only the view.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-24.png"><img alt="Midplane section through the blind pocket." src="../_images/iga-pocket-24.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>25. Probe the material</strong></p>
+<p>Enable <strong>Probe</strong>, zoom and click on the solid part of the cut. In this view
+the probe reads <strong>0.9518 MPa</strong> at cell 665. Your sample depends on the click
+position. A display sample cannot establish the stress at a singular edge.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-25.png"><img alt="Probe reading on the section beside the pocket wall." src="../_images/iga-pocket-25.png" style="width: 100%;" />
+</a>
+</figure>
+<p><strong>26. Compare the deformed shape</strong></p>
+<p>Turn the section <strong>Off</strong>. Select <code class="docutils literal notranslate"><span class="pre">displacement_norm_mm</span></code> and <strong>Auto ×</strong>. The
+clamped end stays blue. Compare <strong>Original</strong> and <strong>True scale</strong>. The displayed
+maximum is about <strong>0.00010182 mm</strong>. The automatic factor of 6585.18 changes
+only the drawn shape.</p>
+<figure class="align-default">
+<a class="reference internal image-reference" href="../_images/iga-pocket-26.png"><img alt="Amplified deformed shape coloured by displacement magnitude." src="../_images/iga-pocket-26.png" style="width: 100%;" />
+</a>
+</figure>
+<p>For the integration rules behind this study, see <a class="reference internal" href="../explanation/singular-maps.html"><span class="doc">Why a good solid can have a singular map</span></a>.
+To repeat a solve from the command line, follow <a class="reference internal" href="compact-pocket.html"><span class="doc">Solve a compact pocket with a fillet</span></a>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="Tutorials" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="compact-pocket.html" class="btn btn-neutral float-right" title="Solve a compact pocket with a fillet" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

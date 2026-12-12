@@ -213,3 +213,7 @@ check-curved-pocket-fields:
 .PHONY: check-native-plugin-policy
 check-native-plugin-policy:
 	python3 scripts/check_native_plugin_policy.py
+
+.PHONY: check-cap-history
+check-cap-history:
+	cargo test --locked --offline --profile iter --test cap_history_t3 -- --ignored --nocapture --test-threads=1

@@ -409,12 +409,29 @@ pub(super) fn apply(
         }
         _ => None,
     };
-    let local = if !whole_cap_contour {
+    let passage = match picked.as_slice() {
+        [(edge, faces, _)] if !whole_cap_contour => match (edge.start, edge.end) {
+            (Some(a), Some(b)) => resolver
+                .passage_pick(feature.body(), *faces, [a, b])
+                .map_err(|e| bad("selection", e))?,
+            _ => None,
+        },
+        _ => None,
+    };
+    let local = if !whole_cap_contour && passage.is_none() {
         stock_corner_pick(&feature, &resolver, &picked)?
     } else {
         None
     };
-    let mut report = if let Some((contour, entities, cap)) = local {
+    let mut report = if let Some(key) = passage {
+        let r = feature.passage_round(key, operation).map_err(|e| {
+            bad(
+                "selection",
+                format!("Congé intérieur impossible sur ce segment ({e})."),
+            )
+        })?;
+        json!({"treatment":r.treatment,"edit_engine":"native_topology_edit","partition_change":r.edit.partition_change.name(),"fallback_reason":null})
+    } else if let Some((contour, entities, cap)) = local {
         let r = feature.stock_junction(&contour, entities, cap, operation).map_err(|e| {
             bad("selection", format!("Le raccord de cet angle nécessite deux bandes latérales droites et assez de matière. La pièce est inchangée ({e})."))
         })?;

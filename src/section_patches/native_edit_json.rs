@@ -393,6 +393,11 @@ fn engine_from_json(engine: &Json) -> Result<EditEngine> {
 pub(super) fn edit_json(e: &NativeEdit) -> Json {
     let names = |v: &[String]| Json::Array(v.iter().cloned().map(Json::String).collect());
     let mut fields = match &e.operation {
+        NativeOperation::PassageRound { key, operation } => vec![
+            ("kind", Json::String("passage_round".into())),
+            ("support", names(key)),
+            ("operation", super::history::operation_json(*operation)),
+        ],
         NativeOperation::StockJunction {
             selection,
             entities,
@@ -461,6 +466,23 @@ pub(super) fn edit_from_json(v: &Json) -> Result<NativeEdit> {
         None => {
             v.keys(&["wall_feature", "cap", "operation", "engine", "changed"])?;
             cap_operation(v)?
+        }
+        Some("passage_round") => {
+            v.keys(&[
+                "kind",
+                "support",
+                "operation",
+                "engine",
+                "partition_change",
+                "changed",
+                "deleted",
+            ])?;
+            NativeOperation::PassageRound {
+                key: strings(v.field("support")?)?
+                    .try_into()
+                    .map_err(|_| "passage_support")?,
+                operation: super::history::operation_from_json(v.field("operation")?)?,
+            }
         }
         Some("stock_junction") => {
             v.keys(&[

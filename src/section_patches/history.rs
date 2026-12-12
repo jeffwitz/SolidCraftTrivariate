@@ -642,6 +642,20 @@ impl SectionHistory {
 }
 
 impl PickResolver {
+    pub fn passage_pick(
+        &self,
+        body: &crate::nurbs_body::NurbsBody,
+        faces: [usize; 2],
+        ends: [[f64; 3]; 2],
+    ) -> Result<Option<[String; 3]>> {
+        let get = |i: usize| {
+            self.face_regions
+                .get(i)
+                .and_then(|&r| body.boundary_regions.get(r))
+                .ok_or("passage_face")
+        };
+        super::native_cap::passage::pick(body, get(faces[0])?, get(faces[1])?, ends)
+    }
     /// An actual shared host edge inside the same design face. For separate
     /// regions, equal oriented exact plane normals and the common edge prove
     /// coplanarity. Curved carriers require separate evidence.

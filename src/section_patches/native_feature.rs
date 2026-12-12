@@ -510,6 +510,25 @@ impl NativeFeature {
         self.cap_edit_entities(contour, upper, operation, vec![])
     }
 
+    pub fn passage_round(
+        &mut self,
+        key: [String; 3],
+        operation: EdgeOperation,
+    ) -> Result<CapReport> {
+        let mut next = self.history.clone();
+        let index = self.edits().len();
+        next.push_operation(
+            NativeOperation::PassageRound { key, operation },
+            Some(&SectionSource(&self.section)),
+        )?;
+        let edit = next.edits()[index].clone();
+        self.history = next;
+        Ok(CapReport {
+            index,
+            edit,
+            treatment: "added",
+        })
+    }
     /// One longitudinal edge, optionally with its two incident cap rails.
     pub fn stock_junction(
         &mut self,
@@ -791,6 +810,9 @@ fn replayed(
 fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
     for e in edits {
         let present = match &e.operation {
+            NativeOperation::PassageRound { key, .. } => body
+                .parent(&format!("{}/inside-round/{}", key[1], key[2]))
+                .is_ok(),
             NativeOperation::StockJunction {
                 selection,
                 entities,

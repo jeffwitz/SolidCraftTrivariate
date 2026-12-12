@@ -7,6 +7,12 @@ clean checkout with Cargo, Python 3 and unzip. The initial fetch needs
 network access. Rust performs the solve without SciPy. Allow a new
 output directory for every run.
 
+.. figure:: ../_static/atlas/study.svg
+   :class: atlas
+   :alt: A section cuts the actual pocket through its axis, with a larger detail at the left lip.
+
+   The S5.6 stock is 10 × 10 × 8 mm. The pocket is 2.5 mm deep and the fillet radius is 0.125 mm. The central detail enlarges the arc. Arrows show the x–z projection of the traction, omitting its y component.
+
 Prepare the pocket
 ------------------
 
@@ -49,6 +55,26 @@ displacement coefficients. Three components give 513 coefficients
 before the clamp removes 75. At q16 the strain energy should be near
 0.03451225 N·mm and the relative residual small (about 7 × 10⁻¹³
 in the recorded run). A small residual checks the discrete equations.
+
+.. container:: study-pair
+
+   .. figure:: ../_static/atlas/magnitude.png
+      :alt: Displacement grows from the clamped base to the top of the cut pocket.
+
+      **Displacement magnitude** · 0 to 0.00064 mm
+
+   .. figure:: ../_static/atlas/von_mises_mpa.png
+      :alt: One-sided cell stresses near the lip and floor of the pocket.
+
+      **Von Mises stress** · 0 to 5.5 MPa
+
+.. container:: study-note
+
+   Rust q16, S5.6 archive. The plane y = 5 mm reveals the pocket floor
+   on the undeformed grid. Color runs from dark green to orange over
+   0–0.00064 mm and 0–5.5 MPa respectively. The left view interpolates
+   point magnitudes. The right view preserves each display cell's stress.
+   The grid shows visualization subdivisions, not displacement unknowns.
 
 Inspect the input again. The five design volumes are still there.
 The 13 cells belong to the derived analysis. To see why further

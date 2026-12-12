@@ -20,6 +20,12 @@ and :doc:`persistent-volumes`. The
 `RationalBezierMap API <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/bezier.rs>`_
 remains a low-level primitive used by derived views and earlier families.
 
+.. figure:: ../_static/atlas/maps.svg
+   :class: atlas
+   :alt: A square, a pair of quadratic control polygons and the resulting curved coordinate grid.
+
+   Analytical example with unit weights. The two middle controls lift their respective curves by half the control displacement at u = ½. The control panel uses a compressed vertical scale.
+
 A model contains both geometry and topology. Geometry includes degrees, knots,
 homogeneous controls and span domains. Topology includes block sides, oriented
 face incidences, boundary status, provenance, and persistent identities where

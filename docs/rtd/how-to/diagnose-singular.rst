@@ -5,6 +5,12 @@ Keep the native revision, material, supports and load fixed. Record
 the selected field, h level, job quadrature order and output path.
 Use :doc:`../tutorials/compact-pocket` as a known input.
 
+.. figure:: ../_static/atlas/fold.svg
+   :class: atlas
+   :alt: Regular, compressed and reversed parameter grids.
+
+   Inspect orientation before changing integration order. Only the right example turns back into itself.
+
 Locate the first failed stage
 -------------------------------
 

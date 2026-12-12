@@ -8,6 +8,12 @@ charts with full interface traces. This gives a mechanical control for the
 ten-chart partial-interface calculation. The source geometry for the measured
 comparison is the recorded S2 union with a 3 mm rise over a 100 mm length.
 
+.. figure:: ../_static/atlas/fitted.svg
+   :class: atlas
+   :alt: Side by side sections of a wing terminating on part of a tall core and the same core split at both wing faces.
+
+   Schematic section with vertical distances exaggerated. The fitted partition continues the wing surfaces through the green core. Both constructions describe the same material. See :doc:`crossed-mechanics` for the 3D view.
+
 Field construction
 ------------------
 

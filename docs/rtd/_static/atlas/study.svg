@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img"><title>Native study   /   axial section in millimetres</title>
+<style>text{font-family:DejaVu Sans,sans-serif}path{stroke-linejoin:round;stroke-linecap:round}</style>
+<rect x="0" y="0" width="960" height="400" fill="#fffefa" stroke="none" stroke-width="1.5"/>
+<text x="24" y="33" fill="#173b37" font-size="22" text-anchor="start" font-weight="700">Native study   /   axial section in millimetres</text>
+<path d="M24.00,51.00 936.00,51.00" fill="none" stroke="#afcec2" stroke-width="1"/>
+<text x="160.0" y="83" fill="#17745e" font-size="17" text-anchor="middle" font-weight="700">Stock   10 × 10 × 8</text>
+<text x="480.0" y="83" fill="#17745e" font-size="17" text-anchor="middle" font-weight="700">Left lip   ·   enlarged</text>
+<path d="M320.00,69.00 320.00,378.00" fill="none" stroke="#dee5dd" stroke-width="1"/>
+<text x="800.0" y="83" fill="#17745e" font-size="17" text-anchor="middle" font-weight="700">Boundary conditions</text>
+<path d="M640.00,69.00 640.00,378.00" fill="none" stroke="#dee5dd" stroke-width="1"/>
+<path d="M40.00,338.00 40.00,146.00 109.00,146.00 109.24,146.01 109.47,146.04 109.70,146.08 109.93,146.15 110.15,146.23 110.36,146.33 110.57,146.44 110.76,146.57 110.95,146.72 111.12,146.88 111.28,147.05 111.43,147.24 111.56,147.43 111.67,147.64 111.77,147.85 111.85,148.07 111.92,148.30 111.96,148.53 111.99,148.76 112.00,149.00 112.00,206.00 208.00,206.00 208.00,149.00 208.01,148.76 208.04,148.53 208.08,148.30 208.15,148.07 208.23,147.85 208.33,147.64 208.44,147.43 208.57,147.24 208.72,147.05 208.88,146.88 209.05,146.72 209.24,146.57 209.43,146.44 209.64,146.33 209.85,146.23 210.07,146.15 210.30,146.08 210.53,146.04 210.76,146.01 211.00,146.00 280.00,146.00 280.00,338.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M112.00,206.00 208.00,206.00" fill="none" stroke="#cb632a" stroke-width="3"/>
+<text x="160.0" y="128" fill="#486d63" font-size="16" text-anchor="middle" font-weight="400">Ø 4</text>
+<text x="160.0" y="185" fill="#cb632a" font-size="16" text-anchor="middle" font-weight="400">2.5</text>
+<text x="160.0" y="369" fill="#486d63" font-size="16" text-anchor="middle" font-weight="400">Floor at z = 5.5</text>
+<rect x="366.0" y="128" width="112" height="112" fill="#f9dfc9" stroke="none" stroke-width="1.5"/>
+<path d="M357.00,128.00 366.00,128.00 370.40,128.09 374.79,128.35 379.16,128.78 383.52,129.38 387.85,130.15 392.15,131.09 396.40,132.21 400.61,133.48 404.77,134.92 408.86,136.53 412.89,138.29 416.85,140.21 420.73,142.28 424.52,144.50 428.22,146.88 431.83,149.39 435.34,152.04 438.74,154.83 442.03,157.76 445.20,160.80 448.24,163.97 451.17,167.26 453.96,170.66 456.61,174.17 459.12,177.78 461.50,181.48 463.72,185.27 465.79,189.15 467.71,193.11 469.47,197.14 471.08,201.23 472.52,205.39 473.79,209.60 474.91,213.85 475.85,218.15 476.62,222.48 477.22,226.84 477.65,231.21 477.91,235.60 478.00,240.00 478.00,302.00 357.00,302.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M366.00,128.00 366.00,240.00 478.00,240.00" fill="none" stroke="#17745e" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M366.00,128.00 368.93,128.04 371.86,128.15 374.79,128.35 377.71,128.61 380.62,128.96 383.52,129.38 386.41,129.88 389.29,130.45 392.15,131.09 394.99,131.82 397.81,132.61 400.61,133.48 403.39,134.42 406.14,135.44 408.86,136.53 411.55,137.68 414.22,138.91 416.85,140.21 419.44,141.57 422.00,143.01 424.52,144.50 427.00,146.07 429.44,147.70 431.83,149.39 434.18,151.14 436.48,152.96 438.74,154.83 440.94,156.77 443.10,158.76 445.20,160.80 447.24,162.90 449.23,165.06 451.17,167.26 453.04,169.52 454.86,171.82 456.61,174.17 458.30,176.56 459.93,179.00 461.50,181.48 462.99,184.00 464.43,186.56 465.79,189.15 467.09,191.78 468.32,194.45 469.47,197.14 470.56,199.86 471.58,202.61 472.52,205.39 473.39,208.19 474.18,211.01 474.91,213.85 475.55,216.71 476.12,219.59 476.62,222.48 477.04,225.38 477.39,228.29 477.65,231.21 477.85,234.14 477.96,237.07 478.00,240.00" fill="none" stroke="#cb632a" stroke-width="4"/>
+<text x="493.0" y="221" fill="#cb632a" font-size="17" text-anchor="start" font-weight="400">R 0.125</text>
+<circle cx="366.0" cy="240" r="4" fill="#17745e"/>
+<text x="480.0" y="369" fill="#486d63" font-size="16" text-anchor="middle" font-weight="400">Tangent to cap and wall</text>
+<path d="M680.00,338.00 680.00,146.00 749.00,146.00 749.24,146.01 749.47,146.04 749.70,146.08 749.93,146.15 750.15,146.23 750.36,146.33 750.57,146.44 750.76,146.57 750.95,146.72 751.12,146.88 751.28,147.05 751.43,147.24 751.56,147.43 751.67,147.64 751.77,147.85 751.85,148.07 751.92,148.30 751.96,148.53 751.99,148.76 752.00,149.00 752.00,206.00 848.00,206.00 848.00,149.00 848.01,148.76 848.04,148.53 848.08,148.30 848.15,148.07 848.23,147.85 848.33,147.64 848.44,147.43 848.57,147.24 848.72,147.05 848.88,146.88 849.05,146.72 849.24,146.57 849.43,146.44 849.64,146.33 849.85,146.23 850.07,146.15 850.30,146.08 850.53,146.04 850.76,146.01 851.00,146.00 920.00,146.00 920.00,338.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M689.60,146.00 695.60,108.00" fill="none" stroke="#cb632a" stroke-width="2.5"/>
+<path d="M688.60,116.00 695.60,108.00 699.60,119.00" fill="none" stroke="#cb632a" stroke-width="2"/>
+<path d="M713.60,146.00 719.60,108.00" fill="none" stroke="#cb632a" stroke-width="2.5"/>
+<path d="M712.60,116.00 719.60,108.00 723.60,119.00" fill="none" stroke="#cb632a" stroke-width="2"/>
+<path d="M737.60,146.00 743.60,108.00" fill="none" stroke="#cb632a" stroke-width="2.5"/>
+<path d="M736.60,116.00 743.60,108.00 747.60,119.00" fill="none" stroke="#cb632a" stroke-width="2"/>
+<path d="M862.40,146.00 868.40,108.00" fill="none" stroke="#cb632a" stroke-width="2.5"/>
+<path d="M861.40,116.00 868.40,108.00 872.40,119.00" fill="none" stroke="#cb632a" stroke-width="2"/>
+<path d="M886.40,146.00 892.40,108.00" fill="none" stroke="#cb632a" stroke-width="2.5"/>
+<path d="M885.40,116.00 892.40,108.00 896.40,119.00" fill="none" stroke="#cb632a" stroke-width="2"/>
+<path d="M910.40,146.00 916.40,108.00" fill="none" stroke="#cb632a" stroke-width="2.5"/>
+<path d="M909.40,116.00 916.40,108.00 920.40,119.00" fill="none" stroke="#cb632a" stroke-width="2"/>
+<path d="M680.00,338.00 673.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M692.00,338.00 685.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M704.00,338.00 697.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M716.00,338.00 709.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M728.00,338.00 721.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M740.00,338.00 733.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M752.00,338.00 745.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M764.00,338.00 757.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M776.00,338.00 769.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M788.00,338.00 781.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M800.00,338.00 793.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M812.00,338.00 805.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M824.00,338.00 817.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M836.00,338.00 829.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M848.00,338.00 841.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M860.00,338.00 853.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M872.00,338.00 865.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M884.00,338.00 877.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M896.00,338.00 889.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<path d="M908.00,338.00 901.00,348.00" fill="none" stroke="#17745e" stroke-width="2"/>
+<text x="800.0" y="369" fill="#486d63" font-size="16" text-anchor="middle" font-weight="400">Base fixed   ·   top traction</text>
+</svg>

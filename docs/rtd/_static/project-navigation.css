@@ -21,3 +21,15 @@
   padding-right: .8rem;
   border-right: 1px solid #c9d8ce;
 }
+/* Preserve Rustdoc's syntax colors, search controls and dark mode. */
+.rustdoc .sct-project-navigation {
+  background:#173b37;
+  border:none;
+  border-radius:12px;
+  padding:15px 20px;
+  font: 14px/1.5 "Aptos","Segoe UI",system-ui,sans-serif;
+}
+.rustdoc .sct-project-navigation a {color:#dcf0e9}
+.rustdoc .sct-project-navigation .sct-project-home {color:#fffefa;border-color:#679087}
+html[data-theme="light"] .rustdoc {background-color:#fffefa}
+html[data-theme="light"] .rustdoc .sidebar {background-color:#e7eee8}

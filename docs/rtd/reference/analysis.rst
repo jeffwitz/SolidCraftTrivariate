@@ -11,6 +11,12 @@ field space are separate claims. A determinant certificate for the geometry
 does not by itself prove that an elasticity discretization is stable or
 accurate.
 
+.. figure:: ../_static/atlas/bracket.png
+   :class: atlas
+   :alt: Two orthogonal bores through the arms of a bracket.
+
+   Geometry behind the energy curve below. The visible grid follows the ten block maps of ``fieldcraft_x64_y64``. It does not show the displacement field.
+
 Hughes, Cottrell and Bazilevs introduce the use of CAD spline bases for
 analysis [Hughes2005]_.
 

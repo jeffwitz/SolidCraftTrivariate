@@ -65,6 +65,7 @@ check-fast: check-dev
 check-integration: check-fast
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-edge-generality-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test edge_generality_sweep edge_generality_sweep_t2 -- --exact
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-cap-plan -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test cap_plan_t2 cap_plan_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-spline-stock-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test spline_stock_edge_sweep spline_stock_edge_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-replacement -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations asymmetric_chamfer_uses_the_requested_face_order -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-atomicity -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations altered_parent_controls_knots_history_and_invalid_requests_refuse_atomically -- --exact

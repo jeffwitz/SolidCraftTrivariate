@@ -88,6 +88,23 @@ pub fn edit_cap(
     edit_cap_with(body, selection, operation, None, &[])
 }
 
+/// Strict CAD-to-analysis transaction. Return no candidate if its exact
+/// temporary map plan is unavailable in the requested budget. This does
+/// not certify boundary conditions, stiffness conditioning or a solve.
+pub fn edit_cap_for_analysis(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+    operation: EdgeOperation,
+    budget: usize,
+) -> Result<(
+    NativeCapEdit,
+    Vec<crate::nurbs_body::map_class::CertifiedSpan>,
+)> {
+    let candidate = edit_cap(body, selection, operation)?;
+    let plan = candidate.body.certified_spans(budget)?;
+    Ok((candidate, plan))
+}
+
 /// An accepted compact-support edit (S4.3 pilot) and, per edited parent,
 /// the parameter axes along which its fields are banded.
 #[derive(Clone, Debug, PartialEq)]
@@ -343,16 +360,7 @@ fn edit_cap_with(
             e
         };
         let banded = band.and_then(|(b, axes)| axes.get(&e.parent.id).map(|a| (b, *a)));
-        let field = coons_field(&e, &nodes, &pieces, &fits, banded)?;
-        let composed = spans::compose(
-            &e,
-            &field,
-            upper,
-            operation,
-            &w_split,
-            already,
-            small.as_ref(),
-        )?;
+        let mut field = coons_field(&e, &nodes, &pieces, &fits, banded)?;
         let fillet_sides = treated.get(&e.parent.id).cloned().unwrap_or_default();
         let rails = Rails {
             fillet: matches!(operation, EdgeOperation::Fillet { .. }),
@@ -365,7 +373,36 @@ fn edit_cap_with(
                 .unwrap_or(&[]),
             earlier_nodes: &earlier.nodes,
         };
-        certified_cells += certify_parent(&e, &composed.volume, &rails, upper, &composed.range)?;
+        let candidate = |field: &[[Q; 3]]| {
+            let map = spans::compose(
+                &e,
+                field,
+                upper,
+                operation,
+                &w_split,
+                already,
+                small.as_ref(),
+            )?;
+            let count = certify_parent(&e, &map.volume, &rails, upper, &map.range)?;
+            Ok((map, count))
+        };
+        // Preserve previously certified parametrizations on replay. A
+        // four-wall fillet can flatten the axial derivative across the cap
+        // when the localization field is constant. Release interior rows
+        // only, keeping both profile ends and all side traces exact.
+        let (composed, count) = match candidate(&field) {
+            Err("native_cap_cell_inconclusive") if rails.fillet && rails.sides.len() == 4 => {
+                let [nu, nv, _] = e.parent.shape;
+                for i in 1..nu - 1 {
+                    for j in 1..nv - 1 {
+                        field[i * nv + j][2] /= Q::from_integer(2.into());
+                    }
+                }
+                candidate(&field)?
+            }
+            result => result?,
+        };
+        certified_cells += count;
         splits.insert(
             e.parent.id.clone(),
             Split {

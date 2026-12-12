@@ -26,6 +26,7 @@ pub(super) struct Cell {
     pub dofs: [usize; 27],
     pub rails: Vec<[(usize, bool); 2]>,
     geometry: RationalBezierMap,
+    pub sectors: Vec<crate::nurbs_body::map_class::SectorCorner>,
     pub vertex: Option<[bool; 3]>,
     pole: Option<[usize; 3]>,
 }
@@ -221,7 +222,31 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
                 if let Some([a, b, c]) = pole {
                     ties.extend([(dofs[a], dofs[b]), (dofs[a], dofs[c])]);
                 }
+                let mut sectors = vec![];
+                if let Some(crate::nurbs_body::map_class::MapClass::Sectors { corners, .. }) =
+                    &class
+                {
+                    for c in corners {
+                        // A child corner may lie in the interior of a source
+                        // edge. Its like-oriented source monomial remains a
+                        // lower bound under a positive affine restriction.
+                        let inherited = (0..3).all(|a| {
+                            let end = usize::from(c.upper[a]);
+                            source.domain[a][end] == restricted.domain[a][end]
+                        });
+                        if inherited
+                            || restricted
+                                .rails
+                                .iter()
+                                .any(|rail| rail.iter().all(|&(axis, end)| c.upper[axis] == end))
+                        {
+                            sectors.push(c.clone());
+                        }
+                    }
+                }
                 cells.push(Cell {
+                    sectors,
+
                     vertex: vertex.filter(|v| {
                         (0..3).all(|a| {
                             let end = usize::from(v[a]);

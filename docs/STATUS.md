@@ -1,5 +1,14 @@
 # Project status
 
+**[Planner cap T2](reviews/cap-plan/README.md).** Certified Q2 now handles
+mixed boundary zeros with exact sector bounds. Four-wall fillets can
+retry a flat cap interior without changing side traces. The strict
+edit_cap_for_analysis transaction preserves the CAD-only path under D4.
+The seeded sweep passes 36/42 fillets at 0.5 mm and 39/42 at 0.2 mm
+through span preparation. Three histories were also solved at q6 and q10.
+[Residual CAD refusals](blockers/2026-12-12-cap-plan-residual.md) and
+O2–O5 junction choices remain open.
+
 **[Geometry-directed analysis](reviews/geometry-plan/README.md).** Native spans expose local map certificates before material or load selection. Certified polynomial Q2 consumes this plan automatically. The paired prism tests cover regular maps, simple edges, simple vertices and simple and quadratic poles with independent tetrahedral FEM controls. No geometry edits or schema change. Mixed collapsed and additional rails on one cell remain outside the profile. No owner decision pending.
 
 **Local [passage rounds](capabilities/passage-round.md).** The desktop

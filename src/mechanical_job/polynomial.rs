@@ -192,6 +192,17 @@ fn cell_output(
         return Ok(result);
     }
     if let Json::Object(fields) = &mut result {
+        if !cell.sectors.is_empty() {
+            fields.insert(
+                "singular_corners".into(),
+                Json::Array(
+                    cell.sectors
+                        .iter()
+                        .map(|c| Json::Array(c.upper.map(Json::Bool).into()))
+                        .collect(),
+                ),
+            );
+        }
         if let Some(vertex) = cell.vertex {
             fields.insert(
                 "singular_vertex".into(),
@@ -309,7 +320,11 @@ fn solve_body(
         mu,
         order,
         |i, gauss| {
-            let points = if let (Some(SingularQuadrature::Auto), Some(vertex)) =
+            let points = if rule == Some(SingularQuadrature::Auto)
+                && !space.cells[i].sectors.is_empty()
+            {
+                crate::extracted_space::quadrature::sector_points(gauss, &space.cells[i].sectors)?
+            } else if let (Some(SingularQuadrature::Auto), Some(vertex)) =
                 (rule, space.cells[i].vertex)
             {
                 crate::extracted_space::quadrature::vertex_points(gauss, vertex)?

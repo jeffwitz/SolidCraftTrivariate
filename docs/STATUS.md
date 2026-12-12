@@ -1,5 +1,20 @@
 # Project status
 
+**Local [passage rounds](capabilities/passage-round.md).** The desktop
+plugin now resolves a single straight entry segment in the crossed
+rectangular passage, including a merged horizontal face. A 0.1 mm
+round preserved all 38 previous parents and added one local chart.
+50 generated cases passed. All four segment positions passed SolidCraft CLI and FreeCAD STEP
+reread on separate copies. Desktop save, audit and reopen passed.
+Extension past the segment, multiple simultaneous picks and bevels
+inside the passage remain open.
+
+**Analysis remains separate.** The original three-edge exterior round
+failed the certified polynomial profile before assembly. Reproduced
+from the actual study. [Collapsed pole](blockers/2026-12-12-stock-round-pole.md)
+requires a constrained field and a new integrability certificate. No
+change to solver admission. No pending decision for the CAD fix.
+
 **Orthogonal stock junctions.** [Selective edges](capabilities/selective-stock-edges.md)
 now accept a straight exterior vertical alone or with both incident
 cap edges on a plain local collar. SolidCraft accepted three upper

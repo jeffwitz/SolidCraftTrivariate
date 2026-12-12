@@ -1088,20 +1088,25 @@ fn isolated_stock_contours_after_crossing() {
 
 #[test]
 fn selective_perimeters_after_crossing() {
-    check_selective(false, false);
+    check_selective(false, false, false);
 }
 
 #[test]
 fn local_perimeters_after_crossing() {
-    check_selective(true, false);
+    check_selective(true, false, false);
 }
 
 #[test]
 fn three_incident_stock_edges() {
-    check_selective(true, true);
+    check_selective(true, true, false);
 }
 
-fn check_selective(local: bool, junction: bool) {
+#[test]
+fn passage_rounds_after_crossing() {
+    check_selective(true, false, true);
+}
+
+fn check_selective(local: bool, junction: bool, passage: bool) {
     use solidcraft_trivariate::section_patches::TransverseProfileRequest;
     let mut seed = 0x9acf3_u64;
     for i in 0..50 {
@@ -1158,6 +1163,56 @@ fn check_selective(local: bool, junction: bool) {
                 setback_second_mm: d,
             }
         };
+        if passage {
+            let old = f.body().clone();
+            let support = |axis, side| {
+                old.boundary_regions
+                    .iter()
+                    .find(|face| {
+                        face.region.axis == axis
+                            && face.region.upper == side
+                            && face.lineage.field("role").and_then(|v| v.text())
+                                == Ok("pocket_wall")
+                            && old.parent(&face.region.parent_id).unwrap().shape == [2; 3]
+                            && face.region.parent_id.contains("/collar/")
+                    })
+                    .unwrap()
+            };
+            let floor = support(2, upper);
+            let wall = support(0, i / 8 % 2 == 0);
+            let key = [
+                floor.feature.clone(),
+                floor.region.parent_id.clone(),
+                wall.region.parent_id.clone(),
+            ];
+            let fillet = |denominator| EdgeOperation::Fillet {
+                radius_mm: RationalMeasure {
+                    numerator: size.into(),
+                    denominator,
+                },
+            };
+            let saved = f.to_json();
+            assert!(f.passage_round(key.clone(), fillet(1)).is_err());
+            assert_eq!(saved, f.to_json());
+            f.passage_round(key.clone(), fillet(80))
+                .unwrap_or_else(|e| panic!("case {i}: {e}"));
+            assert_eq!(f.body().parents.len(), old.parents.len() + 1);
+            assert!(f.body().parents.starts_with(&old.parents));
+            let saved = f.to_json();
+            assert!(f.passage_round(key, fillet(80)).is_err());
+            assert_eq!(saved, f.to_json());
+            if i < 8 || i % 10 == 0 {
+                assert_eq!(
+                    NativeFeature::from_json(&saved)
+                        .unwrap()
+                        .definition_body()
+                        .unwrap(),
+                    *f.body()
+                );
+                f.body().export_step_split_edges().unwrap();
+            }
+            continue;
+        }
         if junction {
             let old = f.body().clone();
             let k = (i / 3) % 4;

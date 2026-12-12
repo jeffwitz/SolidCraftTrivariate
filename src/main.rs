@@ -47,6 +47,11 @@ fn audit_native_feature(path: &str, target: &str) -> Result<Json, String> {
         .map(|e| {
             let kind = if matches!(
                 &e.operation,
+                solidcraft_trivariate::section_patches::NativeOperation::PassageRound { .. }
+            ) {
+                "passage_round"
+            } else if matches!(
+                &e.operation,
                 solidcraft_trivariate::section_patches::NativeOperation::StockJunction { .. }
             ) {
                 "stock_junction"

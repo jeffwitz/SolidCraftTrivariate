@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Build the optional desktop separately from the native solver and stock kit.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+rev=6058f82af98fbfb8524fbd74a55926a6787956b5
+base="$HOME/.cache/solidcraft-trivariate"
+dest="$HOME/.local/share/solidcraft-trivariate/fieldcraft-post"
+mkdir -p "$base" "$dest/bin"
+src=$(mktemp -d "$base/fieldcraft-source.XXXXXXXX")
+git init -q "$src"
+cd "$src"
+git fetch --depth 1 https://github.com/tangency-labs/fieldcraft "$rev"
+git checkout -q --detach "$rev"
+patch="$root/tools/fieldcraft/interactive-external.patch"
+git apply --check "$patch"
+git apply "$patch"
+export CARGO_TARGET_DIR="$base/fieldcraft-build" CARGO_PROFILE_DEV_DEBUG=0
+cargo build --locked --bin fieldcraft --bin fieldcraft-cli
+cargo test --locked -p fieldcraft-engine --lib external_view
+cargo test --locked -p fieldcraft-render --lib section
+cargo test --locked -p fieldcraft-ui-egui --lib toolbar
+install -m644 NOTICE LICENSE-MIT LICENSE-APACHE "$dest/"
+for bin in fieldcraft fieldcraft-cli; do
+    install -m755 "$CARGO_TARGET_DIR/debug/$bin" "$dest/bin/$bin.new"
+    mv "$dest/bin/$bin.new" "$dest/bin/$bin"
+done
+echo "$rev" > "$dest/revision"
+sha256sum "$patch" >> "$dest/revision"
+echo "Installed $dest/bin from $src"

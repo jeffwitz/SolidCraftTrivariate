@@ -1,0 +1,620 @@
+diff --git a/crates/engine/src/cmd/view.rs b/crates/engine/src/cmd/view.rs
+index 2b916fe..3ff3433 100644
+--- a/crates/engine/src/cmd/view.rs
++++ b/crates/engine/src/cmd/view.rs
+@@ -135,6 +135,12 @@ fn section(s: &mut Session, p: &Value) -> Result<Value> {
+         for n in s.model.nodes().values() {
+             middle.add(Vec3::from(n.xyz));
+         }
++        if let Some((frame, _)) = crate::external_view::visible(s) {
++            middle = fieldcraft_render::Aabb3::EMPTY;
++            for &p in &frame.grid.points {
++                middle.add(Vec3::from(p));
++            }
++        }
+         if middle.is_empty() {
+             middle = crate::view::display(s).0.bounds;
+         }
+diff --git a/crates/engine/src/external_view.rs b/crates/engine/src/external_view.rs
+index 22f24e9..5ad3388 100644
+--- a/crates/engine/src/external_view.rs
++++ b/crates/engine/src/external_view.rs
+@@ -202,6 +202,22 @@ impl ExternalView {
+         Ok(())
+     }
+
++    /// Dimensionless amplification for a peak motion of five percent of the grid diagonal.
++    pub fn suggested_scale(&self, frame: &Frame) -> Option<f64> {
++        let f = frame.point_data.get(self.displacement.as_ref()?)?;
++        let mut bounds = Aabb3::EMPTY;
++        let mut peak = 0.0_f64;
++        let mut unit = self.clone();
++        unit.scale = 1.0;
++        for (&p, v) in frame.grid.points.iter().zip(f.values.chunks_exact(usize::from(f.components).max(1))) {
++            bounds.add(Vec3::from(p));
++            let [x, y, z] = unit.deformed_point(frame, [0.0; 3], v)?;
++            peak = peak.max(x.hypot(y).hypot(z));
++        }
++        let scale = 0.05 * bounds.diagonal() / peak;
++        (scale.is_finite() && scale > 0.0).then_some(scale.min(MAX_DEFORMATION_SCALE))
++    }
++
+     fn deformed_point(&self, frame: &Frame, mut point: [f64; 3], vector: &[f64]) -> Option<[f64; 3]> {
+         for (coordinate, &value) in point.iter_mut().zip(vector) {
+             let meters = match &frame.displacement_unit {
+@@ -378,6 +394,21 @@ pub fn scene(
+     palette: &Palette,
+     bands: Option<Bands>,
+     section: Option<(Section, Vec3)>,
++) -> (Scene, DisplayMesh, Shown) {
++    scene_with_plane(frame, view, style, show, palette, bands, section, None)
++}
++
++/// Slice the warped display mesh using the active session plane.
++#[allow(clippy::too_many_arguments)]
++pub fn scene_with_plane(
++    frame: &Frame,
++    view: &ExternalView,
++    style: Style,
++    show: Show,
++    palette: &Palette,
++    bands: Option<Bands>,
++    section: Option<(Section, Vec3)>,
++    plane: Option<&fieldcraft_render::section::Plane>,
+ ) -> (Scene, DisplayMesh, Shown) {
+     let vectors = view.displacement.as_ref().and_then(|n| frame.point_data.get(n));
+     let mut mesh_budget = DISPLAY_BYTES;
+@@ -536,9 +567,81 @@ pub fn scene(
+     if show.nodes {
+         scene.points.extend(drawn.nodes.iter().map(|n| ScenePoint { p: n.p, color: palette.node, size: 3.0 }));
+     }
++    if let Some(plane) = plane {
++        use fieldcraft_render::section::{clip_scene, element_caps};
++        clip_scene(&mut scene, plane);
++        let mut caps = Vec::new();
++        let pos = |n: u32| xyz.get(n as usize).copied().map(Vec3::from);
++        if style != Style::Wireframe {
++            for (id, cell) in frame.grid.cells.iter().enumerate() {
++                let (Some(kind), Ok(label)) = (element(cell.vtk_type), u32::try_from(id)) else { continue };
++                caps.clear();
++                element_caps(label, kind, &cell.points, &pos, plane, &mut caps);
++                for cap in &caps {
++                    if let Some(b) = bands {
++                        let color = |k: Option<u32>| k.map_or(palette.no_result, |k| bands_color(&palette.contour, palette.contour_over, &b, k));
++                        banded(cap.positions(), cap.values(&|n| value(n, id).unwrap_or(f64::NAN)), plane.normal, &b, &color, &mut scene.tris);
++                    } else {
++                        scene.tris.push(SceneTri::flat(cap.positions(), plane.normal, palette.element(kind)));
++                    }
++                    if scene.tris.len() > remaining / size_of::<SceneTri>() {
++                        return limited(xyz, palette, "section");
++                    }
++                }
++            }
++        }
++    }
+     (scene, drawn, shown)
+ }
+
++/// Sample the frontmost display triangle including an interpolated cut.
++/// Cell data stays constant within the owning visual cell.
++pub fn probe(frame: &Frame, view: &ExternalView, plane: Option<&fieldcraft_render::section::Plane>, origin: Vec3, dir: Vec3) -> Option<(u32, f64)> {
++    let field = view.field(frame)?;
++    let (_, mesh, shown) = scene(frame, view, Style::Wireframe, Show::DEFAULT, &Palette::LIGHT, None, None);
++    if !shown.failed.is_empty() {
++        return None;
++    }
++    let mut best = None;
++    let mut distance = f64::INFINITY;
++    let mut hit = |points: [Vec3; 3], id: u32, on_cut: bool, values: &dyn Fn() -> [f64; 3]| {
++        let Some(t) = fieldcraft_render::pick::ray_triangle(origin, dir, &points) else { return };
++        if t >= distance {
++            return;
++        }
++        let q = origin + dir * t;
++        if !on_cut && plane.is_some_and(|p| p.distance(q) > 0.0) {
++            return;
++        }
++        let [a, b, c] = points;
++        let n = (b - a).cross(c - a);
++        let [x, y, z] = values();
++        let v = (x * (b - q).cross(c - q).dot(n) + y * (c - q).cross(a - q).dot(n) + z * (a - q).cross(b - q).dot(n)) / n.dot(n);
++        if v.is_finite() {
++            distance = t;
++            best = Some((id, v));
++        }
++    };
++    let value = |id: u32, node: u32| {
++        view.component.sample(field, if view.association == Association::Point { node } else { id } as usize).unwrap_or(f64::NAN)
++    };
++    for tri in &mesh.tris {
++        hit(tri.p, tri.element, false, &|| tri.nodes.map(|node| value(tri.element, node)));
++    }
++    if let Some(p) = plane {
++        let mut caps = Vec::new();
++        for (i, cell) in frame.grid.cells.iter().enumerate() {
++            let (Some(kind), Ok(id)) = (element(cell.vtk_type), u32::try_from(i)) else { continue };
++            caps.clear();
++            fieldcraft_render::section::element_caps(id, kind, &cell.points, &|n| mesh.node_position(n), p, &mut caps);
++            for cap in &caps {
++                hit(cap.positions(), id, true, &|| cap.values(&|node| value(id, node)));
++            }
++        }
++    }
++    best
++}
++
+ /// The independently imported frame currently taking the place of the model in the viewport.
+ pub fn visible(s: &crate::Session) -> Option<(&Frame, &ExternalView)> {
+     let view = s.external_view.as_ref().filter(|v| v.show)?;
+@@ -569,6 +672,43 @@ mod tests {
+         Series { frames: vec![frame] }
+     }
+
++    #[test]
++    fn auto_warp_is_invariant_to_displacement_units() {
++        let mut series = fixture();
++        let mut v = ExternalView::initial(&series);
++        v.displacement = Some("u".into());
++        let auto = v.suggested_scale(&series.frames[0]).unwrap();
++        assert!((auto * 2.0 - 0.05 * 2.0f64.sqrt()).abs() < 1e-12);
++        series.frames[0].displacement_unit = Some(fieldcraft_model::units::Unit::parse("mm").unwrap());
++        assert!((v.suggested_scale(&series.frames[0]).unwrap() - auto * 1000.).abs() < 1e-10);
++    }
++
++    #[test]
++    fn interior_hex_slice_samples_the_visible_field() {
++        let mut series = fixture();
++        let f = &mut series.frames[0];
++        f.grid = Grid {
++            points: vec![[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [0., 1., 0.], [0., 0., 1.], [1., 0., 1.], [1., 1., 1.], [0., 1., 1.]],
++            cells: vec![Cell { vtk_type: 12, points: (0..8).collect() }],
++        };
++        f.point_data.insert("u".into(), Field { components: 1, values: vec![0., 0., 0., 0., 1., 1., 1., 1.] });
++        let mut v = ExternalView::initial(&series);
++        let f = &series.frames[0];
++        let ray = Vec3::new(0.25, 0.27, 2.);
++        for k in 1..=50 {
++            let z = f64::from(k) / 51.;
++            let plane = fieldcraft_render::section::Plane::new(Vec3::Z * z, Vec3::Z).unwrap();
++            let (s, _, _) = scene_with_plane(f, &v, Style::Shaded, Show::DEFAULT, &Palette::LIGHT, None, None, Some(&plane));
++            assert!(s.tris.iter().any(|t| t.p.iter().all(|p| (p.z - z).abs() < 1e-12)));
++            assert!(s.tris.iter().all(|t| t.p.iter().all(|p| p.z <= z + 1e-12)));
++            let (_, value) = probe(f, &v, Some(&plane), ray, -Vec3::Z).unwrap();
++            assert!((value - z).abs() < 1e-12);
++        }
++        v.association = Association::Cell;
++        let plane = fieldcraft_render::section::Plane::new(Vec3::Z * 0.4, Vec3::Z).unwrap();
++        assert!((probe(f, &v, Some(&plane), ray, -Vec3::Z).unwrap().1 - 13.).abs() < 1e-12);
++    }
++
+     #[test]
+     fn point_vectors_move_only_the_view_and_cell_colors_stay_cell_values() {
+         let series = fixture();
+diff --git a/crates/engine/src/view.rs b/crates/engine/src/view.rs
+index d442efe..a31c847 100644
+--- a/crates/engine/src/view.rs
++++ b/crates/engine/src/view.rs
+@@ -624,7 +624,16 @@ impl Session {
+ fn picture(s: &Session, p: &Palette, section: Option<Section>, toward: Vec3) -> Picture {
+     if let Some((frame, view)) = crate::external_view::visible(s) {
+         let cut = section.map(|c| (Section { at: c.at.map(|x| length_si(s, x)), ..c }, toward));
+-        let (scene, drawn, shown) = crate::external_view::scene(frame, view, Style::ShadedEdges, Show::DEFAULT, p, s.external_bands(), cut);
++        let (scene, drawn, shown) = crate::external_view::scene_with_plane(
++            frame,
++            view,
++            Style::ShadedEdges,
++            Show::DEFAULT,
++            p,
++            s.external_bands(),
++            cut,
++            if cut.is_none() { s.section.as_ref() } else { None },
++        );
+         return Picture {
+             scene,
+             bounds: drawn.bounds,
+diff --git a/crates/render/src/section.rs b/crates/render/src/section.rs
+index f942107..623984d 100644
+--- a/crates/render/src/section.rs
++++ b/crates/render/src/section.rs
+@@ -182,39 +182,44 @@ fn sub_tets(kind: ElementKind) -> &'static [[usize; 4]] {
+ pub fn mesh_caps(model: &Model, pos: &impl Fn(u32) -> Option<Vec3>, hidden: &std::collections::BTreeSet<u32>, plane: &Plane) -> Vec<CapTri> {
+     let mut out = Vec::new();
+     for (&label, e) in model.elements().iter().filter(|(l, _)| !hidden.contains(l)) {
+-        let tets = sub_tets(e.kind);
+-        if tets.is_empty() {
+-            continue;
+-        }
+-        let Some(at) = e.nodes.iter().map(|&n| pos(n).map(|p| (n, p))).collect::<Option<Vec<(u32, Vec3)>>>() else { continue };
+-        // Most elements are far from the plane: skip them on their corners' sides.
+-        let sides: Vec<bool> = at.iter().map(|(_, p)| plane.away(*p)).collect();
+-        if sides.iter().all(|s| *s) || sides.iter().all(|s| !*s) {
+-            continue;
+-        }
+-        for tet in tets {
+-            let Some(v) = tet.iter().map(|&i| at.get(i).copied()).collect::<Option<Vec<(u32, Vec3)>>>() else { continue };
+-            let (away, kept): (Vec<(u32, Vec3)>, Vec<(u32, Vec3)>) = v.into_iter().partition(|(_, p)| plane.away(*p));
+-            // Each crossing from its kept end, so a shared edge gives the same point either side.
+-            let cut = |k: (u32, Vec3), w: (u32, Vec3)| {
+-                let t = crossing(plane, k.1, w.1);
+-                CapPoint { p: k.1 + (w.1 - k.1) * t, a: k.0, b: w.0, t }
+-            };
+-            let poly: Vec<CapPoint> = match (away.as_slice(), kept.as_slice()) {
+-                ([w], [k0, k1, k2]) => vec![cut(*k0, *w), cut(*k1, *w), cut(*k2, *w)],
+-                ([w0, w1, w2], [k]) => vec![cut(*k, *w0), cut(*k, *w1), cut(*k, *w2)],
+-                // Two each side: the quadrilateral's corners in turn round it.
+-                ([w0, w1], [k0, k1]) => vec![cut(*k0, *w0), cut(*k0, *w1), cut(*k1, *w1), cut(*k1, *w0)],
+-                _ => continue,
+-            };
+-            for k in 1..poly.len().saturating_sub(1) {
+-                if let (Some(&a), Some(&b), Some(&c)) = (poly.first(), poly.get(k), poly.get(k + 1)) {
+-                    out.push(CapTri { p: [a, b, c], kind: e.kind, element: label });
+-                }
++        element_caps(label, e.kind, &e.nodes, pos, plane, &mut out);
++    }
++    out
++}
++
++/// Slice one indexed element, retaining its original point and cell labels.
++pub fn element_caps(label: u32, kind: ElementKind, nodes: &[u32], pos: &impl Fn(u32) -> Option<Vec3>, plane: &Plane, out: &mut Vec<CapTri>) {
++    let tets = sub_tets(kind);
++    if tets.is_empty() {
++        return;
++    }
++    let Some(at) = nodes.iter().map(|&n| pos(n).map(|p| (n, p))).collect::<Option<Vec<_>>>() else { return };
++    // Most elements are far from the plane: skip them on their corners' sides.
++    let sides: Vec<bool> = at.iter().map(|(_, p)| plane.away(*p)).collect();
++    if sides.iter().all(|s| *s) || sides.iter().all(|s| !*s) {
++        return;
++    }
++    for tet in tets {
++        let Some(v) = tet.iter().map(|&i| at.get(i).copied()).collect::<Option<Vec<(u32, Vec3)>>>() else { continue };
++        let (away, kept): (Vec<(u32, Vec3)>, Vec<(u32, Vec3)>) = v.into_iter().partition(|(_, p)| plane.away(*p));
++        // Each crossing from its kept end, so a shared edge gives the same point either side.
++        let cut = |k: (u32, Vec3), w: (u32, Vec3)| {
++            let t = crossing(plane, k.1, w.1);
++            CapPoint { p: k.1 + (w.1 - k.1) * t, a: k.0, b: w.0, t }
++        };
++        let poly: Vec<CapPoint> = match (away.as_slice(), kept.as_slice()) {
++            ([w], [k0, k1, k2]) => vec![cut(*k0, *w), cut(*k1, *w), cut(*k2, *w)],
++            ([w0, w1, w2], [k]) => vec![cut(*k, *w0), cut(*k, *w1), cut(*k, *w2)],
++            // Two each side: the quadrilateral's corners in turn round it.
++            ([w0, w1], [k0, k1]) => vec![cut(*k0, *w0), cut(*k0, *w1), cut(*k1, *w1), cut(*k1, *w0)],
++            _ => continue,
++        };
++        for k in 1..poly.len().saturating_sub(1) {
++            if let (Some(&a), Some(&b), Some(&c)) = (poly.first(), poly.get(k), poly.get(k + 1)) {
++                out.push(CapTri { p: [a, b, c], kind, element: label });
+             }
+         }
+     }
+-    out
+ }
+
+ /// A point's identity: its coordinates' bits.
+diff --git a/crates/ui-egui/src/document.rs b/crates/ui-egui/src/document.rs
+index 7216a7d..60e316e 100644
+--- a/crates/ui-egui/src/document.rs
++++ b/crates/ui-egui/src/document.rs
+@@ -78,6 +78,9 @@ impl ModelApp {
+             external_bounds,
+             external_clock,
+             external_display_error,
++            external_picking,
++            external_probe,
++            external_limits,
+             shape_shown,
+             // The framing the new document asks for ([`ModelApp::frame_new_document`]).
+             reframe: _,
+@@ -188,6 +191,9 @@ impl ModelApp {
+         *external_bounds = fieldcraft_render::Aabb3::EMPTY;
+         *external_clock = None;
+         *external_display_error = None;
++        *external_picking = true;
++        *external_probe = None;
++        *external_limits = None;
+         *shape_shown = None;
+         *refused = None;
+         // A question about the old document (its unsaved changes, what a deletion or a remesh
+diff --git a/crates/ui-egui/src/external_results.rs b/crates/ui-egui/src/external_results.rs
+index 7fe95b1..51501a3 100644
+--- a/crates/ui-egui/src/external_results.rs
++++ b/crates/ui-egui/src/external_results.rs
+@@ -5,11 +5,36 @@ use solidcraft_ui_kit as kit;
+
+ use crate::{ModelApp, results::number};
+
++fn range_key(app: &ModelApp) -> Option<String> {
++    let (_, v) = visible(&app.session)?;
++    Some(format!("{}:{:?}:{:?}:{:?}", app.session.external_generation(), v.field, v.component, v.association))
++}
++
++pub(crate) fn bands(app: &ModelApp) -> Option<fieldcraft_render::contour::Bands> {
++    if let Some((key, a, b)) = &app.external_limits
++        && range_key(app).as_ref() == Some(key)
++    {
++        return Some(fieldcraft_render::contour::Bands::new(*a, *b, fieldcraft_engine::results::DEFAULT_BANDS));
++    }
++    app.session.external_bands()
++}
++
++pub(crate) fn toggle_warp(app: &mut ModelApp) {
++    if let Some((frame, view)) = visible(&app.session)
++        && let Some(scale) = view.suggested_scale(frame)
++    {
++        let next = if view.scale == scale { 0.0 } else { scale };
++        let _ = app.run("results.external.view", json!({"scale":next}));
++    }
++}
++
+ pub(crate) fn controls(app: &mut ModelApp, ui: &mut egui::Ui) {
+     let Some((frame, view)) = visible(&app.session) else { return };
+     let frames = app.session.external_results().map_or(0, |s| s.frames.len());
+     let mut change = None;
+     let mut playback = None;
++    let mut section = None;
++    let mut limits = app.external_limits.clone();
+     if let Some(note) = &app.external_display_error {
+         kit::status_line(ui, note, kit::StatusTone::Error);
+     }
+@@ -65,7 +90,19 @@ pub(crate) fn controls(app: &mut ModelApp, ui: &mut egui::Ui) {
+                 })
+             });
+         }
+-        if let Some(range) = app.session.external_bands() {
++        if let Some(range) = bands(app) {
++            ui.horizontal_wrapped(|ui| {
++                let (mut lo, mut hi) = (range.min, range.max);
++                let speed = (hi - lo).abs() / 100.0;
++                let changed = ui.add(egui::DragValue::new(&mut lo).speed(speed).prefix("Min ")).changed()
++                    | ui.add(egui::DragValue::new(&mut hi).speed(speed).prefix("Max ")).changed();
++                if changed && lo.is_finite() && hi.is_finite() && lo < hi {
++                    limits = range_key(app).map(|key| (key, lo, hi));
++                }
++                if ui.button("Reset").clicked() {
++                    limits = None;
++                }
++            });
+             kit::row(ui, "Range", |ui| kit::text(ui, &format!("{} to {}", number(range.min), number(range.max)), kit::Text::Cell));
+             kit::row(ui, "", |ui| {
+                 let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 8.0), egui::Sense::hover());
+@@ -92,6 +129,18 @@ pub(crate) fn controls(app: &mut ModelApp, ui: &mut egui::Ui) {
+             })
+         });
+         if view.displacement.is_some() {
++            ui.horizontal_wrapped(|ui| {
++                for (title, scale) in [("Original", 0.0), ("True scale", 1.0)] {
++                    if ui.selectable_label(view.scale == scale, title).clicked() {
++                        change = Some(json!({"scale":scale}));
++                    }
++                }
++                if ui.button("Auto ×").on_hover_text("Show peak displacement at 5% of the grid diagonal").clicked()
++                    && let Some(scale) = view.suggested_scale(frame)
++                {
++                    change = Some(json!({"scale":scale}));
++                }
++            });
+             kit::row(ui, "Scale", |ui| {
+                 let mut scale = view.scale;
+                 if kit::number_field(ui, &mut scale, 0.0..=fieldcraft_engine::results::MAX_DEFORMATION_SCALE, 0.1, "×").changed() {
+@@ -99,7 +148,53 @@ pub(crate) fn controls(app: &mut ModelApp, ui: &mut egui::Ui) {
+                 }
+             });
+         }
++        use fieldcraft_render::Vec3;
++        let active = app.session.section;
++        ui.separator();
++        if let Some((key, id, v)) = app.external_probe
++            && key == app.scene_key()
++        {
++            ui.label(format!("Cell {id} · {}", number(v)));
++        } else {
++            ui.label(if app.external_picking { "Click a face or cut to sample the field" } else { "Probe off · use Probe to inspect values" });
++        }
++        ui.horizontal_wrapped(|ui| {
++            ui.label("Section");
++            for (name, axis) in [("X", Vec3::X), ("Y", Vec3::Y), ("Z", Vec3::Z)] {
++                if ui.selectable_label(active.is_some_and(|p| p.normal.dot(axis).abs() == 1.0), name).clicked() {
++                    section = Some(json!({"plane":name}));
++                }
++            }
++            if ui.selectable_label(active.is_none(), "Off").clicked() {
++                section = Some(json!({"off":true}));
++            }
++        });
++        if let Some(plane) = active {
++            let n = plane.normal;
++            let mut limits = (f64::INFINITY, f64::NEG_INFINITY);
++            for &p in &frame.grid.points {
++                let x = Vec3::from(p).dot(n);
++                limits = (limits.0.min(x), limits.1.max(x));
++            }
++            let mut offset = plane.origin.dot(n);
++            if limits.0 < limits.1 && limits.0.is_finite() && limits.1.is_finite() {
++                let mut pct = 100.0 * (offset - limits.0) / (limits.1 - limits.0);
++                if ui.add(egui::Slider::new(&mut pct, 0.0..=100.0).suffix("%")).changed() {
++                    offset = limits.0 + (limits.1 - limits.0) * pct / 100.0;
++                    let p = n * app.shown_length(offset);
++                    section = Some(json!({"origin":[p.x,p.y,p.z],"normal":[n.x,n.y,n.z]}));
++                }
++            }
++            if ui.button("Flip side").clicked() {
++                let p = plane.origin * app.shown_length(1.0);
++                section = Some(json!({"origin":[p.x,p.y,p.z],"normal":[-n.x,-n.y,-n.z]}));
++            }
++        }
+     });
++    app.external_limits = limits;
++    if let Some(params) = section {
++        let _ = app.run("view.section", params);
++    }
+     if let Some(on) = playback {
+         let _ = app.run("results.animate", json!({"on":on}));
+     }
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index 4166620..6de20a1 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -542,6 +542,9 @@ pub struct ModelApp {
+     external_bounds: Aabb3,
+     external_clock: Option<(u64, f64, usize)>,
+     external_display_error: Option<String>,
++    external_picking: bool,
++    external_probe: Option<(u64, u32, f64)>,
++    external_limits: Option<(String, f64, f64)>,
+     /// The step and mode shown last ([`fieldcraft_engine::results::ResultsView`]): another one
+     /// is framed if part of it is out of view.
+     shape_shown: Option<(String, usize)>,
+@@ -761,6 +764,9 @@ impl ModelApp {
+             external_bounds: Aabb3::EMPTY,
+             external_clock: None,
+             external_display_error: None,
++            external_picking: true,
++            external_probe: None,
++            external_limits: None,
+             shape_shown: None,
+             reframe: None,
+             camera_seen: 0,
+@@ -943,7 +949,9 @@ impl ModelApp {
+         // The results display commands reply with what is shown, which the viewport shows.
+         // The reaction sums and the forces show in the results panel, not the context panel.
+         let in_panel = matches!(id, "results.reactions" | "results.fluid.forces");
+-        let display = (id.starts_with("results.") && !in_panel) || id == "solve.run";
++        let display = (id.starts_with("results.") && !in_panel)
++            || id == "solve.run"
++            || (id == "view.section" && fieldcraft_engine::external_view::visible(&self.session).is_some());
+         // The reaction sums show in the results panel, however they were asked for.
+         if id == "results.reactions"
+             && let Ok(v) = &r
+@@ -1602,6 +1610,7 @@ impl ModelApp {
+             .hash(&mut h);
+         self.session.section.map(|p| [p.origin.x, p.origin.y, p.origin.z, p.normal.x, p.normal.y, p.normal.z].map(f64::to_bits)).hash(&mut h);
+         if let Some((_, view)) = fieldcraft_engine::external_view::visible(&self.session) {
++            self.external_limits.as_ref().map(|(k, a, b)| (k, a.to_bits(), b.to_bits())).hash(&mut h);
+             (self.session.external_generation(), view.frame, view.association, &view.field, view.component, &view.displacement, view.scale.to_bits())
+                 .hash(&mut h);
+         }
+@@ -1658,8 +1667,17 @@ impl ModelApp {
+             && let Some((frame, view)) = fieldcraft_engine::external_view::visible(&self.session)
+         {
+             let colors = theme::Tokens::get(self.ui.dark).palette();
+-            let bands = self.session.external_bands();
+-            let (scene, drawn, shown) = fieldcraft_engine::external_view::scene(frame, view, self.ui.style, self.ui.show(), &colors, bands, None);
++            let bands = external_results::bands(self);
++            let (scene, drawn, shown) = fieldcraft_engine::external_view::scene_with_plane(
++                frame,
++                view,
++                self.ui.style,
++                self.ui.show(),
++                &colors,
++                bands,
++                None,
++                self.session.section.as_ref(),
++            );
+             self.external_bounds = drawn.bounds;
+             self.external_display_error = shown.failed.into_iter().next();
+
+diff --git a/crates/ui-egui/src/toolbar.rs b/crates/ui-egui/src/toolbar.rs
+index ffe3cc3..45141ba 100644
+--- a/crates/ui-egui/src/toolbar.rs
++++ b/crates/ui-egui/src/toolbar.rs
+@@ -140,11 +140,20 @@ struct State {
+     tip: String,
+ }
+
++fn external_action(app: &ModelApp, id: &str) -> bool {
++    fieldcraft_engine::external_view::visible(&app.session).is_some_and(|(_, v)| match id {
++        "results.deformed" => v.displacement.is_some(),
++        "results.contour" | "solve.probe" => true,
++        _ => false,
++    })
++}
++
+ fn state(app: &ModelApp, c: &Capability) -> State {
+-    let missing = app.unavailable(c.id);
++    let missing = if external_action(app, c.id) { None } else { app.unavailable(c.id) };
+     State {
+         enabled: c.command().is_some() && missing.is_none(),
+-        running: app.dialog.as_ref().is_some_and(|d| c.command() == Some(d.command)),
++        running: (c.id == "solve.probe" && external_action(app, c.id) && app.external_picking)
++            || app.dialog.as_ref().is_some_and(|d| c.command() == Some(d.command)),
+         tip: Unavailable::tip(&c.tooltip(), missing.as_ref()),
+     }
+ }
+@@ -218,8 +227,13 @@ pub fn toolbar(app: &mut ModelApp, ui: &mut egui::Ui) {
+         let tab = app.ui.tab;
+         let top = r.top() + TABS_HEIGHT;
+         // A panel none of whose entries applies to the shown step is left out.
+-        let panels: Vec<&'static [Capability]> = catalogue::panels(tab).filter(|p| p.iter().any(|c| app.listed(c.id))).collect();
+-        let shown: Vec<Vec<&'static Capability>> = panels.iter().map(|p| buttons_of(p, |id| app.listed(id))).collect();
++        let external = tab == Tab::Results && fieldcraft_engine::external_view::visible(&app.session).is_some();
++        let wanted = |id: &str| app.listed(id) && (!external || external_action(app, id) || matches!(id, "results.import.vtu" | "view.section"));
++        let mut panels: Vec<&'static [Capability]> = catalogue::panels(tab).filter(|p| p.iter().any(|c| wanted(c.id))).collect();
++        if external && let Some(section) = catalogue::find("view.section") {
++            panels.push(std::slice::from_ref(section));
++        }
++        let shown: Vec<Vec<&'static Capability>> = panels.iter().map(|p| buttons_of(p, wanted)).collect();
+         let keys: Vec<String> = panels.iter().map(|p| panel_key(tab, p.first().map_or("", |c| c.panel))).collect();
+         let states: Vec<Vec<State>> = panels.iter().map(|p| p.iter().map(|c| state(app, c)).collect()).collect();
+         let painter = ui.painter().clone();
+@@ -346,7 +360,20 @@ pub fn toolbar(app: &mut ModelApp, ui: &mut egui::Ui) {
+     if let Some(id) = start {
+         app.ui.menu = None;
+         // Errors already show in the status bar.
+-        let _ = app.start(id);
++        if external_action(app, id) {
++            match id {
++                "results.deformed" => crate::external_results::toggle_warp(app),
++                "results.contour" => {
++                    let _ = app.start("results.external.view");
++                }
++                _ => {
++                    app.external_picking = !app.external_picking;
++                    app.external_probe = None;
++                }
++            }
++        } else {
++            let _ = app.start(id);
++        }
+     }
+ }
+
+@@ -473,7 +500,7 @@ struct Row {
+ fn rows(app: &ModelApp, entries: &'static [Capability]) -> Vec<Row> {
+     let mut rows = Vec::new();
+     for c in entries.iter().filter(|c| app.listed(c.id)) {
+-        let missing = app.unavailable(c.id);
++        let missing = if external_action(app, c.id) { None } else { app.unavailable(c.id) };
+         rows.push(Row {
+             id: c.id,
+             label: c.label,
+@@ -545,7 +572,7 @@ pub fn describe(app: &ModelApp) -> serde_json::Value {
+         .iter()
+         .map(|c| {
+             let shown = app.toolbar_rects.iter().rev().find(|(id, ..)| *id == c.id);
+-            let missing = app.unavailable(c.id);
++            let missing = if external_action(app, c.id) { None } else { app.unavailable(c.id) };
+             serde_json::json!({
+                 "id": c.id,
+                 "label": c.label,
+diff --git a/crates/ui-egui/src/viewport.rs b/crates/ui-egui/src/viewport.rs
+index 7d36da2..5acba11 100644
+--- a/crates/ui-egui/src/viewport.rs
++++ b/crates/ui-egui/src/viewport.rs
+@@ -89,6 +89,17 @@ pub fn show(app: &mut ModelApp, ui: &mut egui::Ui) {
+     if boxing && app.viewport.drag.is_none() {
+         box_drag(app, ui, &response);
+     }
++    if external
++        && app.external_picking
++        && response.clicked()
++        && let Some(at) = response.interact_pointer_pos()
++        && let Some((frame, view)) = fieldcraft_engine::external_view::visible(&app.session)
++    {
++        let (origin, dir) =
++            app.cam.ray(f64::from(at.x - rect.left()), f64::from(at.y - rect.top()), f64::from(rect.width()), f64::from(rect.height()));
++        app.external_probe =
++            fieldcraft_engine::external_view::probe(frame, view, app.session.section.as_ref(), origin, dir).map(|(id, v)| (app.scene_key(), id, v));
++    }
+     if !external
+         && response.clicked()
+         && let Some(at) = response.interact_pointer_pos()

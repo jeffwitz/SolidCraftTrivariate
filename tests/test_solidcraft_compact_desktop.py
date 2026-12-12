@@ -32,6 +32,16 @@ class FieldCraftDiscoveryTests(unittest.TestCase):
         path.chmod(0o755)
         return path
 
+    def test_optional_post_requires_pair_and_respects_override(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(Path, "home", return_value=Path(root)), patch.dict(os.environ, {"PATH": root}, clear=True):
+            post = Path(root) / ".local/share/solidcraft-trivariate/fieldcraft-post/bin"
+            post.mkdir(parents=True)
+            app = self._executable(post / "fieldcraft")
+            self.assertFalse(desktop.detect_fieldcraft()["available"])
+            self._executable(post / "fieldcraft-cli")
+            self.assertEqual(desktop.detect_fieldcraft()["app"], app)
+            self.assertFalse(desktop.detect_fieldcraft("missing", "missing")["available"])
+
     def test_cad_only_when_external_application_is_absent(self):
         with tempfile.TemporaryDirectory() as root:
             empty = Path(root)

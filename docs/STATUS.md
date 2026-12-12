@@ -1,5 +1,7 @@
 # Project status
 
+**FieldCraft post-processing.** [Optional desktop build](capabilities/fieldcraft-native-study-archive.md#optional-interactive-desktop) for external volume results adds plane cuts, automatic warp, contour limits and probing. Stock 0.10.1 remains available. Native FEM-only tools remain outside this adapter. No owner decision pending.
+
 **[Cap sector checks](reviews/cap-plan/sector.md).** Nine previously
 inconclusive fixed edits have exact fold witnesses. Bisectors and oblique
 partition frames recover eight history edits (1233/1284 with plans).

@@ -54,3 +54,30 @@ In the 2 mm pocket, chart-local cells 2159 and 2627 (zero-based VTU order)
 share a physical face with distinct point IDs. Their interior von Mises values
 are 1.1016361091710978 and 2.119509790499509 MPa. Both values survived the
 archive round trip exactly. These are interior samples beside the interface.
+
+## Optional interactive desktop
+
+Run `CARGO_BUILD_JOBS=4 scripts/build_fieldcraft_post.sh` with the upstream
+Rust toolchain and Linux desktop build dependencies. This applies the
+source delta in tools/fieldcraft to [FieldCraft 0.10.1](https://github.com/tangency-labs/fieldcraft/tree/6058f82af98fbfb8524fbd74a55926a6787956b5)
+(MIT or Apache-2.0, upstream licenses and NOTICE copied beside bin).
+It installs a separate desktop and CLI under
+`~/.local/share/solidcraft-trivariate/fieldcraft-post/bin`.
+Restart SolidCraft through the compact desktop launcher. Explicit app or
+CLI settings take precedence. Without the complete optional pair the
+existing PATH and stock kit discovery rules apply.
+
+Open Results on a completed study. Select a field and component in
+External Results. Original, True scale and Auto × change only the display.
+Auto targets peak motion of 5% of the grid diagonal, subject to the desktop
+scale limit. Section X/Y/Z cuts the displayed grid. Move the plane, flip
+its normal or choose Off. Click a face or cut with probing active.
+The cell index is local to the display grid. Limits adjust contour colors.
+These tools require a supported volume display mesh, and deformation
+requires displacement vectors with compatible units.
+
+The desktop slices linear display elements in their displayed positions.
+Values interpolate on display triangles for point arrays. Cell arrays
+retain the owning cell value. No averaging across duplicated C0 seams,
+new stress evaluation at singularities, solver change or CAD modification.
+The plot and probes describe the sampled VTU, with its spatial resolution.

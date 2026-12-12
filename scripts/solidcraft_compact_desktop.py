@@ -35,6 +35,11 @@ def detect_fieldcraft(app_override=None, cli_override=None):
     """Detect an installed FieldCraft desktop and CLI without installing anything."""
     app_choice = app_override or os.environ.get("FIELDCRAFT_BIN")
     cli_choice = cli_override or os.environ.get("FIELDCRAFT_CLI")
+    if not (app_choice or cli_choice):
+        post = Path.home() / ".local/share/solidcraft-trivariate/fieldcraft-post/bin"
+        app, cli = executable(post / "fieldcraft"), executable(post / "fieldcraft-cli")
+        if app and cli:
+            return {"app": app, "cli": cli, "available": True}
     app = executable(app_choice) if app_choice else executable("fieldcraft")
     cli = executable(cli_choice) if cli_choice else executable("fieldcraft-cli")
     if not (app or cli or app_choice or cli_choice):

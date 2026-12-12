@@ -208,6 +208,10 @@ pub(super) fn section_inputs(
     // Largest setback of the treatments so far, per contour id.
     let mut bands: Vec<(String, Q)> = Vec::new();
     for request in requests {
+        if matches!(request,super::NativeOperation::CapTreatment{entities,..} if !entities.is_empty())
+        {
+            return Err("partial_cap_section_rebuild_unsupported");
+        }
         if let Some((selection, operation)) = request.cap() {
             let contour = contour_of(&selection.wall_feature)?;
             let [a, b] = sizes(operation)?;

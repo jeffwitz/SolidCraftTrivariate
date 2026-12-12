@@ -346,27 +346,17 @@ pub(in crate::section_patches) fn isolate(
         return Err("native_cap_no_plain_span");
     };
     let stock = section.body()?;
-    let mut h = NativeHistory::new(stock.clone())?;
-    for op in prior {
-        h.push_operation(op.clone(), None)?;
-    }
-    let make = |collar| {
-        construct(
-            h.body(),
-            &stock,
-            prior,
-            &p.contour,
-            &p.frame,
-            &p.depth,
-            &p.profile,
-            true,
-            collar,
-        )
-    };
-    if make(None)? != *state {
-        return Err("crossing_support_history_mismatch");
-    }
-    make(Some(width))
+    construct(
+        state,
+        &stock,
+        prior,
+        &p.contour,
+        &p.frame,
+        &p.depth,
+        &p.profile,
+        true,
+        Some(width),
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -477,10 +467,10 @@ fn construct(
     for op in prior {
         history.push_operation(op.clone(), None)?;
     }
-    if history.body() != before {
+    if collar.is_none() && history.body() != before {
         return Err("crossing_prior_body_history_mismatch");
     }
-    let cut = Cut {
+    let mut cut = Cut {
         stock: bounds,
         side,
         edge,
@@ -489,9 +479,19 @@ fn construct(
         rim,
         setback,
         contour: contour.to_string(),
-        collar,
+        collar: None,
     };
-    let mut out = cut.body(before, &stock, request, compact)?;
+    // A cap edit supplies the already crossed operand. Verify it against
+    // the same replayed prefix that supplies the banded construction.
+    if let Some(width) = collar {
+        let mut original = cut.body(history.body(), &stock, request, compact)?;
+        world(&mut original, &axes)?;
+        if original != *before {
+            return Err("crossing_support_history_mismatch");
+        }
+        cut.collar = Some(width);
+    }
+    let mut out = cut.body(history.body(), &stock, request, compact)?;
     world(&mut out, &axes)?;
     Ok(out)
 }

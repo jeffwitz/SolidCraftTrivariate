@@ -200,8 +200,8 @@ Apply the standard cap operator and its regularity checks to the band.
 History records a topology edit using the existing cap operation.
 
 Refuse a mismatched prefix, insufficient space, fold, uncertified map or
-unrepresentable homogeneous net. This does not admit a partial perimeter,
-the interrupted floor or edges inside the transverse passage. Mechanical
+unrepresentable homogeneous net. See [selective stock edges](selective-stock-edges.md) for individual sides.
+This does not admit the interrupted floor or edges inside the transverse passage. Mechanical
 admissibility of the resulting maps requires its own checks.
 
 Run `cargo test --profile iter --test transverse_profile_cut isolated_stock`

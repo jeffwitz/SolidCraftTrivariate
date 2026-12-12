@@ -1085,3 +1085,130 @@ fn isolated_stock_contours_after_crossing() {
         }
     }
 }
+
+#[test]
+fn selective_perimeters_after_crossing() {
+    use solidcraft_trivariate::section_patches::TransverseProfileRequest;
+    let mut seed = 0x9acf3_u64;
+    for i in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let size = [4, 6, 8][i % 3];
+        let off = [(seed % 9) as i64 - 4, ((seed >> 8) % 7) as i64 - 3];
+        let mut f = stock(size, off, true);
+        let (frame, entry_face_identity) = face_frame(i % 4, size, off);
+        let w = if seed & 128 == 0 { 0.6 } else { 0.5 };
+        let pts = [[4. - w, 5.75], [4. + w, 5.75], [4. + w, 6.5], [4. - w, 6.5]]
+            .map(|xy| xy.map(|v| v * size as f64 / 8.));
+        let profile = recipe(&polygon(&pts), 1., "tool")
+            .field("outer")
+            .unwrap()
+            .clone();
+        f.set_transverse_profile(TransverseProfileRequest {
+            contour: profile.field("id").unwrap().text().unwrap().into(),
+            profile,
+            sketch_feature: "lateral".into(),
+            host_entry_face: "attached".into(),
+            entry_face_identity,
+            frame,
+            depth: q(size, 2),
+        })
+        .unwrap();
+        let upper = i / 4 % 2 == 0;
+        let d = RationalMeasure {
+            numerator: size.into(),
+            denominator: 32,
+        };
+        let op = if i / 8 % 2 == 0 {
+            EdgeOperation::Fillet { radius_mm: d }
+        } else {
+            EdgeOperation::Chamfer {
+                setback_first_mm: d,
+                setback_second_mm: d,
+            }
+        };
+        let mask = 1 + i % 14;
+        let selected: Vec<_> = (0..4)
+            .filter(|j| mask & (1 << j) != 0)
+            .map(|j| format!("e{j}"))
+            .collect();
+        if i == 0 {
+            let saved = f.to_json();
+            assert!(f
+                .cap_edit_entities("stock-outline", upper, op, vec!["absent".into()])
+                .is_err());
+            assert_eq!(f.to_json(), saved);
+        }
+        f.cap_edit_entities("stock-outline", upper, op, selected.clone())
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
+        let treated: std::collections::BTreeSet<_> = f
+            .body()
+            .boundary_regions
+            .iter()
+            .filter(|r| {
+                r.feature == "outer/stock-outline"
+                    && matches!(
+                        r.lineage.field("role").unwrap().text().unwrap(),
+                        "cap_chamfer" | "cap_fillet"
+                    )
+            })
+            .map(|r| {
+                r.lineage
+                    .field("sketch_entity_id")
+                    .unwrap()
+                    .text()
+                    .unwrap()
+                    .to_string()
+            })
+            .collect();
+        assert_eq!(treated.into_iter().collect::<Vec<_>>(), selected);
+        if i < 5 {
+            f.body().export_step_split_edges().unwrap();
+            let restored = NativeFeature::from_json(&f.to_json()).unwrap();
+            assert_eq!(&restored.definition_body().unwrap(), f.body());
+        }
+    }
+}
+
+#[test]
+fn selective_stock_replacement_and_stale_selection() {
+    let mut f = stock(8, [0, 0], false);
+    let op = EdgeOperation::Fillet {
+        radius_mm: RationalMeasure {
+            numerator: 1,
+            denominator: 4,
+        },
+    };
+    f.cap_edit_entities("stock-outline", true, op, vec!["e1".into()])
+        .unwrap();
+    let mut reopened = NativeFeature::from_json(&f.to_json()).unwrap();
+    reopened
+        .cap_edit_entities(
+            "stock-outline",
+            true,
+            op,
+            vec!["e2".into(), "e0".into(), "e2".into()],
+        )
+        .unwrap();
+    let mut direct = stock(8, [0, 0], false);
+    direct
+        .cap_edit_entities("stock-outline", true, op, vec!["e0".into(), "e2".into()])
+        .unwrap();
+    assert_eq!(reopened.revision(), direct.revision());
+    for ids in [vec![], vec!["e0"], vec!["e0", "e0"], vec!["e0", "e3"]] {
+        let mut data = reopened.to_json();
+        let Json::Object(map) = &mut data else {
+            panic!()
+        };
+        let Some(Json::Array(edits)) = map.get_mut("edits") else {
+            panic!()
+        };
+        let Json::Object(edit) = &mut edits[0] else {
+            panic!()
+        };
+        edit.insert(
+            "entities".into(),
+            Json::Array(ids.into_iter().map(|s| Json::String(s.into())).collect()),
+        );
+        assert!(NativeFeature::from_json(&data).is_err());
+    }
+}

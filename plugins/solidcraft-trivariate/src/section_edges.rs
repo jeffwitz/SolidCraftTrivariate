@@ -15,10 +15,10 @@ mod simulation;
 pub(crate) use simulation::simulation_command;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
-    BlindPocketRequest, CircularBlindPocket, CornerTarget, EditEngine, FeatureReference,
-    NativeFeature, PocketEntry, PocketFrame, REFERENCE_SCHEMA, ThroughCut, ThroughCutRequest,
-    TreatmentStep, allocate_uuid, identity_json, identity_path, is_history, is_reference,
-    reference_from_json, reference_json, revision_path, verified_revision,
+    allocate_uuid, identity_json, identity_path, is_history, is_reference, reference_from_json,
+    reference_json, revision_path, verified_revision, BlindPocketRequest, CircularBlindPocket,
+    CornerTarget, EditEngine, FeatureReference, NativeFeature, PocketEntry, PocketFrame,
+    ThroughCut, ThroughCutRequest, TreatmentStep, REFERENCE_SCHEMA,
 };
 
 pub(super) struct SectionImport {
@@ -441,6 +441,7 @@ pub(super) fn apply(
         }
         None => {
             let CapTarget {
+                entities,
                 contour,
                 upper,
                 floor,
@@ -451,7 +452,7 @@ pub(super) fn apply(
                     "Le congé du bord de fond de poche n’est pas pris en charge.",
                 ));
             }
-            let r = feature.cap_edit(&contour, upper, operation).map_err(|e| {
+            let r = feature.cap_edit_entities(&contour, upper, operation,entities).map_err(|e| {
                 if floor {
                     let message = match e {
                         "blind_floor_chamfer_radial_clearance" => "La distance du chanfrein doit être strictement inférieure au rayon du fond de poche.",
@@ -984,6 +985,7 @@ fn engine_report(engine: &EditEngine) -> (&'static str, Option<String>) {
 
 #[derive(PartialEq, Eq)]
 struct CapTarget {
+    entities: Vec<String>,
     contour: String,
     upper: bool,
     floor: bool,
@@ -1008,6 +1010,7 @@ fn cap_target(
             verify_floor_circle(edge, *witness, pick)?;
             // Each derived arc belongs to the single circular sketch entity.
             CapTarget {
+                entities: vec![],
                 contour: pick.contour.clone(),
                 upper: pick.upper,
                 floor: true,
@@ -1026,6 +1029,7 @@ fn cap_target(
             )?;
             covered.insert(pick.entity);
             CapTarget {
+                entities: vec![],
                 contour: pick.contour,
                 upper: pick.upper,
                 floor: false,
@@ -1042,20 +1046,14 @@ fn cap_target(
         }
         target = Some(selection);
     }
-    let target = target.ok_or_else(|| bad("selection", "no edge selected"))?;
+    let mut target = target.ok_or_else(|| bad("selection", "no edge selected"))?;
     if target.floor {
         return Ok(target);
     }
     let required = resolver.contour_entities(&target.contour);
     let missing = required.iter().filter(|e| !covered.contains(*e)).count();
     if missing > 0 && !whole_cap_contour {
-        return Err(bad(
-            "selection",
-            format!(
-                "Sélectionnez toutes les arêtes du contour (il en manque {missing} sur {}) ou activez « Traiter le contour entier ».",
-                required.len()
-            ),
-        ));
+        target.entities = covered.into_iter().collect();
     }
     Ok(target)
 }
@@ -1229,13 +1227,11 @@ mod tests {
             ensure_host_cut_fallback_allowed_from_inventory(&json!({"bodies":[]}), "target")
                 .is_err()
         );
-        assert!(
-            ensure_host_cut_fallback_allowed_from_inventory(
-                &json!({"bodies":[{"body":"target"}]}),
-                "target"
-            )
-            .is_err()
-        );
+        assert!(ensure_host_cut_fallback_allowed_from_inventory(
+            &json!({"bodies":[{"body":"target"}]}),
+            "target"
+        )
+        .is_err());
     }
 
     #[test]

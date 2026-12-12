@@ -1,5 +1,15 @@
 # Project status
 
+**Selective exterior edges.** Leave “Traiter le contour entier” unchecked
+and select one or several design edges of a single outer stock cap.
+An optional sorted entity set on cap_treatment survives save, replacement
+and replay. Old whole-contour records are unchanged. The crossed-stock
+support now shares one verified prefix replay between identity verification
+and band construction. The seeded suite covers the 14 proper nonempty
+subsets of a rectangular perimeter. See [selection and limits](capabilities/selective-stock-edges.md).
+Arbitrary subsegments, independent sizes on one cap and nonorthogonal
+free ends remain open.
+
 **Nonconforming stock perimeter support.** The opening treatment previously
 reached the stock in every annular sector. A complete outer cap edit after
 the compact crossing now isolates a peripheral band using partial interfaces.
@@ -9,7 +19,7 @@ accepted one upper edge with whole-contour selection for both treatments
 at 0.125, 0.25 and 0.5 mm. The 0.125 mm upper fillet replayed from the saved
 document and solved in Rust with certified automatic quadrature at q4
 (127 derived cells, 155 integration subcells, 3729 free vector DOFs).
-This is a functional check only. Single-segment blends, vertical stock
+This is a functional check only. Arbitrary subsegments, vertical stock
 edges and interrupted floors remain open. No owner decision is needed.
 See the [capability](capabilities/rectangular-cut-crossing-circular-pocket.md).
 

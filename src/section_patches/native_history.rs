@@ -155,6 +155,8 @@ pub enum NativeOperation {
         request: TransverseProfileRequest,
     },
     CapTreatment {
+        /// Sorted sketch edges. Empty selects the entire contour.
+        entities: Vec<String>,
         selection: NativeCapSelection,
         operation: EdgeOperation,
     },
@@ -176,6 +178,7 @@ impl NativeOperation {
             Self::CapTreatment {
                 selection,
                 operation,
+                ..
             } => Some((selection, *operation)),
             Self::ThroughCut { .. } | Self::BlindPocket { .. } | Self::TransverseProfile { .. } => {
                 None
@@ -596,8 +599,12 @@ fn apply_cap_treatment(
     cut_in_definition: bool,
     selection: &NativeCapSelection,
     edge_operation: EdgeOperation,
+    entities: &[String],
 ) -> Result<(NurbsBody, NativeEdit, Option<PocketConstruction>)> {
     let operation = requests.last().expect("request exists").clone();
+    if !entities.is_empty() && !selection.wall_feature.starts_with("outer/") {
+        return Err("partial_cap_requires_stock");
+    }
     if let Some(pocket) = pocket_for_rim(requests, selection) {
         let rim = apply_blind_pocket_rim(state, pocket, selection, edge_operation)?;
         return Ok(record_edit(
@@ -610,7 +617,14 @@ fn apply_cap_treatment(
             None,
         ));
     }
-    match edit_cap(state, selection, edge_operation) {
+    let apply = |body: &NurbsBody| {
+        if entities.is_empty() {
+            edit_cap(body, selection, edge_operation)
+        } else {
+            super::native_cap::edit_selected(body, selection, edge_operation, entities)
+        }
+    };
+    match apply(state) {
         Err("native_cap_no_plain_span")
             if matches!(
                 requests.iter().rev().nth(1),
@@ -626,7 +640,7 @@ fn apply_cap_treatment(
                 &requests[..requests.len() - 1],
                 &a + &a,
             )?;
-            let edit = edit_cap(&isolated, selection, edge_operation)?;
+            let edit = apply(&isolated)?;
             let changes = changed(state, &edit.body);
             Ok(record_edit(
                 state,
@@ -648,7 +662,7 @@ fn apply_cap_treatment(
             edit.changed,
             None,
         )),
-        Err(reason) if FALLBACK.contains(&reason) => apply_cap_fallback(
+        Err(reason) if entities.is_empty() && FALLBACK.contains(&reason) => apply_cap_fallback(
             state,
             requests,
             source,
@@ -787,6 +801,7 @@ fn apply(
             Ok((body, edit, None))
         }
         NativeOperation::CapTreatment {
+            entities,
             selection,
             operation,
         } => apply_cap_treatment(
@@ -796,6 +811,7 @@ fn apply(
             cut_in_definition,
             selection,
             *operation,
+            entities,
         ),
         NativeOperation::ThroughCut { request } => {
             apply_cut(state, requests, source, cut_in_definition, request)
@@ -879,6 +895,7 @@ impl NativeHistory {
     ) -> Result<()> {
         self.push_operation(
             NativeOperation::CapTreatment {
+                entities: vec![],
                 selection,
                 operation,
             },

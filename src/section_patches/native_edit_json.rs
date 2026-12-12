@@ -394,6 +394,7 @@ pub(super) fn edit_json(e: &NativeEdit) -> Json {
     let names = |v: &[String]| Json::Array(v.iter().cloned().map(Json::String).collect());
     let mut fields = match &e.operation {
         NativeOperation::CapTreatment {
+            entities: _,
             selection,
             operation,
         } => vec![
@@ -415,6 +416,11 @@ pub(super) fn edit_json(e: &NativeEdit) -> Json {
             ("request", blind_pocket_request_json(request)),
         ],
     };
+    if let NativeOperation::CapTreatment { entities, .. } = &e.operation {
+        if !entities.is_empty() {
+            fields.push(("entities", names(entities)));
+        }
+    }
     fields.extend([
         ("engine", engine_json(&e.engine)),
         (
@@ -441,7 +447,7 @@ pub(super) fn edit_from_json(v: &Json) -> Result<NativeEdit> {
             cap_operation(v)?
         }
         Some("cap_treatment") => {
-            v.keys(&[
+            let mut keys = vec![
                 "kind",
                 "wall_feature",
                 "cap",
@@ -450,7 +456,11 @@ pub(super) fn edit_from_json(v: &Json) -> Result<NativeEdit> {
                 "partition_change",
                 "changed",
                 "deleted",
-            ])?;
+            ];
+            if v.field("entities").is_ok() {
+                keys.push("entities");
+            }
+            v.keys(&keys)?;
             cap_operation(v)?
         }
         Some("through_cut") => {
@@ -512,7 +522,20 @@ pub(super) fn edit_from_json(v: &Json) -> Result<NativeEdit> {
 }
 
 fn cap_operation(v: &Json) -> Result<NativeOperation> {
+    let entities = if let Ok(raw) = v.field("entities") {
+        let ids = strings(raw)?;
+        if ids.is_empty()
+            || ids.iter().any(String::is_empty)
+            || ids.windows(2).any(|p| p[0] >= p[1])
+        {
+            return Err("invalid_cap_entity_set");
+        }
+        ids
+    } else {
+        vec![]
+    };
     Ok(NativeOperation::CapTreatment {
+        entities,
         selection: NativeCapSelection {
             wall_feature: v.field("wall_feature")?.text()?.to_owned(),
             upper: cap_side_from(v.field("cap")?)?,

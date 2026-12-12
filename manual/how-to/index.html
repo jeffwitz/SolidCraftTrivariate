@@ -20,13 +20,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Run a native analysis and inspect it in FieldCraft" href="solidcraft-fieldcraft.html" />
-    <link rel="prev" title="Edit a bracket from the compact ribbon" href="../tutorials/solidcraft-plugin.html" /> 
-<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+    <link rel="next" title="Diagnose a refused or sensitive native solve" href="diagnose-singular.html" />
+    <link rel="prev" title="Historical bracket tutorial (0.48.1)" href="../tutorials/solidcraft-plugin.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -49,6 +49,7 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
 <li class="toctree-l2"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#find-a-recipe-your-executable-supports">Find a recipe your executable supports</a></li>
@@ -90,6 +91,7 @@
 <h1>How-to guides<a class="headerlink" href="#how-to-guides" title="Link to this heading"></a></h1>
 <div class="toctree-wrapper compound">
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
 <li class="toctree-l1"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
 <li class="toctree-l1"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
 </ul>
@@ -141,10 +143,10 @@ error against the same physical displacement on each candidate space.</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
 .venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/rtd/requirements.txt
 make<span class="w"> </span>docs<span class="w"> </span><span class="nv">SPHINXBUILD</span><span class="o">=</span>.venv/bin/sphinx-build
-python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span>--directory<span class="w"> </span>build/manual<span class="w"> </span><span class="m">8000</span>
+python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span>--bind<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--directory<span class="w"> </span>build/manual<span class="w"> </span><span class="m">8000</span>
 </pre></div>
 </div>
-<p>Open <code class="docutils literal notranslate"><span class="pre">http://localhost:8000/</span></code>. The build generates the command and recipe
+<p>Open <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8000/</span></code>. The build generates the command and recipe
 catalogue from the Rust executable, includes the crate’s rustdoc and
 regenerates the construction guide’s SVG figures. After that first build,
 a prose or illustration change can use the shorter loop:</p>
@@ -171,8 +173,8 @@ compares downloaded HTML, rustdoc and recipe files with the build artifacts.
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../tutorials/solidcraft-plugin.html" class="btn btn-neutral float-left" title="Edit a bracket from the compact ribbon" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="solidcraft-fieldcraft.html" class="btn btn-neutral float-right" title="Run a native analysis and inspect it in FieldCraft" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="../tutorials/solidcraft-plugin.html" class="btn btn-neutral float-left" title="Historical bracket tutorial (0.48.1)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="diagnose-singular.html" class="btn btn-neutral float-right" title="Diagnose a refused or sensitive native solve" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

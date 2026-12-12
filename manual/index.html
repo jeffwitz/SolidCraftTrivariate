@@ -21,11 +21,11 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Tutorials" href="tutorials/index.html" /> 
-<link rel="stylesheet" href="../manual/_static/project-navigation.css">
+<link rel="stylesheet" href="_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../index.html">Project home</a><a href="../index.html#history">Construction tree</a><a href="../shapes.html">Geometry gallery</a><a href="../manual/reference/current-capabilities.html">Current capabilities</a><a href="../manual/index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../index.html">Project home</a><a href="../index.html#history">Construction tree</a><a href="../shapes.html">Geometry gallery</a><a href="reference/current-capabilities.html">Current capabilities</a><a href="index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -83,24 +83,32 @@ isogeometric analysis. Its Rust implementation constructs and edits material
 as persistent rational NURBS volumes. The STEP boundary is a derived view;
 feature history and exact volume maps remain authoritative. Geometry and
 analysis are qualified separately, on explicitly admitted families.</p>
-<p>Start with <a class="reference internal" href="reference/current-capabilities.html"><span class="doc">Current capabilities</span></a> for the dated implementation
-status, and <a class="reference internal" href="reference/native-feature-history.html"><span class="doc">Native feature history and replay</span></a> for an illustrated
-construction tree and replay example.</p>
-<p><strong>Start with</strong> <a class="reference internal" href="reference/kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> <strong>to understand the kernel.</strong>
-Its illustrated guide explains why construction begins with sketches and
-features, what a persistent volume is, how a local edit preserves its
-neighbors, and which proofs make a candidate acceptable. Each chapter links
-the idea to its implementation, admitted class and evidence.</p>
-<p>For the desktop workflow start with <a class="reference internal" href="tutorials/solidcraft-plugin.html"><span class="doc">Edit a bracket from the compact ribbon</span></a>.
-For an installed FieldCraft client see <a class="reference internal" href="how-to/solidcraft-fieldcraft.html"><span class="doc">Run a native analysis and inspect it in FieldCraft</span></a>.</p>
+<section id="choose-a-route">
+<h2>Choose a route<a class="headerlink" href="#choose-a-route" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Learn by doing.</strong> <a class="reference internal" href="tutorials/compact-pocket.html"><span class="doc">Solve a compact pocket with a fillet</span></a> takes you from
+a native construction history to a checked elastic solution.</p></li>
+<li><p><strong>Complete a task.</strong> <a class="reference internal" href="how-to/index.html"><span class="doc">How-to guides</span></a> covers running a job,
+diagnosing a refusal and opening results in FieldCraft.</p></li>
+<li><p><strong>Look up a contract.</strong> <a class="reference internal" href="reference/current-capabilities.html"><span class="doc">Current capabilities</span></a> lists
+admitted classes. <a class="reference internal" href="reference/singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a> specifies the
+determinant tests, displacement constraints and automatic quadrature.</p></li>
+<li><p><strong>Understand a decision.</strong> <a class="reference internal" href="explanation/singular-maps.html"><span class="doc">Why a good solid can have a singular map</span></a> explains
+why a smooth solid can require special integration. For design intent
+start with <a class="reference internal" href="reference/kernel-philosophy.html"><span class="doc">The construction philosophy</span></a>.</p></li>
+</ul>
+<p>For the illustrated CAD sequence see <a class="reference internal" href="reference/native-feature-history.html"><span class="doc">Native feature history and replay</span></a>.
+Older workstation and benchmark examples retain their original scope.</p>
 <div class="toctree-wrapper compound">
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/index.html">Tutorials</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="tutorials/solidcraft-plugin.html">Edit a bracket from the compact ribbon</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/compact-pocket.html">Solve a compact pocket with a fillet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/solidcraft-plugin.html">Historical bracket tutorial (0.48.1)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tutorials/index.html#build-and-load-a-curved-strip">Build and load a curved strip</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="how-to/diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
 <li class="toctree-l2"><a class="reference internal" href="how-to/solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
 <li class="toctree-l2"><a class="reference internal" href="how-to/compare-native-elasticity.html">Compare rational displacement fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="how-to/index.html#find-a-recipe-your-executable-supports">Find a recipe your executable supports</a></li>
@@ -111,6 +119,7 @@ For an installed FieldCraft client see <a class="reference internal" href="how-t
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="reference/index.html">Technical reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="reference/singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reference/current-capabilities.html">Current capabilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reference/native-feature-history.html">Native feature history and replay</a></li>
 <li class="toctree-l2"><a class="reference internal" href="reference/kernel-philosophy.html">The construction philosophy</a></li>
@@ -132,6 +141,7 @@ For an installed FieldCraft client see <a class="reference internal" href="how-t
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="explanation/index.html">Explanation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="explanation/singular-maps.html">Why a good solid can have a singular map</a></li>
 <li class="toctree-l2"><a class="reference internal" href="explanation/plugin-boundaries.html">Which model does the solver see?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="explanation/index.html#why-count-cells-supports-and-unknowns-separately">Why count cells, supports and unknowns separately?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="explanation/index.html#why-retain-a-source-face-after-refinement">Why retain a source face after refinement?</a></li>
@@ -149,6 +159,7 @@ The figures in the construction guide have a
 project overview. For an offline combined gallery and full manual build,
 see the packaging instructions in the
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/site/README.md">site README</a>.</p>
+</section>
 </section>
 
 

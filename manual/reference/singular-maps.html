@@ -1,0 +1,342 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Singular maps and certified Rust elasticity &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Current capabilities" href="current-capabilities.html" />
+    <link rel="prev" title="Technical reference" href="index.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Singular maps and certified Rust elasticity</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#scope">Scope</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#exact-geometry-test">Exact geometry test</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#from-a-certificate-to-an-integration-rule">From a certificate to an integration rule</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#a-pole-changes-the-space">A pole changes the space</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#mixed-corners">Mixed corners</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#evidence-and-limits">Evidence and limits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#further-reading">Further reading</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+      <li class="breadcrumb-item active">Singular maps and certified Rust elasticity</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/singular-maps.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="singular-maps-and-certified-rust-elasticity">
+<h1>Singular maps and certified Rust elasticity<a class="headerlink" href="#singular-maps-and-certified-rust-elasticity" title="Link to this heading"></a></h1>
+<section id="scope">
+<h2>Scope<a class="headerlink" href="#scope" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">certified-polynomial-q2-c0</span></code> uses three displacement components and
+27 scalar nodal slots per temporary cell. The native NURBS degree and
+weights are independent of this polynomial field. The certificate is
+specific to the <strong>volume stiffness</strong> of this space. For intuition see
+<a class="reference internal" href="../explanation/singular-maps.html"><span class="doc">Why a good solid can have a singular map</span></a>. For a refusal see
+<a class="reference internal" href="../how-to/diagnose-singular.html"><span class="doc">Diagnose a refused or sensitive native solve</span></a>.</p>
+<ol class="arabic simple">
+<li><p><strong>Solid.</strong> The constructor must establish coverage, injectivity,
+orientation, interface agreement and shell closure. A boundary rank
+loss alone does not violate the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-11-30-cad-first-singular-geometry.md">CAD decision</a>.</p></li>
+<li><p><strong>Map.</strong> <code class="docutils literal notranslate"><span class="pre">NurbsBody::certified_spans</span></code> derives a temporary partition
+using exact oriented interface restrictions. Classification requires
+no loads. Only descendants meeting a singular set inherit it.</p></li>
+<li><p><strong>Field.</strong> The solver identifies the nine trace nodes of each paired
+Q2 face by parameter correspondence. It also ties collapsed traces
+where required. Integration sectors introduce no field coefficients.</p></li>
+<li><p><strong>Numerics.</strong> The automatic rule follows the certificate. Quadrature
+convergence, support constraints, conditioning and solution accuracy
+require separate checks. Display samples have no role in the proof.</p></li>
+</ol>
+</section>
+<section id="exact-geometry-test">
+<h2>Exact geometry test<a class="headerlink" href="#exact-geometry-test" title="Link to this heading"></a></h2>
+<p>Write <span class="math notranslate nohighlight">\(H=(WX,W)\)</span> for the four homogeneous components on a span.
+Positive Bernstein weights bound <span class="math notranslate nohighlight">\(W\)</span> above and away from zero.</p>
+<div class="math notranslate nohighlight">
+\[J=DX,\qquad D=\det J=\frac{N}{W^4},\qquad
+N=\det(H_u,H_v,H_w,H).\]</div>
+<p>Bernstein basis functions are nonnegative and sum to one <a class="reference internal" href="#jrg13" id="id1"><span>[JRG13]</span></a>.
+The numerator is computed exactly on the stored data. Positive coefficients
+suffice for strict positivity. One negative coefficient alone does <strong>not</strong>
+prove a fold. A negative evaluated determinant proves local reversal.
+An exhausted proof budget is inconclusive. The simple-rail proof allows
+six successive binary splits with cycling axes. These proof leaves do
+not become persistent parents.</p>
+<p>For a simple rail let <span class="math notranslate nohighlight">\(s,t\)</span> be inward transverse distances.
+On a proof leaf, the coefficients of <span class="math notranslate nohighlight">\(N\)</span> and <span class="math notranslate nohighlight">\(s+t\)</span> in the
+same degree vanish precisely along the rail. All others must be positive.
+The extreme ratios of corresponding positive coefficients bound their
+polynomial ratio everywhere off the rail. Including weights and affine
+rescaling gives <span class="math notranslate nohighlight">\(0&lt;c(s+t)\le D\le C(s+t)\)</span> there. On the rail
+the two inward derivatives are positive. Rank below two would make
+every cofactor zero and hence every first determinant derivative zero.
+The rank on this simple rail is therefore two.</p>
+</section>
+<section id="from-a-certificate-to-an-integration-rule">
+<h2>From a certificate to an integration rule<a class="headerlink" href="#from-a-certificate-to-an-integration-rule" title="Link to this heading"></a></h2>
+<p>For a scalar basis function define <span class="math notranslate nohighlight">\(g_i=\operatorname{cof}(J)
+\nabla_\xi\widehat N_i\)</span>. In the interior the physical gradient is
+<span class="math notranslate nohighlight">\(g_i/D\)</span>. With bounded elastic moduli the absolute value of each
+entry of the strain bilinear form, including measure, is bounded by</p>
+<div class="math notranslate nohighlight">
+\[C_{\rm mat}\frac{\|g_i\|\,\|g_j\|}{D}.\]</div>
+<p>The cofactors and all polynomial parameter gradients are bounded.
+This gives a sufficient reciprocal-determinant test. A failed upper
+bound alone is not a divergence proof <a class="reference internal" href="../explanation/singular-maps.html#tj11" id="id2"><span>[TJ11]</span></a>. In the table,
+<span class="math notranslate nohighlight">\(\asymp\)</span> denotes two positive bounding constants on the cell.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 23.0%" />
+<col style="width: 37.0%" />
+<col style="width: 40.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>MapClass</p></th>
+<th class="head"><p>Certified geometry</p></th>
+<th class="head"><p>Field and automatic integration</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Regular</span></code></p></td>
+<td><p>Strictly positive lower bound.</p></td>
+<td><p>Ordinary C⁰ coupling and tensor Gauss.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SimpleEdges</span></code></p></td>
+<td><p>One or several parallel rails. Locally <span class="math notranslate nohighlight">\(D\asymp s+t\)</span>.</p></td>
+<td><p>Transverse Duffy at each affected corner. Separate opposite
+corners for integration only.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SimpleVertex</span></code></p></td>
+<td><p>One isolated corner, <span class="math notranslate nohighlight">\(D\asymp s+t+u\)</span>.</p></td>
+<td><p>Three pyramids, ordered by largest distance. The map
+<span class="math notranslate nohighlight">\((r,ra,rb)\)</span> has measure factor <span class="math notranslate nohighlight">\(r^2\)</span>,
+leaving an <span class="math notranslate nohighlight">\(O(r)\)</span> bound.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SimplePole</span></code></p></td>
+<td><p>One edge maps to a point, <span class="math notranslate nohighlight">\(D\asymp s+t\)</span>.</p></td>
+<td><p>Tie its trace for a single physical displacement. Transverse Duffy.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">QuadraticPole</span></code></p></td>
+<td><p>One collapsed edge, <span class="math notranslate nohighlight">\(D\asymp(s+t)^2\)</span>.</p></td>
+<td><p>Tie before applying the inverse map. Transverse Duffy after
+the cancellation below.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Sectors</span></code></p></td>
+<td><p>Selected mixed boundary zeros, including some meeting rails.
+No collapsed rail in this fallback.</p></td>
+<td><p>Integrate using the certified corner powers and permutations.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="a-pole-changes-the-space">
+<h2>A pole changes the space<a class="headerlink" href="#a-pole-changes-the-space" title="Link to this heading"></a></h2>
+<p>The homogeneous controls of the edge must project to one point by exact
+cross multiplication. For a quadratic pole the numerator coefficients
+with transverse index sum below two vanish and the others are positive.
+Let <span class="math notranslate nohighlight">\(u\)</span> run along the edge. Identifying its three nodal values per
+component makes the Q2 trace constant. For each resulting basis function,
+both <span class="math notranslate nohighlight">\(\partial_u\widehat N_i\)</span> and <span class="math notranslate nohighlight">\(X_u\)</span> vanish on the edge
+and are <span class="math notranslate nohighlight">\(O(s+t)\)</span> nearby. In</p>
+<div class="math notranslate nohighlight">
+\[g_i=(X_s\times X_t)\partial_u\widehat N_i
+   +(X_t\times X_u)\partial_s\widehat N_i
+   +(X_u\times X_s)\partial_t\widehat N_i\]</div>
+<p>every term contains one such factor. The product in the stiffness
+bound cancels the quadratic denominator. Keeping independent edge
+coefficients can destroy this cancellation. A noncollapsed double
+zero cannot use this argument.</p>
+</section>
+<section id="mixed-corners">
+<h2>Mixed corners<a class="headerlink" href="#mixed-corners" title="Link to this heading"></a></h2>
+<p>For the fallback, the numerator net must be nonnegative. Divide the
+cube into eight corner boxes. A positive corner coefficient suffices
+on its box. Otherwise, each positive inward coefficient of index
+<span class="math notranslate nohighlight">\(e\)</span> provides a lower bound proportional to <span class="math notranslate nohighlight">\(x^e\)</span> because
+the opposite Bernstein factors are bounded away from zero.
+For each corner try <span class="math notranslate nohighlight">\(p_i\in\{1,2\}\)</span>. In each of six axis orders use</p>
+<div class="math notranslate nohighlight">
+\[x_i=y_i^{p_i}/2,\quad (y_1,y_2,y_3)=(r,rs,rst),\quad
+\left|\det\frac{\partial x}{\partial(r,s,t)}\right|
+=r^2s\prod_i\frac{p_i y_i^{p_i-1}}2.\]</div>
+<p>One positive coefficient per order must satisfy, for every suffix
+<span class="math notranslate nohighlight">\(S\)</span> of that order,</p>
+<div class="math notranslate nohighlight">
+\[\sum_{i\in S}p_i e_i &lt; \sum_{i\in S}p_i.\]</div>
+<p>Indeed the powers of <span class="math notranslate nohighlight">\(r,s,t\)</span> in the transformed reciprocal bound
+are the three suffix sums of <span class="math notranslate nohighlight">\(p_i(1-e_i)\)</span> minus one. The integer
+test makes each nonnegative. A missing witness leaves this route
+unproved. Ordered sectors are a general technique <a class="reference internal" href="#heinrich08" id="id3"><span>[Heinrich08]</span></a>.
+The particular exponent search and inequalities are the kernel’s
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/certified-native-rail-preparation.md">implementation contract</a>.</p>
+</section>
+<section id="evidence-and-limits">
+<h2>Evidence and limits<a class="headerlink" href="#evidence-and-limits" title="Link to this heading"></a></h2>
+<p>The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s56-singular-rust/README.md">S5.6 comparison</a>
+uses five parents, thirteen temporary cells and eight simple rails on
+the filleted pocket. Two distinct comparisons matter.</p>
+<ul class="simple">
+<li><p><strong>Integration sensitivity.</strong> For the full SciPy matrix in Bernstein
+coordinates, relative Frobenius differences from Duffy q16 were
+0.031078 (tensor q8), 0.014847 (tensor q12), 0.0000011533 (Duffy q8)
+and <span class="math notranslate nohighlight">\(2.2836\,10^{-9}\)</span> (Duffy q12). The denominator is a numerical
+reference. Equal order per direction need not mean equal point counts.</p></li>
+<li><p><strong>Implementation agreement.</strong> At q16 the full stiffness discrepancy
+was <span class="math notranslate nohighlight">\(6.04\,10^{-15}\)</span> after mapping Bernstein coefficients
+<span class="math notranslate nohighlight">\(b\)</span> to nodal values <span class="math notranslate nohighlight">\(d=Pb\)</span> and comparing
+<span class="math notranslate nohighlight">\(P^T K_{\rm Rust}P\)</span> with <span class="math notranslate nohighlight">\(K_{\rm SciPy}\)</span>.
+Agreement at fixed space and rule cannot estimate continuum error.</p></li>
+</ul>
+<p>A constant traction uses the surface factor <span class="math notranslate nohighlight">\(\|X_s\times X_t\|\)</span>.
+The separate boundary checks concern the named planar faces. Stress
+comparisons use interior points. Do not extrapolate these checks to
+arbitrary boundary loads or pointwise stresses on a singular locus.</p>
+<p>The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/geometry-plan/README.md">paired FEM checks</a>
+use alternative maps of the same prism. The
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/cap-plan/README.md">cap sweep</a>
+tests mixed zeros on actual edits. A certified span count is not a count
+of completed solves. Consult the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/nurbs_body/map_class.rs">classifier</a>
+and <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/extracted_space/quadrature.rs">quadrature rules</a>
+for executable details.</p>
+</section>
+<section id="further-reading">
+<h2>Further reading<a class="headerlink" href="#further-reading" title="Link to this heading"></a></h2>
+<div role="list" class="citation-list">
+<div class="citation" id="jrg13" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">JRG13</a><span class="fn-bracket">]</span></span>
+<p>A. Johnen, J.-F. Remacle, C. Geuzaine (2013).
+<a class="reference external" href="https://doi.org/10.1016/j.jcp.2012.08.051">Geometrical validity of curvilinear finite elements</a>. Bernstein bounds on Jacobians.</p>
+</div>
+<div class="citation" id="heinrich08" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id3">Heinrich08</a><span class="fn-bracket">]</span></span>
+<p>G. Heinrich (2008).
+<a class="reference external" href="https://arxiv.org/abs/0803.4177">Sector decomposition</a>.
+General factorization of overlapping singularities, in another application.</p>
+</div>
+</div>
+<p>For other radial powers see S. E. Mousavi and N. Sukumar,
+<a class="reference external" href="https://doi.org/10.1007/s00466-009-0424-1">Generalized Duffy transformation for integrating vertex singularities</a>. This is methodological
+background. The implemented rules are the ones listed above.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="Technical reference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="current-capabilities.html" class="btn btn-neutral float-right" title="Current capabilities" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

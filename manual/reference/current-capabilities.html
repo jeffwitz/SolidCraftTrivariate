@@ -21,12 +21,12 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Native feature history and replay" href="native-feature-history.html" />
-    <link rel="prev" title="Technical reference" href="index.html" /> 
-<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+    <link rel="prev" title="Singular maps and certified Rust elasticity" href="singular-maps.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,6 +50,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Current capabilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
 <li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
@@ -105,7 +106,9 @@ library availability, SolidCraft integration, evidence and geometric scope
 separate. A library capability is not automatically a qualified host
 operation. Headless acceptance is not desktop GUI acceptance. A geometric
 certificate is not an IGA convergence proof.</p>
-<p>Implementation snapshot: main <code class="docutils literal notranslate"><span class="pre">847a7a5bed78fe5622b851e65669a7ecc5652e38</span></code>; S4.4 qualified production tree <code class="docutils literal notranslate"><span class="pre">c90090f</span></code>; status dated <code class="docutils literal notranslate"><span class="pre">2026-12-11</span></code>.</p>
+<p>For the Rust admission tests and the scope of each numerical comparison,
+see <a class="reference internal" href="singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a>.</p>
+<p>Implementation snapshot: main <code class="docutils literal notranslate"><span class="pre">c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78</span></code>; S4.4 qualified production tree <code class="docutils literal notranslate"><span class="pre">c90090f</span></code>; status dated <code class="docutils literal notranslate"><span class="pre">2026-12-12</span></code>.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 17.0%" />
@@ -202,42 +205,42 @@ certificate is not an IGA convergence proof.</p>
 <td><p>Named studies only</p></td>
 <td><p>Separate analysis qualification; no general IGA solver coverage.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s56-singular-rust/README.md">Rust mechanics on certified boundary rails</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s56-singular-rust/README.md">Rust mechanics on certified singular maps</a></p></td>
 <td><p>Integrated</p></td>
 <td><p>Rust polynomial Q2, C0</p></td>
 <td><p>CLI and Simulation workspace (polynomial Q2)</p></td>
 <td><p>Native sharp and filleted compact pockets; full stiffness and field comparison with SciPy</p></td>
-<td><p>Automatic local Duffy quadrature for certified simple parallel rails in a cell. Inconclusive or unsupported singularities refuse the solve.</p></td>
+<td><p>Gauss, transverse or pyramid Duffy, and certified mixed sectors. Single collapsed poles require a tied trace. Unsupported zeros refuse analysis.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md">Uniform h refinement of certified native Q2/C0 fields</a></p></td>
-<td><p>Candidate on luna/s61-h-refinement</p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s61-h-refinement/README.md">Uniform h refinement of certified native Q2/C0 fields</a></p></td>
+<td><p>Integrated</p></td>
 <td><p>Rust certified polynomial Q2/C0; exact uniform h levels</p></td>
 <td><p>CLI, companion and Simulation workspace; Rust only</p></td>
 <td><p>50 generated rail cases at h0/h1; native five-parent filleted pocket solved at h0/h1/h2</p></td>
 <td><p>Cell budget is plan.max_cells; adaptive, anisotropic and external-engine refinement are not admitted. Display samples currently follow analysis cells; no graphical S6.1 reception yet.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md">Common C0 mechanical job, Rust and G+Smo</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md">Common C0 mechanical job, Rust and G+Smo</a></p></td>
 <td><p>Integrated</p></td>
 <td><p>Optional external G+Smo driver</p></td>
 <td><p>CLI and Simulation workspace (polynomial Q2)</p></td>
 <td><p>FieldCraft h0, native through cut, chamfer and regular nine-parent pocket</p></td>
 <td><p>The regular pocket uses rational Q2 on 34 conforming cells. The chamfer uses polynomial Q2 on the original degree-four geometry.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md">MFEM serial NURBS elasticity</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/mfem-native-q2/README.md">MFEM serial NURBS elasticity</a></p></td>
 <td><p>Integrated</p></td>
 <td><p>Optional MFEM 4.9 adapter</p></td>
 <td><p>CLI and Simulation workspace (polynomial Q2)</p></td>
 <td><p>50 affine cases, FieldCraft h0, replayed native through cut and its chamfered successor, and regular nine-parent sharp pocket</p></td>
 <td><p>Rational Q2 C0 with compatible patch gauges and complete interfaces. The native chamfer uses a polynomial Q2 field on the original NURBS geometry.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md">Native mechanical Simulation workspace</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md">Native mechanical Simulation workspace</a></p></td>
 <td><p>Integrated</p></td>
 <td><p>Revision-bound desktop companion</p></td>
 <td><p>SolidCraft 0.52, plugin 0.6.1</p></td>
 <td><p>Edited five-parent filleted pocket in Rust; drilled part with three engines</p></td>
 <td><p>Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Results opens the current study in FieldCraft 0.10.1. ParaView and the original VTU are available.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/luna/s61-h-refinement/docs/reviews/s61-h-refinement/README.md">Circular pocket floor chamfer</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md">Circular pocket floor chamfer</a></p></td>
 <td><p>Integrated</p></td>
 <td><p>Native exact conical chamfer</p></td>
 <td><p>Deep circular rim of compact pockets</p></td>
@@ -257,7 +260,7 @@ stated source revision; they do not promote experimental branches.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="index.html" class="btn btn-neutral float-left" title="Technical reference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="singular-maps.html" class="btn btn-neutral float-left" title="Singular maps and certified Rust elasticity" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="native-feature-history.html" class="btn btn-neutral float-right" title="Native feature history and replay" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

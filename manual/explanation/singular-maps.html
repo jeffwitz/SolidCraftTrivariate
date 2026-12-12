@@ -1,0 +1,201 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why a good solid can have a singular map &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=11919c80" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Which model does the solver see?" href="plugin-boundaries.html" />
+    <link rel="prev" title="Explanation" href="index.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Explanation</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Why a good solid can have a singular map</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#one-solid-two-parameterizations">One solid, two parameterizations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#why-missing-the-edge-with-gauss-points-is-insufficient">Why missing the edge with Gauss points is insufficient</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#reading-guide">Reading guide</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="plugin-boundaries.html">Which model does the solver see?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#why-count-cells-supports-and-unknowns-separately">Why count cells, supports and unknowns separately?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#why-retain-a-source-face-after-refinement">Why retain a source face after refinement?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#why-a-block-count-cannot-select-a-partition-by-itself">Why a block count cannot select a partition by itself</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Explanation</a></li>
+      <li class="breadcrumb-item active">Why a good solid can have a singular map</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/explanation/singular-maps.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="why-a-good-solid-can-have-a-singular-map">
+<h1>Why a good solid can have a singular map<a class="headerlink" href="#why-a-good-solid-can-have-a-singular-map" title="Link to this heading"></a></h1>
+<p>Imagine fitting a square parameter grid to a disk. Two boundary curves
+meet at each corner. On a smooth circle their tangents must lie on the
+same line. The two derivatives can no longer span a plane. Extruding the
+disk extends each such corner into a parameter edge, even though the
+physical cylinder is smooth along it.</p>
+<p>This trade allows one central volume under a pocket floor to replace
+several regular volumes. See <a class="reference internal" href="../reference/pocket-terminations.html"><span class="doc">Pocket-floor terminations: a coupled construction</span></a>.
+Classical IGA connects design and analysis through spline maps <a class="reference internal" href="#iga05" id="id1"><span>[IGA05]</span></a>.
+Here the geometry stays rational while the certified displacement field
+uses polynomial shape functions.</p>
+<section id="one-solid-two-parameterizations">
+<h2>One solid, two parameterizations<a class="headerlink" href="#one-solid-two-parameterizations" title="Link to this heading"></a></h2>
+<p>Compare the identity map of the unit cube with this map from the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/geometry-plan/README.md">paired prism tests</a>.</p>
+<div class="math notranslate nohighlight">
+\[X(u,v,w)=(u^2+u(1-u)v,v,w),\qquad \det DX=2u(1-v)+v.\]</div>
+<p>For fixed <span class="math notranslate nohighlight">\(v,w\)</span> the first coordinate increases from zero to one.
+Both maps cover the cube once. Only the second has zero determinant
+along <span class="math notranslate nohighlight">\(u=v=0\)</span>. Its inverse stretches distances near that edge.
+A physical stress concentration at a re-entrant corner is a different
+phenomenon and can occur even with regular maps.</p>
+</section>
+<section id="why-missing-the-edge-with-gauss-points-is-insufficient">
+<h2>Why missing the edge with Gauss points is insufficient<a class="headerlink" href="#why-missing-the-edge-with-gauss-points-is-insufficient" title="Link to this heading"></a></h2>
+<p>Two displacement gradients enter the elastic energy, each involving
+the inverse Jacobian. Only one determinant enters the volume measure.
+The resulting stiffness integral must exist for every active basis
+function <a class="reference internal" href="#tj11" id="id2"><span>[TJ11]</span></a>. Here its density is bounded near the edge by a
+constant times <span class="math notranslate nohighlight">\(1/(u+v)\)</span>. Over a transverse square of side
+<span class="math notranslate nohighlight">\(\delta\)</span> this last function integrates to <span class="math notranslate nohighlight">\(2\delta\log 2\)</span>.
+The integral of <span class="math notranslate nohighlight">\(1/(u+v)^2\)</span> diverges logarithmically on the same
+square. Both functions give finite samples at every interior Gauss point.</p>
+<p>Split the square along its diagonal. In the half with <span class="math notranslate nohighlight">\(u\ge v\)</span>
+set <span class="math notranslate nohighlight">\(u=r,\ v=ra\)</span>. Swap the axes in the other half. The area
+factor <span class="math notranslate nohighlight">\(r\)</span> cancels the growth in the first case <a class="reference internal" href="#duffy82" id="id3"><span>[Duffy82]</span></a>.</p>
+<div class="math notranslate nohighlight">
+\[\frac{du\,dv}{u+v}=\frac{dr\,da}{1+a},\qquad
+\frac{du\,dv}{(u+v)^2}=\frac{dr\,da}{r(1+a)^2}.\]</div>
+<p>The second expression still diverges. <strong>Quadrature cannot repair an
+infinite-energy basis.</strong> At a quadratic pole the solver first constrains
+the collapsed trace and proves cancellation for the resulting basis.
+The <a class="reference internal" href="../reference/singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a> chapter gives the proof.</p>
+<p>These arguments concern first derivatives in the volume. They provide
+neither pointwise stresses at a singularity nor the second derivatives
+needed in other formulations <a class="reference internal" href="#tj12" id="id4"><span>[TJ12]</span></a>. Try <a class="reference internal" href="../tutorials/compact-pocket.html"><span class="doc">Solve a compact pocket with a fillet</span></a>.</p>
+</section>
+<section id="reading-guide">
+<h2>Reading guide<a class="headerlink" href="#reading-guide" title="Link to this heading"></a></h2>
+<div role="list" class="citation-list">
+<div class="citation" id="iga05" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">IGA05</a><span class="fn-bracket">]</span></span>
+<p>T. J. R. Hughes, J. A. Cottrell, Y. Bazilevs (2005).
+<a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S0045782504005171">Isogeometric analysis: CAD, finite elements, NURBS, exact geometry and mesh refinement</a>.
+Background on geometry, bases and refinement.</p>
+</div>
+<div class="citation" id="tj11" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">TJ11</a><span class="fn-bracket">]</span></span>
+<p>T. Takacs, B. Jüttler (2011).
+<a class="reference external" href="https://ag.jku.at/pubs/2011tj.pdf">Existence of stiffness matrix integrals for singularly parameterized domains in isogeometric analysis</a>. Second-order problems in one to three dimensions.</p>
+</div>
+<div class="citation" id="duffy82" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id3">Duffy82</a><span class="fn-bracket">]</span></span>
+<p>M. G. Duffy (1982).
+<a class="reference external" href="https://doi.org/10.1137/0719090">Quadrature over a pyramid or cube of integrands with a singularity at a vertex</a>. The reference transformation.</p>
+</div>
+<div class="citation" id="tj12" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id4">TJ12</a><span class="fn-bracket">]</span></span>
+<p>T. Takacs, B. Jüttler (2012).
+<a class="reference external" href="https://doi.org/10.1016/j.gmod.2012.05.006">H² regularity properties of singular parameterizations in isogeometric analysis</a>. Higher regularity requirements.</p>
+</div>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="Explanation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="plugin-boundaries.html" class="btn btn-neutral float-right" title="Which model does the solver see?" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

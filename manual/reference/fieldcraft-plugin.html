@@ -23,11 +23,11 @@
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Automatic displacement continuity" href="automatic-continuity.html" />
     <link rel="prev" title="SolidCraft viewport and sketch bridge" href="solidcraft-plugin.html" /> 
-<link rel="stylesheet" href="../../manual/_static/project-navigation.css">
+<link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../../manual/reference/current-capabilities.html">Current capabilities</a><a href="../../manual/index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
 <li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
@@ -60,8 +61,12 @@
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">FieldCraft analysis exchange</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#domain-and-load">Domain and load</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#fields-and-units">Fields and units</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#current-revision-bound-studies">Current revision-bound studies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#historical-bracket-exchange">Historical bracket exchange</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#domain-and-load">Domain and load</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#fields-and-units">Fields and units</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#validation">Validation</a></li>
 </ul>
 </li>
@@ -110,8 +115,27 @@
 mechanical solver and to FieldCraft’s results viewer. The plugin’s WebAssembly
 component can call declared SolidCraft commands and exchange files in the
 approved companion directory. The desktop launcher runs the native processes.</p>
+<section id="current-revision-bound-studies">
+<h2>Current revision-bound studies<a class="headerlink" href="#current-revision-bound-studies" title="Link to this heading"></a></h2>
+<p>The Simulation workspace opens the completed study for the selected
+native revision. The archive derives from the saved VTU. Its provenance
+includes the revision, body digest, job digest, engine and field.
+Displacement arrays are in mm, stress arrays in MPa and strain is
+dimensionless. The importer receives the length unit. Inspect the
+association as well as the name. Cell tensors are sampled inside
+display cells. Where present, point tensors provide a separate display
+field. Preserve one-sided values across interfaces. Neither array gives
+a certified stress at a singularity.</p>
+<p>See <a class="reference internal" href="../how-to/solidcraft-fieldcraft.html"><span class="doc">Run a native analysis and inspect it in FieldCraft</span></a> for the optional interactive
+desktop and the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/fieldcraft-native-study-archive.md">archive contract</a>
+for storage details.</p>
+</section>
+<section id="historical-bracket-exchange">
+<h2>Historical bracket exchange<a class="headerlink" href="#historical-bracket-exchange" title="Link to this heading"></a></h2>
+<p>The remaining sections describe the older recipe and nodal codec.
+Its SI archive conversions apply only to that workflow.</p>
 <section id="domain-and-load">
-<h2>Domain and load<a class="headerlink" href="#domain-and-load" title="Link to this heading"></a></h2>
+<h3>Domain and load<a class="headerlink" href="#domain-and-load" title="Link to this heading"></a></h3>
 <p>A solve takes an explicit trivariate <strong>recipe</strong> and a <strong>mechanical job</strong>. The
 job selects support and traction surfaces using feature provenance and, where
 specified, a plane. An imported STEP boundary alone has no trivariate basis.
@@ -122,14 +146,14 @@ differ from the last complete trivariate model.</p>
 sharp stock is clamped on the outer profile at <span class="math notranslate nohighlight">\(y=0\)</span> and loaded on the
 outer profile at <span class="math notranslate nohighlight">\(y=50\)</span> mm. A uniform traction of 6.25 MPa points in
 positive <span class="math notranslate nohighlight">\(x\)</span>. The linear elastic material has <span class="math notranslate nohighlight">\(E=210000\)</span> MPa and
-<span class="math notranslate nohighlight">\(\\nu=0.3\)</span>. With the Q2 field, order-eight Gauss integration and no
+<span class="math notranslate nohighlight">\(\nu=0.3\)</span>. With the Q2 field, order-eight Gauss integration and no
 refinement, the run has 171 scalar unknowns before essential constraints,
 a 2000 N applied resultant, a support reaction of approximately −2000 N in
 <span class="math notranslate nohighlight">\(x\)</span>, and 135.44475 N mm of strain energy. These values identify this
 discretization. See <a class="reference internal" href="solver-design.html"><span class="doc">Adaptive solves, pressure and design derivatives</span></a> for the mechanical formulation.</p>
 </section>
 <section id="fields-and-units">
-<h2>Fields and units<a class="headerlink" href="#fields-and-units" title="Link to this heading"></a></h2>
+<h3>Fields and units<a class="headerlink" href="#fields-and-units" title="Link to this heading"></a></h3>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 26.0%" />
@@ -161,6 +185,7 @@ discretization. See <a class="reference internal" href="solver-design.html"><spa
 on opposite sides of an interface can have different one-sided stresses.
 The displacement vector and stress fields are evaluated on the solved charts.
 A stress maximum on this plotting grid is a sampled maximum.</p>
+</section>
 </section>
 <section id="validation">
 <h2>Validation<a class="headerlink" href="#validation" title="Link to this heading"></a></h2>

@@ -1,5 +1,13 @@
 # Project status
 
+**[Alternate cap partitions](capabilities/alternate-cap-partition.md).**
+Full-contour history edits can retry alternating reentrant cuts after the
+original ring plans fail. The fixed-atlas refusals are retained. The
+rebuild can change parent identities. Both desktop edits passed with an
+extended guest budget. The [desktop receipt](reviews/cap-plan/README.md)
+records the stock timeout and Rust solve. No new junction shape or owner
+decision is required.
+
 **[Planner cap T2](reviews/cap-plan/README.md).** Certified Q2 now handles
 mixed boundary zeros with exact sector bounds. Four-wall fillets can
 retry a flat cap interior without changing side traces. The strict

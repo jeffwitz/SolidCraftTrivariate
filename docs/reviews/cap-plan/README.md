@@ -102,3 +102,43 @@ radius, two axial stations, and distinct wall selections. Keep the
 current propagation policy for this class until comparing different
 station counts on the same stock. A fixed number of parents alone is
 a poor measure of storage growth.
+
+## Whole-contour history follow-up
+
+Use `cargo test --profile iter --test cap_plan_t2 -- --include-ignored`
+and `cargo test --profile iter --lib alternate_corner_plans`.
+The original fixed-partition results above remain applicable. The separate
+history test starts each residual edit on a fresh copy. Twelve transactions
+already worked via section rebuild. The other three now use variant 12.
+All fifteen changed the native body, passed span preparation and reproduced
+the exact same native JSON after history reload. This covers the 126
+individual targets by combining the direct and recovery paths. It is not
+a batch of 126 mechanical solves.
+
+### SolidCraft desktop
+
+In a blank XY sketch draw a closed polyline through (0,0), (42,0),
+(42,30), (30,30), (30,14), (12,14), (12,30), (0,30) in mm. Add circles
+of radius 3 at (21,7) and (36,21) and a rectangle (3,18) to (9,24).
+Extrude 14 mm with the native plugin. Select the complete outside top
+loop and apply a 0.5 mm fillet. The desktop reported section_rebuild
+after native_cap_cell_folds, with 14 changed parents and none retained.
+
+The standard 30 s guest limit interrupted this edit. For this isolated
+reception, repackage the same staged component using
+`scripts/package_solidcraft_plugin.py STAGE DIST --design-ribbon --guest-ms 240000 --fuel 1000000000000`.
+Use the desktop launcher's `--plugin-limits` file with
+`{"max_deadline_ms":240000,"max_fuel":1000000000000}`.
+This does not change the default package. The minimum budget is unknown.
+
+Clamp the bottom and load the top with (0,0,-1) MPa. Use E=70000 MPa,
+Poisson ratio 0.33, Rust certified polynomial Q2, h0, q8. The desktop
+reported 1896 free vector DOFs, energy 0.065615469696 N mm and vertical
+reaction 792.451332252 N. The independent loaded area is
+972 - 176/2 + 1 - 36 - 18 pi square mm. The study revision matched
+the saved fillet. Results opened the generated archive in FieldCraft
+with the von Mises field visible.
+
+On a separate fresh extrusion the complete bottom outer loop accepted a
+0.5 mm chamfer with the same extended profile and saved as a native
+14-parent revision. The two desktop edits were independent.

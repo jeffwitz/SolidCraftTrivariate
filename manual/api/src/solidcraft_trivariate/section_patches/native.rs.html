@@ -369,482 +369,486 @@
 <a href=#366 id=366 data-nosnippet>366</a>        .ok_or(<span class="string">"section_patches_no_ring_plan"</span>)<span class="question-mark">?</span>;
 <a href=#367 id=367 data-nosnippet>367</a>    <span class="kw">let </span><span class="kw-2">mut </span>refusal = <span class="prelude-val">None</span>;
 <a href=#368 id=368 data-nosnippet>368</a>    <span class="kw">let </span>plans: Vec&lt;usize&gt; = std::iter::once(base)
-<a href=#369 id=369 data-nosnippet>369</a>        .chain((<span class="number">0</span>..<span class="kw">super</span>::ring_variant_count() + <span class="number">2</span>).filter(|<span class="kw-2">&amp;</span>k| k != base))
+<a href=#369 id=369 data-nosnippet>369</a>        .chain((<span class="number">0</span>..<span class="kw">super</span>::ring_variant_count() + <span class="kw">super</span>::CAP_LAYOUTS.len()).filter(|<span class="kw-2">&amp;</span>k| k != base))
 <a href=#370 id=370 data-nosnippet>370</a>        .collect();
-<a href=#371 id=371 data-nosnippet>371</a>    <span class="kw">for </span>k <span class="kw">in </span>plans {
-<a href=#372 id=372 data-nosnippet>372</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(plan) = <span class="kw">super</span>::ring_plan(recipe, k) <span class="kw">else </span>{
-<a href=#373 id=373 data-nosnippet>373</a>            <span class="kw">continue</span>;
-<a href=#374 id=374 data-nosnippet>374</a>        };
-<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">match </span>plan.and_then(|p| checked_capped(p, caps, <span class="bool-val">true</span>)) {
-<a href=#376 id=376 data-nosnippet>376</a>            <span class="prelude-val">Ok</span>(body) =&gt; {
-<a href=#377 id=377 data-nosnippet>377</a>                <span class="kw">return </span><span class="prelude-val">Ok</span>(CappedBody {
-<a href=#378 id=378 data-nosnippet>378</a>                    body,
-<a href=#379 id=379 data-nosnippet>379</a>                    variant: k,
-<a href=#380 id=380 data-nosnippet>380</a>                    on_base_plan: k == base,
-<a href=#381 id=381 data-nosnippet>381</a>                })
-<a href=#382 id=382 data-nosnippet>382</a>            }
-<a href=#383 id=383 data-nosnippet>383</a>            <span class="prelude-val">Err</span>(e) =&gt; refusal = refusal.or(<span class="prelude-val">Some</span>(e)),
-<a href=#384 id=384 data-nosnippet>384</a>        }
-<a href=#385 id=385 data-nosnippet>385</a>    }
-<a href=#386 id=386 data-nosnippet>386</a>    <span class="prelude-val">Err</span>(refusal.unwrap_or(<span class="string">"section_patches_no_ring_plan"</span>))
-<a href=#387 id=387 data-nosnippet>387</a>}
-<a href=#388 id=388 data-nosnippet>388</a>
-<a href=#389 id=389 data-nosnippet>389</a><span class="doccomment">/// Trusted replay of an accepted history: the recorded plan variant, the
-<a href=#390 id=390 data-nosnippet>390</a>/// cap cells not certified again (they were certified when the history was
-<a href=#391 id=391 data-nosnippet>391</a>/// accepted; the caller compares the rebuilt boundary with the host).
-<a href=#392 id=392 data-nosnippet>392</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>native_body_replayed(
-<a href=#393 id=393 data-nosnippet>393</a>    recipe: <span class="kw-2">&amp;</span>Json,
-<a href=#394 id=394 data-nosnippet>394</a>    caps: <span class="kw-2">&amp;</span>[<span class="kw">super</span>::caps::CapTreatment],
-<a href=#395 id=395 data-nosnippet>395</a>    variant: usize,
-<a href=#396 id=396 data-nosnippet>396</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
-<a href=#397 id=397 data-nosnippet>397</a>    <span class="kw">let </span>plan =
-<a href=#398 id=398 data-nosnippet>398</a>        <span class="kw">super</span>::ring_plan(recipe, variant).ok_or(<span class="string">"section_history_unknown_plan_variant"</span>)<span class="question-mark">??</span>;
-<a href=#399 id=399 data-nosnippet>399</a>    checked_capped(plan, caps, <span class="bool-val">false</span>)
-<a href=#400 id=400 data-nosnippet>400</a>}
-<a href=#401 id=401 data-nosnippet>401</a>
-<a href=#402 id=402 data-nosnippet>402</a><span class="doccomment">/// Whether `other` differs from `base` as a map (cell nets compared after
-<a href=#403 id=403 data-nosnippet>403</a>/// exact elevation to common degrees, so that a different representation of
-<a href=#404 id=404 data-nosnippet>404</a>/// the same map does not count).
-<a href=#405 id=405 data-nosnippet>405</a></span><span class="kw">fn </span>moves(base: <span class="kw-2">&amp;</span>CoonsPatch, other: <span class="kw-2">&amp;</span>CoonsPatch) -&gt; <span class="prelude-ty">Result</span>&lt;bool&gt; {
-<a href=#406 id=406 data-nosnippet>406</a>    <span class="kw">for </span>((d0, n0), (d1, n1)) <span class="kw">in </span>base.nets.iter().zip(<span class="kw-2">&amp;</span>other.nets) {
-<a href=#407 id=407 data-nosnippet>407</a>        <span class="kw">let </span>target = [d0[<span class="number">0</span>].max(d1[<span class="number">0</span>]), d0[<span class="number">1</span>].max(d1[<span class="number">1</span>])];
-<a href=#408 id=408 data-nosnippet>408</a>        <span class="kw">if </span>elevate_net(<span class="kw-2">*</span>d0, n0, target)<span class="question-mark">? </span>!= elevate_net(<span class="kw-2">*</span>d1, n1, target)<span class="question-mark">? </span>{
-<a href=#409 id=409 data-nosnippet>409</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="bool-val">true</span>);
-<a href=#410 id=410 data-nosnippet>410</a>        }
-<a href=#411 id=411 data-nosnippet>411</a>    }
-<a href=#412 id=412 data-nosnippet>412</a>    <span class="prelude-val">Ok</span>(<span class="bool-val">false</span>)
-<a href=#413 id=413 data-nosnippet>413</a>}
-<a href=#414 id=414 data-nosnippet>414</a>
-<a href=#415 id=415 data-nosnippet>415</a><span class="kw">fn </span>build(plan: <span class="kw-2">&amp;</span>Planned, caps: <span class="kw-2">&amp;</span>[CapLayer], certified: bool) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
-<a href=#416 id=416 data-nosnippet>416</a>    <span class="kw">let </span>sketch = <span class="kw-2">&amp;</span>plan.sketch;
-<a href=#417 id=417 data-nosnippet>417</a>    <span class="kw">let </span>base = sketch.base_operation_id.as_str();
-<a href=#418 id=418 data-nosnippet>418</a>    <span class="kw">let </span>top = plan.layers.len() - <span class="number">1</span>;
-<a href=#419 id=419 data-nosnippet>419</a>    <span class="kw">let </span>owner: BTreeMap&lt;usize, (usize, usize)&gt; = plan
-<a href=#420 id=420 data-nosnippet>420</a>        .items
-<a href=#421 id=421 data-nosnippet>421</a>        .iter()
-<a href=#422 id=422 data-nosnippet>422</a>        .enumerate()
-<a href=#423 id=423 data-nosnippet>423</a>        .flat_map(|(i, item)| {
-<a href=#424 id=424 data-nosnippet>424</a>            item.face
-<a href=#425 id=425 data-nosnippet>425</a>                .cycle
-<a href=#426 id=426 data-nosnippet>426</a>                .iter()
-<a href=#427 id=427 data-nosnippet>427</a>                .enumerate()
-<a href=#428 id=428 data-nosnippet>428</a>                .map(<span class="kw">move </span>|(k, <span class="kw-2">&amp;</span>h)| (h, (i, k)))
-<a href=#429 id=429 data-nosnippet>429</a>        })
-<a href=#430 id=430 data-nosnippet>430</a>        .collect();
-<a href=#431 id=431 data-nosnippet>431</a>    <span class="kw">let </span>patch_of: BTreeMap&lt;(usize, usize), <span class="kw-2">&amp;</span>CoonsPatch&gt; =
-<a href=#432 id=432 data-nosnippet>432</a>        plan.patches.iter().map(|(i, l, p)| ((<span class="kw-2">*</span>i, <span class="kw-2">*</span>l), p)).collect();
-<a href=#433 id=433 data-nosnippet>433</a>    <span class="kw">let </span><span class="kw-2">mut </span>parents = Vec::new();
-<a href=#434 id=434 data-nosnippet>434</a>    <span class="kw">for </span>(i, l, patch) <span class="kw">in </span><span class="kw-2">&amp;</span>plan.patches {
-<a href=#435 id=435 data-nosnippet>435</a>        <span class="kw">let </span>target = plan.degree_targets.as_ref().map_or([<span class="number">0</span>, <span class="number">0</span>], |t| t[<span class="kw-2">*</span>i]);
-<a href=#436 id=436 data-nosnippet>436</a>        <span class="kw">let </span>z = <span class="kw-2">&amp;</span>plan.layers[<span class="kw-2">*</span>l];
-<a href=#437 id=437 data-nosnippet>437</a>        <span class="kw">let </span>treatments = caps
-<a href=#438 id=438 data-nosnippet>438</a>            .iter()
-<a href=#439 id=439 data-nosnippet>439</a>            .filter(|(cz, <span class="kw">_</span>, <span class="kw">_</span>)| cz == z)
-<a href=#440 id=440 data-nosnippet>440</a>            .map(|(<span class="kw">_</span>, cap, fields)| {
-<a href=#441 id=441 data-nosnippet>441</a>                <span class="kw">let </span>a = <span class="kw">super</span>::caps::sizes(cap.operation)<span class="question-mark">?</span>[<span class="number">0</span>].clone();
-<a href=#442 id=442 data-nosnippet>442</a>                <span class="comment">// Patch sides on the treated contours (contact rails).
-<a href=#443 id=443 data-nosnippet>443</a>                </span><span class="kw">let </span>walls = patch
-<a href=#444 id=444 data-nosnippet>444</a>                    .layout
-<a href=#445 id=445 data-nosnippet>445</a>                    .iter()
-<a href=#446 id=446 data-nosnippet>446</a>                    .filter(|piece| {
-<a href=#447 id=447 data-nosnippet>447</a>                        <span class="macro">matches!</span>(<span class="kw-2">&amp;</span>plan.items[<span class="kw-2">*</span>i].face.sides[piece.origin].<span class="number">1</span>,
-<a href=#448 id=448 data-nosnippet>448</a>                            Origin::Contour { contour, .. } <span class="kw">if </span>fields.iter().any(|(k, <span class="kw">_</span>)| k == contour))
-<a href=#449 id=449 data-nosnippet>449</a>                    })
-<a href=#450 id=450 data-nosnippet>450</a>                    .map(|piece| {
-<a href=#451 id=451 data-nosnippet>451</a>                        <span class="kw">let </span>(axis, upper) = <span class="kw">match </span>piece.side {
-<a href=#452 id=452 data-nosnippet>452</a>                            <span class="number">0 </span>=&gt; (<span class="number">1</span>, <span class="bool-val">false</span>),
-<a href=#453 id=453 data-nosnippet>453</a>                            <span class="number">1 </span>=&gt; (<span class="number">0</span>, <span class="bool-val">true</span>),
-<a href=#454 id=454 data-nosnippet>454</a>                            <span class="number">2 </span>=&gt; (<span class="number">1</span>, <span class="bool-val">true</span>),
-<a href=#455 id=455 data-nosnippet>455</a>                            <span class="kw">_ </span>=&gt; (<span class="number">0</span>, <span class="bool-val">false</span>),
-<a href=#456 id=456 data-nosnippet>456</a>                        };
-<a href=#457 id=457 data-nosnippet>457</a>                        (axis, upper, piece.interval.clone())
-<a href=#458 id=458 data-nosnippet>458</a>                    })
-<a href=#459 id=459 data-nosnippet>459</a>                    .collect();
-<a href=#460 id=460 data-nosnippet>460</a>                <span class="prelude-val">Ok</span>(<span class="kw">super</span>::cap_parent::CapInput {
-<a href=#461 id=461 data-nosnippet>461</a>                    moved: <span class="kw">super</span>::caps::moved_patch(plan, <span class="kw-2">*</span>i, fields, <span class="kw-2">&amp;</span>a, z)<span class="question-mark">?</span>,
-<a href=#462 id=462 data-nosnippet>462</a>                    unit: <span class="kw">super</span>::caps::unit_patch(plan, <span class="kw-2">*</span>i, fields, z)<span class="question-mark">?</span>,
-<a href=#463 id=463 data-nosnippet>463</a>                    cap,
-<a href=#464 id=464 data-nosnippet>464</a>                    walls,
-<a href=#465 id=465 data-nosnippet>465</a>                })
-<a href=#466 id=466 data-nosnippet>466</a>            })
-<a href=#467 id=467 data-nosnippet>467</a>            .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#468 id=468 data-nosnippet>468</a>        <span class="comment">// Only the treatments that move this parent (displacement or
-<a href=#469 id=469 data-nosnippet>469</a>        // localization nonzero): every other parent stays the base parent,
-<a href=#470 id=470 data-nosnippet>470</a>        // byte-identical (locality).
-<a href=#471 id=471 data-nosnippet>471</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>moving = Vec::new();
-<a href=#472 id=472 data-nosnippet>472</a>        <span class="kw">for </span>t <span class="kw">in </span>treatments {
-<a href=#473 id=473 data-nosnippet>473</a>            <span class="kw">if </span>moves(patch, <span class="kw-2">&amp;</span>t.moved)<span class="question-mark">? </span>|| moves(patch, <span class="kw-2">&amp;</span>t.unit)<span class="question-mark">? </span>{
-<a href=#474 id=474 data-nosnippet>474</a>                moving.push(t);
-<a href=#475 id=475 data-nosnippet>475</a>            }
-<a href=#476 id=476 data-nosnippet>476</a>        }
-<a href=#477 id=477 data-nosnippet>477</a>        <span class="kw">let </span>treatments = moving;
-<a href=#478 id=478 data-nosnippet>478</a>        <span class="kw">if </span>!treatments.is_empty() {
-<a href=#479 id=479 data-nosnippet>479</a>            parents.push(<span class="kw">super</span>::caps::parent(
-<a href=#480 id=480 data-nosnippet>480</a>                parent_id(<span class="kw-2">*</span>i, <span class="kw-2">*</span>l),
-<a href=#481 id=481 data-nosnippet>481</a>                patch,
-<a href=#482 id=482 data-nosnippet>482</a>                <span class="kw-2">&amp;</span>treatments,
-<a href=#483 id=483 data-nosnippet>483</a>                z,
-<a href=#484 id=484 data-nosnippet>484</a>                target,
-<a href=#485 id=485 data-nosnippet>485</a>                <span class="kw-2">&amp;</span>elevate_net,
-<a href=#486 id=486 data-nosnippet>486</a>                <span class="kw-2">&amp;</span>knots,
-<a href=#487 id=487 data-nosnippet>487</a>                certified,
-<a href=#488 id=488 data-nosnippet>488</a>            )<span class="question-mark">?</span>);
-<a href=#489 id=489 data-nosnippet>489</a>        } <span class="kw">else </span>{
-<a href=#490 id=490 data-nosnippet>490</a>            parents.push(parent(parent_id(<span class="kw-2">*</span>i, <span class="kw-2">*</span>l), patch, z, target)<span class="question-mark">?</span>);
-<a href=#491 id=491 data-nosnippet>491</a>        }
-<a href=#492 id=492 data-nosnippet>492</a>    }
-<a href=#493 id=493 data-nosnippet>493</a>    <span class="kw">let </span><span class="kw-2">mut </span>interfaces = Vec::new();
-<a href=#494 id=494 data-nosnippet>494</a>    <span class="kw">let </span><span class="kw-2">mut </span>regions = Vec::new();
-<a href=#495 id=495 data-nosnippet>495</a>    <span class="kw">for </span>(<span class="kw-2">&amp;</span>(i, l), patch) <span class="kw">in </span><span class="kw-2">&amp;</span>patch_of {
-<a href=#496 id=496 data-nosnippet>496</a>        <span class="kw">let </span>id = parent_id(i, l);
-<a href=#497 id=497 data-nosnippet>497</a>        <span class="kw">let </span>item = <span class="kw-2">&amp;</span>plan.items[i];
-<a href=#498 id=498 data-nosnippet>498</a>        <span class="kw">for </span>piece <span class="kw">in </span><span class="kw-2">&amp;</span>patch.layout {
-<a href=#499 id=499 data-nosnippet>499</a>            <span class="kw">let </span>h = item.face.cycle[piece.origin];
-<a href=#500 id=500 data-nosnippet>500</a>            <span class="kw">let </span>twin = owner.get(<span class="kw-2">&amp;</span>(h ^ <span class="number">1</span>)).copied();
-<a href=#501 id=501 data-nosnippet>501</a>            <span class="kw">let </span>neighbour = twin.filter(|<span class="kw-2">&amp;</span>(j, <span class="kw">_</span>)| plan.items[j].layers[l]);
-<a href=#502 id=502 data-nosnippet>502</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>((j, k)) = neighbour {
-<a href=#503 id=503 data-nosnippet>503</a>                <span class="kw">if </span>(j, l) &lt; (i, l) {
-<a href=#504 id=504 data-nosnippet>504</a>                    <span class="kw">continue</span>; <span class="comment">// emitted from the other side
-<a href=#505 id=505 data-nosnippet>505</a>                </span>}
-<a href=#506 id=506 data-nosnippet>506</a>                <span class="kw">let </span>other = patch_of[<span class="kw-2">&amp;</span>(j, l)];
-<a href=#507 id=507 data-nosnippet>507</a>                <span class="kw">let </span>[theirs] = other
-<a href=#508 id=508 data-nosnippet>508</a>                    .layout
-<a href=#509 id=509 data-nosnippet>509</a>                    .iter()
-<a href=#510 id=510 data-nosnippet>510</a>                    .filter(|p| p.origin == k)
-<a href=#511 id=511 data-nosnippet>511</a>                    .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;()[..]
-<a href=#512 id=512 data-nosnippet>512</a>                <span class="kw">else </span>{
-<a href=#513 id=513 data-nosnippet>513</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_split_interface"</span>);
-<a href=#514 id=514 data-nosnippet>514</a>                };
-<a href=#515 id=515 data-nosnippet>515</a>                <span class="kw">if </span>patch
-<a href=#516 id=516 data-nosnippet>516</a>                    .layout
-<a href=#517 id=517 data-nosnippet>517</a>                    .iter()
-<a href=#518 id=518 data-nosnippet>518</a>                    .filter(|p| p.origin == piece.origin)
-<a href=#519 id=519 data-nosnippet>519</a>                    .count()
-<a href=#520 id=520 data-nosnippet>520</a>                    != <span class="number">1
-<a href=#521 id=521 data-nosnippet>521</a>                </span>{
-<a href=#522 id=522 data-nosnippet>522</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_split_interface"</span>);
-<a href=#523 id=523 data-nosnippet>523</a>                }
-<a href=#524 id=524 data-nosnippet>524</a>                <span class="comment">// Both half-edges run in opposite directions: the two side
-<a href=#525 id=525 data-nosnippet>525</a>                // parameters agree when exactly one of them runs backwards.
-<a href=#526 id=526 data-nosnippet>526</a>                </span><span class="kw">let </span>flip = piece.forward == theirs.forward;
-<a href=#527 id=527 data-nosnippet>527</a>                interfaces.push(VolumeInterface {
-<a href=#528 id=528 data-nosnippet>528</a>                    first: side_region(<span class="kw-2">&amp;</span>id, piece)<span class="question-mark">?</span>,
-<a href=#529 id=529 data-nosnippet>529</a>                    second: side_region(<span class="kw-2">&amp;</span>parent_id(j, l), theirs)<span class="question-mark">?</span>,
-<a href=#530 id=530 data-nosnippet>530</a>                    orientation: Orientation {
-<a href=#531 id=531 data-nosnippet>531</a>                        swap: <span class="bool-val">false</span>,
-<a href=#532 id=532 data-nosnippet>532</a>                        flip_first: flip,
-<a href=#533 id=533 data-nosnippet>533</a>                        flip_second: <span class="bool-val">false</span>,
-<a href=#534 id=534 data-nosnippet>534</a>                    },
-<a href=#535 id=535 data-nosnippet>535</a>                });
-<a href=#536 id=536 data-nosnippet>536</a>                <span class="kw">continue</span>;
-<a href=#537 id=537 data-nosnippet>537</a>            }
-<a href=#538 id=538 data-nosnippet>538</a>            <span class="kw">let </span>Origin::Contour {
-<a href=#539 id=539 data-nosnippet>539</a>                contour,
-<a href=#540 id=540 data-nosnippet>540</a>                entity,
-<a href=#541 id=541 data-nosnippet>541</a>                source,
-<a href=#542 id=542 data-nosnippet>542</a>            } = <span class="kw-2">&amp;</span>item.face.sides[piece.origin].<span class="number">1
-<a href=#543 id=543 data-nosnippet>543</a>            </span><span class="kw">else </span>{
-<a href=#544 id=544 data-nosnippet>544</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_cut_without_material"</span>);
-<a href=#545 id=545 data-nosnippet>545</a>            };
-<a href=#546 id=546 data-nosnippet>546</a>            <span class="kw">let </span>region = side_region(<span class="kw-2">&amp;</span>id, piece)<span class="question-mark">?</span>;
-<a href=#547 id=547 data-nosnippet>547</a>            <span class="kw">let </span><span class="kw-2">mut </span>metadata = <span class="kw">match </span>source {
-<a href=#548 id=548 data-nosnippet>548</a>                <span class="prelude-val">None </span>=&gt; object([]),
-<a href=#549 id=549 data-nosnippet>549</a>                <span class="prelude-val">Some</span>((span, interval)) =&gt; {
-<a href=#550 id=550 data-nosnippet>550</a>                    source_domain(entity, <span class="kw-2">*</span>span, interval, piece, h % <span class="number">2 </span>== <span class="number">1</span>)<span class="question-mark">?
-<a href=#551 id=551 data-nosnippet>551</a>                </span>}
-<a href=#552 id=552 data-nosnippet>552</a>            };
-<a href=#553 id=553 data-nosnippet>553</a>            <span class="comment">// Walls of a treated cap layer are the treatment surface.
-<a href=#554 id=554 data-nosnippet>554</a>            </span><span class="kw">let </span>treated = caps
-<a href=#555 id=555 data-nosnippet>555</a>                .iter()
-<a href=#556 id=556 data-nosnippet>556</a>                .filter(|(cz, <span class="kw">_</span>, fields)| {
-<a href=#557 id=557 data-nosnippet>557</a>                    cz == <span class="kw-2">&amp;</span>plan.layers[l] &amp;&amp; fields.iter().any(|(k, <span class="kw">_</span>)| k == contour)
-<a href=#558 id=558 data-nosnippet>558</a>                })
-<a href=#559 id=559 data-nosnippet>559</a>                .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
-<a href=#560 id=560 data-nosnippet>560</a>            <span class="comment">// A curve contour's treatment surface is a certified
-<a href=#561 id=561 data-nosnippet>561</a>            // approximation: record method and bound (AGENTS §4).
-<a href=#562 id=562 data-nosnippet>562</a>            </span><span class="kw">let </span>approximated = treated
-<a href=#563 id=563 data-nosnippet>563</a>                .iter()
-<a href=#564 id=564 data-nosnippet>564</a>                .any(|(<span class="kw">_</span>, <span class="kw">_</span>, fields)| fields.iter().any(|(k, f)| k == contour &amp;&amp; f.approximates()));
-<a href=#565 id=565 data-nosnippet>565</a>            <span class="kw">if let </span>(<span class="bool-val">true</span>, Json::Object(fields)) = (approximated, <span class="kw-2">&amp;mut </span>metadata) {
-<a href=#566 id=566 data-nosnippet>566</a>                <span class="kw">let </span>bound = <span class="kw">crate</span>::tolerance::APPROX;
-<a href=#567 id=567 data-nosnippet>567</a>                fields.insert(
-<a href=#568 id=568 data-nosnippet>568</a>                    <span class="string">"offset_approximation"</span>.into(),
-<a href=#569 id=569 data-nosnippet>569</a>                    object([
-<a href=#570 id=570 data-nosnippet>570</a>                        (<span class="string">"method"</span>, Json::String(<span class="string">"certified_normal_fit"</span>.into())),
-<a href=#571 id=571 data-nosnippet>571</a>                        (
-<a href=#572 id=572 data-nosnippet>572</a>                            <span class="string">"bound_mm"</span>,
-<a href=#573 id=573 data-nosnippet>573</a>                            Json::Array(<span class="macro">vec!</span>[
-<a href=#574 id=574 data-nosnippet>574</a>                                Json::Number(bound.numerator.to_string()),
-<a href=#575 id=575 data-nosnippet>575</a>                                Json::Number(bound.denominator.to_string()),
-<a href=#576 id=576 data-nosnippet>576</a>                            ]),
-<a href=#577 id=577 data-nosnippet>577</a>                        ),
-<a href=#578 id=578 data-nosnippet>578</a>                    ]),
-<a href=#579 id=579 data-nosnippet>579</a>                );
-<a href=#580 id=580 data-nosnippet>580</a>            }
-<a href=#581 id=581 data-nosnippet>581</a>            <span class="kw">let </span>wall_role = |cap: <span class="kw-2">&amp;</span><span class="kw">super</span>::caps::CapTreatment| <span class="kw">match </span>cap.operation {
-<a href=#582 id=582 data-nosnippet>582</a>                <span class="kw">crate</span>::edge_ops::EdgeOperation::Fillet { .. } =&gt; <span class="string">"cap_fillet"</span>,
-<a href=#583 id=583 data-nosnippet>583</a>                <span class="kw">crate</span>::edge_ops::EdgeOperation::Chamfer { .. } =&gt; <span class="string">"cap_chamfer"</span>,
-<a href=#584 id=584 data-nosnippet>584</a>            };
-<a href=#585 id=585 data-nosnippet>585</a>            <span class="kw">let </span>wall = |region: BoundaryRegion, role: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str| {
-<a href=#586 id=586 data-nosnippet>586</a>                <span class="kw">if </span><span class="kw-2">*</span>contour == <span class="number">0 </span>{
-<a href=#587 id=587 data-nosnippet>587</a>                    design(
-<a href=#588 id=588 data-nosnippet>588</a>                        region,
-<a href=#589 id=589 data-nosnippet>589</a>                        <span class="macro">format!</span>(<span class="string">"outer/{}"</span>, sketch.outer.recipe_id),
-<a href=#590 id=590 data-nosnippet>590</a>                        lineage(base, role, <span class="prelude-val">Some</span>(entity)),
-<a href=#591 id=591 data-nosnippet>591</a>                    )
-<a href=#592 id=592 data-nosnippet>592</a>                } <span class="kw">else </span>{
-<a href=#593 id=593 data-nosnippet>593</a>                    <span class="kw">let </span>op = <span class="kw-2">&amp;</span>sketch.operations[contour - <span class="number">1</span>];
-<a href=#594 id=594 data-nosnippet>594</a>                    design(
-<a href=#595 id=595 data-nosnippet>595</a>                        region,
-<a href=#596 id=596 data-nosnippet>596</a>                        <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, op.contour.recipe_id),
-<a href=#597 id=597 data-nosnippet>597</a>                        lineage(<span class="kw-2">&amp;</span>op.operation_id, role, <span class="prelude-val">Some</span>(entity)),
-<a href=#598 id=598 data-nosnippet>598</a>                    )
-<a href=#599 id=599 data-nosnippet>599</a>                }
-<a href=#600 id=600 data-nosnippet>600</a>            };
-<a href=#601 id=601 data-nosnippet>601</a>            <span class="kw">let </span>plain = <span class="kw">if </span><span class="kw-2">*</span>contour == <span class="number">0 </span>{
-<a href=#602 id=602 data-nosnippet>602</a>                <span class="string">"lateral"
-<a href=#603 id=603 data-nosnippet>603</a>            </span>} <span class="kw">else </span>{
-<a href=#604 id=604 data-nosnippet>604</a>                <span class="kw">let </span>op = <span class="kw-2">&amp;</span>sketch.operations[contour - <span class="number">1</span>];
-<a href=#605 id=605 data-nosnippet>605</a>                <span class="kw">if </span>op.z[<span class="number">0</span>] == Q::from_integer(<span class="number">0</span>.into()) &amp;&amp; op.z[<span class="number">1</span>] == sketch.height {
-<a href=#606 id=606 data-nosnippet>606</a>                    <span class="string">"through_wall"
-<a href=#607 id=607 data-nosnippet>607</a>                </span>} <span class="kw">else </span>{
-<a href=#608 id=608 data-nosnippet>608</a>                    <span class="string">"pocket_wall"
-<a href=#609 id=609 data-nosnippet>609</a>                </span>}
-<a href=#610 id=610 data-nosnippet>610</a>            };
-<a href=#611 id=611 data-nosnippet>611</a>            <span class="comment">// Both cap surfaces and the remaining wall belong to regions
-<a href=#612 id=612 data-nosnippet>612</a>            // of the same parent side; split only its design-domain cover.
-<a href=#613 id=613 data-nosnippet>613</a>            </span><span class="kw">let </span>z = <span class="kw-2">&amp;</span>plan.layers[l];
-<a href=#614 id=614 data-nosnippet>614</a>            <span class="kw">let </span><span class="kw-2">mut </span>intervals = Vec::new();
-<a href=#615 id=615 data-nosnippet>615</a>            <span class="kw">let </span><span class="kw-2">mut </span>breaks = <span class="macro">vec!</span>[Q::from_integer(<span class="number">0</span>.into()), Q::from_integer(<span class="number">1</span>.into())];
-<a href=#616 id=616 data-nosnippet>616</a>            <span class="kw">for </span>(<span class="kw">_</span>, cap, <span class="kw">_</span>) <span class="kw">in </span><span class="kw-2">&amp;</span>treated {
-<a href=#617 id=617 data-nosnippet>617</a>                <span class="kw">let </span>range = <span class="kw">super</span>::cap_parent::interval(z, cap)<span class="question-mark">?</span>;
-<a href=#618 id=618 data-nosnippet>618</a>                <span class="kw">let </span>[lo, hi] = range.map(|v| (v - <span class="kw-2">&amp;</span>z[<span class="number">0</span>]) / (<span class="kw-2">&amp;</span>z[<span class="number">1</span>] - <span class="kw-2">&amp;</span>z[<span class="number">0</span>]));
-<a href=#619 id=619 data-nosnippet>619</a>                breaks.extend([lo.clone(), hi.clone()]);
-<a href=#620 id=620 data-nosnippet>620</a>                intervals.push((lo, hi, cap));
-<a href=#621 id=621 data-nosnippet>621</a>            }
-<a href=#622 id=622 data-nosnippet>622</a>            breaks.sort();
-<a href=#623 id=623 data-nosnippet>623</a>            breaks.dedup();
-<a href=#624 id=624 data-nosnippet>624</a>            <span class="kw">let </span><span class="kw-2">mut </span>pieces = Vec::new();
-<a href=#625 id=625 data-nosnippet>625</a>            <span class="kw">for </span>interval <span class="kw">in </span>breaks.windows(<span class="number">2</span>) {
-<a href=#626 id=626 data-nosnippet>626</a>                <span class="kw">let </span><span class="kw-2">mut </span>part = region.clone();
-<a href=#627 id=627 data-nosnippet>627</a>                part.domain[<span class="number">1</span>] = [ratio(<span class="kw-2">&amp;</span>interval[<span class="number">0</span>])<span class="question-mark">?</span>, ratio(<span class="kw-2">&amp;</span>interval[<span class="number">1</span>])<span class="question-mark">?</span>];
-<a href=#628 id=628 data-nosnippet>628</a>                <span class="kw">let </span>cap = intervals
-<a href=#629 id=629 data-nosnippet>629</a>                    .iter()
-<a href=#630 id=630 data-nosnippet>630</a>                    .find(|(lo, hi, <span class="kw">_</span>)| lo &lt;= <span class="kw-2">&amp;</span>interval[<span class="number">0</span>] &amp;&amp; <span class="kw-2">&amp;</span>interval[<span class="number">1</span>] &lt;= hi)
-<a href=#631 id=631 data-nosnippet>631</a>                    .map(|(<span class="kw">_</span>, <span class="kw">_</span>, cap)| <span class="kw-2">*</span>cap);
-<a href=#632 id=632 data-nosnippet>632</a>                <span class="kw">let </span>role = cap.map_or(plain, wall_role);
-<a href=#633 id=633 data-nosnippet>633</a>                pieces.push((part, role, cap.map(|c| c.upper)));
-<a href=#634 id=634 data-nosnippet>634</a>            }
-<a href=#635 id=635 data-nosnippet>635</a>            <span class="kw">for </span>(region, role, cap_upper) <span class="kw">in </span>pieces {
-<a href=#636 id=636 data-nosnippet>636</a>                <span class="kw">let </span><span class="kw-2">mut </span>m = metadata.clone();
-<a href=#637 id=637 data-nosnippet>637</a>                <span class="kw">if let </span>Json::Object(f) = <span class="kw-2">&amp;mut </span>m {
-<a href=#638 id=638 data-nosnippet>638</a>                    <span class="kw">match </span>cap_upper {
-<a href=#639 id=639 data-nosnippet>639</a>                        <span class="prelude-val">None </span>=&gt; {
-<a href=#640 id=640 data-nosnippet>640</a>                            f.remove(<span class="string">"offset_approximation"</span>);
-<a href=#641 id=641 data-nosnippet>641</a>                        }
-<a href=#642 id=642 data-nosnippet>642</a>                        <span class="comment">// The treated cap side, as recorded by the native
-<a href=#643 id=643 data-nosnippet>643</a>                        // editor (its rails and treated-contour checks).
-<a href=#644 id=644 data-nosnippet>644</a>                        </span><span class="prelude-val">Some</span>(upper) =&gt; {
-<a href=#645 id=645 data-nosnippet>645</a>                            f.insert(
-<a href=#646 id=646 data-nosnippet>646</a>                                <span class="string">"contact_rails"</span>.into(),
-<a href=#647 id=647 data-nosnippet>647</a>                                <span class="kw">crate</span>::json::object([
-<a href=#648 id=648 data-nosnippet>648</a>                                    (
-<a href=#649 id=649 data-nosnippet>649</a>                                        <span class="string">"cap"</span>,
-<a href=#650 id=650 data-nosnippet>650</a>                                        Json::String(<span class="kw">if </span>upper { <span class="string">"end" </span>} <span class="kw">else </span>{ <span class="string">"start" </span>}.into()),
-<a href=#651 id=651 data-nosnippet>651</a>                                    ),
-<a href=#652 id=652 data-nosnippet>652</a>                                    (
-<a href=#653 id=653 data-nosnippet>653</a>                                        <span class="string">"wall"</span>,
-<a href=#654 id=654 data-nosnippet>654</a>                                        Json::String(<span class="kw">if </span>upper { <span class="string">"below" </span>} <span class="kw">else </span>{ <span class="string">"above" </span>}.into()),
-<a href=#655 id=655 data-nosnippet>655</a>                                    ),
-<a href=#656 id=656 data-nosnippet>656</a>                                ]),
-<a href=#657 id=657 data-nosnippet>657</a>                            );
-<a href=#658 id=658 data-nosnippet>658</a>                        }
-<a href=#659 id=659 data-nosnippet>659</a>                    }
-<a href=#660 id=660 data-nosnippet>660</a>                }
-<a href=#661 id=661 data-nosnippet>661</a>                regions.push(with_metadata(wall(region, role), m));
-<a href=#662 id=662 data-nosnippet>662</a>            }
-<a href=#663 id=663 data-nosnippet>663</a>        }
-<a href=#664 id=664 data-nosnippet>664</a>        <span class="comment">// Lower and upper ends of the layer.
-<a href=#665 id=665 data-nosnippet>665</a>        </span><span class="kw">for </span>upper <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
-<a href=#666 id=666 data-nosnippet>666</a>            <span class="kw">let </span>next = <span class="kw">if </span>upper { l + <span class="number">1 </span>} <span class="kw">else </span>{ l.wrapping_sub(<span class="number">1</span>) };
-<a href=#667 id=667 data-nosnippet>667</a>            <span class="kw">let </span>outside = <span class="kw">if </span>upper { l == top } <span class="kw">else </span>{ l == <span class="number">0 </span>};
-<a href=#668 id=668 data-nosnippet>668</a>            <span class="kw">if </span>outside {
-<a href=#669 id=669 data-nosnippet>669</a>                <span class="kw">let </span>(feature, role) = <span class="kw">if </span>upper {
-<a href=#670 id=670 data-nosnippet>670</a>                    (<span class="string">"end"</span>, <span class="string">"cap_end"</span>)
-<a href=#671 id=671 data-nosnippet>671</a>                } <span class="kw">else </span>{
-<a href=#672 id=672 data-nosnippet>672</a>                    (<span class="string">"start"</span>, <span class="string">"cap_start"</span>)
-<a href=#673 id=673 data-nosnippet>673</a>                };
-<a href=#674 id=674 data-nosnippet>674</a>                regions.push(design(
-<a href=#675 id=675 data-nosnippet>675</a>                    cap_region(<span class="kw-2">&amp;</span>id, upper),
-<a href=#676 id=676 data-nosnippet>676</a>                    feature.into(),
-<a href=#677 id=677 data-nosnippet>677</a>                    lineage(base, role, <span class="prelude-val">None</span>),
-<a href=#678 id=678 data-nosnippet>678</a>                ));
-<a href=#679 id=679 data-nosnippet>679</a>            } <span class="kw">else if </span>item.layers[next] {
-<a href=#680 id=680 data-nosnippet>680</a>                <span class="kw">if </span>upper {
-<a href=#681 id=681 data-nosnippet>681</a>                    interfaces.push(VolumeInterface {
-<a href=#682 id=682 data-nosnippet>682</a>                        first: cap_region(<span class="kw-2">&amp;</span>id, <span class="bool-val">true</span>),
-<a href=#683 id=683 data-nosnippet>683</a>                        second: cap_region(<span class="kw-2">&amp;</span>parent_id(i, next), <span class="bool-val">false</span>),
-<a href=#684 id=684 data-nosnippet>684</a>                        orientation: Orientation {
-<a href=#685 id=685 data-nosnippet>685</a>                            swap: <span class="bool-val">false</span>,
-<a href=#686 id=686 data-nosnippet>686</a>                            flip_first: <span class="bool-val">false</span>,
-<a href=#687 id=687 data-nosnippet>687</a>                            flip_second: <span class="bool-val">false</span>,
-<a href=#688 id=688 data-nosnippet>688</a>                        },
-<a href=#689 id=689 data-nosnippet>689</a>                    });
-<a href=#690 id=690 data-nosnippet>690</a>                }
-<a href=#691 id=691 data-nosnippet>691</a>            } <span class="kw">else </span>{
-<a href=#692 id=692 data-nosnippet>692</a>                <span class="kw">let </span>op =
-<a href=#693 id=693 data-nosnippet>693</a>                    <span class="kw-2">&amp;</span>sketch.operations[item.removed_by[next].ok_or(<span class="string">"section_patches_layer"</span>)<span class="question-mark">?</span>];
-<a href=#694 id=694 data-nosnippet>694</a>                <span class="kw">let </span>side = <span class="kw">if </span>upper { <span class="string">"lower" </span>} <span class="kw">else </span>{ <span class="string">"upper" </span>};
-<a href=#695 id=695 data-nosnippet>695</a>                regions.push(design(
-<a href=#696 id=696 data-nosnippet>696</a>                    cap_region(<span class="kw-2">&amp;</span>id, upper),
-<a href=#697 id=697 data-nosnippet>697</a>                    <span class="macro">format!</span>(<span class="string">"feature/{}/{side}"</span>, op.contour.recipe_id),
-<a href=#698 id=698 data-nosnippet>698</a>                    lineage(<span class="kw-2">&amp;</span>op.operation_id, <span class="string">"pocket_floor"</span>, <span class="prelude-val">None</span>),
-<a href=#699 id=699 data-nosnippet>699</a>                ));
-<a href=#700 id=700 data-nosnippet>700</a>            }
-<a href=#701 id=701 data-nosnippet>701</a>        }
-<a href=#702 id=702 data-nosnippet>702</a>    }
-<a href=#703 id=703 data-nosnippet>703</a>    <span class="kw">let </span>body = NurbsBody {
-<a href=#704 id=704 data-nosnippet>704</a>        parents,
-<a href=#705 id=705 data-nosnippet>705</a>        interfaces,
-<a href=#706 id=706 data-nosnippet>706</a>        boundary_regions: regions,
-<a href=#707 id=707 data-nosnippet>707</a>        embedded_edges: Vec::new(),
-<a href=#708 id=708 data-nosnippet>708</a>    };
-<a href=#709 id=709 data-nosnippet>709</a>    body.validate_structure()<span class="question-mark">?</span>;
-<a href=#710 id=710 data-nosnippet>710</a>    <span class="prelude-val">Ok</span>(body)
-<a href=#711 id=711 data-nosnippet>711</a>}
-<a href=#712 id=712 data-nosnippet>712</a>
-<a href=#713 id=713 data-nosnippet>713</a><span class="attr">#[cfg(test)]
-<a href=#714 id=714 data-nosnippet>714</a></span><span class="kw">mod </span>stage_profile {
-<a href=#715 id=715 data-nosnippet>715</a>    <span class="doccomment">//! Diagnostic: cost of each stage of a reported section rebuild
-<a href=#716 id=716 data-nosnippet>716</a>    //! (`PATCH_HISTORY` = a section history JSON with a `base` recipe;
-<a href=#717 id=717 data-nosnippet>717</a>    //! `PATCH_CAPS` = `contour:upper:fillet|chamfer:n:d;...`).
-<a href=#718 id=718 data-nosnippet>718</a>    </span><span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#719 id=719 data-nosnippet>719</a>    <span class="kw">use </span><span class="kw">crate</span>::edge_ops::{EdgeOperation, RationalMeasure};
-<a href=#720 id=720 data-nosnippet>720</a>    <span class="kw">use </span>std::time::Instant;
-<a href=#721 id=721 data-nosnippet>721</a>
-<a href=#722 id=722 data-nosnippet>722</a>    <span class="kw">fn </span>caps() -&gt; Vec&lt;<span class="kw">super</span>::<span class="kw">super</span>::caps::CapTreatment&gt; {
-<a href=#723 id=723 data-nosnippet>723</a>        std::env::var(<span class="string">"PATCH_CAPS"</span>)
-<a href=#724 id=724 data-nosnippet>724</a>            .unwrap()
-<a href=#725 id=725 data-nosnippet>725</a>            .split(<span class="string">';'</span>)
-<a href=#726 id=726 data-nosnippet>726</a>            .map(|c| {
-<a href=#727 id=727 data-nosnippet>727</a>                <span class="kw">let </span>f: Vec&lt;<span class="kw-2">&amp;</span>str&gt; = c.split(<span class="string">':'</span>).collect();
-<a href=#728 id=728 data-nosnippet>728</a>                <span class="kw">let </span>m = RationalMeasure {
-<a href=#729 id=729 data-nosnippet>729</a>                    numerator: f[<span class="number">3</span>].parse().unwrap(),
-<a href=#730 id=730 data-nosnippet>730</a>                    denominator: f[<span class="number">4</span>].parse().unwrap(),
-<a href=#731 id=731 data-nosnippet>731</a>                };
-<a href=#732 id=732 data-nosnippet>732</a>                <span class="kw">super</span>::<span class="kw">super</span>::caps::CapTreatment {
-<a href=#733 id=733 data-nosnippet>733</a>                    contour: f[<span class="number">0</span>].into(),
-<a href=#734 id=734 data-nosnippet>734</a>                    upper: f[<span class="number">1</span>] == <span class="string">"true"</span>,
-<a href=#735 id=735 data-nosnippet>735</a>                    operation: <span class="kw">if </span>f[<span class="number">2</span>] == <span class="string">"chamfer" </span>{
-<a href=#736 id=736 data-nosnippet>736</a>                        EdgeOperation::Chamfer {
-<a href=#737 id=737 data-nosnippet>737</a>                            setback_first_mm: m,
-<a href=#738 id=738 data-nosnippet>738</a>                            setback_second_mm: m,
-<a href=#739 id=739 data-nosnippet>739</a>                        }
-<a href=#740 id=740 data-nosnippet>740</a>                    } <span class="kw">else </span>{
-<a href=#741 id=741 data-nosnippet>741</a>                        EdgeOperation::Fillet { radius_mm: m }
-<a href=#742 id=742 data-nosnippet>742</a>                    },
-<a href=#743 id=743 data-nosnippet>743</a>                }
-<a href=#744 id=744 data-nosnippet>744</a>            })
-<a href=#745 id=745 data-nosnippet>745</a>            .collect()
-<a href=#746 id=746 data-nosnippet>746</a>    }
-<a href=#747 id=747 data-nosnippet>747</a>
-<a href=#748 id=748 data-nosnippet>748</a>    <span class="attr">#[test]
-<a href=#749 id=749 data-nosnippet>749</a>    #[ignore = <span class="string">"diagnostic"</span>]
-<a href=#750 id=750 data-nosnippet>750</a>    </span><span class="kw">fn </span>section_rebuild_stage_times() {
-<a href=#751 id=751 data-nosnippet>751</a>        <span class="kw">let </span>text = std::fs::read_to_string(std::env::var(<span class="string">"PATCH_HISTORY"</span>).unwrap()).unwrap();
-<a href=#752 id=752 data-nosnippet>752</a>        <span class="kw">let </span>recipe = <span class="kw">crate</span>::json::parse(<span class="kw-2">&amp;</span>text)
-<a href=#753 id=753 data-nosnippet>753</a>            .unwrap()
-<a href=#754 id=754 data-nosnippet>754</a>            .field(<span class="string">"base"</span>)
-<a href=#755 id=755 data-nosnippet>755</a>            .unwrap()
-<a href=#756 id=756 data-nosnippet>756</a>            .clone();
-<a href=#757 id=757 data-nosnippet>757</a>        <span class="kw">let </span>caps = caps();
-<a href=#758 id=758 data-nosnippet>758</a>        <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="kw">super</span>::<span class="kw">super</span>::ring_variant_count() {
-<a href=#759 id=759 data-nosnippet>759</a>            <span class="kw">let </span>t = Instant::now();
-<a href=#760 id=760 data-nosnippet>760</a>            <span class="kw">let </span>plan = <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, k);
-<a href=#761 id=761 data-nosnippet>761</a>            <span class="kw">let </span>tp = t.elapsed();
-<a href=#762 id=762 data-nosnippet>762</a>            <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="prelude-val">Ok</span>(<span class="kw">_</span>)) = plan <span class="kw">else </span>{
-<a href=#763 id=763 data-nosnippet>763</a>                <span class="macro">println!</span>(<span class="string">"variant {k}: plan {tp:?} refused or absent"</span>);
-<a href=#764 id=764 data-nosnippet>764</a>                <span class="kw">continue</span>;
-<a href=#765 id=765 data-nosnippet>765</a>            };
-<a href=#766 id=766 data-nosnippet>766</a>            <span class="kw">let </span>fresh = || <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, k).unwrap().unwrap();
-<a href=#767 id=767 data-nosnippet>767</a>            <span class="kw">let </span>t = Instant::now();
-<a href=#768 id=768 data-nosnippet>768</a>            <span class="kw">let </span>base = checked_capped(fresh(), <span class="kw-2">&amp;</span>[], <span class="bool-val">true</span>).map(|<span class="kw">_</span>| ());
-<a href=#769 id=769 data-nosnippet>769</a>            <span class="kw">let </span>tb = t.elapsed();
-<a href=#770 id=770 data-nosnippet>770</a>            <span class="kw">let </span>t = Instant::now();
-<a href=#771 id=771 data-nosnippet>771</a>            <span class="kw">let </span>cold = checked_capped(fresh(), <span class="kw-2">&amp;</span>caps, <span class="bool-val">true</span>).map(|<span class="kw">_</span>| ());
-<a href=#772 id=772 data-nosnippet>772</a>            <span class="kw">let </span>tc = t.elapsed();
-<a href=#773 id=773 data-nosnippet>773</a>            <span class="kw">let </span>t = Instant::now();
-<a href=#774 id=774 data-nosnippet>774</a>            <span class="kw">let </span>warm = checked_capped(fresh(), <span class="kw-2">&amp;</span>caps, <span class="bool-val">true</span>).map(|<span class="kw">_</span>| ());
-<a href=#775 id=775 data-nosnippet>775</a>            <span class="kw">let </span>tw = t.elapsed();
-<a href=#776 id=776 data-nosnippet>776</a>            <span class="kw">let </span>t = Instant::now();
-<a href=#777 id=777 data-nosnippet>777</a>            <span class="kw">let </span>uncert = checked_capped(fresh(), <span class="kw-2">&amp;</span>caps, <span class="bool-val">false</span>).map(|<span class="kw">_</span>| ());
-<a href=#778 id=778 data-nosnippet>778</a>            <span class="kw">let </span>tu = t.elapsed();
-<a href=#779 id=779 data-nosnippet>779</a>            <span class="macro">println!</span>(
-<a href=#780 id=780 data-nosnippet>780</a>                <span class="string">"variant {k}: plan {tp:?}; untreated+cert {tb:?} {base:?}; treated cold {tc:?} {cold:?}; warm (fits memoized) {tw:?} {warm:?}; uncertified {tu:?} {uncert:?}"
-<a href=#781 id=781 data-nosnippet>781</a>            </span>);
-<a href=#782 id=782 data-nosnippet>782</a>        }
-<a href=#783 id=783 data-nosnippet>783</a>    }
-<a href=#784 id=784 data-nosnippet>784</a>}
-<a href=#785 id=785 data-nosnippet>785</a>
-<a href=#786 id=786 data-nosnippet>786</a><span class="attr">#[cfg(test)]
-<a href=#787 id=787 data-nosnippet>787</a></span><span class="kw">mod </span>alternate_corner_tests {
-<a href=#788 id=788 data-nosnippet>788</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#789 id=789 data-nosnippet>789</a>    <span class="kw">use </span><span class="kw">crate</span>::edge_ops::{EdgeOperation, RationalMeasure};
-<a href=#790 id=790 data-nosnippet>790</a>
-<a href=#791 id=791 data-nosnippet>791</a>    <span class="attr">#[test]
-<a href=#792 id=792 data-nosnippet>792</a>    </span><span class="kw">fn </span>alternate_corner_plans() {
-<a href=#793 id=793 data-nosnippet>793</a>        <span class="kw">let </span>first = <span class="kw">super</span>::<span class="kw">super</span>::ring_variant_count();
-<a href=#794 id=794 data-nosnippet>794</a>        <span class="kw">let </span><span class="kw-2">mut </span>seed = <span class="number">0x6e0d_2026_1204_u64</span>;
-<a href=#795 id=795 data-nosnippet>795</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">50 </span>{
-<a href=#796 id=796 data-nosnippet>796</a>            seed = seed.wrapping_mul(<span class="number">6364136223846793005</span>).wrapping_add(<span class="number">1</span>);
-<a href=#797 id=797 data-nosnippet>797</a>            <span class="kw">let </span>scale = <span class="number">1 </span>+ (seed % <span class="number">4</span>) <span class="kw">as </span>i64;
-<a href=#798 id=798 data-nosnippet>798</a>            <span class="kw">let </span>x = (seed &gt;&gt; <span class="number">17</span>) <span class="kw">as </span>i64 % <span class="number">101 </span>- <span class="number">50</span>;
-<a href=#799 id=799 data-nosnippet>799</a>            <span class="kw">let </span>y = (seed &gt;&gt; <span class="number">29</span>) <span class="kw">as </span>i64 % <span class="number">101 </span>- <span class="number">50</span>;
-<a href=#800 id=800 data-nosnippet>800</a>            <span class="kw">let </span>h = (<span class="number">6 </span>+ (seed &gt;&gt; <span class="number">43</span>) <span class="kw">as </span>i64 % <span class="number">9</span>) * scale;
-<a href=#801 id=801 data-nosnippet>801</a>            <span class="kw">let </span>a = <span class="number">14 </span>+ (seed &gt;&gt; <span class="number">7</span>) <span class="kw">as </span>i64 % <span class="number">6</span>;
-<a href=#802 id=802 data-nosnippet>802</a>            <span class="kw">let </span>vs = [
-<a href=#803 id=803 data-nosnippet>803</a>                [<span class="number">0</span>, <span class="number">0</span>],
-<a href=#804 id=804 data-nosnippet>804</a>                [a, <span class="number">0</span>],
-<a href=#805 id=805 data-nosnippet>805</a>                [a, <span class="number">12</span>],
-<a href=#806 id=806 data-nosnippet>806</a>                [a - <span class="number">4</span>, <span class="number">12</span>],
-<a href=#807 id=807 data-nosnippet>807</a>                [a - <span class="number">4</span>, <span class="number">5</span>],
-<a href=#808 id=808 data-nosnippet>808</a>                [<span class="number">4</span>, <span class="number">5</span>],
-<a href=#809 id=809 data-nosnippet>809</a>                [<span class="number">4</span>, <span class="number">12</span>],
-<a href=#810 id=810 data-nosnippet>810</a>                [<span class="number">0</span>, <span class="number">12</span>],
-<a href=#811 id=811 data-nosnippet>811</a>            ]
-<a href=#812 id=812 data-nosnippet>812</a>            .map(|[u, v]| {
-<a href=#813 id=813 data-nosnippet>813</a>                <span class="kw">let </span>(u, v) = <span class="kw">match </span>i % <span class="number">4 </span>{
-<a href=#814 id=814 data-nosnippet>814</a>                    <span class="number">0 </span>=&gt; (u, v),
-<a href=#815 id=815 data-nosnippet>815</a>                    <span class="number">1 </span>=&gt; (-v, u),
-<a href=#816 id=816 data-nosnippet>816</a>                    <span class="number">2 </span>=&gt; (-u, -v),
-<a href=#817 id=817 data-nosnippet>817</a>                    <span class="kw">_ </span>=&gt; (v, -u),
-<a href=#818 id=818 data-nosnippet>818</a>                };
-<a href=#819 id=819 data-nosnippet>819</a>                [x + scale * u, y + scale * v]
-<a href=#820 id=820 data-nosnippet>820</a>            });
-<a href=#821 id=821 data-nosnippet>821</a>            <span class="kw">let </span>recipe = <span class="kw">crate</span>::json::parse(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">r#"{{"family":"sketch_layers_v2","base_operation_id":"plate","outer":{{"id":"rim","vertices":{vs:?},"entity_ids":["a","b","c","d","e","f","g","h"]}},"operations":[],"height_mm":{h}}}"#</span>)).unwrap();
-<a href=#822 id=822 data-nosnippet>822</a>            <span class="kw">let </span>size = RationalMeasure {
-<a href=#823 id=823 data-nosnippet>823</a>                numerator: scale <span class="kw">as </span>i128,
-<a href=#824 id=824 data-nosnippet>824</a>                denominator: <span class="number">2</span>,
-<a href=#825 id=825 data-nosnippet>825</a>            };
-<a href=#826 id=826 data-nosnippet>826</a>            <span class="kw">let </span>cap = <span class="kw">super</span>::<span class="kw">super</span>::CapTreatment {
-<a href=#827 id=827 data-nosnippet>827</a>                contour: <span class="string">"rim"</span>.into(),
-<a href=#828 id=828 data-nosnippet>828</a>                upper: i % <span class="number">2 </span>== <span class="number">0</span>,
-<a href=#829 id=829 data-nosnippet>829</a>                operation: <span class="kw">if </span>i % <span class="number">3 </span>== <span class="number">0 </span>{
-<a href=#830 id=830 data-nosnippet>830</a>                    EdgeOperation::Chamfer {
-<a href=#831 id=831 data-nosnippet>831</a>                        setback_first_mm: size,
-<a href=#832 id=832 data-nosnippet>832</a>                        setback_second_mm: size,
-<a href=#833 id=833 data-nosnippet>833</a>                    }
-<a href=#834 id=834 data-nosnippet>834</a>                } <span class="kw">else </span>{
-<a href=#835 id=835 data-nosnippet>835</a>                    EdgeOperation::Fillet { radius_mm: size }
-<a href=#836 id=836 data-nosnippet>836</a>                },
-<a href=#837 id=837 data-nosnippet>837</a>            };
-<a href=#838 id=838 data-nosnippet>838</a>            <span class="kw">let </span>plan = <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, first + i / <span class="number">4 </span>% <span class="number">2</span>)
-<a href=#839 id=839 data-nosnippet>839</a>                .unwrap()
-<a href=#840 id=840 data-nosnippet>840</a>                .unwrap();
-<a href=#841 id=841 data-nosnippet>841</a>            <span class="kw">let </span>body = checked_capped(plan, <span class="kw-2">&amp;</span>[cap], <span class="bool-val">true</span>).unwrap();
-<a href=#842 id=842 data-nosnippet>842</a>            <span class="macro">assert!</span>(!body.certified_spans(<span class="number">4096</span>).unwrap().is_empty());
-<a href=#843 id=843 data-nosnippet>843</a>            <span class="macro">assert!</span>(<span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, first + <span class="number">2</span>).is_none());
-<a href=#844 id=844 data-nosnippet>844</a>        }
-<a href=#845 id=845 data-nosnippet>845</a>    }
-<a href=#846 id=846 data-nosnippet>846</a>}
+<a href=#371 id=371 data-nosnippet>371</a>    <span class="kw">let </span><span class="kw-2">mut </span>seen = Vec::new();
+<a href=#372 id=372 data-nosnippet>372</a>    <span class="kw">for </span>k <span class="kw">in </span>plans {
+<a href=#373 id=373 data-nosnippet>373</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(plan) = <span class="kw">super</span>::ring_plan_once(recipe, k, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;mut </span>seen)) <span class="kw">else </span>{
+<a href=#374 id=374 data-nosnippet>374</a>            <span class="kw">continue</span>;
+<a href=#375 id=375 data-nosnippet>375</a>        };
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="kw">match </span>plan.and_then(|p| checked_capped(p, caps, <span class="bool-val">true</span>)) {
+<a href=#377 id=377 data-nosnippet>377</a>            <span class="prelude-val">Ok</span>(body) =&gt; {
+<a href=#378 id=378 data-nosnippet>378</a>                <span class="kw">return </span><span class="prelude-val">Ok</span>(CappedBody {
+<a href=#379 id=379 data-nosnippet>379</a>                    body,
+<a href=#380 id=380 data-nosnippet>380</a>                    variant: k,
+<a href=#381 id=381 data-nosnippet>381</a>                    on_base_plan: k == base,
+<a href=#382 id=382 data-nosnippet>382</a>                })
+<a href=#383 id=383 data-nosnippet>383</a>            }
+<a href=#384 id=384 data-nosnippet>384</a>            <span class="prelude-val">Err</span>(e) =&gt; refusal = refusal.or(<span class="prelude-val">Some</span>(e)),
+<a href=#385 id=385 data-nosnippet>385</a>        }
+<a href=#386 id=386 data-nosnippet>386</a>    }
+<a href=#387 id=387 data-nosnippet>387</a>    <span class="prelude-val">Err</span>(refusal.unwrap_or(<span class="string">"section_patches_no_ring_plan"</span>))
+<a href=#388 id=388 data-nosnippet>388</a>}
+<a href=#389 id=389 data-nosnippet>389</a>
+<a href=#390 id=390 data-nosnippet>390</a><span class="doccomment">/// Trusted replay of an accepted history: the recorded plan variant, the
+<a href=#391 id=391 data-nosnippet>391</a>/// cap cells not certified again (they were certified when the history was
+<a href=#392 id=392 data-nosnippet>392</a>/// accepted; the caller compares the rebuilt boundary with the host).
+<a href=#393 id=393 data-nosnippet>393</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>native_body_replayed(
+<a href=#394 id=394 data-nosnippet>394</a>    recipe: <span class="kw-2">&amp;</span>Json,
+<a href=#395 id=395 data-nosnippet>395</a>    caps: <span class="kw-2">&amp;</span>[<span class="kw">super</span>::caps::CapTreatment],
+<a href=#396 id=396 data-nosnippet>396</a>    variant: usize,
+<a href=#397 id=397 data-nosnippet>397</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
+<a href=#398 id=398 data-nosnippet>398</a>    <span class="kw">let </span>plan =
+<a href=#399 id=399 data-nosnippet>399</a>        <span class="kw">super</span>::ring_plan(recipe, variant).ok_or(<span class="string">"section_history_unknown_plan_variant"</span>)<span class="question-mark">??</span>;
+<a href=#400 id=400 data-nosnippet>400</a>    checked_capped(plan, caps, <span class="bool-val">false</span>)
+<a href=#401 id=401 data-nosnippet>401</a>}
+<a href=#402 id=402 data-nosnippet>402</a>
+<a href=#403 id=403 data-nosnippet>403</a><span class="doccomment">/// Whether `other` differs from `base` as a map (cell nets compared after
+<a href=#404 id=404 data-nosnippet>404</a>/// exact elevation to common degrees, so that a different representation of
+<a href=#405 id=405 data-nosnippet>405</a>/// the same map does not count).
+<a href=#406 id=406 data-nosnippet>406</a></span><span class="kw">fn </span>moves(base: <span class="kw-2">&amp;</span>CoonsPatch, other: <span class="kw-2">&amp;</span>CoonsPatch) -&gt; <span class="prelude-ty">Result</span>&lt;bool&gt; {
+<a href=#407 id=407 data-nosnippet>407</a>    <span class="kw">for </span>((d0, n0), (d1, n1)) <span class="kw">in </span>base.nets.iter().zip(<span class="kw-2">&amp;</span>other.nets) {
+<a href=#408 id=408 data-nosnippet>408</a>        <span class="kw">let </span>target = [d0[<span class="number">0</span>].max(d1[<span class="number">0</span>]), d0[<span class="number">1</span>].max(d1[<span class="number">1</span>])];
+<a href=#409 id=409 data-nosnippet>409</a>        <span class="kw">if </span>elevate_net(<span class="kw-2">*</span>d0, n0, target)<span class="question-mark">? </span>!= elevate_net(<span class="kw-2">*</span>d1, n1, target)<span class="question-mark">? </span>{
+<a href=#410 id=410 data-nosnippet>410</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="bool-val">true</span>);
+<a href=#411 id=411 data-nosnippet>411</a>        }
+<a href=#412 id=412 data-nosnippet>412</a>    }
+<a href=#413 id=413 data-nosnippet>413</a>    <span class="prelude-val">Ok</span>(<span class="bool-val">false</span>)
+<a href=#414 id=414 data-nosnippet>414</a>}
+<a href=#415 id=415 data-nosnippet>415</a>
+<a href=#416 id=416 data-nosnippet>416</a><span class="kw">fn </span>build(plan: <span class="kw-2">&amp;</span>Planned, caps: <span class="kw-2">&amp;</span>[CapLayer], certified: bool) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
+<a href=#417 id=417 data-nosnippet>417</a>    <span class="kw">let </span>sketch = <span class="kw-2">&amp;</span>plan.sketch;
+<a href=#418 id=418 data-nosnippet>418</a>    <span class="kw">let </span>base = sketch.base_operation_id.as_str();
+<a href=#419 id=419 data-nosnippet>419</a>    <span class="kw">let </span>top = plan.layers.len() - <span class="number">1</span>;
+<a href=#420 id=420 data-nosnippet>420</a>    <span class="kw">let </span>owner: BTreeMap&lt;usize, (usize, usize)&gt; = plan
+<a href=#421 id=421 data-nosnippet>421</a>        .items
+<a href=#422 id=422 data-nosnippet>422</a>        .iter()
+<a href=#423 id=423 data-nosnippet>423</a>        .enumerate()
+<a href=#424 id=424 data-nosnippet>424</a>        .flat_map(|(i, item)| {
+<a href=#425 id=425 data-nosnippet>425</a>            item.face
+<a href=#426 id=426 data-nosnippet>426</a>                .cycle
+<a href=#427 id=427 data-nosnippet>427</a>                .iter()
+<a href=#428 id=428 data-nosnippet>428</a>                .enumerate()
+<a href=#429 id=429 data-nosnippet>429</a>                .map(<span class="kw">move </span>|(k, <span class="kw-2">&amp;</span>h)| (h, (i, k)))
+<a href=#430 id=430 data-nosnippet>430</a>        })
+<a href=#431 id=431 data-nosnippet>431</a>        .collect();
+<a href=#432 id=432 data-nosnippet>432</a>    <span class="kw">let </span>patch_of: BTreeMap&lt;(usize, usize), <span class="kw-2">&amp;</span>CoonsPatch&gt; =
+<a href=#433 id=433 data-nosnippet>433</a>        plan.patches.iter().map(|(i, l, p)| ((<span class="kw-2">*</span>i, <span class="kw-2">*</span>l), p)).collect();
+<a href=#434 id=434 data-nosnippet>434</a>    <span class="kw">let </span><span class="kw-2">mut </span>parents = Vec::new();
+<a href=#435 id=435 data-nosnippet>435</a>    <span class="kw">for </span>(i, l, patch) <span class="kw">in </span><span class="kw-2">&amp;</span>plan.patches {
+<a href=#436 id=436 data-nosnippet>436</a>        <span class="kw">let </span>target = plan.degree_targets.as_ref().map_or([<span class="number">0</span>, <span class="number">0</span>], |t| t[<span class="kw-2">*</span>i]);
+<a href=#437 id=437 data-nosnippet>437</a>        <span class="kw">let </span>z = <span class="kw-2">&amp;</span>plan.layers[<span class="kw-2">*</span>l];
+<a href=#438 id=438 data-nosnippet>438</a>        <span class="kw">let </span>treatments = caps
+<a href=#439 id=439 data-nosnippet>439</a>            .iter()
+<a href=#440 id=440 data-nosnippet>440</a>            .filter(|(cz, <span class="kw">_</span>, <span class="kw">_</span>)| cz == z)
+<a href=#441 id=441 data-nosnippet>441</a>            .map(|(<span class="kw">_</span>, cap, fields)| {
+<a href=#442 id=442 data-nosnippet>442</a>                <span class="kw">let </span>a = <span class="kw">super</span>::caps::sizes(cap.operation)<span class="question-mark">?</span>[<span class="number">0</span>].clone();
+<a href=#443 id=443 data-nosnippet>443</a>                <span class="comment">// Patch sides on the treated contours (contact rails).
+<a href=#444 id=444 data-nosnippet>444</a>                </span><span class="kw">let </span>walls = patch
+<a href=#445 id=445 data-nosnippet>445</a>                    .layout
+<a href=#446 id=446 data-nosnippet>446</a>                    .iter()
+<a href=#447 id=447 data-nosnippet>447</a>                    .filter(|piece| {
+<a href=#448 id=448 data-nosnippet>448</a>                        <span class="macro">matches!</span>(<span class="kw-2">&amp;</span>plan.items[<span class="kw-2">*</span>i].face.sides[piece.origin].<span class="number">1</span>,
+<a href=#449 id=449 data-nosnippet>449</a>                            Origin::Contour { contour, .. } <span class="kw">if </span>fields.iter().any(|(k, <span class="kw">_</span>)| k == contour))
+<a href=#450 id=450 data-nosnippet>450</a>                    })
+<a href=#451 id=451 data-nosnippet>451</a>                    .map(|piece| {
+<a href=#452 id=452 data-nosnippet>452</a>                        <span class="kw">let </span>(axis, upper) = <span class="kw">match </span>piece.side {
+<a href=#453 id=453 data-nosnippet>453</a>                            <span class="number">0 </span>=&gt; (<span class="number">1</span>, <span class="bool-val">false</span>),
+<a href=#454 id=454 data-nosnippet>454</a>                            <span class="number">1 </span>=&gt; (<span class="number">0</span>, <span class="bool-val">true</span>),
+<a href=#455 id=455 data-nosnippet>455</a>                            <span class="number">2 </span>=&gt; (<span class="number">1</span>, <span class="bool-val">true</span>),
+<a href=#456 id=456 data-nosnippet>456</a>                            <span class="kw">_ </span>=&gt; (<span class="number">0</span>, <span class="bool-val">false</span>),
+<a href=#457 id=457 data-nosnippet>457</a>                        };
+<a href=#458 id=458 data-nosnippet>458</a>                        (axis, upper, piece.interval.clone())
+<a href=#459 id=459 data-nosnippet>459</a>                    })
+<a href=#460 id=460 data-nosnippet>460</a>                    .collect();
+<a href=#461 id=461 data-nosnippet>461</a>                <span class="prelude-val">Ok</span>(<span class="kw">super</span>::cap_parent::CapInput {
+<a href=#462 id=462 data-nosnippet>462</a>                    moved: <span class="kw">super</span>::caps::moved_patch(plan, <span class="kw-2">*</span>i, fields, <span class="kw-2">&amp;</span>a, z)<span class="question-mark">?</span>,
+<a href=#463 id=463 data-nosnippet>463</a>                    unit: <span class="kw">super</span>::caps::unit_patch(plan, <span class="kw-2">*</span>i, fields, z)<span class="question-mark">?</span>,
+<a href=#464 id=464 data-nosnippet>464</a>                    cap,
+<a href=#465 id=465 data-nosnippet>465</a>                    walls,
+<a href=#466 id=466 data-nosnippet>466</a>                })
+<a href=#467 id=467 data-nosnippet>467</a>            })
+<a href=#468 id=468 data-nosnippet>468</a>            .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#469 id=469 data-nosnippet>469</a>        <span class="comment">// Only the treatments that move this parent (displacement or
+<a href=#470 id=470 data-nosnippet>470</a>        // localization nonzero): every other parent stays the base parent,
+<a href=#471 id=471 data-nosnippet>471</a>        // byte-identical (locality).
+<a href=#472 id=472 data-nosnippet>472</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>moving = Vec::new();
+<a href=#473 id=473 data-nosnippet>473</a>        <span class="kw">for </span>t <span class="kw">in </span>treatments {
+<a href=#474 id=474 data-nosnippet>474</a>            <span class="kw">if </span>moves(patch, <span class="kw-2">&amp;</span>t.moved)<span class="question-mark">? </span>|| moves(patch, <span class="kw-2">&amp;</span>t.unit)<span class="question-mark">? </span>{
+<a href=#475 id=475 data-nosnippet>475</a>                moving.push(t);
+<a href=#476 id=476 data-nosnippet>476</a>            }
+<a href=#477 id=477 data-nosnippet>477</a>        }
+<a href=#478 id=478 data-nosnippet>478</a>        <span class="kw">let </span>treatments = moving;
+<a href=#479 id=479 data-nosnippet>479</a>        <span class="kw">if </span>!treatments.is_empty() {
+<a href=#480 id=480 data-nosnippet>480</a>            parents.push(<span class="kw">super</span>::caps::parent(
+<a href=#481 id=481 data-nosnippet>481</a>                parent_id(<span class="kw-2">*</span>i, <span class="kw-2">*</span>l),
+<a href=#482 id=482 data-nosnippet>482</a>                patch,
+<a href=#483 id=483 data-nosnippet>483</a>                <span class="kw-2">&amp;</span>treatments,
+<a href=#484 id=484 data-nosnippet>484</a>                z,
+<a href=#485 id=485 data-nosnippet>485</a>                target,
+<a href=#486 id=486 data-nosnippet>486</a>                <span class="kw-2">&amp;</span>elevate_net,
+<a href=#487 id=487 data-nosnippet>487</a>                <span class="kw-2">&amp;</span>knots,
+<a href=#488 id=488 data-nosnippet>488</a>                certified,
+<a href=#489 id=489 data-nosnippet>489</a>            )<span class="question-mark">?</span>);
+<a href=#490 id=490 data-nosnippet>490</a>        } <span class="kw">else </span>{
+<a href=#491 id=491 data-nosnippet>491</a>            parents.push(parent(parent_id(<span class="kw-2">*</span>i, <span class="kw-2">*</span>l), patch, z, target)<span class="question-mark">?</span>);
+<a href=#492 id=492 data-nosnippet>492</a>        }
+<a href=#493 id=493 data-nosnippet>493</a>    }
+<a href=#494 id=494 data-nosnippet>494</a>    <span class="kw">let </span><span class="kw-2">mut </span>interfaces = Vec::new();
+<a href=#495 id=495 data-nosnippet>495</a>    <span class="kw">let </span><span class="kw-2">mut </span>regions = Vec::new();
+<a href=#496 id=496 data-nosnippet>496</a>    <span class="kw">for </span>(<span class="kw-2">&amp;</span>(i, l), patch) <span class="kw">in </span><span class="kw-2">&amp;</span>patch_of {
+<a href=#497 id=497 data-nosnippet>497</a>        <span class="kw">let </span>id = parent_id(i, l);
+<a href=#498 id=498 data-nosnippet>498</a>        <span class="kw">let </span>item = <span class="kw-2">&amp;</span>plan.items[i];
+<a href=#499 id=499 data-nosnippet>499</a>        <span class="kw">for </span>piece <span class="kw">in </span><span class="kw-2">&amp;</span>patch.layout {
+<a href=#500 id=500 data-nosnippet>500</a>            <span class="kw">let </span>h = item.face.cycle[piece.origin];
+<a href=#501 id=501 data-nosnippet>501</a>            <span class="kw">let </span>twin = owner.get(<span class="kw-2">&amp;</span>(h ^ <span class="number">1</span>)).copied();
+<a href=#502 id=502 data-nosnippet>502</a>            <span class="kw">let </span>neighbour = twin.filter(|<span class="kw-2">&amp;</span>(j, <span class="kw">_</span>)| plan.items[j].layers[l]);
+<a href=#503 id=503 data-nosnippet>503</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>((j, k)) = neighbour {
+<a href=#504 id=504 data-nosnippet>504</a>                <span class="kw">if </span>(j, l) &lt; (i, l) {
+<a href=#505 id=505 data-nosnippet>505</a>                    <span class="kw">continue</span>; <span class="comment">// emitted from the other side
+<a href=#506 id=506 data-nosnippet>506</a>                </span>}
+<a href=#507 id=507 data-nosnippet>507</a>                <span class="kw">let </span>other = patch_of[<span class="kw-2">&amp;</span>(j, l)];
+<a href=#508 id=508 data-nosnippet>508</a>                <span class="kw">let </span>[theirs] = other
+<a href=#509 id=509 data-nosnippet>509</a>                    .layout
+<a href=#510 id=510 data-nosnippet>510</a>                    .iter()
+<a href=#511 id=511 data-nosnippet>511</a>                    .filter(|p| p.origin == k)
+<a href=#512 id=512 data-nosnippet>512</a>                    .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;()[..]
+<a href=#513 id=513 data-nosnippet>513</a>                <span class="kw">else </span>{
+<a href=#514 id=514 data-nosnippet>514</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_split_interface"</span>);
+<a href=#515 id=515 data-nosnippet>515</a>                };
+<a href=#516 id=516 data-nosnippet>516</a>                <span class="kw">if </span>patch
+<a href=#517 id=517 data-nosnippet>517</a>                    .layout
+<a href=#518 id=518 data-nosnippet>518</a>                    .iter()
+<a href=#519 id=519 data-nosnippet>519</a>                    .filter(|p| p.origin == piece.origin)
+<a href=#520 id=520 data-nosnippet>520</a>                    .count()
+<a href=#521 id=521 data-nosnippet>521</a>                    != <span class="number">1
+<a href=#522 id=522 data-nosnippet>522</a>                </span>{
+<a href=#523 id=523 data-nosnippet>523</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_split_interface"</span>);
+<a href=#524 id=524 data-nosnippet>524</a>                }
+<a href=#525 id=525 data-nosnippet>525</a>                <span class="comment">// Both half-edges run in opposite directions: the two side
+<a href=#526 id=526 data-nosnippet>526</a>                // parameters agree when exactly one of them runs backwards.
+<a href=#527 id=527 data-nosnippet>527</a>                </span><span class="kw">let </span>flip = piece.forward == theirs.forward;
+<a href=#528 id=528 data-nosnippet>528</a>                interfaces.push(VolumeInterface {
+<a href=#529 id=529 data-nosnippet>529</a>                    first: side_region(<span class="kw-2">&amp;</span>id, piece)<span class="question-mark">?</span>,
+<a href=#530 id=530 data-nosnippet>530</a>                    second: side_region(<span class="kw-2">&amp;</span>parent_id(j, l), theirs)<span class="question-mark">?</span>,
+<a href=#531 id=531 data-nosnippet>531</a>                    orientation: Orientation {
+<a href=#532 id=532 data-nosnippet>532</a>                        swap: <span class="bool-val">false</span>,
+<a href=#533 id=533 data-nosnippet>533</a>                        flip_first: flip,
+<a href=#534 id=534 data-nosnippet>534</a>                        flip_second: <span class="bool-val">false</span>,
+<a href=#535 id=535 data-nosnippet>535</a>                    },
+<a href=#536 id=536 data-nosnippet>536</a>                });
+<a href=#537 id=537 data-nosnippet>537</a>                <span class="kw">continue</span>;
+<a href=#538 id=538 data-nosnippet>538</a>            }
+<a href=#539 id=539 data-nosnippet>539</a>            <span class="kw">let </span>Origin::Contour {
+<a href=#540 id=540 data-nosnippet>540</a>                contour,
+<a href=#541 id=541 data-nosnippet>541</a>                entity,
+<a href=#542 id=542 data-nosnippet>542</a>                source,
+<a href=#543 id=543 data-nosnippet>543</a>            } = <span class="kw-2">&amp;</span>item.face.sides[piece.origin].<span class="number">1
+<a href=#544 id=544 data-nosnippet>544</a>            </span><span class="kw">else </span>{
+<a href=#545 id=545 data-nosnippet>545</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section_patches_cut_without_material"</span>);
+<a href=#546 id=546 data-nosnippet>546</a>            };
+<a href=#547 id=547 data-nosnippet>547</a>            <span class="kw">let </span>region = side_region(<span class="kw-2">&amp;</span>id, piece)<span class="question-mark">?</span>;
+<a href=#548 id=548 data-nosnippet>548</a>            <span class="kw">let </span><span class="kw-2">mut </span>metadata = <span class="kw">match </span>source {
+<a href=#549 id=549 data-nosnippet>549</a>                <span class="prelude-val">None </span>=&gt; object([]),
+<a href=#550 id=550 data-nosnippet>550</a>                <span class="prelude-val">Some</span>((span, interval)) =&gt; {
+<a href=#551 id=551 data-nosnippet>551</a>                    source_domain(entity, <span class="kw-2">*</span>span, interval, piece, h % <span class="number">2 </span>== <span class="number">1</span>)<span class="question-mark">?
+<a href=#552 id=552 data-nosnippet>552</a>                </span>}
+<a href=#553 id=553 data-nosnippet>553</a>            };
+<a href=#554 id=554 data-nosnippet>554</a>            <span class="comment">// Walls of a treated cap layer are the treatment surface.
+<a href=#555 id=555 data-nosnippet>555</a>            </span><span class="kw">let </span>treated = caps
+<a href=#556 id=556 data-nosnippet>556</a>                .iter()
+<a href=#557 id=557 data-nosnippet>557</a>                .filter(|(cz, <span class="kw">_</span>, fields)| {
+<a href=#558 id=558 data-nosnippet>558</a>                    cz == <span class="kw-2">&amp;</span>plan.layers[l] &amp;&amp; fields.iter().any(|(k, <span class="kw">_</span>)| k == contour)
+<a href=#559 id=559 data-nosnippet>559</a>                })
+<a href=#560 id=560 data-nosnippet>560</a>                .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#561 id=561 data-nosnippet>561</a>            <span class="comment">// A curve contour's treatment surface is a certified
+<a href=#562 id=562 data-nosnippet>562</a>            // approximation: record method and bound (AGENTS §4).
+<a href=#563 id=563 data-nosnippet>563</a>            </span><span class="kw">let </span>approximated = treated
+<a href=#564 id=564 data-nosnippet>564</a>                .iter()
+<a href=#565 id=565 data-nosnippet>565</a>                .any(|(<span class="kw">_</span>, <span class="kw">_</span>, fields)| fields.iter().any(|(k, f)| k == contour &amp;&amp; f.approximates()));
+<a href=#566 id=566 data-nosnippet>566</a>            <span class="kw">if let </span>(<span class="bool-val">true</span>, Json::Object(fields)) = (approximated, <span class="kw-2">&amp;mut </span>metadata) {
+<a href=#567 id=567 data-nosnippet>567</a>                <span class="kw">let </span>bound = <span class="kw">crate</span>::tolerance::APPROX;
+<a href=#568 id=568 data-nosnippet>568</a>                fields.insert(
+<a href=#569 id=569 data-nosnippet>569</a>                    <span class="string">"offset_approximation"</span>.into(),
+<a href=#570 id=570 data-nosnippet>570</a>                    object([
+<a href=#571 id=571 data-nosnippet>571</a>                        (<span class="string">"method"</span>, Json::String(<span class="string">"certified_normal_fit"</span>.into())),
+<a href=#572 id=572 data-nosnippet>572</a>                        (
+<a href=#573 id=573 data-nosnippet>573</a>                            <span class="string">"bound_mm"</span>,
+<a href=#574 id=574 data-nosnippet>574</a>                            Json::Array(<span class="macro">vec!</span>[
+<a href=#575 id=575 data-nosnippet>575</a>                                Json::Number(bound.numerator.to_string()),
+<a href=#576 id=576 data-nosnippet>576</a>                                Json::Number(bound.denominator.to_string()),
+<a href=#577 id=577 data-nosnippet>577</a>                            ]),
+<a href=#578 id=578 data-nosnippet>578</a>                        ),
+<a href=#579 id=579 data-nosnippet>579</a>                    ]),
+<a href=#580 id=580 data-nosnippet>580</a>                );
+<a href=#581 id=581 data-nosnippet>581</a>            }
+<a href=#582 id=582 data-nosnippet>582</a>            <span class="kw">let </span>wall_role = |cap: <span class="kw-2">&amp;</span><span class="kw">super</span>::caps::CapTreatment| <span class="kw">match </span>cap.operation {
+<a href=#583 id=583 data-nosnippet>583</a>                <span class="kw">crate</span>::edge_ops::EdgeOperation::Fillet { .. } =&gt; <span class="string">"cap_fillet"</span>,
+<a href=#584 id=584 data-nosnippet>584</a>                <span class="kw">crate</span>::edge_ops::EdgeOperation::Chamfer { .. } =&gt; <span class="string">"cap_chamfer"</span>,
+<a href=#585 id=585 data-nosnippet>585</a>            };
+<a href=#586 id=586 data-nosnippet>586</a>            <span class="kw">let </span>wall = |region: BoundaryRegion, role: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str| {
+<a href=#587 id=587 data-nosnippet>587</a>                <span class="kw">if </span><span class="kw-2">*</span>contour == <span class="number">0 </span>{
+<a href=#588 id=588 data-nosnippet>588</a>                    design(
+<a href=#589 id=589 data-nosnippet>589</a>                        region,
+<a href=#590 id=590 data-nosnippet>590</a>                        <span class="macro">format!</span>(<span class="string">"outer/{}"</span>, sketch.outer.recipe_id),
+<a href=#591 id=591 data-nosnippet>591</a>                        lineage(base, role, <span class="prelude-val">Some</span>(entity)),
+<a href=#592 id=592 data-nosnippet>592</a>                    )
+<a href=#593 id=593 data-nosnippet>593</a>                } <span class="kw">else </span>{
+<a href=#594 id=594 data-nosnippet>594</a>                    <span class="kw">let </span>op = <span class="kw-2">&amp;</span>sketch.operations[contour - <span class="number">1</span>];
+<a href=#595 id=595 data-nosnippet>595</a>                    design(
+<a href=#596 id=596 data-nosnippet>596</a>                        region,
+<a href=#597 id=597 data-nosnippet>597</a>                        <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, op.contour.recipe_id),
+<a href=#598 id=598 data-nosnippet>598</a>                        lineage(<span class="kw-2">&amp;</span>op.operation_id, role, <span class="prelude-val">Some</span>(entity)),
+<a href=#599 id=599 data-nosnippet>599</a>                    )
+<a href=#600 id=600 data-nosnippet>600</a>                }
+<a href=#601 id=601 data-nosnippet>601</a>            };
+<a href=#602 id=602 data-nosnippet>602</a>            <span class="kw">let </span>plain = <span class="kw">if </span><span class="kw-2">*</span>contour == <span class="number">0 </span>{
+<a href=#603 id=603 data-nosnippet>603</a>                <span class="string">"lateral"
+<a href=#604 id=604 data-nosnippet>604</a>            </span>} <span class="kw">else </span>{
+<a href=#605 id=605 data-nosnippet>605</a>                <span class="kw">let </span>op = <span class="kw-2">&amp;</span>sketch.operations[contour - <span class="number">1</span>];
+<a href=#606 id=606 data-nosnippet>606</a>                <span class="kw">if </span>op.z[<span class="number">0</span>] == Q::from_integer(<span class="number">0</span>.into()) &amp;&amp; op.z[<span class="number">1</span>] == sketch.height {
+<a href=#607 id=607 data-nosnippet>607</a>                    <span class="string">"through_wall"
+<a href=#608 id=608 data-nosnippet>608</a>                </span>} <span class="kw">else </span>{
+<a href=#609 id=609 data-nosnippet>609</a>                    <span class="string">"pocket_wall"
+<a href=#610 id=610 data-nosnippet>610</a>                </span>}
+<a href=#611 id=611 data-nosnippet>611</a>            };
+<a href=#612 id=612 data-nosnippet>612</a>            <span class="comment">// Both cap surfaces and the remaining wall belong to regions
+<a href=#613 id=613 data-nosnippet>613</a>            // of the same parent side; split only its design-domain cover.
+<a href=#614 id=614 data-nosnippet>614</a>            </span><span class="kw">let </span>z = <span class="kw-2">&amp;</span>plan.layers[l];
+<a href=#615 id=615 data-nosnippet>615</a>            <span class="kw">let </span><span class="kw-2">mut </span>intervals = Vec::new();
+<a href=#616 id=616 data-nosnippet>616</a>            <span class="kw">let </span><span class="kw-2">mut </span>breaks = <span class="macro">vec!</span>[Q::from_integer(<span class="number">0</span>.into()), Q::from_integer(<span class="number">1</span>.into())];
+<a href=#617 id=617 data-nosnippet>617</a>            <span class="kw">for </span>(<span class="kw">_</span>, cap, <span class="kw">_</span>) <span class="kw">in </span><span class="kw-2">&amp;</span>treated {
+<a href=#618 id=618 data-nosnippet>618</a>                <span class="kw">let </span>range = <span class="kw">super</span>::cap_parent::interval(z, cap)<span class="question-mark">?</span>;
+<a href=#619 id=619 data-nosnippet>619</a>                <span class="kw">let </span>[lo, hi] = range.map(|v| (v - <span class="kw-2">&amp;</span>z[<span class="number">0</span>]) / (<span class="kw-2">&amp;</span>z[<span class="number">1</span>] - <span class="kw-2">&amp;</span>z[<span class="number">0</span>]));
+<a href=#620 id=620 data-nosnippet>620</a>                breaks.extend([lo.clone(), hi.clone()]);
+<a href=#621 id=621 data-nosnippet>621</a>                intervals.push((lo, hi, cap));
+<a href=#622 id=622 data-nosnippet>622</a>            }
+<a href=#623 id=623 data-nosnippet>623</a>            breaks.sort();
+<a href=#624 id=624 data-nosnippet>624</a>            breaks.dedup();
+<a href=#625 id=625 data-nosnippet>625</a>            <span class="kw">let </span><span class="kw-2">mut </span>pieces = Vec::new();
+<a href=#626 id=626 data-nosnippet>626</a>            <span class="kw">for </span>interval <span class="kw">in </span>breaks.windows(<span class="number">2</span>) {
+<a href=#627 id=627 data-nosnippet>627</a>                <span class="kw">let </span><span class="kw-2">mut </span>part = region.clone();
+<a href=#628 id=628 data-nosnippet>628</a>                part.domain[<span class="number">1</span>] = [ratio(<span class="kw-2">&amp;</span>interval[<span class="number">0</span>])<span class="question-mark">?</span>, ratio(<span class="kw-2">&amp;</span>interval[<span class="number">1</span>])<span class="question-mark">?</span>];
+<a href=#629 id=629 data-nosnippet>629</a>                <span class="kw">let </span>cap = intervals
+<a href=#630 id=630 data-nosnippet>630</a>                    .iter()
+<a href=#631 id=631 data-nosnippet>631</a>                    .find(|(lo, hi, <span class="kw">_</span>)| lo &lt;= <span class="kw-2">&amp;</span>interval[<span class="number">0</span>] &amp;&amp; <span class="kw-2">&amp;</span>interval[<span class="number">1</span>] &lt;= hi)
+<a href=#632 id=632 data-nosnippet>632</a>                    .map(|(<span class="kw">_</span>, <span class="kw">_</span>, cap)| <span class="kw-2">*</span>cap);
+<a href=#633 id=633 data-nosnippet>633</a>                <span class="kw">let </span>role = cap.map_or(plain, wall_role);
+<a href=#634 id=634 data-nosnippet>634</a>                pieces.push((part, role, cap.map(|c| c.upper)));
+<a href=#635 id=635 data-nosnippet>635</a>            }
+<a href=#636 id=636 data-nosnippet>636</a>            <span class="kw">for </span>(region, role, cap_upper) <span class="kw">in </span>pieces {
+<a href=#637 id=637 data-nosnippet>637</a>                <span class="kw">let </span><span class="kw-2">mut </span>m = metadata.clone();
+<a href=#638 id=638 data-nosnippet>638</a>                <span class="kw">if let </span>Json::Object(f) = <span class="kw-2">&amp;mut </span>m {
+<a href=#639 id=639 data-nosnippet>639</a>                    <span class="kw">match </span>cap_upper {
+<a href=#640 id=640 data-nosnippet>640</a>                        <span class="prelude-val">None </span>=&gt; {
+<a href=#641 id=641 data-nosnippet>641</a>                            f.remove(<span class="string">"offset_approximation"</span>);
+<a href=#642 id=642 data-nosnippet>642</a>                        }
+<a href=#643 id=643 data-nosnippet>643</a>                        <span class="comment">// The treated cap side, as recorded by the native
+<a href=#644 id=644 data-nosnippet>644</a>                        // editor (its rails and treated-contour checks).
+<a href=#645 id=645 data-nosnippet>645</a>                        </span><span class="prelude-val">Some</span>(upper) =&gt; {
+<a href=#646 id=646 data-nosnippet>646</a>                            f.insert(
+<a href=#647 id=647 data-nosnippet>647</a>                                <span class="string">"contact_rails"</span>.into(),
+<a href=#648 id=648 data-nosnippet>648</a>                                <span class="kw">crate</span>::json::object([
+<a href=#649 id=649 data-nosnippet>649</a>                                    (
+<a href=#650 id=650 data-nosnippet>650</a>                                        <span class="string">"cap"</span>,
+<a href=#651 id=651 data-nosnippet>651</a>                                        Json::String(<span class="kw">if </span>upper { <span class="string">"end" </span>} <span class="kw">else </span>{ <span class="string">"start" </span>}.into()),
+<a href=#652 id=652 data-nosnippet>652</a>                                    ),
+<a href=#653 id=653 data-nosnippet>653</a>                                    (
+<a href=#654 id=654 data-nosnippet>654</a>                                        <span class="string">"wall"</span>,
+<a href=#655 id=655 data-nosnippet>655</a>                                        Json::String(<span class="kw">if </span>upper { <span class="string">"below" </span>} <span class="kw">else </span>{ <span class="string">"above" </span>}.into()),
+<a href=#656 id=656 data-nosnippet>656</a>                                    ),
+<a href=#657 id=657 data-nosnippet>657</a>                                ]),
+<a href=#658 id=658 data-nosnippet>658</a>                            );
+<a href=#659 id=659 data-nosnippet>659</a>                        }
+<a href=#660 id=660 data-nosnippet>660</a>                    }
+<a href=#661 id=661 data-nosnippet>661</a>                }
+<a href=#662 id=662 data-nosnippet>662</a>                regions.push(with_metadata(wall(region, role), m));
+<a href=#663 id=663 data-nosnippet>663</a>            }
+<a href=#664 id=664 data-nosnippet>664</a>        }
+<a href=#665 id=665 data-nosnippet>665</a>        <span class="comment">// Lower and upper ends of the layer.
+<a href=#666 id=666 data-nosnippet>666</a>        </span><span class="kw">for </span>upper <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
+<a href=#667 id=667 data-nosnippet>667</a>            <span class="kw">let </span>next = <span class="kw">if </span>upper { l + <span class="number">1 </span>} <span class="kw">else </span>{ l.wrapping_sub(<span class="number">1</span>) };
+<a href=#668 id=668 data-nosnippet>668</a>            <span class="kw">let </span>outside = <span class="kw">if </span>upper { l == top } <span class="kw">else </span>{ l == <span class="number">0 </span>};
+<a href=#669 id=669 data-nosnippet>669</a>            <span class="kw">if </span>outside {
+<a href=#670 id=670 data-nosnippet>670</a>                <span class="kw">let </span>(feature, role) = <span class="kw">if </span>upper {
+<a href=#671 id=671 data-nosnippet>671</a>                    (<span class="string">"end"</span>, <span class="string">"cap_end"</span>)
+<a href=#672 id=672 data-nosnippet>672</a>                } <span class="kw">else </span>{
+<a href=#673 id=673 data-nosnippet>673</a>                    (<span class="string">"start"</span>, <span class="string">"cap_start"</span>)
+<a href=#674 id=674 data-nosnippet>674</a>                };
+<a href=#675 id=675 data-nosnippet>675</a>                regions.push(design(
+<a href=#676 id=676 data-nosnippet>676</a>                    cap_region(<span class="kw-2">&amp;</span>id, upper),
+<a href=#677 id=677 data-nosnippet>677</a>                    feature.into(),
+<a href=#678 id=678 data-nosnippet>678</a>                    lineage(base, role, <span class="prelude-val">None</span>),
+<a href=#679 id=679 data-nosnippet>679</a>                ));
+<a href=#680 id=680 data-nosnippet>680</a>            } <span class="kw">else if </span>item.layers[next] {
+<a href=#681 id=681 data-nosnippet>681</a>                <span class="kw">if </span>upper {
+<a href=#682 id=682 data-nosnippet>682</a>                    interfaces.push(VolumeInterface {
+<a href=#683 id=683 data-nosnippet>683</a>                        first: cap_region(<span class="kw-2">&amp;</span>id, <span class="bool-val">true</span>),
+<a href=#684 id=684 data-nosnippet>684</a>                        second: cap_region(<span class="kw-2">&amp;</span>parent_id(i, next), <span class="bool-val">false</span>),
+<a href=#685 id=685 data-nosnippet>685</a>                        orientation: Orientation {
+<a href=#686 id=686 data-nosnippet>686</a>                            swap: <span class="bool-val">false</span>,
+<a href=#687 id=687 data-nosnippet>687</a>                            flip_first: <span class="bool-val">false</span>,
+<a href=#688 id=688 data-nosnippet>688</a>                            flip_second: <span class="bool-val">false</span>,
+<a href=#689 id=689 data-nosnippet>689</a>                        },
+<a href=#690 id=690 data-nosnippet>690</a>                    });
+<a href=#691 id=691 data-nosnippet>691</a>                }
+<a href=#692 id=692 data-nosnippet>692</a>            } <span class="kw">else </span>{
+<a href=#693 id=693 data-nosnippet>693</a>                <span class="kw">let </span>op =
+<a href=#694 id=694 data-nosnippet>694</a>                    <span class="kw-2">&amp;</span>sketch.operations[item.removed_by[next].ok_or(<span class="string">"section_patches_layer"</span>)<span class="question-mark">?</span>];
+<a href=#695 id=695 data-nosnippet>695</a>                <span class="kw">let </span>side = <span class="kw">if </span>upper { <span class="string">"lower" </span>} <span class="kw">else </span>{ <span class="string">"upper" </span>};
+<a href=#696 id=696 data-nosnippet>696</a>                regions.push(design(
+<a href=#697 id=697 data-nosnippet>697</a>                    cap_region(<span class="kw-2">&amp;</span>id, upper),
+<a href=#698 id=698 data-nosnippet>698</a>                    <span class="macro">format!</span>(<span class="string">"feature/{}/{side}"</span>, op.contour.recipe_id),
+<a href=#699 id=699 data-nosnippet>699</a>                    lineage(<span class="kw-2">&amp;</span>op.operation_id, <span class="string">"pocket_floor"</span>, <span class="prelude-val">None</span>),
+<a href=#700 id=700 data-nosnippet>700</a>                ));
+<a href=#701 id=701 data-nosnippet>701</a>            }
+<a href=#702 id=702 data-nosnippet>702</a>        }
+<a href=#703 id=703 data-nosnippet>703</a>    }
+<a href=#704 id=704 data-nosnippet>704</a>    <span class="kw">let </span>body = NurbsBody {
+<a href=#705 id=705 data-nosnippet>705</a>        parents,
+<a href=#706 id=706 data-nosnippet>706</a>        interfaces,
+<a href=#707 id=707 data-nosnippet>707</a>        boundary_regions: regions,
+<a href=#708 id=708 data-nosnippet>708</a>        embedded_edges: Vec::new(),
+<a href=#709 id=709 data-nosnippet>709</a>    };
+<a href=#710 id=710 data-nosnippet>710</a>    body.validate_structure()<span class="question-mark">?</span>;
+<a href=#711 id=711 data-nosnippet>711</a>    <span class="prelude-val">Ok</span>(body)
+<a href=#712 id=712 data-nosnippet>712</a>}
+<a href=#713 id=713 data-nosnippet>713</a>
+<a href=#714 id=714 data-nosnippet>714</a><span class="attr">#[cfg(test)]
+<a href=#715 id=715 data-nosnippet>715</a></span><span class="kw">mod </span>stage_profile {
+<a href=#716 id=716 data-nosnippet>716</a>    <span class="doccomment">//! Diagnostic: cost of each stage of a reported section rebuild
+<a href=#717 id=717 data-nosnippet>717</a>    //! (`PATCH_HISTORY` = a section history JSON with a `base` recipe;
+<a href=#718 id=718 data-nosnippet>718</a>    //! `PATCH_CAPS` = `contour:upper:fillet|chamfer:n:d;...`).
+<a href=#719 id=719 data-nosnippet>719</a>    </span><span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#720 id=720 data-nosnippet>720</a>    <span class="kw">use </span><span class="kw">crate</span>::edge_ops::{EdgeOperation, RationalMeasure};
+<a href=#721 id=721 data-nosnippet>721</a>    <span class="kw">use </span>std::time::Instant;
+<a href=#722 id=722 data-nosnippet>722</a>
+<a href=#723 id=723 data-nosnippet>723</a>    <span class="kw">fn </span>caps() -&gt; Vec&lt;<span class="kw">super</span>::<span class="kw">super</span>::caps::CapTreatment&gt; {
+<a href=#724 id=724 data-nosnippet>724</a>        std::env::var(<span class="string">"PATCH_CAPS"</span>)
+<a href=#725 id=725 data-nosnippet>725</a>            .unwrap()
+<a href=#726 id=726 data-nosnippet>726</a>            .split(<span class="string">';'</span>)
+<a href=#727 id=727 data-nosnippet>727</a>            .map(|c| {
+<a href=#728 id=728 data-nosnippet>728</a>                <span class="kw">let </span>f: Vec&lt;<span class="kw-2">&amp;</span>str&gt; = c.split(<span class="string">':'</span>).collect();
+<a href=#729 id=729 data-nosnippet>729</a>                <span class="kw">let </span>m = RationalMeasure {
+<a href=#730 id=730 data-nosnippet>730</a>                    numerator: f[<span class="number">3</span>].parse().unwrap(),
+<a href=#731 id=731 data-nosnippet>731</a>                    denominator: f[<span class="number">4</span>].parse().unwrap(),
+<a href=#732 id=732 data-nosnippet>732</a>                };
+<a href=#733 id=733 data-nosnippet>733</a>                <span class="kw">super</span>::<span class="kw">super</span>::caps::CapTreatment {
+<a href=#734 id=734 data-nosnippet>734</a>                    contour: f[<span class="number">0</span>].into(),
+<a href=#735 id=735 data-nosnippet>735</a>                    upper: f[<span class="number">1</span>] == <span class="string">"true"</span>,
+<a href=#736 id=736 data-nosnippet>736</a>                    operation: <span class="kw">if </span>f[<span class="number">2</span>] == <span class="string">"chamfer" </span>{
+<a href=#737 id=737 data-nosnippet>737</a>                        EdgeOperation::Chamfer {
+<a href=#738 id=738 data-nosnippet>738</a>                            setback_first_mm: m,
+<a href=#739 id=739 data-nosnippet>739</a>                            setback_second_mm: m,
+<a href=#740 id=740 data-nosnippet>740</a>                        }
+<a href=#741 id=741 data-nosnippet>741</a>                    } <span class="kw">else </span>{
+<a href=#742 id=742 data-nosnippet>742</a>                        EdgeOperation::Fillet { radius_mm: m }
+<a href=#743 id=743 data-nosnippet>743</a>                    },
+<a href=#744 id=744 data-nosnippet>744</a>                }
+<a href=#745 id=745 data-nosnippet>745</a>            })
+<a href=#746 id=746 data-nosnippet>746</a>            .collect()
+<a href=#747 id=747 data-nosnippet>747</a>    }
+<a href=#748 id=748 data-nosnippet>748</a>
+<a href=#749 id=749 data-nosnippet>749</a>    <span class="attr">#[test]
+<a href=#750 id=750 data-nosnippet>750</a>    #[ignore = <span class="string">"diagnostic"</span>]
+<a href=#751 id=751 data-nosnippet>751</a>    </span><span class="kw">fn </span>section_rebuild_stage_times() {
+<a href=#752 id=752 data-nosnippet>752</a>        <span class="kw">let </span>text = std::fs::read_to_string(std::env::var(<span class="string">"PATCH_HISTORY"</span>).unwrap()).unwrap();
+<a href=#753 id=753 data-nosnippet>753</a>        <span class="kw">let </span>recipe = <span class="kw">crate</span>::json::parse(<span class="kw-2">&amp;</span>text)
+<a href=#754 id=754 data-nosnippet>754</a>            .unwrap()
+<a href=#755 id=755 data-nosnippet>755</a>            .field(<span class="string">"base"</span>)
+<a href=#756 id=756 data-nosnippet>756</a>            .unwrap()
+<a href=#757 id=757 data-nosnippet>757</a>            .clone();
+<a href=#758 id=758 data-nosnippet>758</a>        <span class="kw">let </span>caps = caps();
+<a href=#759 id=759 data-nosnippet>759</a>        <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="kw">super</span>::<span class="kw">super</span>::ring_variant_count() {
+<a href=#760 id=760 data-nosnippet>760</a>            <span class="kw">let </span>t = Instant::now();
+<a href=#761 id=761 data-nosnippet>761</a>            <span class="kw">let </span>plan = <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, k);
+<a href=#762 id=762 data-nosnippet>762</a>            <span class="kw">let </span>tp = t.elapsed();
+<a href=#763 id=763 data-nosnippet>763</a>            <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="prelude-val">Ok</span>(<span class="kw">_</span>)) = plan <span class="kw">else </span>{
+<a href=#764 id=764 data-nosnippet>764</a>                <span class="macro">println!</span>(<span class="string">"variant {k}: plan {tp:?} refused or absent"</span>);
+<a href=#765 id=765 data-nosnippet>765</a>                <span class="kw">continue</span>;
+<a href=#766 id=766 data-nosnippet>766</a>            };
+<a href=#767 id=767 data-nosnippet>767</a>            <span class="kw">let </span>fresh = || <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, k).unwrap().unwrap();
+<a href=#768 id=768 data-nosnippet>768</a>            <span class="kw">let </span>t = Instant::now();
+<a href=#769 id=769 data-nosnippet>769</a>            <span class="kw">let </span>base = checked_capped(fresh(), <span class="kw-2">&amp;</span>[], <span class="bool-val">true</span>).map(|<span class="kw">_</span>| ());
+<a href=#770 id=770 data-nosnippet>770</a>            <span class="kw">let </span>tb = t.elapsed();
+<a href=#771 id=771 data-nosnippet>771</a>            <span class="kw">let </span>t = Instant::now();
+<a href=#772 id=772 data-nosnippet>772</a>            <span class="kw">let </span>cold = checked_capped(fresh(), <span class="kw-2">&amp;</span>caps, <span class="bool-val">true</span>).map(|<span class="kw">_</span>| ());
+<a href=#773 id=773 data-nosnippet>773</a>            <span class="kw">let </span>tc = t.elapsed();
+<a href=#774 id=774 data-nosnippet>774</a>            <span class="kw">let </span>t = Instant::now();
+<a href=#775 id=775 data-nosnippet>775</a>            <span class="kw">let </span>warm = checked_capped(fresh(), <span class="kw-2">&amp;</span>caps, <span class="bool-val">true</span>).map(|<span class="kw">_</span>| ());
+<a href=#776 id=776 data-nosnippet>776</a>            <span class="kw">let </span>tw = t.elapsed();
+<a href=#777 id=777 data-nosnippet>777</a>            <span class="kw">let </span>t = Instant::now();
+<a href=#778 id=778 data-nosnippet>778</a>            <span class="kw">let </span>uncert = checked_capped(fresh(), <span class="kw-2">&amp;</span>caps, <span class="bool-val">false</span>).map(|<span class="kw">_</span>| ());
+<a href=#779 id=779 data-nosnippet>779</a>            <span class="kw">let </span>tu = t.elapsed();
+<a href=#780 id=780 data-nosnippet>780</a>            <span class="macro">println!</span>(
+<a href=#781 id=781 data-nosnippet>781</a>                <span class="string">"variant {k}: plan {tp:?}; untreated+cert {tb:?} {base:?}; treated cold {tc:?} {cold:?}; warm (fits memoized) {tw:?} {warm:?}; uncertified {tu:?} {uncert:?}"
+<a href=#782 id=782 data-nosnippet>782</a>            </span>);
+<a href=#783 id=783 data-nosnippet>783</a>        }
+<a href=#784 id=784 data-nosnippet>784</a>    }
+<a href=#785 id=785 data-nosnippet>785</a>}
+<a href=#786 id=786 data-nosnippet>786</a>
+<a href=#787 id=787 data-nosnippet>787</a><span class="attr">#[cfg(test)]
+<a href=#788 id=788 data-nosnippet>788</a></span><span class="kw">mod </span>alternate_corner_tests {
+<a href=#789 id=789 data-nosnippet>789</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#790 id=790 data-nosnippet>790</a>    <span class="kw">use </span><span class="kw">crate</span>::edge_ops::{EdgeOperation, RationalMeasure};
+<a href=#791 id=791 data-nosnippet>791</a>
+<a href=#792 id=792 data-nosnippet>792</a>    <span class="attr">#[test]
+<a href=#793 id=793 data-nosnippet>793</a>    </span><span class="kw">fn </span>alternate_corner_plans() {
+<a href=#794 id=794 data-nosnippet>794</a>        <span class="kw">let </span>first = <span class="kw">super</span>::<span class="kw">super</span>::ring_variant_count();
+<a href=#795 id=795 data-nosnippet>795</a>        <span class="kw">let </span><span class="kw-2">mut </span>seed = <span class="number">0x6e0d_2026_1204_u64</span>;
+<a href=#796 id=796 data-nosnippet>796</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">50 </span>{
+<a href=#797 id=797 data-nosnippet>797</a>            seed = seed.wrapping_mul(<span class="number">6364136223846793005</span>).wrapping_add(<span class="number">1</span>);
+<a href=#798 id=798 data-nosnippet>798</a>            <span class="kw">let </span>scale = <span class="number">1 </span>+ (seed % <span class="number">4</span>) <span class="kw">as </span>i64;
+<a href=#799 id=799 data-nosnippet>799</a>            <span class="kw">let </span>x = (seed &gt;&gt; <span class="number">17</span>) <span class="kw">as </span>i64 % <span class="number">101 </span>- <span class="number">50</span>;
+<a href=#800 id=800 data-nosnippet>800</a>            <span class="kw">let </span>y = (seed &gt;&gt; <span class="number">29</span>) <span class="kw">as </span>i64 % <span class="number">101 </span>- <span class="number">50</span>;
+<a href=#801 id=801 data-nosnippet>801</a>            <span class="kw">let </span>h = (<span class="number">6 </span>+ (seed &gt;&gt; <span class="number">43</span>) <span class="kw">as </span>i64 % <span class="number">9</span>) * scale;
+<a href=#802 id=802 data-nosnippet>802</a>            <span class="kw">let </span>a = <span class="number">14 </span>+ (seed &gt;&gt; <span class="number">7</span>) <span class="kw">as </span>i64 % <span class="number">6</span>;
+<a href=#803 id=803 data-nosnippet>803</a>            <span class="kw">let </span>vs = [
+<a href=#804 id=804 data-nosnippet>804</a>                [<span class="number">0</span>, <span class="number">0</span>],
+<a href=#805 id=805 data-nosnippet>805</a>                [a, <span class="number">0</span>],
+<a href=#806 id=806 data-nosnippet>806</a>                [a, <span class="number">12</span>],
+<a href=#807 id=807 data-nosnippet>807</a>                [a - <span class="number">4</span>, <span class="number">12</span>],
+<a href=#808 id=808 data-nosnippet>808</a>                [a - <span class="number">4</span>, <span class="number">5</span>],
+<a href=#809 id=809 data-nosnippet>809</a>                [<span class="number">4</span>, <span class="number">5</span>],
+<a href=#810 id=810 data-nosnippet>810</a>                [<span class="number">4</span>, <span class="number">12</span>],
+<a href=#811 id=811 data-nosnippet>811</a>                [<span class="number">0</span>, <span class="number">12</span>],
+<a href=#812 id=812 data-nosnippet>812</a>            ]
+<a href=#813 id=813 data-nosnippet>813</a>            .map(|[u, v]| {
+<a href=#814 id=814 data-nosnippet>814</a>                <span class="kw">let </span>(u, v) = <span class="kw">match </span>i % <span class="number">4 </span>{
+<a href=#815 id=815 data-nosnippet>815</a>                    <span class="number">0 </span>=&gt; (u, v),
+<a href=#816 id=816 data-nosnippet>816</a>                    <span class="number">1 </span>=&gt; (-v, u),
+<a href=#817 id=817 data-nosnippet>817</a>                    <span class="number">2 </span>=&gt; (-u, -v),
+<a href=#818 id=818 data-nosnippet>818</a>                    <span class="kw">_ </span>=&gt; (v, -u),
+<a href=#819 id=819 data-nosnippet>819</a>                };
+<a href=#820 id=820 data-nosnippet>820</a>                [x + scale * u, y + scale * v]
+<a href=#821 id=821 data-nosnippet>821</a>            });
+<a href=#822 id=822 data-nosnippet>822</a>            <span class="kw">let </span>recipe = <span class="kw">crate</span>::json::parse(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">r#"{{"family":"sketch_layers_v2","base_operation_id":"plate","outer":{{"id":"rim","vertices":{vs:?},"entity_ids":["a","b","c","d","e","f","g","h"]}},"operations":[],"height_mm":{h}}}"#</span>)).unwrap();
+<a href=#823 id=823 data-nosnippet>823</a>            <span class="kw">let </span>size = RationalMeasure {
+<a href=#824 id=824 data-nosnippet>824</a>                numerator: scale <span class="kw">as </span>i128,
+<a href=#825 id=825 data-nosnippet>825</a>                denominator: <span class="number">2</span>,
+<a href=#826 id=826 data-nosnippet>826</a>            };
+<a href=#827 id=827 data-nosnippet>827</a>            <span class="kw">let </span>cap = <span class="kw">super</span>::<span class="kw">super</span>::CapTreatment {
+<a href=#828 id=828 data-nosnippet>828</a>                contour: <span class="string">"rim"</span>.into(),
+<a href=#829 id=829 data-nosnippet>829</a>                upper: i % <span class="number">2 </span>== <span class="number">0</span>,
+<a href=#830 id=830 data-nosnippet>830</a>                operation: <span class="kw">if </span>i % <span class="number">3 </span>== <span class="number">0 </span>{
+<a href=#831 id=831 data-nosnippet>831</a>                    EdgeOperation::Chamfer {
+<a href=#832 id=832 data-nosnippet>832</a>                        setback_first_mm: size,
+<a href=#833 id=833 data-nosnippet>833</a>                        setback_second_mm: size,
+<a href=#834 id=834 data-nosnippet>834</a>                    }
+<a href=#835 id=835 data-nosnippet>835</a>                } <span class="kw">else </span>{
+<a href=#836 id=836 data-nosnippet>836</a>                    EdgeOperation::Fillet { radius_mm: size }
+<a href=#837 id=837 data-nosnippet>837</a>                },
+<a href=#838 id=838 data-nosnippet>838</a>            };
+<a href=#839 id=839 data-nosnippet>839</a>            <span class="kw">let </span>plan =
+<a href=#840 id=840 data-nosnippet>840</a>                <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, first + i / <span class="number">4 </span>% <span class="kw">super</span>::<span class="kw">super</span>::CAP_LAYOUTS.len())
+<a href=#841 id=841 data-nosnippet>841</a>                    .unwrap()
+<a href=#842 id=842 data-nosnippet>842</a>                    .unwrap();
+<a href=#843 id=843 data-nosnippet>843</a>            <span class="kw">let </span>body = checked_capped(plan, <span class="kw-2">&amp;</span>[cap], <span class="bool-val">true</span>).unwrap();
+<a href=#844 id=844 data-nosnippet>844</a>            <span class="macro">assert!</span>(!body.certified_spans(<span class="number">4096</span>).unwrap().is_empty());
+<a href=#845 id=845 data-nosnippet>845</a>            <span class="macro">assert!</span>(
+<a href=#846 id=846 data-nosnippet>846</a>                <span class="kw">super</span>::<span class="kw">super</span>::ring_plan(<span class="kw-2">&amp;</span>recipe, first + <span class="kw">super</span>::<span class="kw">super</span>::CAP_LAYOUTS.len()).is_none()
+<a href=#847 id=847 data-nosnippet>847</a>            );
+<a href=#848 id=848 data-nosnippet>848</a>        }
+<a href=#849 id=849 data-nosnippet>849</a>    }
+<a href=#850 id=850 data-nosnippet>850</a>}
 </code></pre></div></section></main></body></html>

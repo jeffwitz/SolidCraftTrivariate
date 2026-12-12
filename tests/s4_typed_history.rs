@@ -181,6 +181,7 @@ fn a_replay_that_cannot_place_the_cut_is_refused_atomically() {
         .replace_operation(
             0,
             NativeOperation::CapTreatment {
+                entities: vec![],
                 selection: square,
                 operation: fillet(1, 1),
             },

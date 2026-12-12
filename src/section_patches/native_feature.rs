@@ -487,19 +487,36 @@ impl NativeFeature {
         upper: bool,
         operation: EdgeOperation,
     ) -> Result<CapReport> {
+        self.cap_edit_entities(contour, upper, operation, vec![])
+    }
+
+    /// Set the complete selection for this treatment. Empty means the full contour.
+    pub fn cap_edit_entities(
+        &mut self,
+        contour: &str,
+        upper: bool,
+        operation: EdgeOperation,
+        mut entities: Vec<String>,
+    ) -> Result<CapReport> {
         let source = SectionSource(&self.section);
         let mut next = self.history.clone();
+        entities.sort();
+        entities.dedup();
+        let request = NativeOperation::CapTreatment {
+            selection: NativeCapSelection {
+                wall_feature: self.wall_feature_of(contour)?,
+                upper,
+            },
+            operation,
+            entities,
+        };
         let (treatment, index) = match self.cap_index(contour, upper) {
             Some(k) => {
-                next.replace_with(k, operation, Some(&source))?;
+                next.replace_operation(k, request, Some(&source))?;
                 ("replaced", k)
             }
             None => {
-                let selection = NativeCapSelection {
-                    wall_feature: self.wall_feature_of(contour)?,
-                    upper,
-                };
-                next.push_with(selection, operation, Some(&source))?;
+                next.push_operation(request, Some(&source))?;
                 ("added", next.edits().len() - 1)
             }
         };
@@ -722,6 +739,7 @@ fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
     for e in edits {
         let present = match &e.operation {
             NativeOperation::CapTreatment {
+                entities,
                 selection,
                 operation,
             } => {
@@ -730,7 +748,7 @@ fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
                     EdgeOperation::Chamfer { .. } => "cap_chamfer",
                 };
                 let cap = if selection.upper { "end" } else { "start" };
-                body.boundary_regions.iter().any(|r| {
+                let faces = body.boundary_regions.iter().filter(|r| {
                     r.feature == selection.wall_feature
                         && r.lineage.field("role").and_then(Json::text) == Ok(role)
                         && r.metadata
@@ -738,7 +756,16 @@ fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
                             .and_then(|c| c.field("cap"))
                             .and_then(Json::text)
                             == Ok(cap)
-                })
+                });
+                if entities.is_empty() {
+                    faces.count() > 0
+                } else {
+                    let actual = faces
+                        .map(|r| r.lineage.field("sketch_entity_id")?.text())
+                        .collect::<Result<std::collections::BTreeSet<_>>>()?;
+                    selection.wall_feature.starts_with("outer/")
+                        && actual.into_iter().eq(entities.iter().map(String::as_str))
+                }
             }
             NativeOperation::TransverseProfile { request } => {
                 let wall = format!("feature/{}/wall", request.contour);

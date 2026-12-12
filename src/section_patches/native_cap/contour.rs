@@ -233,6 +233,7 @@ pub(super) enum Kind {
 /// One Bézier piece of a parent side lying on the treated contour.
 #[derive(Clone)]
 pub(super) struct Piece {
+    entity: Option<String>,
     pub(super) parent: String,
     pub(super) axis: usize,
     pub(super) upper: bool,
@@ -319,13 +320,17 @@ pub(super) fn treated_pieces(
         } else {
             None
         };
-        out.extend(classify_region_pieces(
-            parent,
-            &e,
-            r,
-            cap_upper,
-            available_height.as_ref(),
-        )?);
+        let mut classified =
+            classify_region_pieces(parent, &e, r, cap_upper, available_height.as_ref())?;
+        for piece in &mut classified {
+            piece.entity = region
+                .lineage
+                .field("sketch_entity_id")
+                .and_then(Json::text)
+                .ok()
+                .map(str::to_owned);
+        }
+        out.extend(classified);
     }
     if blind_wall_seen && (!blind_wall_at_cap || blind_wall_missed_cap) {
         return Err("native_cap_blind_wall_not_at_selected_cap");
@@ -390,6 +395,7 @@ fn classify_region_pieces(
         let (a, b) = (points[0].clone(), points[degree].clone());
         let kind = classify_piece_kind(parent, e, region, &idx, &points, &controls)?;
         out.push(Piece {
+            entity: None,
             parent: parent.id.clone(),
             axis: region.axis,
             upper: region.upper,
@@ -653,4 +659,42 @@ pub(super) fn side_row(
         row.extend(values.into_iter().skip(usize::from(m > 0)));
     }
     Ok(row)
+}
+
+// A free end may slide along a perpendicular untouched wall. Otherwise
+// offsetting only the chosen side would move the neighbouring wall.
+pub(super) fn select(pieces: &mut Vec<Piece>, ids: &[String]) -> Result<()> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let mut found = BTreeSet::new();
+    let mut ends: BTreeMap<P, Vec<(bool, P)>> = BTreeMap::new();
+    for piece in pieces.iter() {
+        let id = piece.entity.as_ref().ok_or("partial_cap_missing_lineage")?;
+        let selected = ids.contains(id);
+        if selected {
+            found.insert(id);
+        }
+        let Kind::Line(n) = &piece.kind else {
+            return Err("partial_cap_requires_linear_outline");
+        };
+        for p in [&piece.a, &piece.b] {
+            ends.entry(p.clone())
+                .or_default()
+                .push((selected, n.clone()));
+        }
+    }
+    if !found.into_iter().eq(ids.iter()) {
+        return Err("partial_cap_unknown_edge");
+    }
+    for adjacent in ends.values() {
+        let [(a, n), (b, m)] = adjacent.as_slice() else {
+            return Err("partial_cap_not_closed");
+        };
+        if a != b && !dot(n, m).is_zero() {
+            return Err("partial_cap_requires_orthogonal_ends");
+        }
+    }
+    pieces.retain(|p| p.entity.as_ref().is_some_and(|id| ids.contains(id)));
+    Ok(())
 }

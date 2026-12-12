@@ -81,7 +81,7 @@ pub fn edit_cap(
     selection: &NativeCapSelection,
     operation: EdgeOperation,
 ) -> Result<NativeCapEdit> {
-    edit_cap_with(body, selection, operation, None)
+    edit_cap_with(body, selection, operation, None, &[])
 }
 
 /// An accepted compact-support edit (S4.3 pilot) and, per edited parent,
@@ -136,7 +136,7 @@ pub fn edit_cap_compact(
         }
     }
     refined.validate_structure()?;
-    let mut edit = edit_cap_with(&refined, selection, operation, Some((band, &support)))?;
+    let mut edit = edit_cap_with(&refined, selection, operation, Some((band, &support)), &[])?;
     // Every parent that differs from the input (refined ones included).
     edit.changed = edit
         .body
@@ -190,11 +190,20 @@ fn support_axes(
     Ok(out)
 }
 
+pub(super) fn edit_selected(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+    operation: EdgeOperation,
+    ids: &[String],
+) -> Result<NativeCapEdit> {
+    edit_cap_with(body, selection, operation, None, ids)
+}
 fn edit_cap_with(
     body: &NurbsBody,
     selection: &NativeCapSelection,
     operation: EdgeOperation,
     band: Option<(&Q, &BTreeMap<String, [bool; 2]>)>,
+    ids: &[String],
 ) -> Result<NativeCapEdit> {
     let upper = selection.upper;
     let [a, b] = sizes(operation)?;
@@ -218,7 +227,8 @@ fn edit_cap_with(
     if already {
         return Err("native_cap_contour_already_treated");
     }
-    let pieces = treated_pieces(body, &selection.wall_feature, upper)?;
+    let mut pieces = treated_pieces(body, &selection.wall_feature, upper)?;
+    contour::select(&mut pieces, ids)?;
     if pieces.iter().any(|piece| {
         piece
             .available_height
@@ -382,6 +392,7 @@ fn edit_cap_with(
         &selection.wall_feature,
         &splits,
         &approximated,
+        ids,
         upper,
         operation,
     )?;
@@ -687,6 +698,7 @@ fn regions(
     feature: &str,
     splits: &BTreeMap<String, Split>,
     approximated: &BTreeSet<(String, usize, bool)>,
+    ids: &[String],
     upper: bool,
     operation: EdgeOperation,
 ) -> Result<Vec<DesignBoundaryRegion>> {
@@ -703,7 +715,17 @@ fn regions(
             .ok()
             .is_some_and(|r| WALLS.contains(&r));
         let split = splits.get(&region.region.parent_id);
-        let (Some(split), true) = (split, region.feature == feature && wall) else {
+        let (Some(split), true) = (
+            split,
+            region.feature == feature
+                && wall
+                && (ids.is_empty()
+                    || region
+                        .lineage
+                        .field("sketch_entity_id")
+                        .and_then(Json::text)
+                        .is_ok_and(|id| ids.iter().any(|e| e == id))),
+        ) else {
             out.push(region.clone());
             continue;
         };

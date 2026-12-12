@@ -452,7 +452,7 @@ pub(super) fn apply(
                     "Le congé du bord de fond de poche n’est pas pris en charge.",
                 ));
             }
-            let r = feature.cap_edit_entities(&contour, upper, operation,entities).map_err(|e| {
+            let r = feature.continue_cap(&contour, upper, operation,entities).map_err(|e| {
                 if floor {
                     let message = match e {
                         "blind_floor_chamfer_radial_clearance" => "La distance du chanfrein doit être strictement inférieure au rayon du fond de poche.",
@@ -465,6 +465,16 @@ pub(super) fn apply(
                     return bad("selection", format!("{message} ({e})"));
                 }
 
+                let explanation = match e {
+                    "partial_cap_distinct_fillet_profiles" => Some("Le raccord de deux congés de rayons différents sur ce contour ne peut pas être certifié. Utilisez le même rayon."),
+                    "partial_cap_chamfer_inside_fillet" => Some("Le chanfrein doit atteindre au moins la hauteur du congé voisin pour garantir leur raccord."),
+                    "partial_cap_after_whole_contour" => Some("Ce contour a déjà été traité en entier. Modifiez le traitement initial ou annulez-le avant de sélectionner un côté."),
+                    "partial_cap_requires_orthogonal_ends" | "partial_cap_requires_linear_outline" | "partial_cap_requires_stock" => Some("Choisissez des arêtes extérieures rectilignes avec des extrémités à angle droit."),
+                    _ => None,
+                };
+                if let Some(message) = explanation {
+                    return bad("selection",message);
+                }
                 if e == "native_cap_no_plain_span" {
                     return bad("selection", "Le noyau a reconnu le contour mais ne trouve aucune portée d’extrusion droite pour y construire le traitement (native_cap_no_plain_span).");
                 }
@@ -991,9 +1001,8 @@ struct CapTarget {
     floor: bool,
 }
 
-/// Horizontal edges of one cap contour: they must cover every sketch
-/// entity of the contour (a whole-contour treatment) and lie in the cap
-/// plane; returns the contour and the cap side.
+/// Resolve sketch identities on one cap. Only an explicit whole-contour
+/// request or a complete pick set may omit the individual entity IDs.
 fn cap_target(
     feature: &NativeFeature,
     resolver: &solidcraft_trivariate::section_patches::PickResolver,

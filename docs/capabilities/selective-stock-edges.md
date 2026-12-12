@@ -4,9 +4,22 @@ Select one or more straight design edges on one outer end contour.
 In SolidCraft leave “Traiter le contour entier” off. Repeated picks of
 the same sketch entity select it once, including all fragments of that
 edge produced by the volumetric partition. The option explicitly selects
-the full perimeter. A subsequent command on the same perimeter and cap
-replaces that treatment's selection and size. Select the desired edges
-together. Independent radii on the same cap are outside this contract.
+the full perimeter. Successive SolidCraft picks resolve the original sketch
+entities even after trimming. The active assignment of a picked entity
+is replaced. Other assignments survive. Equivalent profiles are grouped
+by exact size. The native definition stores the resulting groups, not a
+chronological click log. Whole-contour edits supersede the entire set.
+
+On a contiguous set of treatments on one cap, replay fillets first.
+Equal-radius fillets share a miter. Chamfers may differ in size.
+For mixed profiles use the actual rational height on the fillet to
+intersect the chamfer plane. Its axial extent must cover the fillet
+radius. These guards apply across the cap, even for disjoint selections.
+Refuse different radii, insufficient support, failed Jacobian checks,
+partial edits after a full contour and interleaved groups. A refusal
+preserves the prior definition and body. Run the same integration test
+target with filter `successive_original_stock_edges` for 50 generated
+cases with reversed pick order, serialization, replay and STEP export.
 
 The native cap operator classifies the complete contour before filtering
 by wall lineage. Each vertex needs two incident straight pieces. At a

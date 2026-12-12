@@ -39,6 +39,7 @@ mod compact_selector;
 mod contour;
 mod floor;
 pub(super) use floor::chamfer_pocket_floor;
+mod continuation;
 mod spans;
 
 use super::caps::sizes;
@@ -209,24 +210,7 @@ fn edit_cap_with(
     let [a, b] = sizes(operation)?;
     // Certified direction bound of curve pieces for an offset of `a`.
     let eps = super::caps::approx() / &a;
-    // One treatment per contour and cap (a replacement is a history
-    // transaction: replay from the state before it).
-    let tag = if upper { "end" } else { "start" };
-    let already = body.boundary_regions.iter().any(|r| {
-        let role = r.lineage.field("role").and_then(Json::text).ok();
-        let cap = r
-            .metadata
-            .field("contact_rails")
-            .and_then(|c| c.field("cap"))
-            .and_then(Json::text)
-            .ok();
-        r.feature == selection.wall_feature
-            && matches!(role, Some("cap_fillet" | "cap_chamfer"))
-            && cap == Some(tag)
-    });
-    if already {
-        return Err("native_cap_contour_already_treated");
-    }
+    let already = continuation::physical_chamfer(body, selection, operation, ids)?;
     let mut pieces = treated_pieces(body, &selection.wall_feature, upper)?;
     contour::select(&mut pieces, ids)?;
     if pieces.iter().any(|piece| {
@@ -352,7 +336,7 @@ fn edit_cap_with(
         let e = spans::split_at(e, &w_split)?;
         let banded = band.and_then(|(b, axes)| axes.get(&e.parent.id).map(|a| (b, *a)));
         let field = coons_field(&e, &nodes, &pieces, &fits, banded)?;
-        let composed = spans::compose(&e, &field, upper, operation, &w_split)?;
+        let composed = spans::compose(&e, &field, upper, operation, &w_split, already)?;
         let fillet_sides = treated.get(&e.parent.id).cloned().unwrap_or_default();
         let rails = Rails {
             fillet: matches!(operation, EdgeOperation::Fillet { .. }),

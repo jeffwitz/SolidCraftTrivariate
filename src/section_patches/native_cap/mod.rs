@@ -717,7 +717,7 @@ fn certify_parent(
                 }
             }
         }
-        match jacobian3::verdict(cell.block.degrees, &cell.block.controls, &admitted) {
+        match jacobian3::cap_verdict(cell.block.degrees, &cell.block.controls, &admitted) {
             jacobian3::Verdict::Certified => {}
             // An exact negative Jacobian: the map folds (a fixed partition
             // cannot carry this treatment with this extension).

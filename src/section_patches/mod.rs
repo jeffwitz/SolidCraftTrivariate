@@ -425,7 +425,30 @@ pub(crate) fn ring_plan(recipe: &Json, k: usize) -> Option<Result<Planned, &'sta
 
 // Preserve the two historical phases first. Each pair uses the next
 // corner-selection rule (convex, junctions, outward from the hole).
-const CAP_LAYOUTS: [(usize, usize); 6] = [(0, 1), (0, 0), (1, 1), (1, 0), (2, 1), (2, 0)];
+#[derive(Clone, Copy, PartialEq)]
+enum CornerPlan {
+    Alternate(usize),
+    Bisect,
+    HoleBisect,
+    Frame(bool),
+}
+use CornerPlan::*;
+const CAP_LAYOUTS: [(usize, CornerPlan); 14] = [
+    (0, Alternate(1)),
+    (0, Alternate(0)),
+    (1, Alternate(1)),
+    (1, Alternate(0)),
+    (2, Alternate(1)),
+    (2, Alternate(0)),
+    (0, Bisect),
+    (1, Bisect),
+    (2, Bisect),
+    (2, HoleBisect),
+    (0, Frame(false)),
+    (0, Frame(true)),
+    (1, Frame(false)),
+    (1, Frame(true)),
+];
 
 #[derive(PartialEq)]
 struct ArrangementInput {
@@ -466,7 +489,7 @@ fn planned_layout(
     recipe: &Json,
     rings: Option<(bool, bool, bool, bool)>,
     extra_levels: &[Q],
-    reverse_parity: Option<usize>,
+    reverse_parity: Option<CornerPlan>,
 ) -> Result<Planned, &'static str> {
     planned_layout_once(recipe, rings, extra_levels, reverse_parity, None)
 }
@@ -475,7 +498,7 @@ fn planned_layout_once(
     recipe: &Json,
     rings: Option<(bool, bool, bool, bool)>,
     extra_levels: &[Q],
-    reverse_parity: Option<usize>,
+    reverse_parity: Option<CornerPlan>,
     seen: Option<&mut Vec<ArrangementInput>>,
 ) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;

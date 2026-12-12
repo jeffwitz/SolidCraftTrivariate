@@ -372,6 +372,100 @@ fn negative_sample(n: &Poly) -> Option<[Q; 3]> {
     None
 }
 
+// At a zero corner a negative first inward coefficient proves a fold.
+// Restrict to that edge. After factoring (1-t)^d the linear term in
+// r=t/(1-t) is <= -r. The tail is at most 2^d max|c| r² for r <= 1.
+// This gives a finite dyadic witness even for a very narrow negative strip.
+fn corner_fold(n: &Poly) -> Option<[Q; 3]> {
+    let at = |[i, j, k]: [usize; 3]| &n.c[n.index(i, j, k)];
+    for mask in 0..8 {
+        let corner = std::array::from_fn(|a| if mask & (1 << a) == 0 { 0 } else { n.d[a] });
+        if !at(corner).is_zero() {
+            continue;
+        }
+        for a in 0..3 {
+            let d = n.d[a];
+            if d == 0 {
+                continue;
+            }
+            let edge = |i: usize| {
+                let mut p = corner;
+                p[a] = if corner[a] == 0 { i } else { d - i };
+                at(p)
+            };
+            if !edge(1).is_negative() {
+                continue;
+            }
+            let bits = (1..=d).map(|i| edge(i).bits() as usize).max()?;
+            let den = BigInt::from(1) << (bits + d + 2);
+            let step = Q::new(1.into(), den);
+            let mut t = corner.map(|i| Q::from_integer(usize::from(i != 0).into()));
+            t[a] = if corner[a] == 0 { step } else { &t[a] - step };
+            if exact_at(n, &t).is_negative() {
+                return Some(t);
+            }
+        }
+    }
+    None
+}
+
+// Quick necessary tests on both end sections of a treated span. Positive
+// weights make oriented neighbour differences positive multiples of the
+// true parametric tangents. Use the planar sector only when both tangents
+// are horizontal. A tilted section or an overflow needs the full proof.
+fn cap_preflight(d: [usize; 3], c: &[[i64; 4]], rails: &[Rail]) -> Option<Verdict> {
+    if d.contains(&0) || c.iter().any(|p| p[3] <= 0) {
+        return None;
+    }
+    let stride = [(d[1] + 1) * (d[2] + 1), d[2] + 1, 1];
+    let mut collapsed = false;
+    for mask in 0..8 {
+        let hi: [bool; 3] = std::array::from_fn(|a| mask & (1 << a) != 0);
+        let i: usize = (0..3).filter(|&a| hi[a]).map(|a| stride[a] * d[a]).sum();
+        let delta = |j: usize| -> [i128; 3] {
+            std::array::from_fn(|a| {
+                i128::from(c[j][a]) * i128::from(c[i][3])
+                    - i128::from(c[i][a]) * i128::from(c[j][3])
+            })
+        };
+        let [u, v, w] = [0, 1, 2].map(|a| {
+            if hi[a] {
+                delta(i - stride[a]).map(|x| -x)
+            } else {
+                delta(i + stride[a])
+            }
+        });
+        if u[2] == 0 && v[2] == 0 && w[2] != 0 {
+            if let Ok([_, _, area]) = crate::exact::vector::cross3_i128(u, v) {
+                if area.signum() * w[2].signum() < 0 {
+                    return Some(Verdict::Negative(
+                        hi.map(|x| Q::from_integer(i32::from(x).into())),
+                    ));
+                }
+            }
+        }
+        for (a, t) in [u, v].iter().enumerate() {
+            if hi[a] || *t != [0; 3] {
+                continue;
+            }
+            let mut edge = hi.map(Some);
+            edge[a] = None;
+            if !rails
+                .iter()
+                .any(|r| (0..3).all(|k| r[k].is_none() || r[k] == edge[k]))
+                && (1..=d[a]).all(|k| delta(i + k * stride[a]) == [0; 3])
+            {
+                collapsed = true;
+            }
+        }
+    }
+    collapsed.then_some(Verdict::Inconclusive)
+}
+
+pub(crate) fn cap_verdict(d: [usize; 3], c: &[[i64; 4]], rails: &[Rail]) -> Verdict {
+    cap_preflight(d, c, rails).unwrap_or_else(|| verdict(d, c, rails))
+}
+
 /// Exact value of `N` at a rational point of the cell (Bernstein basis).
 fn exact_at(n: &Poly, t: &[Q; 3]) -> Q {
     let basis = |d: usize, x: &Q| -> Vec<Q> {
@@ -477,6 +571,9 @@ pub(crate) fn verdict(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]
     // det(H_u, H_v, H_w, H) = W^4 J for W > 0 (with H first the sign
     // would be reversed: three row transpositions).
     let n = det4([&du, &dv, &dw, &h]).to_poly();
+    if let Some(t) = corner_fold(&n) {
+        return Verdict::Negative(t);
+    }
     // Floating refutation first (cheap), confirmed exactly; a floating
     // negative that is not exact is reported inconclusive (refused).
     if let Some(t) = negative_sample(&n) {
@@ -521,6 +618,31 @@ fn dense_negative(n: &Poly) -> Option<[Q; 3]> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn narrow_corner_witness() {
+        for a in 0..3 {
+            for reverse in [false, true] {
+                for bits in 6..18 {
+                    let mut n = Poly::zero([2; 3]);
+                    for i in 0..3 {
+                        let mut p = [0; 3];
+                        p[a] = if reverse { 2 - i } else { i };
+                        let j = n.index(p[0], p[1], p[2]);
+                        n.c[j] = [0, -1, 1 << bits][i].into();
+                    }
+                    let t = corner_fold(&n).unwrap();
+                    assert!(exact_at(&n, &t).is_negative());
+                    for c in &mut n.c {
+                        if c.is_negative() {
+                            *c = BigInt::from(0);
+                        }
+                    }
+                    assert!(corner_fold(&n).is_none());
+                }
+            }
+        }
+    }
+
     fn cube(scale_w: i64, flip: bool) -> Vec<[i64; 4]> {
         let mut out = Vec::new();
         for i in 0..2i64 {
@@ -532,6 +654,24 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn cap_preflight_respects_declared_contacts() {
+        for weight in 1..=50 {
+            let mut c = cube(weight, false);
+            assert!(cap_preflight([1; 3], &c, &[]).is_none());
+            assert!(matches!(
+                cap_preflight([1; 3], &cube(weight, true), &[]),
+                Some(Verdict::Negative(_))
+            ));
+            c[5] = c[1].map(|x| 2 * x);
+            assert!(matches!(
+                cap_preflight([1; 3], &c, &[]),
+                Some(Verdict::Inconclusive)
+            ));
+            assert!(cap_preflight([1; 3], &c, &[[None, Some(false), Some(true)]]).is_none());
+        }
     }
 
     #[test]

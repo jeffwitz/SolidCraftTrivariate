@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["MapClass"],"struct":["CertifiedSpan"],"type":["Rail"]};
+window.SIDEBAR_ITEMS = {"enum":["MapClass"],"struct":["CertifiedSpan","SectorCorner"],"type":["Rail"]};

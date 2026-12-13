@@ -2,6 +2,13 @@ use super::*;
 use crate::nurbs_body::axial_columns::{connect_columns, AxialRun};
 impl Cut {
     pub(super) fn compact(&self) -> Result<Partition> {
+        match self.columns(false) {
+            Err("rational homogeneous net exceeds i64") => self.columns(true),
+            result => result,
+        }
+    }
+
+    fn columns(&self, compact: bool) -> Result<Partition> {
         let c = [Q::zero(), Q::zero()];
         let mut plan = charts::plan(
             &c,
@@ -9,6 +16,7 @@ impl Cut {
             &[self.stock[0].clone(), self.stock[1].clone()],
             &self.side[0],
             &self.tip,
+            compact,
         )?;
         let frame = self.surround(&mut plan)?;
         let mut tagged = vec![];

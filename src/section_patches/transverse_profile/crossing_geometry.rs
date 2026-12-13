@@ -22,7 +22,44 @@ fn inner_point(c: &P, r: &Q, d: &P) -> P {
 }
 /// Counterclockwise unit circle up to, but excluding, a half turn. Gauge
 /// normalization at both ends makes straight radial joins affine.
-fn arc(a: &P, b: &P, balanced: bool) -> Result<Curve> {
+// A rational direction is the normalized complex square of (q,p),
+// with p/q = sin(theta)/(1+cos(theta)). The real part of B/A
+// gives the projective scale which cancels the half-angle denominator.
+// Keep its norm near one with small rational factors. Only the speed
+// changes, never the circle, trim endpoints or their error certificates.
+fn compact_scale(a: &P, b: &P, end: &Q) -> Q {
+    let pair = |p: &P| {
+        if p[0] == -Q::one() {
+            return [Q::zero(), Q::one()];
+        }
+        let t = &p[1] / (Q::one() + &p[0]);
+        [
+            Q::from_integer(t.denom().clone()),
+            Q::from_integer(t.numer().clone()),
+        ]
+    };
+    let [x, y] = pair(a);
+    let [u, v] = pair(b);
+    let mut scale = (&x * u + &y * v).abs() / (&x * &x + &y * &y);
+    while &scale * &scale * end < Q::one() {
+        scale *= unit(2);
+    }
+    while &scale * &scale * end >= unit(4) {
+        scale /= unit(2);
+    }
+    [
+        Q::one(),
+        unit(4) / unit(5),
+        unit(2) / unit(3),
+        unit(1) / unit(2),
+    ]
+    .map(|k| k * &scale)
+    .into_iter()
+    .min_by_key(|s| (s * s * end - Q::one()).abs())
+    .unwrap()
+}
+
+fn arc(a: &P, b: &P, balanced: bool, compact: bool) -> Result<Curve> {
     let cos = &a[0] * &b[0] + &a[1] * &b[1];
     let sin = &a[0] * &b[1] - &a[1] * &b[0];
     if !sin.is_positive() {
@@ -49,10 +86,20 @@ fn arc(a: &P, b: &P, balanced: bool) -> Result<Curve> {
             ]);
         }
     }
+    if compact {
+        let scale = compact_scale(a, b, &end);
+        let square = &scale * &scale;
+        let adjusted = [
+            controls[0].clone(),
+            controls[1].clone().map(|x| x * &scale),
+            controls[2].clone().map(|x| x * &square),
+        ];
+        return multiply_linear(&adjusted, &Q::one(), &(Q::one() / (end * square)));
+    }
     multiply_linear(&controls, &Q::one(), &(Q::one() / end))
 }
 fn mid(a: &P, b: &P) -> Result<P> {
-    let q = arc(a, b, false)?;
+    let q = arc(a, b, false, false)?;
     Ok(affine(&crate::exact::bezier::evaluate(
         &q,
         &(Q::one() / unit(2)),
@@ -145,7 +192,14 @@ fn core(edges: [Curve; 4], cut: bool, joins_two_arcs: bool) -> Result<Core> {
         cut,
     })
 }
-pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2], tip: &Q) -> Result<Plan> {
+pub(super) fn plan(
+    c: &P,
+    r: &Q,
+    xy: &[[Q; 2]; 2],
+    ys: &[Q; 2],
+    tip: &Q,
+    compact: bool,
+) -> Result<Plan> {
     let contacts = super::super::left_circle_contacts(c, r, ys)?;
     let select_mid = if contacts.iter().any(|e| !e.error_mm.is_zero()) {
         economical_mid
@@ -190,7 +244,7 @@ pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2], tip: &Q) -> Resu
     let mut inner = vec![];
     for i in 0..dirs.len() {
         let j = (i + 1) % dirs.len();
-        let unit = arc(&dirs[i], &dirs[j], tip != &c[0])?;
+        let unit = arc(&dirs[i], &dirs[j], compact || tip != &c[0], compact)?;
         inner.push(physical(&unit, c, r));
         outer.push(Strip {
             arcs: rev(&unit),
@@ -356,7 +410,7 @@ mod tests {
         let q = |a: i64, b: i64| Q::new(a.into(), b.into());
         let c = [unit(4), unit(4)];
         let xy = [[q(0, 1), q(8, 1)], [q(0, 1), q(8, 1)]];
-        let p = plan(&c, &Q::one(), &xy, &[q(17, 5), q(23, 5)], &c[0]).unwrap();
+        let p = plan(&c, &Q::one(), &xy, &[q(17, 5), q(23, 5)], &c[0], false).unwrap();
         let levels = [q(0, 1), q(7, 2), q(15, 4), q(17, 4), q(83, 16), q(21, 4)];
         let mut blocks = vec![];
         for (j, pair) in levels.windows(2).enumerate() {

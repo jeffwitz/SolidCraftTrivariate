@@ -247,6 +247,20 @@ floor cut, rational half-angle cosines allow an exact quadratic arc with
 unit endpoint weights by projective reparametrization. Other arcs retain
 the endpoint-normalized cubic construction. Storage and map checks still apply.
 
+When homogeneous integer conversion overflows during compact column
+construction, retry the same partition with a different speed on its arcs.
+For a rational unit direction write the half-angle tangent as p/q.
+Then the complex direction is (q + ip)²/(q² + p²). For successive
+endpoints with half-angle pairs A and B, use the absolute real part of
+B/A as a scale, adjusted by powers of two and small rational factors to
+keep the final weight close to one. The positive scale λ multiplies
+quadratic control i by λⁱ. This substitutes λt/(1−t+λt) for t.
+A positive linear homogeneous factor restores unit endpoint weights.
+The shared trace changes parameter identically on both sides. The
+interior maps are rebuilt and checked again. No additional boundary
+approximation is introduced. This is a bounded construction strategy,
+without a guarantee of minimal integer coefficients.
+
 Keep one continuous column per material run, with partial interfaces to
 uninterrupted neighbors. Match exposed subfaces to their source sketches
 by their exact axial interval. A subsequent stock perimeter fillet or
@@ -262,8 +276,8 @@ cargo test --locked --profile iter --test transverse_profile_cut windows -- --in
 uv run --with cadquery-ocp-novtk python3 tests/references/check_stacked_windows.py "$SCT_WINDOW_OUTPUT"
 ```
 
-The seeded suite requires at least 52 of 64 two-window edits with subsequent cap operations. Only explicit i64 capacity refusals on bounded events are admitted as exceptions, with unchanged history.
-The independent check compares four three-window STEP exports before the
+The seeded suite requires all 64 two-window edits with subsequent cap
+operations, including the 12 former storage failures. The independent check compares four three-window STEP exports before the
 stock cap edit to OCCT solids by both Boolean differences. The exact cases
 allow numerical integration error. The bounded cases allow the volume of
 two tapered side strips at the geometric tolerance. Native replay and STEP

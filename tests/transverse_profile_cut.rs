@@ -1532,18 +1532,13 @@ fn three_windows_and_cap() {
 #[ignore = "extended multi-opening cap qualification"]
 fn seeded_windows() {
     let mut seed = 0x5ca1723_u64;
-    let mut admitted = 0;
     for i in 0..64 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        if window_pair(i, seed) {
-            admitted += 1;
-        }
+        window_pair(i, seed);
     }
-    eprintln!("{admitted}/64 window pairs admitted");
-    assert!(admitted >= 52);
 }
 
-fn window_pair(i: usize, seed: u64) -> bool {
+fn window_pair(i: usize, seed: u64) {
     let s = [4, 8, 12, 16][i / 4 % 4];
     let off = [(seed % 13) as i64 - 6, ((seed >> 10) % 15) as i64 - 7];
     let mut f = stock(s, off, true);
@@ -1564,16 +1559,8 @@ fn window_pair(i: usize, seed: u64) -> bool {
         requests.reverse();
     }
     for req in requests {
-        let previous = f.to_json();
-        match f.set_local_transverse_profile(req) {
-            Ok(_) => (),
-            Err("rational homogeneous net exceeds i64") if w == 0.5 => {
-                assert_eq!(previous, f.to_json());
-                eprintln!("checked capacity refusal {i}");
-                return false;
-            }
-            Err(e) => panic!("case {i}: {e}"),
-        }
+        f.set_local_transverse_profile(req)
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
     }
     let before = f.body().clone();
     let d = RationalMeasure {
@@ -1594,5 +1581,4 @@ fn window_pair(i: usize, seed: u64) -> bool {
     for p in before.parents.iter().filter(|p| !p.id.contains("/collar/")) {
         assert_eq!(f.body().parent(&p.id).unwrap(), p);
     }
-    true
 }

@@ -178,6 +178,7 @@ impl Cut {
             &[self.stock[0].clone(), self.stock[1].clone()],
             &self.side[0],
             &self.tip,
+            false,
         )?;
         let roof = &self.stock[2][1];
         let lip_start = roof - &self.setback;

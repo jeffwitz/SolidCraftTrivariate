@@ -1,5 +1,7 @@
 # Project status
 
+**[Selective continuity in 2D](rtd/reference/edge-continuity.rst).** Three generated plates explain oriented trace matching, the constant transverse ratio and Q2 elimination. Links to the shaft distinguish field weights from continuity and resolution. No change to solver scope or pending owner decision.
+
 **[Static manual equations](README.md#editing-equations).** Sphinx embeds SVG and assistive MathML. Chrome with scripts disabled displayed all 197 expressions on 16 pages. Regenerate the cache after changing TeX. No owner decision pending.
 
 **[Analytical shaft derivation](rtd/tutorials/shaft.rst).** Added the mixed boundary derivation and sources. Corrected the missing factor of two in the printed modal energy. The archived oracle and comparisons already use the correct energy. No owner decision pending.

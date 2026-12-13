@@ -770,6 +770,8 @@ def examples():
 
 
 def main():
+    from joins import draw as draw_joins
+    draw_joins(Plate, INK, GREEN, GOLD, MINT, PALE, LIGHT)
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()

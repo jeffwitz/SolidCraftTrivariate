@@ -1,6 +1,9 @@
 Automatic displacement continuity
 =================================
 
+For the certified Rust Q2 path, see :doc:`edge-continuity`. The examples
+below describe the separate automatic field compiler used by ``solve-job``.
+
 For a homogeneous bonded elastic solid, give the native solver a geometry model,
 a material, a support and loads. The field compiler chooses the supported joins
 before stiffness assembly. It never solves a trial load case to choose a join.

@@ -274,7 +274,7 @@ series. The public job format remains unchanged. The polynomial Q2
 spaces are the same choices as in the pocket experiment.
 
 * **C⁰** uses independent cells joined through common trace values.
-* **Selective C¹** also ties derivatives where the exact map jets permit.
+* **Selective C¹** also ties derivatives where the exact map jets permit. See :doc:`the illustrated two-patch rule <../reference/edge-continuity>`.
 * **THB** adds fine functions around the loaded centre, keeping C⁰
   between original charts. A focus point is a hypothesis about where
   resolution matters. It is not an error estimator.
@@ -333,6 +333,8 @@ boundary peak. The end subset covers :math:`10 < z < 12` mm.
 Even the 56,874-DOF tetrahedral run gives a warning about using energy
 as a proxy for local accuracy. Its energy bias is only +0.024%, yet
 the stress tensor error is 2.76% on the cut and 4.97% near the end.
+
+.. _shaft-matched-fields:
 
 5. Match the free displacement budgets
 --------------------------------------
@@ -411,6 +413,8 @@ floor need different resolution. This shaft supplies a known answer for
 the first problem. It cannot certify the peak stress in the second.
 The `report with numerical records and protocols <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/shaft.md>`_
 includes the actual meshes' dimensions and search history.
+
+.. _shaft-weight-control:
 
 7. Keep the DOFs and change only the field weights
 --------------------------------------------------

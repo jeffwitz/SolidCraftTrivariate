@@ -328,15 +328,19 @@ the reconstructed NURBS parents.</p>
 <p>Set <strong>E</strong> to <strong>70000 MPa</strong> and <strong>Poisson ν</strong> to <strong>0.33</strong>. Choose <strong>Start
 face</strong> for <strong>Clamp</strong> and <strong>End face</strong> for <strong>Traction</strong>. Enter <strong>0, 0, −1</strong> in
 the three XYZ fields in MPa. This loads the top face downwards. Set
-<strong>Quadrature</strong> to <strong>8</strong>. Rust selects Gauss or Duffy locally. Click <strong>Solve</strong>
+<strong>Quadrature</strong> to <strong>8</strong>. Rust selects Gauss or Duffy locally. Select <strong>h2</strong>, then click <strong>Solve</strong>
 in the study panel.</p>
 <figure class="align-default">
 <a class="reference internal image-reference" href="../_images/iga-pocket-20.png"><img alt="Material, end faces, traction vector and quadrature for the Rust solve." src="../_images/iga-pocket-20.png" style="width: 100%;" />
 </a>
 </figure>
+<p>Start with <strong>h0</strong> for a quick preview. Each level halves the mechanical
+cell widths along all three axes. Switching levels invalidates the previous
+solution and keeps all five design volumes. Quadrature controls integration
+within cells. Zooming only changes the view.</p>
 <p><strong>21. Check the solution</strong></p>
-<p>For this run the panel reported <strong>438 free displacement coefficients</strong> and
-<strong>0.0028335856 N·mm</strong> of strain energy. If your values differ, check the
+<p>For this run the panel reported <strong>21,912 free displacement coefficients</strong> and
+<strong>0.0028796527 N·mm</strong> of strain energy. If your values differ, check the
 height, formula and load before comparing fields. Click <strong>Show results</strong>.</p>
 <figure class="align-default">
 <a class="reference internal image-reference" href="../_images/iga-pocket-21.png"><img alt="Completed study with the energy and the results button." src="../_images/iga-pocket-21.png" style="width: 100%;" />
@@ -347,7 +351,7 @@ height, formula and load before comparing fields. Click <strong>Show results</st
 <h2><a class="toc-backref" href="#id9" role="doc-backlink">Inspect stress and displacement</a><a class="headerlink" href="#inspect-stress-and-displacement" title="Link to this heading"></a></h2>
 <p><strong>22. Read von Mises stress</strong></p>
 <p>In <strong>Results</strong>, select <code class="docutils literal notranslate"><span class="pre">point_von_mises_mpa</span></code> in <strong>Field</strong>. The displayed
-range here is about <strong>0.473 to 2.971 MPa</strong>. The visible grid samples the
+range here is about <strong>0.4031 to 2.0767 MPa</strong>. The visible grid samples the
 solution for display. It does not show the five persistent parents.</p>
 <figure class="align-default">
 <a class="reference internal image-reference" href="../_images/iga-pocket-22.png"><img alt="Stress contours with the range and units in the right panel." src="../_images/iga-pocket-22.png" style="width: 100%;" />
@@ -372,16 +376,25 @@ cut affects only the view.</p>
 </figure>
 <p><strong>25. Probe the material</strong></p>
 <p>Enable <strong>Probe</strong>, zoom and click on the solid part of the cut. In this view
-the probe reads <strong>0.9518 MPa</strong> at cell 665. Your sample depends on the click
+the probe reads <strong>0.9683 MPa</strong> at cell 5380. Your sample depends on the click
 position. A display sample cannot establish the stress at a singular edge.</p>
 <figure class="align-default">
 <a class="reference internal image-reference" href="../_images/iga-pocket-25.png"><img alt="Probe reading on the section beside the pocket wall." src="../_images/iga-pocket-25.png" style="width: 100%;" />
 </a>
 </figure>
+<p>Why are there still colour changes at patch boundaries?
+The C⁰ field shares displacements. Stresses depend on derivatives, which can
+differ on either side. The equations enforce equilibrium weakly. To check
+the mismatch, compare the two stress tensors acting on the same unit normal.
+The area-weighted RMS of this traction difference between parents falls from
+0.2381 MPa at h0 to 0.09072 at h1 and 0.05914 at h2 (4 × 4 face samples).
+This is a diagnostic, not a local error bound. Compare fields on a fixed
+colour scale and avoid reading peak stresses on singular edges.
+See the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/tree/main/docs/results/tutorial-pocket">independent FEM check</a>.</p>
 <p><strong>26. Compare the deformed shape</strong></p>
 <p>Turn the section <strong>Off</strong>. Select <code class="docutils literal notranslate"><span class="pre">displacement_norm_mm</span></code> and <strong>Auto ×</strong>. The
 clamped end stays blue. Compare <strong>Original</strong> and <strong>True scale</strong>. The displayed
-maximum is about <strong>0.00010182 mm</strong>. The automatic factor of 6585.18 changes
+maximum is about <strong>0.00010395 mm</strong>. The automatic factor of 6450.35 changes
 only the drawn shape.</p>
 <figure class="align-default">
 <a class="reference internal image-reference" href="../_images/iga-pocket-26.png"><img alt="Amplified deformed shape coloured by displacement magnitude." src="../_images/iga-pocket-26.png" style="width: 100%;" />

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["analysis_package","export","export_audited_multiblock"]};
+window.SIDEBAR_ITEMS = {"fn":["analysis_package","export","export_audited_multiblock","volume_moments"]};

@@ -11,6 +11,7 @@ pub struct Envelope {
     bounds: Bounds,
     shift: Bounds,
     displacement: RationalBezierMap,
+    metric: MetricEffect,
 }
 
 const MM: f64 = QUANTUM.numerator as f64 / QUANTUM.denominator as f64;
@@ -58,7 +59,13 @@ impl Envelope {
             bounds,
             shift,
             displacement,
+            metric: classify(bounds, degrees, offsets, stride),
         })
+    }
+
+    /// Global metric guarantee, independent of any particular fillet.
+    pub fn metric(&self) -> &MetricEffect {
+        &self.metric
     }
 
     /// Apply H to a position and push forward three tangent vectors.
@@ -146,6 +153,16 @@ impl<'a> ComposedBody<'a> {
         })
     }
 
+    /// Refuse unless every layer has a proved global length-preserving map.
+    /// This conservative check does not attempt cancellation between layers.
+    pub fn require_rigid(&self) -> Result<()> {
+        if self.layers.iter().all(|l| l.metric == MetricEffect::Rigid) {
+            Ok(())
+        } else {
+            Err("physical lengths not guaranteed by this envelope chain")
+        }
+    }
+
     /// Evaluate one extracted span using its local unit coordinates.
     pub fn span(&self, parent: &str, index: usize) -> Result<ComposedSpan> {
         let cell = self
@@ -191,4 +208,56 @@ pub(crate) fn evaluate(
         .evaluate(uvw)
         .map_err(|_| "invalid native geometry evaluation")?;
     layers.iter().try_fold(sample, |x, h| h.apply(x))
+}
+
+/// Guarantees on the physical box. Free-form maps may still be rigid on a
+/// particular curve, but make no such promise for arbitrary features.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MetricEffect {
+    Rigid,
+    Similarity {
+        squared_scale: num_rational::BigRational,
+    },
+    Affine,
+    FreeForm,
+}
+
+fn classify(
+    bounds: Bounds,
+    degrees: [usize; 3],
+    offsets: &[[i64; 3]],
+    stride: [usize; 3],
+) -> MetricEffect {
+    use num_rational::BigRational as Q;
+    use num_traits::{One, Zero};
+    let mut gram_columns = Vec::new();
+    for axis in 0..3 {
+        let step = stride[axis];
+        let delta = |i: usize| {
+            [0, 1, 2].map(|j| i128::from(offsets[i + step][j]) - i128::from(offsets[i][j]))
+        };
+        let first = delta(0);
+        if (0..offsets.len())
+            .any(|i| (i / step) % (degrees[axis] + 1) != degrees[axis] && delta(i) != first)
+        {
+            return MetricEffect::FreeForm;
+        }
+        let length = i128::from(bounds[axis][1]) - i128::from(bounds[axis][0]);
+        let mut col = first.map(|x| Q::new((x * degrees[axis] as i128).into(), length.into()));
+        col[axis] += Q::one();
+        gram_columns.push(col);
+    }
+    let dot = |i: usize, j: usize| {
+        (0..3)
+            .map(|k| &gram_columns[i][k] * &gram_columns[j][k])
+            .sum::<Q>()
+    };
+    let squared_scale = dot(0, 0);
+    if (0..3).any(|i| dot(i, i) != squared_scale || !dot(i, (i + 1) % 3).is_zero()) {
+        MetricEffect::Affine
+    } else if squared_scale.is_one() {
+        MetricEffect::Rigid
+    } else {
+        MetricEffect::Similarity { squared_scale }
+    }
 }

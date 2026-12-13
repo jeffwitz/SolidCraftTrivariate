@@ -292,3 +292,51 @@ fn anchored_warp_moves_material_without_preserving_the_design_radius() {
         num(&solution, "integrated_volume_mm3")
     );
 }
+
+#[test]
+fn metric_contracts_use_exact_control_differences() {
+    use solidcraft_trivariate::volume_composition::MetricEffect;
+    let body = pocket();
+    let translation = Envelope::new(BOX, [1; 3], &[[NM, -NM, 0]; 8]).unwrap();
+    assert_eq!(translation.metric(), &MetricEffect::Rigid);
+    let translated = ComposedBody::new(&body, vec![translation]).unwrap();
+    translated.require_rigid().unwrap();
+    close(
+        section_radius(&translated, &body.parents[0].id),
+        0.125,
+        1e-10,
+    );
+    let mut offsets = (0..8)
+        .map(|i| [i / 4, i / 2 % 2, i % 2].map(|v| BOX[0][v] / 4))
+        .collect::<Vec<_>>();
+    let uniform = Envelope::new(BOX, [1; 3], &offsets).unwrap();
+    assert_eq!(
+        uniform.metric(),
+        &MetricEffect::Similarity {
+            squared_scale: num_rational::BigRational::new(25.into(), 16.into())
+        }
+    );
+    let scaled = ComposedBody::new(&body, vec![uniform]).unwrap();
+    assert!(scaled.require_rigid().is_err());
+    close(
+        section_radius(&scaled, &body.parents[0].id),
+        0.125 * 1.25,
+        1e-10,
+    );
+    for o in &mut offsets {
+        o[1] = 0;
+    }
+    assert_eq!(
+        Envelope::new(BOX, [1; 3], &offsets).unwrap().metric(),
+        &MetricEffect::Affine
+    );
+    offsets[0][0] += 1;
+    assert_eq!(
+        Envelope::new(BOX, [1; 3], &offsets).unwrap().metric(),
+        &MetricEffect::FreeForm
+    );
+    assert!(ComposedBody::new(&body, vec![anchored()])
+        .unwrap()
+        .require_rigid()
+        .is_err());
+}

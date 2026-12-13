@@ -220,3 +220,9 @@ check-native-plugin-policy:
 .PHONY: check-cap-history
 check-cap-history:
 	cargo test --locked --offline --profile iter --test cap_history_t3 -- --ignored --nocapture --test-threads=1
+
+# Maintainers only, after editing equations. Requires Playwright and Chrome.
+.PHONY: docs-equations
+docs-equations:
+	python3 scripts/check_mathjax_asset.py
+	UPDATE_MATH=1 $(SPHINXBUILD) -E -a -W -b html docs/rtd build/equation-source

@@ -35,6 +35,14 @@ def check():
     for page in pages:
         parser = Links()
         source = page.read_text(encoding="utf-8")
+        formulas = source.count('class="math notranslate nohighlight"')
+        if formulas and (
+            source.count("<mjx-container ") != formulas
+            or source.count("<mjx-assistive-mml") != formulas
+            or source.count("<svg ") < formulas
+            or 'data-mml-node="merror"' in source
+        ):
+            raise ValueError(f"Incomplete static math rendering: {page.relative_to(ROOT)}")
         if "sct-project-navigation" not in source:
             raise ValueError(f"Missing project return navigation: {page.relative_to(ROOT)}")
         parser.feed(source)

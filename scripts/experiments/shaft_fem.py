@@ -36,8 +36,9 @@ def mesh(h):
         g.finalize()
 
 
-def solve(root, h):
-    t = mesh(h)
+def solve(root, h, t=None):
+    if t is None:
+        t = mesh(h)
     space = Basis(t, ElementVector(ElementTetP2()), intorder=2)
     fixed = space.get_dofs(lambda x: np.isclose(x[2], 0)).all()
     free = space.complement_dofs(fixed)

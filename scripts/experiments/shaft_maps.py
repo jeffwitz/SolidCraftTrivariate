@@ -163,6 +163,8 @@ def errors(root, out, report):
             )
             ax.set(title=title, xlabel="Free displacement DOFs")
     for ax in axes:
+        ax.yaxis.set_major_formatter("{x:g}")
+        ax.yaxis.set_minor_formatter("{x:g}")
         ax.grid(which="both", alpha=0.2)
         ax.set_xticks([10000, 20000, 40000, 60000], ["10k", "20k", "40k", "60k"])
         ax.tick_params(which="minor", labelbottom=False)

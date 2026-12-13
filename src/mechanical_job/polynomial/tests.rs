@@ -356,7 +356,7 @@ mod paired;
 fn automatic_continuity_matches_rotated_scaled_gauged_pairs() {
     for seed in 0..50 {
         let (body, job, energy, force) = box_pair(seed);
-        let result = run_body(&body, &job, Some(SingularQuadrature::Auto), false, 0, true).unwrap();
+        let result = run_body(&body, &job, Some(SingularQuadrature::Auto), false, 1, true).unwrap();
         for (key, n) in [
             ("c1_faces", 3),
             ("c1_interparent_faces", 1),
@@ -395,4 +395,23 @@ fn automatic_continuity_keeps_a_sheared_transition_c0() {
     let s = space::build_certified(&body, 4).unwrap();
     let plan = continuity::plan(&body, &s).unwrap();
     assert_eq!((plan.matched, plan.inter, plan.total), (2, 0, 3));
+}
+
+#[test]
+fn integer_subdivisions_match_affine_tensor_dimensions_and_budget() {
+    for seed in 0..50 {
+        let (body, _, _, _) = box_pair(seed);
+        let before = body.clone();
+        let steps = 3;
+        let space = space::build_space(&body, Some(108), steps).unwrap();
+        assert_eq!(space.cells.len(), 108);
+        assert_eq!(space.ndof, 25 * 7 * 7);
+        let plan = continuity::plan(&body, &space).unwrap();
+        assert_eq!(plan.inter, 9);
+        assert_eq!(plan.lift.free_roots.len(), 14 * 5 * 5);
+        assert_eq!(body, before);
+    }
+    for (count, budget) in [(0, 108), (3, 107), (usize::MAX, usize::MAX)] {
+        assert!(refinement::check_budget(4, count, budget).is_err());
+    }
 }

@@ -538,6 +538,101 @@ The corner is sensitive to spatial resolution and the faceted FEM boundary.
 A difference between two discrete solutions does not tell us which one
 is more accurate at that point.
 
+Compare at a similar number of unknowns
+----------------------------------------
+
+**32. Spend the saved coefficients on refinement**
+
+The preceding comparison kept the cell grid fixed. Now keep the number
+of free displacement coefficients close to the C⁰ h2 run. Leave
+**Automatic C¹ where compatible** checked. Set **Subdivisions per axis**
+to **7** and press **Solve**. The h0, h1 and h2 shortcuts correspond
+to 1, 2 and 4 subdivisions. Seven splits each original analysis interval
+into seven equal pieces. It is not seven successive bisections.
+
+.. figure:: pocket-budget-study.png
+   :alt: FieldCraft study with seven subdivisions per axis, automatic continuity and 21,048 free coefficients.
+   :width: 100%
+
+   Compare the free coefficients in the result summary. The original
+   five volumes are still the design geometry.
+
+We selected seven before computing the stresses. On this geometry the
+first three runs predicted 14,196, 21,048 and 29,808 free coefficients
+at six, seven and eight subdivisions respectively. The actual count
+at seven is **3.94% below** the C⁰ budget. Repeat the count when
+changing the geometry, supports or compatible faces.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Quantity
+     - C⁰, n = 4
+     - Automatic, n = 4
+     - Automatic, n = 7
+   * - Mechanical cells
+     - 832
+     - 832
+     - 4,459
+   * - Free displacement coefficients
+     - 21,912
+     - 5,280
+     - 21,048
+   * - Strain energy (N·mm)
+     - 0.00287965
+     - 0.00287739
+     - 0.00288203
+   * - Energy difference from FEM
+     - −0.157%
+     - −0.235%
+     - −0.074%
+   * - Parent traction jump (MPa)
+     - 0.05914
+     - 0.06933
+     - 0.06123
+
+**33. Inspect the new difference maps**
+
+.. figure:: pocket-budget-maps.png
+   :alt: Native C0 at four subdivisions, selective C1 at seven subdivisions and the same independent tetrahedral solution.
+   :width: 100%
+
+   The same physical section and scales as step 31. The lower right
+   panel now includes both the change of continuity and the change of grid.
+
+.. list-table:: Absolute differences from fine FEM on the same 134,992 samples (MPa)
+   :header-rows: 1
+
+   * - Quantity
+     - C⁰, n = 4
+     - Automatic, n = 4
+     - Automatic, n = 7
+   * - Median
+     - 0.00321
+     - 0.00493
+     - 0.00164
+   * - 95th percentile
+     - 0.04338
+     - 0.04603
+     - 0.02593
+   * - Largest sample
+     - 0.49616
+     - 0.80781
+     - 0.70607
+
+With the finer automatic grid the median mismatch almost halves compared
+with C⁰. The largest sampled difference increases. At **y = 5.01 mm,
+z = 5.41 mm**, next to the right corner, the automatic solution gives
+1.121 MPa versus 1.827 MPa for FEM. The interparent traction jump also
+remains slightly higher than in the C⁰ reference. At the ring, the two
+traces give 0.81286 and 0.81939 MPa versus 0.82240 MPa for FEM.
+
+The two grids are not nested. Matching the number of free unknowns
+does not match the cost of integration. At seven subdivisions Rust uses
+4,515 integration subcells and 2,311,680 volume quadrature points.
+All 11,662 upgraded faces are inside the native parents. The remaining
+980 faces retain C⁰. See the `budget check and reproduction commands <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/tutorial-pocket/budget.md>`_.
+
 For the integration rules behind this study, see
 :doc:`../explanation/singular-maps`. To repeat a solve from the command line,
 follow :doc:`compact-pocket`.

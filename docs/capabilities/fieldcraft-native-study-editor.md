@@ -41,7 +41,7 @@ selection or downstream host edits. STEP serves only as a visual preview.
    Groups include all regions of the named feature. No individual picking.
 4. Choose **Calculer**. The worker replays from the source, checks the
    group names and invokes the existing certified Rust polynomial Q2 C0
-   solver at h0 (default), h1 or h2 with automatic Gauss/Duffy integration. The native
+   solver at h0 (default), h1, h2 or a custom subdivision count with automatic Gauss/Duffy integration. The native
    certification and load restrictions apply unchanged. Invalid dimensions,
    unsupported edits, failed certificates and missing groups are errors.
 5. Choose **Afficher les résultats**. The archive opens in a separate
@@ -66,9 +66,12 @@ SolidCraft evaluates dependent expressions for each detached variant.
 
 ## Refinement and traction diagnostics
 
-Only integer levels 0 through 2 are selectable. Changing level clears access
-to the previous result. Each level bisects each mechanical cell in all
-directions, independently of display sampling and integration. The five
+The h0, h1 and h2 shortcuts set 1, 2 and 4 subdivisions per axis.
+The desktop accepts any integer from 1 through 8 in the subdivisions
+control. Changing the count invalidates the displayed solution.
+The companion budgets 4096 cells up to 4 subdivisions and 8192 above.
+Display sampling drops to two intervals per cell above 4 subdivisions.
+The comparison maps instead use the common physical grid. The five
 volumes in the tutorial remain unchanged. No result smoothing is applied.
 
 For conforming Q2 cells the companion samples both sides using the native

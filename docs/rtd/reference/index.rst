@@ -9,6 +9,16 @@ design operations to persistent NURBS volumes.
 
    .. container:: atlas-card
 
+      .. image:: composition-map.svg
+         :alt: A material point follows a shared envelope
+         :target: composed-volumes.html
+
+      :doc:`Composed volumes <composed-volumes>`
+
+      Why a fixed box can hide a changed fillet.
+
+   .. container:: atlas-card
+
       .. image:: ../_static/atlas/edge-jets.svg
          :alt: Transverse directions on three joins
          :target: edge-continuity.html
@@ -127,6 +137,7 @@ design operations to persistent NURBS volumes.
    catalog
    construction
    geometry
+   composed-volumes
    operations
    solidcraft-plugin
    fieldcraft-plugin

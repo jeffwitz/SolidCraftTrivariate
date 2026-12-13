@@ -47,6 +47,7 @@ pub use history::{
     is_history, CapPick, CornerPick, CornerTarget, PickResolver, PocketFloorPick, SectionHistory,
     TreatmentStep, SCHEMA as HISTORY_SCHEMA,
 };
+pub(crate) use native::transport_atlas;
 pub use native::{
     native_body, native_body_capped, native_body_capped_reported, native_body_conforming,
     native_body_rings, CappedBody,

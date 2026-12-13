@@ -1,5 +1,7 @@
 # Project status
 
+**[S7.3 STEP blind pockets](capabilities/step-prism-reconstruction.md).** The optional importer reconstructs one complete circular blind pocket and recognizes restricted B-spline planes and cylinders. Native depth replacement and certified Rust solves use the reconstructed history. Source face references remain local to the import. Split circles, arbitrary freeform surfaces and desktop integration remain open. No owner decision pending.
+
 **[S7.2 STEP prisms](capabilities/step-prism-reconstruction.md).** Optional analytical cap and wall recognition produces a replayable local NativeFeature and world STEP. The imported plate supports a subsequent native rim chamfer and certified Rust solves. No general B-spline recognition, persistent STEP entity naming or desktop import yet.
 
 **[S7.1 STEP intake](capabilities/step-inventory.md).** Optional FreeCAD/OCCT inspection reports per-shell topology, oriented loops and candidate planes. No persistent face identity or trivariate conversion yet. Next reconcile original STEP face provenance and certify extrusion candidates. No new document format.

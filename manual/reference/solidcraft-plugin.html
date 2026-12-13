@@ -62,6 +62,7 @@
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">SolidCraft viewport and sketch bridge</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#current-native-workflow">Current native workflow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#preview-an-edit-in-solidcraft-0-63">Preview an edit in SolidCraft 0.63</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#native-opening-and-perimeter-edits">Native opening and perimeter edits</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#persistent-parent-vertical-edge-workflow">Persistent-parent vertical edge workflow</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#desktop-verification">Desktop verification</a></li>
@@ -132,6 +133,78 @@ The native SolidCraft path builds the entire result in the trivariate
 kernel; unsupported native requests are refused rather than delegated to
 host Booleans or host fillets. The older bracket and tool workflows below
 are historical, separately qualified interfaces.</p>
+</section>
+<section id="preview-an-edit-in-solidcraft-0-63">
+<h2>Preview an edit in SolidCraft 0.63<a class="headerlink" href="#preview-an-edit-in-solidcraft-0-63" title="Link to this heading"></a></h2>
+<p>Select a closed sketch and choose <strong>Extrude</strong>. For a separate part choose
+<strong>New body</strong>. With depth 12 mm and a start offset of 1 mm, the endpoints
+measured along the sketch normal are as follows.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Direction</p></th>
+<th class="head"><p>Start (mm)</p></th>
+<th class="head"><p>End (mm)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>One side</p></td>
+<td><p>1</p></td>
+<td><p>13</p></td>
+</tr>
+<tr class="row-odd"><td><p>Reverse</p></td>
+<td><p>−11</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p>Symmetric (total length)</p></td>
+<td><p>−5</p></td>
+<td><p>7</p></td>
+</tr>
+<tr class="row-odd"><td><p>Two sides, second depth 3 mm</p></td>
+<td><p>−2</p></td>
+<td><p>13</p></td>
+</tr>
+</tbody>
+</table>
+<figure class="align-default" id="id1">
+<a class="reference internal image-reference" href="../_images/preview-extrude.png"><img alt="SolidCraft 0.63 extrude dialog with preview enabled" src="../_images/preview-extrude.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The yellow preview includes the inner loop of the sketch.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Changing the placement of an XY section with a hole moves the hole with
+the stock. An offset section is stored as a static native body. For a
+through cut, attach a sketch to an end face of an editable native section,
+choose <strong>Remove material</strong> and enable <strong>Through all</strong>. The kernel uses the
+current section height. Enter a depth for a lateral cut.</p>
+<p>Select one edge for a local <strong>Fillet</strong> or <strong>Chamfer</strong>. For a closed
+horizontal rim enable <strong>Treat the entire end face contour</strong>. Only edges on
+the selected loop enter the preview. A second chamfer distance of zero
+means equal setbacks. <strong>Flip distances</strong> exchanges two unequal setbacks.
+The tangent-chain checkbox controls legacy bodies only.</p>
+<figure class="align-default" id="id2">
+<a class="reference internal image-reference" href="../_images/preview-chamfer.png"><img alt="SolidCraft 0.63 chamfer dialog with preview enabled" src="../_images/preview-chamfer.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The chamfer form separates edge selection from the two setback distances.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p>SolidCraft draws the yellow preview on a disposable copy. It has no
+access to native sidecar files. <strong>Run</strong> rebuilds and checks the actual
+trivariate volume, which can still refuse the request. <strong>Cancel</strong>
+discards the preview. For a partial revolution on the opposite side of
+an axis the preview can turn in the opposite direction. The native
+sweep starts toward positive Z.</p>
+</div>
+<figure class="align-default" id="id3">
+<a class="reference internal image-reference" href="../_images/preview-revolve.png"><img alt="SolidCraft 0.63 revolve dialog with preview enabled" src="../_images/preview-revolve.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">A full turn of a profile touching the axis produces a solid shaft.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
+</figcaption>
+</figure>
 </section>
 <section id="native-opening-and-perimeter-edits">
 <h2>Native opening and perimeter edits<a class="headerlink" href="#native-opening-and-perimeter-edits" title="Link to this heading"></a></h2>
@@ -275,14 +348,14 @@ The preview accepts integral polygon coordinates in the planner’s ±4096 mm
 range and coincident, horizontal and vertical line constraints. The extrusion path accepts a
 positive new-body extrusion of 1 through 64 mm with the supported profile
 selection. It applies the same planar planner through the actual thickness.</p>
-<figure class="align-default" id="id1">
+<figure class="align-default" id="id4">
 <a class="reference internal image-reference" href="../_images/native-sketch-toggle.png"><img alt="Two crops of the same native SolidCraft viewport, with the dashed diagonal hidden and shown." src="../_images/native-sketch-toggle.png" style="width: 400px;" />
 </a>
 <figcaption>
 <p><span class="caption-text">Identical crops of the SolidCraft desktop. The partition is hidden on
 the left. On the right the dashed construction line joins the origin
 to the reentrant corner. The solid and source profile are hidden in both
-captures to isolate the overlay.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+captures to isolate the overlay.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>For a captured two-feature timeline, these commands build the exact result for
@@ -316,12 +389,12 @@ the cube and their volumes intersect below the top surface.</p>
 solidcraft<span class="w"> </span>build/solidcraft-oblique-reference/both.sc
 </pre></div>
 </div>
-<figure class="align-default" id="id2">
+<figure class="align-default" id="id5">
 <a class="reference internal image-reference" href="../_images/oblique-cube-section.png"><img alt="Native section through two oblique blind pockets that meet below separate openings." src="../_images/oblique-cube-section.png" style="width: 520px;" />
 </a>
 <figcaption>
 <p><span class="caption-text">SolidCraft section at y = 20 mm. The hatched material separates the mouths
-and remains below both floors. The two swept voids communicate at depth.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+and remains below both floors. The two swept voids communicate at depth.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>The script rebuilds both single cuts and the combined cut as independent

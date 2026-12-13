@@ -267,9 +267,43 @@ Which operation should I use?
   constraints inside a free envelope remain open. An imported surface
   alone does not establish a driving dimension or its design intent.
 
-The native replay and the experimental composed view are separate paths.
-The equations above do not imply that replay emits a reusable volumetric
-transformation or a sensitivity field.
+Using the revision transport in Rust
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For compatible cap edits, **RevisionTransport** now pairs the two actual
+native bodies. Supply the original feature, its contour identifier, the
+cap side, a replacement of the same kind and a cell budget per revision.
+
+.. code-block:: rust
+
+   use solidcraft_trivariate::revision_transport::RevisionTransport;
+
+   let change = RevisionTransport::replace_cap(
+       &feature, contour, upper, new_operation, budget,
+   )?;
+   for cell in change.cells() {
+       let sample = cell.evaluate([0.5, 0.5, 0.5])?;
+       let shift_mm = sample.difference.position;
+       let local_derivatives = sample.difference.jacobian_columns;
+   }
+   let revised_feature = change.into_target();
+
+In the pocket example the lowest parameter of the lip moves from
+63/64 to 31/32. A point at 63/64 used to be at the wall contact.
+Keeping that number in the second design would put it halfway along
+the new parameter interval. Instead, the start of the first interval
+maps to the start of the second, and the midpoint to the midpoint.
+
+The code checks the ordered cuts, oriented interfaces, face identities
+and singular locations before returning paired cells. It evaluates
+the two rational maps in local coordinates without a physical inverse.
+Use the revised body for a new solve. The original remains unchanged.
+
+A successful edit can still fail the correspondence check, for example
+if it needs a different partition. Only the two endpoints are checked.
+The API does not certify intermediate shapes or expose a general
+derivative with respect to the radius. See the
+`revision transport contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/revision-transport.md>`_.
 
 Why the part cannot fold over itself
 -------------------------------------

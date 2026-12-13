@@ -8,7 +8,14 @@ import numpy as np
 from tutorial_pocket_section import grid, iga, fem
 
 
-def plot(a, b, c, output, automatic="IGA h2  ·  automatic C¹"):
+def plot(
+    a,
+    b,
+    c,
+    output,
+    automatic="IGA h2  ·  automatic C¹",
+    reference="FEM  ·  P2 tetrahedra",
+):
     if not np.array_equal(np.isfinite(a), np.isfinite(b)):
         raise ValueError("Continuity changed the sampled material domain")
     common = np.isfinite(a) & np.isfinite(c)
@@ -31,7 +38,7 @@ def plot(a, b, c, output, automatic="IGA h2  ·  automatic C¹"):
     for row, (names, fields) in enumerate(
         [
             (
-                ["IGA h2  ·  C⁰", automatic, "FEM  ·  P2 tetrahedra"],
+                ["IGA h2  ·  C⁰", automatic, reference],
                 [a, b, c],
             ),
             (

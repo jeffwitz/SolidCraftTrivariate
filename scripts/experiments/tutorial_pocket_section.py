@@ -45,7 +45,7 @@ def iga(folder, points, solution="h2.json"):
     return values
 
 
-def fem(folder, points):
+def fem(folder, points, *, indexed=False):
     from skfem import MeshTet, Basis, ElementVector, ElementTetP2
 
     data = np.load(folder / "fem.npz")
@@ -56,8 +56,23 @@ def fem(folder, points):
     )
     grad = basis.interpolate(data["u"]).grad.transpose(2, 3, 0, 1)
     values = np.full(len(points), np.nan)
+    if indexed:
+        from scipy.spatial import cKDTree
+
+        tree = cKDTree(points)
     for i, verts in enumerate(mesh.p.T[mesh.t.T]):
-        ix = candidates(points, verts)
+        if indexed:
+            lo, hi = verts.min(0), verts.max(0)
+            if lo[0] > points[0, 0] + 1e-10 or hi[0] < points[0, 0] - 1e-10:
+                continue
+            ix = np.asarray(
+                tree.query_ball_point(
+                    (lo + hi) / 2, np.linalg.norm(hi - lo) / 2 + 1e-10
+                ),
+                dtype=int,
+            )
+        else:
+            ix = candidates(points, verts)
         if not len(ix):
             continue
         bary = np.column_stack((points[ix], np.ones(len(ix)))) @ np.linalg.inv(

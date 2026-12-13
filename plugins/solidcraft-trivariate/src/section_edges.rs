@@ -336,6 +336,7 @@ pub(super) fn apply(
     body: &str,
     entry: &str,
     amount: f64,
+    second: Option<f64>,
     edge_items: &[Value],
     whole_cap_contour: bool,
 ) -> Result<String, PluginError> {
@@ -397,7 +398,11 @@ pub(super) fn apply(
             ))
         })
         .collect::<Result<Vec<_>, PluginError>>()?;
-    let operation = operation(entry, amount)?;
+    let mut operation = operation(entry, amount)?;
+    if let (EdgeOperation::Chamfer {setback_second_mm, .. }, Some(other)) = (&mut operation, second) {
+        *setback_second_mm = quantized(other)
+            .ok_or_else(|| bad("distance2_mm", "Seconde distance hors précision."))?;
+    }
     let parents_before = feature.body().parents.clone();
     let refused = |e: &str| {
         bad(

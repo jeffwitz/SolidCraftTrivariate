@@ -17,6 +17,7 @@ mod face_extrude;
 mod face_spline;
 mod fieldcraft_bridge;
 mod ribbon;
+mod preview;
 mod simulation_workspace;
 
 struct Plugin;
@@ -41,7 +42,7 @@ impl Guest for Plugin {
         let mode = commands::run("plugin.preview", "{}")?;
         let mode: Value = serde_json::from_str(&mode).map_err(|e| invalid("preview", e))?;
         if mode["preview"] == true {
-            return Ok(json!({"preview": true, "applied": false}).to_string());
+            return preview::run(&entry, &params);
         }
         match entry.as_str() {
             "drill" | "boolean" | "chamfer" | "fillet" => ribbon::apply(&entry, &params),

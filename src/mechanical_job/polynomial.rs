@@ -23,6 +23,16 @@ type Side = (usize, usize, bool);
 
 fn select(body: &NurbsBody, space: &Space, selector: &Json, partial: bool) -> Result<Vec<Side>> {
     let (feature, plane) = super::selector_parts(selector)?;
+    if let Some((axis, _)) = plane {
+        if space
+            .cells
+            .first()
+            .and_then(|c| c.layers.as_ref())
+            .is_some_and(|layers| layers.iter().any(|l| !l.unchanged(axis)))
+        {
+            return Err("composed geometry moves selector axis; use a feature selection");
+        }
+    }
     let mut matched = BTreeSet::new();
     for r in &body.boundary_regions {
         if feature != "*" && r.feature != feature {
@@ -348,6 +358,58 @@ fn run_loaded(
     field: fn(Vector, Vector) -> Vector,
     #[cfg(test)] rational: bool,
 ) -> Result<Json> {
+    run_geometry(
+        None,
+        body,
+        job,
+        rule,
+        diagnostic,
+        steps,
+        auto,
+        local,
+        field,
+        #[cfg(test)]
+        rational,
+    )
+}
+
+/// Experimental h0 solve in the transported physical geometry.
+pub fn solve_composed_body(
+    model: &crate::volume_composition::ComposedBody<'_>,
+    job: &Json,
+) -> Result<Json> {
+    let mut result = run_geometry(
+        Some(&model.layers),
+        model.source,
+        job,
+        Some(SingularQuadrature::Auto),
+        false,
+        1,
+        false,
+        None,
+        |_, v| v,
+        #[cfg(test)]
+        false,
+    )?;
+    if let Json::Object(fields) = &mut result {
+        fields.insert("engine".into(), text("rust-composed"));
+        fields.insert("envelope_count".into(), n(model.layers.len()));
+    }
+    Ok(result)
+}
+
+fn run_geometry(
+    layers: Option<&std::sync::Arc<[crate::volume_composition::Envelope]>>,
+    body: &NurbsBody,
+    job: &Json,
+    rule: Option<SingularQuadrature>,
+    diagnostic: bool,
+    steps: usize,
+    auto: bool,
+    local: Option<(Vector, usize)>,
+    field: fn(Vector, Vector) -> Vector,
+    #[cfg(test)] rational: bool,
+) -> Result<Json> {
     job.keys(&[
         "schema",
         "material",
@@ -374,11 +436,16 @@ fn run_loaded(
         return Err("certified polynomial field currently requires no adaptive plan steps");
     }
     body.validate_interface_orientation()?;
-    let space = if rule.is_some() {
+    let mut space = if rule.is_some() {
         space::build_space(body, Some(plan.max_cells), steps)?
     } else {
         space::build(body)?
     };
+    if let Some(chain) = layers {
+        for cell in &mut space.cells {
+            cell.layers = Some(chain.clone());
+        }
+    }
     if space.cells.len() > plan.max_cells {
         return Err("independent field exceeds the certified cell budget");
     }

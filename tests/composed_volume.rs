@@ -247,7 +247,7 @@ fn section_radius(model: &ComposedBody, name: &str) -> f64 {
     let [a, b, c] = [0., 0.5, 1.].map(|t| span.evaluate([0.5, 1., t]).unwrap().position);
     let distance = |x: [f64; 3], y: [f64; 3]| (x[0] - y[0]).hypot(x[2] - y[2]);
     for point in [a, b, c] {
-        close(point[1], 5., 1e-12);
+        close(point[1], a[1], 1e-12);
     }
     let twice_area = ((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])).abs();
     distance(a, b) * distance(b, c) * distance(c, a) / (2. * twice_area)

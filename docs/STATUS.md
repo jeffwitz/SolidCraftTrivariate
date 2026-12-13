@@ -1,5 +1,7 @@
 # Project status
 
+**[Composed volumes](capabilities/composed-volumes.md).** Experimental physical envelopes over a borrowed native atlas support direct certified C0 Q2 solves and exact global metric classification. The five-parent opening fillet remains analysable under the tested warps. Free shape transport can change its radius. Local constant-radius reconstruction, editing, persistence and host output remain open. No schema change or owner decision pending.
+
 **[S7.4 Boundary atlas](capabilities/boundary-atlas.md).** Active import path uses evaluated geometry without history. A cubical shell of compatible polynomial surface patches produces a native volume and an independent Rust solve. DualCube surface layouts tested separately through genus one. Multiblock filling, native-file readers and later CAD operations remain open. S7.2–3 are retained experiments outside this path. No owner decision pending.
 
 **[S7.3 STEP blind pockets](capabilities/step-prism-reconstruction.md).** The optional importer reconstructs one complete circular blind pocket and recognizes restricted B-spline planes and cylinders. Native depth replacement and certified Rust solves use the reconstructed history. Source face references remain local to the import. Split circles, arbitrary freeform surfaces and desktop integration remain open. No owner decision pending.

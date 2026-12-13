@@ -83,6 +83,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             target_parent_hint: None,
         })?;
     }
+    report_import(&f)?;
     save(f, &output)
 }
 
@@ -93,24 +94,6 @@ fn save(f: NativeFeature, output: &str) -> Result<(), Box<dyn std::error::Error>
         return Err("native replay mismatch".into());
     }
     let step = f.body().export_step_split_edges()?;
-    let rule = solidcraft_trivariate::elasticity::gauss(16)?;
-    let mut volume = 0.;
-    let mut moment = [0.; 3];
-    for parent in &f.body().parents {
-        for cell in parent.extract_bezier().map_err(|e| format!("{e:?}"))? {
-            let block = cell.block;
-            let map = solidcraft_trivariate::RationalBezierMap::new(
-                block.degrees,
-                block.controls.iter().map(|p| p.map(|x| x as f64)).collect(),
-            )?;
-            let (dv, dm) = solidcraft_trivariate::nurbs_space::volume_moments(&map, &rule)?;
-            volume += dv;
-            for (m, x) in moment.iter_mut().zip(dm) {
-                *m += x;
-            }
-        }
-    }
-    let [x, y, z] = moment.map(|m| m / volume);
     let dir = std::path::Path::new(&output);
     std::fs::create_dir(dir)?;
     for (name, data) in [
@@ -120,11 +103,6 @@ fn save(f: NativeFeature, output: &str) -> Result<(), Box<dyn std::error::Error>
     ] {
         std::fs::File::create_new(dir.join(name))?.write_all(data.as_bytes())?;
     }
-    println!(
-        "{} {} {volume} {x} {y} {z}",
-        QUANTUM.numerator as f64 / QUANTUM.denominator as f64,
-        approx_mm()
-    );
     Ok(())
 }
 
@@ -181,4 +159,33 @@ fn edit(
         },
     )?;
     save(f, &dest)
+}
+
+// Only unedited import maps are in the degree range of RationalBezierMap.
+// Later native operations (e.g. rim chamfers) may elevate geometry beyond it.
+fn report_import(f: &NativeFeature) -> Result<(), Box<dyn std::error::Error>> {
+    let rule = solidcraft_trivariate::elasticity::gauss(16)?;
+    let mut volume = 0.;
+    let mut moment = [0.; 3];
+    for parent in &f.body().parents {
+        for cell in parent.extract_bezier().map_err(|e| format!("{e:?}"))? {
+            let block = cell.block;
+            let map = solidcraft_trivariate::RationalBezierMap::new(
+                block.degrees,
+                block.controls.iter().map(|p| p.map(|x| x as f64)).collect(),
+            )?;
+            let (dv, dm) = solidcraft_trivariate::nurbs_space::volume_moments(&map, &rule)?;
+            volume += dv;
+            for (m, x) in moment.iter_mut().zip(dm) {
+                *m += x;
+            }
+        }
+    }
+    let [x, y, z] = moment.map(|m| m / volume);
+    println!(
+        "{} {} {volume} {x} {y} {z}",
+        QUANTUM.numerator as f64 / QUANTUM.denominator as f64,
+        approx_mm()
+    );
+    Ok(())
 }

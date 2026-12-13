@@ -13,7 +13,7 @@ def tensor(factors, coefficients):
     return np.einsum("ui,vj,wk,ijkh->uvwh", *factors, coefficients, optimize=True)
 
 
-def evaluate(parent, cell, x, material, *, stresses, point_cloud=False):
+def evaluate(parent, cell, x, material, *, stresses, point_cloud=False, trace=False):
     """Sample a tensor grid or the chart-local coordinates of distinct points."""
     axes = x.T if point_cloud else [x] * 3
 
@@ -61,6 +61,8 @@ def evaluate(parent, cell, x, material, *, stresses, point_cloud=False):
     lam = shear2 * material["poisson"] / (1 - 2*material["poisson"])
     stress = shear2*strain + lam*np.trace(strain, axis1=-1, axis2=-2)[..., None, None]*np.eye(3)
     dev = stress - np.trace(stress, axis1=-1, axis2=-2)[..., None, None]*np.eye(3)/3
+    if trace:
+        return xyz, displacement, stress, jac
     return strain, stress, np.sqrt(1.5*np.sum(dev**2, axis=(-2, -1)))
 
 

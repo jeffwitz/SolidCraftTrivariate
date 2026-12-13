@@ -160,6 +160,7 @@ def new_study(path):
         nu=0.33,
         traction=[0.0, 0.0, -1.0],
         order=8,
+        analysis_h_level=0,
         fixed="start" if "start" in names else "",
         loaded="end" if "end" in names else "",
     )
@@ -204,6 +205,9 @@ def job_for(data, names):
 
 
 def execute(folder, data, mode):
+    level = data.get("analysis_h_level", 0)
+    if type(level) is not int or level not in range(3):
+        raise ValueError("Expected h0, h1 or h2")
     source = folder / "source.json"
     if sha256(source) != data["digest"]:
         raise ValueError("La révision source a changé.")
@@ -264,8 +268,21 @@ def execute(folder, data, mode):
         "rust",
         field,
         {"rust-polynomial": BIN / "examples/solve_polynomial_native"},
+        h_level=level,
     )
     result = read_json(solution / "result.json")
+    if result["analysis_h_level"] != level:
+        raise ValueError("Unexpected refinement level")
+    from native_analysis.traction_jump import measure
+
+    try:
+        diagnostic = measure(f["body"], result, read_json(job)["material"])
+    except (ValueError, ArithmeticError) as error:
+        diagnostic = {"unavailable": str(error)}
+    write_json(out / "traction-jumps.json", diagnostic)
+    rms = diagnostic.get("parent_mpa")
+    jump = label("Saut interparents", "Parent traction jump")
+    status = label("indisponible", "unavailable") if rms is None else f"{rms:.4g} MPa"
     vtu = export_result(solution, feature, job, "rust")
     receipt = dict(
         engine="rust",
@@ -278,15 +295,18 @@ def execute(folder, data, mode):
         energy_n_mm=result["strain_energy_n_mm"],
         reactions_n=result["reaction_force_n"],
         free_dofs=result["free_dofs"],
+        analysis_h_level=level,
+        parent_jump_rms_mpa=rms,
+        jump_sample_order=diagnostic.get("order"),
     )
     write_json(out / "receipt.json", receipt)
     archive = out / (out.name + ".fieldcraft")
     export_archive(vtu, receipt, FC / "fieldcraft-cli", archive)
     return dict(
         path=str(archive),
-        summary=f"{out.name} · {receipt['free_dofs']} "
+        summary=f"{out.name} · h{level} · {receipt['free_dofs']} "
         + label("DDL libres\nÉnergie", "free DOFs\nEnergy")
-        + f" {receipt['energy_n_mm']:.8g} N·mm",
+        + f" {receipt['energy_n_mm']:.8g} N·mm\n{jump} (RMS q4) · {status}",
     )
 
 

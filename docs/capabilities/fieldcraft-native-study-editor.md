@@ -41,7 +41,7 @@ selection or downstream host edits. STEP serves only as a visual preview.
    Groups include all regions of the named feature. No individual picking.
 4. Choose **Calculer**. The worker replays from the source, checks the
    group names and invokes the existing certified Rust polynomial Q2 C0
-   solver at h0 with automatic Gauss/Duffy integration. The native
+   solver at h0 (default), h1 or h2 with automatic Gauss/Duffy integration. The native
    certification and load restrictions apply unchanged. Invalid dimensions,
    unsupported edits, failed certificates and missing groups are errors.
 5. Choose **Afficher les résultats**. The archive opens in a separate
@@ -63,3 +63,22 @@ energy scaling under a material change. This does not qualify new map classes.
 For a saved SolidCraft document with [published dimensions](solidcraft-driving-dimensions.md),
 the editor exposes the independent favorite length inputs driving these dimensions.
 SolidCraft evaluates dependent expressions for each detached variant.
+
+## Refinement and traction diagnostics
+
+Only integer levels 0 through 2 are selectable. Changing level clears access
+to the previous result. Each level bisects each mechanical cell in all
+directions, independently of display sampling and integration. The five
+volumes in the tutorial remain unchanged. No result smoothing is applied.
+
+For conforming Q2 cells the companion samples both sides using the native
+interface orientations and subdomains. It reports the surface-weighted RMS
+norm of the traction difference using the same physical normal on both
+sides, at 4 × 4 interior Gauss points per face. The panel reports the
+between-parent subset. The solve folder retains per-face records and the
+all-face summary in traction-jumps.json. No interparent faces means no
+interparent statistic. Unmatched faces or inconsistent traces of position
+make the diagnostic unavailable. Neither a small sample nor displacement
+continuity certifies pointwise stress accuracy or square integrability at
+a singular boundary. Run python3 scripts/check_traction_jump.py for affine
+pairs and refusals. See the [pocket diagnostic](../results/tutorial-pocket).

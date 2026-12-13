@@ -29,7 +29,7 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None):
     quantities = {k: [] for k in ("displacement_mm", "displacement_norm_mm", "strain",
                                    "stress_mpa", "von_mises_mpa", "point_strain",
                                    "point_stress_mpa", "point_von_mises_mpa")}
-    subdivisions = 6
+    subdivisions = 3 if result.get("analysis_h_level", 0) >= 2 else 6
     x = np.linspace(0, 1, subdivisions + 1)
     offsets = [(0,0,0), (1,0,0), (1,1,0), (0,1,0), (0,0,1), (1,0,1), (1,1,1), (0,1,1)]
     for parent, cell in cells(result, parents, order):

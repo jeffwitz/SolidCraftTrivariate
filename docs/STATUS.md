@@ -1,5 +1,7 @@
 # Project status
 
+**[Continuity tutorial](rtd/tutorials/pocket-study.rst).** The quadratic span diagram explains fixed-grid savings and near-equal-budget spatial resolution. The tutorial distinguishes exact representation of common motions, remaining C⁰ transitions and the analogy with T-splines. No owner decision pending.
+
 **[Comparable displacement budgets](results/tutorial-pocket/budget.md).** The certified Rust profile supports integer subdivisions. FieldCraft exposes 1–8 per axis. The tutorial now compares C⁰ at four and selective continuity at seven on the same physical grid. The median mismatch decreases while the largest sample increases. Exact budget matching and variable interparent transitions remain open. No owner decision pending.
 
 **[Automatic Q2 continuity](capabilities/automatic-q2-continuity.md).** Optional in the certified Rust solver and patched FieldCraft editor. Exact compatible jets can couple cells within or across parents. The [pocket reception](results/tutorial-pocket/continuity.md) promotes only within parents. Variable transitions and shear remain C⁰. No owner decision pending.

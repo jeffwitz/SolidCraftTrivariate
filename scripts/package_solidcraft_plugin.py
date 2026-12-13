@@ -8,6 +8,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ENGLISH = {
+    "Étendue": "Extent", "Sélection": "Selection",
+    "Tout traverser (face d’extrémité)": "Through all (end face)",
+    "Permuter les distances": "Flip distances",
     "Seconde distance (mm, 0 = identique)": "Second distance (mm, 0 = equal)",
     "Normale": "One side", "Inversée": "Reverse",
     "Symétrique (longueur totale)": "Symmetric (total length)",
@@ -78,7 +81,7 @@ def english_labels(node):
             english_labels(item)
     elif isinstance(node, dict):
         for key, value in node.items():
-            if key in ("label", "title", "name", "description") and isinstance(value, str):
+            if key in ("label", "title", "name", "description", "x-solidcraft-section") and isinstance(value, str):
                 node[key] = ENGLISH.get(value, value)
             else:
                 english_labels(value)
@@ -100,6 +103,10 @@ def design_ribbon(manifest):
         schema = entry["input_schema"]
         schema["title"] = label
         for key, prop in schema["properties"].items():
+            if prop.get("x-solidcraft-section") == "Extent":
+                prop["x-solidcraft-section"] = "Étendue"
+            if prop.get("x-solidcraft-section") == "Selection":
+                prop["x-solidcraft-section"] = "Sélection"
             if key in fields:
                 prop["title"] = fields[key]
             if key == "operation":

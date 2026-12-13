@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
@@ -12,6 +12,7 @@
     "module": "solidcraft-trivariate.wasm",
     "commands": [
       "plugin.preview",
+      "view.fit",
       "solid.extrude",
       "solid.revolve",
       "solid.fillet",
@@ -303,6 +304,17 @@
               "title": "Seconde distance (mm, 0 = identique)",
               "minimum": 0,
               "default": 0
+            },
+            "flip": {
+              "type": "boolean",
+              "default": false,
+              "title": "Permuter les distances",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "distance2_mm",
+                  "eq": 0
+                }
+              }
             }
           },
           "x-solidcraft-icon": "icons/chamfer.svg",
@@ -509,12 +521,27 @@
               },
               "x-solidcraft-section": "Extent"
             },
+            "through_all": {
+              "type": "boolean",
+              "default": false,
+              "title": "Tout traverser (face d’extrémité)",
+              "x-solidcraft-visible-when": {
+                "field": "operation",
+                "eq": "cut"
+              }
+            },
             "height_mm": {
               "type": "number",
               "title": "Depth (mm)",
               "default": 12,
               "minimum": 1e-06,
-              "maximum": 4096
+              "maximum": 4096,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "through_all",
+                  "eq": true
+                }
+              }
             },
             "depth2_mm": {
               "type": "number",

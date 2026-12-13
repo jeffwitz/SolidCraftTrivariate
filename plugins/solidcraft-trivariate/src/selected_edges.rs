@@ -1968,6 +1968,10 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .transpose()?
         .unwrap_or(false);
     let second = crate::preview::second(params)?;
+    let (amount, second) = match second {
+        Some(other) if params["flip"] == true => (other, Some(amount)),
+        _ => (amount, second),
+    };
     if let Some(import) = section_edges::section_import(&body)? {
         let (face_items, edge_items): (Vec<_>, Vec<_>) = selection
             .iter()
@@ -2989,4 +2993,71 @@ mod tests {
         assert_eq!(step_data(&stored), step_data(step));
         assert_eq!(step_embedded_model(&stored).unwrap(), Some(model));
     }
+}
+
+/// Resolve a preview loop on a single horizontal host cap. Restrict
+/// connectivity to one named face, so other holes are not included.
+pub(crate) fn preview_contour(selection: &[Value]) -> Result<Vec<Value>, PluginError> {
+    let owner = one_body(selection)?;
+    let rows = edges(&owner)?;
+    let planes = faces(&owner)?;
+    let failure = || {
+        bad(
+            "selection",
+            "Sélectionnez un seul contour horizontal fermé.",
+        )
+    };
+    let mut ids = BTreeSet::new();
+    for pick in selection {
+        if pick["type"] != "edge" {
+            return Err(failure());
+        }
+        ids.insert(pick["index"].as_u64().ok_or_else(failure)?);
+    }
+    let first = ids.first().ok_or_else(failure)?;
+    let seed = rows
+        .iter()
+        .find(|row| row.index == *first)
+        .ok_or_else(failure)?;
+    let name = seed.name.as_deref().ok_or_else(failure)?;
+    let mut caps = planes.iter().filter_map(|f| {
+        let normal = f.normal?;
+        let key = f.name.as_deref()?;
+        (normal[0] == 0. && normal[1] == 0. && normal[2] != 0. && edge_has_face(name, key))
+            .then_some(key)
+    });
+    let cap = caps.next().ok_or_else(failure)?;
+    if caps.next().is_some() {
+        return Err(failure());
+    }
+    let boundary: Vec<_> = rows
+        .iter()
+        .filter(|row| row.name.as_deref().is_some_and(|s| edge_has_face(s, cap)))
+        .collect();
+    let mut point = seed.end.ok_or_else(failure)?;
+    let start = seed.start.ok_or_else(failure)?;
+    let mut chain = BTreeSet::from([seed.index]);
+    while point != start {
+        let mut next = boundary.iter().filter(|e| {
+            !chain.contains(&e.index) && (e.start == Some(point) || e.end == Some(point))
+        });
+        let edge = next.next().ok_or_else(failure)?;
+        if next.next().is_some() {
+            return Err(failure());
+        }
+        point = if edge.start == Some(point) {
+            edge.end
+        } else {
+            edge.start
+        }
+        .ok_or_else(failure)?;
+        chain.insert(edge.index);
+    }
+    if !ids.is_subset(&chain) {
+        return Err(failure());
+    }
+    Ok(chain
+        .into_iter()
+        .map(|index| json!({"body":owner,"index":index}))
+        .collect())
 }

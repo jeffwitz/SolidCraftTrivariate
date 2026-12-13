@@ -14,10 +14,10 @@ test. Explicitly select a sketch if the active and latest sketches differ.
 
 | Command | Native choices | Limits |
 | --- | --- | --- |
-| Extrude | New, add, remove, automatic. New bodies support forward, reverse, symmetric total length, or two depths, plus a signed start offset. | Attached and stock edits retain the existing extent contract. Use New for independent placement. |
+| Extrude | New, add, remove, automatic. New bodies support forward, reverse, symmetric total length, or two depths, plus a signed start offset. | Through all uses the current section height for native end-face cuts. Lateral cuts still require a depth. Use New for independent placement. |
 | Revolve | X or Y axis, offset, full or partial sweep | Preview follows a fixed right-hand axis (+X or −Y). For profiles on the opposite side, a partial turn can appear on the other side. Apply sweeps toward +Z. |
-| Fillet | Radius, selected edges or native contour | Preview requires individual edge indices. Native chains and grouped edges can differ from host edges. |
-| Chamfer | Equal distances, or second setback on native section history | Set the second distance to zero for equal setbacks. Native order follows the two incident design faces. |
+| Fillet | Radius, selected edges or native contour | Contour preview follows a closed, unbranched edge loop on one horizontal cap. All picks must belong to it. Native chains and grouped edges can differ from host edges. |
+| Chamfer | Equal distances, or second setback on native section history | Flip exchanges the two setbacks. Set the second distance to zero for equal setbacks. Native order follows the two incident design faces. |
 
 For a sketch at elevation zero, depth D and offset S, the axial ranges
 are [S,S+D], [S−D,S], [S−D/2,S+D/2] and [S−D₂,S+D].

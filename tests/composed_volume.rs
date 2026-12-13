@@ -226,3 +226,69 @@ fn reject_fold_range_and_stale_physical_selector() {
         .unwrap_err()
         .contains("selector axis"));
 }
+
+// Displacement in mm: 1e-6 x(10-x)y(10-y)z(8-z) e_x.
+// Each pair of exterior datum planes is pointwise fixed. Bernstein controls
+// are written on the larger box that contains the rational control hull.
+fn anchored() -> Envelope {
+    let mut controls = Vec::new();
+    for x in [-56, 124, -96] {
+        for y in [-56, 124, -96] {
+            for z in [-48, 112, -128] {
+                controls.push([x * y * z, 0, 0]);
+            }
+        }
+    }
+    Envelope::new(BOX, [2; 3], &controls).unwrap()
+}
+
+fn section_radius(model: &ComposedBody, name: &str) -> f64 {
+    let span = model.span(name, 2).unwrap();
+    let [a, b, c] = [0., 0.5, 1.].map(|t| span.evaluate([0.5, 1., t]).unwrap().position);
+    let distance = |x: [f64; 3], y: [f64; 3]| (x[0] - y[0]).hypot(x[2] - y[2]);
+    for point in [a, b, c] {
+        close(point[1], 5., 1e-12);
+    }
+    let twice_area = ((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])).abs();
+    distance(a, b) * distance(b, c) * distance(c, a) / (2. * twice_area)
+}
+
+#[test]
+fn anchored_warp_moves_material_without_preserving_the_design_radius() {
+    let body = pocket();
+    let h = anchored();
+    for axis in 0..3 {
+        for x in [0., [10., 10., 8.][axis]] {
+            let mut p = [4., 5., 6.];
+            p[axis] = x;
+            let out = h
+                .apply(Evaluation {
+                    position: p,
+                    jacobian_columns: [[0.; 3]; 3],
+                })
+                .unwrap();
+            for k in 0..3 {
+                close(out.position[k], p[k], 1e-12);
+            }
+        }
+    }
+    let base = ComposedBody::new(
+        &body,
+        vec![Envelope::new(BOX, [1; 3], &[[0; 3]; 8]).unwrap()],
+    )
+    .unwrap();
+    let model = ComposedBody::new(&body, vec![h]).unwrap();
+    let name = &body.parents[0].id;
+    let r0 = section_radius(&base, name);
+    let r1 = section_radius(&model, name);
+    eprintln!("three-point section radius {r0} -> {r1}");
+    close(r0, 0.125, 1e-10);
+    assert!((r1 - r0).abs() > 1e-5);
+    let solution = solve_composed_body(&model, &job()).unwrap();
+    assert!(num(&solution, "relative_residual") < 1e-8);
+    eprintln!(
+        "anchored U={} V={}",
+        num(&solution, "strain_energy_n_mm"),
+        num(&solution, "integrated_volume_mm3")
+    );
+}

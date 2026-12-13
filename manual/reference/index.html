@@ -61,6 +61,7 @@
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
@@ -105,6 +106,12 @@
 and the <a class="reference internal" href="catalog.html"><span class="doc">Command and recipe catalogue</span></a>. The <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> guide connects
 design operations to persistent NURBS volumes.</p>
 <div class="atlas-index docutils container">
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="edge-continuity.html"><img alt="Transverse directions on three joins" src="../_images/edge-jets.svg" />
+</a>
+<p><a class="reference internal" href="edge-continuity.html"><span class="doc">Selective continuity</span></a></p>
+<p>Decide where two patches can share a gradient.</p>
+</div>
 <div class="atlas-card docutils container">
 <a class="reference external image-reference" href="geometry.html"><img alt="Tensor maps" src="../_images/maps.svg" />
 </a>
@@ -247,6 +254,14 @@ design operations to persistent NURBS volumes.</p>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html#current-revision-bound-studies">Current revision-bound studies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html#historical-bracket-exchange">Historical bracket exchange</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html#validation">Validation</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#read-the-edge-contract">Read the edge contract</a></li>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#from-a-common-value-to-a-common-slope">From a common value to a common slope</a></li>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#count-the-unknowns">Count the unknowns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#what-the-volume-solver-actually-verifies">What the volume solver actually verifies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#what-changes-on-the-analytical-shaft">What changes on the analytical shaft?</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a><ul>

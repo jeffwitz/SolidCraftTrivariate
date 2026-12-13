@@ -9,6 +9,16 @@ design operations to persistent NURBS volumes.
 
    .. container:: atlas-card
 
+      .. image:: ../_static/atlas/edge-jets.svg
+         :alt: Transverse directions on three joins
+         :target: edge-continuity.html
+
+      :doc:`Selective continuity <edge-continuity>`
+
+      Decide where two patches can share a gradient.
+
+   .. container:: atlas-card
+
       .. image:: ../_static/atlas/maps.svg
          :alt: Tensor maps
          :target: geometry.html
@@ -120,6 +130,7 @@ design operations to persistent NURBS volumes.
    operations
    solidcraft-plugin
    fieldcraft-plugin
+   edge-continuity
    automatic-continuity
    interface-fields
    continuity-experiments

@@ -299,8 +299,35 @@ and singular locations before returning paired cells. It evaluates
 the two rational maps in local coordinates without a physical inverse.
 Use the revised body for a new solve. The original remains unchanged.
 
-A successful edit can still fail the correspondence check, for example
-if it needs a different partition. Only the two endpoints are checked.
+When the partition changes
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Imagine that a larger fillet makes one of the original volume maps fold.
+The editor may find a better cut. Even if both parts have the same number
+of parents, the third parent in one can now cover a different region in
+the other. Comparing points by their old parent number would be unsafe.
+
+For supported section rebuilds the kernel tries a different route.
+
+1. Take a cutting plan recorded by either revision.
+2. Construct both shapes from their definitions on that plan, each with
+   its own radius. Certify the maps again for each shape.
+3. Pair these temporary cells and evaluate the change there. Retain the
+   actual native revisions for editing and simulation.
+
+Inspect **change.common_variant()** to see whether a temporary plan was
+needed. Resolve cell addresses in **change.charts()**. An identical name
+in a saved part need not denote the same volume. The temporary charts
+are discarded when the revised feature is taken.
+
+A shared plan must work for both shapes. The fallback covers complete
+section contours with plan-independent offsets. It can refuse an edit
+even when each endpoint separately is valid. For instance, fitting a
+spline offset on different intervals could change the surface. Opening
+a new through hole also changes the topology of the material itself.
+A continuous invertible map of the entire solid cannot do that.
+
+Only the two endpoints are checked.
 The API does not certify intermediate shapes or expose a general
 derivative with respect to the radius. See the
 `revision transport contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/revision-transport.md>`_.

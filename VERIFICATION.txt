@@ -1,11 +1,11 @@
 SOLIDCRAFT TRIVARIATE — VERIFIED OFFLINE HTML ARCHIVE
 
-Source revision: b51a58b7f54d6e31bc3c2c35c5c56ecb833fa4c3
-PASS T1 — ZIP CRC and safe one-directory extraction; 3266 files.
-PASS T2 — 1742 HTML pages; 251906 local HTML/CSS references; 843 static fragments checked; 209701 Rustdoc dynamic fragments excluded.
+Source revision: 129ca8f157d554839da8d12ded632b245cee57af
+PASS T1 — ZIP CRC and safe one-directory extraction; 3267 files.
+PASS T2 — 1742 HTML pages; 252015 local HTML/CSS references; 845 static fragments checked; 209807 Rustdoc dynamic fragments excluded.
 PASS T3 — 319 distinct manifest-referenced assets; 14849744 bytes; package files match extracted ZIP.
 PASS T4 — 21 local HTTP GETs returned expected content and no-cache headers; 614687 bytes.
-PASS T4 launcher — started from a different working directory at http://127.0.0.1:45829/.
+PASS T4 launcher — started from a different working directory at http://127.0.0.1:42817/.
 Downloads checked: box-cylinder/result.model.json, box-cylinder/result.step.
 T5 — Browser rendering is reported separately; HTTP checks do not claim visual acceptance.
 External web links and dynamic WebGL rendering are not part of this static/HTTP audit.

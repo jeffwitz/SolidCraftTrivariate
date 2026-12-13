@@ -599,7 +599,7 @@ fn check_preview_coordinates(feature: &Json) -> Result<(), &'static str> {
 
 pub(crate) fn preview_contours(feature: &Json) -> Result<Vec<Vec<[i32; 2]>>, &'static str> {
     check_preview_coordinates(feature)?;
-    Ok(parse_loops(feature, false)?
+    Ok(parse_loops(feature, true)?
         .into_iter()
         .map(|profile| profile.vertices.into_iter().map(|v| v.xy_mm).collect())
         .collect())
@@ -662,7 +662,7 @@ pub fn extrude_source_sketch(
     let script = crate::solidcraft_preview::snapshot_script(input)?;
     let source = crate::solidcraft_preview::source_feature(script, source_id)?.0;
     check_preview_coordinates(source)?;
-    extrude_profiles(parse_loops(source, false)?, height)
+    extrude_profiles(parse_loops(source, true)?, height)
 }
 
 fn fields_object(fields: Vec<(&str, Json)>) -> Json {
@@ -704,7 +704,7 @@ pub fn source_sketch_recipe(
             ),
         ]
     };
-    let profiles = parse_loops(source, false)?;
+    let profiles = parse_loops(source, true)?;
     let (outer, holes) = profiles.split_first().ok_or("empty extrusion profile")?;
     let operations = holes
         .iter()

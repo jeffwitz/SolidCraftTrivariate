@@ -682,6 +682,7 @@ fn kernel_face_selection(
     owners: &[Option<String>],
     boundary_indices: &[u64],
     host_edges: &[EdgeRow],
+    legacy: bool,
 ) -> Result<solidcraft_trivariate::edge_treatment_plan::EdgeSelection, PluginError> {
     use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
     let selected: BTreeSet<_> = boundary_indices
@@ -734,6 +735,22 @@ fn kernel_face_selection(
         matching_groups = patch_groups;
     }
     if let [group] = matching_groups.as_slice() {
+        // A whole legacy cap needs its joint corner construction. Preserve
+        // that intent only if the owner covers exactly the same shell faces.
+        if legacy && let Some(&first) = group.member_faces.first() {
+            let feature = &shell.faces[first].feature;
+            let members: BTreeSet<_> = group.member_faces.iter().copied().collect();
+            if shell
+                .faces
+                .iter()
+                .enumerate()
+                .all(|(i, f)| (&f.feature == feature) == members.contains(&i))
+            {
+                return Ok(EdgeSelection::Face {
+                    feature: feature.clone(),
+                });
+            }
+        }
         let mut references = Vec::with_capacity(group.perimeter_edges.len());
         for &edge in &group.perimeter_edges {
             let uses: Vec<_> = shell
@@ -1265,14 +1282,7 @@ fn complete_cap_selection(
     ))
 }
 
-fn apply_kernel_treatment(
-    feature_id: u64,
-    model: &KernelJson,
-    target: solidcraft_trivariate::edge_ops::SelectionTarget,
-    entry: &str,
-    amount: f64,
-    session: Option<AuthenticatedEdgeSession>,
-) -> Result<String, PluginError> {
+fn treatment_size(entry: &str, amount: f64) -> Result<(i64, i64), PluginError> {
     let scale = solidcraft_trivariate::tolerance::QUANTUM.denominator as i64;
     let numerator = (amount * scale as f64).round() as i64;
     if numerator <= 0 || ((numerator as f64 / scale as f64) - amount).abs() > 5e-10 {
@@ -1285,6 +1295,79 @@ fn apply_kernel_treatment(
             "kernel edge treatment accepts at most six decimal places in millimetres",
         ));
     }
+    Ok((numerator, scale))
+}
+fn encode_kernel_selection(
+    target: solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
+) -> Result<Value, PluginError> {
+    use solidcraft_trivariate::edge_treatment_plan::EdgeSelection;
+    Ok(match target {
+        EdgeSelection::Edge {
+            block,
+            side,
+            loop_edge,
+        } => json!({"kind":"edge","block":block,"side":side,"loop_edge":loop_edge}),
+        EdgeSelection::EdgeChain { edges } => {
+            json!({"kind":"edges","edges":edges.into_iter().map(|e| json!({"block":e.block,"side":e.side,"loop_edge":e.loop_edge})).collect::<Vec<_>>()})
+        }
+        EdgeSelection::Face { feature } => {
+            json!({"kind":"face","feature":feature})
+        }
+        EdgeSelection::Group(items) => {
+            let items = items
+                .into_iter()
+                .map(encode_kernel_selection)
+                .collect::<Result<Vec<_>, _>>()?;
+            json!({"kind":"group","items":items})
+        }
+        EdgeSelection::Point { .. } => {
+            return Err(bad(
+                "selection",
+                "kernel edge resolver returned an incompatible selection kind",
+            ));
+        }
+    })
+}
+
+fn apply_legacy_treatment(
+    feature_id: u64,
+    model: &solidcraft_trivariate::json::Json,
+    target: solidcraft_trivariate::edge_treatment_plan::EdgeSelection,
+    entry: &str,
+    amount: f64,
+    tangent_chain: bool,
+) -> Result<String, PluginError> {
+    let (numerator, scale) = treatment_size(entry, amount)?;
+    let selection = encode_kernel_selection(target)?;
+    let request = solidcraft_trivariate::json::parse(
+        &json!({
+            "selection":selection,
+            "size_mm":[numerator,scale],"operation":entry,
+            "tangent_chain":tangent_chain
+        })
+        .to_string(),
+    )
+    .map_err(|e| bad("selection", e))?;
+    let (next_model, step) =
+        solidcraft_trivariate::edge_treatment_complex::apply_selected_host_edit(model, &request)
+            .map_err(|e| bad("selection", format!("trivariate {entry} was rejected: {e} (feature {feature_id}, {amount} mm, selection {selection})")))?;
+    let step = embed_model_in_step(&step, &next_model)?;
+    commands::run(
+        "timeline.edit",
+        &json!({"feature":feature_id,"set":{"step":step}}).to_string(),
+    )?;
+    Ok(json!({"feature_id":feature_id,"updated":true,"kernel":"trivariate","operation":entry,"selection":"edge","operand_history":true}).to_string())
+}
+
+fn apply_kernel_treatment(
+    feature_id: u64,
+    model: &KernelJson,
+    target: solidcraft_trivariate::edge_ops::SelectionTarget,
+    entry: &str,
+    amount: f64,
+    session: Option<AuthenticatedEdgeSession>,
+) -> Result<String, PluginError> {
+    let (numerator, scale) = treatment_size(entry, amount)?;
     use solidcraft_trivariate::edge_ops::{
         EdgeOperation, EdgeTreatmentRequest, EdgeTreatmentSelection, RationalMeasure,
         RegularityMode,
@@ -1913,7 +1996,19 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         .iter()
         .cloned()
         .partition(|item| item["type"] == "face");
-    if !face_items.is_empty() && !edge_items.is_empty() {
+    // Only authenticated legacy patch tables without any sketch lineage
+    // use the compatibility resolver. Never retry a failed native request here.
+    let legacy = projection.is_none()
+        && model
+            .field("design_faces")
+            .and_then(KernelJson::items)
+            .is_ok_and(|rows| {
+                !rows.is_empty()
+                    && rows
+                        .iter()
+                        .all(|row| row.keys(&["block", "side", "feature"]).is_ok())
+            });
+    if !legacy && !face_items.is_empty() && !edge_items.is_empty() {
         return Err(bad(
             "selection",
             "A face and an edge are selected together. Clear the selection and pick one edge on the native body.",
@@ -2031,7 +2126,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
     for face in &face_items {
         let boundary =
             face_boundary_edges_direct(std::slice::from_ref(face), &host_faces, &edges, &body)?;
-        let target = kernel_face_selection(&shell, &face_owners, &boundary, &local_edges)?;
+        let target = kernel_face_selection(&shell, &face_owners, &boundary, &local_edges, legacy)?;
         if !targets.contains(&target) {
             targets.push(target);
         }
@@ -2041,6 +2136,13 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
     } else {
         EdgeSelection::Group(targets)
     };
+    if legacy {
+        let tangent_chain = params
+            .get("tangent_chain")
+            .and_then(Value::as_bool)
+            .unwrap_or(solidcraft_trivariate::stock_corner::DEFAULT_TANGENT_CHAIN);
+        return apply_legacy_treatment(feature_id, &model, target, entry, amount, tangent_chain);
+    }
     let chain = resolve_classified_chain(&model, &shell, &target)?;
     let target = (chain.adjacent_design_faces, chain.piece_index);
     if chain.class == EdgeClass::V && model.field("solidcraft_operand").is_err() {

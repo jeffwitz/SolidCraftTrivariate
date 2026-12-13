@@ -2,8 +2,9 @@ From a SolidCraft sketch to stresses in FieldCraft
 ====================================================
 
 Build an 8 × 8 mm plate with a blind pocket, link the pocket depth to the
-plate height and solve a taller variant. You will finish by cutting through
-the pocket and probing von Mises stress. Click any screenshot to enlarge it.
+plate height and solve a taller variant. Cut through the pocket, probe
+von Mises stress and compare two ways to spend the same approximate
+number of displacement coefficients. Click any screenshot to enlarge it.
 
 .. contents:: Follow the study
    :local:
@@ -443,6 +444,48 @@ the two IGA traces were 0.74935 and 1.08178 MPa. At h2 the range has
 narrowed around the FEM value. Neither calculation gives an exact reference
 for peak stress at the pocket corner.
 
+Why spend fewer unknowns on seams?
+------------------------------------
+
+Look at the material directly below the pocket. The CAD kernel partitions
+it into volumes so it can construct the floor and the curved wall. The
+conforming view introduces further cuts for analysis. Imagine drawing a
+line through this homogeneous material. Why should its deformed shape be
+allowed to kink at every construction cut?
+
+C⁰ joins the displacement values on both sides. C¹ also joins their slopes
+where the geometry permits it. The solver can then describe a smooth motion
+across several cells with fewer independent coefficients. **The main
+opportunity is to spend those coefficients on finer spatial resolution.**
+
+.. figure:: pocket-continuity-budget.svg
+   :alt: Four C0 quadratic spans need nine coefficients. Four C1 spans need six. Seven C1 spans again need nine.
+   :width: 100%
+
+   One scalar quadratic field along a smooth parameter line. Green bars
+   count spans. Each solid dot counts one independent coefficient, without
+   implying a physical node location.
+
+The first quadratic piece needs three coefficients. At each new join,
+matching the value leaves two new coefficients. Matching the slope as
+well leaves just one. For *n* spans, the counts are **2n + 1** for C⁰
+and **n + 2** for C¹. Try reading the figure in two ways.
+
+* **Hold the grid fixed.** Read the first two rows. Four spans need
+  nine coefficients in C⁰ and six in C¹. A displacement already smooth
+  across those joins can be represented exactly in either space. A field
+  with a slope jump cannot. This is the sense in which the same motion
+  can cost fewer unknowns.
+* **Hold the number of coefficients fixed.** Compare the first and last
+  rows. Nine coefficients now support seven spans instead of four.
+  Curvature can change over shorter intervals. This can help resolve a
+  steep variation near the pocket without buying more unknowns.
+
+In three dimensions this choice acts along several directions. The actual
+count also depends on supports and on which faces pass the geometric test.
+Steps 29–31 isolate the effect of continuity. Steps 32–33 use the savings
+to refine the field. Keep the two comparisons separate.
+
 Try automatic continuity
 ------------------------
 
@@ -627,11 +670,43 @@ z = 5.41 mm**, next to the right corner, the automatic solution gives
 remains slightly higher than in the C⁰ reference. At the ring, the two
 traces give 0.81286 and 0.81939 MPa versus 0.82240 MPa for FEM.
 
+**What did we gain?** With 3.94% fewer free coefficients than C⁰,
+we have 75% more intervals along each original parametric direction
+and 5.36 times as many mechanical cells. The 95th percentile of the
+stress mismatch falls by about 40%. The finer grid changes the computed
+field itself. Increasing the display resolution alone cannot do that.
+
 The two grids are not nested. Matching the number of free unknowns
 does not match the cost of integration. At seven subdivisions Rust uses
 4,515 integration subcells and 2,311,680 volume quadrature points.
 All 11,662 upgraded faces are inside the native parents. The remaining
 980 faces retain C⁰. See the `budget check and reproduction commands <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/tutorial-pocket/budget.md>`_.
+
+What the CAD partition still controls
+-------------------------------------
+
+Compare the two lower left panels in step 33. The imprint of the partition
+below the floor is less pronounced in the refined automatic solution.
+Across a promoted face the solver couples slopes **during the mechanical
+solve**, so adjacent pieces describe one differentiable displacement
+field there. No colour averaging is involved. A cut needed to build or
+integrate the volume no longer has to become a break in the field gradient.
+
+This is also the motivation for thinking about a more global spline field.
+With a suitable T-spline construction, basis functions can span several
+cells and local refinement can end at T-junctions. That gives the designer
+of the analysis space more control over where resolution and continuity
+change. See `Bazilevs et al., Isogeometric analysis using T-splines
+<https://doi.org/10.1016/j.cma.2009.02.036>`_ and
+:doc:`../reference/spline-fields`.
+
+Here the solver builds one constrained field on a conforming temporary
+partition. It uses uniform subdivision and checks each transition. It
+does not construct a global T-spline basis. On this pocket no face between
+different parents qualifies for C¹. The slightly larger interparent jump
+is a reminder to inspect those seams separately. A real material interface
+or a physical discontinuity would also need its own mechanical justification
+before imposing extra smoothness.
 
 For the integration rules behind this study, see
 :doc:`../explanation/singular-maps`. To repeat a solve from the command line,

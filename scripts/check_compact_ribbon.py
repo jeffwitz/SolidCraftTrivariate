@@ -73,11 +73,17 @@ def main():
                SOLIDCRAFT_CONTROL_DIR=str(out / "control"), SOLIDCRAFT_CONTROL_TOKEN=token)
     subprocess.run(["python3", "scripts/solidcraft_compact_desktop.py", str(args.package.resolve()),
                     "--profile", str(out), "--prepare-only"], check=True)
-    port = 27893
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
     with (out / "desktop.log").open("w") as log:
-        cases = Path("plugins/solidcraft-trivariate/tests").resolve()
+        source_cases = Path("plugins/solidcraft-trivariate/tests").resolve()
+        cases = out / "inputs"
+        cases.mkdir(exist_ok=True)
+        for name in ("dimensions-base.sc", "sketch-only.sc", "solid-shoulder.sc"):
+            shutil.copyfile(source_cases / name, cases / name)
         fixture = cases / "dimensions-base.sc"
-        shutil.copytree(cases / "companion-dimensions", out / "companion", dirs_exist_ok=True)
+        shutil.copytree(source_cases / "companion-dimensions", out / "companion", dirs_exist_ok=True)
         app = subprocess.Popen(["solidcraft", "--new-instance", "--control", str(port),
                                 str(fixture)], env=env, stdout=log, stderr=log)
         try:
@@ -123,13 +129,17 @@ def main():
                 before = execute(port, token, "inspect.measure")["total"]
                 files = {f: f.read_bytes() for f in (out / "companion").rglob("*") if f.is_file()}
                 click_handle(port, token, button)
-                time.sleep(2)
+                time.sleep(5 if action == "revolve" else 2)
                 screenshot(windows[-1], out / f"{action}-dialog.png")
                 # Cancel the scratch design. Neither the host solid nor the
                 # native sidecars may be changed by opening the form.
                 click_handle(port, token, "plugin_dialog:cancel")
-                time.sleep(0.5)
-                if any(h["name"] == "plugin_dialog:run" for h in control(port, token, "ui.handles")):
+                for _ in range(40):
+                    time.sleep(0.15)
+                    if not any(h["name"] == "plugin_dialog:run" for h in control(port, token, "ui.handles")):
+                        break
+                else:
+                    screenshot(windows[-1], out / f"{action}-cancel-failed.png")
                     raise RuntimeError(f"{action} dialog did not cancel")
                 if before != execute(port, token, "inspect.measure")["total"]:
                     raise RuntimeError(f"{action} preview changed the design")

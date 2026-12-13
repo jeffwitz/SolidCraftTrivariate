@@ -1,5 +1,7 @@
 # Project status
 
+**[SolidCraft 0.63 desktop integration](capabilities/desktop-previews.md).** Plugin 0.6.9 compiles localized Simulation labels from the selected manifest and packages the component from the configured Cargo target. Desktop checks isolate source documents and control ports. All 82 host cases passed. The manual illustrates the construction dialogs. Rust simulation and FieldCraft opening were checked on a prism. Advanced options remain limited to the native operations listed below. No owner decision pending.
+
 **[Desktop contour and through cuts](capabilities/desktop-previews.md).** 0.6.8 previews a connected horizontal cap loop from one pick, exchanges unequal setbacks and uses the native section height for Through all. On the 4 × 8 × 12 mm prism, preview and Apply agree on volume for the round through cut, perimeter fillet and flipped perimeter chamfer. Lateral cuts require a depth. Advanced blends, draft and thin-wall sweeps remain open. No owner decision pending.
 
 **[Desktop construction previews](capabilities/desktop-previews.md).** 0.6.7 uses host scratch previews and retains native Apply. Tested four axial placements, including a perforated profile, a two-distance chamfer, a fillet and a full revolution. All 80 host cases passed. The desktop smoke test cancels each command before applying and reopening it. Preview is indicative. Whole contours, opposite-side partial sweeps and stock cuts are not qualified for preview equivalence. Shifted XY rings are static native bodies. No owner decision pending.

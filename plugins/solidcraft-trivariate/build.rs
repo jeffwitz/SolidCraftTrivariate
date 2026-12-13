@@ -1,11 +1,53 @@
-//! Keep host callbacks independent of the size of the command schemas.
+//! Emit static UI data from the reviewed manifest. Listener fuel is fixed
+//! and must not depend on parsing localized text at runtime.
+use serde_json::Value;
 use std::{env, fs, path::PathBuf};
+
+fn text(v: &Value) -> &str {
+    v.as_str().expect("manifest text")
+}
+
+fn array(v: &Value) -> &[Value] {
+    v.as_array().expect("manifest array")
+}
+
+fn names(v: &Value) -> Vec<&str> {
+    array(v).iter().map(text).collect()
+}
 
 fn main() {
     println!("cargo:rerun-if-changed=plugin.json");
-    let manifest: serde_json::Value = serde_json::from_str(include_str!("plugin.json")).unwrap();
+    let manifest: Value = serde_json::from_str(include_str!("plugin.json")).unwrap();
     let ui = &manifest["runtime"]["ui"];
-    assert!(ui.is_object());
-    let path = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("workspace.json");
-    fs::write(path, ui.to_string()).unwrap();
+    let panel = &ui["panels"][0];
+    let ws = &ui["workspaces"][0];
+    let fields = array(&panel["layout"]["nodes"][0]["widget"]["form"]["fields"])
+        .iter()
+        .map(|field| (text(&field["key"]), text(&field["label"])))
+        .collect::<Vec<_>>();
+    let mut ribbon = String::new();
+    for tab in array(&ws["ribbon"]) {
+        ribbon.push_str(&format!("({:?}, &[", text(&tab["name"])));
+        for group in array(&tab["groups"]) {
+            ribbon.push_str(&format!(
+                "({:?}, &{:?}),",
+                text(&group["name"]),
+                names(&group["entries"])
+            ));
+        }
+        ribbon.push_str("]),");
+    }
+    let source = format!(
+        "const PANEL:&str={:?}; const ID:&str={:?}; const NAME:&str={:?}; const ICON:&str={:?};
+         const FIELDS:&[(&str,&str)]=&{:?}; const BUILTINS:&[&str]=&{:?};
+         const TABS:&[(&str,&[(&str,&[&str])])]=&[{ribbon}];",
+        text(&panel["title"]),
+        text(&ws["id"]),
+        text(&ws["name"]),
+        text(&ws["icon"]),
+        fields,
+        names(&ws["builtin_panels"])
+    );
+    let path = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("workspace.rs");
+    fs::write(path, source).unwrap();
 }

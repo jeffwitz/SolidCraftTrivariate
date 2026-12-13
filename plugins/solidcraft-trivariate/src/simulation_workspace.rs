@@ -5,73 +5,59 @@ use crate::craft::plugin::ui::{
     RibbonGroup, RibbonTab, UiEvent, Widget, WorkspaceSpec,
 };
 
+include!(concat!(env!("OUT_DIR"), "/workspace.rs"));
+
+fn strings(items: &[&str]) -> Vec<String> {
+    items.iter().map(|s| s.to_string()).collect()
+}
+
 impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
     fn describe() -> Declarations {
-        // Read the same declarative source that the host displays for installation.
-        let ui: serde_json::Value =
-            serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/workspace.json")))
-                .expect("packaged manifest");
-        let ws = &ui["workspaces"][0];
-        let text = |v: &serde_json::Value| v.as_str().expect("manifest text").to_owned();
-        let strings = |v: &serde_json::Value| {
-            v.as_array()
-                .expect("manifest array")
-                .iter()
-                .map(text)
-                .collect()
-        };
         Declarations {
             ui_version: 1,
             panels: vec![PanelSpec {
                 id: "etude".into(),
-                title: text(&ui["panels"][0]["title"]),
+                title: PANEL.into(),
                 zones: vec![DockZone::Right],
                 layout: Layout {
                     root: 0,
                     nodes: vec![Node {
                         widget: Widget::Form(FormSpec {
                             bind: "/etude".into(),
-                            fields:
-                                ui["panels"][0]["layout"]["nodes"][0]["widget"]["form"]["fields"]
-                                    .as_array()
-                                    .unwrap()
-                                    .iter()
-                                    .map(|f| Field {
-                                        key: text(&f["key"]),
-                                        label: text(&f["label"]),
-                                        kind: FieldKind::Text,
-                                        choices: vec![],
-                                        on_change: None,
-                                    })
-                                    .collect(),
+                            fields: FIELDS
+                                .iter()
+                                .map(|&(key, label)| Field {
+                                    key: key.into(),
+                                    label: label.into(),
+                                    kind: FieldKind::Text,
+                                    choices: vec![],
+                                    on_change: None,
+                                })
+                                .collect(),
                         }),
                     }],
                 },
             }],
             workspaces: vec![WorkspaceSpec {
-                id: text(&ws["id"]),
-                name: text(&ws["name"]),
-                icon: text(&ws["icon"]),
+                id: ID.into(),
+                name: NAME.into(),
+                icon: ICON.into(),
                 applies_to: vec![DesignKind::Part],
-                ribbon: ws["ribbon"]
-                    .as_array()
-                    .unwrap()
+                ribbon: TABS
                     .iter()
-                    .map(|tab| RibbonTab {
-                        name: text(&tab["name"]),
-                        groups: tab["groups"]
-                            .as_array()
-                            .unwrap()
+                    .map(|&(name, groups)| RibbonTab {
+                        name: name.into(),
+                        groups: groups
                             .iter()
-                            .map(|g| RibbonGroup {
-                                name: text(&g["name"]),
-                                entries: strings(&g["entries"]),
+                            .map(|&(name, entries)| RibbonGroup {
+                                name: name.into(),
+                                entries: strings(entries),
                             })
                             .collect(),
                     })
                     .collect(),
                 panels: vec![(DockZone::Right, vec!["etude".into()])],
-                builtin_panels: strings(&ws["builtin_panels"]),
+                builtin_panels: strings(BUILTINS),
                 on_enter: None,
                 on_exit: None,
             }],

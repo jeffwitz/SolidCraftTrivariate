@@ -21,6 +21,8 @@ pub(super) type Result<T> = std::result::Result<T, &'static str>;
 type Nodes = BTreeMap<[Q; 3], usize>;
 
 pub(super) struct Cell {
+    #[cfg(test)]
+    pub shaft_weights: Option<Box<[Ratio; 27]>>,
     pub patch: usize,
     pub domain: [[Ratio; 2]; 3],
     pub dofs: [usize; 27],
@@ -76,6 +78,10 @@ impl Cell {
                 values.push(v.iter().product());
                 gradients.push(d);
             }
+        }
+        #[cfg(test)]
+        if let Some(w) = &self.shaft_weights {
+            super::shaft_weights::quotient(w, &mut values, &mut gradients)?;
         }
         for d in &mut gradients {
             *d = [0, 1, 2].map(|c| (0..3).map(|a| d[a] * cof[a][c]).sum::<f64>() / det);
@@ -245,6 +251,8 @@ pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize)
                     }
                 }
                 cells.push(Cell {
+                    #[cfg(test)]
+                    shaft_weights: None,
                     sectors,
 
                     vertex: vertex.filter(|v| {

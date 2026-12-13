@@ -1,6 +1,8 @@
 # Project status
 
-**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM and six dimension-matched FEM solves. FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields while FEM has smaller absolute energy bias. The spatial traction is test-only. Independent attribution of the C⁰ discrepancy remains open. No owner decision pending.
+**[Geometry-weighted shaft controls](results/shaft-weights.md).** All six rational classical controls pass. With the end mode, section tensor error is smaller than matched FEM in all six runs. FEM still has lower absolute energy bias for C⁰. Test-only on this regular single-span atlas. Higher degrees, singular maps and desktop selection remain open. No owner decision pending.
+
+**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM and six dimension-matched FEM solves. FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields while FEM has smaller absolute energy bias. The spatial traction is test-only. The paired field experiment above isolates the classical twist error. No owner decision pending.
 
 **[Experimental THB](capabilities/local-thb-q2.md).** The native Rust example offers two-level geometric marking under a free coefficient target. [Pocket measurements](results/tutorial-pocket/thb.md) use the same local FEM and five parents. Integration remains uniform across fine cells with local Gauss/Duffy. GUI selection, error-driven marking and interchart jet promotion in THB remain open. No owner decision pending.
 

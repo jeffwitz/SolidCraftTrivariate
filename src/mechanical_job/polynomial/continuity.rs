@@ -172,6 +172,18 @@ pub(super) fn plan(body: &NurbsBody, s: &Space) -> Result<Plan> {
         ]);
         inter += usize::from(ca.patch != cb.patch);
         for k in 0..9 {
+            #[cfg(test)]
+            if let (Some(x), Some(y)) = (&ca.shaft_weights, &cb.shaft_weights) {
+                use super::shaft_weights::derivative;
+                let local = |f: Face| [0, 1, 2].map(|d| f.offset([2; 3], k / 3, k % 3, d));
+                if derivative(x, local(a))?
+                    .checked_mul(r)?
+                    .checked_add(derivative(y, local(b))?)?
+                    != Ratio::zero()
+                {
+                    return Err("incompatible denominator jets");
+                }
+            }
             let mut row = Row::new();
             for (ids, scale) in [(a.line(ca, k), r), (b.line(cb, k), Ratio::one())] {
                 for (id, m) in ids.into_iter().zip([-1, 1]) {

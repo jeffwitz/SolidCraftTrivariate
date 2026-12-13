@@ -1,5 +1,7 @@
 # Project status
 
+**[Analytical shaft derivation](rtd/tutorials/shaft.rst).** Added the mixed boundary derivation and sources. Corrected the missing factor of two in the printed modal energy. The archived oracle and comparisons already use the correct energy. No owner decision pending.
+
 **[Geometry-weighted shaft controls](results/shaft-weights.md).** All six rational classical controls pass. With the end mode, section tensor error is smaller than matched FEM in all six runs. FEM still has lower absolute energy bias for C⁰. Test-only on this regular single-span atlas. Higher degrees, singular maps and desktop selection remain open. No owner decision pending.
 
 **[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM and six dimension-matched FEM solves. FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields while FEM has smaller absolute energy bias. The spatial traction is test-only. The paired field experiment above isolates the classical twist error. No owner decision pending.

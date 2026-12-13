@@ -161,6 +161,7 @@ def new_study(path):
         traction=[0.0, 0.0, -1.0],
         order=8,
         analysis_h_level=0,
+        auto_continuity=False,
         fixed="start" if "start" in names else "",
         loaded="end" if "end" in names else "",
     )
@@ -205,6 +206,9 @@ def job_for(data, names):
 
 
 def execute(folder, data, mode):
+    auto = data.get("auto_continuity", False)
+    if type(auto) is not bool:
+        raise ValueError("Invalid continuity selection")
     level = data.get("analysis_h_level", 0)
     if type(level) is not int or level not in range(3):
         raise ValueError("Expected h0, h1 or h2")
@@ -269,8 +273,11 @@ def execute(folder, data, mode):
         field,
         {"rust-polynomial": BIN / "examples/solve_polynomial_native"},
         h_level=level,
+        auto_continuity=auto,
     )
     result = read_json(solution / "result.json")
+    if (result.get("continuity") == "auto") != auto:
+        raise ValueError("Unexpected continuity mode")
     if result["analysis_h_level"] != level:
         raise ValueError("Unexpected refinement level")
     from native_analysis.traction_jump import measure
@@ -299,6 +306,11 @@ def execute(folder, data, mode):
         parent_jump_rms_mpa=rms,
         jump_sample_order=diagnostic.get("order"),
     )
+    detail = ""
+    if auto:
+        for key in ("continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
+            receipt[key] = result[key]
+        detail = f"\nC¹ {result['c1_faces']} · " + label("interparents", "between parents") + f" {result['c1_interparent_faces']} · C⁰ {result['c0_only_faces']}"
     write_json(out / "receipt.json", receipt)
     archive = out / (out.name + ".fieldcraft")
     export_archive(vtu, receipt, FC / "fieldcraft-cli", archive)
@@ -306,7 +318,7 @@ def execute(folder, data, mode):
         path=str(archive),
         summary=f"{out.name} · h{level} · {receipt['free_dofs']} "
         + label("DDL libres\nÉnergie", "free DOFs\nEnergy")
-        + f" {receipt['energy_n_mm']:.8g} N·mm\n{jump} (RMS q4) · {status}",
+        + f" {receipt['energy_n_mm']:.8g} N·mm\n{jump} (RMS q4) · {status}" + detail,
     )
 
 

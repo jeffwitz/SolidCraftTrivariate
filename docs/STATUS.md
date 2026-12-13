@@ -1,5 +1,7 @@
 # Project status
 
+**[Automatic Q2 continuity](capabilities/automatic-q2-continuity.md).** Optional in the certified Rust solver and patched FieldCraft editor. Exact compatible jets can couple cells within or across parents. The [pocket reception](results/tutorial-pocket/continuity.md) promotes only within parents. Variable transitions and shear remain C⁰. No owner decision pending.
+
 **[Pocket section comparison](rtd/tutorials/pocket-study.rst).** Steps 27 and 28 compare the native h2 field with independent quadratic FEM on the same physical section. The signed difference retains one-sided stress jumps. No owner decision pending.
 
 **[FieldCraft refinement](capabilities/fieldcraft-native-study-editor.md).** The optional patched editor exposes h0–h2 and sampled interparent traction jumps. The [tutorial pocket](results/tutorial-pocket) now includes two independent tetrahedral checks and an h2 desktop walkthrough. The field retains local stress jumps. Pointwise accuracy at singularities remains open. No owner decision pending.

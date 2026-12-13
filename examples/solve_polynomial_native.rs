@@ -9,13 +9,14 @@ use std::io::Write;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [feature, job, result, options @ ..] = args.as_slice() else {
-        return Err("usage: solve_polynomial_native FEATURE JOB NEW_RESULT [--certified auto|tensor] [--h-level N] [--stiffness]".into());
+        return Err("usage: solve_polynomial_native FEATURE JOB NEW_RESULT [--certified auto|tensor] [--h-level N] [--auto-continuity] [--stiffness]".into());
     };
     let feature = parse(&std::fs::read_to_string(feature)?)?;
     let job = parse(&std::fs::read_to_string(job)?)?;
     let mut rule = None;
     let mut h_level = 0usize;
     let mut h_level_given = false;
+    let mut auto = false;
     let mut diagnostics = false;
     let mut i = 0;
     while i < options.len() {
@@ -36,6 +37,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 h_level_given = true;
                 i += 2;
             }
+            Some("--auto-continuity") if !auto => {
+                auto = true;
+                i += 1;
+            }
             Some("--stiffness") if !diagnostics => {
                 diagnostics = true;
                 i += 1;
@@ -44,17 +49,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let output = match rule {
-        None if h_level_given || diagnostics => {
+        None if auto || h_level_given || diagnostics => {
             return Err("h refinement and stiffness diagnostics require --certified".into())
         }
         None => solve_polynomial_native(&feature, &job)?,
-        Some(rule) => match solve_certified_polynomial_native_at_h_level(
-            &feature,
-            &job,
-            rule,
-            h_level,
-            diagnostics,
-        ) {
+        Some(rule) => match (if auto {
+            solidcraft_trivariate::mechanical_job::solve_certified_auto_continuity
+        } else {
+            solve_certified_polynomial_native_at_h_level
+        })(&feature, &job, rule, h_level, diagnostics)
+        {
             Ok(result) => result,
             Err(
                 error @ ("native conforming span extraction failed or exceeded cell budget"

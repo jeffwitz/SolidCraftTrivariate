@@ -271,7 +271,7 @@ Load and solve the variant
 Set **E** to **70000 MPa** and **Poisson ν** to **0.33**. Choose **Start
 face** for **Clamp** and **End face** for **Traction**. Enter **0, 0, −1** in
 the three XYZ fields in MPa. This loads the top face downwards. Set
-**Quadrature** to **8**. Rust selects Gauss or Duffy locally. Select **h2**, then click **Solve**
+**Quadrature** to **8**. Rust selects Gauss or Duffy locally. Select **h2**, leave automatic continuity off and click **Solve**
 in the study panel.
 
 .. figure:: pocket-study/iga-pocket-20.png
@@ -442,6 +442,101 @@ It is a fixed check independent of where you clicked in step 25. At h0,
 the two IGA traces were 0.74935 and 1.08178 MPa. At h2 the range has
 narrowed around the FEM value. Neither calculation gives an exact reference
 for peak stress at the pocket corner.
+
+Try automatic continuity
+------------------------
+
+**29. Keep h2 and enable Automatic C¹ where compatible**
+
+Return to the study panel. Keep the same dimensions, load and quadrature.
+Check **Automatic C¹ where compatible** and click **Solve**. If the panel
+is small, scroll to **Show results**. Uncheck the box and solve again to
+return to the C⁰ reference.
+
+.. figure:: pocket-auto-continuity.png
+   :alt: FieldCraft h2 result with 5,280 free coefficients, 1,936 C1 faces and zero promoted faces between parents.
+   :width: 100%
+
+   Read **between parents** separately. The C¹ total also counts faces
+   inside each of the five original volumes.
+
+The solver first matches displacements. It then tests the geometric maps
+on each shared face. If their inward derivatives point in opposite
+directions with a constant positive scale after orienting their common
+trace, the solver can match physical displacement gradients too. It uses
+an exact sufficient test on the homogeneous controls. A varying transition
+can fall outside this test even when the surfaces coincide perfectly.
+
+**30. Compare savings and accuracy**
+
+On this pocket, 1,936 of 2,256 internal cell faces pass at h2. All promoted
+faces lie within parents. The transitions between different parents remain
+C⁰. The five design volumes and the 832 mechanical cells are unchanged.
+
+.. list-table::
+   :header-rows: 1
+
+   * - h2 result
+     - C⁰
+     - Automatic
+   * - Free displacement coefficients
+     - 21,912
+     - 5,280
+   * - Energy difference from fine FEM
+     - −0.157%
+     - −0.235%
+   * - Traction jump, all internal faces (MPa)
+     - 0.03554
+     - 0.02304
+   * - Traction jump, between parents (MPa)
+     - 0.05914
+     - 0.06933
+
+The smaller space uses 75.9% fewer free coefficients. The jump over all
+internal faces decreases while the mismatch between parents increases.
+Use the C⁰ run as a cross-check before interpreting local stresses.
+See the `three-level comparison <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/tutorial-pocket/continuity.md>`_.
+
+**31. Compare the three fields on the same cut**
+
+.. figure:: pocket-continuity-maps.png
+   :alt: Same YZ cut for C0, selective C1 and FEM above the signed differences. The largest changes occur near the pocket floor.
+   :width: 100%
+
+   Top row — von Mises stress on the undeformed X = 4 mm section.
+   Bottom row — subtract the second field in each title from the first.
+   Red means higher and blue means lower. Values beyond ±0.2 MPa share
+   the end colours. The ring marks the probe from step 28.
+
+Start at the **bottom right**. This panel isolates the change made by
+the constraints, with geometry, loading, integration and refinement fixed.
+Look beside the left wall at **y = 2.99 mm, z = 5.43 mm**. The C⁰ value
+is 1.374 MPa. Automatic continuity gives 1.045 MPa and FEM gives 1.853 MPa.
+A smoother field can move further from the independent solution.
+
+.. list-table:: Absolute von Mises differences in MPa over 134,992 shared samples
+   :header-rows: 1
+
+   * - Pair
+     - Median
+     - 95th percentile
+     - Largest sample
+   * - C⁰ and FEM
+     - 0.00321
+     - 0.04338
+     - 0.49616
+   * - Automatic C¹ and FEM
+     - 0.00493
+     - 0.04603
+     - 0.80781
+   * - Automatic C¹ and C⁰
+     - 0.00358
+     - 0.03409
+     - 0.35278
+
+The corner is sensitive to spatial resolution and the faceted FEM boundary.
+A difference between two discrete solutions does not tell us which one
+is more accurate at that point.
 
 For the integration rules behind this study, see
 :doc:`../explanation/singular-maps`. To repeat a solve from the command line,

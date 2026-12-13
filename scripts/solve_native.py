@@ -28,11 +28,14 @@ def main():
     parser.add_argument("--mfem-adapter", type=Path, default=Path(__file__).resolve().parents[1]/"tools/mfem/common_job.py")
     parser.add_argument("--quadrature", choices=("auto", "tensor"),
                         help="certified-cell integration; default auto")
+    parser.add_argument("--auto-continuity", action="store_true", help="match certified Q2 gradients on compatible Rust faces")
     parser.add_argument("--h-level", type=int,
                         help="uniform exact h refinement for certified Rust Q2 C0")
     parser.add_argument("--stiffness", action="store_true", help="include diagnostic block CSR and nodal loads")
     args = parser.parse_args()
     certified = args.field == "certified-polynomial-q2-c0"
+    if args.auto_continuity and not certified:
+        parser.error("automatic continuity requires the certified Rust polynomial profile")
     if certified and args.engine != "rust":
         parser.error("the certified singular-map profile requires Rust")
     h_level = 0 if args.h_level is None else args.h_level
@@ -63,6 +66,8 @@ def main():
         options = ["--certified", args.quadrature or "auto"] if certified else []
         if certified:
             options.extend(["--h-level", str(h_level)])
+        if args.auto_continuity:
+            options.append("--auto-continuity")
         if args.stiffness:
             options.append("--stiffness")
         run([*executable, args.model, args.job, out/"result.json", *options])

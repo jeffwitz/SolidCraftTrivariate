@@ -1,4 +1,5 @@
 //! Independent polynomial Q2 displacement on replayed native geometry with certified span admission.
+mod continuity;
 mod refinement;
 mod space;
 use self::space::{index, Cell, Result, Space};
@@ -266,6 +267,17 @@ fn solve_body(
     diagnostic: bool,
     h_level: usize,
 ) -> Result<Json> {
+    run_body(body, job, rule, diagnostic, h_level, false)
+}
+
+fn run_body(
+    body: &NurbsBody,
+    job: &Json,
+    rule: Option<SingularQuadrature>,
+    diagnostic: bool,
+    h_level: usize,
+    auto: bool,
+) -> Result<Json> {
     job.keys(&[
         "schema",
         "material",
@@ -302,12 +314,16 @@ fn solve_body(
     }
     let fixed = supports(body, &space, job.field("supports")?, rule.is_some())?;
     let force = boundary_force(body, &space, job.field("loads")?, order, rule.is_some())?;
+    let continuity = auto.then(|| continuity::plan(body, &space)).transpose()?;
     let lifts = fixed.each_ref().map(|ids| {
-        resolve(
-            space.ndof,
-            &[],
-            &ids.iter().map(|&i| (i, Ratio::zero())).collect::<Vec<_>>(),
-        )
+        let values = ids.iter().map(|&i| (i, Ratio::zero())).collect::<Vec<_>>();
+        match &continuity {
+            Some(p) => continuity::nodal(
+                &space,
+                crate::constraint_system::impose_on_lift(&p.lift, &values)?,
+            ),
+            None => resolve(space.ndof, &[], &values),
+        }
     });
     let [x, y, z] = lifts;
     let lifts = [x?, y?, z?];
@@ -350,7 +366,14 @@ fn solve_body(
     let u = &solution.displacement_mm;
     let residual = assembly.stiffness.equilibrium_residual(u, &force)?;
     let applied: Vector = [0, 1, 2].map(|c| force[c..].iter().step_by(3).sum());
-    let reactions: Vector = [0, 1, 2].map(|c| fixed[c].iter().map(|d| -residual[3 * d + c]).sum());
+    let reactions: Vector = [0, 1, 2].map(|c| {
+        if continuity.is_some() {
+            // Work against a rigid translation. Internal constraint forces cancel.
+            -residual[c..].iter().step_by(3).sum::<f64>()
+        } else {
+            fixed[c].iter().map(|d| -residual[3 * d + c]).sum()
+        }
+    });
     let mut result = object([
         ("engine", text("rust")),
         ("field_basis", text("polynomial_Q2_C0")),
@@ -409,6 +432,20 @@ fn solve_body(
                 "tensor"
             }),
         );
+        if let Some(p) = continuity {
+            fields.insert("continuity".into(), text("auto"));
+            fields.insert(
+                "c1_cell_pairs".into(),
+                Json::Array(p.pairs.into_iter().map(numbers).collect()),
+            );
+            fields.insert("c1_faces".into(), n(p.matched));
+            fields.insert("c1_interparent_faces".into(), n(p.inter));
+            fields.insert("c0_only_faces".into(), n(p.total - p.matched));
+            fields.insert("independent_scalar_dofs".into(), n(p.lift.free_roots.len()));
+            if p.matched > 0 {
+                fields.insert("field_basis".into(), text("polynomial_Q2_selective_C1"));
+            }
+        }
         if diagnostic {
             let k = &assembly.stiffness;
             fields.insert(
@@ -470,3 +507,15 @@ pub fn solve_polynomial_native(feature: &Json, job: &Json) -> Result<Json> {
 
 #[cfg(test)]
 mod tests;
+
+/// Match physical gradients only on faces with certified compatible inward jets.
+pub fn solve_certified_auto_continuity(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    h_level: usize,
+    diagnostic: bool,
+) -> Result<Json> {
+    let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
+    run_body(&body, job, Some(rule), diagnostic, h_level, true)
+}

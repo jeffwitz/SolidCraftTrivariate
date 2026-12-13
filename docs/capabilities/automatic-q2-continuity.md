@@ -1,0 +1,57 @@
+# Selective physical C¹ for native polynomial Q2
+
+**Capability.** Optional on the certified Rust path only. Start from the
+existing conforming temporary cells, unchanged native geometry, existing
+material, supports, loads and Gauss/Duffy plan. C⁰ remains the default.
+Neither visual smoothing nor an edit to the parent knots is involved.
+
+## Exact sufficient test
+
+Pair complete cell faces by their nine shared Q2 trace IDs after the existing
+oriented incidence and subface reconciliation. Use a common corner and
+tangent order. Exclude cells carrying collapsed-pole constraints. Compare
+exact restricted homogeneous Bézier nets, including weights, after dividing
+each by the weight at the common corner. Require identical tangential degrees
+and trace controls. For each normalized homogeneous map H form its inward
+derivative D in the local unit cell. Subtract D's weight component at the
+common corner times H. This gauge adjustment has zero Cartesian derivative
+contribution after projection. Require the two adjusted derivative nets
+to satisfy D₂ = −r D₁ for one strictly positive rational constant r.
+
+The two physical tangents agree by trace identity. The inward vectors have
+opposite directions and scale r. Along each inward Q2 nodal line the
+derivative is −3u₀ + 4u₁ − u₂. Set derivative₂ + r derivative₁ to zero at
+the nine trace nodes. By tensor polynomial identity the equation holds on
+the entire face. Together with the shared trace this gives equal physical
+gradients wherever the maps are regular. No gradient value is asserted
+on a singular edge. This test is invariant under translation, rotation,
+positive scale and constant homogeneous gauge changes within storage bounds.
+
+## Limits and checks
+
+Shear, varying transverse ratio, unmatched degree, collapsed pole or
+unrepresentable scale keeps the C⁰ trace. The rule is sufficient only.
+Resolve all accepted equations together with the existing exact sparse
+nullspace and impose essential values on the resulting lift. Refuse failed
+elimination or failed solve. The solver expands displacements back to the
+original nodal layout. Stiffness diagnostics refer to that original layout.
+For a translation the internal gradient equations do no work, so the total
+reaction uses the full residual. This is not an independent balance test.
+
+Run `cargo test --release --lib automatic_continuity` for 50 generated affine
+pairs with different origins, dimensions, axis permutations, tangent
+orientations and gauges, plus the sheared near miss. A successful geometric
+test establishes compatibility, not improved accuracy. Compare both modes
+under refinement, especially near singular boundaries.
+
+For conditioning, build the same equations in Bernstein coordinates.
+The inward derivative is twice the first difference. Eliminate shared
+endpoints first, resolve homogeneous supports on complete face traces,
+then evaluate the exact tensor lift at the original Q2 nodes. This keeps
+the stiffness operator, loads and visualization in their original basis.
+`scalar_dofs` counts those original nodes. `independent_scalar_dofs`
+counts the independent scalar coefficients before supports.
+
+Append `--auto-continuity` to `scripts/solve_native.py` with
+`--engine rust --field certified-polynomial-q2-c0`. Other profiles reject
+the option. Omit it for the original space.

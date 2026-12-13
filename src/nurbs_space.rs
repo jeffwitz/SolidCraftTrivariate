@@ -171,27 +171,44 @@ pub fn analysis_package(model: &Json, order: usize) -> Result<Json, &'static str
             b.controls.iter().map(|p| p.map(|x| x as f64)).collect(),
         )
         .map_err(|_| "unsupported NURBS analysis map")?;
-        for &(u, a) in &quadrature {
-            for &(v, b) in &quadrature {
-                for &(w, c) in &quadrature {
-                    let [x, y, z] = map
-                        .evaluate([u, v, w])
-                        .map_err(|_| "invalid NURBS quadrature evaluation")?
-                        .jacobian_columns;
-                    let det = x[0] * (y[1] * z[2] - y[2] * z[1])
-                        + x[1] * (y[2] * z[0] - y[0] * z[2])
-                        + x[2] * (y[0] * z[1] - y[1] * z[0]);
-                    if !det.is_finite() || det <= 0. {
-                        return Err("NURBS quadrature determinant out of range");
-                    }
-                    volume += a * b * c * det;
-                }
-            }
-        }
+        volume += volume_moments(&map, &quadrature)?.0;
     }
     if let Json::Object(fields) = &mut package {
         fields.insert("quadrature_order".into(), n(order));
         fields.insert("integrated_volume_mm3".into(), n(volume));
     }
     Ok(package)
+}
+
+/// Integrate volume and first moments on a positively oriented unit-cube map.
+/// Interior quadrature is a diagnostic, not a regularity certificate.
+pub fn volume_moments(
+    map: &crate::RationalBezierMap,
+    quadrature: &[(f64, f64)],
+) -> Result<(f64, [f64; 3]), &'static str> {
+    let mut volume = 0.;
+    let mut moment = [0.; 3];
+    for &(u, a) in quadrature {
+        for &(v, b) in quadrature {
+            for &(w, c) in quadrature {
+                let sample = map
+                    .evaluate([u, v, w])
+                    .map_err(|_| "invalid NURBS quadrature evaluation")?;
+                let [x, y, z] = sample.jacobian_columns;
+                let det = x[0] * (y[1] * z[2] - y[2] * z[1])
+                    + x[1] * (y[2] * z[0] - y[0] * z[2])
+                    + x[2] * (y[0] * z[1] - y[1] * z[0]);
+                if !det.is_finite() || det <= 0. {
+                    return Err("NURBS quadrature determinant out of range");
+                }
+                let dv = a * b * c * det;
+                volume += dv;
+                for (m, x) in moment.iter_mut().zip(sample.position) {
+                    *m += dv * x;
+                }
+            }
+        }
+    }
+
+    Ok((volume, moment))
 }

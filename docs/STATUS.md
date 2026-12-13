@@ -1,5 +1,7 @@
 # Project status
 
+**[Affine inclusion gate](results/affine-admission.md).** Fixed native denominator Q2 fails on four compact fillet cells and all 36 accepted held-out fillets. The off-centre regular history fails sector certification on this path. Keep public settings unchanged. Next test degree-compatible traces and pole constraints before any field migration. The shaft tutorial now separates Galerkin energy diagnostics from faceted FEM bias.
+
 **[Automatic construction](rtd/reference/edge-continuity.rst#automatic-edge-construction).** The reference now follows a three-cell example from oriented face data to the exact ratio, independent coefficients and run diagnostics. Documentation only. No owner decision pending.
 
 **[Selective continuity in 2D](rtd/reference/edge-continuity.rst).** Three generated plates explain oriented trace matching, the constant transverse ratio and Q2 elimination. Links to the shaft distinguish field weights from continuity and resolution. No change to solver scope or pending owner decision.
@@ -8,9 +10,9 @@
 
 **[Analytical shaft derivation](rtd/tutorials/shaft.rst).** Added the mixed boundary derivation and sources. Corrected the missing factor of two in the printed modal energy. The archived oracle and comparisons already use the correct energy. No owner decision pending.
 
-**[Geometry-weighted shaft controls](results/shaft-weights.md).** All six rational classical controls pass. With the end mode, section tensor error is smaller than matched FEM in all six runs. FEM still has lower absolute energy bias for C⁰. Test-only on this regular single-span atlas. Higher degrees, singular maps and desktop selection remain open. No owner decision pending.
+**[Geometry-weighted shaft controls](results/shaft-weights.md).** All six rational classical controls pass. With the end mode, section tensor error is smaller than matched FEM in all six runs. Signed biases on different domains cannot rank energy accuracy. Test-only on this regular single-span atlas. Higher degrees, singular maps and desktop selection remain open. No owner decision pending.
 
-**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM and six dimension-matched FEM solves. FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields while FEM has smaller absolute energy bias. The spatial traction is test-only. The paired field experiment above isolates the classical twist error. No owner decision pending.
+**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM and six dimension-matched FEM solves. FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields on this section. The spatial traction is test-only. The paired field experiment above isolates the classical twist error. No owner decision pending.
 
 **[Experimental THB](capabilities/local-thb-q2.md).** The native Rust example offers two-level geometric marking under a free coefficient target. [Pocket measurements](results/tutorial-pocket/thb.md) use the same local FEM and five parents. Integration remains uniform across fine cells with local Gauss/Duffy. GUI selection, error-driven marking and interchart jet promotion in THB remain open. No owner decision pending.
 

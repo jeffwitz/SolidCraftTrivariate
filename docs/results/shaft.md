@@ -55,8 +55,8 @@ residuals are below 1e-8. At the higher budgets the measured errors are
 | THB | 25326 | 0.189 | 2.668 | 3.449 | −0.138 |
 | FEM | 25527 | 0.481 | 4.272 | 7.524 | +0.028 |
 
-FEM has lower field errors than C⁰ in both pairs, and smaller absolute
-energy bias in all six. Selective continuity and THB have lower field
+FEM has lower field errors than C⁰ in both pairs. The signed energy
+biases compare different domains and cannot rank energy-norm errors. Selective continuity and THB have lower field
 errors than paired FEM here. On the higher C⁰ run, 95.87% of the squared
 tensor difference comes from the in-plane block, 2.76% from axial
 shear, and 1.37% from axial normal stress. Even the selective field

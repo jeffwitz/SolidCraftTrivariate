@@ -114,3 +114,19 @@ fn matched_prism_solves() {
         }
     }
 }
+
+#[path = "../../../../tests/references/affine_net.rs"]
+mod affine_net;
+
+#[test]
+fn fixed_denominator_affine_controls() {
+    for seed in 0..50 {
+        for kind in 0..5 {
+            let b = specimen(kind, seed, (seed % 2) as i64);
+            for span in b.certified_spans(2).unwrap() {
+                let net = span.source.block;
+                assert_eq!(affine_net::obstruction(net.degrees, &net.controls), None);
+            }
+        }
+    }
+}

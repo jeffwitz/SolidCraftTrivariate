@@ -402,7 +402,7 @@ for its FEM. The selective solution gives 4.66% against 8.81%.
 THB also has more unknowns than the selective run. These pairs do
 not establish which of the two IGA approaches is better at equal cost.
 
-**FEM has the smaller absolute energy bias in every pair.** Its faceted
+**Do not rank these methods by absolute energy bias.** The faceted
 geometry also changes the load. Energy biases can cancel, so the table
 keeps the displacement, full tensor and invariant separate. For a
 local stress study, first check the tensor in the region of interest.
@@ -542,9 +542,43 @@ representation limitation, even with exact nodal data.
 **What changed?** The rational fields have smaller section tensor
 errors than the paired FEM in all six runs. For THB at 25,326 free
 DOFs the error near the loaded end falls from 3.45% to 1.11%.
-The matched FEM gives 7.52% there. At both C⁰ budgets FEM still has
-the smaller absolute energy bias. For selective C¹ and THB the
-weighted solutions have smaller absolute energy biases in these runs.
+The matched FEM gives 7.52% there.
+
+What the energy deficit measures
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Let :math:`a` be the elastic bilinear form, :math:`U=a(u,u)/2` and
+:math:`e=u-u_h`. For a conforming Galerkin solution on the **same**
+domain with the same loads, homogeneous essential data, exact integration
+and an exact solve, :math:`a(e,v_h)=0` for every discrete test field.
+Taking :math:`v_h=u_h` cancels the cross term. Thus
+
+.. math::
+
+   2U=a(e,e)+2U_h,\qquad
+   \frac{\|e\|_a}{\|u\|_a}=\sqrt{1-U_h/U}.
+
+This identity concerns the **whole volume**. It needs no stress samples.
+With numerical quadrature and a finite residual the right side is a
+diagnostic. Its interpretation depends on integration and solve errors.
+A negative signed bias alone cannot validate those assumptions. Investigate
+a positive bias instead of clipping it or taking its absolute value.
+
+.. csv-table:: Square root of the relative energy deficit (%) from archived combined loads
+   :header: "Space","Free DOFs","Polynomial","Rational"
+
+   C⁰ 3,10422,14.74,3.65
+   C⁰ 4,24264,9.54,2.34
+   Selective C¹ 5,9264,7.47,1.85
+   Selective C¹ 7,22242,4.19,1.01
+   THB 6,11076,6.30,1.34
+   THB 8,25326,3.71,0.78
+
+For example the weighted THB 8 deficit gives 0.78%, while the sampled
+section tensor error is 0.615%. These are different norms. Two levels
+do not establish an asymptotic rate. The faceted FEM changes both the
+domain and traction integral, so its signed bias against the cylinder
+cannot be converted to this norm. A small net bias may hide cancellation.
 
 **What remains?** Subtract the classical **stress tensors** from the
 combined solutions before computing a norm. This isolates the linear
@@ -558,3 +592,11 @@ regular rational charts. It does not show that they will reproduce
 arbitrary motions on a degree-four fillet or that they are admissible
 on a singular map. See the `paired controls and error decomposition
 <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/shaft-weights.md>`_.
+
+**Can we switch every fillet to these weights?** The
+`native affine inclusion check <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/affine-admission.md>`_
+found a counterexample. On a straight line in a curved cap, the physical
+height varies linearly but its product with the native denominator is
+cubic. The fixed-denominator quadratic field misses even unit axial strain.
+An isoparametric construction would also need sufficient numerator degree.
+This is a representation test, not a measured error in a loaded fillet.

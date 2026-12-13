@@ -152,7 +152,7 @@ both choices together. It does not isolate a benefit from any one seam.
 
 **Check the field weights too.** In :ref:`the same-grid control
 <shaft-weight-control>`, rational C⁰ already beats its FEM pair on this
-metric. Its energy bias is still larger. The classical twist pulls back
+metric. Energy biases across different domains cannot rank the methods. The classical twist pulls back
 to a rational field on the cylinder. Continuity alone cannot restore a
 missing function. These rational controls are research runs.
 

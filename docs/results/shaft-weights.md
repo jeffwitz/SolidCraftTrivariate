@@ -81,7 +81,8 @@ All six classical controls pass the displacement, full stress and
 energy thresholds. All 18 new solves pass the relative residual gate.
 The rational combined solutions improve the sampled stress and
 displacement errors over both comparators on the retained section.
-For C⁰ the absolute energy bias remains larger than FEM at both levels.
+The faceted FEM energy bias cannot rank methods against the true cylinder.
+See the [energy diagnostic](affine-admission.md) for the Galerkin assumptions.
 The FEM meshes have up to 0.84% more free components and retain
 their original faceted boundary. Neither solver was tuned to the
 analytical section. No speed or universal accuracy inference follows.

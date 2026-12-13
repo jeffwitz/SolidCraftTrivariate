@@ -22,6 +22,8 @@ def bundle(package, kernel, helper, notices, dependency_licenses, output):
         ROOT / "docs/capabilities/desktop-native-simulation-companion.md": "SIMULATION.md",
         ROOT / "scripts/launch_simulation_kit.sh": "Lancer-SolidCraft.sh",
     }
+    for name in ("LICENSE", "RUST-NOTICES.txt", "THIRD-PARTY-NOTICES.md"):
+        files[ROOT / name] = f"notices/trivariate/{name}"
     for executable in ("solve_polynomial_native", "prepare_regular_parents"):
         files[kernel.parent / "examples" / executable] = "target/release/examples/" + executable
     for name in ("common_job", "export_mesh", "native_geometry", "native_cells", "supports"):

@@ -127,11 +127,15 @@ def package(staged, destination, guest_ms=None, fuel=None, design=False):
             entry.external_attr = 0o100644 << 16
             contents = manifest_bytes if file.name == "plugin.json" else file.read_bytes()
             archive.writestr(entry, contents, compress_type=ZIP_DEFLATED, compresslevel=9)
-        notice = Path(__file__).resolve().parents[1] / "plugins/solidcraft-trivariate/wit/SOLIDCRAFT-NOTICE.txt"
-        entry = ZipInfo("SOLIDCRAFT-NOTICE.txt", (1980, 1, 1, 0, 0, 0))
-        entry.create_system = 3
-        entry.external_attr = 0o100644 << 16
-        archive.writestr(entry, notice.read_bytes(), compress_type=ZIP_DEFLATED)
+        root = Path(__file__).resolve().parents[1]
+        for notice in (
+            root / "plugins/solidcraft-trivariate/wit/SOLIDCRAFT-NOTICE.txt",
+            root / "LICENSE", root / "RUST-NOTICES.txt", root / "THIRD-PARTY-NOTICES.md",
+        ):
+            entry = ZipInfo(notice.name, (1980, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, notice.read_bytes(), compress_type=ZIP_DEFLATED)
     return target
 
 

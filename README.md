@@ -89,3 +89,9 @@ Integrated S4.4 selects a single certified Coons disk fill first (five parents t
 - [Contributor instructions](AGENTS.md), [active decisions and status](docs/STATUS.md), [documentation index](docs/README.md).
 
 The kernel is a research implementation with explicit admission limits, not an unrestricted B-Rep replacement or a general multiphysics solver.
+
+## License
+
+Original project software is available under the [MIT License](LICENSE).
+See [third-party notices and scope](THIRD-PARTY-NOTICES.md) before
+redistributing software, host integrations, models or documentation.

@@ -63,3 +63,24 @@ PYTHONPATH=scripts build/fem-env/bin/python scripts/experiments/tutorial_pocket_
 OPENBLAS_NUM_THREADS=1 build/fem-env/bin/python scripts/experiments/tutorial_pocket_fem.py
 python3 scripts/check_traction_jump.py
 ```
+
+## Recreate the side-by-side tutorial section
+
+Follow the commands above to obtain h2.json. Then run from the same root.
+
+```sh
+uv pip install --python build/fem-env/bin/python matplotlib
+export PYTHONPATH=scripts OPENBLAS_NUM_THREADS=1
+build/fem-env/bin/python -c 'from experiments.tutorial_pocket_fem import solve; solve(.65,"build/pocket-review/fem.npz")'
+build/fem-env/bin/python scripts/experiments/tutorial_pocket_section.py build/pocket-review docs/rtd/tutorials/pocket-section-comparison.png
+```
+
+The [section protocol](../pocket-section-protocol.md) specifies the positive
+X trace. The plot samples at x = 4 + 1e-8 mm to resolve ties numerically,
+using pixel centres on a 0.02 mm YZ grid. Newton inversion locates points
+on the native maps. The independent calculation uses barycentric coordinates
+to evaluate the linear gradient of each tetrahedron's quadratic displacement.
+The von Mises invariant is computed after evaluating the tensor. No projection
+or averaging is used across faces. The difference panel excludes locations
+where one discretization has no material. The ring marks the original
+two-sided probe, evaluated separately at x = 4 mm.

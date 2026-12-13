@@ -65,7 +65,7 @@ def probe(space, u):
     return float(np.sqrt(1.5 * (dev**2).sum()))
 
 
-def solve(h):
+def solve(h, output=None):
     t, volume = mesh(h)
     space = Basis(t, ElementVector(ElementTetP2()), intorder=2)
     print(h, t.nelements, space.N, flush=True)
@@ -83,6 +83,8 @@ def solve(h):
     u = np.zeros(space.N)
     u[free] = spsolve(k[free][:, free].tocsc(), f[free], permc_spec="MMD_AT_PLUS_A")
     res = k @ u - f
+    if output is not None:
+        np.savez(output, points=t.p, cells=t.t, u=u)
     print(
         json.dumps(
             dict(

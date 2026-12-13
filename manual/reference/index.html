@@ -58,6 +58,7 @@
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html">Composed volumes and shape preservation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
@@ -106,6 +107,12 @@
 and the <a class="reference internal" href="catalog.html"><span class="doc">Command and recipe catalogue</span></a>. The <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> guide connects
 design operations to persistent NURBS volumes.</p>
 <div class="atlas-index docutils container">
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="composed-volumes.html"><img alt="A material point follows a shared envelope" src="../_images/composition-map.svg" />
+</a>
+<p><a class="reference internal" href="composed-volumes.html"><span class="doc">Composed volumes</span></a></p>
+<p>Why a fixed box can hide a changed fillet.</p>
+</div>
 <div class="atlas-card docutils container">
 <a class="reference external image-reference" href="edge-continuity.html"><img alt="Transverse directions on three joins" src="../_images/edge-jets.svg" />
 </a>
@@ -228,6 +235,15 @@ design operations to persistent NURBS volumes.</p>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html#local-validity-is-not-global-coverage">Local validity is not global coverage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html#analysis-export">Analysis export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html#bernstein-bounds-and-rational-maps">Bernstein bounds and rational maps</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="composed-volumes.html">Composed volumes and shape preservation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#one-address-two-maps">One address, two maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#what-does-preserve-mean">What does “preserve” mean?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#a-real-fillet-inside-a-fixed-box">A real fillet inside a fixed box</a></li>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#why-the-part-cannot-fold-over-itself">Why the part cannot fold over itself</a></li>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#what-the-mechanical-solver-integrates">What the mechanical solver integrates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#reproduce-the-check">Reproduce the check</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a><ul>

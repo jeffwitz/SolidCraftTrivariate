@@ -1,0 +1,338 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Composed volumes and shape preservation &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=2f037122" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Boolean operations and edge treatments" href="operations.html" />
+    <link rel="prev" title="Geometry representation and certificates" href="geometry.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Composed volumes and shape preservation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#one-address-two-maps">One address, two maps</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#what-does-preserve-mean">What does “preserve” mean?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#a-real-fillet-inside-a-fixed-box">A real fillet inside a fixed box</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#why-the-part-cannot-fold-over-itself">Why the part cannot fold over itself</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#what-the-mechanical-solver-integrates">What the mechanical solver integrates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#reproduce-the-check">Reproduce the check</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+      <li class="breadcrumb-item active">Composed volumes and shape preservation</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/composed-volumes.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="composed-volumes-and-shape-preservation">
+<h1>Composed volumes and shape preservation<a class="headerlink" href="#composed-volumes-and-shape-preservation" title="Link to this heading"></a></h1>
+<p>Slide a part across a table. Its hole moves, but a gauge pin still fits.
+Stretch the part sideways and the hole may become oval. Both operations can
+leave <strong>every stored NURBS control point untouched</strong>. How?</p>
+<p>The kernel keeps the original part and a separate rule for moving points.
+It evaluates the part first, then applies the rule to the position it gets.
+Applying one function to the result of another is called <strong>composition</strong>.
+The solver sees the resulting shape. The original remains available.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Experimental Rust API only. There is no saved operation, SolidCraft
+command or STEP conversion for this view yet.</p>
+</div>
+<section id="one-address-two-maps">
+<h2>One address, two maps<a class="headerlink" href="#one-address-two-maps" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id1">
+<img alt="A dot on the middle grid line follows a curved section and a sideways bend shared by both halves." class="atlas" src="../_images/composition-map.svg" />
+<figcaption>
+<p><span class="caption-text">Follow the orange dot from left to right. The orange line is the join
+between two parents seen in section. The grid samples the maps.
+Its lines do not add CAD edges.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<ol class="arabic simple">
+<li><p><strong>Find the point.</strong> A parent and three local parameters ξ identify
+a material point. Its native NURBS map G gives the physical position
+<strong>x = G(ξ)</strong> in millimetres.</p></li>
+<li><p><strong>Move the point.</strong> An envelope is a box with a grid of displacement
+controls. Bernstein polynomials blend these into a smooth displacement
+d throughout the box. The new position is <strong>H(x) = x + d(x)</strong>.</p></li>
+<li><p><strong>Combine the steps.</strong> The new map is <strong>F(ξ) = H(G(ξ))</strong>.
+A second envelope acts at the position returned by the first. Order
+matters. Scaling 4 mm by 1.25 then adding 1 mm gives 6 mm.
+Adding first and scaling afterwards gives 6.25 mm.</p></li>
+</ol>
+<p>At a join, two parents may use different local addresses for the same
+physical point. If both give x, both return H(x). A shared envelope
+therefore keeps a watertight join watertight even at a partial interface.
+An existing gap cannot be closed by a one-to-one map. See <a class="reference internal" href="exact-interfaces.html"><span class="doc">Exact interfaces without matching knot vectors</span></a>.</p>
+<p>For a nonlinear H, moving only the NURBS control points and evaluating the
+original basis generally gives a different curve. The implementation
+evaluates H <strong>at the physical point</strong>. It does not fit a new NURBS net.</p>
+</section>
+<section id="what-does-preserve-mean">
+<h2>What does “preserve” mean?<a class="headerlink" href="#what-does-preserve-mean" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id2">
+<img alt="A circle stays circular under rigid motion and scaling, becomes an ellipse under unequal stretch and bends under a nonlinear map." class="atlas" src="../_images/composition-metric.svg" />
+<figcaption>
+<p><span class="caption-text">Four examples starting from the same circle. Orange markers follow
+two material points. Dark segments connect them to the transported
+centre and their opposite points.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p><strong>Keeping the source</strong> means the view borrows the original body. Discarding
+the view recovers the source without an inverse calculation. <strong>Keeping the
+shape</strong> means distances between material points remain unchanged. Even a
+rigid translation preserves shape while changing coordinates. <strong>Keeping
+a datum fixed</strong> means every point on it stays at its original coordinates.</p>
+<p>For affine envelopes the kernel checks that all control differences along
+each direction are constant, then computes the matrix A of the linear
+part and its Gram matrix AᵀA in exact rational arithmetic.</p>
+<table class="docutils align-default" id="id3">
+<caption><span class="caption-text">What the metric classification guarantees</span><a class="headerlink" href="#id3" title="Link to this table"></a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Classification</p></th>
+<th class="head"><p>Test</p></th>
+<th class="head"><p>Consequence for a radius R</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Rigid</p></td>
+<td><p>AᵀA = I</p></td>
+<td><p>All lengths stay unchanged.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Similarity</p></td>
+<td><p>AᵀA = s²I for s positive</p></td>
+<td><p>A circle stays circular with radius sR.</p></td>
+</tr>
+<tr class="row-even"><td><p>Other affine</p></td>
+<td><p>Constant A, unequal stretch</p></td>
+<td><p>A circle may become an ellipse. Its plane matters.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Free form</p></td>
+<td><p>Derivative varies with position</p></td>
+<td><p>No global radius guarantee.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Call <strong>ComposedBody::require_rigid()</strong> when dimensions must survive
+every layer. This optional check rejects even a uniform scale and two
+non-rigid layers that happen to cancel. It refuses incompatible requests.
+It does not restore a distorted radius.</p>
+</section>
+<section id="a-real-fillet-inside-a-fixed-box">
+<h2>A real fillet inside a fixed box<a class="headerlink" href="#a-real-fillet-inside-a-fixed-box" title="Link to this heading"></a></h2>
+<p>The regression test replays a blind pocket with a rounded opening, five
+native parents and thirteen analysis cells. On a 10 × 10 × 8 mm stock,
+let x, y and z denote numerical coordinates in millimetres. Move points
+only along x by the following amount in millimetres.</p>
+<p class="centered">
+<strong>Δx = 0.000001 × x(10 − x) × y(10 − y) × z(8 − z)</strong></p><p>On any of the six stock planes one factor vanishes. Every point on those
+planes stays fixed. The lip turns down into the pocket and leaves the top
+plane. Its points then move by different amounts.</p>
+<figure class="align-default" id="id4">
+<img alt="A on the wall, B on the arc and C on top move right by 0.5168, 0.1037 and zero micrometres respectively." class="atlas" src="../_images/composition-lip.svg" />
+<figcaption>
+<p><span class="caption-text">The original arc uses equal horizontal and vertical scales. The bars
+measure displacement separately. The section stays in the same plane
+because y does not change.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<table class="docutils align-default" id="id5">
+<caption><span class="caption-text">Three points from the same native span at y = 5 mm</span><a class="headerlink" href="#id5" title="Link to this table"></a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Point</p></th>
+<th class="head"><p>Original (x, z) in mm</p></th>
+<th class="head"><p>New x in mm</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>A · wall</p></td>
+<td><p>(7, 7.875)</p></td>
+<td><p>7.000516797</p></td>
+</tr>
+<tr class="row-odd"><td><p>B · arc</p></td>
+<td><p>(7.05, 7.975)</p></td>
+<td><p>7.050103663</p></td>
+</tr>
+<tr class="row-even"><td><p>C · top</p></td>
+<td><p>(7.125, 8)</p></td>
+<td><p>7.125000000</p></td>
+</tr>
+</tbody>
+</table>
+<p>The unique circle through A, B and C has radius <strong>0.125000 mm before</strong>
+and <strong>0.124382 mm after</strong>. That rules out the original circular profile
+at its specified radius. Three points alone cannot show that the
+transported curve is circular, or give its local radius of curvature.
+The displayed coordinates are rounded. The test uses full precision.</p>
+<p>If the stock must change <strong>and</strong> the fillet must retain its radius,
+a global rigid check is too restrictive. A future operator could leave
+a whole neighbourhood of the lip rigid, or reconstruct the fillet from
+its new supporting surfaces. Neither local strategy is implemented.
+A single polynomial displacement that vanishes throughout an open
+subvolume vanishes everywhere in its box. A local freeze would therefore
+need a different construction, for example joined pieces.</p>
+</section>
+<section id="why-the-part-cannot-fold-over-itself">
+<h2>Why the part cannot fold over itself<a class="headerlink" href="#why-the-part-cannot-fold-over-itself" title="Link to this heading"></a></h2>
+<p>For each box direction of length L and degree p (one to three), compare
+each neighbouring pair of displacement controls. Multiply the sum of
+absolute component differences by p. The result must be strictly below L.
+The kernel uses integer nanometres for this comparison and checks that
+the incoming shape fits inside each box using conservative bounds.</p>
+<p>Bernstein derivative bounds then give a maximum relative displacement
+variation q below one. For any two points x and y in the box, using
+the sum of absolute components as the norm,</p>
+<p class="centered">
+<strong>(1 − q) ‖x − y‖₁ ≤ ‖H(x) − H(y)‖₁ ≤ (1 + q) ‖x − y‖₁.</strong></p><p>The positive lower bound keeps distinct points apart. The upper bound
+limits stretching. Neither requires unchanged distances. This sufficient
+test can reject a perfectly valid large rotation. A refusal alone does
+not prove a fold.</p>
+</section>
+<section id="what-the-mechanical-solver-integrates">
+<h2>What the mechanical solver integrates<a class="headerlink" href="#what-the-mechanical-solver-integrates" title="Link to this heading"></a></h2>
+<p>A tangent vector from G is multiplied by the derivative of H at G(ξ).
+The outer derivative is invertible, so it preserves rank. A singular
+contact rail remains singular. The <a class="reference internal" href="singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a> rules still matter.</p>
+<p>The Rust entry point <strong>mechanical_job::solve_composed_body</strong> uses the
+transported tangents for physical gradients and loaded areas. It keeps
+the polynomial Q2 field at h0 with C⁰ joins and automatic Gauss/Duffy
+quadrature. The envelope changes the unloaded design before solving.
+Elastic displacement is measured from that new shape. Equal basis counts
+do not imply equal stiffness or equal numerical accuracy.</p>
+<p>Face identities travel with the source. Traction vectors stay in world
+axes. A coordinate-plane filter requires that coordinate to be preserved
+by every layer, even when one particular plane happens to stay fixed.
+Keep the view with the result. Plotting its coefficients on the original
+body alone would show the wrong geometry.</p>
+</section>
+<section id="reproduce-the-check">
+<h2>Reproduce the check<a class="headerlink" href="#reproduce-the-check" title="Link to this heading"></a></h2>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--profile<span class="w"> </span>iter<span class="w"> </span>--locked<span class="w"> </span>--test<span class="w"> </span>composed_volume<span class="w"> </span>anchored_warp<span class="w"> </span>--<span class="w"> </span>--nocapture
+</pre></div>
+</div>
+<p>The line beginning “three-point section radius” reports both radii.
+The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/composed-volumes.md">capability contract</a>
+lists the inverse shear and independently transformed control tests.
+The distinction between shape control and field support follows
+<a class="reference external" href="https://theses.hal.science/tel-03859679/document#page=85">Guerder, chapter 4, pp. 84–90</a>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="geometry.html" class="btn btn-neutral float-left" title="Geometry representation and certificates" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="operations.html" class="btn btn-neutral float-right" title="Boolean operations and edge treatments" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

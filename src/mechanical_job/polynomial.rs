@@ -321,7 +321,18 @@ fn run_profile(
     auto: bool,
     local: Option<(Vector, usize)>,
 ) -> Result<Json> {
-    run_loaded(body, job, rule, diagnostic, steps, auto, local, |_, v| v)
+    run_loaded(
+        body,
+        job,
+        rule,
+        diagnostic,
+        steps,
+        auto,
+        local,
+        |_, v| v,
+        #[cfg(test)]
+        false,
+    )
 }
 
 // Private spatial traction hook for exact-field verification. Public jobs
@@ -335,6 +346,7 @@ fn run_loaded(
     auto: bool,
     local: Option<(Vector, usize)>,
     field: fn(Vector, Vector) -> Vector,
+    #[cfg(test)] rational: bool,
 ) -> Result<Json> {
     job.keys(&[
         "schema",
@@ -370,6 +382,14 @@ fn run_loaded(
     if space.cells.len() > plan.max_cells {
         return Err("independent field exceeds the certified cell budget");
     }
+    #[cfg(test)]
+    let (space, weights) = {
+        let mut space = space;
+        let weights = rational
+            .then(|| shaft_weights::attach(body, &mut space))
+            .transpose()?;
+        (space, weights)
+    };
     let fixed = supports(body, &space, job.field("supports")?, rule.is_some())?;
     let force = boundary_force(
         body,
@@ -398,6 +418,23 @@ fn run_loaded(
     });
     let [x, y, z] = lifts;
     let lifts = [x?, y?, z?];
+    #[cfg(test)]
+    let lifts = {
+        let mut lifts = lifts;
+        if let Some(w) = weights.as_ref().filter(|_| auto || local.is_some()) {
+            // Constraints act on the numerator. The assembly and export
+            // use physical nodal values, hence divide each lift row by W.
+            for lift in &mut lifts {
+                for line in &mut lift.lines {
+                    for (_, x) in &mut line.terms {
+                        *x = x.checked_div(w[line.dof])?;
+                    }
+                    line.offset = line.offset.checked_div(w[line.dof])?;
+                }
+            }
+        }
+        lifts
+    };
     if let Some(h) = &hierarchy {
         if lifts.iter().map(|l| l.free_roots.len()).sum::<usize>() != h.predicted {
             return Err("THB support dimension mismatch");
@@ -534,6 +571,10 @@ fn run_loaded(
                 fields.insert("field_basis".into(), text("polynomial_Q2_selective_C1"));
             }
         }
+        #[cfg(test)]
+        if rational {
+            fields.insert("field_basis".into(), text("experimental_rational_Q2"));
+        }
         if diagnostic {
             let k = &assembly.stiffness;
             fields.insert(
@@ -631,3 +672,7 @@ pub fn solve_certified_subdivisions(
 #[cfg(test)]
 #[path = "../../tests/references/shaft_exact.rs"]
 mod shaft_exact;
+
+#[cfg(test)]
+#[path = "../../tests/references/shaft_weights.rs"]
+mod shaft_weights;

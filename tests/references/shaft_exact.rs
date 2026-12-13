@@ -19,6 +19,20 @@ fn traction([x, y, _]: Vector, amplitude: Vector) -> Vector {
 #[test]
 #[ignore = "run the frozen shaft comparison explicitly"]
 fn shaft_fields() {
+    campaign(false)
+}
+
+#[test]
+#[ignore = "run the paired weight controls explicitly"]
+fn shaft_weight_controls() {
+    campaign(true)
+}
+
+fn classical([x, y, _]: Vector, _: Vector) -> Vector {
+    [-y / 5., x / 5., 0.]
+}
+
+fn campaign(controls: bool) {
     let dir = std::path::PathBuf::from(std::env::var("SHAFT_DIR").unwrap());
     fs::create_dir_all(&dir).unwrap();
     let model = parse(include_str!(
@@ -46,22 +60,35 @@ fn shaft_fields() {
         ("c1-7", 7, true, 0),
         ("thb-8", 8, false, 25416),
     ] {
-        let file = dir.join(format!("{name}.json"));
-        eprintln!("Solving {name}");
-        let result = run_loaded(
-            &body,
-            &job,
-            Some(SingularQuadrature::Auto),
-            false,
-            n,
-            auto,
-            (target != 0).then_some(([0., 0., 12.], target)),
-            traction,
-        )
-        .unwrap();
-        assert_eq!(body, before);
-        fs::write(file, result.to_string()).unwrap();
-        eprintln!("{name} {}", result.field("free_dofs").unwrap());
-        assert!(finite(result.field("relative_residual").unwrap()).unwrap() < 1e-8);
+        let runs: &[(&str, bool, fn(Vector, Vector) -> Vector)] = if controls {
+            &[
+                ("p-", false, classical),
+                ("r-", true, classical),
+                ("w-", true, traction),
+            ]
+        } else {
+            &[("", false, traction)]
+        };
+        for &(prefix, weighted, load) in runs {
+            let name = format!("{prefix}{name}");
+            let file = dir.join(format!("{name}.json"));
+            eprintln!("Solving {name}");
+            let result = run_loaded(
+                &body,
+                &job,
+                Some(SingularQuadrature::Auto),
+                false,
+                n,
+                auto,
+                (target != 0).then_some(([0., 0., 12.], target)),
+                load,
+                weighted,
+            )
+            .unwrap();
+            assert_eq!(body, before);
+            fs::write(file, result.to_string()).unwrap();
+            eprintln!("{name} {}", result.field("free_dofs").unwrap());
+            assert!(finite(result.field("relative_residual").unwrap()).unwrap() < 1e-8);
+        }
     }
 }

@@ -2,9 +2,9 @@
 
 The native ring planner must certify a single straight prismatic section
 with positive weights, no axial layer interfaces and no embedded creases.
-The complete radial control hull must lie strictly on one side of the
-axis. This conservative condition can reject a clear profile. Touching,
-crossing and zero-radius sweeps are excluded. The axis is parallel to X
+The radial control hull must stay on one side of the axis. It can meet
+the axis along whole edges under the solid-core conditions below.
+Crossings and isolated contacts are refused. The axis is parallel to X
 or Y in the XY plane. Its offset is the other coordinate in mm. The
 section initially moves toward positive Z. Angles are whole degrees from
 1 through 360. Inputs follow the existing sketch quantization contract.
@@ -19,7 +19,29 @@ radius and disjoint angular interiors preserve coverage. The full turn
 identifies the final and initial traces, with no external caps. The
 section's exact interface maps and source identities carry through each
 sector. Structural coverage, trace equality and orientation are checked.
-Mechanical qualification and treatment of axial degeneracies remain open.
+Mechanical qualification remains open.
+
+## Solid core
+
+A straight section edge can coincide with the axis. Its exposed ends
+must continue radially. Parents touching the axis must be trilinear
+with constant weight. The planner moves their axial controls out to
+half the smallest positive control radius and checks the resulting
+spans again. This shortens radial ends while preserving the external
+profile away from the core. The removed strip is filled exactly.
+
+Each axial interval and angular sector receives a disk sector extended
+along the axis. Its square boundary maps to two radii and two halves
+of the sleeve arc. The arc halves share exact partial interfaces with
+the sleeve. Positive planar orientation in the interior and a simple
+sector boundary give coverage without overlap. The two arc halves
+meet tangentially at one corner, producing a boundary rail after
+extrusion. The axis itself is a regular corner of each sector. No
+collapsed face or artificial bore is introduced. The former axial
+edge disappears from the full-turn exterior.
+
+The solid suite adds 52 generated placements, an axial shoulder,
+and host volume checks on a shaft and a body with an internal void.
 
 Quarter turns are exact. Otherwise the circular locus remains exact and
 the endpoint is bounded. Machin bounds for pi and alternating Taylor

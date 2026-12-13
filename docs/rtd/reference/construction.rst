@@ -269,7 +269,7 @@ and reports linked from the family pages for those claims.
 Revolve a section
 -----------------
 
-Draw a closed profile on XY, leaving a gap to the rotation axis. For
+Draw a closed profile on XY. Leave a gap for a hollow part. For
 example, join the points (3, 0), (9, 0), (9, 2), (5, 2), (5, 7) and
 (3, 7) in millimetres and close the loop. Finish the sketch. In the
 plugin's Sketch ribbon, choose **Revolve**, select Y, set the offset to
@@ -279,8 +279,19 @@ starts moving toward positive Z. An offset of 2 on Y moves the axis to
 the line x = 2. Selecting X instead moves the axis to y = offset.
 
 The result is a fixed native volume snapshot. Recreate it after editing
-the sketch. A profile touching the axis would collapse a whole surface
-onto a line and is currently refused.
+the sketch. For a **solid shaft**, draw one straight edge on the
+axis and make its two neighbours perpendicular to it. For example,
+draw a rectangle from (0, 0) to (4, 8), choose Y, offset 0 and 360°.
+The cylinder has radius 4 mm and length 8 mm. The centre is filled
+by sectors. Do not cross the axis or touch it at a single point.
+The section patches along the axis must be linear with constant weights.
+
+For a stepped shaft, move the axis to the left edge of the example profile.
+
+.. code-block:: bash
+
+   target/release/solidcraft-trivariate revolve-sketch \
+     tests/references/revolve-section.json y 3 360 shaft.step
 
 To reproduce the example from the repository root, run
 

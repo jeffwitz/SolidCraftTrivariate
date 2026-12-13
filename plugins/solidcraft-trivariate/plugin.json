@@ -350,7 +350,7 @@
           "type": "object",
           "title": "Revolve",
           "x-solidcraft-icon": "icons/revolve.svg",
-          "description": "New native solid from a closed XY sketch, swept toward +Z. Keep clear of the axis. The result is a fixed snapshot.",
+          "description": "New native solid from a closed XY sketch, swept toward +Z. A straight profile edge may lie on the axis. End edges must meet it at right angles. The result is a fixed snapshot.",
           "properties": {
             "source_feature_id": {"type":"integer","title":"Sketch (0 = latest)","minimum":0,"default":0},
             "axis": {"type":"string","title":"Axis direction","oneOf":[{"const":"X","title":"X"},{"const":"Y","title":"Y"}],"default":"Y"},

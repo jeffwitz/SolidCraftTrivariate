@@ -35,25 +35,7 @@ fn sweep() {
         let shift = (seed % 21) as i64 - 10;
         let scale = ((seed >> 9) % 8 + 1) as i64;
         let sign = if i % 4 < 2 { 1 } else { -1 };
-        let mut coords = [[2, 0], [4, 0], [4, 3], [2, 3]].map(|[x, y]| {
-            let mut v = [0; 2];
-            v[r] = shift + sign * scale * x;
-            v[a] = scale * y + shift;
-            v
-        });
-        if (a == 0) == (sign > 0) {
-            coords.reverse()
-        }
-        let mut s = section();
-        if let solidcraft_trivariate::json::Json::Object(ref mut m) = s {
-            m.insert(
-                "outer".into(),
-                parse(&format!(
-                    r#"{{"id":"rect","vertices":{coords:?},"entity_ids":["a","b","c","d"]}}"#
-                ))
-                .unwrap(),
-            );
-        }
+        let s = rectangle(a, shift, sign, scale, 2);
         let degrees = 1 + ((seed >> 13) % 360) as u16;
         let (b, bound) = revolve(&s, a, Q::from_integer(shift.into()), degrees).unwrap();
         assert!(bound <= Q::new(1.into(), 1000.into()));
@@ -74,7 +56,7 @@ fn sweep() {
 
 #[test]
 fn refuses() {
-    for (axis, d, off) in [(0, 360, 0), (1, 360, 4), (1, 0, 0), (1, 361, 0), (2, 90, 0)] {
+    for (axis, d, off) in [(1, 360, 4), (1, 0, 0), (1, 361, 0), (2, 90, 0)] {
         assert!(revolve(&section(), axis, Q::from_integer(off.into()), d).is_err());
     }
 }
@@ -111,4 +93,89 @@ fn closed_cavity_is_not_a_second_solid() {
             );
         }
     }
+}
+
+#[test]
+fn solid_shaft() {
+    for d in [90, 137, 360] {
+        let (b, _) = revolve(&section(), 1, Q::from_integer(3.into()), d).unwrap();
+        b.validate_structure().unwrap();
+        assert_eq!(
+            b.export_step_split_edges()
+                .unwrap()
+                .matches("MANIFOLD_SOLID_BREP(")
+                .count(),
+            1
+        );
+        assert_eq!(NurbsBody::from_json(&b.to_json()).unwrap(), b);
+    }
+}
+#[test]
+fn axis_sweep() {
+    let mut seed = 0x65ef27_u64;
+    for i in 0..52 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let a = i % 2;
+        let r = 1 - a;
+        let shift = (seed % 21) as i64 - 10;
+        let scale = ((seed >> 9) % 8 + 1) as i64;
+        let sign = if i % 4 < 2 { 1 } else { -1 };
+        let s = rectangle(a, shift, sign, scale, 0);
+        let degrees = if i % 8 < 4 {
+            360
+        } else {
+            1 + ((seed >> 13) % 359) as u16
+        };
+        let (b, _) = revolve(&s, a, Q::from_integer(shift.into()), degrees).unwrap();
+        let h = Ratio::new(1, 2).unwrap();
+        let z = Ratio::zero();
+        let mut center = false;
+        for v in &b.parents {
+            let p = v.evaluate([z, z, h]).unwrap().point;
+            center |= p[r] == Q::from_integer(shift.into()) && p[2] == Q::from_integer(0.into());
+        }
+        assert!(center);
+        if i < 8 {
+            b.certified_spans(4096).unwrap();
+        }
+    }
+}
+
+fn rectangle(
+    a: usize,
+    shift: i64,
+    sign: i64,
+    scale: i64,
+    inner: i64,
+) -> solidcraft_trivariate::json::Json {
+    let r = 1 - a;
+    let mut coords = [[inner, 0], [4, 0], [4, 3], [inner, 3]].map(|[x, y]| {
+        let mut v = [0; 2];
+        v[r] = shift + sign * scale * x;
+        v[a] = scale * y + shift;
+        v
+    });
+    if (a == 0) == (sign > 0) {
+        coords.reverse()
+    }
+    let mut s = section();
+    if let solidcraft_trivariate::json::Json::Object(ref mut m) = s {
+        m.insert(
+            "outer".into(),
+            parse(&format!(
+                r#"{{"id":"rect","vertices":{coords:?},"entity_ids":["a","b","c","d"]}}"#
+            ))
+            .unwrap(),
+        );
+    }
+    s
+}
+
+#[test]
+fn axis_contact_requires_radial_ends() {
+    let sloping =
+        parse(&include_str!("references/revolve-section.json").replace("[3,0]", "[3,1]")).unwrap();
+    assert!(revolve(&sloping, 1, Q::from_integer(3.into()), 360).is_err());
+    let (b, _) = revolve(&section(), 0, Q::from_integer(0.into()), 360).unwrap();
+    b.export_step_split_edges().unwrap();
 }

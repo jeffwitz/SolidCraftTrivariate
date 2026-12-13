@@ -25,7 +25,7 @@ pub mod dimensions;
 mod faces;
 mod geometry;
 mod history;
-mod jacobian;
+pub(crate) mod jacobian;
 mod jacobian3;
 mod native;
 mod native_cap;

@@ -523,7 +523,12 @@ fn revolved(
         invalid(
             "contour",
             if e == "revolution_axis_clearance" {
-                "Keep the entire section strictly on one side of the axis"
+                "The section may meet the axis along an edge but cannot cross it"
+            } else if e.starts_with("revolution_axis_")
+                || e == "revolution_requires_radial_ends"
+                || e == "revolution_requires_full_axis_edge"
+            {
+                "Use a straight edge on the axis with perpendicular end edges"
             } else {
                 e
             },

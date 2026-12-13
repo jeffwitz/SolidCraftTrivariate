@@ -11,6 +11,7 @@ use crate::{
 };
 use num_traits::{One, Signed, Zero};
 
+mod axis;
 type Result<T> = std::result::Result<T, &'static str>;
 fn n(x: i64) -> Q {
     Q::from_integer(x.into())
@@ -116,7 +117,7 @@ fn section_limits(b: &NurbsBody, radial: usize, offset: &Q) -> Result<(Q, Q)> {
             if side.is_zero() {
                 side = r.signum();
             }
-            if &side * &r <= Q::zero() {
+            if &side * &r < Q::zero() {
                 return Err("revolution_axis_clearance");
             }
             radius = radius.max(r.abs());
@@ -134,9 +135,10 @@ pub fn revolve(recipe: &Json, axis: usize, offset: Q, degrees: u16) -> Result<(N
     if axis > 1 || !(1..=360).contains(&degrees) {
         return Err("revolution_axis_or_angle");
     }
-    let base = crate::section_patches::native_body_rings(recipe)?;
+    let mut base = crate::section_patches::native_body_rings(recipe)?;
     let radial = 1 - axis;
     let (side, r) = section_limits(&base, radial, &offset)?;
+    let strips = axis::prepare(&mut base, axis, &offset, &side)?;
     let count = usize::from(degrees.div_ceil(90));
     let (last, error) = tangent((degrees - 1) % 90 + 1, &r)?;
     let mut body = NurbsBody {
@@ -185,6 +187,9 @@ pub fn revolve(recipe: &Json, axis: usize, offset: Q, degrees: u16) -> Result<(N
             body.parents.push(v);
         }
     }
+    axis::fill(
+        &mut body, &base, axis, &offset, &side, degrees, &last, strips,
+    )?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
     Ok((body, error))

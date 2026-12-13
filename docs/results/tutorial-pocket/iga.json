@@ -1,0 +1,155 @@
+[
+  {
+    "free_dofs": 438,
+    "strain_energy_n_mm": 0.002833585604103032,
+    "relative_residual": 8.267197499245013e-13,
+    "applied_force_n": [
+      0,
+      0,
+      -60.453438358200934
+    ],
+    "mean_z": -9.37443983686504e-05,
+    "probe_mpa": [
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.7493540098683789
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        1.081780891318203
+      ]
+    ],
+    "q4": {
+      "order": 4,
+      "all_mpa": 0.20569244321196853,
+      "parent_mpa": 0.23810133717272314,
+      "max_u_jump_mm": 4.093895217129207e-20,
+      "count": 24
+    },
+    "q8": {
+      "order": 8,
+      "all_mpa": 0.21913536907453238,
+      "parent_mpa": 0.2577683234705747,
+      "max_u_jump_mm": 4.1113831020205666e-20,
+      "count": 24
+    }
+  },
+  {
+    "free_dofs": 2988,
+    "strain_energy_n_mm": 0.002869041128637129,
+    "relative_residual": 9.538504713033257e-13,
+    "applied_force_n": [
+      0,
+      0,
+      -60.4534364184608
+    ],
+    "mean_z": -9.49173876163924e-05,
+    "probe_mpa": [
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.8434121661660765
+      ],
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.7870768302655698
+      ],
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.8434121661660449
+      ],
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.7870768302655378
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        0.8324551683944391
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        0.7889640482977772
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        0.8324551683944071
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        0.788964048297745
+      ]
+    ],
+    "q4": {
+      "order": 4,
+      "all_mpa": 0.07442034482118433,
+      "parent_mpa": 0.0907190947597677,
+      "max_u_jump_mm": 4.069506304580708e-20,
+      "count": 252
+    },
+    "q8": {
+      "order": 8,
+      "all_mpa": 0.08580759836959448,
+      "parent_mpa": 0.1260965349252336,
+      "max_u_jump_mm": 5.463198353652111e-20,
+      "count": 252
+    }
+  },
+  {
+    "free_dofs": 21912,
+    "strain_energy_n_mm": 0.0028796526835880455,
+    "relative_residual": 9.125209497548128e-13,
+    "applied_force_n": [
+      0,
+      0,
+      -60.453436418408394
+    ],
+    "mean_z": -9.526845301754353e-05,
+    "probe_mpa": [
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.8309729521862886
+      ],
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.8287240013266097
+      ],
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.83097295218629
+      ],
+      [
+        "patch0_layer0.F3-c1.s3",
+        0.8287240013266111
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        0.8188549843920594
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        0.8166881362837219
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        0.8188549843920606
+      ],
+      [
+        "patch0_layer0.F3-c1.floor-compact",
+        0.8166881362837233
+      ]
+    ],
+    "q4": {
+      "order": 4,
+      "all_mpa": 0.03554244236238919,
+      "parent_mpa": 0.05914408137657039,
+      "max_u_jump_mm": 4.0798509382863374e-20,
+      "count": 2256
+    },
+    "q8": {
+      "order": 8,
+      "all_mpa": 0.03564711317474755,
+      "parent_mpa": 0.05972871353058906,
+      "max_u_jump_mm": 5.486786271059908e-20,
+      "count": 2256
+    }
+  }
+]

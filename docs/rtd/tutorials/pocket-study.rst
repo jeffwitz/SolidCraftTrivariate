@@ -271,17 +271,22 @@ Load and solve the variant
 Set **E** to **70000 MPa** and **Poisson ν** to **0.33**. Choose **Start
 face** for **Clamp** and **End face** for **Traction**. Enter **0, 0, −1** in
 the three XYZ fields in MPa. This loads the top face downwards. Set
-**Quadrature** to **8**. Rust selects Gauss or Duffy locally. Click **Solve**
+**Quadrature** to **8**. Rust selects Gauss or Duffy locally. Select **h2**, then click **Solve**
 in the study panel.
 
 .. figure:: pocket-study/iga-pocket-20.png
    :alt: Material, end faces, traction vector and quadrature for the Rust solve.
    :width: 100%
 
+Start with **h0** for a quick preview. Each level halves the mechanical
+cell widths along all three axes. Switching levels invalidates the previous
+solution and keeps all five design volumes. Quadrature controls integration
+within cells. Zooming only changes the view.
+
 **21. Check the solution**
 
-For this run the panel reported **438 free displacement coefficients** and
-**0.0028335856 N·mm** of strain energy. If your values differ, check the
+For this run the panel reported **21,912 free displacement coefficients** and
+**0.0028796527 N·mm** of strain energy. If your values differ, check the
 height, formula and load before comparing fields. Click **Show results**.
 
 .. figure:: pocket-study/iga-pocket-21.png
@@ -294,7 +299,7 @@ Inspect stress and displacement
 **22. Read von Mises stress**
 
 In **Results**, select ``point_von_mises_mpa`` in **Field**. The displayed
-range here is about **0.473 to 2.971 MPa**. The visible grid samples the
+range here is about **0.4031 to 2.0767 MPa**. The visible grid samples the
 solution for display. It does not show the five persistent parents.
 
 .. figure:: pocket-study/iga-pocket-22.png
@@ -325,18 +330,28 @@ cut affects only the view.
 **25. Probe the material**
 
 Enable **Probe**, zoom and click on the solid part of the cut. In this view
-the probe reads **0.9518 MPa** at cell 665. Your sample depends on the click
+the probe reads **0.9683 MPa** at cell 5380. Your sample depends on the click
 position. A display sample cannot establish the stress at a singular edge.
 
 .. figure:: pocket-study/iga-pocket-25.png
    :alt: Probe reading on the section beside the pocket wall.
    :width: 100%
 
+Why are there still colour changes at patch boundaries?
+The C⁰ field shares displacements. Stresses depend on derivatives, which can
+differ on either side. The equations enforce equilibrium weakly. To check
+the mismatch, compare the two stress tensors acting on the same unit normal.
+The area-weighted RMS of this traction difference between parents falls from
+0.2381 MPa at h0 to 0.09072 at h1 and 0.05914 at h2 (4 × 4 face samples).
+This is a diagnostic, not a local error bound. Compare fields on a fixed
+colour scale and avoid reading peak stresses on singular edges.
+See the `independent FEM check <https://github.com/jeffwitz/SolidCraftTrivariate/tree/main/docs/results/tutorial-pocket>`_.
+
 **26. Compare the deformed shape**
 
 Turn the section **Off**. Select ``displacement_norm_mm`` and **Auto ×**. The
 clamped end stays blue. Compare **Original** and **True scale**. The displayed
-maximum is about **0.00010182 mm**. The automatic factor of 6585.18 changes
+maximum is about **0.00010395 mm**. The automatic factor of 6450.35 changes
 only the drawn shape.
 
 .. figure:: pocket-study/iga-pocket-26.png

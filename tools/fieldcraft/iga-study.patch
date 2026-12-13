@@ -16,7 +16,7 @@ new file mode 100644
 index 0000000..81d23d2
 --- /dev/null
 +++ b/crates/ui-egui/src/iga.rs
-@@ -0,0 +1,179 @@
+@@ -0,0 +1,187 @@
 +//! Optional detached native study. Only a trusted local launcher sets these paths.
 +use serde_json::{Value, json};
 +use std::process::Command;
@@ -118,6 +118,14 @@ index 0000000..81d23d2
 +        });
 +        ui.separator();
 +        ui.strong("Rust IGA · Q2 C⁰ · Gauss / Duffy");
++        let mut level = data["analysis_h_level"].as_u64().unwrap_or(0);
++        ui.horizontal(|ui| {
++            ui.label(label_text("Raffinement", "Refinement"));
++            for h in 0..=2 {
++                ui.selectable_value(&mut level, h, format!("h{h}"));
++            }
++        });
++        data["analysis_h_level"] = json!(level);
 +        let mut order = data["order"].as_u64().unwrap();
 +        ui.horizontal(|ui| {
 +            ui.label("Quadrature");

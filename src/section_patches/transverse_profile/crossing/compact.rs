@@ -2,19 +2,28 @@ use super::*;
 use crate::nurbs_body::axial_columns::{connect_columns, AxialRun};
 impl Cut {
     pub(super) fn compact(&self) -> Result<Partition> {
+        match self.columns(false) {
+            Err("rational homogeneous net exceeds i64") => self.columns(true),
+            result => result,
+        }
+    }
+
+    fn columns(&self, compact: bool) -> Result<Partition> {
         let c = [Q::zero(), Q::zero()];
         let mut plan = charts::plan(
             &c,
             &self.radius,
             &[self.stock[0].clone(), self.stock[1].clone()],
             &self.side[0],
+            &self.tip,
+            compact,
         )?;
         let frame = self.surround(&mut plan)?;
         let mut tagged = vec![];
         let mut reference = vec![];
         let mut columns = BTreeMap::new();
         let [base, roof] = &self.stock[2];
-        let [cut_lo, cut_hi] = &self.side[1];
+
         let lip_start = roof - &self.setback;
         for (ring, band, count) in [
             (true, false, plan.outer.len()),
@@ -65,13 +74,19 @@ impl Cut {
                     &self.floor
                 };
                 let mut intervals = vec![];
+                let mut start = base;
                 if cut {
-                    intervals.push((base, cut_lo, false));
-                    if cut_hi < top {
-                        intervals.push((cut_hi, top, false));
+                    for window in &self.windows {
+                        let [lo, hi] = &window.z;
+                        if lo >= top {
+                            break;
+                        }
+                        intervals.push((start, lo, false));
+                        start = hi;
                     }
-                } else {
-                    intervals.push((base, top, false));
+                }
+                if start < top {
+                    intervals.push((start, top, false));
                 }
                 if ring && &lip_start < roof {
                     intervals.push((&lip_start, roof, true));

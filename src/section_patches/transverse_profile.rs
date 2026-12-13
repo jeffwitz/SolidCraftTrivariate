@@ -448,6 +448,26 @@ fn cut_with_partition(
     let [NativeOperation::BlindPocket { request }, suffix @ ..] = previous else {
         return Err("transverse_profile_history_class_unsupported");
     };
+    if compact
+        && section.steps().is_empty()
+        && section.caps().is_empty()
+        && matches!(
+            suffix.last(),
+            Some(NativeOperation::TransverseProfile { .. })
+        )
+    {
+        return crossing::build(
+            before,
+            &stock_world,
+            previous,
+            contour,
+            frame,
+            depth,
+            profile,
+            true,
+            local_band,
+        );
+    }
     if suffix.iter().any(|op| op.cap().is_none())
         || !section.steps().is_empty()
         || !section.caps().is_empty()

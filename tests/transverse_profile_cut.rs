@@ -1431,3 +1431,154 @@ fn unequal_stock_rounds() {
         assert_eq!(saved, f.to_json());
     }
 }
+
+fn window(
+    i: usize,
+    size: i64,
+    off: [i64; 2],
+    name: &str,
+    z: [f64; 2],
+    depth: Q,
+    w: f64,
+) -> solidcraft_trivariate::section_patches::TransverseProfileRequest {
+    let (frame, entry_face_identity) = face_frame(i % 4, size, off);
+    let pts = [
+        [4. - w, z[0]],
+        [4. + w, z[0]],
+        [4. + w, z[1]],
+        [4. - w, z[1]],
+    ]
+    .map(|p| p.map(|x| x * size as f64 / 8.));
+    let profile = recipe(&polygon(&pts), 1., name)
+        .field("outer")
+        .unwrap()
+        .clone();
+    solidcraft_trivariate::section_patches::TransverseProfileRequest {
+        contour: profile.field("id").unwrap().text().unwrap().into(),
+        profile,
+        sketch_feature: name.into(),
+        host_entry_face: "attached".into(),
+        entry_face_identity,
+        frame,
+        depth,
+    }
+}
+
+#[test]
+fn three_windows_and_cap() {
+    for i in 0..4 {
+        let size = 8;
+        let off = [1, -3];
+        let mut f = stock(size, off, true);
+        let w = if i % 2 == 0 { 0.6 } else { 0.5 };
+        let cut = |name, z, d| window(i, size, off, name, z, q(d, 8), w);
+        for (name, z, d) in [
+            ("lower", [5.75, 6.25], 30),
+            ("higher", [7., 7.5], 34),
+            ("middle", [6.5, 6.75], 32),
+        ] {
+            f.set_local_transverse_profile(cut(name, z, d))
+                .unwrap_or_else(|e| panic!("{i} {name} {e}"));
+        }
+        if let Some(dir) = std::env::var_os("SCT_WINDOW_OUTPUT") {
+            let dir = std::path::Path::new(&dir);
+            std::fs::write(
+                dir.join(format!("windows-{i}.step")),
+                f.body().export_step_split_edges().unwrap(),
+            )
+            .unwrap();
+            std::fs::write(
+                dir.join(format!("windows-{i}.json")),
+                f.to_json().to_string(),
+            )
+            .unwrap();
+        }
+        let initial = f.revision();
+        assert!(f
+            .set_local_transverse_profile(cut("overlap", [6.625, 7.25], 32))
+            .is_err());
+        assert_eq!(f.revision(), initial);
+        for name in ["lower", "higher", "middle"] {
+            let wall = format!("feature/{name}-outline/wall");
+            assert!(
+                f.body().boundary_regions.iter().any(|r| r.feature == wall),
+                "{wall}"
+            );
+        }
+        let d = RationalMeasure {
+            numerator: 1,
+            denominator: 8,
+        };
+        let op = if i < 2 {
+            EdgeOperation::Fillet { radius_mm: d }
+        } else {
+            EdgeOperation::Chamfer {
+                setback_first_mm: d,
+                setback_second_mm: d,
+            }
+        };
+        f.cap_edit("stock-outline", true, op).unwrap();
+        let copy = NativeFeature::from_json(&f.to_json()).unwrap();
+        assert_eq!(copy.definition_body().unwrap(), *f.body());
+        assert!(f
+            .body()
+            .export_step_split_edges()
+            .unwrap()
+            .contains("MANIFOLD_SOLID_BREP"));
+    }
+}
+
+#[test]
+#[ignore = "extended multi-opening cap qualification"]
+fn seeded_windows() {
+    let mut seed = 0x5ca1723_u64;
+    for i in 0..64 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        window_pair(i, seed);
+    }
+}
+
+fn window_pair(i: usize, seed: u64) {
+    let s = [4, 8, 12, 16][i / 4 % 4];
+    let off = [(seed % 13) as i64 - 6, ((seed >> 10) % 15) as i64 - 7];
+    let mut f = stock(s, off, true);
+    let w = if seed & 128 == 0 { 0.6 } else { 0.5 };
+    let mut requests = [
+        window(
+            i,
+            s,
+            off,
+            "a",
+            [5.75, 6.25],
+            q(s * (30 + ((seed >> 8) % 5) as i64), 64),
+            w,
+        ),
+        window(i, s, off, "b", [6.5, 7.], q(s * 17, 32), w),
+    ];
+    if i % 2 == 1 {
+        requests.reverse();
+    }
+    for req in requests {
+        f.set_local_transverse_profile(req)
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
+    }
+    let before = f.body().clone();
+    let d = RationalMeasure {
+        numerator: s.into(),
+        denominator: 64,
+    };
+    let op = if i / 2 % 2 == 0 {
+        EdgeOperation::Fillet { radius_mm: d }
+    } else {
+        EdgeOperation::Chamfer {
+            setback_first_mm: d,
+            setback_second_mm: d,
+        }
+    };
+    f.cap_edit("stock-outline", i / 4 % 2 == 0, op)
+        .unwrap_or_else(|e| panic!("cap {i}: {e}"));
+    f.body().validate_interface_orientation().unwrap();
+    for p in before.parents.iter().filter(|p| !p.id.contains("/collar/")) {
+        assert_eq!(f.body().parent(&p.id).unwrap(), p);
+    }
+}

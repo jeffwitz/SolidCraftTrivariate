@@ -12,8 +12,10 @@ The solver sees the resulting shape. The original remains available.
 
 .. note::
 
-   Experimental Rust API only. There is no saved operation, SolidCraft
+   The composed view is an experimental Rust API. There is no saved operation, SolidCraft
    command or STEP conversion for this view yet.
+
+For an existing design dimension, jump to `Changing a fillet radius by construction`_.
 
 One address, two maps
 ---------------------
@@ -138,10 +140,136 @@ The displayed coordinates are rounded. The test uses full precision.
 If the stock must change **and** the fillet must retain its radius,
 a global rigid check is too restrictive. A future operator could leave
 a whole neighbourhood of the lip rigid, or reconstruct the fillet from
-its new supporting surfaces. Neither local strategy is implemented.
+its new supporting surfaces. Neither local strategy is implemented in the envelope API.
 A single polynomial displacement that vanishes throughout an open
 subvolume vanishes everywhere in its box. A local freeze would therefore
 need a different construction, for example joined pieces.
+
+Changing a fillet radius by construction
+----------------------------------------
+
+Suppose the drawing asks for a larger opening fillet while keeping the
+bore diameter and stock height. **Edit the radius in the native feature.**
+The construction already knows which two surfaces must be tangent.
+A free deformation has no such information.
+
+.. figure:: composition-radius.svg
+   :class: atlas
+   :alt: Doubling the radius shifts the wall contact down and the top contact outward. The area between the quarter circles is removed.
+
+   Illustrative design edit. Green is the original lip and orange the new
+   one. The thin grey lines extend the supports to their theoretical sharp
+   corner. The grid on the right sweeps intermediate radii and angles.
+   It shows removed material, not the solver's integration cells.
+
+The wall and top **stay on the same cylinder and plane**. Their trimmed
+extents change. The wall ends lower down and the flat top starts farther
+from the axis. Freezing every point of the old faces, including their
+contact circles, would prevent this edit.
+
+Derive the new surface
+~~~~~~~~~~~~~~~~~~~~~~
+
+Take a vertical pocket centred on the z axis. Let R be its bore radius,
+h the top elevation, ρ the distance from the axis and r the fillet radius.
+In section, the centre of the tangent circle must be r away from both
+supports. On the material side this places it at (R + r, h − r).
+Starting on the wall at θ = 0 and finishing on the top at θ = π/2 gives
+
+.. math::
+
+   \rho = R+r(1-\cos\theta), \qquad z=h+r(\sin\theta-1).
+
+Rotate this section through azimuth φ to obtain the surface point
+
+.. math::
+
+   X_r(\theta,\varphi)=(\rho\cos\varphi,\ \rho\sin\varphi,\ z).
+
+Two checks explain why the construction works for any positive radius
+that fits the neighbouring geometry.
+
+* Subtract the centre. The squared distance is
+  :math:`r^2(\cos^2\theta+\sin^2\theta)=r^2` everywhere on the arc.
+* The section tangent is :math:`r(\sin\theta,\cos\theta)`.
+  It is vertical at the wall and horizontal at the top.
+
+These trigonometric expressions describe the shape. For a rational
+quadratic representation of a quadrant, use the half-angle parameter
+:math:`t=\tan(\theta/2)` between zero and one.
+
+.. math::
+
+   \cos\theta=\frac{1-t^2}{1+t^2},\qquad
+   \sin\theta=\frac{2t}{1+t^2}.
+
+The same substitution works by quadrant around the bore. This gives
+rational charts for the ideal lip with rational dimensions. Uniform
+increments of t do not correspond to uniform angles.
+
+What the arrows actually measure
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Keeping both angles fixed and subtracting the two surface positions
+gives an exact finite change, with no small-step approximation.
+
+.. math::
+
+   X_{r_1}-X_{r_0}=(r_1-r_0)
+   \begin{pmatrix}
+   (1-\cos\theta)\cos\varphi\\
+   (1-\cos\theta)\sin\varphi\\
+   \sin\theta-1
+   \end{pmatrix}.
+
+In the figure the radius increases by 0.125 mm. The wall contact moves
+down by 0.125 mm, the top contact moves out by 0.125 mm, and the point
+at 45° moves about 0.0366 mm in each of those directions. Dividing by
+the radius increment gives the surface sensitivity to r at fixed angles.
+
+**This is a correspondence between two designs.** A machining operation
+removes the shaded band. The arrows do not track particles of removed
+material or predict elastic displacement.
+
+From a surface to a volume
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If the two designs share a compatible volume chart G with the same
+parameter addresses ξ, the corresponding change inside that chart is
+
+.. math::
+
+   \Delta G(\xi)=G(\xi;r_1)-G(\xi;r_0).
+
+Where the original chart is invertible, the physical transformation is
+:math:`G_{r_1}\circ G_{r_0}^{-1}`. Evaluating both maps at ξ avoids that
+inverse. If several addresses represent one physical point, they must
+still agree after the edit. This includes shared interfaces and collapsed
+boundaries. A rebuild that changes the partition can invalidate this
+pairing. Matching array indices is insufficient.
+
+The surface formula leaves the interior extension undetermined.
+A valid construction must also fit the available wall depth and top
+clearance, join neighbouring volumes without gaps or overlaps and check
+orientation and any singular sets. See :doc:`singular-maps`.
+
+Which operation should I use?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* **Known native radius.** For supported pocket histories, publish the
+  driving dimensions, edit the cap fillet radius in **Change Parameters**
+  and refresh. The kernel replays the operation and checks the new body.
+  A failed replay leaves the previous body in place. See the
+  `driving dimensions contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/solidcraft-driving-dimensions.md>`_.
+* **Keep all dimensions.** Require rigid layers on the composed view.
+* **Change the surrounding stock while keeping a local radius.** Replay
+  the feature on compatible new supports where available. General local
+  constraints inside a free envelope remain open. An imported surface
+  alone does not establish a driving dimension or its design intent.
+
+The native replay and the experimental composed view are separate paths.
+The equations above do not imply that replay emits a reusable volumetric
+transformation or a sensitivity field.
 
 Why the part cannot fold over itself
 -------------------------------------

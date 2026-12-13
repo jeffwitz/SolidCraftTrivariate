@@ -132,3 +132,37 @@ def draw(plate, ink, green, orange, mint, pale, light):
             green,
             weight=700,
         )
+
+    chain(plate, ink, green, orange, mint, pale, light)
+
+
+def chain(plate, ink, green, orange, mint, pale, light):
+    p = plate("edge-chain", "Three cells   /   two independent decisions", [], 358)
+    p.text(180, 90, "A   ·   width 1", 17, ink, weight=700)
+    p.text(420, 90, "B   ·   width 2", 17, ink, weight=700)
+    p.text(740, 78, "C   ·   shear", 17, ink, weight=700)
+    for x, width, rise in [(100, 160, 0), (260, 320, 0), (580, 320, 40)]:
+
+        def point(u, v):
+            return x + u * width, 276 - v * 160 - u * rise
+
+        p.line(
+            [point(0, 0), point(1, 0), point(1, 1), point(0, 1)],
+            ink,
+            2,
+            pale if rise else mint,
+        )
+        p.line([point(0, 0.5), point(1, 0.5)], light, 2)
+        p.line([point(0.5, 0), point(0.5, 1)], light, 2)
+        for u in (0, 0.5, 1):
+            for v in (0, 0.5, 1):
+                p.dot(*point(u, v), 6, ink)
+    for y in (116, 196, 276):
+        p.line([(180, y), (420, y)], green, 4)
+        p.dot(260, y, 9, green)
+        p.dot(260, y, 5, mint)
+        p.dot(580, y, 8, orange)
+    p.text(260, 313, "A – B    ·    C¹", 19, green, weight=700)
+    p.text(580, 313, "B – C    ·    C⁰", 19, ink, weight=700)
+    p.text(260, 340, "3 gradient equations", 16)
+    p.text(580, 340, "Shared values only", 16)

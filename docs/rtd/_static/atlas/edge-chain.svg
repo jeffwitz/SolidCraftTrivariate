@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="358" viewBox="0 0 960 358" role="img"><title>Three cells   /   two independent decisions</title>
+<style>text{font-family:DejaVu Sans,sans-serif}path{stroke-linejoin:round;stroke-linecap:round}</style>
+<rect x="0" y="0" width="960" height="358" fill="#fffefa" stroke="none" stroke-width="1.5"/>
+<text x="24" y="33" fill="#173b37" font-size="22" text-anchor="start" font-weight="700">Three cells   /   two independent decisions</text>
+<path d="M24.00,51.00 936.00,51.00" fill="none" stroke="#afcec2" stroke-width="1"/>
+<text x="180" y="90" fill="#173b37" font-size="17" text-anchor="middle" font-weight="700">A   ·   width 1</text>
+<text x="420" y="90" fill="#173b37" font-size="17" text-anchor="middle" font-weight="700">B   ·   width 2</text>
+<text x="740" y="78" fill="#173b37" font-size="17" text-anchor="middle" font-weight="700">C   ·   shear</text>
+<path d="M100.00,276.00 260.00,276.00 260.00,116.00 100.00,116.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M100.00,196.00 260.00,196.00" fill="none" stroke="#afcec2" stroke-width="2"/>
+<path d="M180.00,276.00 180.00,116.00" fill="none" stroke="#afcec2" stroke-width="2"/>
+<circle cx="100" cy="276" r="6" fill="#173b37"/>
+<circle cx="100" cy="196.0" r="6" fill="#173b37"/>
+<circle cx="100" cy="116" r="6" fill="#173b37"/>
+<circle cx="180.0" cy="276.0" r="6" fill="#173b37"/>
+<circle cx="180.0" cy="196.0" r="6" fill="#173b37"/>
+<circle cx="180.0" cy="116.0" r="6" fill="#173b37"/>
+<circle cx="260" cy="276" r="6" fill="#173b37"/>
+<circle cx="260" cy="196.0" r="6" fill="#173b37"/>
+<circle cx="260" cy="116" r="6" fill="#173b37"/>
+<path d="M260.00,276.00 580.00,276.00 580.00,116.00 260.00,116.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M260.00,196.00 580.00,196.00" fill="none" stroke="#afcec2" stroke-width="2"/>
+<path d="M420.00,276.00 420.00,116.00" fill="none" stroke="#afcec2" stroke-width="2"/>
+<circle cx="260" cy="276" r="6" fill="#173b37"/>
+<circle cx="260" cy="196.0" r="6" fill="#173b37"/>
+<circle cx="260" cy="116" r="6" fill="#173b37"/>
+<circle cx="420.0" cy="276.0" r="6" fill="#173b37"/>
+<circle cx="420.0" cy="196.0" r="6" fill="#173b37"/>
+<circle cx="420.0" cy="116.0" r="6" fill="#173b37"/>
+<circle cx="580" cy="276" r="6" fill="#173b37"/>
+<circle cx="580" cy="196.0" r="6" fill="#173b37"/>
+<circle cx="580" cy="116" r="6" fill="#173b37"/>
+<path d="M580.00,276.00 900.00,236.00 900.00,76.00 580.00,116.00Z" fill="#f9dfc9" stroke="#173b37" stroke-width="2"/>
+<path d="M580.00,196.00 900.00,156.00" fill="none" stroke="#afcec2" stroke-width="2"/>
+<path d="M740.00,256.00 740.00,96.00" fill="none" stroke="#afcec2" stroke-width="2"/>
+<circle cx="580" cy="276" r="6" fill="#173b37"/>
+<circle cx="580" cy="196.0" r="6" fill="#173b37"/>
+<circle cx="580" cy="116" r="6" fill="#173b37"/>
+<circle cx="740.0" cy="256.0" r="6" fill="#173b37"/>
+<circle cx="740.0" cy="176.0" r="6" fill="#173b37"/>
+<circle cx="740.0" cy="96.0" r="6" fill="#173b37"/>
+<circle cx="900" cy="236" r="6" fill="#173b37"/>
+<circle cx="900" cy="156.0" r="6" fill="#173b37"/>
+<circle cx="900" cy="76" r="6" fill="#173b37"/>
+<path d="M180.00,116.00 420.00,116.00" fill="none" stroke="#17745e" stroke-width="4"/>
+<circle cx="260" cy="116" r="9" fill="#17745e"/>
+<circle cx="260" cy="116" r="5" fill="#d3ede1"/>
+<circle cx="580" cy="116" r="8" fill="#cb632a"/>
+<path d="M180.00,196.00 420.00,196.00" fill="none" stroke="#17745e" stroke-width="4"/>
+<circle cx="260" cy="196" r="9" fill="#17745e"/>
+<circle cx="260" cy="196" r="5" fill="#d3ede1"/>
+<circle cx="580" cy="196" r="8" fill="#cb632a"/>
+<path d="M180.00,276.00 420.00,276.00" fill="none" stroke="#17745e" stroke-width="4"/>
+<circle cx="260" cy="276" r="9" fill="#17745e"/>
+<circle cx="260" cy="276" r="5" fill="#d3ede1"/>
+<circle cx="580" cy="276" r="8" fill="#cb632a"/>
+<text x="260" y="313" fill="#17745e" font-size="19" text-anchor="middle" font-weight="700">A – B    ·    C¹</text>
+<text x="580" y="313" fill="#173b37" font-size="19" text-anchor="middle" font-weight="700">B – C    ·    C⁰</text>
+<text x="260" y="340" fill="#486d63" font-size="16" text-anchor="middle" font-weight="400">3 gradient equations</text>
+<text x="580" y="340" fill="#486d63" font-size="16" text-anchor="middle" font-weight="400">Shared values only</text>
+</svg>

@@ -2,6 +2,7 @@
 mod continuity;
 mod refinement;
 mod space;
+mod thb;
 use self::space::{index, Cell, Result, Space};
 use super::{cross, finite, n, norm, numbers, text, vector};
 use crate::{
@@ -285,6 +286,39 @@ fn run_body(
     steps: usize,
     auto: bool,
 ) -> Result<Json> {
+    run_profile(body, job, rule, diagnostic, steps, auto, None)
+}
+
+/// Experimental two-level THB solve, targeting free vector coefficients.
+pub fn solve_certified_thb(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    steps: usize,
+    focus: Vector,
+    target: usize,
+) -> Result<Json> {
+    let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
+    run_profile(
+        &body,
+        job,
+        Some(rule),
+        false,
+        steps,
+        false,
+        Some((focus, target)),
+    )
+}
+
+fn run_profile(
+    body: &NurbsBody,
+    job: &Json,
+    rule: Option<SingularQuadrature>,
+    diagnostic: bool,
+    steps: usize,
+    auto: bool,
+    local: Option<(Vector, usize)>,
+) -> Result<Json> {
     job.keys(&[
         "schema",
         "material",
@@ -322,8 +356,14 @@ fn run_body(
     let fixed = supports(body, &space, job.field("supports")?, rule.is_some())?;
     let force = boundary_force(body, &space, job.field("loads")?, order, rule.is_some())?;
     let continuity = auto.then(|| continuity::plan(body, &space)).transpose()?;
+    let hierarchy = local
+        .map(|(focus, target)| thb::build(&space, steps, focus, target, &fixed))
+        .transpose()?;
     let lifts = fixed.each_ref().map(|ids| {
         let values = ids.iter().map(|&i| (i, Ratio::zero())).collect::<Vec<_>>();
+        if let Some(h) = &hierarchy {
+            return crate::constraint_system::impose_on_lift(&h.lift, &values);
+        }
         match &continuity {
             Some(p) => continuity::nodal(
                 &space,
@@ -334,6 +374,11 @@ fn run_body(
     });
     let [x, y, z] = lifts;
     let lifts = [x?, y?, z?];
+    if let Some(h) = &hierarchy {
+        if lifts.iter().map(|l| l.free_roots.len()).sum::<usize>() != h.predicted {
+            return Err("THB support dimension mismatch");
+        }
+    }
     let mut volume_quadrature_points = 0usize;
     let mut volume_integration_subcells = 0usize;
     let assembly = assemble_sampled_weighted(
@@ -374,7 +419,7 @@ fn run_body(
     let residual = assembly.stiffness.equilibrium_residual(u, &force)?;
     let applied: Vector = [0, 1, 2].map(|c| force[c..].iter().step_by(3).sum());
     let reactions: Vector = [0, 1, 2].map(|c| {
-        if continuity.is_some() {
+        if continuity.is_some() || hierarchy.is_some() {
             // Work against a rigid translation. Internal constraint forces cancel.
             -residual[c..].iter().step_by(3).sum::<f64>()
         } else {
@@ -444,6 +489,13 @@ fn run_body(
                 "tensor"
             }),
         );
+        if let Some(h) = hierarchy {
+            fields.insert("field_basis".into(), text("polynomial_Q2_THB"));
+            fields.insert("independent_scalar_dofs".into(), n(h.lift.free_roots.len()));
+            fields.insert("thb_fine".into(), n(h.fine));
+            fields.insert("thb_marked".into(), n(h.marked));
+            fields.insert("thb_radius_nm".into(), n(h.radius_nm as usize));
+        }
         if let Some(p) = continuity {
             fields.insert("continuity".into(), text("auto"));
             fields.insert(

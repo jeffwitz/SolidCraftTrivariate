@@ -805,6 +805,87 @@ FEM mesh. The finer automatic IGA grid remains closer to FEM over much
 of the pocket region, while the largest discrepancy still increases.
 See the `local convergence checks and reproduction commands <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/tutorial-pocket/local-fem.md>`_.
 
+Does local THB refinement help?
+-------------------------------
+
+**37. Locate the functions that change**
+
+Start from the same five CAD volumes. Put the refinement centre at the
+middle of the pocket void, shown by the cross. Rank the coarse cells by
+the distance of their mapped centres to this point. Choose the radius
+that gets closest to the original C⁰ budget, before solving.
+
+.. figure:: pocket-thb-region.png
+   :alt: Section showing coarse cells marked around the pocket in orange and unmarked cells near the clamp in green.
+   :width: 75%
+
+   The orange region extends well beyond the lip. In three dimensions
+   it includes 628 of 832 coarse cells. This is a geometric selection,
+   independent of the stress field.
+
+A fine spline enters only when its **whole support** fits inside the
+marked region. A coarse spline that crosses the boundary can still
+contribute there. To avoid counting the same fine functions twice,
+express the coarse spline in the fine basis and remove the contributions
+already carried by active fine functions. This is the truncation in
+*truncated hierarchical B-splines* (THB).
+
+The field goes from four to eight intervals per direction locally.
+It is C¹ inside each of the 13 original charts and C⁰ across their
+boundaries. The solver still integrates on all 6,656 fine cells.
+Only 7,384 independent scalar coefficients remain before clamping.
+The extra integration cells and the 57,137 scalar values used to
+display the solution are not independent unknowns.
+
+**38. Read the differences at comparable displacement budgets**
+
+.. figure:: pocket-thb.png
+   :alt: Uniform selective continuity, local THB and the refined FEM on a common section, with three signed differences.
+   :width: 100%
+
+   Compare the upper panels on the same 0–2 MPa scale. The lower
+   right panel subtracts the uniform selective solution from THB.
+   The signed colours saturate at ±0.2 MPa, so read the table for
+   the largest discrepancies.
+
+.. list-table:: Absolute von Mises differences from FEM near the pocket
+   :header-rows: 1
+
+   * - Space
+     - Free DOFs
+     - Median (MPa)
+     - P95 (MPa)
+     - Max (MPa)
+   * - Uniform C⁰
+     - 21,912
+     - 0.01097
+     - 0.09408
+     - 0.97793
+   * - Uniform selective C¹
+     - 21,048
+     - 0.00738
+     - 0.05868
+     - 1.13933
+   * - Local THB
+     - 21,744
+     - 0.00557
+     - 0.04951
+     - 0.93137
+
+**Where do you need accuracy?** On the same 28,998 points near the
+pocket as in step 36, THB reduces the median difference by 24% and
+the 95th percentile by 16% relative to uniform selective C¹. On the
+entire cut the median instead rises from 0.00162 to 0.00296 MPa.
+THB strain energy differs from FEM by −0.146%, compared with −0.041%
+for uniform selective C¹. Look at the lower corners near the clamp
+to see where the two IGA solutions diverge.
+
+The spaces also differ in how they join the original charts, so this
+comparison cannot isolate the effect of marking alone. The maximum
+remains sensitive to the FEM mesh at the sharp corner. This experiment
+uses the Rust command line. See the
+`THB reproduction instructions <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/tutorial-pocket/thb.md>`_.
+
 For the integration rules behind this study, see
 :doc:`../explanation/singular-maps`. To repeat a solve from the command line,
 follow :doc:`compact-pocket`.

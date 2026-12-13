@@ -15,6 +15,8 @@ def plot(
     output,
     automatic="IGA h2  ·  automatic C¹",
     reference="FEM  ·  P2 tetrahedra",
+    first="IGA h2  ·  C⁰",
+    labels=("C⁰", "Automatic C¹"),
 ):
     if not np.array_equal(np.isfinite(a), np.isfinite(b)):
         raise ValueError("Continuity changed the sampled material domain")
@@ -38,11 +40,15 @@ def plot(
     for row, (names, fields) in enumerate(
         [
             (
-                ["IGA h2  ·  C⁰", automatic, reference],
+                [first, automatic, reference],
                 [a, b, c],
             ),
             (
-                ["C⁰ − FEM", "Automatic C¹ − FEM", "Automatic C¹ − C⁰"],
+                [
+                    f"{labels[0]} − FEM",
+                    f"{labels[1]} − FEM",
+                    f"{labels[1]} − {labels[0]}",
+                ],
                 [a - c, b - c, b - a],
             ),
         ]

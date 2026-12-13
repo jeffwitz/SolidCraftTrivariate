@@ -415,3 +415,51 @@ fn integer_subdivisions_match_affine_tensor_dimensions_and_budget() {
         assert!(refinement::check_budget(4, count, budget).is_err());
     }
 }
+
+#[test]
+fn thb_rotated_multispan_pairs_reproduce_axial_extension() {
+    for seed in 0..50 {
+        let (body, job, energy, force) = box_pair(seed);
+        let before = body.clone();
+        let job = parse(
+            &job.to_string()
+                .replace("\"max_cells\":4", "\"max_cells\":256"),
+        )
+        .unwrap();
+        let focus = body.parents[0].controls[0];
+        let focus = [0, 1, 2].map(|i| focus[i] as f64 / focus[3] as f64);
+        let result = run_profile(
+            &body,
+            &job,
+            Some(SingularQuadrature::Auto),
+            false,
+            4,
+            false,
+            Some((focus, 1200)),
+        )
+        .unwrap();
+        assert_eq!(body, before);
+        let fine = result.field("thb_fine").unwrap().number::<usize>().unwrap();
+        let total = result
+            .field("independent_scalar_dofs")
+            .unwrap()
+            .number::<usize>()
+            .unwrap();
+        assert!(fine > 0 && fine < total);
+        assert!(
+            (finite(result.field("strain_energy_n_mm").unwrap()).unwrap() / energy - 1.).abs()
+                < 1e-8
+        );
+        let got = vector(result.field("reaction_force_n").unwrap()).unwrap();
+        assert!(norm([0, 1, 2].map(|i| force[i] + got[i])) / norm(force) < 1e-8);
+    }
+}
+
+#[test]
+fn thb_refuses_invalid_requests() {
+    let (body, _, _, _) = box_pair(0);
+    let s = space::build_space(&body, Some(256), 4).unwrap();
+    for (steps, x, target) in [(3, 0., 30), (4, f64::NAN, 30), (4, 0., 0)] {
+        assert!(thb::build(&s, steps, [x; 3], target, &Default::default()).is_err());
+    }
+}

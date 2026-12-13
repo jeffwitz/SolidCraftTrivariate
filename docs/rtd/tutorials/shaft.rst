@@ -273,3 +273,146 @@ floor need different resolution. This shaft supplies a known answer for
 the first problem. It cannot certify the peak stress in the second.
 The `report with numerical records and protocols <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/shaft.md>`_
 includes the actual meshes' dimensions and search history.
+
+7. Keep the DOFs and change only the field weights
+--------------------------------------------------
+
+Why does C⁰ lose to FEM? Remove the Bessel term by setting :math:`B=0`.
+The exact solution becomes classical twist. In Cartesian components,
+
+.. math::
+
+   \boldsymbol u=\frac{A z}{G R}(-y,x,0).
+
+A straight quadratic tetrahedron can represent these components,
+although its faceted boundary still changes the problem. On the shaft's
+circular charts, write the physical map as :math:`(X/W,Y/W,z)`.
+Here :math:`X,Y,W` are tensor polynomials of degree at most two in
+the cross-section parameters and :math:`z` is affine in the third.
+Substituting in the exact solution gives
+
+.. math::
+
+   \boldsymbol u\circ\Phi
+      =\frac{A}{G R}\frac{(-zY,zX,0)}{W}.
+
+This identifies a specific missing function. A polynomial numerator
+space :math:`V` can contain :math:`zX` and :math:`zY` without containing
+their quotients by :math:`W`. Try the field space
+
+.. math::
+
+   V_W=\{v/W:\ v\in V\}.
+
+The denominator is positive and fixed by CAD. Division is one-to-one,
+so the number of independent coefficients stays the same. In the C⁰
+case this is the rational quadratic space obtained by matching the
+geometry weights after degree elevation and subdivision. The actual
+implementation uses nodal coordinates for that space. The selective
+and hierarchical runs divide their respective constrained numerator
+spaces by the same denominator. No weights are fitted to the answer.
+
+**Check the interfaces.** At the nine Q2 nodes of every shared face,
+the driver checks exact agreement of the denominators. For every
+promoted C¹ face it also checks their normal derivatives with the
+same orientation and scale used for the field. Thus the quotient rule
+preserves the constraints on these charts. Unrelated parent weight
+scalings would need a separate reconciliation.
+
+**Check the strain.** For a local nodal polynomial :math:`L_i` and
+:math:`W_i=W(\xi_i)` the physical displacement at node :math:`i`
+multiplies :math:`R_i=W_i L_i/W`. Differentiate the denominator too.
+
+.. math::
+
+   \nabla_\xi R_i=\frac{W_i}{W}
+      \left(\nabla_\xi L_i-\frac{L_i}{W}\nabla_\xi W\right),
+   \qquad \nabla_x R_i=J^{-T}\nabla_\xi R_i.
+
+The load integral uses the same rational test functions. Keeping the
+polynomial load vector would change the experiment.
+
+**Reproduce the controls.** Keep the outputs of steps 3–5. Run the
+following from the same shell with ``SHAFT_DIR`` still pointing to the
+original runs. Use a separate directory for the new results.
+
+.. code-block:: bash
+
+   SHAFT_DIR=build/weight cargo test --release --locked --lib shaft_weight_controls -- --ignored --nocapture
+   "$py" scripts/experiments/shaft_weights.py "$SHAFT_DIR" build/weight
+   "$py" scripts/experiments/shaft_weight_maps.py "$SHAFT_DIR" build/weight build/weight build/weight/summary.json
+
+The verification driver performs 18 new solves. For each of six spaces,
+it computes classical twist twice and the combined load once with
+rational weights. It reuses the original polynomial combined solve.
+The same section and the same FEM comparators apply throughout. This
+is a controlled research run, not a new field selector in FieldCraft.
+
+8. Read the classical control first
+----------------------------------------
+
+.. figure:: shaft-twist.png
+   :width: 100%
+   :alt: Pure torsion at the higher budgets. The rational fields remove the vertical error bands visible with the polynomial fields.
+
+   Each column keeps exactly the same free dimension. Colour measures
+   signed von Mises error in MPa. The labels report relative **tensor**
+   error in percent. The lower panels are almost blank because their
+   errors are below the colour resolution.
+
+At 24,264 C⁰ DOFs the classical tensor error drops from 7.50% to
+:math:`6.90\times10^{-11}` **as a fraction**. All six weighted
+classical runs meet the predeclared relative tolerance of
+:math:`10^{-7}` for displacement, stress and energy.
+
+You can separate interpolation from equilibrium. Give the C⁰ nodes
+the exact classical displacements and differentiate the interpolated
+field without solving. The polynomial interpolant still gives 7.63%
+tensor error at the higher budget. The rational interpolant has
+relative error below :math:`10^{-13}`. This directly exposes a field
+representation limitation, even with exact nodal data.
+
+9. Restore the end effect
+-------------------------
+
+.. figure:: shaft-weighted.png
+   :width: 100%
+   :alt: Signed von Mises errors from polynomial IGA, geometry-weighted IGA and matched FEM, compared with the analytical combined solution.
+
+   Keep the same colour limits as in step 5. The middle row now has
+   visible error near the loaded end. The Bessel mode does not belong
+   to the rational Q2 space. No smoothing is applied.
+
+.. csv-table:: Lower budgets. Combined load, stress tensor error (%) against the analytical field.
+   :header: "Space","IGA DOFs","Poly.","Rational","FEM","FEM DOFs"
+
+   C⁰,10422,14.377,4.209,7.818,10509
+   Selective C¹,9264,6.997,1.804,7.210,9324
+   THB,11076,5.210,1.215,6.722,11112
+
+.. csv-table:: Higher budgets. Combined load, stress tensor error (%) against the analytical field.
+   :header: "Space","IGA DOFs","Poly.","Rational","FEM","FEM DOFs"
+
+   C⁰,24264,9.144,2.553,4.886,24342
+   Selective C¹,22242,3.090,0.845,4.952,22425
+   THB,25326,2.668,0.615,4.272,25527
+
+**What changed?** The rational fields have smaller section tensor
+errors than the paired FEM in all six runs. For THB at 25,326 free
+DOFs the error near the loaded end falls from 3.45% to 1.11%.
+The matched FEM gives 7.52% there. At both C⁰ budgets FEM still has
+the smaller absolute energy bias. For selective C¹ and THB the
+weighted solutions have smaller absolute energy biases in these runs.
+
+**What remains?** Subtract the classical **stress tensors** from the
+combined solutions before computing a norm. This isolates the linear
+response to the additional mode. Subtracting von Mises values would
+not do this. At the higher C⁰ budget, the error relative to that mode
+alone falls from 10.61% to 7.74%. The classical error and the mode
+error also interact, so their percentages cannot simply be added.
+
+This supports testing geometry-weighted fields first on comparable
+regular rational charts. It does not show that they will reproduce
+arbitrary motions on a degree-four fillet or that they are admissible
+on a singular map. See the `paired controls and error decomposition
+<https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/shaft-weights.md>`_.

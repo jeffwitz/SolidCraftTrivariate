@@ -1,6 +1,6 @@
 # Project status
 
-**[Section revolution](capabilities/section-revolution.md).** The kernel, revolve-sketch command and Sketch ribbon build full and partial native sweeps from supported XY profiles. The result is a static body. Profiles meeting the axis, arbitrary axes, editable sweep history and mechanical qualification remain open. No new schema.
+**[Section revolution](capabilities/section-revolution.md).** The kernel, revolve-sketch command and Sketch ribbon build full and partial native sweeps from supported XY profiles. The result is a static body. Full turns with a section hole export one solid with a closed void when the exterior shell is certified. Profiles meeting the axis, arbitrary axes, editable sweep history and mechanical qualification remain open. No new schema.
 
 **[Stacked lateral openings](capabilities/rectangular-cut-crossing-circular-pocket.md).** Compact native histories support disjoint rectangular cuts into the same blind bore with a shared entry side and transverse interval. Off-axis depths and wall-only intersections are supported. Exact projective reparametrization recovered all 12 integer storage refusals in the 64-case sweep. Larger coefficients may still exceed storage. Partial interfaces localize the subsequent stock perimeter fillet or chamfer. Overlapping cuts, different widths and crossing the lip remain open. No schema change or owner decision pending.
 

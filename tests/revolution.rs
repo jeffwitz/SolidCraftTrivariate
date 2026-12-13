@@ -93,3 +93,22 @@ fn circular_profile() {
     let (b, _) = revolve(&recipe, 1, Q::from_integer(0.into()), 360).unwrap();
     b.export_step_split_edges().unwrap();
 }
+
+#[test]
+fn closed_cavity_is_not_a_second_solid() {
+    let s = parse(include_str!("references/revolve-hole.json")).unwrap();
+    for axis in 0..2 {
+        for angle in [90, 360] {
+            let (b, _) = revolve(&s, axis, Q::from_integer((-10).into()), angle).unwrap();
+            let step = b.export_step_split_edges().unwrap();
+            assert_eq!(
+                step.matches("BREP_WITH_VOIDS(").count(),
+                usize::from(angle == 360)
+            );
+            assert_eq!(
+                step.matches("MANIFOLD_SOLID_BREP(").count(),
+                usize::from(angle != 360)
+            );
+        }
+    }
+}

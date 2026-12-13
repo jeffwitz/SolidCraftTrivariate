@@ -41,3 +41,15 @@ translations, reflections and scales, an L-section with complete and
 partial sweeps, replay of the native body, STEP export and refusals.
 The plugin test `revolve_sketch_snapshot` checks the sketch bridge,
 embedded body and rejection of altered STEP data.
+
+## Closed cavities in a full turn
+
+A section hole becomes an enclosed void at 360 degrees. For connected
+material with several sewn shells, the split-edge exporter selects the
+outer shell using a vertex strictly beyond all other positive-weight
+control hulls in one signed coordinate. A cavity cannot supply such a
+vertex. Without a separating witness the exporter refuses. Disconnected
+material retains the prior component policy. STEP represents the connected
+case as one solid with oriented inner shells. The host regression uses a
+20 by 10 mm rectangle with a concentric 4 by 4 mm opening and a 20 mm
+centroid radius. The volume equals 184 times 20 times the angle in radians.

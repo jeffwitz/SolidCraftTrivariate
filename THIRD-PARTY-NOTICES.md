@@ -34,6 +34,8 @@ Never assume an external program is MIT because it is invoked by a script.
 Check the precise versions, linkage and distribution terms before shipping
 native libraries or binaries. In particular, keep G+Smo and gsElasticity
 external pending the [file-level review](tools/gismo/README.md).
+The STEP inventory calls a locally installed FreeCAD and OCCT. See the
+[dependency versions and terms](docs/capabilities/step-inventory.md).
 No rights to redistribute Gmsh, TetGen, DiskScissors or data sets are
 granted here. Do not copy upstream sources into the native kernel.
 

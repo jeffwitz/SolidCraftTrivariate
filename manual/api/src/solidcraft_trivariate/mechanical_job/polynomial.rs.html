@@ -618,65 +618,74 @@
 <a href=#615 id=615 data-nosnippet>615</a>    solve_certified_polynomial_native_at_h_level(feature, job, rule, <span class="number">0</span>, diagnostic)
 <a href=#616 id=616 data-nosnippet>616</a>}
 <a href=#617 id=617 data-nosnippet>617</a>
-<a href=#618 id=618 data-nosnippet>618</a><span class="doccomment">/// Solve with an exact uniform h refinement of the temporary native support.
-<a href=#619 id=619 data-nosnippet>619</a>/// The replayed persistent definition is never changed by this operation.
-<a href=#620 id=620 data-nosnippet>620</a></span><span class="kw">pub fn </span>solve_certified_polynomial_native_at_h_level(
-<a href=#621 id=621 data-nosnippet>621</a>    feature: <span class="kw-2">&amp;</span>Json,
-<a href=#622 id=622 data-nosnippet>622</a>    job: <span class="kw-2">&amp;</span>Json,
-<a href=#623 id=623 data-nosnippet>623</a>    rule: SingularQuadrature,
-<a href=#624 id=624 data-nosnippet>624</a>    h_level: usize,
-<a href=#625 id=625 data-nosnippet>625</a>    diagnostic: bool,
-<a href=#626 id=626 data-nosnippet>626</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#627 id=627 data-nosnippet>627</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
-<a href=#628 id=628 data-nosnippet>628</a>    solve_body(<span class="kw-2">&amp;</span>body, job, <span class="prelude-val">Some</span>(rule), diagnostic, h_level)
-<a href=#629 id=629 data-nosnippet>629</a>}
-<a href=#630 id=630 data-nosnippet>630</a>
-<a href=#631 id=631 data-nosnippet>631</a><span class="doccomment">/// Reconstruct the native definition and certify every geometric span before analysis.
-<a href=#632 id=632 data-nosnippet>632</a></span><span class="kw">pub fn </span>solve_polynomial_native(feature: <span class="kw-2">&amp;</span>Json, job: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#633 id=633 data-nosnippet>633</a>    <span class="kw">let </span>certified = NativeFeature::from_json(feature)<span class="question-mark">?</span>.regular_analysis_parents()<span class="question-mark">?</span>;
-<a href=#634 id=634 data-nosnippet>634</a>    solve_body(<span class="kw-2">&amp;</span>certified, job, <span class="prelude-val">None</span>, <span class="bool-val">false</span>, <span class="number">0</span>)
-<a href=#635 id=635 data-nosnippet>635</a>}
-<a href=#636 id=636 data-nosnippet>636</a>
-<a href=#637 id=637 data-nosnippet>637</a><span class="attr">#[cfg(test)]
-<a href=#638 id=638 data-nosnippet>638</a></span><span class="kw">mod </span>tests;
+<a href=#618 id=618 data-nosnippet>618</a><span class="doccomment">/// Run the certified field on an already reconstructed native atlas.
+<a href=#619 id=619 data-nosnippet>619</a>/// The caller is responsible for global material coverage and non-overlap.
+<a href=#620 id=620 data-nosnippet>620</a>/// No construction history is inferred or replayed.
+<a href=#621 id=621 data-nosnippet>621</a></span><span class="kw">pub fn </span>solve_certified_body(body: <span class="kw-2">&amp;</span>NurbsBody, job: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#622 id=622 data-nosnippet>622</a>    body.validate_structure()<span class="question-mark">?</span>;
+<a href=#623 id=623 data-nosnippet>623</a>    body.validate_interface_orientation()<span class="question-mark">?</span>;
+<a href=#624 id=624 data-nosnippet>624</a>    solve_body(body, job, <span class="prelude-val">Some</span>(SingularQuadrature::Auto), <span class="bool-val">false</span>, <span class="number">0</span>)
+<a href=#625 id=625 data-nosnippet>625</a>}
+<a href=#626 id=626 data-nosnippet>626</a>
+<a href=#627 id=627 data-nosnippet>627</a><span class="doccomment">/// Solve with an exact uniform h refinement of the temporary native support.
+<a href=#628 id=628 data-nosnippet>628</a>/// The replayed persistent definition is never changed by this operation.
+<a href=#629 id=629 data-nosnippet>629</a></span><span class="kw">pub fn </span>solve_certified_polynomial_native_at_h_level(
+<a href=#630 id=630 data-nosnippet>630</a>    feature: <span class="kw-2">&amp;</span>Json,
+<a href=#631 id=631 data-nosnippet>631</a>    job: <span class="kw-2">&amp;</span>Json,
+<a href=#632 id=632 data-nosnippet>632</a>    rule: SingularQuadrature,
+<a href=#633 id=633 data-nosnippet>633</a>    h_level: usize,
+<a href=#634 id=634 data-nosnippet>634</a>    diagnostic: bool,
+<a href=#635 id=635 data-nosnippet>635</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#636 id=636 data-nosnippet>636</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
+<a href=#637 id=637 data-nosnippet>637</a>    solve_body(<span class="kw-2">&amp;</span>body, job, <span class="prelude-val">Some</span>(rule), diagnostic, h_level)
+<a href=#638 id=638 data-nosnippet>638</a>}
 <a href=#639 id=639 data-nosnippet>639</a>
-<a href=#640 id=640 data-nosnippet>640</a><span class="doccomment">/// Match physical gradients only on faces with certified compatible inward jets.
-<a href=#641 id=641 data-nosnippet>641</a></span><span class="kw">pub fn </span>solve_certified_auto_continuity(
-<a href=#642 id=642 data-nosnippet>642</a>    feature: <span class="kw-2">&amp;</span>Json,
-<a href=#643 id=643 data-nosnippet>643</a>    job: <span class="kw-2">&amp;</span>Json,
-<a href=#644 id=644 data-nosnippet>644</a>    rule: SingularQuadrature,
-<a href=#645 id=645 data-nosnippet>645</a>    h_level: usize,
-<a href=#646 id=646 data-nosnippet>646</a>    diagnostic: bool,
-<a href=#647 id=647 data-nosnippet>647</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#648 id=648 data-nosnippet>648</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
-<a href=#649 id=649 data-nosnippet>649</a>    run_body(
-<a href=#650 id=650 data-nosnippet>650</a>        <span class="kw-2">&amp;</span>body,
-<a href=#651 id=651 data-nosnippet>651</a>        job,
-<a href=#652 id=652 data-nosnippet>652</a>        <span class="prelude-val">Some</span>(rule),
-<a href=#653 id=653 data-nosnippet>653</a>        diagnostic,
-<a href=#654 id=654 data-nosnippet>654</a>        refinement::factor(h_level)<span class="question-mark">?</span>,
-<a href=#655 id=655 data-nosnippet>655</a>        <span class="bool-val">true</span>,
-<a href=#656 id=656 data-nosnippet>656</a>    )
-<a href=#657 id=657 data-nosnippet>657</a>}
-<a href=#658 id=658 data-nosnippet>658</a>
-<a href=#659 id=659 data-nosnippet>659</a><span class="doccomment">/// Uniform integer subdivision on each axis, independent of the continuity choice.
-<a href=#660 id=660 data-nosnippet>660</a></span><span class="kw">pub fn </span>solve_certified_subdivisions(
-<a href=#661 id=661 data-nosnippet>661</a>    feature: <span class="kw-2">&amp;</span>Json,
-<a href=#662 id=662 data-nosnippet>662</a>    job: <span class="kw-2">&amp;</span>Json,
-<a href=#663 id=663 data-nosnippet>663</a>    rule: SingularQuadrature,
-<a href=#664 id=664 data-nosnippet>664</a>    steps: usize,
-<a href=#665 id=665 data-nosnippet>665</a>    diagnostic: bool,
-<a href=#666 id=666 data-nosnippet>666</a>    auto: bool,
-<a href=#667 id=667 data-nosnippet>667</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#668 id=668 data-nosnippet>668</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
-<a href=#669 id=669 data-nosnippet>669</a>    run_body(<span class="kw-2">&amp;</span>body, job, <span class="prelude-val">Some</span>(rule), diagnostic, steps, auto)
-<a href=#670 id=670 data-nosnippet>670</a>}
-<a href=#671 id=671 data-nosnippet>671</a>
-<a href=#672 id=672 data-nosnippet>672</a><span class="attr">#[cfg(test)]
-<a href=#673 id=673 data-nosnippet>673</a>#[path = <span class="string">"../../tests/references/shaft_exact.rs"</span>]
-<a href=#674 id=674 data-nosnippet>674</a></span><span class="kw">mod </span>shaft_exact;
-<a href=#675 id=675 data-nosnippet>675</a>
-<a href=#676 id=676 data-nosnippet>676</a><span class="attr">#[cfg(test)]
-<a href=#677 id=677 data-nosnippet>677</a>#[path = <span class="string">"../../tests/references/shaft_weights.rs"</span>]
-<a href=#678 id=678 data-nosnippet>678</a></span><span class="kw">mod </span>shaft_weights;
+<a href=#640 id=640 data-nosnippet>640</a><span class="doccomment">/// Reconstruct the native definition and certify every geometric span before analysis.
+<a href=#641 id=641 data-nosnippet>641</a></span><span class="kw">pub fn </span>solve_polynomial_native(feature: <span class="kw-2">&amp;</span>Json, job: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#642 id=642 data-nosnippet>642</a>    <span class="kw">let </span>certified = NativeFeature::from_json(feature)<span class="question-mark">?</span>.regular_analysis_parents()<span class="question-mark">?</span>;
+<a href=#643 id=643 data-nosnippet>643</a>    solve_body(<span class="kw-2">&amp;</span>certified, job, <span class="prelude-val">None</span>, <span class="bool-val">false</span>, <span class="number">0</span>)
+<a href=#644 id=644 data-nosnippet>644</a>}
+<a href=#645 id=645 data-nosnippet>645</a>
+<a href=#646 id=646 data-nosnippet>646</a><span class="attr">#[cfg(test)]
+<a href=#647 id=647 data-nosnippet>647</a></span><span class="kw">mod </span>tests;
+<a href=#648 id=648 data-nosnippet>648</a>
+<a href=#649 id=649 data-nosnippet>649</a><span class="doccomment">/// Match physical gradients only on faces with certified compatible inward jets.
+<a href=#650 id=650 data-nosnippet>650</a></span><span class="kw">pub fn </span>solve_certified_auto_continuity(
+<a href=#651 id=651 data-nosnippet>651</a>    feature: <span class="kw-2">&amp;</span>Json,
+<a href=#652 id=652 data-nosnippet>652</a>    job: <span class="kw-2">&amp;</span>Json,
+<a href=#653 id=653 data-nosnippet>653</a>    rule: SingularQuadrature,
+<a href=#654 id=654 data-nosnippet>654</a>    h_level: usize,
+<a href=#655 id=655 data-nosnippet>655</a>    diagnostic: bool,
+<a href=#656 id=656 data-nosnippet>656</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#657 id=657 data-nosnippet>657</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
+<a href=#658 id=658 data-nosnippet>658</a>    run_body(
+<a href=#659 id=659 data-nosnippet>659</a>        <span class="kw-2">&amp;</span>body,
+<a href=#660 id=660 data-nosnippet>660</a>        job,
+<a href=#661 id=661 data-nosnippet>661</a>        <span class="prelude-val">Some</span>(rule),
+<a href=#662 id=662 data-nosnippet>662</a>        diagnostic,
+<a href=#663 id=663 data-nosnippet>663</a>        refinement::factor(h_level)<span class="question-mark">?</span>,
+<a href=#664 id=664 data-nosnippet>664</a>        <span class="bool-val">true</span>,
+<a href=#665 id=665 data-nosnippet>665</a>    )
+<a href=#666 id=666 data-nosnippet>666</a>}
+<a href=#667 id=667 data-nosnippet>667</a>
+<a href=#668 id=668 data-nosnippet>668</a><span class="doccomment">/// Uniform integer subdivision on each axis, independent of the continuity choice.
+<a href=#669 id=669 data-nosnippet>669</a></span><span class="kw">pub fn </span>solve_certified_subdivisions(
+<a href=#670 id=670 data-nosnippet>670</a>    feature: <span class="kw-2">&amp;</span>Json,
+<a href=#671 id=671 data-nosnippet>671</a>    job: <span class="kw-2">&amp;</span>Json,
+<a href=#672 id=672 data-nosnippet>672</a>    rule: SingularQuadrature,
+<a href=#673 id=673 data-nosnippet>673</a>    steps: usize,
+<a href=#674 id=674 data-nosnippet>674</a>    diagnostic: bool,
+<a href=#675 id=675 data-nosnippet>675</a>    auto: bool,
+<a href=#676 id=676 data-nosnippet>676</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#677 id=677 data-nosnippet>677</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
+<a href=#678 id=678 data-nosnippet>678</a>    run_body(<span class="kw-2">&amp;</span>body, job, <span class="prelude-val">Some</span>(rule), diagnostic, steps, auto)
+<a href=#679 id=679 data-nosnippet>679</a>}
+<a href=#680 id=680 data-nosnippet>680</a>
+<a href=#681 id=681 data-nosnippet>681</a><span class="attr">#[cfg(test)]
+<a href=#682 id=682 data-nosnippet>682</a>#[path = <span class="string">"../../tests/references/shaft_exact.rs"</span>]
+<a href=#683 id=683 data-nosnippet>683</a></span><span class="kw">mod </span>shaft_exact;
+<a href=#684 id=684 data-nosnippet>684</a>
+<a href=#685 id=685 data-nosnippet>685</a><span class="attr">#[cfg(test)]
+<a href=#686 id=686 data-nosnippet>686</a>#[path = <span class="string">"../../tests/references/shaft_weights.rs"</span>]
+<a href=#687 id=687 data-nosnippet>687</a></span><span class="kw">mod </span>shaft_weights;
 </code></pre></div></section></main></body></html>

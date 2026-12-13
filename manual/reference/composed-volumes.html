@@ -67,6 +67,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#what-the-arrows-actually-measure">What the arrows actually measure</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#from-a-surface-to-a-volume">From a surface to a volume</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#which-operation-should-i-use">Which operation should I use?</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#using-the-revision-transport-in-rust">Using the revision transport in Rust</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#why-the-part-cannot-fold-over-itself">Why the part cannot fold over itself</a></li>
@@ -359,9 +360,39 @@ the feature on compatible new supports where available. General local
 constraints inside a free envelope remain open. An imported surface
 alone does not establish a driving dimension or its design intent.</p></li>
 </ul>
-<p>The native replay and the experimental composed view are separate paths.
-The equations above do not imply that replay emits a reusable volumetric
-transformation or a sensitivity field.</p>
+</section>
+<section id="using-the-revision-transport-in-rust">
+<h3>Using the revision transport in Rust<a class="headerlink" href="#using-the-revision-transport-in-rust" title="Link to this heading"></a></h3>
+<p>For compatible cap edits, <strong>RevisionTransport</strong> now pairs the two actual
+native bodies. Supply the original feature, its contour identifier, the
+cap side, a replacement of the same kind and a cell budget per revision.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span class="k">use</span><span class="w"> </span><span class="n">solidcraft_trivariate</span><span class="p">::</span><span class="n">revision_transport</span><span class="p">::</span><span class="n">RevisionTransport</span><span class="p">;</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="n">change</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RevisionTransport</span><span class="p">::</span><span class="n">replace_cap</span><span class="p">(</span>
+<span class="w">    </span><span class="o">&amp;</span><span class="n">feature</span><span class="p">,</span><span class="w"> </span><span class="n">contour</span><span class="p">,</span><span class="w"> </span><span class="n">upper</span><span class="p">,</span><span class="w"> </span><span class="n">new_operation</span><span class="p">,</span><span class="w"> </span><span class="n">budget</span><span class="p">,</span>
+<span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="k">for</span><span class="w"> </span><span class="n">cell</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">change</span><span class="p">.</span><span class="n">cells</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">sample</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cell</span><span class="p">.</span><span class="n">evaluate</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">])</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">shift_mm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">difference</span><span class="p">.</span><span class="n">position</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">local_derivatives</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">difference</span><span class="p">.</span><span class="n">jacobian_columns</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">revised_feature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">change</span><span class="p">.</span><span class="n">into_target</span><span class="p">();</span>
+</pre></div>
+</div>
+<p>In the pocket example the lowest parameter of the lip moves from
+63/64 to 31/32. A point at 63/64 used to be at the wall contact.
+Keeping that number in the second design would put it halfway along
+the new parameter interval. Instead, the start of the first interval
+maps to the start of the second, and the midpoint to the midpoint.</p>
+<p>The code checks the ordered cuts, oriented interfaces, face identities
+and singular locations before returning paired cells. It evaluates
+the two rational maps in local coordinates without a physical inverse.
+Use the revised body for a new solve. The original remains unchanged.</p>
+<p>A successful edit can still fail the correspondence check, for example
+if it needs a different partition. Only the two endpoints are checked.
+The API does not certify intermediate shapes or expose a general
+derivative with respect to the radius. See the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/revision-transport.md">revision transport contract</a>.</p>
 </section>
 </section>
 <section id="why-the-part-cannot-fold-over-itself">

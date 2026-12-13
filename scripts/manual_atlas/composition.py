@@ -126,6 +126,45 @@ def pocket(line, text, dot):
     text(735, 318, "Horizontal shift in µm   /   scale 0 to 0.6")
 
 
+def radii(line, text, dot):
+    # Radial/axial section, 640 pixels per mm. The sharp corner is the origin.
+    def point(x, r, angle):
+        return x + 640 * r * (1 - cos(angle)), 105 + 640 * r * (1 - sin(angle))
+
+    def arc(x, r, color, width):
+        line([point(x, r, j * pi / 160) for j in range(81)], color, width)
+
+    for x in (132, 612):
+        line([(x, 302), (x, 105), (x + 221, 105)], "#bacdc7", 1.5)
+        line([(x, 302), (x, 265)], INK, 3)
+        line([(x + 160, 105), (x + 221, 105)], INK, 3)
+        text(x - 54, 175, "Wall")
+        text(x + 192, 131, "Top")
+    for j in range(9):
+        arc(612, 0.125 + j * 0.015625, "#73ab9c", 1.4)
+        line([point(612, r, j * pi / 16) for r in (0.125, 0.25)], GREEN)
+    for x in (132, 612):
+        arc(x, 0.125, GREEN, 4)
+        arc(x, 0.25, ORANGE, 4)
+    for t in (0, pi / 4, pi / 2):
+        a, b = [point(132, r, t) for r in (0.125, 0.25)]
+        line([a, b], INK, 2)
+        line(
+            [
+                (b[0] - 10 * sin(t) - 5 * cos(t), b[1] - 10 * cos(t) + 5 * sin(t)),
+                b,
+                (b[0] - 10 * sin(t) + 5 * cos(t), b[1] - 10 * cos(t) - 5 * sin(t)),
+            ],
+            INK,
+            2,
+        )
+        dot(*b)
+    text(310, 213, "r = 0.125 mm", 17, GREEN)
+    text(310, 244, "r = 0.250 mm", 17, ORANGE)
+    text(240, 326, "Same angle on both arcs")
+    text(720, 326, "Only the highlighted band is swept")
+
+
 if __name__ == "__main__":
     plate(
         "map",
@@ -144,4 +183,10 @@ if __name__ == "__main__":
         "Blind pocket   /   right lip at y = 5 mm",
         ["Original section", "Movement to the right"],
         pocket,
+    )
+    plate(
+        "radius",
+        "Changing a design radius   /   section through the pocket axis",
+        ["Moving contact points", "Material removed by the edit"],
+        radii,
     )

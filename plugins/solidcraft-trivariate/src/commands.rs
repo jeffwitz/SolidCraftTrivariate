@@ -65,7 +65,7 @@ pub(super) fn verified_transaction_step(
     Ok((model, step))
 }
 
-fn verify_solid(step: &str) -> Result<(), PluginError> {
+pub(super) fn verify_solid(step: &str) -> Result<(), PluginError> {
     let model = ribbon::step_embedded_model(step)?.ok_or_else(|| {
         invalid(
             "native operand",
@@ -75,7 +75,19 @@ fn verify_solid(step: &str) -> Result<(), PluginError> {
     let actual =
         data(step).ok_or_else(|| invalid("native operand", "missing STEP DATA section"))?;
     let matches = |s: &str| data(s) == Some(actual);
-    let valid = if embedded_edge_edit::is_operand(&model) {
+    let valid = if model.field("schema").and_then(|s| s.text())
+        == Ok(solidcraft_trivariate::nurbs_body::codec::SCHEMA)
+    {
+        let body = solidcraft_trivariate::nurbs_body::NurbsBody::from_json(&model)
+            .map_err(|e| invalid("native operand", e))?;
+        body.validate_interface_orientation()
+            .map_err(|e| invalid("native operand", e))?;
+        matches(
+            &body
+                .export_step_split_edges()
+                .map_err(|e| invalid("native operand", e))?,
+        )
+    } else if embedded_edge_edit::is_operand(&model) {
         let expected = verified_embedded_step(&model)?;
         matches(&expected)
     } else if solidcraft_trivariate::section_patches::is_reference(&model) {

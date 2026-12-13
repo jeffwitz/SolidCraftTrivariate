@@ -74,8 +74,9 @@ def english_labels(node):
 
 
 def design_ribbon(manifest):
-    labels = {"extrude": "Extrusion", "fillet": "Congé", "chamfer": "Chanfrein", "publish-dimensions": "Publier les cotes", "refresh-dimensions": "Actualiser"}
+    labels = {"extrude": "Extrusion", "revolve": "Révolution", "fillet": "Congé", "chamfer": "Chanfrein", "publish-dimensions": "Publier les cotes", "refresh-dimensions": "Actualiser"}
     fields = {"source_feature_id": "Esquisse (0 = dernière)", "target_body": "Corps cible",
+              "axis": "Direction de l’axe", "offset_mm": "Décalage perpendiculaire (mm)", "angle_deg": "Angle (°)",
               "height_mm": "Profondeur (mm)", "operation": "Opération sur la matière",
               "radius_mm": "Rayon (mm)", "distance_mm": "Distance (mm)", "selection": "Arêtes"}
     choices = {"auto": "Automatique", "add": "Ajouter de la matière",

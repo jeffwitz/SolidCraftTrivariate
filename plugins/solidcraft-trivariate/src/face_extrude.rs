@@ -456,8 +456,7 @@ fn build_native_profile(
     })
 }
 
-pub(super) fn run(params: &Value) -> Result<String, PluginError> {
-    let timeline = export_timeline()?;
+fn selected_sketch<'a>(timeline: &'a Value, params: &Value) -> Result<&'a Value, PluginError> {
     let requested = params
         .get("source_feature_id")
         .and_then(Value::as_u64)
@@ -478,6 +477,78 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                 && (requested == 0 || f["id"] == requested)
         })
         .ok_or_else(|| invalid("sketch", "no matching finished sketch"))?;
+    Ok(sketch)
+}
+
+fn revolved(
+    sketch: &Value,
+    params: &Value,
+) -> Result<(solidcraft_trivariate::json::Json, String, String), PluginError> {
+    if sketch["plane"]["type"] != "origin" || sketch["plane"]["name"] != "XY" {
+        return Err(invalid("sketch", "Revolution requires an origin XY sketch"));
+    }
+    let id = sketch["id"]
+        .as_u64()
+        .ok_or_else(|| invalid("sketch", "missing sketch id"))?;
+    let (spans, ids) =
+        face_spline::spans_with_entities(&sketch["sketch"]).map_err(|e| invalid("contour", e))?;
+    let ids = ids.ok_or_else(|| invalid("contour", "missing source curve ids"))?;
+    let recipe = solidcraft_trivariate::section_patches::section_recipe_from_spans(
+        &spans,
+        &ids,
+        1.,
+        &format!("sketch{id}"),
+    )
+    .map_err(|e| invalid("contour", e))?;
+    let axis = match params["axis"].as_str() {
+        Some("X") => 0,
+        Some("Y") => 1,
+        _ => return Err(invalid("axis", "choose X or Y")),
+    };
+    let angle =
+        serde_json::from_value(params["angle_deg"].clone()).map_err(|e| invalid("angle_deg", e))?;
+    let offset = params["offset_mm"]
+        .as_i64()
+        .ok_or_else(|| invalid("offset_mm", "expected whole millimetres"))?;
+    let (body, error) = solidcraft_trivariate::revolution::revolve(
+        &recipe,
+        axis,
+        offset
+            .to_string()
+            .parse()
+            .map_err(|_| invalid("offset_mm", "invalid offset"))?,
+        angle,
+    )
+    .map_err(|e| {
+        invalid(
+            "contour",
+            if e == "revolution_axis_clearance" {
+                "Keep the entire section strictly on one side of the axis"
+            } else {
+                e
+            },
+        )
+    })?;
+    let step = body
+        .export_step_split_edges()
+        .map_err(|e| invalid("body", e))?;
+    Ok((body.to_json(), step, error.to_string()))
+}
+
+pub(super) fn revolve(params: &Value) -> Result<String, PluginError> {
+    let timeline = export_timeline()?;
+    let (model, step, bound) = revolved(selected_sketch(&timeline, params)?, params)?;
+    let result = insert_step_content_with_model(&step, &model)?;
+    let mut report: Value =
+        serde_json::from_str(&result).map_err(|e| invalid("timeline.add", e))?;
+    report["body_status"] = json!("native");
+    report["trim_error_bound_mm"] = json!(bound);
+    Ok(report.to_string())
+}
+
+pub(super) fn run(params: &Value) -> Result<String, PluginError> {
+    let timeline = export_timeline()?;
+    let sketch = selected_sketch(&timeline, params)?;
     let id = sketch["id"]
         .as_u64()
         .ok_or_else(|| invalid("sketch", "missing sketch id"))?;
@@ -836,6 +907,34 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn revolve_sketch_snapshot() {
+        let timeline: Value = serde_json::from_str(include_str!(
+            "../../../tests/references/solidcraft_sketch_bracket.timeline.json"
+        ))
+        .unwrap();
+        let sketch = &timeline["commands"][0]["params"]["feature"];
+        let params = json!({"axis":"Y","angle_deg":270,"offset_mm":-10});
+        let (model, step, bound) = revolved(sketch, &params).unwrap();
+        assert_eq!(bound, "0");
+        let marked = super::super::ribbon::embed_model_in_step(&step, &model).unwrap();
+        assert_eq!(
+            super::super::ribbon::step_embedded_model(&marked)
+                .unwrap()
+                .unwrap(),
+            model
+        );
+        super::super::commands::verify_solid(&marked).unwrap();
+        assert!(
+            super::super::commands::verify_solid(&marked.replacen(
+                "\nDATA;\n",
+                "\nDATA;\n#999999 = CARTESIAN_POINT('',(0.,0.,0.));\n",
+                1
+            ))
+            .is_err()
+        );
+    }
+
     use super::*;
 
     #[test]

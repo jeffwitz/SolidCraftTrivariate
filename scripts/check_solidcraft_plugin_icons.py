@@ -15,6 +15,7 @@ EXPECTED = {
     "chamfer": "icons/chamfer.svg",
     "fillet": "icons/fillet.svg",
     "extrude": "icons/extrude.svg",
+    "revolve": "icons/revolve.svg",
     "fieldcraft-iga-solve-display": "icons/compute.svg",
 }
 SVG_NS = "http://www.w3.org/2000/svg"

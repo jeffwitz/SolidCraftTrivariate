@@ -53,7 +53,13 @@
 <li class="toctree-l2"><a class="reference internal" href="pocket-study.html">From a SolidCraft sketch to stresses in FieldCraft</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Which solution is right? A shaft with an exact 3D field</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#choose-a-problem-with-the-right-boundaries">1. Choose a problem with the right boundaries</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#check-the-analytical-field">2. Check the analytical field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#check-the-analytical-field">2. Check the analytical field</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#from-displacement-to-equilibrium">From displacement to equilibrium</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#separate-uniform-twist-from-the-end-effect">Separate uniform twist from the end effect</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#check-the-boundaries-and-the-plotted-tensor">Check the boundaries and the plotted tensor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#recover-the-torque-and-energy">Recover the torque and energy</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#run-the-same-numerical-methods-as-for-the-pocket">3. Run the same numerical methods as for the pocket</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#subtract-the-analytical-solution">4. Subtract the analytical solution</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#match-the-free-displacement-budgets">5. Match the free displacement budgets</a></li>
@@ -125,9 +131,14 @@ surface can stay free and its base can be clamped exactly. The usual
 <a class="reference external" href="https://www.simscale.com/docs/validation-cases/circular-shaft-under-torque/">shaft torsion benchmark</a>
 checks twist and peak shear. Keep that torque but change the distribution
 of shear on the end. Now we have an extra test of local resolution.
-The <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S002076830700306X">literature on torsion end effects</a>
-examines why prescribing tractions point by point matters. The isotropic
-example below uses our own choice of a single separated mode.</p>
+<strong>Source of the analytical benchmark.</strong> Jiann-Quo Tarn and Hsi-Hung
+Chang, <a class="reference external" href="https://doi.org/10.1016/j.ijsolstr.2007.08.012">Torsion of cylindrically orthotropic elastic circular bars with
+radial inhomogeneity: some exact solutions and end effects</a>, <em>International Journal
+of Solids and Structures</em> <strong>45</strong> (2008), 303–319, study a fixed end and
+prescribed end tractions in a more general material setting. Here we
+derive the homogeneous isotropic case directly. The dimensions, amplitudes
+and choice to excite only the first positive mode alongside uniform twist
+are ours. The paper supplies the physical context, not the numerical data.</p>
 <table class="docutils align-default" id="id2">
 <caption><span class="caption-text">Other verification problems and their limits</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
 <colgroup>
@@ -170,38 +181,139 @@ Fix all components at <span class="math notranslate nohighlight">\(z=0\)</span>.
 <div class="math notranslate nohighlight">
 \[t_\theta(r)=A\,r/R+B\,J_1(kr),\qquad
 A=1\ {\rm MPa},\quad B=2\ {\rm MPa},\quad kR=j_{2,1}\simeq5.135622302.\]</div>
-<p>Here <span class="math notranslate nohighlight">\(j_{2,1}\)</span> is the first positive zero of the Bessel function
-<span class="math notranslate nohighlight">\(J_2\)</span>. In this example only the circumferential displacement is nonzero.</p>
+<p>Here <span class="math notranslate nohighlight">\(j_{2,1}\)</span> is the first positive zero of <span class="math notranslate nohighlight">\(J_2\)</span>.
+Why does a zero of <strong>order two</strong> select a displacement of <strong>order one</strong>?
+Start with the free wall, then work back to the loaded face.</p>
+<section id="from-displacement-to-equilibrium">
+<h3>From displacement to equilibrium<a class="headerlink" href="#from-displacement-to-equilibrium" title="Link to this heading"></a></h3>
+<p>Assume homogeneous isotropic linear elasticity, no body force and a
+traction-free wall at <span class="math notranslate nohighlight">\(r=R\)</span>. Seek a purely circumferential field
+<span class="math notranslate nohighlight">\(\mathbf{u}=v(r,z)\mathbf{e}_\theta\)</span>. Differentiating the moving
+basis gives <span class="math notranslate nohighlight">\(\partial_\theta\mathbf{e}_\theta=-\mathbf{e}_r\)</span>.
+In the orthonormal frame ordered by <span class="math notranslate nohighlight">\((r,\theta,z)\)</span> this gives</p>
 <div class="math notranslate nohighlight">
-\[u_\theta=\frac{1}{G}\left[\frac{A rz}{R}
+\[\begin{split}\nabla\mathbf{u}=
+\begin{pmatrix}0&amp;-v/r&amp;0\\ v_r&amp;0&amp;v_z\\0&amp;0&amp;0\end{pmatrix},
+\qquad \varepsilon=\tfrac12(\nabla\mathbf{u}+\nabla\mathbf{u}^{T}).\end{split}\]</div>
+<p>The trace vanishes. The volumetric term in Hooke’s law drops out, so
+<span class="math notranslate nohighlight">\(\sigma=2G\varepsilon\)</span>. The only independent nonzero entries are</p>
+<div class="math notranslate nohighlight">
+\[\tau_r=\sigma_{r\theta}=G(v_r-v/r),\qquad
+\tau_z=\sigma_{z\theta}=Gv_z.\]</div>
+<p>Radial and axial equilibrium hold identically. For angular equilibrium,
+the torque transmitted across a cylindrical shell is proportional to
+<span class="math notranslate nohighlight">\(r^2\tau_r\)</span>, with one factor of radius from area and one from
+the lever arm. Balancing torque on a thin annulus gives</p>
+<div class="math notranslate nohighlight">
+\[0=\frac{1}{r^2}\partial_r(r^2\tau_r)+\partial_z\tau_z
+ =G\left(v_{rr}+\frac{v_r}{r}-\frac{v}{r^2}+v_{zz}\right).\]</div>
+</section>
+<section id="separate-uniform-twist-from-the-end-effect">
+<h3>Separate uniform twist from the end effect<a class="headerlink" href="#separate-uniform-twist-from-the-end-effect" title="Link to this heading"></a></h3>
+<p>Set <span class="math notranslate nohighlight">\(v=F(r)Z(z)\)</span>. Equating <span class="math notranslate nohighlight">\(Z''/Z\)</span> to <span class="math notranslate nohighlight">\(k^2\)</span> yields</p>
+<div class="math notranslate nohighlight">
+\[Z''-k^2Z=0,\qquad r^2 F''+r F'+(k^2r^2-1)F=0.\]</div>
+<p>For <span class="math notranslate nohighlight">\(k=0\)</span>, the radial solutions are <span class="math notranslate nohighlight">\(r\)</span> and <span class="math notranslate nohighlight">\(1/r\)</span>.
+Regularity excludes the second. The clamp leaves only a linear axial
+factor proportional to <span class="math notranslate nohighlight">\(z\)</span>. Enforcing <span class="math notranslate nohighlight">\(Gv_z=Ar/R\)</span> gives
+<span class="math notranslate nohighlight">\(v_0=Arz/(GR)\)</span>. This twist creates no radial shear anywhere.</p>
+<p>For <span class="math notranslate nohighlight">\(k&gt;0\)</span> the radial equation is
+<a class="reference external" href="https://dlmf.nist.gov/10.2#E1">Bessel’s equation of order one</a>.
+Discard <span class="math notranslate nohighlight">\(Y_1\)</span> because it diverges on the axis. The clamp eliminates
+the hyperbolic cosine, leaving <span class="math notranslate nohighlight">\(v_1=C J_1(kr)\sinh(kz)\)</span>.
+The <a class="reference external" href="https://dlmf.nist.gov/10.6#E6">derivative recurrence</a> gives</p>
+<div class="math notranslate nohighlight">
+\[\frac{d}{dr}J_1(kr)-\frac{J_1(kr)}{r}=-kJ_2(kr).\]</div>
+<p>Hence the free wall requires <span class="math notranslate nohighlight">\(J_2(kR)=0\)</span>. Choose the first
+positive root. Matching the remaining end traction requires
+<span class="math notranslate nohighlight">\(GCk\cosh(kL)=B\)</span>. Superposition now gives the complete solution</p>
+<div class="math notranslate nohighlight">
+\[u_\theta=v=\frac{1}{G}\left[\frac{Arz}{R}
    +\frac{B}{k}J_1(kr)\frac{\sinh(kz)}{\cosh(kL)}\right].\]</div>
-<p>The field is divergence-free. In the absence of body forces the remaining
-equilibrium equation is
-<span class="math notranslate nohighlight">\(u_{\theta,rr}+u_{\theta,r}/r-u_\theta/r^2+u_{\theta,zz}=0\)</span>.
-The Bessel equation cancels the radial and axial terms. Both terms vanish
-at the clamp and vary linearly with radius near the axis. The
-<a class="reference external" href="https://dlmf.nist.gov/10.6">Bessel derivative identities</a> give the
-two nonzero shear components and their symmetric counterparts.</p>
 <div class="math notranslate nohighlight">
-\[\sigma_{z\theta}=G\,\partial_z u_\theta
-  =A\,r/R+B J_1(kr)\frac{\cosh(kz)}{\cosh(kL)},\qquad
-\sigma_{r\theta}=G(\partial_r u_\theta-u_\theta/r)
-  =-B J_2(kr)\frac{\sinh(kz)}{\cosh(kL)}.\]</div>
-<p>The latter vanishes on the free cylindrical wall. The former gives
-the prescribed end load. Compute von Mises as
-<span class="math notranslate nohighlight">\(\sqrt{3(\sigma_{z\theta}^2+\sigma_{r\theta}^2)}\)</span>. The loading is
-axisymmetric, but both solvers use three displacement components on the
-full cylinder. This test cannot check the bulk modulus independently.</p>
-<p><strong>Check two numbers before reading the maps.</strong> Integrating
-<span class="math notranslate nohighlight">\(r^2 J_1(kr)\)</span> gives <span class="math notranslate nohighlight">\(R^2 J_2(kR)/k=0\)</span>. This removes the
-extra torque and the cross term in the end work. The integral of
-<span class="math notranslate nohighlight">\(r J_1(kr)^2\)</span> is <span class="math notranslate nohighlight">\(R^2 J_1(kR)^2/2\)</span> over the radius. Thus</p>
+\[\begin{split}\begin{aligned}
+\tau_z &amp;= A\,r/R+B J_1(kr)\frac{\cosh(kz)}{\cosh(kL)},\\
+\tau_r &amp;= -B J_2(kr)\frac{\sinh(kz)}{\cosh(kL)}.
+\end{aligned}\end{split}\]</div>
+</section>
+<section id="check-the-boundaries-and-the-plotted-tensor">
+<h3>Check the boundaries and the plotted tensor<a class="headerlink" href="#check-the-boundaries-and-the-plotted-tensor" title="Link to this heading"></a></h3>
+<p>At the base <span class="math notranslate nohighlight">\(v=0\)</span>, while the reaction traction is
+<span class="math notranslate nohighlight">\(-\tau_z(r,0)\mathbf{e}_\theta\)</span>. At the top <span class="math notranslate nohighlight">\(\tau_z=t_\theta\)</span>.
+On the wall <span class="math notranslate nohighlight">\(\tau_r=0\)</span>. Near the axis <span class="math notranslate nohighlight">\(J_1(x)\sim x/2\)</span>
+and <span class="math notranslate nohighlight">\(J_2(x)\sim x^2/8\)</span>, so displacement and stress extend
+continuously to zero there. These checks also establish uniqueness.
+The difference of two solutions has zero boundary work, hence zero
+elastic energy. Its only possible motion is rigid and the clamp removes it.</p>
+<p>To compare with either three-dimensional solver, put <span class="math notranslate nohighlight">\(c=x/r\)</span>
+and <span class="math notranslate nohighlight">\(s=y/r\)</span> away from the axis. Rotate both shear pairs into
+Cartesian coordinates before subtracting tensors.</p>
 <div class="math notranslate nohighlight">
-\[T=\frac{\pi A R^3}{2},\qquad
-U=\frac{\pi R^2}{4G}\left[A^2 L+
-  \frac{B^2}{k}J_1(kR)^2\tanh(kL)\right].\]</div>
+\[\begin{split}\mathbf{u}=v(-s,c,0),\qquad
+\sigma=\begin{pmatrix}
+-2cs\tau_r &amp;(c^2-s^2)\tau_r &amp;-s\tau_z\\
+(c^2-s^2)\tau_r &amp;2cs\tau_r &amp;c\tau_z\\
+-s\tau_z &amp;c\tau_z &amp;0
+\end{pmatrix}.\end{split}\]</div>
+<p>Since the stress is deviatoric, <span class="math notranslate nohighlight">\(\sigma_{\rm VM}^2=
+3\sigma:\sigma/2=3(\tau_r^2+\tau_z^2)\)</span>. Two stresses with opposite
+signs have the same von Mises value. This is why the tables also report
+the tensor difference alongside the von Mises maps. This loading cannot test the bulk modulus independently.</p>
+</section>
+<section id="recover-the-torque-and-energy">
+<h3>Recover the torque and energy<a class="headerlink" href="#recover-the-torque-and-energy" title="Link to this heading"></a></h3>
+<p>Integrate moment over concentric rings. The same derivative recurrence
+gives <span class="math notranslate nohighlight">\((r^2J_2(kr))'=kr^2J_1(kr)\)</span>, so</p>
+<div class="math notranslate nohighlight">
+\[I=\int_0^R r^2 J_1(kr)\,dr=\frac{R^2}{k}J_2(kR)=0,\qquad
+T=2\pi\int_0^R r^2t_\theta\,dr=\frac{\pi AR^3}{2}.\]</div>
+<p>Only the top does work. Ramp the traction linearly from zero, giving
+the factor one half in the strain energy. With
+<span class="math notranslate nohighlight">\(H=\tanh(kL)/k\)</span>, expand the product before integrating.</p>
+<div class="math notranslate nohighlight">
+\[\begin{split}\begin{aligned}
+U&amp;=\tfrac12\int_0^R t_\theta(r)v(r,L)\,2\pi r\,dr\\
+ &amp;=\frac{\pi}{G}\left[
+   \frac{A^2LR^2}{4}+\frac{AB(L+H)}{R}I+
+   B^2H\int_0^R r J_1(kr)^2\,dr\right].
+\end{aligned}\end{split}\]</div>
+<p>The mixed term vanishes by the torque identity. The
+<a class="reference external" href="https://dlmf.nist.gov/10.22#E5">Bessel product integral</a> reduces to</p>
+<div class="math notranslate nohighlight">
+\[\int_0^R r J_1(kr)^2\,dr
+=\frac{R^2}{2}\left[J_1(kR)^2-J_0(kR)J_2(kR)\right]
+=\frac{R^2}{2}J_1(kR)^2.\]</div>
+<p>Substitution gives</p>
+<div class="math notranslate nohighlight">
+\[U=\frac{\pi R^2}{4G}\left[A^2 L+
+  \frac{2B^2}{k}J_1(kR)^2\tanh(kL)\right].\]</div>
 <p>You should find <strong>196.349541 N·mm of torque</strong> and <strong>0.009624028 N·mm
-of strain energy</strong>. Equal torque does not imply equal energy.</p>
+of strain energy</strong>. The two contributions are 0.008953539 and
+0.000670489 N·mm respectively. Set <span class="math notranslate nohighlight">\(B=0\)</span> to recover classical torsion.
+The extra mode adds positive energy even though it adds zero torque.</p>
+<p><strong>Reproduce the check.</strong> With SciPy from step 3, integrate the end
+traction and displacement directly. This checks the factors of two
+independently of the closed-form integrals above.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">pi</span><span class="p">,</span> <span class="n">tanh</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.integrate</span><span class="w"> </span><span class="kn">import</span> <span class="n">quad</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.special</span><span class="w"> </span><span class="kn">import</span> <span class="n">j1</span><span class="p">,</span> <span class="n">jn_zeros</span>
+
+<span class="n">R</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">B</span> <span class="o">=</span> <span class="mf">5.</span><span class="p">,</span> <span class="mf">12.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">,</span> <span class="mf">2.</span>
+<span class="n">G</span> <span class="o">=</span> <span class="mi">70000</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">0.33</span><span class="p">))</span>
+<span class="n">k</span> <span class="o">=</span> <span class="n">jn_zeros</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">R</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">traction</span><span class="p">(</span><span class="n">r</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">A</span><span class="o">*</span><span class="n">r</span><span class="o">/</span><span class="n">R</span> <span class="o">+</span> <span class="n">B</span><span class="o">*</span><span class="n">j1</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">r</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tip</span><span class="p">(</span><span class="n">r</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">A</span><span class="o">*</span><span class="n">r</span><span class="o">*</span><span class="n">L</span><span class="o">/</span><span class="n">R</span> <span class="o">+</span> <span class="n">B</span><span class="o">*</span><span class="n">j1</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">r</span><span class="p">)</span><span class="o">*</span><span class="n">tanh</span><span class="p">(</span><span class="n">k</span><span class="o">*</span><span class="n">L</span><span class="p">)</span><span class="o">/</span><span class="n">k</span><span class="p">)</span> <span class="o">/</span> <span class="n">G</span>
+
+<span class="n">torque</span> <span class="o">=</span> <span class="mi">2</span><span class="o">*</span><span class="n">pi</span><span class="o">*</span><span class="n">quad</span><span class="p">(</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="o">**</span><span class="mi">2</span><span class="o">*</span><span class="n">traction</span><span class="p">(</span><span class="n">r</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="n">R</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">energy</span> <span class="o">=</span> <span class="n">pi</span><span class="o">*</span><span class="n">quad</span><span class="p">(</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="o">*</span><span class="n">traction</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="o">*</span><span class="n">tip</span><span class="p">(</span><span class="n">r</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="n">R</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">torque</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">energy</span><span class="si">:</span><span class="s2">.9f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
 </section>
 <section id="run-the-same-numerical-methods-as-for-the-pocket">
 <h2>3. Run the same numerical methods as for the pocket<a class="headerlink" href="#run-the-same-numerical-methods-as-for-the-pocket" title="Link to this heading"></a></h2>

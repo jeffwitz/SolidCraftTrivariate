@@ -64,6 +64,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#topology-interfaces-and-conformity">Topology, interfaces, and conformity</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#from-design-features-to-volume-maps">From design features to volume maps</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#reproducing-a-build">Reproducing a build</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#revolve-a-section">Revolve a section</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
@@ -355,6 +356,32 @@ successful build means the family-specific checks passed; it does not imply
 that a downstream STEP reader, a distinct B-Rep kernel, or an analysis solver
 has independently validated the export. Use the independent replay scripts
 and reports linked from the family pages for those claims.</p>
+</section>
+<section id="revolve-a-section">
+<h2>Revolve a section<a class="headerlink" href="#revolve-a-section" title="Link to this heading"></a></h2>
+<p>Draw a closed profile on XY, leaving a gap to the rotation axis. For
+example, join the points (3, 0), (9, 0), (9, 2), (5, 2), (5, 7) and
+(3, 7) in millimetres and close the loop. Finish the sketch. In the
+plugin’s Sketch ribbon, choose <strong>Revolve</strong>, select Y, set the offset to
+zero and use 360 degrees for a flanged sleeve. With 137 degrees the
+opening exposes the shoulder and the two radial end faces. The profile
+starts moving toward positive Z. An offset of 2 on Y moves the axis to
+the line x = 2. Selecting X instead moves the axis to y = offset.</p>
+<p>The result is a fixed native volume snapshot. Recreate it after editing
+the sketch. A profile touching the axis would collapse a whole surface
+onto a line and is currently refused.</p>
+<p>To reproduce the example from the repository root, run</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>--bin<span class="w"> </span>solidcraft-trivariate<span class="w"> </span>--<span class="w"> </span>revolve-sketch<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/references/revolve-section.json<span class="w"> </span>y<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">360</span><span class="w"> </span>sleeve.json
+target/release/solidcraft-trivariate<span class="w"> </span>revolve-sketch<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/references/revolve-section.json<span class="w"> </span>y<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">137</span><span class="w"> </span>sleeve.step
+</pre></div>
+</div>
+<p>The recipe height supplies a temporary straight section for the planner.
+The angle determines the sweep. Each quadrant uses a rational quadratic
+arc. At a full turn the last and first volumes share a seam. At other
+angles the command reports the upper bound on the final trim displacement
+in millimetres. Multiples of 90 degrees have zero trim error.</p>
 </section>
 </section>
 

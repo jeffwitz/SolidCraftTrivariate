@@ -1,0 +1,40 @@
+{
+  "order": 4,
+  "all_mpa": 0.017334505836821335,
+  "parent_mpa": 0.054904610758779254,
+  "max_u_jump_mm": 5.473694421644729e-20,
+  "analysis_h_level": 3,
+  "analysis_refinement": "exact_uniform_bezier_restriction",
+  "analysis_subdivisions": 8,
+  "applied_force_n": [
+    0,
+    0,
+    -60.45343641840826
+  ],
+  "cells": 6656,
+  "compliance_n_mm": 0.0057579537494273254,
+  "engine": "rust",
+  "field_basis": "polynomial_Q2_THB",
+  "free_dofs": 21744,
+  "independent_scalar_dofs": 7384,
+  "integrated_volume_mm3": 455.1397925704681,
+  "parents": 5,
+  "q": 8,
+  "quadrature": "certified-auto",
+  "reaction_force_n": [
+    -8.737598860587836e-13,
+    3.2139783456147653e-12,
+    60.453436418358244
+  ],
+  "relative_residual": 7.446446374842024e-13,
+  "scalar_dofs": 57137,
+  "strain_energy_n_mm": 0.0028789768747132165,
+  "thb_fine": 6240,
+  "thb_marked": 628,
+  "thb_radius_nm": 4547830,
+  "vector_dofs": 171411,
+  "volume_integration_subcells": 6720,
+  "volume_quadrature_points": 3440640,
+  "imbalance": 8.29165074797269e-13,
+  "passed": true
+}

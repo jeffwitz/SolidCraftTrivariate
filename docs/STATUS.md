@@ -1,5 +1,7 @@
 # Project status
 
+**[Experimental THB](capabilities/local-thb-q2.md).** The native Rust example offers two-level geometric marking under a free coefficient target. [Pocket measurements](results/tutorial-pocket/thb.md) use the same local FEM and five parents. Integration remains uniform across fine cells with local Gauss/Duffy. GUI selection, error-driven marking and interchart jet promotion in THB remain open. No owner decision pending.
+
 **[Local pocket FEM](results/tutorial-pocket/local-fem.md).** Three graded meshes pass the local stabilization protocol. Tutorial steps 34–36 compare both IGA fields against the finest FEM. Peak stress and remote error remain unresolved. No owner decision pending.
 
 **[Continuity tutorial](rtd/tutorials/pocket-study.rst).** The quadratic span diagram explains fixed-grid savings and near-equal-budget spatial resolution. The tutorial distinguishes exact representation of common motions, remaining C⁰ transitions and the analogy with T-splines. No owner decision pending.

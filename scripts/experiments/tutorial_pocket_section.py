@@ -14,14 +14,14 @@ def candidates(points, vertices):
     return np.flatnonzero(((points >= lo - 1e-10) & (points <= hi + 1e-10)).all(1))
 
 
-def iga(folder, points, solution="h2.json"):
+def iga(folder, points, solution="h2.json", *, cell_values=None):
     def read(name):
         return json.loads((folder / name).read_text())
 
     parents = {p["id"]: p for p in read("feature.json")["body"]["parents"]}
     material = read("job.json")["material"]
     values = np.full(len(points), np.nan)
-    for cell in read(solution)["sampled_cells"]:
+    for i, cell in enumerate(read(solution)["sampled_cells"]):
         parent = parents[cell["native_parent_id"]]
 
         def sample(t, **options):
@@ -41,7 +41,11 @@ def iga(folder, points, solution="h2.json"):
         xyz, _ = sample(t, stresses=False, point_cloud=True)
         ok = np.linalg.norm(xyz - points[ix], axis=1) < 1e-10
         if ok.any():
-            values[ix[ok]] = sample(t[ok], stresses=True, point_cloud=True)[2]
+            values[ix[ok]] = (
+                sample(t[ok], stresses=True, point_cloud=True)[2]
+                if cell_values is None
+                else cell_values[i]
+            )
     return values
 
 

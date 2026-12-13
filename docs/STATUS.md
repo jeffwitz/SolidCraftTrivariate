@@ -1,5 +1,7 @@
 # Project status
 
+**[S7.2 STEP prisms](capabilities/step-prism-reconstruction.md).** Optional analytical cap and wall recognition produces a replayable local NativeFeature and world STEP. The imported plate supports a subsequent native rim chamfer and certified Rust solves. No general B-spline recognition, persistent STEP entity naming or desktop import yet.
+
 **[S7.1 STEP intake](capabilities/step-inventory.md).** Optional FreeCAD/OCCT inspection reports per-shell topology, oriented loops and candidate planes. No persistent face identity or trivariate conversion yet. Next reconcile original STEP face provenance and certify extrusion candidates. No new document format.
 
 **[MIT software license](../LICENSE).** Original software and accompanying software documentation use MIT. See [notice scope](../THIRD-PARTY-NOTICES.md) for third-party exceptions. Locked Rust notices are checked in CI. External tools, host branding and redistribution rights require separate review. No upstream STEP dependency added.

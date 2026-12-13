@@ -136,6 +136,7 @@ fn boundary_force(
     entries: &Json,
     order: usize,
     partial: bool,
+    field: fn(Vector, Vector) -> Vector,
 ) -> Result<Vec<f64>> {
     let q = gauss(order)?;
     let mut f = vec![0.; space.ndof * 3];
@@ -152,6 +153,7 @@ fn boundary_force(
                     uvw[a] = s;
                     uvw[b] = t;
                     let (g, basis) = cell.sample(uvw)?;
+                    let traction = field(g.position, traction);
                     let area = ws * wt * norm(cross(g.jacobian_columns[a], g.jacobian_columns[b]));
                     for (&dof, v) in basis.dofs.iter().zip(basis.values) {
                         for c in 0..3 {
@@ -319,6 +321,21 @@ fn run_profile(
     auto: bool,
     local: Option<(Vector, usize)>,
 ) -> Result<Json> {
+    run_loaded(body, job, rule, diagnostic, steps, auto, local, |_, v| v)
+}
+
+// Private spatial traction hook for exact-field verification. Public jobs
+// continue to apply their prescribed constant vector without modification.
+fn run_loaded(
+    body: &NurbsBody,
+    job: &Json,
+    rule: Option<SingularQuadrature>,
+    diagnostic: bool,
+    steps: usize,
+    auto: bool,
+    local: Option<(Vector, usize)>,
+    field: fn(Vector, Vector) -> Vector,
+) -> Result<Json> {
     job.keys(&[
         "schema",
         "material",
@@ -354,7 +371,14 @@ fn run_profile(
         return Err("independent field exceeds the certified cell budget");
     }
     let fixed = supports(body, &space, job.field("supports")?, rule.is_some())?;
-    let force = boundary_force(body, &space, job.field("loads")?, order, rule.is_some())?;
+    let force = boundary_force(
+        body,
+        &space,
+        job.field("loads")?,
+        order,
+        rule.is_some(),
+        field,
+    )?;
     let continuity = auto.then(|| continuity::plan(body, &space)).transpose()?;
     let hierarchy = local
         .map(|(focus, target)| thb::build(&space, steps, focus, target, &fixed))
@@ -603,3 +627,7 @@ pub fn solve_certified_subdivisions(
     let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
     run_body(&body, job, Some(rule), diagnostic, steps, auto)
 }
+
+#[cfg(test)]
+#[path = "../../tests/references/shaft_exact.rs"]
+mod shaft_exact;

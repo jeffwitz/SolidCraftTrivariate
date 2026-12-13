@@ -19,6 +19,71 @@ kernel; unsupported native requests are refused rather than delegated to
 host Booleans or host fillets. The older bracket and tool workflows below
 are historical, separately qualified interfaces.
 
+Preview an edit in SolidCraft 0.63
+----------------------------------
+
+Select a closed sketch and choose **Extrude**. For a separate part choose
+**New body**. With depth 12 mm and a start offset of 1 mm, the endpoints
+measured along the sketch normal are as follows.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Direction
+     - Start (mm)
+     - End (mm)
+   * - One side
+     - 1
+     - 13
+   * - Reverse
+     - −11
+     - 1
+   * - Symmetric (total length)
+     - −5
+     - 7
+   * - Two sides, second depth 3 mm
+     - −2
+     - 13
+
+.. figure:: images/preview-extrude.png
+   :alt: SolidCraft 0.63 extrude dialog with preview enabled
+   :width: 100%
+
+   The yellow preview includes the inner loop of the sketch.
+
+Changing the placement of an XY section with a hole moves the hole with
+the stock. An offset section is stored as a static native body. For a
+through cut, attach a sketch to an end face of an editable native section,
+choose **Remove material** and enable **Through all**. The kernel uses the
+current section height. Enter a depth for a lateral cut.
+
+Select one edge for a local **Fillet** or **Chamfer**. For a closed
+horizontal rim enable **Treat the entire end face contour**. Only edges on
+the selected loop enter the preview. A second chamfer distance of zero
+means equal setbacks. **Flip distances** exchanges two unequal setbacks.
+The tangent-chain checkbox controls legacy bodies only.
+
+.. figure:: images/preview-chamfer.png
+   :alt: SolidCraft 0.63 chamfer dialog with preview enabled
+   :width: 100%
+
+   The chamfer form separates edge selection from the two setback distances.
+
+.. important::
+
+   SolidCraft draws the yellow preview on a disposable copy. It has no
+   access to native sidecar files. **Run** rebuilds and checks the actual
+   trivariate volume, which can still refuse the request. **Cancel**
+   discards the preview. For a partial revolution on the opposite side of
+   an axis the preview can turn in the opposite direction. The native
+   sweep starts toward positive Z.
+
+.. figure:: images/preview-revolve.png
+   :alt: SolidCraft 0.63 revolve dialog with preview enabled
+   :width: 100%
+
+   A full turn of a profile touching the axis produces a solid shaft.
+
 Native opening and perimeter edits
 ----------------------------------
 

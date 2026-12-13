@@ -23,7 +23,7 @@ if [[ ${2:-} == --english-ribbon ]]; then
   # The host compares UI declarations with the embedded manifest at runtime.
   localized=$(mktemp -d "$ROOT/plugins/.english-XXXXXXXX")
   trap 'rm -rf "$localized"' EXIT
-  cp -R "$plugin"/{Cargo.toml,Cargo.lock,src,wit,icons,examples} "$localized/"
+  cp -R "$plugin"/{Cargo.toml,Cargo.lock,build.rs,src,wit,icons,examples} "$localized/"
   PYTHONPATH="$ROOT/scripts" python3 - "$plugin/plugin.json" "$localized/plugin.json" <<'PYTHON'
 import json, sys
 from pathlib import Path
@@ -35,13 +35,13 @@ Path(sys.argv[2]).write_text(json.dumps(manifest, indent=2) + "\n")
 PYTHON
   plugin="$localized"
 fi
-CARGO_TARGET_DIR="$ROOT/target-wasm" \
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target-wasm}" \
   cargo build --locked --offline --release --target wasm32-unknown-unknown \
   --manifest-path "$plugin/Cargo.toml"
 STAGE="$NW/stage/solidcraft-trivariate"
 rm -rf "$NW/stage" "$NW/dist"
 mkdir -p "$STAGE" "$NW/companion"
-"$WT" component new "$ROOT/target-wasm/wasm32-unknown-unknown/release/solidcraft_trivariate_plugin.wasm" \
+"$WT" component new "${CARGO_TARGET_DIR:-$ROOT/target-wasm}/wasm32-unknown-unknown/release/solidcraft_trivariate_plugin.wasm" \
   -o "$STAGE/solidcraft-trivariate.wasm"
 cp "$plugin/plugin.json" "$STAGE/"
 cp -R "$plugin/icons" "$STAGE/"

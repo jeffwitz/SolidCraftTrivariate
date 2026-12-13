@@ -108,10 +108,12 @@ fn intersecting_rectangular_cutter_keeps_the_filleted_pocket_revision() {
         &cut.contour,
     )
     .unwrap();
-    cut.depth = Q::from_integer(4.into());
-    assert_eq!(
-        feature.set_transverse_profile(cut).unwrap_err(),
-        "transverse_profile_no_certified_separator"
-    );
+    cut.depth = Q::from_integer(3.into());
+    assert!(feature.set_transverse_profile(cut.clone()).is_err());
     assert_eq!(feature.revision(), revision);
+    cut.depth = Q::from_integer(4.into());
+    feature.set_transverse_profile(cut).unwrap();
+    let replay = NativeFeature::from_json(&feature.to_json()).unwrap();
+    assert_eq!(replay.definition_body().unwrap(), *feature.body());
+    feature.body().export_step_split_edges().unwrap();
 }

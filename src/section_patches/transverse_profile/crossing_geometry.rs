@@ -22,7 +22,7 @@ fn inner_point(c: &P, r: &Q, d: &P) -> P {
 }
 /// Counterclockwise unit circle up to, but excluding, a half turn. Gauge
 /// normalization at both ends makes straight radial joins affine.
-fn arc(a: &P, b: &P) -> Result<Curve> {
+fn arc(a: &P, b: &P, balanced: bool) -> Result<Curve> {
     let cos = &a[0] * &b[0] + &a[1] * &b[1];
     let sin = &a[0] * &b[1] - &a[1] * &b[0];
     if !sin.is_positive() {
@@ -36,10 +36,23 @@ fn arc(a: &P, b: &P) -> Result<Curve> {
         [&a[0] - &a[1] * &t, &a[1] + &a[0] * &t, Q::one()],
         [&b[0] * &end, &b[1] * &end, end.clone()],
     ];
+    // For new off-axis partitions use the symmetric conic gauge whenever
+    // the half-angle cosine is rational. Scaling homogeneous control i
+    // by lambda^i reparametrizes the same arc. Both endpoint weights
+    // then equal one without the large denominator of a cubic product.
+    if balanced {
+        if let Some(scale) = crate::exact::polynomial::rational_sqrt(&end) {
+            return Ok(vec![
+                controls[0].clone(),
+                controls[1].clone().map(|x| x / &scale),
+                [b[0].clone(), b[1].clone(), Q::one()],
+            ]);
+        }
+    }
     multiply_linear(&controls, &Q::one(), &(Q::one() / end))
 }
 fn mid(a: &P, b: &P) -> Result<P> {
-    let q = arc(a, b)?;
+    let q = arc(a, b, false)?;
     Ok(affine(&crate::exact::bezier::evaluate(
         &q,
         &(Q::one() / unit(2)),
@@ -132,7 +145,7 @@ fn core(edges: [Curve; 4], cut: bool, joins_two_arcs: bool) -> Result<Core> {
         cut,
     })
 }
-pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> {
+pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2], tip: &Q) -> Result<Plan> {
     let contacts = super::super::left_circle_contacts(c, r, ys)?;
     let select_mid = if contacts.iter().any(|e| !e.error_mm.is_zero()) {
         economical_mid
@@ -177,7 +190,7 @@ pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> 
     let mut inner = vec![];
     for i in 0..dirs.len() {
         let j = (i + 1) % dirs.len();
-        let unit = arc(&dirs[i], &dirs[j])?;
+        let unit = arc(&dirs[i], &dirs[j], tip != &c[0])?;
         inner.push(physical(&unit, c, r));
         outer.push(Strip {
             arcs: rev(&unit),
@@ -189,8 +202,8 @@ pub(super) fn plan(c: &P, r: &Q, xy: &[[Q; 2]; 2], ys: &[Q; 2]) -> Result<Plan> 
         .iter()
         .map(|a| inner_point(c, r, a))
         .collect::<Vec<_>>();
-    let midlo = [c[0].clone(), ys[0].clone()];
-    let midhi = [c[0].clone(), ys[1].clone()];
+    let midlo = [tip.clone(), ys[0].clone()];
+    let midhi = [tip.clone(), ys[1].clone()];
     let mut cells = vec![
         core(
             [
@@ -343,7 +356,7 @@ mod tests {
         let q = |a: i64, b: i64| Q::new(a.into(), b.into());
         let c = [unit(4), unit(4)];
         let xy = [[q(0, 1), q(8, 1)], [q(0, 1), q(8, 1)]];
-        let p = plan(&c, &Q::one(), &xy, &[q(17, 5), q(23, 5)]).unwrap();
+        let p = plan(&c, &Q::one(), &xy, &[q(17, 5), q(23, 5)], &c[0]).unwrap();
         let levels = [q(0, 1), q(7, 2), q(15, 4), q(17, 4), q(83, 16), q(21, 4)];
         let mut blocks = vec![];
         for (j, pair) in levels.windows(2).enumerate() {

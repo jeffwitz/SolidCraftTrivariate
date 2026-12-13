@@ -2,13 +2,13 @@
 
 The stock is an affine rectangular prism. Its native history contains one
 upper circular blind pocket, optionally followed by a circular fillet or an
-equal-setback chamfer of its opening. The second sketch is a rectangle on a lateral stock face.
-Its extrusion ends on the plane through the circular axis, with negative
-clearance on both the existing cylindrical wall and the floor. The side
-planes of the new rectangle straddle the axis and meet the cylinder at
-ordered transversal points. The active axial levels must satisfy
-stock bottom < rectangle bottom < old pocket floor < rectangle top <
-fillet start (or stock top). Exact events require rational coordinates on
+equal-setback chamfer of its opening. Each lateral sketch is a rectangle on a stock face.
+Its two side planes straddle the axis and intersect the cylinder transversally.
+Both ends of its back edge must lie strictly inside the disk and between
+the corresponding near and far trim events. Convexity covers the whole edge.
+The cutter can stop before or beyond the axis. It must start above the stock
+bottom, cross the pocket floor or lie strictly above it, and stop below the
+opening treatment (or stock top). Exact events require rational coordinates on
 the circle. The three orthonormal directions come from the two native
 sketch frames. Source geometry, operation order, section and prior material
 are verified against native history.
@@ -84,7 +84,7 @@ are only expected when all trim events are exact.
 ## Refusals
 
 A radius that reaches the boundary of the stock, an unsupported treatment,
-multiple earlier removes, a nonrectangular crossing profile, an incompatible
+unrelated earlier removes, a nonrectangular crossing profile, an incompatible
 depth or ordering of heights, an unrepresentable event, or a failed
 certificate refuses atomically. The previously qualified disjoint profile
 operator remains the first construction attempted.
@@ -230,3 +230,42 @@ implied. Layered v1 and compact v2 histories retain their original
 construction on replay. Connected stock and disjoint cuts retain the
 existing construction. Test `local_perimeters_after_crossing` covers 50
 seeded stocks and checks exterior axial spans before editing.
+
+## Stacked openings in the compact partition
+
+Consecutive rectangular cuts can enter the same cylindrical pocket from
+the same side with the same transverse interval. Depths can differ.
+Axial intervals must be strictly disjoint, in any insertion order. Touching,
+overlap, changing the entry direction or the transverse interval, and
+inserting a cut after a stock edge treatment are outside this construction.
+The previous partition must reproduce the input body before the edit.
+
+Sort the intervals by height. At most one crosses the pocket floor.
+Only that cut sets the back edge of the disk partition below the floor.
+Above the floor the back edges are already in the void. For a displaced
+floor cut, rational half-angle cosines allow an exact quadratic arc with
+unit endpoint weights by projective reparametrization. Other arcs retain
+the endpoint-normalized cubic construction. Storage and map checks still apply.
+
+Keep one continuous column per material run, with partial interfaces to
+uninterrupted neighbors. Match exposed subfaces to their source sketches
+by their exact axial interval. A subsequent stock perimeter fillet or
+chamfer can use the exterior collar without propagating through the core.
+The original trim tolerance applies separately to each opening.
+
+Run from the repository root with an existing writable output directory.
+
+```sh
+export SCT_WINDOW_OUTPUT="$HOME/solidcraft-artifacts/multi-windows"
+mkdir -p "$SCT_WINDOW_OUTPUT"
+cargo test --locked --profile iter --test transverse_profile_cut windows -- --include-ignored
+uv run --with cadquery-ocp-novtk python3 tests/references/check_stacked_windows.py "$SCT_WINDOW_OUTPUT"
+```
+
+The seeded suite requires at least 52 of 64 two-window edits with subsequent cap operations. Only explicit i64 capacity refusals on bounded events are admitted as exceptions, with unchanged history.
+The independent check compares four three-window STEP exports before the
+stock cap edit to OCCT solids by both Boolean differences. The exact cases
+allow numerical integration error. The bounded cases allow the volume of
+two tapered side strips at the geometric tolerance. Native replay and STEP
+export after the cap are separate checks. No mechanical qualification follows
+from the geometry tests.

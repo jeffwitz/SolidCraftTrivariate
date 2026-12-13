@@ -32,7 +32,8 @@ fn whole(side: &BlockSide) -> BoundaryRegion {
 struct Cut {
     stock: Bounds,     // The canonical origin lies on the axis of the old pocket.
     side: [[Q; 2]; 2], // Cutter's y and z bounds in that frame.
-    edge: BTreeMap<(usize, usize), String>,
+    windows: Vec<Window>,
+    tip: Q,
     floor: Q,
     radius: Q,
     setback: Q,
@@ -40,6 +41,89 @@ struct Cut {
     contour: String,
     collar: Option<Q>,
 }
+type Edges = BTreeMap<(usize, usize), String>;
+struct Window {
+    tip: Q,
+    id: String,
+    z: [Q; 2],
+    edge: Edges,
+}
+
+fn rectangle_in_frame(
+    axes: &PocketFrame,
+    frame: &PocketFrame,
+    profile: &Json,
+) -> Result<([[Q; 2]; 2], Edges)> {
+    let ranges = [profile_bounds(profile, 0)?, profile_bounds(profile, 1)?];
+    let edges = super::cartesian::rectangle(profile, &ranges)?;
+    let mut side = vec![];
+    let mut edge = BTreeMap::new();
+    for (i, d) in [&axes.y_axis, &axes.normal].into_iter().enumerate() {
+        let candidate = [dot3_q(d, &frame.x_axis), dot3_q(d, &frame.y_axis)];
+        let k = candidate
+            .iter()
+            .position(|v| v.abs().is_one())
+            .ok_or("crossing_sketch_axes_must_align")?;
+        let offset = dot3_q(
+            d,
+            &std::array::from_fn(|j| &frame.origin[j] - &axes.origin[j]),
+        );
+        let limits = ranges[k].clone().map(|x| &offset + &candidate[k] * x);
+        let forward = limits[0] < limits[1];
+        for j in 0..2 {
+            edge.insert((i, j), edges[&(k, if forward { j } else { 1 - j })].clone());
+        }
+        side.push(if forward {
+            limits
+        } else {
+            [limits[1].clone(), limits[0].clone()]
+        });
+    }
+    let side: [[Q; 2]; 2] = side.try_into().unwrap();
+    Ok((side, edge))
+}
+
+impl Cut {
+    fn verify_order(&mut self) -> Result<()> {
+        self.windows.sort_by(|a, b| a.z[0].cmp(&b.z[0]));
+        if self.windows.windows(2).any(|p| p[0].z[1] >= p[1].z[0]) {
+            return Err("crossing_windows_overlap_or_touch");
+        }
+        // Only a window crossing the floor leaves a physical back face.
+        // Higher cutters terminate in the existing void. Their depths must
+        // still be inside the disk, but cannot move the disk partition.
+        self.tip = self
+            .windows
+            .iter()
+            .find(|w| w.z[0] < self.floor)
+            .map_or_else(Q::zero, |w| w.tip.clone());
+        Ok(())
+    }
+
+    // Only straight axial columns border a cutter. Resolve a partial
+    // lateral region in physical z, not the extent of its whole parent.
+    fn window_for(&self, p: &NurbsVolume, r: &DesignBoundaryRegion) -> Result<&Window> {
+        if self.windows.len() == 1 {
+            return Ok(&self.windows[0]);
+        }
+        if p.shape[2] != 2 {
+            return Err("crossing_window_non_affine_height");
+        }
+        let z0 = coord(&p.controls[0], 2);
+        let z1 = coord(&p.controls[1], 2);
+        let [lo, hi] = if r.region.axis == 2 {
+            let z = if r.region.upper { z1 } else { z0 };
+            [z.clone(), z]
+        } else {
+            r.region.domain[1].map(|u| &z0 + crate::nurbs_volume::rational(u) * (&z1 - &z0))
+        };
+        self.windows
+            .iter()
+            .find(|w| w.z[0] <= lo && hi <= w.z[1])
+            .ok_or("crossing_window_lineage_missing")
+    }
+}
+
 struct Tagged {
     block: BracketBlock,
     ring: bool,
@@ -93,6 +177,7 @@ impl Cut {
             &self.radius,
             &[self.stock[0].clone(), self.stock[1].clone()],
             &self.side[0],
+            &self.tip,
         )?;
         let roof = &self.stock[2][1];
         let lip_start = roof - &self.setback;
@@ -104,6 +189,7 @@ impl Cut {
             lip_start.clone(),
             roof.clone(),
         ];
+        z.sort();
         z.dedup();
         if !z.windows(2).all(|p| p[0] < p[1]) {
             return Err("crossing_invalid_axial_cut_order");
@@ -257,48 +343,63 @@ impl Cut {
                 r.feature = old.feature.clone();
                 r.lineage = old.lineage.clone();
                 r.metadata = old.metadata.clone();
-            } else if on_plane(p, &r, 0, &Q::zero()) {
-                r.feature = format!("feature/{}/floor", self.contour);
-                r.lineage = object([
-                    ("operation_id", Json::String(format!("{}-op", self.contour))),
-                    ("role", Json::String("pocket_floor".into())),
-                ]);
-            } else if let Some(((axis, index), entity)) = self.edge.iter().find(|((k, j), _)| {
-                on_plane(p, &r, 1 + *k, &self.side[*k][*j])
-                    || (*k == 0
-                        && !contacts[*j].error_mm.is_zero()
-                        && [self.stock[0][0].clone(), Q::zero()].into_iter().any(|x| {
-                            let anchor = [x, self.side[0][*j].clone()];
-                            {
-                                let event = &contacts[*j].point;
-                                let mid = self.inset(&anchor, &contacts);
-                                shared_wall(p, &s, &anchor, event)
-                                    || (self.collar.is_some()
-                                        && (shared_wall(p, &s, &anchor, &mid)
-                                            || shared_wall(p, &s, &mid, event)))
-                            }
-                        }))
-            }) {
-                r.feature = format!("feature/{}/wall", self.contour);
-                r.lineage = object([
-                    ("operation_id", Json::String(format!("{}-op", self.contour))),
-                    ("role", Json::String("pocket_wall".into())),
-                    ("sketch_entity_id", Json::String(entity.clone())),
-                ]);
-                if *axis == 0 && !contacts[*index].error_mm.is_zero() {
-                    r.metadata = object([
-                        (
-                            "construction",
-                            Json::String("shared_rational_circular_contact".into()),
-                        ),
-                        (
-                            "trim_error_upper_mm",
-                            Json::String(contacts[*index].error_mm.to_string()),
-                        ),
-                    ]);
-                }
             } else {
-                return Err("crossing_unexplained_exterior_face");
+                let window = self.window_for(p, &r)?;
+                if on_plane(p, &r, 0, &self.tip) {
+                    r.feature = format!("feature/{}/floor", window.id);
+                    r.lineage = object([
+                        ("operation_id", Json::String(format!("{}-op", window.id))),
+                        ("role", Json::String("pocket_floor".into())),
+                    ]);
+                } else if let Some(((axis, index), entity)) =
+                    window.edge.iter().find(|((k, j), _)| {
+                        on_plane(
+                            p,
+                            &r,
+                            1 + *k,
+                            if *k == 0 {
+                                &self.side[0][*j]
+                            } else {
+                                &window.z[*j]
+                            },
+                        ) || (*k == 0
+                            && !contacts[*j].error_mm.is_zero()
+                            && [self.stock[0][0].clone(), self.tip.clone()]
+                                .into_iter()
+                                .any(|x| {
+                                    let anchor = [x, self.side[0][*j].clone()];
+                                    {
+                                        let event = &contacts[*j].point;
+                                        let mid = self.inset(&anchor, &contacts);
+                                        shared_wall(p, &s, &anchor, event)
+                                            || (self.collar.is_some()
+                                                && (shared_wall(p, &s, &anchor, &mid)
+                                                    || shared_wall(p, &s, &mid, event)))
+                                    }
+                                }))
+                    })
+                {
+                    r.feature = format!("feature/{}/wall", window.id);
+                    r.lineage = object([
+                        ("operation_id", Json::String(format!("{}-op", window.id))),
+                        ("role", Json::String("pocket_wall".into())),
+                        ("sketch_entity_id", Json::String(entity.clone())),
+                    ]);
+                    if *axis == 0 && !contacts[*index].error_mm.is_zero() {
+                        r.metadata = object([
+                            (
+                                "construction",
+                                Json::String("shared_rational_circular_contact".into()),
+                            ),
+                            (
+                                "trim_error_upper_mm",
+                                Json::String(contacts[*index].error_mm.to_string()),
+                            ),
+                        ]);
+                    }
+                } else {
+                    return Err("crossing_unexplained_exterior_face");
+                }
             }
             boundary_regions.push(r);
         }
@@ -381,6 +482,12 @@ fn construct(
     if request.pocket.entry != PocketEntry::Upper || !before.embedded_edges.is_empty() {
         return Err("crossing_prior_history_unsupported");
     }
+    let n = suffix.iter().take_while(|op| op.cap().is_some()).count();
+    let (suffix, earlier) = suffix.split_at(n);
+    let prior = &prior[..1 + n];
+    if !earlier.is_empty() && !compact {
+        return Err("crossing_requires_compact_columns");
+    }
     let (rim, setback) = match suffix {
         [] => (charts::Rim::Straight, Q::zero()),
         [op] => {
@@ -423,42 +530,60 @@ fn construct(
     };
     let bounds: Bounds =
         std::array::from_fn(|k| limits(base.controls.iter().map(|h| coord(h, k))).unwrap());
-    if &bounds[0][0] + depth != Q::zero() {
-        return Err("crossing_rectangle_must_reach_pocket_diameter");
-    }
-    let ranges = [profile_bounds(profile, 0)?, profile_bounds(profile, 1)?];
-    let edges = super::cartesian::rectangle(profile, &ranges)?;
-    let mut side = vec![];
-    let mut edge = BTreeMap::new();
-    for (i, d) in [&axes.y_axis, &axes.normal].into_iter().enumerate() {
-        let candidate = [dot3_q(d, &frame.x_axis), dot3_q(d, &frame.y_axis)];
-        let k = candidate
-            .iter()
-            .position(|v| v.abs().is_one())
-            .ok_or("crossing_sketch_axes_must_align")?;
-        let offset = dot3_q(
-            d,
-            &std::array::from_fn(|j| &frame.origin[j] - &axes.origin[j]),
-        );
-        let limits = ranges[k].clone().map(|x| &offset + &candidate[k] * x);
-        let forward = limits[0] < limits[1];
-        for j in 0..2 {
-            edge.insert((i, j), edges[&(k, if forward { j } else { 1 - j })].clone());
+    let tip = &bounds[0][0] + depth;
+    let floor = &bounds[2][1] - &request.pocket.depth;
+    let (side, edge) = rectangle_in_frame(&axes, frame, profile)?;
+    // Both endpoints of the cutter back edge must be strictly inside the
+    // disk and behind the shared trim. Convexity then covers the whole edge.
+    let radius = &request.pocket.radius;
+    let contacts = super::super::left_circle_contacts(&[Q::zero(), Q::zero()], radius, &side[0])?;
+    let check_tip = |tip: &Q| {
+        for (y, contact) in side[0].iter().zip(&contacts) {
+            if tip * tip + y * y >= radius * radius
+                || tip <= &contact.point[0]
+                || tip >= &(-contact.point[0].clone())
+            {
+                return Err("crossing_rectangle_must_reach_pocket_diameter");
+            }
         }
-        side.push(if forward {
-            limits
-        } else {
-            [limits[1].clone(), limits[0].clone()]
+        Ok(())
+    };
+    check_tip(&tip)?;
+    let mut windows = Vec::new();
+    for op in earlier {
+        let NativeOperation::TransverseProfile { request: p } = op else {
+            return Err("crossing_prior_history_unsupported");
+        };
+        p.validate()?;
+        box_bounds(&local(stock_world, &p.frame)?, &p.entry_face_identity)?;
+        let (region, edges) = rectangle_in_frame(&axes, &p.frame, &p.profile)?;
+        if p.frame.normal != frame.normal || region[0] != side[0] {
+            return Err("crossing_different_transverse_footprints");
+        }
+        let tip = &bounds[0][0] + &p.depth;
+        check_tip(&tip)?;
+        windows.push(Window {
+            tip,
+            id: p.contour.clone(),
+            edge: edges,
+            z: region[1].clone(),
         });
     }
-    let side: [[Q; 2]; 2] = side.try_into().unwrap();
-    let floor = &bounds[2][1] - &request.pocket.depth;
-    if !(bounds[2][0] < side[1][0]
-        && side[1][0] < floor
-        && floor < side[1][1]
-        && side[1][1] < &bounds[2][1] - &setback)
-    {
-        return Err("crossing_rectangle_must_intersect_wall_and_floor");
+    let next = Window {
+        tip,
+        id: contour.to_owned(),
+        edge,
+        z: side[1].clone(),
+    };
+    for w in windows.iter().chain([&next]) {
+        if !(bounds[2][0] < w.z[0]
+            && w.z[0] < w.z[1]
+            && floor < w.z[1]
+            && w.z[0] != floor
+            && w.z[1] < &bounds[2][1] - &setback)
+        {
+            return Err("crossing_rectangle_must_intersect_wall_and_floor");
+        }
     }
     for interval in &bounds[..2] {
         if interval[0] >= -(&request.pocket.radius + &setback)
@@ -471,30 +596,24 @@ fn construct(
     for op in prior {
         history.push_operation(op.clone(), None)?;
     }
-    if collar.is_none() && history.body() != before {
+    if earlier.is_empty() && collar.is_none() && history.body() != before {
         return Err("crossing_prior_body_history_mismatch");
     }
     let mut cut = Cut {
         stock: bounds,
         side,
-        edge,
+        windows,
+        tip: Q::zero(),
         floor,
         radius: request.pocket.radius.clone(),
         rim,
         setback,
-        contour: contour.to_string(),
+        contour: match earlier.first() {
+            Some(NativeOperation::TransverseProfile { request: p }) => p.contour.clone(),
+            _ => contour.to_string(),
+        },
         collar: None,
     };
-    // A cap edit supplies the already crossed operand. Verify it against
-    // the same replayed prefix that supplies the banded construction.
-    if let Some(width) = collar {
-        let mut original = cut.body(history.body(), &stock, request, compact)?;
-        world(&mut original, &axes)?;
-        if original != *before {
-            return Err("crossing_support_history_mismatch");
-        }
-        cut.collar = Some(width);
-    }
     if local_band && cut.setback.is_positive() {
         let clearance = cut.stock[..2]
             .iter()
@@ -509,6 +628,26 @@ fn construct(
             .min(clearance / Q::from_integer(2.into()));
         if !width.is_positive() {
             return Err("crossing_collar_clearance");
+        }
+        cut.collar = Some(width);
+    }
+    if !cut.windows.is_empty() && collar.is_none() {
+        cut.verify_order()?;
+        let mut old = cut.body(history.body(), &stock, request, true)?;
+        world(&mut old, &axes)?;
+        if old != *before {
+            return Err("crossing_prior_body_history_mismatch");
+        }
+    }
+    cut.windows.push(next);
+    cut.verify_order()?;
+    // A cap edit supplies the already crossed operand. Verify it against
+    // the same replayed prefix that supplies the banded construction.
+    if let Some(width) = collar {
+        let mut original = cut.body(history.body(), &stock, request, compact)?;
+        world(&mut original, &axes)?;
+        if original != *before {
+            return Err("crossing_support_history_mismatch");
         }
         cut.collar = Some(width);
     }

@@ -28,9 +28,15 @@ surface can stay free and its base can be clamped exactly. The usual
 `shaft torsion benchmark <https://www.simscale.com/docs/validation-cases/circular-shaft-under-torque/>`_
 checks twist and peak shear. Keep that torque but change the distribution
 of shear on the end. Now we have an extra test of local resolution.
-The `literature on torsion end effects <https://www.sciencedirect.com/science/article/pii/S002076830700306X>`_
-examines why prescribing tractions point by point matters. The isotropic
-example below uses our own choice of a single separated mode.
+**Source of the analytical benchmark.** Jiann-Quo Tarn and Hsi-Hung
+Chang, `Torsion of cylindrically orthotropic elastic circular bars with
+radial inhomogeneity: some exact solutions and end effects
+<https://doi.org/10.1016/j.ijsolstr.2007.08.012>`_, *International Journal
+of Solids and Structures* **45** (2008), 303–319, study a fixed end and
+prescribed end tractions in a more general material setting. Here we
+derive the homogeneous isotropic case directly. The dimensions, amplitudes
+and choice to excite only the first positive mode alongside uniform twist
+are ours. The paper supplies the physical context, not the numerical data.
 
 .. list-table:: Other verification problems and their limits
    :header-rows: 1
@@ -66,48 +72,180 @@ Fix all components at :math:`z=0`. On the other end apply only
    t_\theta(r)=A\,r/R+B\,J_1(kr),\qquad
    A=1\ {\rm MPa},\quad B=2\ {\rm MPa},\quad kR=j_{2,1}\simeq5.135622302.
 
-Here :math:`j_{2,1}` is the first positive zero of the Bessel function
-:math:`J_2`. In this example only the circumferential displacement is nonzero.
+Here :math:`j_{2,1}` is the first positive zero of :math:`J_2`.
+Why does a zero of **order two** select a displacement of **order one**?
+Start with the free wall, then work back to the loaded face.
+
+From displacement to equilibrium
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Assume homogeneous isotropic linear elasticity, no body force and a
+traction-free wall at :math:`r=R`. Seek a purely circumferential field
+:math:`\mathbf{u}=v(r,z)\mathbf{e}_\theta`. Differentiating the moving
+basis gives :math:`\partial_\theta\mathbf{e}_\theta=-\mathbf{e}_r`.
+In the orthonormal frame ordered by :math:`(r,\theta,z)` this gives
 
 .. math::
 
-   u_\theta=\frac{1}{G}\left[\frac{A rz}{R}
+   \nabla\mathbf{u}=
+   \begin{pmatrix}0&-v/r&0\\ v_r&0&v_z\\0&0&0\end{pmatrix},
+   \qquad \varepsilon=\tfrac12(\nabla\mathbf{u}+\nabla\mathbf{u}^{T}).
+
+The trace vanishes. The volumetric term in Hooke's law drops out, so
+:math:`\sigma=2G\varepsilon`. The only independent nonzero entries are
+
+.. math::
+
+   \tau_r=\sigma_{r\theta}=G(v_r-v/r),\qquad
+   \tau_z=\sigma_{z\theta}=Gv_z.
+
+Radial and axial equilibrium hold identically. For angular equilibrium,
+the torque transmitted across a cylindrical shell is proportional to
+:math:`r^2\tau_r`, with one factor of radius from area and one from
+the lever arm. Balancing torque on a thin annulus gives
+
+.. math::
+
+   0=\frac{1}{r^2}\partial_r(r^2\tau_r)+\partial_z\tau_z
+    =G\left(v_{rr}+\frac{v_r}{r}-\frac{v}{r^2}+v_{zz}\right).
+
+Separate uniform twist from the end effect
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Set :math:`v=F(r)Z(z)`. Equating :math:`Z''/Z` to :math:`k^2` yields
+
+.. math::
+
+   Z''-k^2Z=0,\qquad r^2 F''+r F'+(k^2r^2-1)F=0.
+
+For :math:`k=0`, the radial solutions are :math:`r` and :math:`1/r`.
+Regularity excludes the second. The clamp leaves only a linear axial
+factor proportional to :math:`z`. Enforcing :math:`Gv_z=Ar/R` gives
+:math:`v_0=Arz/(GR)`. This twist creates no radial shear anywhere.
+
+For :math:`k>0` the radial equation is
+`Bessel's equation of order one <https://dlmf.nist.gov/10.2#E1>`_.
+Discard :math:`Y_1` because it diverges on the axis. The clamp eliminates
+the hyperbolic cosine, leaving :math:`v_1=C J_1(kr)\sinh(kz)`.
+The `derivative recurrence <https://dlmf.nist.gov/10.6#E6>`_ gives
+
+.. math::
+
+   \frac{d}{dr}J_1(kr)-\frac{J_1(kr)}{r}=-kJ_2(kr).
+
+Hence the free wall requires :math:`J_2(kR)=0`. Choose the first
+positive root. Matching the remaining end traction requires
+:math:`GCk\cosh(kL)=B`. Superposition now gives the complete solution
+
+.. math::
+
+   u_\theta=v=\frac{1}{G}\left[\frac{Arz}{R}
       +\frac{B}{k}J_1(kr)\frac{\sinh(kz)}{\cosh(kL)}\right].
 
-The field is divergence-free. In the absence of body forces the remaining
-equilibrium equation is
-:math:`u_{\theta,rr}+u_{\theta,r}/r-u_\theta/r^2+u_{\theta,zz}=0`.
-The Bessel equation cancels the radial and axial terms. Both terms vanish
-at the clamp and vary linearly with radius near the axis. The
-`Bessel derivative identities <https://dlmf.nist.gov/10.6>`_ give the
-two nonzero shear components and their symmetric counterparts.
+.. math::
+
+   \begin{aligned}
+   \tau_z &= A\,r/R+B J_1(kr)\frac{\cosh(kz)}{\cosh(kL)},\\
+   \tau_r &= -B J_2(kr)\frac{\sinh(kz)}{\cosh(kL)}.
+   \end{aligned}
+
+Check the boundaries and the plotted tensor
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+At the base :math:`v=0`, while the reaction traction is
+:math:`-\tau_z(r,0)\mathbf{e}_\theta`. At the top :math:`\tau_z=t_\theta`.
+On the wall :math:`\tau_r=0`. Near the axis :math:`J_1(x)\sim x/2`
+and :math:`J_2(x)\sim x^2/8`, so displacement and stress extend
+continuously to zero there. These checks also establish uniqueness.
+The difference of two solutions has zero boundary work, hence zero
+elastic energy. Its only possible motion is rigid and the clamp removes it.
+
+To compare with either three-dimensional solver, put :math:`c=x/r`
+and :math:`s=y/r` away from the axis. Rotate both shear pairs into
+Cartesian coordinates before subtracting tensors.
 
 .. math::
 
-   \sigma_{z\theta}=G\,\partial_z u_\theta
-     =A\,r/R+B J_1(kr)\frac{\cosh(kz)}{\cosh(kL)},\qquad
-   \sigma_{r\theta}=G(\partial_r u_\theta-u_\theta/r)
-     =-B J_2(kr)\frac{\sinh(kz)}{\cosh(kL)}.
+   \mathbf{u}=v(-s,c,0),\qquad
+   \sigma=\begin{pmatrix}
+   -2cs\tau_r &(c^2-s^2)\tau_r &-s\tau_z\\
+   (c^2-s^2)\tau_r &2cs\tau_r &c\tau_z\\
+   -s\tau_z &c\tau_z &0
+   \end{pmatrix}.
 
-The latter vanishes on the free cylindrical wall. The former gives
-the prescribed end load. Compute von Mises as
-:math:`\sqrt{3(\sigma_{z\theta}^2+\sigma_{r\theta}^2)}`. The loading is
-axisymmetric, but both solvers use three displacement components on the
-full cylinder. This test cannot check the bulk modulus independently.
+Since the stress is deviatoric, :math:`\sigma_{\rm VM}^2=
+3\sigma:\sigma/2=3(\tau_r^2+\tau_z^2)`. Two stresses with opposite
+signs have the same von Mises value. This is why the tables also report
+the tensor difference alongside the von Mises maps. This loading cannot test the bulk modulus independently.
 
-**Check two numbers before reading the maps.** Integrating
-:math:`r^2 J_1(kr)` gives :math:`R^2 J_2(kR)/k=0`. This removes the
-extra torque and the cross term in the end work. The integral of
-:math:`r J_1(kr)^2` is :math:`R^2 J_1(kR)^2/2` over the radius. Thus
+Recover the torque and energy
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Integrate moment over concentric rings. The same derivative recurrence
+gives :math:`(r^2J_2(kr))'=kr^2J_1(kr)`, so
 
 .. math::
 
-   T=\frac{\pi A R^3}{2},\qquad
+   I=\int_0^R r^2 J_1(kr)\,dr=\frac{R^2}{k}J_2(kR)=0,\qquad
+   T=2\pi\int_0^R r^2t_\theta\,dr=\frac{\pi AR^3}{2}.
+
+Only the top does work. Ramp the traction linearly from zero, giving
+the factor one half in the strain energy. With
+:math:`H=\tanh(kL)/k`, expand the product before integrating.
+
+.. math::
+
+   \begin{aligned}
+   U&=\tfrac12\int_0^R t_\theta(r)v(r,L)\,2\pi r\,dr\\
+    &=\frac{\pi}{G}\left[
+      \frac{A^2LR^2}{4}+\frac{AB(L+H)}{R}I+
+      B^2H\int_0^R r J_1(kr)^2\,dr\right].
+   \end{aligned}
+
+The mixed term vanishes by the torque identity. The
+`Bessel product integral <https://dlmf.nist.gov/10.22#E5>`_ reduces to
+
+.. math::
+
+   \int_0^R r J_1(kr)^2\,dr
+   =\frac{R^2}{2}\left[J_1(kR)^2-J_0(kR)J_2(kR)\right]
+   =\frac{R^2}{2}J_1(kR)^2.
+
+Substitution gives
+
+.. math::
+
    U=\frac{\pi R^2}{4G}\left[A^2 L+
-     \frac{B^2}{k}J_1(kR)^2\tanh(kL)\right].
+     \frac{2B^2}{k}J_1(kR)^2\tanh(kL)\right].
 
 You should find **196.349541 N·mm of torque** and **0.009624028 N·mm
-of strain energy**. Equal torque does not imply equal energy.
+of strain energy**. The two contributions are 0.008953539 and
+0.000670489 N·mm respectively. Set :math:`B=0` to recover classical torsion.
+The extra mode adds positive energy even though it adds zero torque.
+
+**Reproduce the check.** With SciPy from step 3, integrate the end
+traction and displacement directly. This checks the factors of two
+independently of the closed-form integrals above.
+
+.. code-block:: python
+
+   from math import pi, tanh
+   from scipy.integrate import quad
+   from scipy.special import j1, jn_zeros
+
+   R, L, A, B = 5., 12., 1., 2.
+   G = 70000 / (2 * (1 + 0.33))
+   k = jn_zeros(2, 1)[0] / R
+
+   def traction(r):
+       return A*r/R + B*j1(k*r)
+
+   def tip(r):
+       return (A*r*L/R + B*j1(k*r)*tanh(k*L)/k) / G
+
+   torque = 2*pi*quad(lambda r: r**2*traction(r), 0, R)[0]
+   energy = pi*quad(lambda r: r*traction(r)*tip(r), 0, R)[0]
+   print(f"{torque:.6f}", f"{energy:.9f}")
 
 3. Run the same numerical methods as for the pocket
 ---------------------------------------------------

@@ -1,0 +1,509 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Which solution is right? A shaft with an exact 3D field &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=0b06f3c3" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script async="async" src="../_static/mathjax/tex-mml-svg.js?v=3a2372b1"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Solve a compact pocket with a fillet" href="compact-pocket.html" />
+    <link rel="prev" title="From a SolidCraft sketch to stresses in FieldCraft" href="pocket-study.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Tutorials</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="pocket-study.html">From a SolidCraft sketch to stresses in FieldCraft</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Which solution is right? A shaft with an exact 3D field</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#choose-a-problem-with-the-right-boundaries">1. Choose a problem with the right boundaries</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#check-the-analytical-field">2. Check the analytical field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#run-the-same-numerical-methods-as-for-the-pocket">3. Run the same numerical methods as for the pocket</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#subtract-the-analytical-solution">4. Subtract the analytical solution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#match-the-free-displacement-budgets">5. Match the free displacement budgets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#decide-what-to-improve">6. Decide what to improve</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="compact-pocket.html">Solve a compact pocket with a fillet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">Historical bracket tutorial (0.48.1)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#build-and-load-a-curved-strip">Build and load a curved strip</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Tutorials</a></li>
+      <li class="breadcrumb-item active">Which solution is right? A shaft with an exact 3D field</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/tutorials/shaft.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="which-solution-is-right-a-shaft-with-an-exact-3d-field">
+<h1>Which solution is right? A shaft with an exact 3D field<a class="headerlink" href="#which-solution-is-right-a-shaft-with-an-exact-3d-field" title="Link to this heading"></a></h1>
+<p>The <a class="reference internal" href="pocket-study.html"><span class="doc">From a SolidCraft sketch to stresses in FieldCraft</span></a> compared two numerical solutions. A smaller
+difference there could mean that both fields improved, or that both
+made similar errors. Here you can subtract a known solution at every
+sample. Try predicting which method will best resolve the last 2 mm
+before looking at the error maps.</p>
+<p><strong>You will need</strong> the repository, Rust and the Python scientific
+environment described in step 3. This is a reproducible command-line
+tutorial. The spatial traction is supplied by the verification driver.
+The desktop’s constant traction control cannot prescribe it.</p>
+<section id="choose-a-problem-with-the-right-boundaries">
+<h2>1. Choose a problem with the right boundaries<a class="headerlink" href="#choose-a-problem-with-the-right-boundaries" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id1">
+<a class="reference internal image-reference" href="../_images/shaft-setup.png"><img alt="Finite circular shaft clamped below, two end tractions with identical torque and the axial decay of the added shear." src="../_images/shaft-setup.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The arrows show the direction of twist. The extra load transfers
+shear towards the centre of the end face. Its net torque is zero.
+The orange band marks the end region used for the second error norm.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>A circular shaft is a useful verification specimen because its lateral
+surface can stay free and its base can be clamped exactly. The usual
+<a class="reference external" href="https://www.simscale.com/docs/validation-cases/circular-shaft-under-torque/">shaft torsion benchmark</a>
+checks twist and peak shear. Keep that torque but change the distribution
+of shear on the end. Now we have an extra test of local resolution.
+The <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S002076830700306X">literature on torsion end effects</a>
+examines why prescribing tractions point by point matters. The isotropic
+example below uses our own choice of a single separated mode.</p>
+<table class="docutils align-default" id="id2">
+<caption><span class="caption-text">Other verification problems and their limits</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 72.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Specimen</p></th>
+<th class="head"><p>What would the comparison test?</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference external" href="https://doc.comsol.com/6.3/doc/com.comsol.help.models.sme.kirsch_plate/kirsch_plate.html">Kirsch plate</a></p></td>
+<td><p>Excellent hole stress test. The classical infinite plane solution
+does not give the complete field of a finite plate with free faces
+through its thickness.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S0308016118301650">Single-edge notched tension</a></p></td>
+<td><p>Useful for fracture parameters. Thickness and crack-front position
+matter. A stress intensity factor alone cannot supply a full 3D
+stress tensor throughout the specimen.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://docs.coreform.com/cifa/2026.9/verification-manual/problems/solid_mechanics/linear_elastic_stress/pressurized-sphere/pressurized-sphere.html">Pressurized hollow sphere</a></p></td>
+<td><p>Exact radial response on doubly curved boundaries. A good next
+check for pressure, volumetric strain and curved geometry.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://www.sciencedirect.com/science/article/abs/pii/S0045794919301968">Manufactured elasticity solutions</a></p></td>
+<td><p>Allow more general fields by deriving compatible forcing. Our
+choice satisfies homogeneous equilibrium without body forces.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="check-the-analytical-field">
+<h2>2. Check the analytical field<a class="headerlink" href="#check-the-analytical-field" title="Link to this heading"></a></h2>
+<p>Take a solid cylinder of radius <span class="math notranslate nohighlight">\(R=5\)</span> mm, length <span class="math notranslate nohighlight">\(L=12\)</span> mm,
+Young’s modulus 70,000 MPa and Poisson ratio 0.33. Use small displacements,
+<span class="math notranslate nohighlight">\(G=E/[2(1+\nu)]\)</span> and cylindrical coordinates <span class="math notranslate nohighlight">\((r,\theta,z)\)</span>.
+Fix all components at <span class="math notranslate nohighlight">\(z=0\)</span>. On the other end apply only</p>
+<div class="math notranslate nohighlight">
+\[t_\theta(r)=A\,r/R+B\,J_1(kr),\qquad
+A=1\ {\rm MPa},\quad B=2\ {\rm MPa},\quad kR=j_{2,1}\simeq5.135622302.\]</div>
+<p>Here <span class="math notranslate nohighlight">\(j_{2,1}\)</span> is the first positive zero of the Bessel function
+<span class="math notranslate nohighlight">\(J_2\)</span>. In this example only the circumferential displacement is nonzero.</p>
+<div class="math notranslate nohighlight">
+\[u_\theta=\frac{1}{G}\left[\frac{A rz}{R}
+   +\frac{B}{k}J_1(kr)\frac{\sinh(kz)}{\cosh(kL)}\right].\]</div>
+<p>The field is divergence-free. In the absence of body forces the remaining
+equilibrium equation is
+<span class="math notranslate nohighlight">\(u_{\theta,rr}+u_{\theta,r}/r-u_\theta/r^2+u_{\theta,zz}=0\)</span>.
+The Bessel equation cancels the radial and axial terms. Both terms vanish
+at the clamp and vary linearly with radius near the axis. The
+<a class="reference external" href="https://dlmf.nist.gov/10.6">Bessel derivative identities</a> give the
+two nonzero shear components and their symmetric counterparts.</p>
+<div class="math notranslate nohighlight">
+\[\sigma_{z\theta}=G\,\partial_z u_\theta
+  =A\,r/R+B J_1(kr)\frac{\cosh(kz)}{\cosh(kL)},\qquad
+\sigma_{r\theta}=G(\partial_r u_\theta-u_\theta/r)
+  =-B J_2(kr)\frac{\sinh(kz)}{\cosh(kL)}.\]</div>
+<p>The latter vanishes on the free cylindrical wall. The former gives
+the prescribed end load. Compute von Mises as
+<span class="math notranslate nohighlight">\(\sqrt{3(\sigma_{z\theta}^2+\sigma_{r\theta}^2)}\)</span>. The loading is
+axisymmetric, but both solvers use three displacement components on the
+full cylinder. This test cannot check the bulk modulus independently.</p>
+<p><strong>Check two numbers before reading the maps.</strong> Integrating
+<span class="math notranslate nohighlight">\(r^2 J_1(kr)\)</span> gives <span class="math notranslate nohighlight">\(R^2 J_2(kR)/k=0\)</span>. This removes the
+extra torque and the cross term in the end work. The integral of
+<span class="math notranslate nohighlight">\(r J_1(kr)^2\)</span> is <span class="math notranslate nohighlight">\(R^2 J_1(kR)^2/2\)</span> over the radius. Thus</p>
+<div class="math notranslate nohighlight">
+\[T=\frac{\pi A R^3}{2},\qquad
+U=\frac{\pi R^2}{4G}\left[A^2 L+
+  \frac{B^2}{k}J_1(kR)^2\tanh(kL)\right].\]</div>
+<p>You should find <strong>196.349541 N·mm of torque</strong> and <strong>0.009624028 N·mm
+of strain energy</strong>. Equal torque does not imply equal energy.</p>
+</section>
+<section id="run-the-same-numerical-methods-as-for-the-pocket">
+<h2>3. Run the same numerical methods as for the pocket<a class="headerlink" href="#run-the-same-numerical-methods-as-for-the-pocket" title="Link to this heading"></a></h2>
+<p>From the repository root, create a fresh output directory and install
+the optional numerical dependencies. The Gmsh Python package needs
+the system GLU library. The Python environment from the pocket tutorial
+can also be reused.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>venv<span class="w"> </span>--python<span class="w"> </span>/usr/bin/python3<span class="w"> </span>build/shaft-env
+<span class="nv">py</span><span class="o">=</span>build/shaft-env/bin/python
+uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span><span class="s2">"</span><span class="nv">$py</span><span class="s2">"</span><span class="w"> </span><span class="nv">numpy</span><span class="o">==</span><span class="m">2</span>.5.5<span class="w"> </span><span class="nv">scipy</span><span class="o">==</span><span class="m">1</span>.18.1<span class="w"> </span><span class="nv">gmsh</span><span class="o">==</span><span class="m">4</span>.15.2<span class="w"> </span>scikit-fem<span class="o">==</span><span class="m">12</span>.0.2<span class="w"> </span><span class="nv">cvxopt</span><span class="o">==</span><span class="m">1</span>.3.3<span class="w"> </span>matplotlib
+<span class="nb">export</span><span class="w"> </span><span class="nv">SHAFT_DIR</span><span class="o">=</span>build/shaft<span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span>scripts
+<span class="nb">export</span><span class="w"> </span><span class="nv">OPENBLAS_NUM_THREADS</span><span class="o">=</span><span class="m">2</span><span class="w"> </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="m">2</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span>
+cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>--lib<span class="w"> </span>shaft_fields<span class="w"> </span>--<span class="w"> </span>--ignored<span class="w"> </span>--nocapture
+<span class="s2">"</span><span class="nv">$py</span><span class="s2">"</span><span class="w"> </span>scripts/experiments/shaft_fem.py<span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span>
+</pre></div>
+</div>
+<p>Rust reads the audited cylinder from the Boolean gallery, centres it
+and compresses its axial dimension from 36 to 12 mm once to make the
+specimen. All six solves use the same 15 rational volumes. The test
+driver integrates the azimuthal load on the top face using a power
+series. The public job format remains unchanged. The polynomial Q2
+spaces are the same choices as in the pocket experiment.</p>
+<ul class="simple">
+<li><p><strong>C⁰</strong> uses independent cells joined through common trace values.</p></li>
+<li><p><strong>Selective C¹</strong> also ties derivatives where the exact map jets permit.</p></li>
+<li><p><strong>THB</strong> adds fine functions around the loaded centre, keeping C⁰
+between original charts. A focus point is a hypothesis about where
+resolution matters. It is not an error estimator.</p></li>
+</ul>
+<p>Gmsh creates three independent meshes. Scikit-fem assembles quadratic
+tetrahedra with planar faces and evaluates the prescribed traction
+using SciPy. A polygonal end face changes the applied torque slightly.
+The 1 mm mesh receives 195.545 N·mm instead of 196.350 N·mm. We retain
+that discrepancy rather than rescale the forces.</p>
+</section>
+<section id="subtract-the-analytical-solution">
+<h2>4. Subtract the analytical solution<a class="headerlink" href="#subtract-the-analytical-solution" title="Link to this heading"></a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="s2">"</span><span class="nv">$py</span><span class="s2">"</span><span class="w"> </span>scripts/experiments/shaft_compare.py<span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span><span class="w"> </span>c0-3<span class="w"> </span>c0-4<span class="w"> </span>c1-5<span class="w"> </span>c1-7<span class="w"> </span>thb-6<span class="w"> </span>thb-8<span class="w"> </span>fem-1.35<span class="w"> </span>fem-1.0<span class="w"> </span>fem-0.7
+<span class="s2">"</span><span class="nv">$py</span><span class="s2">"</span><span class="w"> </span>scripts/experiments/shaft_maps.py<span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">/summary.json"</span>
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">shaft-fields.png</span></code> and <code class="docutils literal notranslate"><span class="pre">shaft-errors.png</span></code> in the output
+directory. Each grid point has the same physical position for every
+method. The plane makes an angle of 0.17 radians with the x axis
+and contains the shaft axis. We stop at radius 4.75 mm to stay inside
+all faceted meshes. The 192 × 240 midpoint grid misses the axis itself.
+All 46,080 points must be covered. Stresses come from displacement
+gradients in the element containing the point, without nodal averaging.</p>
+<p>For displacement and stress we divide the discrete norm of the
+difference by that of the analytical field on the same samples.
+For the tensor, both symmetric shear entries count.</p>
+<div class="math notranslate nohighlight">
+\[e_\sigma(S)=
+  \sqrt{\frac{\sum_{x\in S}\|\sigma_h(x)-\sigma(x)\|_F^2}
+                   {\sum_{x\in S}\|\sigma(x)\|_F^2}}.\]</div>
+<p>These are section errors. They do not measure a volume norm or a
+boundary peak. The end subset covers <span class="math notranslate nohighlight">\(10 &lt; z &lt; 12\)</span> mm.</p>
+<figure class="align-default" id="id3">
+<a class="reference internal image-reference" href="../_images/shaft-fields.png"><img alt="Analytical von Mises and four numerical fields above signed deviations on the same longitudinal section." src="../_images/shaft-fields.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The upper row looks similar across methods. In the lower row blue
+means too low and red too high. The dashed line marks the last
+2 mm. Colours saturate at ±0.12 MPa. This first FEM mesh has
+20,880 free components. Step 5 pairs each IGA run with its own FEM.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<figure class="align-default" id="id4">
+<a class="reference internal image-reference" href="../_images/shaft-errors.png"><img alt="Displacement and full tensor errors on the cut and tensor error near the end versus free displacement degrees of freedom." src="../_images/shaft-errors.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Lines connect measured runs to help locate them. Two IGA levels
+per space do not establish an asymptotic convergence rate.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Even the 56,874-DOF tetrahedral run gives a warning about using energy
+as a proxy for local accuracy. Its energy bias is only +0.024%, yet
+the stress tensor error is 2.76% on the cut and 4.97% near the end.</p>
+</section>
+<section id="match-the-free-displacement-budgets">
+<h2>5. Match the free displacement budgets<a class="headerlink" href="#match-the-free-displacement-budgets" title="Link to this heading"></a></h2>
+<p>Run six additional FEM solves. The search uses <strong>only the number of free
+components</strong>, after clamping. It takes the first mesh within 1% of each
+actual IGA dimension. It never uses the computed errors to pick a mesh.
+This second experiment was specified after the first fixed-size runs.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="s2">"</span><span class="nv">$py</span><span class="s2">"</span><span class="w"> </span>scripts/experiments/shaft_match.py<span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span><span class="w"> </span>c0-3<span class="w"> </span>c1-5<span class="w"> </span>thb-6<span class="w"> </span>c0-4<span class="w"> </span>c1-7<span class="w"> </span>thb-8
+<span class="s2">"</span><span class="nv">$py</span><span class="s2">"</span><span class="w"> </span>scripts/experiments/shaft_pairs.py<span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">/pairs.json"</span>
+</pre></div>
+</div>
+<figure class="align-default" id="id5">
+<a class="reference internal image-reference" href="../_images/shaft-pairs.png"><img alt="Three columns showing signed von Mises errors for each higher-budget IGA method above its own matched FEM." src="../_images/shaft-pairs.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Read vertically. Each column has a separate P2 tetrahedral solve.
+All panels subtract the same analytical solution. The maps show
+the scalar invariant, while the table checks the tensor as well.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<table class="docutils align-default" id="id6">
+<caption><span class="caption-text">Lower budget pairs. Errors in percent, signed energy bias.</span><a class="headerlink" href="#id6" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 13.0%" />
+<col style="width: 12.0%" />
+<col style="width: 13.0%" />
+<col style="width: 17.0%" />
+<col style="width: 13.0%" />
+<col style="width: 12.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Space</p></th>
+<th class="head"><p>DOFs</p></th>
+<th class="head"><p>u</p></th>
+<th class="head"><p>Stress</p></th>
+<th class="head"><p>End stress</p></th>
+<th class="head"><p>Mises</p></th>
+<th class="head"><p>Energy</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>C⁰</p></td>
+<td><p>10422</p></td>
+<td><p>2.563</p></td>
+<td><p>14.377</p></td>
+<td><p>20.724</p></td>
+<td><p>5.647</p></td>
+<td><p>-2.172</p></td>
+</tr>
+<tr class="row-odd"><td><p>FEM pair</p></td>
+<td><p>10509</p></td>
+<td><p>0.966</p></td>
+<td><p>7.818</p></td>
+<td><p>13.911</p></td>
+<td><p>3.399</p></td>
+<td><p>+0.063</p></td>
+</tr>
+<tr class="row-even"><td><p>Selective C¹</p></td>
+<td><p>9264</p></td>
+<td><p>0.659</p></td>
+<td><p>6.997</p></td>
+<td><p>10.159</p></td>
+<td><p>2.171</p></td>
+<td><p>-0.559</p></td>
+</tr>
+<tr class="row-odd"><td><p>FEM pair</p></td>
+<td><p>9324</p></td>
+<td><p>1.041</p></td>
+<td><p>7.210</p></td>
+<td><p>12.710</p></td>
+<td><p>3.540</p></td>
+<td><p>+0.065</p></td>
+</tr>
+<tr class="row-even"><td><p>THB</p></td>
+<td><p>11076</p></td>
+<td><p>0.533</p></td>
+<td><p>5.210</p></td>
+<td><p>6.697</p></td>
+<td><p>1.579</p></td>
+<td><p>-0.396</p></td>
+</tr>
+<tr class="row-odd"><td><p>FEM pair</p></td>
+<td><p>11112</p></td>
+<td><p>0.925</p></td>
+<td><p>6.722</p></td>
+<td><p>11.905</p></td>
+<td><p>2.757</p></td>
+<td><p>+0.036</p></td>
+</tr>
+</tbody>
+</table>
+<table class="docutils align-default" id="id7">
+<caption><span class="caption-text">Higher budget pairs. Errors in percent, signed energy bias.</span><a class="headerlink" href="#id7" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 13.0%" />
+<col style="width: 12.0%" />
+<col style="width: 13.0%" />
+<col style="width: 17.0%" />
+<col style="width: 13.0%" />
+<col style="width: 12.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Space</p></th>
+<th class="head"><p>DOFs</p></th>
+<th class="head"><p>u</p></th>
+<th class="head"><p>Stress</p></th>
+<th class="head"><p>End stress</p></th>
+<th class="head"><p>Mises</p></th>
+<th class="head"><p>Energy</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>C⁰</p></td>
+<td><p>24264</p></td>
+<td><p>1.048</p></td>
+<td><p>9.144</p></td>
+<td><p>13.277</p></td>
+<td><p>3.065</p></td>
+<td><p>-0.910</p></td>
+</tr>
+<tr class="row-odd"><td><p>FEM pair</p></td>
+<td><p>24342</p></td>
+<td><p>0.513</p></td>
+<td><p>4.886</p></td>
+<td><p>8.727</p></td>
+<td><p>2.141</p></td>
+<td><p>+0.046</p></td>
+</tr>
+<tr class="row-even"><td><p>Selective C¹</p></td>
+<td><p>22242</p></td>
+<td><p>0.210</p></td>
+<td><p>3.090</p></td>
+<td><p>4.661</p></td>
+<td><p>0.947</p></td>
+<td><p>-0.176</p></td>
+</tr>
+<tr class="row-odd"><td><p>FEM pair</p></td>
+<td><p>22425</p></td>
+<td><p>0.542</p></td>
+<td><p>4.952</p></td>
+<td><p>8.813</p></td>
+<td><p>2.051</p></td>
+<td><p>+0.044</p></td>
+</tr>
+<tr class="row-even"><td><p>THB</p></td>
+<td><p>25326</p></td>
+<td><p>0.189</p></td>
+<td><p>2.668</p></td>
+<td><p>3.449</p></td>
+<td><p>0.750</p></td>
+<td><p>-0.138</p></td>
+</tr>
+<tr class="row-odd"><td><p>FEM pair</p></td>
+<td><p>25527</p></td>
+<td><p>0.481</p></td>
+<td><p>4.272</p></td>
+<td><p>7.524</p></td>
+<td><p>1.687</p></td>
+<td><p>+0.028</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="decide-what-to-improve">
+<h2>6. Decide what to improve<a class="headerlink" href="#decide-what-to-improve" title="Link to this heading"></a></h2>
+<p><strong>C⁰ loses both pairs on this cut.</strong> At the higher budget its tensor
+error is 9.14% against 4.89% for FEM. About 96% of the squared C⁰
+tensor discrepancy lies in the x–y block, including both copies of
+the in-plane shear. Look at the vertical bands in the first column
+and the concentration of error near the loaded end.</p>
+<p>One approximation difference is visible without running a solver.
+Classical twist alone has displacement proportional to
+<span class="math notranslate nohighlight">\(z(-y,x,0)\)</span>. A straight P2 tetrahedron can reproduce this physical
+polynomial. On a rational circular chart the pullback involves rational
+coordinates, which a polynomial Q2 field generally cannot reproduce
+exactly. This identifies a limitation worth testing. It does not isolate
+its contribution from cell resolution, geometry error or the added mode.</p>
+<p><strong>Selective C¹ and THB give smaller field errors than their paired FEM
+runs here.</strong> Near the end, THB gives 3.45% tensor error against 7.52%
+for its FEM. The selective solution gives 4.66% against 8.81%.
+THB also has more unknowns than the selective run. These pairs do
+not establish which of the two IGA approaches is better at equal cost.</p>
+<p><strong>FEM has the smaller absolute energy bias in every pair.</strong> Its faceted
+geometry also changes the load. Energy biases can cancel, so the table
+keeps the displacement, full tensor and invariant separate. For a
+local stress study, first check the tensor in the region of interest.
+For a compliance study, inspect the work and the load actually applied.</p>
+<p>Compare with <a class="reference internal" href="pocket-study.html"><span class="doc">From a SolidCraft sketch to stresses in FieldCraft</span></a>. A smooth end mode and a sharp pocket
+floor need different resolution. This shaft supplies a known answer for
+the first problem. It cannot certify the peak stress in the second.
+The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/shaft.md">report with numerical records and protocols</a>
+includes the actual meshes’ dimensions and search history.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="pocket-study.html" class="btn btn-neutral float-left" title="From a SolidCraft sketch to stresses in FieldCraft" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="compact-pocket.html" class="btn btn-neutral float-right" title="Solve a compact pocket with a fillet" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

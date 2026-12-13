@@ -18,6 +18,17 @@ The [D6 decision](../decisions/2026-12-01-native-nurbs-parents.md) and
 The closed curved-collar implementation below is an experimental geometric
 checkpoint; it is not the completed canonical-parent architecture.
 
+## Desktop compatibility dispatch
+
+An authenticated import with a nonempty design-face table consisting
+entirely of block, side and feature triples uses the legacy selected-edit
+resolver. This path requires the audited model and matching STEP DATA,
+supports legacy face and edge groups, and uses the existing size grid and
+tangent-chain rules. It never retries a refused history or a failed
+lineage-based edit. Persistent parents and sketch lineage retain their
+dedicated resolvers. No additional geometry class or regularity guarantee
+is introduced.
+
 ## Successive straight cap chamfers on an existing partition
 
 For a single straight rim segment with symmetric setbacks, the local cap

@@ -25,7 +25,7 @@
   },
   "expect": {
     "error": "invalid_input",
-    "message": "is not present in this design",
+    "message": "NativeOperandUnavailable: selected body has no feature history",
     "model": {
       "body_count": 1,
       "total": {

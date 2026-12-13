@@ -1,0 +1,32 @@
+{
+  "entry": "extrude",
+  "params": {
+    "source_feature_id": 3,
+    "height_mm": 2,
+    "operation": "cut"
+  },
+  "design": "face-conflicting-anchor.sc",
+  "grants": {
+    "folders": [
+      {
+        "name": "companion",
+        "read": true,
+        "write": true,
+        "from": "companion"
+      }
+    ],
+    "command_groups": [
+      "file"
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "anchor and face reference name disagree",
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 36000.0
+      }
+    }
+  }
+}

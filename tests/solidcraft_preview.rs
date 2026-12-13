@@ -168,3 +168,32 @@ fn source_sketches_become_section_recipes_with_curve_lineage() {
     }
     assert!(treated);
 }
+
+#[test]
+fn active_sketch_accepts_only_the_supported_host_order_flag() {
+    use solidcraft_trivariate::solidcraft_polygon::{extrude_source_sketch, source_sketch_recipe};
+    let full = parse(TIMELINE).unwrap();
+    let command = full.field("commands").unwrap().items().unwrap()[0].to_string();
+    let snapshot = |extra: &str| {
+        let updated = command.replacen("\"feature\":{", &format!("\"feature\":{{{extra}"), 1);
+        object([("commands", Json::Array(vec![parse(&updated).unwrap()]))])
+    };
+    let original = snapshot("");
+    let supported = snapshot(r#""least_face_piece_order":true,"#);
+    assert_ne!(original, supported);
+    assert_eq!(
+        source_sketch_recipe(&original, 1, 12).unwrap(),
+        source_sketch_recipe(&supported, 1, 12).unwrap()
+    );
+    assert_eq!(
+        extrude_source_sketch(&original, 1, 12).unwrap(),
+        extrude_source_sketch(&supported, 1, 12).unwrap()
+    );
+    descriptor(&supported, 1).unwrap();
+    for invalid in [r#""least_face_piece_order":false,"#, r#""unknown":true,"#] {
+        let input = snapshot(invalid);
+        assert!(source_sketch_recipe(&input, 1, 12).is_err());
+        assert!(extrude_source_sketch(&input, 1, 12).is_err());
+        assert!(descriptor(&input, 1).is_err());
+    }
+}

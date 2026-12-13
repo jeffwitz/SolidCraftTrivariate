@@ -241,3 +241,30 @@ Use **Publier les cotes** once on a supported extrusion. Edit the resulting
 favorites in **Change Parameters**, choose **Actualiser**, then save the
 document before opening it in FieldCraft. See [supported dimensions and
 expression replay](../../docs/capabilities/solidcraft-driving-dimensions.md).
+
+### Replaying the 0.52 desktop regressions
+
+Use the full development manifest and a fresh staging directory containing
+the component, icons and complete tests directory. From the repository root:
+
+```bash
+solidcraft-cli plugin test "$STAGE" --require-cases --json --out build/host-cases
+python3 tests/references/solidcraft_spline_volume.py build/host-cases
+```
+
+The second check uses NumPy and SciPy. It reconstructs the periodic
+chord-length fit independently. The unrounded spline gives 4685.321115617777
+mm³. On the certified polynomial control grid (1/1024 mm), the volume is
+1228232667/262144 mm³. Both end loops of the exported solid are integrated
+using Green's formula. The host assertion uses the rounded geometry.
+
+The dimension tests start from a 4 × 8 mm rectangle extruded 12 mm.
+The first publishes its height. The second opens the linked design after
+changing the expression to 15 mm and checks for 480 mm³ after refresh.
+Keep the companion-dimensions files together with the designs.
+
+The legacy STEP examples use outward-oriented outer bounds. Old files
+whose STEP differs from their authenticated operand still require migration.
+Do not bypass the DATA comparison. The conflicting-anchor negative case
+keeps the previous host face-name mismatch. The other host-only cuts use
+matching names and must still refuse for lack of a native operand.

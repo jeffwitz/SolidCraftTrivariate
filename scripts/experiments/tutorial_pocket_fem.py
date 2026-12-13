@@ -8,7 +8,7 @@ from skfem.models.elasticity import linear_elasticity, lame_parameters
 from scipy.sparse.linalg import spsolve
 
 
-def mesh(h):
+def mesh(h, *, local=None):
     g.initialize()
     try:
         g.option.setNumber("General.Terminal", 0)
@@ -28,10 +28,20 @@ def mesh(h):
         (solid,) = occ.fillet([part[1]], [rim], [0.0625])
         occ.synchronize()
         volume = occ.getMass(*solid)
+        if local is not None:
+            quarter = occ.addBox(4, 4, -1, 5, 5, 10)
+            occ.intersect([solid], [(3, quarter)])
+            occ.synchronize()
 
         def size(dim, tag, x, y, z, lc):
             r = np.hypot(x - 4, y - 4)
             distance = np.hypot(r - 1, max(5.4 - z, 0, z - 7.2))
+            if local is not None:
+                floor = np.hypot(r - 1, z - 5.4)
+                lip = abs(np.hypot(r - 1.0625, z - 7.1375) - 0.0625)
+                return min(
+                    h, local + 0.55 * distance, local / 3 + 0.48 * min(floor, lip)
+                )
             return min(h, h * 0.25 + 0.6 * distance)
 
         m.mesh.setSizeCallback(size)

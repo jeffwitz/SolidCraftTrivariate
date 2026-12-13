@@ -363,6 +363,9 @@ only the drawn shape.
 Compare the same section with independent FEM
 ---------------------------------------------
 
+Steps 27–33 retain the initial FEM comparison. For the locally refined
+reference and its limits, see `How reliable is the FEM reference?`_.
+
 **27. Check the pattern before comparing numbers**
 
 Return to the undeformed **X = 50%** cut from step 24. Imagine looking
@@ -707,6 +710,100 @@ different parents qualifies for C¹. The slightly larger interparent jump
 is a reminder to inspect those seams separately. A real material interface
 or a physical discontinuity would also need its own mechanical justification
 before imposing extra smoothness.
+
+How reliable is the FEM reference?
+----------------------------------
+
+**34. Refine the pocket while keeping the remote mesh size fixed**
+
+The two IGA solutions have already been computed. This time change only
+the independent FEM reference. Use the same undeformed cut, material, clamp
+and traction. Two mirror planes allow us to solve one quarter of this
+symmetric plate. The energy and forces below refer to the full plate.
+
+.. figure:: pocket-local-mesh.png
+   :alt: Actual FEM mesh sections with progressively smaller triangles at the wall, floor corner and rounded opening.
+   :width: 100%
+
+   Right half of the pocket in the symmetry plane. The target size away
+   from the pocket stays at 0.65 mm. Along the two circular edges the
+   target drops to one third of the wall setting. Gmsh remeshes the
+   quarter at each level, so individual remote elements can move.
+
+.. list-table:: Independent quadratic FEM
+   :header-rows: 1
+
+   * - Wall target
+     - Free DOFs (quarter)
+     - Energy (N·mm)
+     - Mean top displacement (µm)
+     - Probe (MPa)
+   * - 120 µm
+     - 42,990
+     - 0.002883265
+     - −0.0953867
+     - 0.81981
+   * - 80 µm
+     - 74,201
+     - 0.002883161
+     - −0.0953840
+     - 0.81843
+   * - 55 µm
+     - 135,389
+     - 0.002883196
+     - −0.0953854
+     - 0.81745
+
+**35. Check what has stabilized**
+
+Look at the part of the cut within 2 mm of the pocket axis and above
+z = 3.4 mm. At each refinement, compare the von Mises fields on 28,994
+shared material samples. The last two changes in the discrete relative
+L² norm are **1.06% and 1.03%**. The corresponding 95th percentiles of
+absolute change are 0.0190 and 0.0175 MPa. Both meet the predeclared
+limits of 2% and 0.020 MPa. The last energy change is only **0.0012%**.
+
+.. warning::
+
+   Do not use the 55 µm run as a converged peak stress. At y = 3.01 mm,
+   z = 5.39 mm, just under the floor, FEM itself changes by **0.424 MPa**
+   between the last two meshes. Local refinement also leaves the remote
+   discretization error unmeasured.
+
+**36. Compare both IGA solutions against the refined reference**
+
+.. figure:: pocket-local-reference.png
+   :alt: Same IGA solutions and signed differences as step 33, with the locally refined FEM replacing the earlier reference.
+   :width: 100%
+
+   Keep the same colour scales. Compare the bottom left and middle
+   panels with step 33. The lower right panel still compares the two
+   IGA fields directly.
+
+.. list-table:: Differences from the locally refined FEM
+   :header-rows: 1
+
+   * - Quantity
+     - C⁰, n = 4
+     - Automatic C¹, n = 7
+   * - Energy difference
+     - −0.123%
+     - −0.041%
+   * - Median absolute difference near the pocket (MPa)
+     - 0.01097
+     - 0.00738
+   * - 95th percentile near the pocket (MPa)
+     - 0.09408
+     - 0.05868
+   * - Largest sample near the pocket (MPa)
+     - 0.97793
+     - 1.13933
+
+These stress statistics use the **28,998 common points near the pocket**
+in the final three fields. Step 33 used the entire section and an earlier
+FEM mesh. The finer automatic IGA grid remains closer to FEM over much
+of the pocket region, while the largest discrepancy still increases.
+See the `local convergence checks and reproduction commands <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/tutorial-pocket/local-fem.md>`_.
 
 For the integration rules behind this study, see
 :doc:`../explanation/singular-maps`. To repeat a solve from the command line,

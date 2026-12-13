@@ -1,5 +1,7 @@
 # Project status
 
+**[Local pocket FEM](results/tutorial-pocket/local-fem.md).** Three graded meshes pass the local stabilization protocol. Tutorial steps 34–36 compare both IGA fields against the finest FEM. Peak stress and remote error remain unresolved. No owner decision pending.
+
 **[Continuity tutorial](rtd/tutorials/pocket-study.rst).** The quadratic span diagram explains fixed-grid savings and near-equal-budget spatial resolution. The tutorial distinguishes exact representation of common motions, remaining C⁰ transitions and the analogy with T-splines. No owner decision pending.
 
 **[Comparable displacement budgets](results/tutorial-pocket/budget.md).** The certified Rust profile supports integer subdivisions. FieldCraft exposes 1–8 per axis. The tutorial now compares C⁰ at four and selective continuity at seven on the same physical grid. The median mismatch decreases while the largest sample increases. Exact budget matching and variable interparent transitions remain open. No owner decision pending.

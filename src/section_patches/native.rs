@@ -387,6 +387,49 @@ pub fn native_body_capped_reported(
     Err(refusal.unwrap_or("section_patches_no_ring_plan"))
 }
 
+/// Reconstruct both ends with the same section cuts. Never use trusted
+/// replay here: one of the revisions may never have used this variant.
+pub(crate) fn transport_atlas(
+    features: [&super::NativeFeature; 2],
+    variant: usize,
+) -> Result<[NurbsBody; 2]> {
+    let inputs = |f: &super::NativeFeature| {
+        let requests: Vec<_> = f.edits().iter().map(|e| e.operation.clone()).collect();
+        // Reuse the rebuild path's independence proofs for through cuts.
+        super::cut_rebuild::section_inputs(&f.section().recipe()?, &requests, |wall| {
+            super::native_feature::contour_of(wall).map(str::to_owned)
+        })
+    };
+    let (recipe, a) = inputs(features[0])?;
+    let (other, b) = inputs(features[1])?;
+    if recipe != other
+        || a.len() != b.len()
+        || a.iter()
+            .zip(&b)
+            .any(|(x, y)| x.contour != y.contour || x.upper != y.upper)
+    {
+        return Err("transport changed section definition");
+    }
+    let plan = || super::ring_plan(&recipe, variant).ok_or("unknown transport plan")?;
+    let first = plan()?;
+    for cap in &a {
+        let c = super::caps::contour_index(&first.sketch, &cap.contour)?;
+        let contour = if c == 0 {
+            &first.sketch.outer
+        } else {
+            &first.sketch.operations[c - 1].contour
+        };
+        // A second fitted offset within tolerance need not be the same surface.
+        if super::caps::Field::new(contour, c == 0)?.approximates() {
+            return Err("transport requires a plan-independent offset");
+        }
+    }
+    Ok([
+        checked_capped(first, &a, true)?,
+        checked_capped(plan()?, &b, true)?,
+    ])
+}
+
 /// Trusted replay of an accepted history: the recorded plan variant, the
 /// cap cells not certified again (they were certified when the history was
 /// accepted; the caller compares the rebuilt boundary with the host).

@@ -7,7 +7,9 @@ use crate::{
     nurbs_body::NurbsBody,
     nurbs_interface::BoundaryRegion,
     nurbs_volume::{rational, BezierCellView},
-    section_patches::{EditEngine, NativeFeature, NativeOperation, PartitionChange},
+    section_patches::{
+        transport_atlas, EditEngine, NativeFeature, NativeOperation, PartitionChange,
+    },
     Evaluation, RationalBezierMap,
 };
 use std::collections::BTreeMap;
@@ -21,6 +23,41 @@ pub struct RevisionTransport<'a> {
     source: &'a NativeFeature,
     target: NativeFeature,
     cells: Vec<TransportCell>,
+    common: Option<CommonAtlas>,
+}
+
+struct CommonAtlas {
+    variant: usize,
+    bodies: [NurbsBody; 2],
+}
+
+fn common_atlas(
+    source: &NativeFeature,
+    target: &NativeFeature,
+    budget: usize,
+) -> Result<(Vec<TransportCell>, CommonAtlas)> {
+    let mut variants = Vec::new();
+    for feature in [source, target] {
+        for edit in feature.edits() {
+            if let EditEngine::SectionRebuild { variant, .. } = edit.engine {
+                variants.push(variant);
+            }
+        }
+    }
+    variants.sort_unstable();
+    variants.dedup();
+    let mut reason = "no recorded common transport plan";
+    for variant in variants {
+        let attempt = transport_atlas([source, target], variant).and_then(|bodies| {
+            let cells = pair(&bodies[0], &bodies[1], budget)?;
+            Ok((cells, CommonAtlas { variant, bodies }))
+        });
+        match attempt {
+            Ok(result) => return Ok(result),
+            Err(e) => reason = e,
+        }
+    }
+    Err(reason)
 }
 
 impl<'a> RevisionTransport<'a> {
@@ -52,20 +89,38 @@ impl<'a> RevisionTransport<'a> {
         if report.index != index || source.edits().len() != target.edits().len() {
             return Err("cap replacement changed history layout");
         }
-        for f in [source, &target] {
-            if f.edits()[index..].iter().any(|e| {
-                e.engine != EditEngine::NativeParentEdit
-                    || e.partition_change != PartitionChange::Unchanged
-            }) {
-                return Err("transport requires partition-preserving native edits");
-            }
-        }
-        let cells = pair(source.body(), target.body(), budget)?;
+        let direct = [source, &target].iter().all(|f| {
+            f.edits()[index..].iter().all(|e| {
+                e.engine == EditEngine::NativeParentEdit
+                    && e.partition_change == PartitionChange::Unchanged
+            })
+        });
+        let (cells, common) = if direct {
+            (pair(source.body(), target.body(), budget)?, None)
+        } else {
+            let (cells, atlas) = common_atlas(source, &target, budget)?;
+            (cells, Some(atlas))
+        };
         Ok(Self {
             source,
             target,
             cells,
+            common,
         })
+    }
+
+    /// Recorded section plan used for temporary charts, or None for native addresses.
+    pub fn common_variant(&self) -> Option<usize> {
+        self.common.as_ref().map(|atlas| atlas.variant)
+    }
+
+    /// Resolve cell IDs and domains only against these two bodies. Temporary
+    /// IDs can coincide with unrelated IDs in the persistent revisions.
+    pub fn charts(&self) -> [&NurbsBody; 2] {
+        match &self.common {
+            Some(atlas) => [&atlas.bodies[0], &atlas.bodies[1]],
+            None => [self.source.body(), self.target.body()],
+        }
     }
 
     pub fn source(&self) -> &NativeFeature {
@@ -98,6 +153,7 @@ pub struct TransportSample {
 }
 
 impl TransportCell {
+    /// Parent in RevisionTransport::charts(), potentially temporary.
     pub fn parent_id(&self) -> &str {
         &self.parent
     }

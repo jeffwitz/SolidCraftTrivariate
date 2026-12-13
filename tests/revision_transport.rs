@@ -42,6 +42,7 @@ fn radius_edit() {
     let f = pocket();
     let original = f.to_json();
     let change = RevisionTransport::replace_cap(&f, "pocket-a", true, fillet(4), 13).unwrap();
+    assert_eq!(change.common_variant(), None);
     assert_eq!(change.cells().len(), 13);
     assert_eq!(change.target().body().parents.len(), 5);
     let mut arcs = 0;
@@ -185,4 +186,116 @@ fn seeded_transport() {
         }
         assert!(moved);
     }
+}
+
+#[path = "references/s4_plates.rs"]
+mod plates;
+
+#[test]
+fn changed_plan() {
+    for (case, hole, d0, d1) in [(6, true, 5, 2), (11, true, 5, 2), (22, false, 2, 1)] {
+        let s = corpus::spec(case, 0x6e0d_2026_1204);
+        let id = if hole {
+            "hole0".into()
+        } else {
+            format!("{}-outline", s.id)
+        };
+        let mut f = NativeFeature::new(s.id.clone(), corpus::recipe(&s)).unwrap();
+        f.cap_edit(&id, true, fillet(d0)).unwrap();
+        let original = f.to_json();
+        let t = RevisionTransport::replace_cap(&f, &id, true, fillet(d1), 4096).unwrap();
+        println!(
+            "case {case}: {:?} -> {:?} common {:?}, cells {}",
+            f.edits()[0].engine,
+            t.target().edits()[0].engine,
+            t.common_variant(),
+            t.cells().len()
+        );
+        assert!(t.common_variant().is_some());
+        assert_ne!(&t.charts()[0], &f.body());
+        assert!(RevisionTransport::replace_cap(&f, &id, true, fillet(d1), 1).is_err());
+        assert_ne!(f.edits()[0].engine, t.target().edits()[0].engine);
+        for (chart, actual) in t.charts().into_iter().zip([f.body(), t.target().body()]) {
+            let a = plates::body_volume(chart);
+            let b = plates::body_volume(actual);
+            println!("vol {a} {b}");
+            assert!((a - b).abs() < 1e-7 * b);
+        }
+        let back = RevisionTransport::replace_cap(t.target(), &id, true, fillet(d0), 4096).unwrap();
+        assert_eq!(back.common_variant(), t.common_variant());
+        assert_eq!(back.target().body(), f.body());
+        assert_eq!(back.cells().len(), t.cells().len());
+        for (c, b) in t.cells().iter().zip(back.cells()) {
+            let x = c.evaluate([0.3, 0.6, 0.45]).unwrap();
+            let y = b.evaluate([0.3, 0.6, 0.45]).unwrap();
+            assert_eq!(x.source.position, y.target.position);
+            assert_eq!(x.target.position, y.source.position);
+        }
+        assert_eq!(original, f.to_json());
+    }
+}
+
+#[test]
+#[ignore = "extended section replay sweep"]
+fn seeded_repartitions() {
+    use solidcraft_trivariate::json::Json;
+    let mut rng = corpus::Prng::new(0x567249ef);
+    let mut rebuilt = 0;
+    for i in 0..52 {
+        let mut s = corpus::spec(6, 0x6e0d_2026_1204);
+        let scale = 1 + rng.next(3);
+        s.height = (9 + rng.next(8)) * scale;
+        s.pocket = Some(s.height - 4 * scale);
+        s.unit *= scale;
+        let mut recipe = corpus::recipe(&s);
+        let (dx, dy) = (rng.next(30) - 15, rng.next(30) - 15);
+        let pose = |shape: &mut Json| {
+            let Json::Object(obj) = shape else {
+                unreachable!()
+            };
+            let Some(Json::Array(points)) = obj.get_mut("vertices") else {
+                unreachable!()
+            };
+            for p in points {
+                let xy = p.items().unwrap();
+                let (x, y) = (
+                    xy[0].number::<i64>().unwrap(),
+                    xy[1].number::<i64>().unwrap(),
+                );
+                let (u, v) = match i % 4 {
+                    0 => (x, y),
+                    1 => (-y, x),
+                    2 => (-x, -y),
+                    _ => (y, -x),
+                };
+                *p = Json::Array(vec![
+                    Json::Number((u + dx).to_string()),
+                    Json::Number((v + dy).to_string()),
+                ]);
+            }
+        };
+        if let Json::Object(obj) = &mut recipe {
+            pose(obj.get_mut("outer").unwrap());
+            if let Some(Json::Array(ops)) = obj.get_mut("operations") {
+                ops.iter_mut().for_each(pose);
+            }
+        }
+        let mut f = NativeFeature::new(format!("part{i}"), recipe).unwrap();
+        let op = |d| EdgeOperation::Fillet {
+            radius_mm: measure(scale.into(), d),
+        };
+        f.cap_edit("hole0", true, op(5)).unwrap();
+        let t = RevisionTransport::replace_cap(&f, "hole0", true, op(2), 4096)
+            .unwrap_or_else(|e| panic!("{i}: {e}"));
+        rebuilt += usize::from(t.common_variant().is_some());
+        assert!(t.cells().iter().any(|c| c
+            .evaluate([0.3, 0.5, 0.6])
+            .unwrap()
+            .difference
+            .position
+            .iter()
+            .any(|d| d.abs() > 1e-8)));
+    }
+    println!("{rebuilt} common plans");
+    assert!(rebuilt > 0);
 }

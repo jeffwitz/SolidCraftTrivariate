@@ -1,5 +1,7 @@
 # Project status
 
+**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM and six dimension-matched FEM solves. FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields while FEM has smaller absolute energy bias. The spatial traction is test-only. Independent attribution of the C⁰ discrepancy remains open. No owner decision pending.
+
 **[Experimental THB](capabilities/local-thb-q2.md).** The native Rust example offers two-level geometric marking under a free coefficient target. [Pocket measurements](results/tutorial-pocket/thb.md) use the same local FEM and five parents. Integration remains uniform across fine cells with local Gauss/Duffy. GUI selection, error-driven marking and interchart jet promotion in THB remain open. No owner decision pending.
 
 **[Local pocket FEM](results/tutorial-pocket/local-fem.md).** Three graded meshes pass the local stabilization protocol. Tutorial steps 34–36 compare both IGA fields against the finest FEM. Peak stress and remote error remain unresolved. No owner decision pending.

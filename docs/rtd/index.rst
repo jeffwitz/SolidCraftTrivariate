@@ -15,6 +15,7 @@ Choose a route
 
 * **Start on the desktop.** :doc:`tutorials/pocket-study` follows a plate from
   the first sketch to a section through the computed stress field.
+* **Check a solution.** :doc:`tutorials/shaft` compares three IGA spaces\n  and tetrahedral FEM against an exact three-dimensional stress field.
 * **Learn by doing.** :doc:`tutorials/compact-pocket` takes you from
   a native construction history to a checked elastic solution.
 * **Complete a task.** :doc:`how-to/index` covers running a job,

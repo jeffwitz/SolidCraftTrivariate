@@ -5,6 +5,7 @@ Tutorials
    :maxdepth: 1
 
    pocket-study
+   shaft
    compact-pocket
    solidcraft-plugin
 

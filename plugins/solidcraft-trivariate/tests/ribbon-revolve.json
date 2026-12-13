@@ -1,0 +1,31 @@
+{
+  "entry": "revolve",
+  "params": {
+    "source_feature_id": 1,
+    "axis": "Y",
+    "offset_mm": -10,
+    "angle_deg": 90
+  },
+  "design": "sketch-only.sc",
+  "grants": {
+    "folders": [
+      {
+        "name": "companion",
+        "read": true,
+        "write": true,
+        "from": "companion"
+      }
+    ],
+    "command_groups": [
+      "file"
+    ]
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 5780.53048260522
+      }
+    }
+  }
+}

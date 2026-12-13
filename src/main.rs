@@ -171,6 +171,7 @@ fn capabilities() -> Result<Json, String> {
     };
     if let Some(Json::Array(commands)) = fields.get_mut("commands") {
         commands.push(Json::String("export-gismo".into()));
+        commands.push(Json::String("revolve-sketch".into()));
     }
     let families = [
         "affine_pair_v1",
@@ -404,6 +405,34 @@ const USAGE: &str = "usage: solidcraft-trivariate classify-transverse-transition
 
 fn run(args: &[String]) -> Result<Json, String> {
     match args {
+        [cmd, source, direction, offset, degrees, target] if cmd == "revolve-sketch" => {
+            distinct_export_paths(&[source, target])
+                .map_err(|e| e.replace("export-gismo", "revolve-sketch"))?;
+            let axis = match direction.as_str() {
+                "x" => 0,
+                "y" => 1,
+                _ => return Err("expected x or y".into()),
+            };
+            let (body, error) = solidcraft_trivariate::revolution::revolve(
+                &read(source)?,
+                axis,
+                offset
+                    .parse()
+                    .map_err(|_| "expected rational offset in mm")?,
+                degrees.parse().map_err(|_| "expected integer degrees")?,
+            )?;
+            let output = match Path::new(target).extension().and_then(|s| s.to_str()) {
+                Some("step" | "stp") => body.export_step_split_edges()?,
+                Some("json") => body.to_json().to_string(),
+                _ => return Err("expected .json or .step".into()),
+            };
+            publish(Path::new(target), &output).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("status", Json::String("exported".into())),
+                ("parents", Json::Number(body.parents.len().to_string())),
+                ("trim_error_bound_mm", Json::String(error.to_string())),
+            ]))
+        }
         [cmd] if cmd == "capabilities" => capabilities(),
         [cmd, model, target] if cmd == "classify-transverse-transitions" => {
             let report = solidcraft_trivariate::transverse_transitions::classify(&read(model)?)
@@ -1005,7 +1034,7 @@ fn run(args: &[String]) -> Result<Json, String> {
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     if matches!(args.as_slice(), [flag] if flag == "--help" || flag == "-h") {
-        println!("{USAGE} | export-gismo NATIVE_BODY native-parents|conforming-analysis geometry.xml geometry-map.json boundary-map.json export-audit.json");
+        println!("{USAGE} | revolve-sketch SECTION x|y OFFSET_MM DEGREES OUTPUT.json|OUTPUT.step | export-gismo NATIVE_BODY native-parents|conforming-analysis geometry.xml geometry-map.json boundary-map.json export-audit.json");
         return ExitCode::SUCCESS;
     }
     let report = run(&args).unwrap_or_else(|e| {

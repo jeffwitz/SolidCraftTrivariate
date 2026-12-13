@@ -1,4 +1,5 @@
 {
+  "revolve-sketch": "Sweep a planar section around an offset X or Y axis into native NURBS volumes or STEP.",
   "capabilities": "List the registered construction families, commands and evaluators for this binary.",
   "plan-sketch": "Compute the supported arrangement, junctions and construction events before building a solid.",
   "extrude-sketch": "Extrude the admitted SolidCraft profile with the same planar layout as the preview and audit the result.",

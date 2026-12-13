@@ -18,6 +18,9 @@ ENGLISH = {
     "Enlever de la matière": "Remove material",
     "Nouveau corps": "New body",
     "Extrusion": "Extrude",
+    "Révolution": "Revolve",
+    "Direction de l’axe": "Axis direction",
+    "Décalage perpendiculaire (mm)": "Axis offset (mm)",
     "Congé": "Fillet",
     "Traiter le contour entier de la face d’extrémité": "Treat the entire end face contour",
     "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.": "Select a segment on a native extrusion to treat its entire contour.",
@@ -74,8 +77,9 @@ def english_labels(node):
 
 
 def design_ribbon(manifest):
-    labels = {"extrude": "Extrusion", "fillet": "Congé", "chamfer": "Chanfrein", "publish-dimensions": "Publier les cotes", "refresh-dimensions": "Actualiser"}
+    labels = {"extrude": "Extrusion", "revolve": "Révolution", "fillet": "Congé", "chamfer": "Chanfrein", "publish-dimensions": "Publier les cotes", "refresh-dimensions": "Actualiser"}
     fields = {"source_feature_id": "Esquisse (0 = dernière)", "target_body": "Corps cible",
+              "axis": "Direction de l’axe", "offset_mm": "Décalage perpendiculaire (mm)", "angle_deg": "Angle (°)",
               "height_mm": "Profondeur (mm)", "operation": "Opération sur la matière",
               "radius_mm": "Rayon (mm)", "distance_mm": "Distance (mm)", "selection": "Arêtes"}
     choices = {"auto": "Automatique", "add": "Ajouter de la matière",

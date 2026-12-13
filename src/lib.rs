@@ -76,6 +76,7 @@ pub mod quality;
 pub mod rational_sweep;
 pub mod reparameterization;
 pub mod revision_transport;
+pub mod revolution;
 pub mod row_bores;
 pub mod row_bores_audit;
 pub mod row_session;

@@ -265,3 +265,34 @@ successful build means the family-specific checks passed; it does not imply
 that a downstream STEP reader, a distinct B-Rep kernel, or an analysis solver
 has independently validated the export. Use the independent replay scripts
 and reports linked from the family pages for those claims.
+
+Revolve a section
+-----------------
+
+Draw a closed profile on XY, leaving a gap to the rotation axis. For
+example, join the points (3, 0), (9, 0), (9, 2), (5, 2), (5, 7) and
+(3, 7) in millimetres and close the loop. Finish the sketch. In the
+plugin's Sketch ribbon, choose **Revolve**, select Y, set the offset to
+zero and use 360 degrees for a flanged sleeve. With 137 degrees the
+opening exposes the shoulder and the two radial end faces. The profile
+starts moving toward positive Z. An offset of 2 on Y moves the axis to
+the line x = 2. Selecting X instead moves the axis to y = offset.
+
+The result is a fixed native volume snapshot. Recreate it after editing
+the sketch. A profile touching the axis would collapse a whole surface
+onto a line and is currently refused.
+
+To reproduce the example from the repository root, run
+
+.. code-block:: bash
+
+   cargo run --release --bin solidcraft-trivariate -- revolve-sketch \
+     tests/references/revolve-section.json y 0 360 sleeve.json
+   target/release/solidcraft-trivariate revolve-sketch \
+     tests/references/revolve-section.json y 0 137 sleeve.step
+
+The recipe height supplies a temporary straight section for the planner.
+The angle determines the sweep. Each quadrant uses a rational quadratic
+arc. At a full turn the last and first volumes share a seam. At other
+angles the command reports the upper bound on the final trim displacement
+in millimetres. Multiples of 90 degrees have zero trim error.

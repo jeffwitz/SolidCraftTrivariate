@@ -42,6 +42,7 @@ impl Guest for Plugin {
             "show-sketch-stage" => set_sketch_stage(&params, true),
             "hide-sketch-stage" => set_sketch_stage(&params, false),
             "insert-result" => insert_result(),
+            "revolve" => face_extrude::revolve(&params),
             "extrude" => face_extrude::run(&params),
             "extrude-active-sketch" => extrude_active_sketch(&params),
             "extrude-active-timeline" => extrude_active_timeline(),

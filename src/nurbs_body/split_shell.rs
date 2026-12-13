@@ -258,7 +258,7 @@ impl NurbsBody {
     /// Closed boundary shell of the design regions, one face per Bézier
     /// cell of each region's parent, T junctions split on straight sides.
     pub(crate) fn split_edge_shell(&self) -> Result<BoundaryShell> {
-        sew(self.split_raw_faces()?)
+        Ok(self.split_edge_shell_regions()?.0)
     }
 
     /// The split-edge shell (before cap faces are grouped) and the design
@@ -266,7 +266,73 @@ impl NurbsBody {
     pub(crate) fn split_edge_shell_regions(&self) -> Result<(BoundaryShell, Vec<usize>)> {
         let raw = self.split_raw_faces()?;
         let regions = raw.iter().map(|f| f.region).collect();
-        Ok((sew(raw)?, regions))
+        let mut shell = sew(raw)?;
+        if shell.components.len() > 1 {
+            self.classify_shells(&mut shell)?;
+        }
+        Ok((shell, regions))
+    }
+
+    // A connected material domain has one exterior. A vertex lying strictly
+    // beyond every other component's control hull cannot be on a cavity.
+    // The test is sufficient only. Refuse ambiguous nested shells.
+    fn classify_shells(&self, shell: &mut BoundaryShell) -> Result<()> {
+        let ids = self
+            .parents
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (&p.id, i))
+            .collect::<BTreeMap<_, _>>();
+        let mut adjacency = (0..ids.len())
+            .map(|i| (i, Vec::new()))
+            .collect::<BTreeMap<_, _>>();
+        for link in &self.interfaces {
+            let a = *ids
+                .get(&link.first.parent_id)
+                .ok_or("missing shell parent")?;
+            let b = *ids
+                .get(&link.second.parent_id)
+                .ok_or("missing shell parent")?;
+            adjacency.entry(a).or_default().push(b);
+            adjacency.entry(b).or_default().push(a);
+        }
+        if ids.is_empty() {
+            return Err("empty shell body");
+        }
+        if reachable(0, &adjacency).len() != ids.len() {
+            return Ok(());
+        }
+        for axis in 0..3 {
+            for sign in [-1, 1] {
+                let mut bounds = Vec::new();
+                for (i, c) in shell.components.iter().enumerate() {
+                    let bound = c
+                        .iter()
+                        .flat_map(|&f| &shell.faces[f].controls)
+                        .map(|p| Q::new((i128::from(p[axis]) * sign).into(), p[3].into()))
+                        .max()
+                        .ok_or("empty shell component")?;
+                    bounds.push((bound, i));
+                }
+                bounds.sort();
+                let (_, i) = bounds.pop().ok_or("missing exterior shell")?;
+                let (limit, _) = bounds.last().ok_or("missing inner shell")?;
+                let outside = shell.components[i]
+                    .iter()
+                    .flat_map(|&f| &shell.faces[f].loop_edges)
+                    .flat_map(|&(e, _)| shell.edges[e].vertices)
+                    .any(|v| {
+                        let p = shell.vertices[v];
+                        Q::new(p[axis].into(), p[3].into()) * Q::from_integer(sign.into()) > *limit
+                    });
+                if outside {
+                    shell.components.swap(0, i);
+                    shell.exterior_count = 1;
+                    return Ok(());
+                }
+            }
+        }
+        Err("exterior shell not separated by control bounds")
     }
 
     fn split_raw_faces(&self) -> Result<Vec<RawFace>> {

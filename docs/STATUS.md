@@ -1,5 +1,6 @@
 # Project status
 
+**[MIT software license](../LICENSE).** Original software and accompanying software documentation use MIT. See [notice scope](../THIRD-PARTY-NOTICES.md) for third-party exceptions. Locked Rust notices are checked in CI. External tools, host branding and redistribution rights require separate review. No upstream STEP dependency added.
 **[Affine inclusion gate](results/affine-admission.md).** Fixed native denominator Q2 fails on four compact fillet cells and all 36 accepted held-out fillets. The off-centre regular history fails sector certification on this path. Keep public settings unchanged. Next test degree-compatible traces and pole constraints before any field migration. The shaft tutorial now separates Galerkin energy diagnostics from faceted FEM bias.
 
 **[Automatic construction](rtd/reference/edge-continuity.rst#automatic-edge-construction).** The reference now follows a three-cell example from oriented face data to the exact ratio, independent coefficients and run diagnostics. Documentation only. No owner decision pending.

@@ -40,6 +40,8 @@ def main():
     OUT_PARENT.mkdir(parents=True)
     out = OUT_PARENT / "SolidCraftTrivariate-Site"
     shutil.copytree(SITE, out)
+    for name in ("LICENSE", "THIRD-PARTY-NOTICES.md", "RUST-NOTICES.txt"):
+        shutil.copyfile(ROOT / name, out / name)
     shutil.rmtree(out / "manual")
     shutil.copytree(MANUAL, out / "manual")
     entry = out / "index.html"

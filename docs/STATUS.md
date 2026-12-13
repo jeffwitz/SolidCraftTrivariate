@@ -1,5 +1,7 @@
 # Project status
 
+**[Static manual equations](README.md#editing-equations).** Sphinx embeds SVG and assistive MathML. Chrome with scripts disabled displayed all 197 expressions on 16 pages. Regenerate the cache after changing TeX. No owner decision pending.
+
 **[Analytical shaft derivation](rtd/tutorials/shaft.rst).** Added the mixed boundary derivation and sources. Corrected the missing factor of two in the printed modal energy. The archived oracle and comparisons already use the correct energy. No owner decision pending.
 
 **[Geometry-weighted shaft controls](results/shaft-weights.md).** All six rational classical controls pass. With the end mode, section tensor error is smaller than matched FEM in all six runs. FEM still has lower absolute energy bias for C⁰. Test-only on this regular single-span atlas. Higher degrees, singular maps and desktop selection remain open. No owner decision pending.

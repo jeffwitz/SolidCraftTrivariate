@@ -77,3 +77,20 @@ The [campaign summary](bilan-campagne-20261125.md) gives the outcomes of the ini
 The [research positioning](positionnement-campagne-20261125.md), [development workflow study](archive/development-workflow-study.md) and [FieldCraft and SolidCraft design study](archive/fieldcraft-design-study.md) document the project's starting assumptions. For current development conventions, see [STATUS](STATUS.md), the [repository instructions](../AGENTS.md) and the [validation policy](validation.md). The [Luna guide](LUNA.md) is historical context.
 
 The [blind sketch-planner evaluation protocol](sketch-planner-blind-evaluation.md) includes the paired comparison against revision `e5bd5c6`. The [bracket propagation study](results/propagated-bores.md) records block counts, map quality and independent STEP readback for ten controls.
+
+### Editing equations
+
+Keep TeX in Sphinx math roles and directives. The HTML embeds SVG and
+assistive MathML so reading the manual works without scripts. After changing
+a formula, install Playwright in the Sphinx environment, then run
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium
+MATH_BROWSER=chromium make docs-equations
+make docs-html
+```
+
+With Google Chrome installed, omit the browser installation and the
+MATH_BROWSER override. Commit the regenerated docs/rtd/equations.json.gz
+alongside the source. Normal builds use this cache and require no browser.

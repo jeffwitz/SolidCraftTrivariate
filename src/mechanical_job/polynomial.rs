@@ -615,6 +615,15 @@ pub fn solve_certified_polynomial_native(
     solve_certified_polynomial_native_at_h_level(feature, job, rule, 0, diagnostic)
 }
 
+/// Run the certified field on an already reconstructed native atlas.
+/// The caller is responsible for global material coverage and non-overlap.
+/// No construction history is inferred or replayed.
+pub fn solve_certified_body(body: &NurbsBody, job: &Json) -> Result<Json> {
+    body.validate_structure()?;
+    body.validate_interface_orientation()?;
+    solve_body(body, job, Some(SingularQuadrature::Auto), false, 0)
+}
+
 /// Solve with an exact uniform h refinement of the temporary native support.
 /// The replayed persistent definition is never changed by this operation.
 pub fn solve_certified_polynomial_native_at_h_level(

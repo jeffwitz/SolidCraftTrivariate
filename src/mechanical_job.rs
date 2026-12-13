@@ -1071,7 +1071,7 @@ fn run_job(
 
 mod polynomial;
 pub use polynomial::{
-    solve_certified_auto_continuity, solve_certified_polynomial_native,
+    solve_certified_auto_continuity, solve_certified_body, solve_certified_polynomial_native,
     solve_certified_polynomial_native_at_h_level, solve_certified_subdivisions,
     solve_certified_thb, solve_polynomial_native, SingularQuadrature,
 };

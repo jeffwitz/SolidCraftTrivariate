@@ -1,5 +1,7 @@
 # Project status
 
+**[S7.4 Boundary atlas](capabilities/boundary-atlas.md).** Active import path uses evaluated geometry without history. A cubical shell of compatible polynomial surface patches produces a native volume and an independent Rust solve. DualCube surface layouts tested separately through genus one. Multiblock filling, native-file readers and later CAD operations remain open. S7.2–3 are retained experiments outside this path. No owner decision pending.
+
 **[S7.3 STEP blind pockets](capabilities/step-prism-reconstruction.md).** The optional importer reconstructs one complete circular blind pocket and recognizes restricted B-spline planes and cylinders. Native depth replacement and certified Rust solves use the reconstructed history. Source face references remain local to the import. Split circles, arbitrary freeform surfaces and desktop integration remain open. No owner decision pending.
 
 **[S7.2 STEP prisms](capabilities/step-prism-reconstruction.md).** Optional analytical cap and wall recognition produces a replayable local NativeFeature and world STEP. The imported plate supports a subsequent native rim chamfer and certified Rust solves. No general B-spline recognition, persistent STEP entity naming or desktop import yet.

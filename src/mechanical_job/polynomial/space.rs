@@ -28,6 +28,7 @@ pub(super) struct Cell {
     pub dofs: [usize; 27],
     pub rails: Vec<[(usize, bool); 2]>,
     geometry: RationalBezierMap,
+    pub layers: Option<std::sync::Arc<[crate::volume_composition::Envelope]>>,
     pub sectors: Vec<crate::nurbs_body::map_class::SectorCorner>,
     pub vertex: Option<[bool; 3]>,
     pub(super) pole: Option<[usize; 3]>,
@@ -39,10 +40,11 @@ pub(super) fn index(n: usize) -> [usize; 3] {
 
 impl Cell {
     pub fn sample(&self, uvw: Vector) -> Result<(ElementGeometrySample, ElementBasisSample)> {
-        let map = self
-            .geometry
-            .evaluate(uvw)
-            .map_err(|_| "invalid native geometry evaluation")?;
+        let map = crate::volume_composition::evaluate(
+            &self.geometry,
+            self.layers.as_deref().unwrap_or_default(),
+            uvw,
+        )?;
         let j = map.jacobian_columns;
         let cof = [cross(j[1], j[2]), cross(j[2], j[0]), cross(j[0], j[1])];
         let det = dot(j[0], cof[0]);
@@ -267,6 +269,7 @@ pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize)
                     domain: restricted.domain,
                     dofs,
                     geometry: restricted.geometry,
+                    layers: None,
                 });
             }
         }

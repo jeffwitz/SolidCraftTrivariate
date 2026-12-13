@@ -99,6 +99,7 @@ pub mod travelling_bore_bounded_audit;
 pub mod travelling_bore_events;
 pub mod travelling_bore_session;
 pub mod triangle_quads;
+pub mod volume_composition;
 pub use bezier::{Evaluation, MapError, RationalBezierMap};
 pub mod adaptive_traction;
 mod affine_image;

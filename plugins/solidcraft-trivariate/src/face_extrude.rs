@@ -627,6 +627,11 @@ pub(super) fn preview(params: &Value) -> Result<String, PluginError> {
         op
     };
     let mut args = json!({"operation":op,"distance":if op=="cut" {-depth} else {depth}});
+    if op == "cut" && params["through_all"] == true {
+        args["through_all"] = json!(true);
+        args["direction"] = json!("negative");
+        args["distance"] = json!(depth);
+    }
     if start != 0. {
         args["start_offset"] = json!(start);
     }
@@ -741,6 +746,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                 id,
                 frame,
                 depth,
+                params["through_all"] == true,
                 host_entry_face,
                 host_face_name,
             )? {
@@ -765,6 +771,9 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                 return Ok(out.to_string());
             }
             ribbon::ensure_host_cut_fallback_allowed(&target)?;
+        }
+        if params["through_all"] == true {
+            return Err(invalid("through_all", "Sélectionnez une face d’extrémité du corps natif."));
         }
     }
     let (mut spans, entity_ids) =

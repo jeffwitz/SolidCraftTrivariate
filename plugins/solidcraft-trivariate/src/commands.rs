@@ -4,6 +4,7 @@ use solidcraft_trivariate::{edge_treatment_complex, embedded_edge_edit, fieldcra
 
 const COMMANDS: &[&str] = &[
     "plugin.preview",
+    "view.fit",
     "parameters.list",
     "parameters.add",
     "timeline.export_script",
@@ -264,5 +265,9 @@ pub(super) fn scratch(entry: &str, params: &Value) -> Result<String, PluginError
     if !SCRATCH.contains(&name.as_str()) {
         return Err(invalid("preview", "Unknown preview command"));
     }
-    run(&name, &params.to_string())
+    let response = run(&name, &params.to_string())?;
+    if matches!(entry, "revolve" | "extrude") {
+        run("view.fit", "{}")?;
+    }
+    Ok(response)
 }

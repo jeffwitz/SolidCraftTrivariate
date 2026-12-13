@@ -671,6 +671,7 @@ pub(crate) fn native_through_cut(
     sketch_id: u64,
     frame: [[f64; 3]; 4],
     depth: f64,
+    through_all: bool,
     host_entry_face: Option<String>,
     host_face_name: Option<String>,
 ) -> Result<Option<(String, Value)>, PluginError> {
@@ -681,6 +682,14 @@ pub(crate) fn native_through_cut(
     }) = section_import(body)?
     else {
         return Ok(None);
+    };
+    let depth = if through_all {
+        if lateral_sketch(&frame) {
+            return Err(bad("through_all", "Pour une coupe latérale, indiquez une profondeur."));
+        }
+        feature.section().height_mm().map_err(|e| bad("model", e))?
+    } else {
+        depth
     };
     if authored_circle(sketch).is_none() || lateral_sketch(&frame) {
         return spline_cut::apply(

@@ -119,9 +119,28 @@ def main():
                         "type": "edge", "body": "SolidCraft boundary",
                         "index": 1, "point": [0, 0, 6],
                     }]})
-                click_handle(port, token, "button:solidcraft-trivariate." + action)
-                time.sleep(1)
+                button = "button:solidcraft-trivariate." + action
+                before = execute(port, token, "inspect.measure")["total"]
+                files = {f: f.read_bytes() for f in (out / "companion").rglob("*") if f.is_file()}
+                click_handle(port, token, button)
+                time.sleep(2)
                 screenshot(windows[-1], out / f"{action}-dialog.png")
+                # Cancel the scratch design. Neither the host solid nor the
+                # native sidecars may be changed by opening the form.
+                click_handle(port, token, "plugin_dialog:cancel")
+                time.sleep(0.5)
+                if any(h["name"] == "plugin_dialog:run" for h in control(port, token, "ui.handles")):
+                    raise RuntimeError(f"{action} dialog did not cancel")
+                if before != execute(port, token, "inspect.measure")["total"]:
+                    raise RuntimeError(f"{action} preview changed the design")
+                if files != {f: f.read_bytes() for f in (out / "companion").rglob("*") if f.is_file()}:
+                    raise RuntimeError(f"{action} preview wrote companion files")
+                if action in ("fillet", "chamfer"):
+                    execute(port, token, "select.set", {"items": [{
+                        "type": "edge", "body": "SolidCraft boundary",
+                        "index": 1, "point": [0, 0, 6],
+                    }]})
+                click_handle(port, token, button)
                 # Wait until preview has settled and click inside the actual
                 # window using the current layout, including any panel offset.
                 time.sleep(1)

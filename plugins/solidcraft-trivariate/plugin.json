@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
@@ -12,6 +12,10 @@
     "module": "solidcraft-trivariate.wasm",
     "commands": [
       "plugin.preview",
+      "solid.extrude",
+      "solid.revolve",
+      "solid.fillet",
+      "solid.chamfer",
       "parameters.list",
       "parameters.add",
       "timeline.export_script",
@@ -267,12 +271,6 @@
         "input_schema": {
           "type": "object",
           "properties": {
-            "whole_cap_contour": {
-              "type": "boolean",
-              "title": "Traiter le contour entier de la face d’extrémité",
-              "description": "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.",
-              "default": false
-            },
             "selection": {
               "type": "array",
               "title": "Native design edges or face",
@@ -284,19 +282,35 @@
                   "edge",
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Selection"
+            },
+            "whole_cap_contour": {
+              "type": "boolean",
+              "title": "Traiter le contour entier de la face d’extrémité",
+              "description": "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.",
+              "default": false
             },
             "distance_mm": {
               "type": "number",
               "title": "Distance (mm)",
               "default": 0.25,
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "x-solidcraft-section": "Dimensions"
+            },
+            "distance2_mm": {
+              "type": "number",
+              "title": "Seconde distance (mm, 0 = identique)",
+              "minimum": 0,
+              "default": 0
             }
           },
           "x-solidcraft-icon": "icons/chamfer.svg",
           "required": [
             "selection"
-          ]
+          ],
+          "description": "Aperçu indicatif SolidCraft. La validation recalcule la géométrie trivariée.",
+          "x-solidcraft-field-order": "declared"
         }
       },
       {
@@ -311,12 +325,6 @@
         "input_schema": {
           "type": "object",
           "properties": {
-            "whole_cap_contour": {
-              "type": "boolean",
-              "title": "Traiter le contour entier de la face d’extrémité",
-              "description": "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.",
-              "default": false
-            },
             "selection": {
               "type": "array",
               "title": "Native design edges or face",
@@ -328,19 +336,29 @@
                   "edge",
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Selection"
+            },
+            "whole_cap_contour": {
+              "type": "boolean",
+              "title": "Traiter le contour entier de la face d’extrémité",
+              "description": "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.",
+              "default": false
             },
             "radius_mm": {
               "type": "number",
               "title": "Radius (mm)",
               "default": 0.25,
-              "exclusiveMinimum": 0
+              "exclusiveMinimum": 0,
+              "x-solidcraft-section": "Dimensions"
             }
           },
           "x-solidcraft-icon": "icons/fillet.svg",
           "required": [
             "selection"
-          ]
+          ],
+          "description": "Aperçu indicatif SolidCraft. La validation recalcule la géométrie trivariée.",
+          "x-solidcraft-field-order": "declared"
         }
       },
       {
@@ -352,13 +370,48 @@
           "x-solidcraft-icon": "icons/revolve.svg",
           "description": "New native solid from a closed XY sketch, swept toward +Z. A straight profile edge may lie on the axis. End edges must meet it at right angles. The result is a fixed snapshot.",
           "properties": {
-            "source_feature_id": {"type":"integer","title":"Sketch (0 = latest)","minimum":0,"default":0},
-            "axis": {"type":"string","title":"Axis direction","oneOf":[{"const":"X","title":"X"},{"const":"Y","title":"Y"}],"default":"Y"},
-            "offset_mm": {"type":"integer","title":"Axis offset (mm, Y for X axis, X for Y axis)","default":0},
-            "angle_deg": {"type":"integer","title":"Sweep angle (°)","minimum":1,"maximum":360,"default":360}
-          }
+            "source_feature_id": {
+              "type": "integer",
+              "title": "Sketch (0 = latest)",
+              "minimum": 0,
+              "default": 0
+            },
+            "axis": {
+              "type": "string",
+              "title": "Axis direction",
+              "oneOf": [
+                {
+                  "const": "X",
+                  "title": "X"
+                },
+                {
+                  "const": "Y",
+                  "title": "Y"
+                }
+              ],
+              "default": "Y"
+            },
+            "offset_mm": {
+              "type": "integer",
+              "title": "Axis offset (mm, Y for X axis, X for Y axis)",
+              "default": 0
+            },
+            "angle_deg": {
+              "type": "integer",
+              "title": "Sweep angle (°)",
+              "minimum": 1,
+              "maximum": 360,
+              "default": 360
+            }
+          },
+          "x-solidcraft-field-order": "declared"
         },
-        "slots": [{"kind":"ribbon","name":"Sketch"}]
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Sketch"
+          }
+        ]
       },
       {
         "name": "extrude",
@@ -371,24 +424,6 @@
               "title": "Sketch (0 = latest)",
               "default": 0,
               "minimum": 0
-            },
-            "target_body": {
-              "type": "array",
-              "title": "Target body (Add or Remove from a free sketch plane)",
-              "maxItems": 1,
-              "x-solidcraft-selection": {
-                "version": 1,
-                "accept": [
-                  "body"
-                ]
-              }
-            },
-            "height_mm": {
-              "type": "number",
-              "title": "Depth (mm)",
-              "default": 12,
-              "minimum": 1e-06,
-              "maximum": 4096
             },
             "operation": {
               "type": "string",
@@ -412,9 +447,90 @@
                 }
               ],
               "default": "auto"
+            },
+            "target_body": {
+              "type": "array",
+              "title": "Target body (Add or Remove from a free sketch plane)",
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              },
+              "x-solidcraft-visible-when": {
+                "field": "operation",
+                "in": [
+                  "add",
+                  "cut"
+                ]
+              }
+            },
+            "start_offset_mm": {
+              "type": "number",
+              "title": "Décalage du départ (mm)",
+              "default": 0,
+              "x-solidcraft-visible-when": {
+                "field": "operation",
+                "in": [
+                  "new",
+                  "auto"
+                ]
+              }
+            },
+            "direction": {
+              "type": "string",
+              "title": "Direction",
+              "default": "positive",
+              "oneOf": [
+                {
+                  "const": "positive",
+                  "title": "Normale"
+                },
+                {
+                  "const": "negative",
+                  "title": "Inversée"
+                },
+                {
+                  "const": "symmetric",
+                  "title": "Symétrique (longueur totale)"
+                },
+                {
+                  "const": "two_sides",
+                  "title": "Deux côtés"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "field": "operation",
+                "in": [
+                  "new",
+                  "auto"
+                ]
+              },
+              "x-solidcraft-section": "Extent"
+            },
+            "height_mm": {
+              "type": "number",
+              "title": "Depth (mm)",
+              "default": 12,
+              "minimum": 1e-06,
+              "maximum": 4096
+            },
+            "depth2_mm": {
+              "type": "number",
+              "title": "Côté opposé (mm, deux côtés)",
+              "default": 1,
+              "minimum": 1e-06,
+              "maximum": 4096,
+              "x-solidcraft-visible-when": {
+                "field": "direction",
+                "eq": "two_sides"
+              }
             }
           },
-          "x-solidcraft-icon": "icons/extrude.svg"
+          "x-solidcraft-icon": "icons/extrude.svg",
+          "description": "Aperçu indicatif SolidCraft. La validation recalcule la géométrie trivariée. Direction et décalage pour Nouveau corps.",
+          "x-solidcraft-field-order": "declared"
         },
         "slots": [
           {

@@ -8,6 +8,7 @@ PLUGIN = Path(__file__).resolve().parents[1] / "plugins/solidcraft-trivariate"
 COMMANDS = frozenset("""
     plugin.preview parameters.add parameters.list timeline.export_script timeline.add browser.visibility
     view.visual_style select.clear timeline.edit timeline.suppress model.body_features
+    solid.fillet solid.chamfer solid.extrude solid.revolve
     model.faces solid.remove inspect.measure model.edges inspect.classify_points
 """.split())
 

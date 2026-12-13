@@ -551,14 +551,7 @@ pub(super) fn revolve(params: &Value) -> Result<String, PluginError> {
     Ok(report.to_string())
 }
 
-pub(super) fn run(params: &Value) -> Result<String, PluginError> {
-    let timeline = export_timeline()?;
-    let sketch = selected_sketch(&timeline, params)?;
-    let id = sketch["id"]
-        .as_u64()
-        .ok_or_else(|| invalid("sketch", "missing sketch id"))?;
-    let plane = &sketch["plane"];
-    let attached = face_reference(plane, 0).is_some();
+fn extent(params: &Value, attached: bool) -> Result<(&'static str, f64, f64), PluginError> {
     let requested_operation = params
         .get("operation")
         .and_then(Value::as_str)
@@ -586,8 +579,91 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             "depth must be positive and at most 4096 mm",
         ));
     }
+    let direction = params["direction"].as_str().unwrap_or("positive");
+    let offset = params["start_offset_mm"].as_f64().unwrap_or(0.);
+    if operation != "new" && (direction != "positive" || offset != 0.) {
+        return Err(invalid(
+            "direction",
+            "Décalage et directions multiples disponibles pour un nouveau corps uniquement.",
+        ));
+    }
+    let (start, length) = match direction {
+        "positive" => (0., depth),
+        "negative" => (-depth, depth),
+        "symmetric" => (-depth / 2., depth),
+        "two_sides" => {
+            let second = params["depth2_mm"].as_f64().unwrap_or(1.);
+            if second <= 0. || !second.is_finite() {
+                return Err(invalid("depth2_mm", "Profondeur opposée invalide."));
+            }
+            (-second, depth + second)
+        }
+        _ => return Err(invalid("direction", "Direction inconnue.")),
+    };
+    if length > 4096. || !offset.is_finite() {
+        return Err(invalid("height_mm", "Étendue invalide."));
+    }
+    Ok((operation, length, start + offset))
+}
+
+fn place(recipe: &solidcraft_trivariate::json::Json, start: f64) -> Result<String, PluginError> {
+    let body = solidcraft_trivariate::section_patches::placed_section(recipe, start)
+        .map_err(|e| invalid("start_offset_mm", e))?;
+    let step = body
+        .export_step_split_edges()
+        .map_err(|e| invalid("body", e))?;
+    insert_step_content_with_model(&step, &body.to_json())
+}
+
+pub(super) fn preview(params: &Value) -> Result<String, PluginError> {
+    // Timeline export is file-gated in a scratch design. Let SolidCraft
+    // resolve the sketch, including the default last sketch.
+    let (op, depth, start) = extent(params, false)?;
+    let op = if params["operation"] == "auto" || params["operation"].is_null() {
+        "auto"
+    } else if op == "add" {
+        "join"
+    } else {
+        op
+    };
+    let mut args = json!({"operation":op,"distance":if op=="cut" {-depth} else {depth}});
+    if start != 0. {
+        args["start_offset"] = json!(start);
+    }
+    if let Some(id) = params["source_feature_id"].as_u64().filter(|id| *id > 0) {
+        args["sketch"] = json!(id);
+    }
+    if op != "new" {
+        if let Some(body) = one_selected_body(&params["target_body"]) {
+            args["body"] = json!(body);
+        }
+    }
+    commands::scratch("extrude", &args)
+}
+
+pub(super) fn run(params: &Value) -> Result<String, PluginError> {
+    let timeline = export_timeline()?;
+    let sketch = selected_sketch(&timeline, params)?;
+    let id = sketch["id"]
+        .as_u64()
+        .ok_or_else(|| invalid("sketch", "missing sketch id"))?;
+    let plane = &sketch["plane"];
+    let attached = face_reference(plane, 0).is_some();
+    let (operation, depth, start) = extent(params, attached)?;
+    if start != 0. && plane["name"] == "XY" && !attached && depth.fract() == 0. && depth <= 64. {
+        let input = solidcraft_trivariate::json::parse(&timeline.to_string())
+            .map_err(|e| invalid("timeline", e))?;
+        let source = u32::try_from(id).map_err(|_| invalid("sketch", "id overflow"))?;
+        if let Ok(recipe) = solidcraft_trivariate::solidcraft_polygon::source_sketch_recipe(
+            &input,
+            source,
+            depth as i32,
+        ) {
+            return place(&recipe, start);
+        }
+    }
     // Retain the exact existing polygon path when it admits this input.
-    if operation == "new" && plane["name"] == "XY" && depth.fract() == 0. && depth <= 64. {
+    if start == 0. && operation == "new" && plane["name"] == "XY" && depth.fract() == 0. && depth <= 64. {
         let input = solidcraft_trivariate::json::parse(&timeline.to_string())
             .map_err(|e| invalid("timeline", e))?;
         let source = u32::try_from(id).map_err(|_| invalid("sketch", "id overflow"))?;
@@ -705,6 +781,7 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                 depth,
                 &format!("sketch{id}"),
             ) {
+                Ok(recipe) if start != 0. => return place(&recipe, start),
                 Ok(recipe) => match super::insert_section_history(&recipe)? {
                     Ok(result) => return Ok(result.to_string()),
                     Err(e) => ring_refusal = Some(e),
@@ -866,6 +943,9 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
                 return publish_treated_stock_cut(target, initial_volume, id, &result);
             }
         }
+    }
+    for i in 0..3 {
+        frame[0][i] += start * frame[3][i];
     }
     let model = build_native_profile(operation, spans, frame, depth, section)?;
     // The STEP exporter replays the source recipe and verifies boundary incidence.

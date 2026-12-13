@@ -165,7 +165,15 @@ fn authorize(name: &str, args: &str) -> Result<(), PluginError> {
 }
 
 pub(super) fn run(name: &str, args: &str) -> Result<String, PluginError> {
-    authorize(name, args)?;
+    if SCRATCH.contains(&name) {
+        let mode: Value = serde_json::from_str(&run("plugin.preview", "{}")?)
+            .map_err(|e| invalid("preview", e))?;
+        if mode["preview"] != true {
+            return Err(invalid("preview", "Scratch design required"));
+        }
+    } else {
+        authorize(name, args)?;
+    }
     crate::craft::plugin::commands::run(name, args)
 }
 
@@ -184,7 +192,7 @@ mod tests {
             .iter()
             .map(|s| s.as_str().unwrap())
             .collect::<BTreeSet<_>>();
-        assert_eq!(grants, COMMANDS.iter().copied().collect());
+        assert_eq!(grants, COMMANDS.iter().copied().chain(SCRATCH).collect());
         assert_eq!(
             manifest["runtime"]["permissions"]["command_groups"],
             json!(["file"])
@@ -241,4 +249,20 @@ mod tests {
         );
         assert!(verify_solid(&changed).is_err());
     }
+}
+
+// Keep proxy operations outside the publication allowlist even when the
+// manifest declares them. Recheck the host mode at the only call site.
+const SCRATCH: [&str; 4] = [
+    "solid.revolve",
+    "solid.extrude",
+    "solid.fillet",
+    "solid.chamfer",
+];
+pub(super) fn scratch(entry: &str, params: &Value) -> Result<String, PluginError> {
+    let name = format!("solid.{entry}");
+    if !SCRATCH.contains(&name.as_str()) {
+        return Err(invalid("preview", "Unknown preview command"));
+    }
+    run(&name, &params.to_string())
 }

@@ -349,3 +349,33 @@ pub fn closed_profile_from_spans(
     };
     Ok(contour(name.to_owned(), chain))
 }
+
+/// Place a fresh XY section at a signed start elevation. A rigid translation
+/// preserves the determinant, interface maps and material coverage. This is
+/// a static import, never an edit of an existing history.
+pub fn placed_section(recipe: &Json, start_mm: f64) -> Result<crate::nurbs_body::NurbsBody> {
+    let q = crate::tolerance::QUANTUM;
+    let ticks = grid_coordinate(start_mm * q.denominator as f64 / q.numerator as f64)?;
+    let dz = Q::new(
+        (i128::from(ticks) * q.numerator).into(),
+        q.denominator.into(),
+    );
+    let mut body = super::native_body_rings(recipe)?;
+    if !body.embedded_edges.is_empty() {
+        return Err("placed_section_embedded_edges");
+    }
+    for parent in &mut body.parents {
+        let net = parent
+            .controls
+            .iter()
+            .map(|p| {
+                let mut h = p.map(|x| Q::from_integer(x.into()));
+                h[2] = &h[2] + &dz * &h[3];
+                h
+            })
+            .collect::<Vec<_>>();
+        parent.controls = crate::exact::vector::encode_homogeneous_q(&net)?;
+    }
+    body.validate_interface_orientation()?;
+    Ok(body)
+}

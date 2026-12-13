@@ -1967,6 +1967,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         })
         .transpose()?
         .unwrap_or(false);
+    let second = crate::preview::second(params)?;
     if let Some(import) = section_edges::section_import(&body)? {
         let (face_items, edge_items): (Vec<_>, Vec<_>) = selection
             .iter()
@@ -1978,7 +1979,10 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                 "A face is selected. Pick one vertical edge of the native body.",
             ));
         }
-        return section_edges::apply(import, &body, entry, amount, &edge_items, whole_cap_contour);
+        return section_edges::apply(import, &body, entry, amount, second, &edge_items, whole_cap_contour);
+    }
+    if second.is_some() {
+        return Err(bad("distance2_mm", "Deux distances nécessitent un historique natif."));
     }
     if whole_cap_contour {
         return Err(bad(

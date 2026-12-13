@@ -8,6 +8,14 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ENGLISH = {
+    "Seconde distance (mm, 0 = identique)": "Second distance (mm, 0 = equal)",
+    "Normale": "One side", "Inversée": "Reverse",
+    "Symétrique (longueur totale)": "Symmetric (total length)",
+    "Deux côtés": "Two sides",
+    "Décalage du départ (mm)": "Start offset (mm)",
+    "Côté opposé (mm, deux côtés)": "Second depth (mm, two sides)",
+    "Aperçu indicatif SolidCraft. La validation recalcule la géométrie trivariée.": "SolidCraft preview. Apply rebuilds the native trivariate geometry.",
+    "Aperçu indicatif SolidCraft. La validation recalcule la géométrie trivariée. Direction et décalage pour Nouveau corps.": "SolidCraft preview. Apply rebuilds native geometry. Direction and offset require a new body.",
     "Construction volumique native et simulation élastique des corps NURBS.": "Native solid modelling and elastic analysis of NURBS bodies.",
     "Esquisse (0 = dernière)": "Sketch (0 = latest)",
     "Corps cible": "Target body",

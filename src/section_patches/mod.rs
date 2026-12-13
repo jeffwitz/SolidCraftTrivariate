@@ -67,7 +67,7 @@ pub use native_history::{
     PartitionChange, Rebuilt, Source, ThroughCutRequest, TransverseProfileRequest,
 };
 pub use pocket_rim::edit_blind_pocket_opening_rim;
-pub use sketch_input::{closed_profile_from_spans, section_recipe_from_spans, sketch_quarter_arc};
+pub use sketch_input::{placed_section, closed_profile_from_spans, section_recipe_from_spans, sketch_quarter_arc};
 pub use through_cut::{
     blind_pocket, blind_pocket_with_mode, through_cut, BlindPocketEdit, CircularBlindPocket,
     PocketConstruction, PocketConstructionMode, PocketEntry, PocketFrame, SlabSplit, ThroughCut,

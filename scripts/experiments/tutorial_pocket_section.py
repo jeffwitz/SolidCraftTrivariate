@@ -14,14 +14,14 @@ def candidates(points, vertices):
     return np.flatnonzero(((points >= lo - 1e-10) & (points <= hi + 1e-10)).all(1))
 
 
-def iga(folder, points):
+def iga(folder, points, solution="h2.json"):
     def read(name):
         return json.loads((folder / name).read_text())
 
     parents = {p["id"]: p for p in read("feature.json")["body"]["parents"]}
     material = read("job.json")["material"]
     values = np.full(len(points), np.nan)
-    for cell in read("h2.json")["sampled_cells"]:
+    for cell in read(solution)["sampled_cells"]:
         parent = parents[cell["native_parent_id"]]
 
         def sample(t, **options):
@@ -75,9 +75,14 @@ def fem(folder, points):
     return values
 
 
-def fields(folder):
+def grid():
     y, z = np.meshgrid((np.arange(400) + 0.5) / 50, (np.arange(360) + 0.5) / 50)
     points = np.column_stack((np.full(y.size, 4 + 1e-8), y.ravel(), z.ravel()))
+    return y, z, points
+
+
+def fields(folder):
+    y, z, points = grid()
     a = iga(folder, points).reshape(y.shape)
     print(
         "IGA missing outside opening",

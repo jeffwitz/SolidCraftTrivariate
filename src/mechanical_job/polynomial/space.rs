@@ -28,7 +28,7 @@ pub(super) struct Cell {
     geometry: RationalBezierMap,
     pub sectors: Vec<crate::nurbs_body::map_class::SectorCorner>,
     pub vertex: Option<[bool; 3]>,
-    pole: Option<[usize; 3]>,
+    pub(super) pole: Option<[usize; 3]>,
 }
 
 pub(super) fn index(n: usize) -> [usize; 3] {

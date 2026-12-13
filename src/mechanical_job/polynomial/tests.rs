@@ -351,3 +351,48 @@ fn collapsed_pole_trace_is_single_valued_under_refinement() {
     }
 }
 mod paired;
+
+#[test]
+fn automatic_continuity_matches_rotated_scaled_gauged_pairs() {
+    for seed in 0..50 {
+        let (body, job, energy, force) = box_pair(seed);
+        let result = run_body(&body, &job, Some(SingularQuadrature::Auto), false, 0, true).unwrap();
+        for (key, n) in [
+            ("c1_faces", 3),
+            ("c1_interparent_faces", 1),
+            ("independent_scalar_dofs", 54),
+            ("free_dofs", 135),
+        ] {
+            assert_eq!(
+                result.field(key).unwrap().number::<usize>().unwrap(),
+                n,
+                "{key} seed {seed}"
+            );
+        }
+        assert!(
+            (finite(result.field("strain_energy_n_mm").unwrap()).unwrap() / energy - 1.).abs()
+                < 1e-8
+        );
+        let got = vector(result.field("reaction_force_n").unwrap()).unwrap();
+        assert!(norm([0, 1, 2].map(|i| force[i] + got[i])) / norm(force) < 1e-8);
+    }
+}
+
+#[test]
+fn automatic_continuity_keeps_a_sheared_transition_c0() {
+    let (mut body, _, _, _) = box_pair(0);
+    let parent = &mut body.parents[1];
+    // Translate only the first interior control plane transversely.
+    let origin = parent.controls[0];
+    let tangent = parent.controls[1];
+    let axis = (0..3)
+        .find(|&a| tangent[a] * origin[3] != origin[a] * tangent[3])
+        .unwrap();
+    let plane = parent.shape[1] * parent.shape[2];
+    for p in &mut parent.controls[plane..2 * plane] {
+        p[axis] += p[3];
+    }
+    let s = space::build_certified(&body, 4).unwrap();
+    let plan = continuity::plan(&body, &s).unwrap();
+    assert_eq!((plan.matched, plan.inter, plan.total), (2, 0, 3));
+}

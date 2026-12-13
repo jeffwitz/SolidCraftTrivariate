@@ -16,7 +16,7 @@ new file mode 100644
 index 0000000..81d23d2
 --- /dev/null
 +++ b/crates/ui-egui/src/iga.rs
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,190 @@
 +//! Optional detached native study. Only a trusted local launcher sets these paths.
 +use serde_json::{Value, json};
 +use std::process::Command;
@@ -117,7 +117,7 @@ index 0000000..81d23d2
 +            }
 +        });
 +        ui.separator();
-+        ui.strong("Rust IGA · Q2 C⁰ · Gauss / Duffy");
++        ui.strong("Rust IGA · Q2 · Gauss / Duffy");
 +        let mut level = data["analysis_h_level"].as_u64().unwrap_or(0);
 +        ui.horizontal(|ui| {
 +            ui.label(label_text("Raffinement", "Refinement"));
@@ -126,6 +126,9 @@ index 0000000..81d23d2
 +            }
 +        });
 +        data["analysis_h_level"] = json!(level);
++        let mut auto = data["auto_continuity"].as_bool().unwrap_or(false);
++        ui.checkbox(&mut auto, label_text("C¹ automatique si compatible", "Automatic C¹ where compatible"));
++        data["auto_continuity"] = json!(auto);
 +        let mut order = data["order"].as_u64().unwrap();
 +        ui.horizontal(|ui| {
 +            ui.label("Quadrature");
@@ -167,7 +170,7 @@ index 0000000..81d23d2
 +        egui::Window::new(label_text("Étude IGA · variante", "IGA study · variant"))
 +            .default_pos([16., 161.])
 +            .default_width(310.)
-+            .default_height(530.)
++            .default_height(610.)
 +            .resizable(true)
 +            .vscroll(true)
 +            .show(ctx, |ui| {

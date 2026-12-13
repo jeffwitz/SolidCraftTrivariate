@@ -85,7 +85,7 @@ def identity(request):
     return {"uuid": uuid, "revision": revision, "study_id": study}
 
 
-def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0):
+def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, auto_continuity=False):
     output = run / "solution"
     args = [
         sys.executable,
@@ -101,6 +101,8 @@ def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0):
         "--output",
         output,
     ]
+    if auto_continuity:
+        args.append("--auto-continuity")
     if engine == "rust" and h_level:
         args.extend(["--h-level", str(h_level)])
     keys = (

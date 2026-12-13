@@ -82,3 +82,14 @@ make the diagnostic unavailable. Neither a small sample nor displacement
 continuity certifies pointwise stress accuracy or square integrability at
 a singular boundary. Run python3 scripts/check_traction_jump.py for affine
 pairs and refusals. See the [pocket diagnostic](../results/tutorial-pocket).
+
+## Automatic C¹ where compatible
+
+Leave the box unchecked for the published C⁰ reference. Checking it requests
+[selective gradient matching](automatic-q2-continuity.md) on the same
+geometry. Like a level change, this invalidates the displayed solution.
+The summary counts promoted cell faces, the subset between different parents
+and the remaining C⁰ faces. Zero between parents is a valid outcome.
+The per-face addresses in solution/result.json use two consecutive triples
+of zero-based cell index, local normal axis and lower (0) or upper (1) side.
+The companion includes the selected mode and counts in the result provenance.

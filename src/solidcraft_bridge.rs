@@ -19,7 +19,7 @@ pub(crate) fn validate_history_metadata(script: &Json) -> Result<(bool, bool), &
     let (newer, profile_sides) = match pair {
         ("solidcraft/66", "0.48.1") => (false, false),
         ("solidcraft/74", "0.51.2") => (true, false),
-        ("solidcraft/75", "0.52.0") => (true, true),
+        ("solidcraft/75", "0.52.0") | ("solidcraft/90", "0.63.0") => (true, true),
         _ => return Err("unsupported SolidCraft history metadata"),
     };
     if about.field("design")?.text()?.is_empty() || about.field("replay")?.text()?.is_empty() {
@@ -28,7 +28,30 @@ pub(crate) fn validate_history_metadata(script: &Json) -> Result<(bool, bool), &
     Ok((newer, profile_sides))
 }
 
-/// Validate a feature's exact keys, allowing only the known v74/v75 true flag.
+/// SolidCraft 0.63 can retain the requested names alongside the resolved
+/// ones. Only remove that redundant metadata when identity is unambiguous.
+/// Call after validating the exact host release pair.
+pub(crate) fn extrusion_fields<'a>(
+    script: &Json,
+    feature: &'a Json,
+) -> Result<std::borrow::Cow<'a, Json>, &'static str> {
+    use std::borrow::Cow;
+    let Ok(requested) = feature.field("requested_body_names") else {
+        return Ok(Cow::Borrowed(feature));
+    };
+    if script.field("about")?.field("format")?.text()? != "solidcraft/90"
+        || requested != feature.field("body_names")?
+    {
+        return Err("unsupported or ambiguous SolidCraft body names");
+    }
+    let Json::Object(mut fields) = feature.clone() else {
+        return Err("expected extrusion object");
+    };
+    fields.remove("requested_body_names");
+    Ok(Cow::Owned(Json::Object(fields)))
+}
+
+/// Validate a feature's exact keys, allowing only the known ordering flag.
 pub(crate) fn feature_keys(
     feature: &Json,
     required: &[&str],

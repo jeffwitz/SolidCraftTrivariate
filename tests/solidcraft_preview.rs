@@ -197,3 +197,42 @@ fn active_sketch_accepts_only_the_supported_host_order_flag() {
         assert!(descriptor(&input, 1).is_err());
     }
 }
+
+#[test]
+fn desktop_063_export_matches_the_source_and_rejects_mixed_versions() {
+    use solidcraft_trivariate::solidcraft_polygon::{extrude_preview, extrude_source_sketch};
+    let raw = include_str!("references/solidcraft-90-extrusion.json");
+    let script = parse(raw).unwrap();
+    assert_eq!(
+        extrude_preview(&script).unwrap(),
+        extrude_source_sketch(&script, 1, 3).unwrap()
+    );
+    for (before, after) in [
+        ("solidcraft/90", "solidcraft/75"),
+        ("0.63.0", "0.52.0"),
+        ("positive", "negative"),
+        ("new_body", "cut"),
+    ] {
+        let changed = raw.replace(before, after);
+        assert_ne!(changed, raw);
+        assert!(extrude_preview(&parse(&changed).unwrap()).is_err());
+    }
+}
+
+#[test]
+fn requested_body_name_must_agree_with_the_resolved_name_in_v90() {
+    use solidcraft_trivariate::solidcraft_polygon::extrude_preview;
+    let raw = include_str!("references/solidcraft-90-extrusion.json");
+    let named = raw.replace(
+        r#""body_names":"#,
+        r#""requested_body_names":["Body1"],"body_names":"#,
+    );
+    assert_ne!(raw, named);
+    let read = |s: &str| extrude_preview(&parse(s).unwrap());
+    assert_eq!(read(raw).unwrap(), read(&named).unwrap());
+    assert!(read(&named.replacen("Body1", "Other", 1)).is_err());
+    let older = named
+        .replace("solidcraft/90", "solidcraft/75")
+        .replace("0.63.0", "0.52.0");
+    assert!(read(&older).is_err());
+}

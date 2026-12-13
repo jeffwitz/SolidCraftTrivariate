@@ -639,7 +639,8 @@ fn extrusion_profiles(
         }
         _ => return Err("SolidCraft polygon import requires a sketch and extrusion"),
     };
-    let height = validate_extrude(extrude, sketch_id, &loops, newer, profile_sides)?;
+    let extrude = crate::solidcraft_bridge::extrusion_fields(script, extrude)?;
+    let height = validate_extrude(&extrude, sketch_id, &loops, newer, profile_sides)?;
     Ok((loops, height))
 }
 

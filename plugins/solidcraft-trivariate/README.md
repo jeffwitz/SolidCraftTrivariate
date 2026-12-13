@@ -16,7 +16,7 @@ Isolated-stock GUI and headless acceptance and one connected headless
 witness are qualified; general connected GUI remains open. See [current capabilities](../../docs/rtd/reference/current-capabilities.rst)
 and [native feature history](../../docs/rtd/reference/native-feature-history.rst).
 
-## Native Simulation workspace (SolidCraft 0.52.0)
+## Native Simulation workspace (SolidCraft 0.63.0)
 
 The Linux kit supplies the Rust solver for the current native revision.
 Install NumPy, SciPy and the Python VTK bindings for VTU field export, and
@@ -132,9 +132,9 @@ feature and renders the resulting body itself.
 The component imports the `craft:plugin@0.2.0` `commands` and `files` interfaces from
 SolidCraft's plugin contract. The workflow at
 `.github/workflows/solidcraft-trivariate-plugin.yml` builds it, checks it with the
-SolidCraft 0.52.0 CLI, tests the entries, and packages `plugin.json` with the component.
+SolidCraft 0.63.0 CLI, tests the entries, and packages `plugin.json` with the component.
 
-The plugin also exports SolidCraft 0.52.0’s UI provider. Its **Simulation**
+The plugin also exports SolidCraft 0.63.0’s UI provider. Its **Simulation**
 workspace opens the standard French dialogs for material, boundary picks,
 solver and results. See the [workspace contract](../../docs/capabilities/solidcraft-simulation-workspace.md).
 The added wire declarations and license notice appear in
@@ -242,7 +242,14 @@ favorites in **Change Parameters**, choose **Actualiser**, then save the
 document before opening it in FieldCraft. See [supported dimensions and
 expression replay](../../docs/capabilities/solidcraft-driving-dimensions.md).
 
-### Replaying the 0.52 desktop regressions
+### Replaying the 0.63 desktop regressions
+
+Version 0.6.6 accepts the SolidCraft 0.63.0 history format `solidcraft/90`.
+Optional requested extrusion names must match the resolved body names.
+The workspace reads only the UI section of the manifest. On design changes
+the listener replaces all six study fields with empty text through
+`ui.set-data`. SolidCraft 0.63 forbids `ui.clear-data` in listeners.
+No additional folder or command permissions are needed.
 
 Use the full development manifest and a fresh staging directory containing
 the component, icons and complete tests directory. From the repository root:

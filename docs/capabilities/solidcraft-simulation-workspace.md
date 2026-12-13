@@ -1,7 +1,7 @@
 # SolidCraft Simulation workspace
 
 **Capability.** A French workspace for linear isotropic native elasticity in
-SolidCraft 0.52.0. Select **Simulation** in the workspace switcher of a part.
+SolidCraft 0.63.0. Select **Simulation** in the workspace switcher of a part.
 The host owns the viewport, picking, browser, ribbon and parameter dialogs.
 
 1. Choose **Matériau** and set Young’s modulus in MPa and Poisson’s ratio.

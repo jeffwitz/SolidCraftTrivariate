@@ -39,19 +39,19 @@ jobs:
           wasm-tools component new "$RUNNER_TEMP/solidcraft-target/wasm32-unknown-unknown/release/solidcraft_trivariate_plugin.wasm" -o "$RUNNER_TEMP/solidcraft-trivariate.wasm"
           wasm-tools component wit "$RUNNER_TEMP/solidcraft-trivariate.wasm"
 
-      - name: Download and verify SolidCraft 0.52.0 CLI
+      - name: Download and verify SolidCraft 0.63.0 CLI
         shell: bash
         run: |
           set -euo pipefail
-          archive=solidcraft-0.52.0-linux-x86_64.deb
-          url="https://github.com/tangency-labs/solidcraft/releases/download/v0.52.0/$archive"
-          mkdir -p "$RUNNER_TEMP/solidcraft-0.52.0"
+          archive=solidcraft-0.63.0-linux-x86_64.deb
+          url="https://github.com/tangency-labs/solidcraft/releases/download/v0.63.0/$archive"
+          mkdir -p "$RUNNER_TEMP/solidcraft-0.63.0"
           curl -fsSL "$url" -o "$RUNNER_TEMP/$archive"
-          echo "ec5cc3caf73f0c2fba6e777a5cddb4f19575c05cbaa00bdb157ae17755b584d1  $RUNNER_TEMP/$archive" | sha256sum -c -
-          dpkg-deb -x "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/solidcraft-0.52.0"
-          test -x "$RUNNER_TEMP/solidcraft-0.52.0/usr/bin/solidcraft-cli"
-          "$RUNNER_TEMP/solidcraft-0.52.0/usr/bin/solidcraft-cli" --version | grep -F "0.52.0"
-          echo "$RUNNER_TEMP/solidcraft-0.52.0/usr/bin" >> "$GITHUB_PATH"
+          echo "0f056390b07df23b93fbb1d7880bf62728624ca7316621c11a9d5b66b9ace6da  $RUNNER_TEMP/$archive" | sha256sum -c -
+          dpkg-deb -x "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/solidcraft-0.63.0"
+          test -x "$RUNNER_TEMP/solidcraft-0.63.0/usr/bin/solidcraft-cli"
+          "$RUNNER_TEMP/solidcraft-0.63.0/usr/bin/solidcraft-cli" --version | grep -F "0.63.0"
+          echo "$RUNNER_TEMP/solidcraft-0.63.0/usr/bin" >> "$GITHUB_PATH"
 
       - name: Stage clean package and cases
         run: |
@@ -63,6 +63,7 @@ jobs:
           cp plugins/solidcraft-trivariate/tests/*.sc "$RUNNER_TEMP/solidcraft-trivariate-package/tests/"
           cp -R plugins/solidcraft-trivariate/tests/companion "$RUNNER_TEMP/solidcraft-trivariate-package/tests/"
           cp -R plugins/solidcraft-trivariate/tests/companion-bracket "$RUNNER_TEMP/solidcraft-trivariate-package/tests/"
+          cp -R plugins/solidcraft-trivariate/tests/companion-dimensions "$RUNNER_TEMP/solidcraft-trivariate-package/tests/"
           cp -R plugins/solidcraft-trivariate/tests/companion-unavailable "$RUNNER_TEMP/solidcraft-trivariate-package/tests/"
           cp -R plugins/solidcraft-trivariate/tests/invalid-descriptor "$RUNNER_TEMP/solidcraft-trivariate-package/tests/"
 
@@ -72,12 +73,14 @@ jobs:
       - name: Check component ABI and manifest
         run: solidcraft-cli plugin check "$RUNNER_TEMP/solidcraft-trivariate-package" --json
 
-      - name: Run every plugin case on SolidCraft 0.52.0
+      - name: Run every plugin case on SolidCraft 0.63.0
         run: solidcraft-cli plugin test "$RUNNER_TEMP/solidcraft-trivariate-package" --require-cases --json
 
       - name: Package installable plugin
         run: |
           plugin=$(python3 scripts/package_solidcraft_plugin.py "$RUNNER_TEMP/solidcraft-trivariate-package" dist)
+          ribbon=$(python3 scripts/package_solidcraft_plugin.py "$RUNNER_TEMP/solidcraft-trivariate-package" "$RUNNER_TEMP/ribbon" --design-ribbon)
+          echo "RIBBON_ZIP=$ribbon" >> "$GITHUB_ENV"
           echo "PLUGIN_ZIP=$plugin" >> "$GITHUB_ENV"
           python3 scripts/solidcraft_compact_desktop.py "$plugin" --profile "$RUNNER_TEMP/package-install" --prepare-only
           sha256sum "$plugin" > "$plugin.sha256"
@@ -92,8 +95,8 @@ jobs:
       - name: Inspect the compact desktop ribbon
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y "$RUNNER_TEMP/solidcraft-0.52.0-linux-x86_64.deb" xvfb xauth xdotool x11-apps imagemagick mesa-vulkan-drivers
-          xvfb-run -a -s '-screen 0 1920x1200x24' python3 scripts/check_compact_ribbon.py "$PLUGIN_ZIP" build/compact-ribbon
+          sudo apt-get install -y "$RUNNER_TEMP/solidcraft-0.63.0-linux-x86_64.deb" xvfb xauth xdotool x11-apps imagemagick mesa-vulkan-drivers
+          xvfb-run -a -s '-screen 0 1920x1200x24' python3 scripts/check_compact_ribbon.py "$RIBBON_ZIP" build/compact-ribbon
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
       - uses: actions/upload-artifact@v4

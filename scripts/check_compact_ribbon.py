@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
+import math
 import socket
 import subprocess
 import time
@@ -73,12 +75,14 @@ def main():
                     "--profile", str(out), "--prepare-only"], check=True)
     port = 27893
     with (out / "desktop.log").open("w") as log:
-        fixture = Path("plugins/solidcraft-trivariate/tests/face-box-add.sc").resolve()
+        cases = Path("plugins/solidcraft-trivariate/tests").resolve()
+        fixture = cases / "dimensions-base.sc"
+        shutil.copytree(cases / "companion-dimensions", out / "companion", dirs_exist_ok=True)
         app = subprocess.Popen(["solidcraft", "--new-instance", "--control", str(port),
                                 str(fixture)], env=env, stdout=log, stderr=log)
         try:
             expected = {"solidcraft-trivariate." + name for name in
-                        ("drill", "boolean", "fillet", "chamfer", "extrude")}
+                        ("extrude", "revolve", "fillet", "chamfer", "publish-dimensions", "refresh-dimensions")}
             names = set()
             for _ in range(90):
                 if app.poll() is not None:
@@ -97,55 +101,38 @@ def main():
             print("Visible commands:", sorted(visible), flush=True)
             if not expected <= visible or "tab:SKETCH" not in names:
                 raise RuntimeError("missing compact ribbon buttons: " + str(sorted(expected-visible)))
-            unwanted = {v for v in visible if not v.startswith("sketch.") and v not in expected}
+            unwanted = {v for v in visible if not v.startswith("sketch.") and v not in expected and v != "parameters.change"}
             tabs = names & {"tab:"+s for s in "MODEL SURFACE ASSEMBLE INSERT MANAGE VIEW INSPECT WELDMENTS".split()+["SHEET METAL"]}
             if unwanted or tabs:
                 raise RuntimeError(f"unexpected ribbon commands or tabs: {unwanted}, {tabs}")
-            # Select a real vertical box edge through the host picker contract.
-            # The plugin must turn this into the host's sparse edge reference.
-            execute(port, token, "select.set", {"items": [{"type": "edge", "body": "FaceIntegrationBox",
-                                                            "index": 8, "point": [0, 0, 6]}]})
-            click_handle(port, token, "button:solidcraft-trivariate.fillet")
-            time.sleep(1)
-            screenshot(windows[-1], out / "dialog.png")
-            # The dialog reads the selection and defaults radius_mm to 0.25.
-            click_handle(port, token, "plugin_dialog:run")
-            fillet_volume = 35999.83904862254
-            wait_volume(port, token, fillet_volume, "edge fillet")
-            save_and_reopen(port, token, out, "fillet", fillet_volume, env)
-            screenshot(windows[-1], out / "fillet-result.png")
-
-            # Reload the unmodified stock, select the top face and chamfer its
-            # boundary with the default 0.25 mm distance.
-            open_stock(port, token, fixture)
-            execute(port, token, "select.set", {"items": [{"type": "face", "body": "FaceIntegrationBox",
-                                                            "index": 0,
-                                                            "point": [15.94875162046673, 15.94875162046673, 12]}]})
-            click_handle(port, token, "button:solidcraft-trivariate.chamfer")
-            time.sleep(1)
-            screenshot(windows[-1], out / "chamfer-dialog.png")
-            click_handle(port, token, "plugin_dialog:run")
-            chamfer_volume = 35993.14583333333
-            wait_volume(port, token, chamfer_volume, "face chamfer")
-            save_and_reopen(port, token, out, "chamfer", chamfer_volume, env)
-            screenshot(windows[-1], out / "chamfer-result.png")
-
-            # Finally exercise the face-attached sketch extrusion with its
-            # default direction and length, then remeasure after reopening.
-            open_stock(port, token, fixture)
-            click_handle(port, token, "button:solidcraft-trivariate.extrude")
-            time.sleep(1)
-            screenshot(windows[-1], out / "face-extrude-dialog.png")
-            click_handle(port, token, "plugin_dialog:run")
-            # The fixture oracle measures +21.68888888889 mm³ at 2 mm.
-            expected_volume = 36000 + (36021.68888888889 - 36000) * (12 / 2)
-            try:
-                wait_volume(port, token, expected_volume, "face extrusion")
-            except RuntimeError:
-                screenshot(windows[-1], out / "face-extrude-failure.png")
-                raise
-            save_and_reopen(port, token, out, "face-extrude", expected_volume, env)
-            screenshot(windows[-1], out / "face-extrude-result.png")
+            # Start each action from an unmodified native document.
+            for action, source, volume in [
+                ("fillet", fixture, 384 - 12 * 0.25**2 * (1 - math.pi / 4)),
+                ("chamfer", fixture, 384 - 12 * 0.25**2 / 2),
+                ("extrude", cases / "sketch-only.sc", 184 * 12),
+                ("revolve", cases / "solid-shoulder.sc", math.pi * (60**2 * 8 + 8**2 * 42)),
+            ]:
+                if action != "fillet":
+                    open_stock(port, token, source)
+                if action in ("fillet", "chamfer"):
+                    execute(port, token, "select.set", {"items": [{
+                        "type": "edge", "body": "SolidCraft boundary",
+                        "index": 1, "point": [0, 0, 6],
+                    }]})
+                click_handle(port, token, "button:solidcraft-trivariate." + action)
+                time.sleep(1)
+                screenshot(windows[-1], out / f"{action}-dialog.png")
+                # Wait until preview has settled and click inside the actual
+                # window using the current layout, including any panel offset.
+                time.sleep(1)
+                run, = [h for h in control(port, token, "ui.handles")
+                        if h["name"] == "plugin_dialog:run"]
+                subprocess.run(["xdotool", "mousemove", "--window", windows[-1],
+                                str(round(run["x"])), str(round(run["y"])),
+                                "click", "1"], check=True)
+                wait_volume(port, token, volume, action)
+                save_and_reopen(port, token, out, action, volume, env)
+                screenshot(windows[-1], out / f"{action}-result.png")
         finally:
             app.terminate()
             app.wait(timeout=10)

@@ -125,7 +125,7 @@ def main() -> int:
     except (OSError, KeyError, TypeError, json.JSONDecodeError, ValueError) as error:
         print(f"plugin icon check failed: {error}", file=sys.stderr)
         return 1
-    print(f"SolidCraft 0.48.1 plugin icons: {len(icons)} SVGs, {len(EXPECTED)} exact command assignments; paths and portable SVG subset OK")
+    print(f"SolidCraft plugin icons: {len(icons)} SVGs, {len(EXPECTED)} exact command assignments; paths and portable SVG subset OK")
     return 0
 
 

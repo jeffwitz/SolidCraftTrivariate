@@ -282,7 +282,7 @@ The exact solution becomes classical twist. In Cartesian components,
 
 .. math::
 
-   \boldsymbol u=\frac{A z}{G R}(-y,x,0).
+   \mathbf{u}=\frac{A z}{G R}(-y,x,0).
 
 A straight quadratic tetrahedron can represent these components,
 although its faceted boundary still changes the problem. On the shaft's
@@ -293,7 +293,7 @@ Substituting in the exact solution gives
 
 .. math::
 
-   \boldsymbol u\circ\Phi
+   \mathbf{u}\circ\Phi
       =\frac{A}{G R}\frac{(-zY,zX,0)}{W}.
 
 This identifies a specific missing function. A polynomial numerator

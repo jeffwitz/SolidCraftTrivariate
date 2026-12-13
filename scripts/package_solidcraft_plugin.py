@@ -8,6 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ENGLISH = {
+    "Chaîne tangente (anciens corps uniquement)": "Tangent chain (legacy bodies only)",
     "Étendue": "Extent", "Sélection": "Selection",
     "Tout traverser (face d’extrémité)": "Through all (end face)",
     "Permuter les distances": "Flip distances",

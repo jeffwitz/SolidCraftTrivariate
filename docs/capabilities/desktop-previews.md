@@ -19,6 +19,11 @@ test. Explicitly select a sketch if the active and latest sketches differ.
 | Fillet | Radius, selected edges or native contour | Contour preview follows a closed, unbranched edge loop on one horizontal cap. All picks must belong to it. Native chains and grouped edges can differ from host edges. |
 | Chamfer | Equal distances, or second setback on native section history | Flip exchanges the two setbacks. Set the second distance to zero for equal setbacks. Native order follows the two incident design faces. |
 
+The tangent-chain option belongs to legacy stock treatments. Its default
+is on. Native histories retain their own selection and contour rules.
+The option is declared explicitly because conditional fields activate
+SolidCraft's strict input validation, including calls made from scripts.
+
 For a sketch at elevation zero, depth D and offset S, the axial ranges
 are [S,S+D], [S−D,S], [S−D/2,S+D/2] and [S−D₂,S+D].
 A shifted XY ring section is a static native body. Its homogeneous

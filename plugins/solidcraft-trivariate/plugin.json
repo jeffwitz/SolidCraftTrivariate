@@ -315,6 +315,11 @@
                   "eq": 0
                 }
               }
+            },
+            "tangent_chain": {
+              "type": "boolean",
+              "default": true,
+              "title": "Chaîne tangente (anciens corps uniquement)"
             }
           },
           "x-solidcraft-icon": "icons/chamfer.svg",
@@ -363,6 +368,11 @@
               "default": 0.25,
               "exclusiveMinimum": 0,
               "x-solidcraft-section": "Dimensions"
+            },
+            "tangent_chain": {
+              "type": "boolean",
+              "default": true,
+              "title": "Chaîne tangente (anciens corps uniquement)"
             }
           },
           "x-solidcraft-icon": "icons/fillet.svg",

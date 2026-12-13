@@ -1,6 +1,6 @@
 # User parameters for native extrusions
 
-**Capability.** SolidCraft 0.52, trivariate plugin 0.6.5, one native
+**Capability.** SolidCraft 0.63, trivariate plugin 0.6.6, one native
 extrusion with numeric height, no layered cuts and an optional sequence
 of circular blind pockets and cap treatments. Supported dimensions are
 height, pocket radius and depth and cap fillet radius. The host resolves

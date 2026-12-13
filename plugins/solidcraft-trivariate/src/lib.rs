@@ -23,12 +23,19 @@ struct Plugin;
 
 impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
-        let params: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
         // This read-only change listener has no host command or file authority.
         if entry == "simulation-clear" {
-            craft::plugin::ui::clear_data("etude")?;
+            // SolidCraft permits set-data only for listener panel updates.
+            let empty = ["etat", "moteur", "energie", "rx", "ry", "rz"].map(|key| {
+                craft::plugin::types::Datum {
+                    path: format!("/etude/{key}"),
+                    value: craft::plugin::types::Value::Text(String::new()),
+                }
+            });
+            craft::plugin::ui::set_data("etude", &empty)?;
             return Ok("null".to_owned());
         }
+        let params: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
         // The scratch preview cannot read document snapshots or update companion files.
         // Keep native edits and their persisted operands together on Apply.
         let mode = commands::run("plugin.preview", "{}")?;

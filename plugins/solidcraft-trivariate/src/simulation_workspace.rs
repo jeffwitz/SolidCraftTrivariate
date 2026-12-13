@@ -8,9 +8,10 @@ use crate::craft::plugin::ui::{
 impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
     fn describe() -> Declarations {
         // Read the same declarative source that the host displays for installation.
-        let manifest: serde_json::Value =
-            serde_json::from_str(include_str!("../plugin.json")).expect("packaged manifest");
-        let ws = &manifest["runtime"]["ui"]["workspaces"][0];
+        let ui: serde_json::Value =
+            serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/workspace.json")))
+                .expect("packaged manifest");
+        let ws = &ui["workspaces"][0];
         let text = |v: &serde_json::Value| v.as_str().expect("manifest text").to_owned();
         let strings = |v: &serde_json::Value| {
             v.as_array()
@@ -23,16 +24,15 @@ impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
             ui_version: 1,
             panels: vec![PanelSpec {
                 id: "etude".into(),
-                title: text(&manifest["runtime"]["ui"]["panels"][0]["title"]),
+                title: text(&ui["panels"][0]["title"]),
                 zones: vec![DockZone::Right],
                 layout: Layout {
                     root: 0,
                     nodes: vec![Node {
-                        widget: Widget::Form(
-                            FormSpec {
-                                bind: "/etude".into(),
-                                fields: manifest["runtime"]["ui"]["panels"][0]["layout"]["nodes"]
-                                    [0]["widget"]["form"]["fields"]
+                        widget: Widget::Form(FormSpec {
+                            bind: "/etude".into(),
+                            fields:
+                                ui["panels"][0]["layout"]["nodes"][0]["widget"]["form"]["fields"]
                                     .as_array()
                                     .unwrap()
                                     .iter()
@@ -44,8 +44,7 @@ impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
                                         on_change: None,
                                     })
                                     .collect(),
-                            },
-                        ),
+                        }),
                     }],
                 },
             }],

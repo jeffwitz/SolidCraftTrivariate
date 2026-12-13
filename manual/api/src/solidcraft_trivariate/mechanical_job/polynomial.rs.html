@@ -324,314 +324,359 @@
 <a href=#321 id=321 data-nosnippet>321</a>    auto: bool,
 <a href=#322 id=322 data-nosnippet>322</a>    local: <span class="prelude-ty">Option</span>&lt;(Vector, usize)&gt;,
 <a href=#323 id=323 data-nosnippet>323</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#324 id=324 data-nosnippet>324</a>    run_loaded(body, job, rule, diagnostic, steps, auto, local, |<span class="kw">_</span>, v| v)
-<a href=#325 id=325 data-nosnippet>325</a>}
-<a href=#326 id=326 data-nosnippet>326</a>
-<a href=#327 id=327 data-nosnippet>327</a><span class="comment">// Private spatial traction hook for exact-field verification. Public jobs
-<a href=#328 id=328 data-nosnippet>328</a>// continue to apply their prescribed constant vector without modification.
-<a href=#329 id=329 data-nosnippet>329</a></span><span class="kw">fn </span>run_loaded(
-<a href=#330 id=330 data-nosnippet>330</a>    body: <span class="kw-2">&amp;</span>NurbsBody,
-<a href=#331 id=331 data-nosnippet>331</a>    job: <span class="kw-2">&amp;</span>Json,
-<a href=#332 id=332 data-nosnippet>332</a>    rule: <span class="prelude-ty">Option</span>&lt;SingularQuadrature&gt;,
-<a href=#333 id=333 data-nosnippet>333</a>    diagnostic: bool,
-<a href=#334 id=334 data-nosnippet>334</a>    steps: usize,
-<a href=#335 id=335 data-nosnippet>335</a>    auto: bool,
-<a href=#336 id=336 data-nosnippet>336</a>    local: <span class="prelude-ty">Option</span>&lt;(Vector, usize)&gt;,
-<a href=#337 id=337 data-nosnippet>337</a>    field: <span class="kw">fn</span>(Vector, Vector) -&gt; Vector,
-<a href=#338 id=338 data-nosnippet>338</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#339 id=339 data-nosnippet>339</a>    job.keys(<span class="kw-2">&amp;</span>[
-<a href=#340 id=340 data-nosnippet>340</a>        <span class="string">"schema"</span>,
-<a href=#341 id=341 data-nosnippet>341</a>        <span class="string">"material"</span>,
-<a href=#342 id=342 data-nosnippet>342</a>        <span class="string">"formulation"</span>,
-<a href=#343 id=343 data-nosnippet>343</a>        <span class="string">"order"</span>,
-<a href=#344 id=344 data-nosnippet>344</a>        <span class="string">"plan"</span>,
-<a href=#345 id=345 data-nosnippet>345</a>        <span class="string">"supports"</span>,
-<a href=#346 id=346 data-nosnippet>346</a>        <span class="string">"loads"</span>,
-<a href=#347 id=347 data-nosnippet>347</a>    ])<span class="question-mark">?</span>;
-<a href=#348 id=348 data-nosnippet>348</a>    <span class="kw">if </span>job.field(<span class="string">"schema"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">? </span>!= <span class="string">"solidcraft_mechanical_job_v1"
-<a href=#349 id=349 data-nosnippet>349</a>        </span>|| job.field(<span class="string">"formulation"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">? </span>!= <span class="string">"displacement"
-<a href=#350 id=350 data-nosnippet>350</a>    </span>{
-<a href=#351 id=351 data-nosnippet>351</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected v1 displacement mechanical job"</span>);
-<a href=#352 id=352 data-nosnippet>352</a>    }
-<a href=#353 id=353 data-nosnippet>353</a>    <span class="kw">let </span>material = job.field(<span class="string">"material"</span>)<span class="question-mark">?</span>;
-<a href=#354 id=354 data-nosnippet>354</a>    material.keys(<span class="kw-2">&amp;</span>[<span class="string">"young_mpa"</span>, <span class="string">"poisson"</span>])<span class="question-mark">?</span>;
-<a href=#355 id=355 data-nosnippet>355</a>    <span class="kw">let </span>(lambda, mu) = isotropic_lame(
-<a href=#356 id=356 data-nosnippet>356</a>        finite(material.field(<span class="string">"young_mpa"</span>)<span class="question-mark">?</span>)<span class="question-mark">?</span>,
-<a href=#357 id=357 data-nosnippet>357</a>        finite(material.field(<span class="string">"poisson"</span>)<span class="question-mark">?</span>)<span class="question-mark">?</span>,
-<a href=#358 id=358 data-nosnippet>358</a>    )<span class="question-mark">?</span>;
-<a href=#359 id=359 data-nosnippet>359</a>    <span class="kw">let </span>order = job.field(<span class="string">"order"</span>)<span class="question-mark">?</span>.number::&lt;usize&gt;()<span class="question-mark">?</span>;
-<a href=#360 id=360 data-nosnippet>360</a>    <span class="kw">let </span>plan = parse_refinement_plan(job.field(<span class="string">"plan"</span>)<span class="question-mark">?</span>)<span class="question-mark">?</span>;
-<a href=#361 id=361 data-nosnippet>361</a>    <span class="kw">if </span>!plan.steps.is_empty() {
-<a href=#362 id=362 data-nosnippet>362</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"certified polynomial field currently requires no adaptive plan steps"</span>);
-<a href=#363 id=363 data-nosnippet>363</a>    }
-<a href=#364 id=364 data-nosnippet>364</a>    body.validate_interface_orientation()<span class="question-mark">?</span>;
-<a href=#365 id=365 data-nosnippet>365</a>    <span class="kw">let </span>space = <span class="kw">if </span>rule.is_some() {
-<a href=#366 id=366 data-nosnippet>366</a>        space::build_space(body, <span class="prelude-val">Some</span>(plan.max_cells), steps)<span class="question-mark">?
-<a href=#367 id=367 data-nosnippet>367</a>    </span>} <span class="kw">else </span>{
-<a href=#368 id=368 data-nosnippet>368</a>        space::build(body)<span class="question-mark">?
-<a href=#369 id=369 data-nosnippet>369</a>    </span>};
-<a href=#370 id=370 data-nosnippet>370</a>    <span class="kw">if </span>space.cells.len() &gt; plan.max_cells {
-<a href=#371 id=371 data-nosnippet>371</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"independent field exceeds the certified cell budget"</span>);
-<a href=#372 id=372 data-nosnippet>372</a>    }
-<a href=#373 id=373 data-nosnippet>373</a>    <span class="kw">let </span>fixed = supports(body, <span class="kw-2">&amp;</span>space, job.field(<span class="string">"supports"</span>)<span class="question-mark">?</span>, rule.is_some())<span class="question-mark">?</span>;
-<a href=#374 id=374 data-nosnippet>374</a>    <span class="kw">let </span>force = boundary_force(
-<a href=#375 id=375 data-nosnippet>375</a>        body,
-<a href=#376 id=376 data-nosnippet>376</a>        <span class="kw-2">&amp;</span>space,
-<a href=#377 id=377 data-nosnippet>377</a>        job.field(<span class="string">"loads"</span>)<span class="question-mark">?</span>,
-<a href=#378 id=378 data-nosnippet>378</a>        order,
-<a href=#379 id=379 data-nosnippet>379</a>        rule.is_some(),
-<a href=#380 id=380 data-nosnippet>380</a>        field,
-<a href=#381 id=381 data-nosnippet>381</a>    )<span class="question-mark">?</span>;
-<a href=#382 id=382 data-nosnippet>382</a>    <span class="kw">let </span>continuity = auto.then(|| continuity::plan(body, <span class="kw-2">&amp;</span>space)).transpose()<span class="question-mark">?</span>;
-<a href=#383 id=383 data-nosnippet>383</a>    <span class="kw">let </span>hierarchy = local
-<a href=#384 id=384 data-nosnippet>384</a>        .map(|(focus, target)| thb::build(<span class="kw-2">&amp;</span>space, steps, focus, target, <span class="kw-2">&amp;</span>fixed))
-<a href=#385 id=385 data-nosnippet>385</a>        .transpose()<span class="question-mark">?</span>;
-<a href=#386 id=386 data-nosnippet>386</a>    <span class="kw">let </span>lifts = fixed.each_ref().map(|ids| {
-<a href=#387 id=387 data-nosnippet>387</a>        <span class="kw">let </span>values = ids.iter().map(|<span class="kw-2">&amp;</span>i| (i, Ratio::zero())).collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
-<a href=#388 id=388 data-nosnippet>388</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(h) = <span class="kw-2">&amp;</span>hierarchy {
-<a href=#389 id=389 data-nosnippet>389</a>            <span class="kw">return </span><span class="kw">crate</span>::constraint_system::impose_on_lift(<span class="kw-2">&amp;</span>h.lift, <span class="kw-2">&amp;</span>values);
-<a href=#390 id=390 data-nosnippet>390</a>        }
-<a href=#391 id=391 data-nosnippet>391</a>        <span class="kw">match </span><span class="kw-2">&amp;</span>continuity {
-<a href=#392 id=392 data-nosnippet>392</a>            <span class="prelude-val">Some</span>(p) =&gt; continuity::nodal(
-<a href=#393 id=393 data-nosnippet>393</a>                <span class="kw-2">&amp;</span>space,
-<a href=#394 id=394 data-nosnippet>394</a>                <span class="kw">crate</span>::constraint_system::impose_on_lift(<span class="kw-2">&amp;</span>p.lift, <span class="kw-2">&amp;</span>values)<span class="question-mark">?</span>,
-<a href=#395 id=395 data-nosnippet>395</a>            ),
-<a href=#396 id=396 data-nosnippet>396</a>            <span class="prelude-val">None </span>=&gt; resolve(space.ndof, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>values),
-<a href=#397 id=397 data-nosnippet>397</a>        }
-<a href=#398 id=398 data-nosnippet>398</a>    });
-<a href=#399 id=399 data-nosnippet>399</a>    <span class="kw">let </span>[x, y, z] = lifts;
-<a href=#400 id=400 data-nosnippet>400</a>    <span class="kw">let </span>lifts = [x<span class="question-mark">?</span>, y<span class="question-mark">?</span>, z<span class="question-mark">?</span>];
-<a href=#401 id=401 data-nosnippet>401</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(h) = <span class="kw-2">&amp;</span>hierarchy {
-<a href=#402 id=402 data-nosnippet>402</a>        <span class="kw">if </span>lifts.iter().map(|l| l.free_roots.len()).sum::&lt;usize&gt;() != h.predicted {
-<a href=#403 id=403 data-nosnippet>403</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"THB support dimension mismatch"</span>);
-<a href=#404 id=404 data-nosnippet>404</a>        }
-<a href=#405 id=405 data-nosnippet>405</a>    }
-<a href=#406 id=406 data-nosnippet>406</a>    <span class="kw">let </span><span class="kw-2">mut </span>volume_quadrature_points = <span class="number">0usize</span>;
-<a href=#407 id=407 data-nosnippet>407</a>    <span class="kw">let </span><span class="kw-2">mut </span>volume_integration_subcells = <span class="number">0usize</span>;
-<a href=#408 id=408 data-nosnippet>408</a>    <span class="kw">let </span>assembly = assemble_sampled_weighted(
-<a href=#409 id=409 data-nosnippet>409</a>        space.ndof,
-<a href=#410 id=410 data-nosnippet>410</a>        space.cells.len(),
-<a href=#411 id=411 data-nosnippet>411</a>        lambda,
-<a href=#412 id=412 data-nosnippet>412</a>        mu,
-<a href=#413 id=413 data-nosnippet>413</a>        order,
-<a href=#414 id=414 data-nosnippet>414</a>        |i, gauss| {
-<a href=#415 id=415 data-nosnippet>415</a>            <span class="kw">let </span>points = <span class="kw">if </span>rule == <span class="prelude-val">Some</span>(SingularQuadrature::Auto)
-<a href=#416 id=416 data-nosnippet>416</a>                &amp;&amp; !space.cells[i].sectors.is_empty()
-<a href=#417 id=417 data-nosnippet>417</a>            {
-<a href=#418 id=418 data-nosnippet>418</a>                <span class="kw">crate</span>::extracted_space::quadrature::sector_points(gauss, <span class="kw-2">&amp;</span>space.cells[i].sectors)<span class="question-mark">?
-<a href=#419 id=419 data-nosnippet>419</a>            </span>} <span class="kw">else if let </span>(<span class="prelude-val">Some</span>(SingularQuadrature::Auto), <span class="prelude-val">Some</span>(vertex)) =
-<a href=#420 id=420 data-nosnippet>420</a>                (rule, space.cells[i].vertex)
-<a href=#421 id=421 data-nosnippet>421</a>            {
-<a href=#422 id=422 data-nosnippet>422</a>                <span class="kw">crate</span>::extracted_space::quadrature::vertex_points(gauss, vertex)<span class="question-mark">?
-<a href=#423 id=423 data-nosnippet>423</a>            </span>} <span class="kw">else </span>{
-<a href=#424 id=424 data-nosnippet>424</a>                cell_points(
-<a href=#425 id=425 data-nosnippet>425</a>                    gauss,
-<a href=#426 id=426 data-nosnippet>426</a>                    <span class="kw">if </span>rule == <span class="prelude-val">Some</span>(SingularQuadrature::Auto) {
-<a href=#427 id=427 data-nosnippet>427</a>                        <span class="kw-2">&amp;</span>space.cells[i].rails
-<a href=#428 id=428 data-nosnippet>428</a>                    } <span class="kw">else </span>{
-<a href=#429 id=429 data-nosnippet>429</a>                        <span class="kw-2">&amp;</span>[]
-<a href=#430 id=430 data-nosnippet>430</a>                    },
-<a href=#431 id=431 data-nosnippet>431</a>                )<span class="question-mark">?
-<a href=#432 id=432 data-nosnippet>432</a>            </span>};
-<a href=#433 id=433 data-nosnippet>433</a>            <span class="comment">// Every tensor box or Duffy prism contributes one q-by-q-by-q rule.
-<a href=#434 id=434 data-nosnippet>434</a>            </span>volume_quadrature_points += points.len();
-<a href=#435 id=435 data-nosnippet>435</a>            volume_integration_subcells += points.len() / gauss.len().pow(<span class="number">3</span>);
-<a href=#436 id=436 data-nosnippet>436</a>            <span class="prelude-val">Ok</span>(points)
-<a href=#437 id=437 data-nosnippet>437</a>        },
-<a href=#438 id=438 data-nosnippet>438</a>        |i, p| space.cells[i].sample(p),
-<a href=#439 id=439 data-nosnippet>439</a>        |<span class="kw">_</span>| [<span class="number">0.</span>; <span class="number">3</span>],
-<a href=#440 id=440 data-nosnippet>440</a>    )<span class="question-mark">?</span>;
-<a href=#441 id=441 data-nosnippet>441</a>    <span class="kw">let </span>solution = solve_constrained(<span class="kw-2">&amp;</span>assembly.stiffness, lifts.each_ref(), <span class="kw-2">&amp;</span>force, <span class="number">1e-12</span>, <span class="number">20000</span>)<span class="question-mark">?</span>;
-<a href=#442 id=442 data-nosnippet>442</a>    <span class="kw">let </span>u = <span class="kw-2">&amp;</span>solution.displacement_mm;
-<a href=#443 id=443 data-nosnippet>443</a>    <span class="kw">let </span>residual = assembly.stiffness.equilibrium_residual(u, <span class="kw-2">&amp;</span>force)<span class="question-mark">?</span>;
-<a href=#444 id=444 data-nosnippet>444</a>    <span class="kw">let </span>applied: Vector = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>].map(|c| force[c..].iter().step_by(<span class="number">3</span>).sum());
-<a href=#445 id=445 data-nosnippet>445</a>    <span class="kw">let </span>reactions: Vector = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>].map(|c| {
-<a href=#446 id=446 data-nosnippet>446</a>        <span class="kw">if </span>continuity.is_some() || hierarchy.is_some() {
-<a href=#447 id=447 data-nosnippet>447</a>            <span class="comment">// Work against a rigid translation. Internal constraint forces cancel.
-<a href=#448 id=448 data-nosnippet>448</a>            </span>-residual[c..].iter().step_by(<span class="number">3</span>).sum::&lt;f64&gt;()
-<a href=#449 id=449 data-nosnippet>449</a>        } <span class="kw">else </span>{
-<a href=#450 id=450 data-nosnippet>450</a>            fixed[c].iter().map(|d| -residual[<span class="number">3 </span>* d + c]).sum()
-<a href=#451 id=451 data-nosnippet>451</a>        }
-<a href=#452 id=452 data-nosnippet>452</a>    });
-<a href=#453 id=453 data-nosnippet>453</a>    <span class="kw">let </span><span class="kw-2">mut </span>result = object([
-<a href=#454 id=454 data-nosnippet>454</a>        (<span class="string">"engine"</span>, text(<span class="string">"rust"</span>)),
-<a href=#455 id=455 data-nosnippet>455</a>        (<span class="string">"field_basis"</span>, text(<span class="string">"polynomial_Q2_C0"</span>)),
-<a href=#456 id=456 data-nosnippet>456</a>        (<span class="string">"analysis_subdivisions"</span>, n(steps)),
-<a href=#457 id=457 data-nosnippet>457</a>        (
-<a href=#458 id=458 data-nosnippet>458</a>            <span class="string">"analysis_refinement"</span>,
-<a href=#459 id=459 data-nosnippet>459</a>            text(<span class="kw">if </span>steps == <span class="number">1 </span>{
-<a href=#460 id=460 data-nosnippet>460</a>                <span class="string">"none"
-<a href=#461 id=461 data-nosnippet>461</a>            </span>} <span class="kw">else </span>{
-<a href=#462 id=462 data-nosnippet>462</a>                <span class="string">"exact_uniform_bezier_restriction"
-<a href=#463 id=463 data-nosnippet>463</a>            </span>}),
-<a href=#464 id=464 data-nosnippet>464</a>        ),
-<a href=#465 id=465 data-nosnippet>465</a>        (<span class="string">"q"</span>, n(order)),
-<a href=#466 id=466 data-nosnippet>466</a>        (<span class="string">"volume_quadrature_points"</span>, n(volume_quadrature_points)),
-<a href=#467 id=467 data-nosnippet>467</a>        (
-<a href=#468 id=468 data-nosnippet>468</a>            <span class="string">"volume_integration_subcells"</span>,
-<a href=#469 id=469 data-nosnippet>469</a>            n(volume_integration_subcells),
-<a href=#470 id=470 data-nosnippet>470</a>        ),
-<a href=#471 id=471 data-nosnippet>471</a>        (<span class="string">"cells"</span>, n(space.cells.len())),
-<a href=#472 id=472 data-nosnippet>472</a>        (<span class="string">"parents"</span>, n(body.parents.len())),
-<a href=#473 id=473 data-nosnippet>473</a>        (<span class="string">"scalar_dofs"</span>, n(space.ndof)),
-<a href=#474 id=474 data-nosnippet>474</a>        (<span class="string">"vector_dofs"</span>, n(<span class="number">3 </span>* space.ndof)),
-<a href=#475 id=475 data-nosnippet>475</a>        (<span class="string">"free_dofs"</span>, n(solution.reduced_values.len())),
-<a href=#476 id=476 data-nosnippet>476</a>        (<span class="string">"strain_energy_n_mm"</span>, n(solution.strain_energy_n_mm)),
-<a href=#477 id=477 data-nosnippet>477</a>        (<span class="string">"relative_residual"</span>, n(solution.relative_residual)),
-<a href=#478 id=478 data-nosnippet>478</a>        (
-<a href=#479 id=479 data-nosnippet>479</a>            <span class="string">"compliance_n_mm"</span>,
-<a href=#480 id=480 data-nosnippet>480</a>            n(force.iter().zip(u).map(|(a, b)| a * b).sum::&lt;f64&gt;()),
-<a href=#481 id=481 data-nosnippet>481</a>        ),
-<a href=#482 id=482 data-nosnippet>482</a>        (
-<a href=#483 id=483 data-nosnippet>483</a>            <span class="string">"integrated_volume_mm3"</span>,
-<a href=#484 id=484 data-nosnippet>484</a>            n(assembly.stiffness.integrated_volume),
-<a href=#485 id=485 data-nosnippet>485</a>        ),
-<a href=#486 id=486 data-nosnippet>486</a>        (<span class="string">"applied_force_n"</span>, numbers(applied)),
-<a href=#487 id=487 data-nosnippet>487</a>        (<span class="string">"reaction_force_n"</span>, numbers(reactions)),
-<a href=#488 id=488 data-nosnippet>488</a>        (
-<a href=#489 id=489 data-nosnippet>489</a>            <span class="string">"sampled_cells"</span>,
-<a href=#490 id=490 data-nosnippet>490</a>            Json::Array(
-<a href=#491 id=491 data-nosnippet>491</a>                space
-<a href=#492 id=492 data-nosnippet>492</a>                    .cells
-<a href=#493 id=493 data-nosnippet>493</a>                    .iter()
-<a href=#494 id=494 data-nosnippet>494</a>                    .map(|c| cell_output(c, body, u, rule.is_some(), diagnostic, lambda, mu))
-<a href=#495 id=495 data-nosnippet>495</a>                    .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>,
-<a href=#496 id=496 data-nosnippet>496</a>            ),
-<a href=#497 id=497 data-nosnippet>497</a>        ),
-<a href=#498 id=498 data-nosnippet>498</a>    ]);
-<a href=#499 id=499 data-nosnippet>499</a>    <span class="kw">if </span>steps.is_power_of_two() {
-<a href=#500 id=500 data-nosnippet>500</a>        <span class="kw">if let </span>Json::Object(fields) = <span class="kw-2">&amp;mut </span>result {
-<a href=#501 id=501 data-nosnippet>501</a>            fields.insert(<span class="string">"analysis_h_level"</span>.into(), n(steps.ilog2()));
-<a href=#502 id=502 data-nosnippet>502</a>        }
-<a href=#503 id=503 data-nosnippet>503</a>    }
-<a href=#504 id=504 data-nosnippet>504</a>    <span class="kw">if </span>rule.is_none() {
-<a href=#505 id=505 data-nosnippet>505</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(result);
-<a href=#506 id=506 data-nosnippet>506</a>    }
-<a href=#507 id=507 data-nosnippet>507</a>    <span class="kw">if let </span>Json::Object(fields) = <span class="kw-2">&amp;mut </span>result {
-<a href=#508 id=508 data-nosnippet>508</a>        fields.insert(
-<a href=#509 id=509 data-nosnippet>509</a>            <span class="string">"quadrature"</span>.into(),
-<a href=#510 id=510 data-nosnippet>510</a>            text(<span class="kw">if </span>rule == <span class="prelude-val">Some</span>(SingularQuadrature::Auto) {
-<a href=#511 id=511 data-nosnippet>511</a>                <span class="string">"certified-auto"
-<a href=#512 id=512 data-nosnippet>512</a>            </span>} <span class="kw">else </span>{
-<a href=#513 id=513 data-nosnippet>513</a>                <span class="string">"tensor"
-<a href=#514 id=514 data-nosnippet>514</a>            </span>}),
-<a href=#515 id=515 data-nosnippet>515</a>        );
-<a href=#516 id=516 data-nosnippet>516</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(h) = hierarchy {
-<a href=#517 id=517 data-nosnippet>517</a>            fields.insert(<span class="string">"field_basis"</span>.into(), text(<span class="string">"polynomial_Q2_THB"</span>));
-<a href=#518 id=518 data-nosnippet>518</a>            fields.insert(<span class="string">"independent_scalar_dofs"</span>.into(), n(h.lift.free_roots.len()));
-<a href=#519 id=519 data-nosnippet>519</a>            fields.insert(<span class="string">"thb_fine"</span>.into(), n(h.fine));
-<a href=#520 id=520 data-nosnippet>520</a>            fields.insert(<span class="string">"thb_marked"</span>.into(), n(h.marked));
-<a href=#521 id=521 data-nosnippet>521</a>            fields.insert(<span class="string">"thb_radius_nm"</span>.into(), n(h.radius_nm <span class="kw">as </span>usize));
-<a href=#522 id=522 data-nosnippet>522</a>        }
-<a href=#523 id=523 data-nosnippet>523</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = continuity {
-<a href=#524 id=524 data-nosnippet>524</a>            fields.insert(<span class="string">"continuity"</span>.into(), text(<span class="string">"auto"</span>));
-<a href=#525 id=525 data-nosnippet>525</a>            fields.insert(
-<a href=#526 id=526 data-nosnippet>526</a>                <span class="string">"c1_cell_pairs"</span>.into(),
-<a href=#527 id=527 data-nosnippet>527</a>                Json::Array(p.pairs.into_iter().map(numbers).collect()),
-<a href=#528 id=528 data-nosnippet>528</a>            );
-<a href=#529 id=529 data-nosnippet>529</a>            fields.insert(<span class="string">"c1_faces"</span>.into(), n(p.matched));
-<a href=#530 id=530 data-nosnippet>530</a>            fields.insert(<span class="string">"c1_interparent_faces"</span>.into(), n(p.inter));
-<a href=#531 id=531 data-nosnippet>531</a>            fields.insert(<span class="string">"c0_only_faces"</span>.into(), n(p.total - p.matched));
-<a href=#532 id=532 data-nosnippet>532</a>            fields.insert(<span class="string">"independent_scalar_dofs"</span>.into(), n(p.lift.free_roots.len()));
-<a href=#533 id=533 data-nosnippet>533</a>            <span class="kw">if </span>p.matched &gt; <span class="number">0 </span>{
-<a href=#534 id=534 data-nosnippet>534</a>                fields.insert(<span class="string">"field_basis"</span>.into(), text(<span class="string">"polynomial_Q2_selective_C1"</span>));
-<a href=#535 id=535 data-nosnippet>535</a>            }
-<a href=#536 id=536 data-nosnippet>536</a>        }
-<a href=#537 id=537 data-nosnippet>537</a>        <span class="kw">if </span>diagnostic {
-<a href=#538 id=538 data-nosnippet>538</a>            <span class="kw">let </span>k = <span class="kw-2">&amp;</span>assembly.stiffness;
-<a href=#539 id=539 data-nosnippet>539</a>            fields.insert(
-<a href=#540 id=540 data-nosnippet>540</a>                <span class="string">"stiffness"</span>.into(),
-<a href=#541 id=541 data-nosnippet>541</a>                object([
-<a href=#542 id=542 data-nosnippet>542</a>                    (<span class="string">"offsets"</span>, numbers(k.offsets.iter())),
-<a href=#543 id=543 data-nosnippet>543</a>                    (<span class="string">"columns"</span>, numbers(k.columns.iter())),
-<a href=#544 id=544 data-nosnippet>544</a>                    (
-<a href=#545 id=545 data-nosnippet>545</a>                        <span class="string">"blocks"</span>,
-<a href=#546 id=546 data-nosnippet>546</a>                        Json::Array(
-<a href=#547 id=547 data-nosnippet>547</a>                            k.values
-<a href=#548 id=548 data-nosnippet>548</a>                                .iter()
-<a href=#549 id=549 data-nosnippet>549</a>                                .map(|m| numbers(m.iter().flatten()))
-<a href=#550 id=550 data-nosnippet>550</a>                                .collect(),
-<a href=#551 id=551 data-nosnippet>551</a>                        ),
-<a href=#552 id=552 data-nosnippet>552</a>                    ),
-<a href=#553 id=553 data-nosnippet>553</a>                ]),
-<a href=#554 id=554 data-nosnippet>554</a>            );
-<a href=#555 id=555 data-nosnippet>555</a>            fields.insert(<span class="string">"nodal_load_n"</span>.into(), numbers(force.iter()));
-<a href=#556 id=556 data-nosnippet>556</a>        }
-<a href=#557 id=557 data-nosnippet>557</a>    }
-<a href=#558 id=558 data-nosnippet>558</a>    <span class="prelude-val">Ok</span>(result)
-<a href=#559 id=559 data-nosnippet>559</a>}
-<a href=#560 id=560 data-nosnippet>560</a>
-<a href=#561 id=561 data-nosnippet>561</a><span class="doccomment">/// Volume integration policy for certified simple boundary rails.
-<a href=#562 id=562 data-nosnippet>562</a></span><span class="attr">#[derive(Clone, Copy, PartialEq, Eq)]
-<a href=#563 id=563 data-nosnippet>563</a></span><span class="kw">pub enum </span>SingularQuadrature {
-<a href=#564 id=564 data-nosnippet>564</a>    Auto,
-<a href=#565 id=565 data-nosnippet>565</a>    Tensor,
-<a href=#566 id=566 data-nosnippet>566</a>}
-<a href=#567 id=567 data-nosnippet>567</a>
-<a href=#568 id=568 data-nosnippet>568</a><span class="kw">pub fn </span>solve_certified_polynomial_native(
-<a href=#569 id=569 data-nosnippet>569</a>    feature: <span class="kw-2">&amp;</span>Json,
-<a href=#570 id=570 data-nosnippet>570</a>    job: <span class="kw-2">&amp;</span>Json,
-<a href=#571 id=571 data-nosnippet>571</a>    rule: SingularQuadrature,
-<a href=#572 id=572 data-nosnippet>572</a>    diagnostic: bool,
-<a href=#573 id=573 data-nosnippet>573</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#574 id=574 data-nosnippet>574</a>    solve_certified_polynomial_native_at_h_level(feature, job, rule, <span class="number">0</span>, diagnostic)
-<a href=#575 id=575 data-nosnippet>575</a>}
-<a href=#576 id=576 data-nosnippet>576</a>
-<a href=#577 id=577 data-nosnippet>577</a><span class="doccomment">/// Solve with an exact uniform h refinement of the temporary native support.
-<a href=#578 id=578 data-nosnippet>578</a>/// The replayed persistent definition is never changed by this operation.
-<a href=#579 id=579 data-nosnippet>579</a></span><span class="kw">pub fn </span>solve_certified_polynomial_native_at_h_level(
-<a href=#580 id=580 data-nosnippet>580</a>    feature: <span class="kw-2">&amp;</span>Json,
-<a href=#581 id=581 data-nosnippet>581</a>    job: <span class="kw-2">&amp;</span>Json,
-<a href=#582 id=582 data-nosnippet>582</a>    rule: SingularQuadrature,
-<a href=#583 id=583 data-nosnippet>583</a>    h_level: usize,
-<a href=#584 id=584 data-nosnippet>584</a>    diagnostic: bool,
-<a href=#585 id=585 data-nosnippet>585</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#586 id=586 data-nosnippet>586</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
-<a href=#587 id=587 data-nosnippet>587</a>    solve_body(<span class="kw-2">&amp;</span>body, job, <span class="prelude-val">Some</span>(rule), diagnostic, h_level)
-<a href=#588 id=588 data-nosnippet>588</a>}
-<a href=#589 id=589 data-nosnippet>589</a>
-<a href=#590 id=590 data-nosnippet>590</a><span class="doccomment">/// Reconstruct the native definition and certify every geometric span before analysis.
-<a href=#591 id=591 data-nosnippet>591</a></span><span class="kw">pub fn </span>solve_polynomial_native(feature: <span class="kw-2">&amp;</span>Json, job: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#592 id=592 data-nosnippet>592</a>    <span class="kw">let </span>certified = NativeFeature::from_json(feature)<span class="question-mark">?</span>.regular_analysis_parents()<span class="question-mark">?</span>;
-<a href=#593 id=593 data-nosnippet>593</a>    solve_body(<span class="kw-2">&amp;</span>certified, job, <span class="prelude-val">None</span>, <span class="bool-val">false</span>, <span class="number">0</span>)
-<a href=#594 id=594 data-nosnippet>594</a>}
-<a href=#595 id=595 data-nosnippet>595</a>
-<a href=#596 id=596 data-nosnippet>596</a><span class="attr">#[cfg(test)]
-<a href=#597 id=597 data-nosnippet>597</a></span><span class="kw">mod </span>tests;
-<a href=#598 id=598 data-nosnippet>598</a>
-<a href=#599 id=599 data-nosnippet>599</a><span class="doccomment">/// Match physical gradients only on faces with certified compatible inward jets.
-<a href=#600 id=600 data-nosnippet>600</a></span><span class="kw">pub fn </span>solve_certified_auto_continuity(
-<a href=#601 id=601 data-nosnippet>601</a>    feature: <span class="kw-2">&amp;</span>Json,
-<a href=#602 id=602 data-nosnippet>602</a>    job: <span class="kw-2">&amp;</span>Json,
-<a href=#603 id=603 data-nosnippet>603</a>    rule: SingularQuadrature,
-<a href=#604 id=604 data-nosnippet>604</a>    h_level: usize,
-<a href=#605 id=605 data-nosnippet>605</a>    diagnostic: bool,
-<a href=#606 id=606 data-nosnippet>606</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
-<a href=#607 id=607 data-nosnippet>607</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
-<a href=#608 id=608 data-nosnippet>608</a>    run_body(
-<a href=#609 id=609 data-nosnippet>609</a>        <span class="kw-2">&amp;</span>body,
-<a href=#610 id=610 data-nosnippet>610</a>        job,
-<a href=#611 id=611 data-nosnippet>611</a>        <span class="prelude-val">Some</span>(rule),
-<a href=#612 id=612 data-nosnippet>612</a>        diagnostic,
-<a href=#613 id=613 data-nosnippet>613</a>        refinement::factor(h_level)<span class="question-mark">?</span>,
-<a href=#614 id=614 data-nosnippet>614</a>        <span class="bool-val">true</span>,
-<a href=#615 id=615 data-nosnippet>615</a>    )
+<a href=#324 id=324 data-nosnippet>324</a>    run_loaded(
+<a href=#325 id=325 data-nosnippet>325</a>        body,
+<a href=#326 id=326 data-nosnippet>326</a>        job,
+<a href=#327 id=327 data-nosnippet>327</a>        rule,
+<a href=#328 id=328 data-nosnippet>328</a>        diagnostic,
+<a href=#329 id=329 data-nosnippet>329</a>        steps,
+<a href=#330 id=330 data-nosnippet>330</a>        auto,
+<a href=#331 id=331 data-nosnippet>331</a>        local,
+<a href=#332 id=332 data-nosnippet>332</a>        |<span class="kw">_</span>, v| v,
+<a href=#333 id=333 data-nosnippet>333</a>        <span class="attr">#[cfg(test)]
+<a href=#334 id=334 data-nosnippet>334</a>        </span><span class="bool-val">false</span>,
+<a href=#335 id=335 data-nosnippet>335</a>    )
+<a href=#336 id=336 data-nosnippet>336</a>}
+<a href=#337 id=337 data-nosnippet>337</a>
+<a href=#338 id=338 data-nosnippet>338</a><span class="comment">// Private spatial traction hook for exact-field verification. Public jobs
+<a href=#339 id=339 data-nosnippet>339</a>// continue to apply their prescribed constant vector without modification.
+<a href=#340 id=340 data-nosnippet>340</a></span><span class="kw">fn </span>run_loaded(
+<a href=#341 id=341 data-nosnippet>341</a>    body: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#342 id=342 data-nosnippet>342</a>    job: <span class="kw-2">&amp;</span>Json,
+<a href=#343 id=343 data-nosnippet>343</a>    rule: <span class="prelude-ty">Option</span>&lt;SingularQuadrature&gt;,
+<a href=#344 id=344 data-nosnippet>344</a>    diagnostic: bool,
+<a href=#345 id=345 data-nosnippet>345</a>    steps: usize,
+<a href=#346 id=346 data-nosnippet>346</a>    auto: bool,
+<a href=#347 id=347 data-nosnippet>347</a>    local: <span class="prelude-ty">Option</span>&lt;(Vector, usize)&gt;,
+<a href=#348 id=348 data-nosnippet>348</a>    field: <span class="kw">fn</span>(Vector, Vector) -&gt; Vector,
+<a href=#349 id=349 data-nosnippet>349</a>    <span class="attr">#[cfg(test)] </span>rational: bool,
+<a href=#350 id=350 data-nosnippet>350</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#351 id=351 data-nosnippet>351</a>    job.keys(<span class="kw-2">&amp;</span>[
+<a href=#352 id=352 data-nosnippet>352</a>        <span class="string">"schema"</span>,
+<a href=#353 id=353 data-nosnippet>353</a>        <span class="string">"material"</span>,
+<a href=#354 id=354 data-nosnippet>354</a>        <span class="string">"formulation"</span>,
+<a href=#355 id=355 data-nosnippet>355</a>        <span class="string">"order"</span>,
+<a href=#356 id=356 data-nosnippet>356</a>        <span class="string">"plan"</span>,
+<a href=#357 id=357 data-nosnippet>357</a>        <span class="string">"supports"</span>,
+<a href=#358 id=358 data-nosnippet>358</a>        <span class="string">"loads"</span>,
+<a href=#359 id=359 data-nosnippet>359</a>    ])<span class="question-mark">?</span>;
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="kw">if </span>job.field(<span class="string">"schema"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">? </span>!= <span class="string">"solidcraft_mechanical_job_v1"
+<a href=#361 id=361 data-nosnippet>361</a>        </span>|| job.field(<span class="string">"formulation"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">? </span>!= <span class="string">"displacement"
+<a href=#362 id=362 data-nosnippet>362</a>    </span>{
+<a href=#363 id=363 data-nosnippet>363</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected v1 displacement mechanical job"</span>);
+<a href=#364 id=364 data-nosnippet>364</a>    }
+<a href=#365 id=365 data-nosnippet>365</a>    <span class="kw">let </span>material = job.field(<span class="string">"material"</span>)<span class="question-mark">?</span>;
+<a href=#366 id=366 data-nosnippet>366</a>    material.keys(<span class="kw-2">&amp;</span>[<span class="string">"young_mpa"</span>, <span class="string">"poisson"</span>])<span class="question-mark">?</span>;
+<a href=#367 id=367 data-nosnippet>367</a>    <span class="kw">let </span>(lambda, mu) = isotropic_lame(
+<a href=#368 id=368 data-nosnippet>368</a>        finite(material.field(<span class="string">"young_mpa"</span>)<span class="question-mark">?</span>)<span class="question-mark">?</span>,
+<a href=#369 id=369 data-nosnippet>369</a>        finite(material.field(<span class="string">"poisson"</span>)<span class="question-mark">?</span>)<span class="question-mark">?</span>,
+<a href=#370 id=370 data-nosnippet>370</a>    )<span class="question-mark">?</span>;
+<a href=#371 id=371 data-nosnippet>371</a>    <span class="kw">let </span>order = job.field(<span class="string">"order"</span>)<span class="question-mark">?</span>.number::&lt;usize&gt;()<span class="question-mark">?</span>;
+<a href=#372 id=372 data-nosnippet>372</a>    <span class="kw">let </span>plan = parse_refinement_plan(job.field(<span class="string">"plan"</span>)<span class="question-mark">?</span>)<span class="question-mark">?</span>;
+<a href=#373 id=373 data-nosnippet>373</a>    <span class="kw">if </span>!plan.steps.is_empty() {
+<a href=#374 id=374 data-nosnippet>374</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"certified polynomial field currently requires no adaptive plan steps"</span>);
+<a href=#375 id=375 data-nosnippet>375</a>    }
+<a href=#376 id=376 data-nosnippet>376</a>    body.validate_interface_orientation()<span class="question-mark">?</span>;
+<a href=#377 id=377 data-nosnippet>377</a>    <span class="kw">let </span>space = <span class="kw">if </span>rule.is_some() {
+<a href=#378 id=378 data-nosnippet>378</a>        space::build_space(body, <span class="prelude-val">Some</span>(plan.max_cells), steps)<span class="question-mark">?
+<a href=#379 id=379 data-nosnippet>379</a>    </span>} <span class="kw">else </span>{
+<a href=#380 id=380 data-nosnippet>380</a>        space::build(body)<span class="question-mark">?
+<a href=#381 id=381 data-nosnippet>381</a>    </span>};
+<a href=#382 id=382 data-nosnippet>382</a>    <span class="kw">if </span>space.cells.len() &gt; plan.max_cells {
+<a href=#383 id=383 data-nosnippet>383</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"independent field exceeds the certified cell budget"</span>);
+<a href=#384 id=384 data-nosnippet>384</a>    }
+<a href=#385 id=385 data-nosnippet>385</a>    <span class="attr">#[cfg(test)]
+<a href=#386 id=386 data-nosnippet>386</a>    </span><span class="kw">let </span>(space, weights) = {
+<a href=#387 id=387 data-nosnippet>387</a>        <span class="kw">let </span><span class="kw-2">mut </span>space = space;
+<a href=#388 id=388 data-nosnippet>388</a>        <span class="kw">let </span>weights = rational
+<a href=#389 id=389 data-nosnippet>389</a>            .then(|| shaft_weights::attach(body, <span class="kw-2">&amp;mut </span>space))
+<a href=#390 id=390 data-nosnippet>390</a>            .transpose()<span class="question-mark">?</span>;
+<a href=#391 id=391 data-nosnippet>391</a>        (space, weights)
+<a href=#392 id=392 data-nosnippet>392</a>    };
+<a href=#393 id=393 data-nosnippet>393</a>    <span class="kw">let </span>fixed = supports(body, <span class="kw-2">&amp;</span>space, job.field(<span class="string">"supports"</span>)<span class="question-mark">?</span>, rule.is_some())<span class="question-mark">?</span>;
+<a href=#394 id=394 data-nosnippet>394</a>    <span class="kw">let </span>force = boundary_force(
+<a href=#395 id=395 data-nosnippet>395</a>        body,
+<a href=#396 id=396 data-nosnippet>396</a>        <span class="kw-2">&amp;</span>space,
+<a href=#397 id=397 data-nosnippet>397</a>        job.field(<span class="string">"loads"</span>)<span class="question-mark">?</span>,
+<a href=#398 id=398 data-nosnippet>398</a>        order,
+<a href=#399 id=399 data-nosnippet>399</a>        rule.is_some(),
+<a href=#400 id=400 data-nosnippet>400</a>        field,
+<a href=#401 id=401 data-nosnippet>401</a>    )<span class="question-mark">?</span>;
+<a href=#402 id=402 data-nosnippet>402</a>    <span class="kw">let </span>continuity = auto.then(|| continuity::plan(body, <span class="kw-2">&amp;</span>space)).transpose()<span class="question-mark">?</span>;
+<a href=#403 id=403 data-nosnippet>403</a>    <span class="kw">let </span>hierarchy = local
+<a href=#404 id=404 data-nosnippet>404</a>        .map(|(focus, target)| thb::build(<span class="kw-2">&amp;</span>space, steps, focus, target, <span class="kw-2">&amp;</span>fixed))
+<a href=#405 id=405 data-nosnippet>405</a>        .transpose()<span class="question-mark">?</span>;
+<a href=#406 id=406 data-nosnippet>406</a>    <span class="kw">let </span>lifts = fixed.each_ref().map(|ids| {
+<a href=#407 id=407 data-nosnippet>407</a>        <span class="kw">let </span>values = ids.iter().map(|<span class="kw-2">&amp;</span>i| (i, Ratio::zero())).collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#408 id=408 data-nosnippet>408</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(h) = <span class="kw-2">&amp;</span>hierarchy {
+<a href=#409 id=409 data-nosnippet>409</a>            <span class="kw">return </span><span class="kw">crate</span>::constraint_system::impose_on_lift(<span class="kw-2">&amp;</span>h.lift, <span class="kw-2">&amp;</span>values);
+<a href=#410 id=410 data-nosnippet>410</a>        }
+<a href=#411 id=411 data-nosnippet>411</a>        <span class="kw">match </span><span class="kw-2">&amp;</span>continuity {
+<a href=#412 id=412 data-nosnippet>412</a>            <span class="prelude-val">Some</span>(p) =&gt; continuity::nodal(
+<a href=#413 id=413 data-nosnippet>413</a>                <span class="kw-2">&amp;</span>space,
+<a href=#414 id=414 data-nosnippet>414</a>                <span class="kw">crate</span>::constraint_system::impose_on_lift(<span class="kw-2">&amp;</span>p.lift, <span class="kw-2">&amp;</span>values)<span class="question-mark">?</span>,
+<a href=#415 id=415 data-nosnippet>415</a>            ),
+<a href=#416 id=416 data-nosnippet>416</a>            <span class="prelude-val">None </span>=&gt; resolve(space.ndof, <span class="kw-2">&amp;</span>[], <span class="kw-2">&amp;</span>values),
+<a href=#417 id=417 data-nosnippet>417</a>        }
+<a href=#418 id=418 data-nosnippet>418</a>    });
+<a href=#419 id=419 data-nosnippet>419</a>    <span class="kw">let </span>[x, y, z] = lifts;
+<a href=#420 id=420 data-nosnippet>420</a>    <span class="kw">let </span>lifts = [x<span class="question-mark">?</span>, y<span class="question-mark">?</span>, z<span class="question-mark">?</span>];
+<a href=#421 id=421 data-nosnippet>421</a>    <span class="attr">#[cfg(test)]
+<a href=#422 id=422 data-nosnippet>422</a>    </span><span class="kw">let </span>lifts = {
+<a href=#423 id=423 data-nosnippet>423</a>        <span class="kw">let </span><span class="kw-2">mut </span>lifts = lifts;
+<a href=#424 id=424 data-nosnippet>424</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(w) = weights.as_ref().filter(|<span class="kw">_</span>| auto || local.is_some()) {
+<a href=#425 id=425 data-nosnippet>425</a>            <span class="comment">// Constraints act on the numerator. The assembly and export
+<a href=#426 id=426 data-nosnippet>426</a>            // use physical nodal values, hence divide each lift row by W.
+<a href=#427 id=427 data-nosnippet>427</a>            </span><span class="kw">for </span>lift <span class="kw">in </span><span class="kw-2">&amp;mut </span>lifts {
+<a href=#428 id=428 data-nosnippet>428</a>                <span class="kw">for </span>line <span class="kw">in </span><span class="kw-2">&amp;mut </span>lift.lines {
+<a href=#429 id=429 data-nosnippet>429</a>                    <span class="kw">for </span>(<span class="kw">_</span>, x) <span class="kw">in </span><span class="kw-2">&amp;mut </span>line.terms {
+<a href=#430 id=430 data-nosnippet>430</a>                        <span class="kw-2">*</span>x = x.checked_div(w[line.dof])<span class="question-mark">?</span>;
+<a href=#431 id=431 data-nosnippet>431</a>                    }
+<a href=#432 id=432 data-nosnippet>432</a>                    line.offset = line.offset.checked_div(w[line.dof])<span class="question-mark">?</span>;
+<a href=#433 id=433 data-nosnippet>433</a>                }
+<a href=#434 id=434 data-nosnippet>434</a>            }
+<a href=#435 id=435 data-nosnippet>435</a>        }
+<a href=#436 id=436 data-nosnippet>436</a>        lifts
+<a href=#437 id=437 data-nosnippet>437</a>    };
+<a href=#438 id=438 data-nosnippet>438</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(h) = <span class="kw-2">&amp;</span>hierarchy {
+<a href=#439 id=439 data-nosnippet>439</a>        <span class="kw">if </span>lifts.iter().map(|l| l.free_roots.len()).sum::&lt;usize&gt;() != h.predicted {
+<a href=#440 id=440 data-nosnippet>440</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"THB support dimension mismatch"</span>);
+<a href=#441 id=441 data-nosnippet>441</a>        }
+<a href=#442 id=442 data-nosnippet>442</a>    }
+<a href=#443 id=443 data-nosnippet>443</a>    <span class="kw">let </span><span class="kw-2">mut </span>volume_quadrature_points = <span class="number">0usize</span>;
+<a href=#444 id=444 data-nosnippet>444</a>    <span class="kw">let </span><span class="kw-2">mut </span>volume_integration_subcells = <span class="number">0usize</span>;
+<a href=#445 id=445 data-nosnippet>445</a>    <span class="kw">let </span>assembly = assemble_sampled_weighted(
+<a href=#446 id=446 data-nosnippet>446</a>        space.ndof,
+<a href=#447 id=447 data-nosnippet>447</a>        space.cells.len(),
+<a href=#448 id=448 data-nosnippet>448</a>        lambda,
+<a href=#449 id=449 data-nosnippet>449</a>        mu,
+<a href=#450 id=450 data-nosnippet>450</a>        order,
+<a href=#451 id=451 data-nosnippet>451</a>        |i, gauss| {
+<a href=#452 id=452 data-nosnippet>452</a>            <span class="kw">let </span>points = <span class="kw">if </span>rule == <span class="prelude-val">Some</span>(SingularQuadrature::Auto)
+<a href=#453 id=453 data-nosnippet>453</a>                &amp;&amp; !space.cells[i].sectors.is_empty()
+<a href=#454 id=454 data-nosnippet>454</a>            {
+<a href=#455 id=455 data-nosnippet>455</a>                <span class="kw">crate</span>::extracted_space::quadrature::sector_points(gauss, <span class="kw-2">&amp;</span>space.cells[i].sectors)<span class="question-mark">?
+<a href=#456 id=456 data-nosnippet>456</a>            </span>} <span class="kw">else if let </span>(<span class="prelude-val">Some</span>(SingularQuadrature::Auto), <span class="prelude-val">Some</span>(vertex)) =
+<a href=#457 id=457 data-nosnippet>457</a>                (rule, space.cells[i].vertex)
+<a href=#458 id=458 data-nosnippet>458</a>            {
+<a href=#459 id=459 data-nosnippet>459</a>                <span class="kw">crate</span>::extracted_space::quadrature::vertex_points(gauss, vertex)<span class="question-mark">?
+<a href=#460 id=460 data-nosnippet>460</a>            </span>} <span class="kw">else </span>{
+<a href=#461 id=461 data-nosnippet>461</a>                cell_points(
+<a href=#462 id=462 data-nosnippet>462</a>                    gauss,
+<a href=#463 id=463 data-nosnippet>463</a>                    <span class="kw">if </span>rule == <span class="prelude-val">Some</span>(SingularQuadrature::Auto) {
+<a href=#464 id=464 data-nosnippet>464</a>                        <span class="kw-2">&amp;</span>space.cells[i].rails
+<a href=#465 id=465 data-nosnippet>465</a>                    } <span class="kw">else </span>{
+<a href=#466 id=466 data-nosnippet>466</a>                        <span class="kw-2">&amp;</span>[]
+<a href=#467 id=467 data-nosnippet>467</a>                    },
+<a href=#468 id=468 data-nosnippet>468</a>                )<span class="question-mark">?
+<a href=#469 id=469 data-nosnippet>469</a>            </span>};
+<a href=#470 id=470 data-nosnippet>470</a>            <span class="comment">// Every tensor box or Duffy prism contributes one q-by-q-by-q rule.
+<a href=#471 id=471 data-nosnippet>471</a>            </span>volume_quadrature_points += points.len();
+<a href=#472 id=472 data-nosnippet>472</a>            volume_integration_subcells += points.len() / gauss.len().pow(<span class="number">3</span>);
+<a href=#473 id=473 data-nosnippet>473</a>            <span class="prelude-val">Ok</span>(points)
+<a href=#474 id=474 data-nosnippet>474</a>        },
+<a href=#475 id=475 data-nosnippet>475</a>        |i, p| space.cells[i].sample(p),
+<a href=#476 id=476 data-nosnippet>476</a>        |<span class="kw">_</span>| [<span class="number">0.</span>; <span class="number">3</span>],
+<a href=#477 id=477 data-nosnippet>477</a>    )<span class="question-mark">?</span>;
+<a href=#478 id=478 data-nosnippet>478</a>    <span class="kw">let </span>solution = solve_constrained(<span class="kw-2">&amp;</span>assembly.stiffness, lifts.each_ref(), <span class="kw-2">&amp;</span>force, <span class="number">1e-12</span>, <span class="number">20000</span>)<span class="question-mark">?</span>;
+<a href=#479 id=479 data-nosnippet>479</a>    <span class="kw">let </span>u = <span class="kw-2">&amp;</span>solution.displacement_mm;
+<a href=#480 id=480 data-nosnippet>480</a>    <span class="kw">let </span>residual = assembly.stiffness.equilibrium_residual(u, <span class="kw-2">&amp;</span>force)<span class="question-mark">?</span>;
+<a href=#481 id=481 data-nosnippet>481</a>    <span class="kw">let </span>applied: Vector = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>].map(|c| force[c..].iter().step_by(<span class="number">3</span>).sum());
+<a href=#482 id=482 data-nosnippet>482</a>    <span class="kw">let </span>reactions: Vector = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>].map(|c| {
+<a href=#483 id=483 data-nosnippet>483</a>        <span class="kw">if </span>continuity.is_some() || hierarchy.is_some() {
+<a href=#484 id=484 data-nosnippet>484</a>            <span class="comment">// Work against a rigid translation. Internal constraint forces cancel.
+<a href=#485 id=485 data-nosnippet>485</a>            </span>-residual[c..].iter().step_by(<span class="number">3</span>).sum::&lt;f64&gt;()
+<a href=#486 id=486 data-nosnippet>486</a>        } <span class="kw">else </span>{
+<a href=#487 id=487 data-nosnippet>487</a>            fixed[c].iter().map(|d| -residual[<span class="number">3 </span>* d + c]).sum()
+<a href=#488 id=488 data-nosnippet>488</a>        }
+<a href=#489 id=489 data-nosnippet>489</a>    });
+<a href=#490 id=490 data-nosnippet>490</a>    <span class="kw">let </span><span class="kw-2">mut </span>result = object([
+<a href=#491 id=491 data-nosnippet>491</a>        (<span class="string">"engine"</span>, text(<span class="string">"rust"</span>)),
+<a href=#492 id=492 data-nosnippet>492</a>        (<span class="string">"field_basis"</span>, text(<span class="string">"polynomial_Q2_C0"</span>)),
+<a href=#493 id=493 data-nosnippet>493</a>        (<span class="string">"analysis_subdivisions"</span>, n(steps)),
+<a href=#494 id=494 data-nosnippet>494</a>        (
+<a href=#495 id=495 data-nosnippet>495</a>            <span class="string">"analysis_refinement"</span>,
+<a href=#496 id=496 data-nosnippet>496</a>            text(<span class="kw">if </span>steps == <span class="number">1 </span>{
+<a href=#497 id=497 data-nosnippet>497</a>                <span class="string">"none"
+<a href=#498 id=498 data-nosnippet>498</a>            </span>} <span class="kw">else </span>{
+<a href=#499 id=499 data-nosnippet>499</a>                <span class="string">"exact_uniform_bezier_restriction"
+<a href=#500 id=500 data-nosnippet>500</a>            </span>}),
+<a href=#501 id=501 data-nosnippet>501</a>        ),
+<a href=#502 id=502 data-nosnippet>502</a>        (<span class="string">"q"</span>, n(order)),
+<a href=#503 id=503 data-nosnippet>503</a>        (<span class="string">"volume_quadrature_points"</span>, n(volume_quadrature_points)),
+<a href=#504 id=504 data-nosnippet>504</a>        (
+<a href=#505 id=505 data-nosnippet>505</a>            <span class="string">"volume_integration_subcells"</span>,
+<a href=#506 id=506 data-nosnippet>506</a>            n(volume_integration_subcells),
+<a href=#507 id=507 data-nosnippet>507</a>        ),
+<a href=#508 id=508 data-nosnippet>508</a>        (<span class="string">"cells"</span>, n(space.cells.len())),
+<a href=#509 id=509 data-nosnippet>509</a>        (<span class="string">"parents"</span>, n(body.parents.len())),
+<a href=#510 id=510 data-nosnippet>510</a>        (<span class="string">"scalar_dofs"</span>, n(space.ndof)),
+<a href=#511 id=511 data-nosnippet>511</a>        (<span class="string">"vector_dofs"</span>, n(<span class="number">3 </span>* space.ndof)),
+<a href=#512 id=512 data-nosnippet>512</a>        (<span class="string">"free_dofs"</span>, n(solution.reduced_values.len())),
+<a href=#513 id=513 data-nosnippet>513</a>        (<span class="string">"strain_energy_n_mm"</span>, n(solution.strain_energy_n_mm)),
+<a href=#514 id=514 data-nosnippet>514</a>        (<span class="string">"relative_residual"</span>, n(solution.relative_residual)),
+<a href=#515 id=515 data-nosnippet>515</a>        (
+<a href=#516 id=516 data-nosnippet>516</a>            <span class="string">"compliance_n_mm"</span>,
+<a href=#517 id=517 data-nosnippet>517</a>            n(force.iter().zip(u).map(|(a, b)| a * b).sum::&lt;f64&gt;()),
+<a href=#518 id=518 data-nosnippet>518</a>        ),
+<a href=#519 id=519 data-nosnippet>519</a>        (
+<a href=#520 id=520 data-nosnippet>520</a>            <span class="string">"integrated_volume_mm3"</span>,
+<a href=#521 id=521 data-nosnippet>521</a>            n(assembly.stiffness.integrated_volume),
+<a href=#522 id=522 data-nosnippet>522</a>        ),
+<a href=#523 id=523 data-nosnippet>523</a>        (<span class="string">"applied_force_n"</span>, numbers(applied)),
+<a href=#524 id=524 data-nosnippet>524</a>        (<span class="string">"reaction_force_n"</span>, numbers(reactions)),
+<a href=#525 id=525 data-nosnippet>525</a>        (
+<a href=#526 id=526 data-nosnippet>526</a>            <span class="string">"sampled_cells"</span>,
+<a href=#527 id=527 data-nosnippet>527</a>            Json::Array(
+<a href=#528 id=528 data-nosnippet>528</a>                space
+<a href=#529 id=529 data-nosnippet>529</a>                    .cells
+<a href=#530 id=530 data-nosnippet>530</a>                    .iter()
+<a href=#531 id=531 data-nosnippet>531</a>                    .map(|c| cell_output(c, body, u, rule.is_some(), diagnostic, lambda, mu))
+<a href=#532 id=532 data-nosnippet>532</a>                    .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>,
+<a href=#533 id=533 data-nosnippet>533</a>            ),
+<a href=#534 id=534 data-nosnippet>534</a>        ),
+<a href=#535 id=535 data-nosnippet>535</a>    ]);
+<a href=#536 id=536 data-nosnippet>536</a>    <span class="kw">if </span>steps.is_power_of_two() {
+<a href=#537 id=537 data-nosnippet>537</a>        <span class="kw">if let </span>Json::Object(fields) = <span class="kw-2">&amp;mut </span>result {
+<a href=#538 id=538 data-nosnippet>538</a>            fields.insert(<span class="string">"analysis_h_level"</span>.into(), n(steps.ilog2()));
+<a href=#539 id=539 data-nosnippet>539</a>        }
+<a href=#540 id=540 data-nosnippet>540</a>    }
+<a href=#541 id=541 data-nosnippet>541</a>    <span class="kw">if </span>rule.is_none() {
+<a href=#542 id=542 data-nosnippet>542</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(result);
+<a href=#543 id=543 data-nosnippet>543</a>    }
+<a href=#544 id=544 data-nosnippet>544</a>    <span class="kw">if let </span>Json::Object(fields) = <span class="kw-2">&amp;mut </span>result {
+<a href=#545 id=545 data-nosnippet>545</a>        fields.insert(
+<a href=#546 id=546 data-nosnippet>546</a>            <span class="string">"quadrature"</span>.into(),
+<a href=#547 id=547 data-nosnippet>547</a>            text(<span class="kw">if </span>rule == <span class="prelude-val">Some</span>(SingularQuadrature::Auto) {
+<a href=#548 id=548 data-nosnippet>548</a>                <span class="string">"certified-auto"
+<a href=#549 id=549 data-nosnippet>549</a>            </span>} <span class="kw">else </span>{
+<a href=#550 id=550 data-nosnippet>550</a>                <span class="string">"tensor"
+<a href=#551 id=551 data-nosnippet>551</a>            </span>}),
+<a href=#552 id=552 data-nosnippet>552</a>        );
+<a href=#553 id=553 data-nosnippet>553</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(h) = hierarchy {
+<a href=#554 id=554 data-nosnippet>554</a>            fields.insert(<span class="string">"field_basis"</span>.into(), text(<span class="string">"polynomial_Q2_THB"</span>));
+<a href=#555 id=555 data-nosnippet>555</a>            fields.insert(<span class="string">"independent_scalar_dofs"</span>.into(), n(h.lift.free_roots.len()));
+<a href=#556 id=556 data-nosnippet>556</a>            fields.insert(<span class="string">"thb_fine"</span>.into(), n(h.fine));
+<a href=#557 id=557 data-nosnippet>557</a>            fields.insert(<span class="string">"thb_marked"</span>.into(), n(h.marked));
+<a href=#558 id=558 data-nosnippet>558</a>            fields.insert(<span class="string">"thb_radius_nm"</span>.into(), n(h.radius_nm <span class="kw">as </span>usize));
+<a href=#559 id=559 data-nosnippet>559</a>        }
+<a href=#560 id=560 data-nosnippet>560</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = continuity {
+<a href=#561 id=561 data-nosnippet>561</a>            fields.insert(<span class="string">"continuity"</span>.into(), text(<span class="string">"auto"</span>));
+<a href=#562 id=562 data-nosnippet>562</a>            fields.insert(
+<a href=#563 id=563 data-nosnippet>563</a>                <span class="string">"c1_cell_pairs"</span>.into(),
+<a href=#564 id=564 data-nosnippet>564</a>                Json::Array(p.pairs.into_iter().map(numbers).collect()),
+<a href=#565 id=565 data-nosnippet>565</a>            );
+<a href=#566 id=566 data-nosnippet>566</a>            fields.insert(<span class="string">"c1_faces"</span>.into(), n(p.matched));
+<a href=#567 id=567 data-nosnippet>567</a>            fields.insert(<span class="string">"c1_interparent_faces"</span>.into(), n(p.inter));
+<a href=#568 id=568 data-nosnippet>568</a>            fields.insert(<span class="string">"c0_only_faces"</span>.into(), n(p.total - p.matched));
+<a href=#569 id=569 data-nosnippet>569</a>            fields.insert(<span class="string">"independent_scalar_dofs"</span>.into(), n(p.lift.free_roots.len()));
+<a href=#570 id=570 data-nosnippet>570</a>            <span class="kw">if </span>p.matched &gt; <span class="number">0 </span>{
+<a href=#571 id=571 data-nosnippet>571</a>                fields.insert(<span class="string">"field_basis"</span>.into(), text(<span class="string">"polynomial_Q2_selective_C1"</span>));
+<a href=#572 id=572 data-nosnippet>572</a>            }
+<a href=#573 id=573 data-nosnippet>573</a>        }
+<a href=#574 id=574 data-nosnippet>574</a>        <span class="attr">#[cfg(test)]
+<a href=#575 id=575 data-nosnippet>575</a>        </span><span class="kw">if </span>rational {
+<a href=#576 id=576 data-nosnippet>576</a>            fields.insert(<span class="string">"field_basis"</span>.into(), text(<span class="string">"experimental_rational_Q2"</span>));
+<a href=#577 id=577 data-nosnippet>577</a>        }
+<a href=#578 id=578 data-nosnippet>578</a>        <span class="kw">if </span>diagnostic {
+<a href=#579 id=579 data-nosnippet>579</a>            <span class="kw">let </span>k = <span class="kw-2">&amp;</span>assembly.stiffness;
+<a href=#580 id=580 data-nosnippet>580</a>            fields.insert(
+<a href=#581 id=581 data-nosnippet>581</a>                <span class="string">"stiffness"</span>.into(),
+<a href=#582 id=582 data-nosnippet>582</a>                object([
+<a href=#583 id=583 data-nosnippet>583</a>                    (<span class="string">"offsets"</span>, numbers(k.offsets.iter())),
+<a href=#584 id=584 data-nosnippet>584</a>                    (<span class="string">"columns"</span>, numbers(k.columns.iter())),
+<a href=#585 id=585 data-nosnippet>585</a>                    (
+<a href=#586 id=586 data-nosnippet>586</a>                        <span class="string">"blocks"</span>,
+<a href=#587 id=587 data-nosnippet>587</a>                        Json::Array(
+<a href=#588 id=588 data-nosnippet>588</a>                            k.values
+<a href=#589 id=589 data-nosnippet>589</a>                                .iter()
+<a href=#590 id=590 data-nosnippet>590</a>                                .map(|m| numbers(m.iter().flatten()))
+<a href=#591 id=591 data-nosnippet>591</a>                                .collect(),
+<a href=#592 id=592 data-nosnippet>592</a>                        ),
+<a href=#593 id=593 data-nosnippet>593</a>                    ),
+<a href=#594 id=594 data-nosnippet>594</a>                ]),
+<a href=#595 id=595 data-nosnippet>595</a>            );
+<a href=#596 id=596 data-nosnippet>596</a>            fields.insert(<span class="string">"nodal_load_n"</span>.into(), numbers(force.iter()));
+<a href=#597 id=597 data-nosnippet>597</a>        }
+<a href=#598 id=598 data-nosnippet>598</a>    }
+<a href=#599 id=599 data-nosnippet>599</a>    <span class="prelude-val">Ok</span>(result)
+<a href=#600 id=600 data-nosnippet>600</a>}
+<a href=#601 id=601 data-nosnippet>601</a>
+<a href=#602 id=602 data-nosnippet>602</a><span class="doccomment">/// Volume integration policy for certified simple boundary rails.
+<a href=#603 id=603 data-nosnippet>603</a></span><span class="attr">#[derive(Clone, Copy, PartialEq, Eq)]
+<a href=#604 id=604 data-nosnippet>604</a></span><span class="kw">pub enum </span>SingularQuadrature {
+<a href=#605 id=605 data-nosnippet>605</a>    Auto,
+<a href=#606 id=606 data-nosnippet>606</a>    Tensor,
+<a href=#607 id=607 data-nosnippet>607</a>}
+<a href=#608 id=608 data-nosnippet>608</a>
+<a href=#609 id=609 data-nosnippet>609</a><span class="kw">pub fn </span>solve_certified_polynomial_native(
+<a href=#610 id=610 data-nosnippet>610</a>    feature: <span class="kw-2">&amp;</span>Json,
+<a href=#611 id=611 data-nosnippet>611</a>    job: <span class="kw-2">&amp;</span>Json,
+<a href=#612 id=612 data-nosnippet>612</a>    rule: SingularQuadrature,
+<a href=#613 id=613 data-nosnippet>613</a>    diagnostic: bool,
+<a href=#614 id=614 data-nosnippet>614</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#615 id=615 data-nosnippet>615</a>    solve_certified_polynomial_native_at_h_level(feature, job, rule, <span class="number">0</span>, diagnostic)
 <a href=#616 id=616 data-nosnippet>616</a>}
 <a href=#617 id=617 data-nosnippet>617</a>
-<a href=#618 id=618 data-nosnippet>618</a><span class="doccomment">/// Uniform integer subdivision on each axis, independent of the continuity choice.
-<a href=#619 id=619 data-nosnippet>619</a></span><span class="kw">pub fn </span>solve_certified_subdivisions(
-<a href=#620 id=620 data-nosnippet>620</a>    feature: <span class="kw-2">&amp;</span>Json,
-<a href=#621 id=621 data-nosnippet>621</a>    job: <span class="kw-2">&amp;</span>Json,
-<a href=#622 id=622 data-nosnippet>622</a>    rule: SingularQuadrature,
-<a href=#623 id=623 data-nosnippet>623</a>    steps: usize,
-<a href=#624 id=624 data-nosnippet>624</a>    diagnostic: bool,
-<a href=#625 id=625 data-nosnippet>625</a>    auto: bool,
+<a href=#618 id=618 data-nosnippet>618</a><span class="doccomment">/// Solve with an exact uniform h refinement of the temporary native support.
+<a href=#619 id=619 data-nosnippet>619</a>/// The replayed persistent definition is never changed by this operation.
+<a href=#620 id=620 data-nosnippet>620</a></span><span class="kw">pub fn </span>solve_certified_polynomial_native_at_h_level(
+<a href=#621 id=621 data-nosnippet>621</a>    feature: <span class="kw-2">&amp;</span>Json,
+<a href=#622 id=622 data-nosnippet>622</a>    job: <span class="kw-2">&amp;</span>Json,
+<a href=#623 id=623 data-nosnippet>623</a>    rule: SingularQuadrature,
+<a href=#624 id=624 data-nosnippet>624</a>    h_level: usize,
+<a href=#625 id=625 data-nosnippet>625</a>    diagnostic: bool,
 <a href=#626 id=626 data-nosnippet>626</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
 <a href=#627 id=627 data-nosnippet>627</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
-<a href=#628 id=628 data-nosnippet>628</a>    run_body(<span class="kw-2">&amp;</span>body, job, <span class="prelude-val">Some</span>(rule), diagnostic, steps, auto)
+<a href=#628 id=628 data-nosnippet>628</a>    solve_body(<span class="kw-2">&amp;</span>body, job, <span class="prelude-val">Some</span>(rule), diagnostic, h_level)
 <a href=#629 id=629 data-nosnippet>629</a>}
 <a href=#630 id=630 data-nosnippet>630</a>
-<a href=#631 id=631 data-nosnippet>631</a><span class="attr">#[cfg(test)]
-<a href=#632 id=632 data-nosnippet>632</a>#[path = <span class="string">"../../tests/references/shaft_exact.rs"</span>]
-<a href=#633 id=633 data-nosnippet>633</a></span><span class="kw">mod </span>shaft_exact;
+<a href=#631 id=631 data-nosnippet>631</a><span class="doccomment">/// Reconstruct the native definition and certify every geometric span before analysis.
+<a href=#632 id=632 data-nosnippet>632</a></span><span class="kw">pub fn </span>solve_polynomial_native(feature: <span class="kw-2">&amp;</span>Json, job: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#633 id=633 data-nosnippet>633</a>    <span class="kw">let </span>certified = NativeFeature::from_json(feature)<span class="question-mark">?</span>.regular_analysis_parents()<span class="question-mark">?</span>;
+<a href=#634 id=634 data-nosnippet>634</a>    solve_body(<span class="kw-2">&amp;</span>certified, job, <span class="prelude-val">None</span>, <span class="bool-val">false</span>, <span class="number">0</span>)
+<a href=#635 id=635 data-nosnippet>635</a>}
+<a href=#636 id=636 data-nosnippet>636</a>
+<a href=#637 id=637 data-nosnippet>637</a><span class="attr">#[cfg(test)]
+<a href=#638 id=638 data-nosnippet>638</a></span><span class="kw">mod </span>tests;
+<a href=#639 id=639 data-nosnippet>639</a>
+<a href=#640 id=640 data-nosnippet>640</a><span class="doccomment">/// Match physical gradients only on faces with certified compatible inward jets.
+<a href=#641 id=641 data-nosnippet>641</a></span><span class="kw">pub fn </span>solve_certified_auto_continuity(
+<a href=#642 id=642 data-nosnippet>642</a>    feature: <span class="kw-2">&amp;</span>Json,
+<a href=#643 id=643 data-nosnippet>643</a>    job: <span class="kw-2">&amp;</span>Json,
+<a href=#644 id=644 data-nosnippet>644</a>    rule: SingularQuadrature,
+<a href=#645 id=645 data-nosnippet>645</a>    h_level: usize,
+<a href=#646 id=646 data-nosnippet>646</a>    diagnostic: bool,
+<a href=#647 id=647 data-nosnippet>647</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#648 id=648 data-nosnippet>648</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
+<a href=#649 id=649 data-nosnippet>649</a>    run_body(
+<a href=#650 id=650 data-nosnippet>650</a>        <span class="kw-2">&amp;</span>body,
+<a href=#651 id=651 data-nosnippet>651</a>        job,
+<a href=#652 id=652 data-nosnippet>652</a>        <span class="prelude-val">Some</span>(rule),
+<a href=#653 id=653 data-nosnippet>653</a>        diagnostic,
+<a href=#654 id=654 data-nosnippet>654</a>        refinement::factor(h_level)<span class="question-mark">?</span>,
+<a href=#655 id=655 data-nosnippet>655</a>        <span class="bool-val">true</span>,
+<a href=#656 id=656 data-nosnippet>656</a>    )
+<a href=#657 id=657 data-nosnippet>657</a>}
+<a href=#658 id=658 data-nosnippet>658</a>
+<a href=#659 id=659 data-nosnippet>659</a><span class="doccomment">/// Uniform integer subdivision on each axis, independent of the continuity choice.
+<a href=#660 id=660 data-nosnippet>660</a></span><span class="kw">pub fn </span>solve_certified_subdivisions(
+<a href=#661 id=661 data-nosnippet>661</a>    feature: <span class="kw-2">&amp;</span>Json,
+<a href=#662 id=662 data-nosnippet>662</a>    job: <span class="kw-2">&amp;</span>Json,
+<a href=#663 id=663 data-nosnippet>663</a>    rule: SingularQuadrature,
+<a href=#664 id=664 data-nosnippet>664</a>    steps: usize,
+<a href=#665 id=665 data-nosnippet>665</a>    diagnostic: bool,
+<a href=#666 id=666 data-nosnippet>666</a>    auto: bool,
+<a href=#667 id=667 data-nosnippet>667</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#668 id=668 data-nosnippet>668</a>    <span class="kw">let </span>body = NativeFeature::from_json(feature)<span class="question-mark">?</span>.replayed_analysis_parents()<span class="question-mark">?</span>;
+<a href=#669 id=669 data-nosnippet>669</a>    run_body(<span class="kw-2">&amp;</span>body, job, <span class="prelude-val">Some</span>(rule), diagnostic, steps, auto)
+<a href=#670 id=670 data-nosnippet>670</a>}
+<a href=#671 id=671 data-nosnippet>671</a>
+<a href=#672 id=672 data-nosnippet>672</a><span class="attr">#[cfg(test)]
+<a href=#673 id=673 data-nosnippet>673</a>#[path = <span class="string">"../../tests/references/shaft_exact.rs"</span>]
+<a href=#674 id=674 data-nosnippet>674</a></span><span class="kw">mod </span>shaft_exact;
+<a href=#675 id=675 data-nosnippet>675</a>
+<a href=#676 id=676 data-nosnippet>676</a><span class="attr">#[cfg(test)]
+<a href=#677 id=677 data-nosnippet>677</a>#[path = <span class="string">"../../tests/references/shaft_weights.rs"</span>]
+<a href=#678 id=678 data-nosnippet>678</a></span><span class="kw">mod </span>shaft_weights;
 </code></pre></div></section></main></body></html>

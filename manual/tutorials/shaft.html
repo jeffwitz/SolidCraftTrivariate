@@ -58,6 +58,9 @@
 <li class="toctree-l3"><a class="reference internal" href="#subtract-the-analytical-solution">4. Subtract the analytical solution</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#match-the-free-displacement-budgets">5. Match the free displacement budgets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#decide-what-to-improve">6. Decide what to improve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#keep-the-dofs-and-change-only-the-field-weights">7. Keep the DOFs and change only the field weights</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#read-the-classical-control-first">8. Read the classical control first</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#restore-the-end-effect">9. Restore the end effect</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="compact-pocket.html">Solve a compact pocket with a fillet</a></li>
@@ -472,6 +475,183 @@ floor need different resolution. This shaft supplies a known answer for
 the first problem. It cannot certify the peak stress in the second.
 The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/shaft.md">report with numerical records and protocols</a>
 includes the actual meshes’ dimensions and search history.</p>
+</section>
+<section id="keep-the-dofs-and-change-only-the-field-weights">
+<h2>7. Keep the DOFs and change only the field weights<a class="headerlink" href="#keep-the-dofs-and-change-only-the-field-weights" title="Link to this heading"></a></h2>
+<p>Why does C⁰ lose to FEM? Remove the Bessel term by setting <span class="math notranslate nohighlight">\(B=0\)</span>.
+The exact solution becomes classical twist. In Cartesian components,</p>
+<div class="math notranslate nohighlight">
+\[\mathbf{u}=\frac{A z}{G R}(-y,x,0).\]</div>
+<p>A straight quadratic tetrahedron can represent these components,
+although its faceted boundary still changes the problem. On the shaft’s
+circular charts, write the physical map as <span class="math notranslate nohighlight">\((X/W,Y/W,z)\)</span>.
+Here <span class="math notranslate nohighlight">\(X,Y,W\)</span> are tensor polynomials of degree at most two in
+the cross-section parameters and <span class="math notranslate nohighlight">\(z\)</span> is affine in the third.
+Substituting in the exact solution gives</p>
+<div class="math notranslate nohighlight">
+\[\mathbf{u}\circ\Phi
+   =\frac{A}{G R}\frac{(-zY,zX,0)}{W}.\]</div>
+<p>This identifies a specific missing function. A polynomial numerator
+space <span class="math notranslate nohighlight">\(V\)</span> can contain <span class="math notranslate nohighlight">\(zX\)</span> and <span class="math notranslate nohighlight">\(zY\)</span> without containing
+their quotients by <span class="math notranslate nohighlight">\(W\)</span>. Try the field space</p>
+<div class="math notranslate nohighlight">
+\[V_W=\{v/W:\ v\in V\}.\]</div>
+<p>The denominator is positive and fixed by CAD. Division is one-to-one,
+so the number of independent coefficients stays the same. In the C⁰
+case this is the rational quadratic space obtained by matching the
+geometry weights after degree elevation and subdivision. The actual
+implementation uses nodal coordinates for that space. The selective
+and hierarchical runs divide their respective constrained numerator
+spaces by the same denominator. No weights are fitted to the answer.</p>
+<p><strong>Check the interfaces.</strong> At the nine Q2 nodes of every shared face,
+the driver checks exact agreement of the denominators. For every
+promoted C¹ face it also checks their normal derivatives with the
+same orientation and scale used for the field. Thus the quotient rule
+preserves the constraints on these charts. Unrelated parent weight
+scalings would need a separate reconciliation.</p>
+<p><strong>Check the strain.</strong> For a local nodal polynomial <span class="math notranslate nohighlight">\(L_i\)</span> and
+<span class="math notranslate nohighlight">\(W_i=W(\xi_i)\)</span> the physical displacement at node <span class="math notranslate nohighlight">\(i\)</span>
+multiplies <span class="math notranslate nohighlight">\(R_i=W_i L_i/W\)</span>. Differentiate the denominator too.</p>
+<div class="math notranslate nohighlight">
+\[\nabla_\xi R_i=\frac{W_i}{W}
+   \left(\nabla_\xi L_i-\frac{L_i}{W}\nabla_\xi W\right),
+\qquad \nabla_x R_i=J^{-T}\nabla_\xi R_i.\]</div>
+<p>The load integral uses the same rational test functions. Keeping the
+polynomial load vector would change the experiment.</p>
+<p><strong>Reproduce the controls.</strong> Keep the outputs of steps 3–5. Run the
+following from the same shell with <code class="docutils literal notranslate"><span class="pre">SHAFT_DIR</span></code> still pointing to the
+original runs. Use a separate directory for the new results.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">SHAFT_DIR</span><span class="o">=</span>build/weight<span class="w"> </span>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>--lib<span class="w"> </span>shaft_weight_controls<span class="w"> </span>--<span class="w"> </span>--ignored<span class="w"> </span>--nocapture
+<span class="s2">"</span><span class="nv">$py</span><span class="s2">"</span><span class="w"> </span>scripts/experiments/shaft_weights.py<span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span><span class="w"> </span>build/weight
+<span class="s2">"</span><span class="nv">$py</span><span class="s2">"</span><span class="w"> </span>scripts/experiments/shaft_weight_maps.py<span class="w"> </span><span class="s2">"</span><span class="nv">$SHAFT_DIR</span><span class="s2">"</span><span class="w"> </span>build/weight<span class="w"> </span>build/weight<span class="w"> </span>build/weight/summary.json
+</pre></div>
+</div>
+<p>The verification driver performs 18 new solves. For each of six spaces,
+it computes classical twist twice and the combined load once with
+rational weights. It reuses the original polynomial combined solve.
+The same section and the same FEM comparators apply throughout. This
+is a controlled research run, not a new field selector in FieldCraft.</p>
+</section>
+<section id="read-the-classical-control-first">
+<h2>8. Read the classical control first<a class="headerlink" href="#read-the-classical-control-first" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id8">
+<a class="reference internal image-reference" href="../_images/shaft-twist.png"><img alt="Pure torsion at the higher budgets. The rational fields remove the vertical error bands visible with the polynomial fields." src="../_images/shaft-twist.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Each column keeps exactly the same free dimension. Colour measures
+signed von Mises error in MPa. The labels report relative <strong>tensor</strong>
+error in percent. The lower panels are almost blank because their
+errors are below the colour resolution.</span><a class="headerlink" href="#id8" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>At 24,264 C⁰ DOFs the classical tensor error drops from 7.50% to
+<span class="math notranslate nohighlight">\(6.90\times10^{-11}\)</span> <strong>as a fraction</strong>. All six weighted
+classical runs meet the predeclared relative tolerance of
+<span class="math notranslate nohighlight">\(10^{-7}\)</span> for displacement, stress and energy.</p>
+<p>You can separate interpolation from equilibrium. Give the C⁰ nodes
+the exact classical displacements and differentiate the interpolated
+field without solving. The polynomial interpolant still gives 7.63%
+tensor error at the higher budget. The rational interpolant has
+relative error below <span class="math notranslate nohighlight">\(10^{-13}\)</span>. This directly exposes a field
+representation limitation, even with exact nodal data.</p>
+</section>
+<section id="restore-the-end-effect">
+<h2>9. Restore the end effect<a class="headerlink" href="#restore-the-end-effect" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id9">
+<a class="reference internal image-reference" href="../_images/shaft-weighted.png"><img alt="Signed von Mises errors from polynomial IGA, geometry-weighted IGA and matched FEM, compared with the analytical combined solution." src="../_images/shaft-weighted.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Keep the same colour limits as in step 5. The middle row now has
+visible error near the loaded end. The Bessel mode does not belong
+to the rational Q2 space. No smoothing is applied.</span><a class="headerlink" href="#id9" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<table class="docutils align-default" id="id10">
+<caption><span class="caption-text">Lower budgets. Combined load, stress tensor error (%) against the analytical field.</span><a class="headerlink" href="#id10" title="Link to this table"></a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Space</p></th>
+<th class="head"><p>IGA DOFs</p></th>
+<th class="head"><p>Poly.</p></th>
+<th class="head"><p>Rational</p></th>
+<th class="head"><p>FEM</p></th>
+<th class="head"><p>FEM DOFs</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>C⁰</p></td>
+<td><p>10422</p></td>
+<td><p>14.377</p></td>
+<td><p>4.209</p></td>
+<td><p>7.818</p></td>
+<td><p>10509</p></td>
+</tr>
+<tr class="row-odd"><td><p>Selective C¹</p></td>
+<td><p>9264</p></td>
+<td><p>6.997</p></td>
+<td><p>1.804</p></td>
+<td><p>7.210</p></td>
+<td><p>9324</p></td>
+</tr>
+<tr class="row-even"><td><p>THB</p></td>
+<td><p>11076</p></td>
+<td><p>5.210</p></td>
+<td><p>1.215</p></td>
+<td><p>6.722</p></td>
+<td><p>11112</p></td>
+</tr>
+</tbody>
+</table>
+<table class="docutils align-default" id="id11">
+<caption><span class="caption-text">Higher budgets. Combined load, stress tensor error (%) against the analytical field.</span><a class="headerlink" href="#id11" title="Link to this table"></a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Space</p></th>
+<th class="head"><p>IGA DOFs</p></th>
+<th class="head"><p>Poly.</p></th>
+<th class="head"><p>Rational</p></th>
+<th class="head"><p>FEM</p></th>
+<th class="head"><p>FEM DOFs</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>C⁰</p></td>
+<td><p>24264</p></td>
+<td><p>9.144</p></td>
+<td><p>2.553</p></td>
+<td><p>4.886</p></td>
+<td><p>24342</p></td>
+</tr>
+<tr class="row-odd"><td><p>Selective C¹</p></td>
+<td><p>22242</p></td>
+<td><p>3.090</p></td>
+<td><p>0.845</p></td>
+<td><p>4.952</p></td>
+<td><p>22425</p></td>
+</tr>
+<tr class="row-even"><td><p>THB</p></td>
+<td><p>25326</p></td>
+<td><p>2.668</p></td>
+<td><p>0.615</p></td>
+<td><p>4.272</p></td>
+<td><p>25527</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>What changed?</strong> The rational fields have smaller section tensor
+errors than the paired FEM in all six runs. For THB at 25,326 free
+DOFs the error near the loaded end falls from 3.45% to 1.11%.
+The matched FEM gives 7.52% there. At both C⁰ budgets FEM still has
+the smaller absolute energy bias. For selective C¹ and THB the
+weighted solutions have smaller absolute energy biases in these runs.</p>
+<p><strong>What remains?</strong> Subtract the classical <strong>stress tensors</strong> from the
+combined solutions before computing a norm. This isolates the linear
+response to the additional mode. Subtracting von Mises values would
+not do this. At the higher C⁰ budget, the error relative to that mode
+alone falls from 10.61% to 7.74%. The classical error and the mode
+error also interact, so their percentages cannot simply be added.</p>
+<p>This supports testing geometry-weighted fields first on comparable
+regular rational charts. It does not show that they will reproduce
+arbitrary motions on a degree-four fillet or that they are admissible
+on a singular map. See the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/shaft-weights.md">paired controls and error decomposition</a>.</p>
 </section>
 </section>
 

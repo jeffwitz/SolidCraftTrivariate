@@ -161,6 +161,7 @@ def new_study(path):
         traction=[0.0, 0.0, -1.0],
         order=8,
         analysis_h_level=0,
+        analysis_subdivisions=1,
         auto_continuity=False,
         fixed="start" if "start" in names else "",
         loaded="end" if "end" in names else "",
@@ -212,6 +213,9 @@ def execute(folder, data, mode):
     level = data.get("analysis_h_level", 0)
     if type(level) is not int or level not in range(3):
         raise ValueError("Expected h0, h1 or h2")
+    steps = data.get("analysis_subdivisions", 1 << level)
+    if type(steps) is not int or steps not in range(1, 9):
+        raise ValueError("Expected 1 to 8 subdivisions per axis")
     source = folder / "source.json"
     if sha256(source) != data["digest"]:
         raise ValueError("La révision source a changé.")
@@ -263,7 +267,10 @@ def execute(folder, data, mode):
             + label("aperçu STEP", "STEP preview"),
         )
     job = out / "job.json"
-    write_json(job, job_for(data, faces(f)))
+    inputs = job_for(data, faces(f))
+    if steps > 4:
+        inputs["plan"]["max_cells"] = 8192
+    write_json(job, inputs)
     field = "certified-polynomial-q2-c0"
     solution = solve_native(
         out,
@@ -272,13 +279,13 @@ def execute(folder, data, mode):
         "rust",
         field,
         {"rust-polynomial": BIN / "examples/solve_polynomial_native"},
-        h_level=level,
+        subdivisions=steps,
         auto_continuity=auto,
     )
     result = read_json(solution / "result.json")
     if (result.get("continuity") == "auto") != auto:
         raise ValueError("Unexpected continuity mode")
-    if result["analysis_h_level"] != level:
+    if result["analysis_subdivisions"] != steps:
         raise ValueError("Unexpected refinement level")
     from native_analysis.traction_jump import measure
 
@@ -302,10 +309,14 @@ def execute(folder, data, mode):
         energy_n_mm=result["strain_energy_n_mm"],
         reactions_n=result["reaction_force_n"],
         free_dofs=result["free_dofs"],
-        analysis_h_level=level,
+        analysis_subdivisions=steps,
         parent_jump_rms_mpa=rms,
         jump_sample_order=diagnostic.get("order"),
     )
+    refinement = f"n={steps}"
+    if "analysis_h_level" in result:
+        receipt["analysis_h_level"] = result["analysis_h_level"]
+        refinement = f"h{receipt['analysis_h_level']}"
     detail = ""
     if auto:
         for key in ("continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
@@ -316,7 +327,7 @@ def execute(folder, data, mode):
     export_archive(vtu, receipt, FC / "fieldcraft-cli", archive)
     return dict(
         path=str(archive),
-        summary=f"{out.name} · h{level} · {receipt['free_dofs']} "
+        summary=f"{out.name} · {refinement} · {receipt['free_dofs']} "
         + label("DDL libres\nÉnergie", "free DOFs\nEnergy")
         + f" {receipt['energy_n_mm']:.8g} N·mm\n{jump} (RMS q4) · {status}" + detail,
     )

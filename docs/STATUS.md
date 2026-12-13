@@ -1,5 +1,7 @@
 # Project status
 
+**[Comparable displacement budgets](results/tutorial-pocket/budget.md).** The certified Rust profile supports integer subdivisions. FieldCraft exposes 1–8 per axis. The tutorial now compares C⁰ at four and selective continuity at seven on the same physical grid. The median mismatch decreases while the largest sample increases. Exact budget matching and variable interparent transitions remain open. No owner decision pending.
+
 **[Automatic Q2 continuity](capabilities/automatic-q2-continuity.md).** Optional in the certified Rust solver and patched FieldCraft editor. Exact compatible jets can couple cells within or across parents. The [pocket reception](results/tutorial-pocket/continuity.md) promotes only within parents. Variable transitions and shear remain C⁰. No owner decision pending.
 
 **[Pocket section comparison](rtd/tutorials/pocket-study.rst).** Steps 27 and 28 compare the native h2 field with independent quadratic FEM on the same physical section. The signed difference retains one-sided stress jumps. No owner decision pending.

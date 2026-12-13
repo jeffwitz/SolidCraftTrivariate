@@ -267,7 +267,14 @@ fn solve_body(
     diagnostic: bool,
     h_level: usize,
 ) -> Result<Json> {
-    run_body(body, job, rule, diagnostic, h_level, false)
+    run_body(
+        body,
+        job,
+        rule,
+        diagnostic,
+        refinement::factor(h_level)?,
+        false,
+    )
 }
 
 fn run_body(
@@ -275,7 +282,7 @@ fn run_body(
     job: &Json,
     rule: Option<SingularQuadrature>,
     diagnostic: bool,
-    h_level: usize,
+    steps: usize,
     auto: bool,
 ) -> Result<Json> {
     job.keys(&[
@@ -305,7 +312,7 @@ fn run_body(
     }
     body.validate_interface_orientation()?;
     let space = if rule.is_some() {
-        space::build_certified_at_level(body, plan.max_cells, h_level)?
+        space::build_space(body, Some(plan.max_cells), steps)?
     } else {
         space::build(body)?
     };
@@ -377,10 +384,10 @@ fn run_body(
     let mut result = object([
         ("engine", text("rust")),
         ("field_basis", text("polynomial_Q2_C0")),
-        ("analysis_h_level", n(h_level)),
+        ("analysis_subdivisions", n(steps)),
         (
             "analysis_refinement",
-            text(if h_level == 0 {
+            text(if steps == 1 {
                 "none"
             } else {
                 "exact_uniform_bezier_restriction"
@@ -420,6 +427,11 @@ fn run_body(
             ),
         ),
     ]);
+    if steps.is_power_of_two() {
+        if let Json::Object(fields) = &mut result {
+            fields.insert("analysis_h_level".into(), n(steps.ilog2()));
+        }
+    }
     if rule.is_none() {
         return Ok(result);
     }
@@ -517,5 +529,25 @@ pub fn solve_certified_auto_continuity(
     diagnostic: bool,
 ) -> Result<Json> {
     let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
-    run_body(&body, job, Some(rule), diagnostic, h_level, true)
+    run_body(
+        &body,
+        job,
+        Some(rule),
+        diagnostic,
+        refinement::factor(h_level)?,
+        true,
+    )
+}
+
+/// Uniform integer subdivision on each axis, independent of the continuity choice.
+pub fn solve_certified_subdivisions(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    steps: usize,
+    diagnostic: bool,
+    auto: bool,
+) -> Result<Json> {
+    let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
+    run_body(&body, job, Some(rule), diagnostic, steps, auto)
 }

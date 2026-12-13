@@ -13,9 +13,12 @@ pub(super) struct Subcell {
     pub rails: Vec<[(usize, bool); 2]>,
 }
 
-pub(super) fn check_budget(count: usize, level: usize, budget: usize) -> Result<()> {
-    let factor = 8usize
-        .checked_pow(u32::try_from(level).map_err(|_| "h level exceeds supported range")?)
+pub(super) fn check_budget(count: usize, steps: usize, budget: usize) -> Result<()> {
+    if steps == 0 {
+        return Err("positive h subdivisions required");
+    }
+    let factor = steps
+        .checked_pow(3)
         .ok_or("h-refined cell count overflow")?;
     if count
         .checked_mul(factor)
@@ -31,10 +34,10 @@ pub(super) fn subcells(
     source: &BezierCellView,
     bounds: [[Ratio; 2]; 3],
     rails: &[[(usize, bool); 2]],
-    level: usize,
+    steps: usize,
 ) -> Result<Vec<Subcell>> {
     let degrees = source.block.degrees;
-    if level == 0 && bounds == source.domain {
+    if steps == 1 && bounds == source.domain {
         let controls = source
             .block
             .controls
@@ -48,9 +51,6 @@ pub(super) fn subcells(
                 .map_err(|_| "invalid native span map")?,
         }]);
     }
-    let steps = 1usize
-        .checked_shl(u32::try_from(level).map_err(|_| "h level exceeds supported range")?)
-        .ok_or("h-refined cell count overflow")?;
     let cuts = bounds.map(|interval| {
         let [lo, hi] = interval.map(rational);
         let width = (&hi - &lo) / num_bigint::BigInt::from(steps);
@@ -116,8 +116,8 @@ mod tests {
         .unwrap();
         assert!(body.insert_knot(0, Ratio::new(1, 2).unwrap(), 1).is_err());
         let source = body.extract_bezier().unwrap().remove(0);
-        let full = subcells(&source, source.domain, &[], 0).unwrap().remove(0);
-        let children = subcells(&source, source.domain, &[], 1).unwrap();
+        let full = subcells(&source, source.domain, &[], 1).unwrap().remove(0);
+        let children = subcells(&source, source.domain, &[], 2).unwrap();
         assert_eq!(children.len(), 8);
         let probe = [0.2, 0.4, 0.7];
         for (at, child) in crate::exact::spline_tensor::coordinates([2; 3]).zip(children) {
@@ -139,4 +139,10 @@ mod tests {
             }
         }
     }
+}
+
+pub(super) fn factor(level: usize) -> Result<usize> {
+    1usize
+        .checked_shl(u32::try_from(level).map_err(|_| "h level exceeds supported range")?)
+        .ok_or("h-refined cell count overflow")
 }

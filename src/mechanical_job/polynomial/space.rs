@@ -134,7 +134,7 @@ fn face_nodes(
 }
 
 pub(super) fn build(body: &NurbsBody) -> Result<Space> {
-    build_space(body, None, 0)
+    build_space(body, None, 1)
 }
 
 pub(super) fn build_certified(body: &NurbsBody, max_cells: usize) -> Result<Space> {
@@ -145,15 +145,15 @@ pub(super) fn build_certified_at_level(
     budget: usize,
     level: usize,
 ) -> Result<Space> {
-    build_space(body, Some(budget), level)
+    build_space(body, Some(budget), super::refinement::factor(level)?)
 }
 
-fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<Space> {
+pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize) -> Result<Space> {
     let certified = budget.is_some();
     let mut by_parent = BTreeMap::<String, Vec<_>>::new();
     if let Some(budget) = budget {
         let views = body.certified_spans(budget)?;
-        super::refinement::check_budget(views.len(), level, budget)?;
+        super::refinement::check_budget(views.len(), steps, budget)?;
         for cell in views {
             by_parent
                 .entry(cell.source.parent_id.clone())
@@ -192,7 +192,7 @@ fn build_space(body: &NurbsBody, budget: Option<usize>, level: usize) -> Result<
                     .as_ref()
                     .map(|c| c.parts())
                     .unwrap_or((&[], None, None));
-            for restricted in super::refinement::subcells(&source, bounds, rails, level)? {
+            for restricted in super::refinement::subcells(&source, bounds, rails, steps)? {
                 let coords = restricted.domain.map(|[a, b]| {
                     let lo = q(a);
                     let hi = q(b);

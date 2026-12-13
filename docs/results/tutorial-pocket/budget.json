@@ -1,0 +1,26 @@
+{
+  "order": 4,
+  "all_mpa": 0.014821752038055695,
+  "parent_mpa": 0.061228417304577475,
+  "max_u_jump_mm": 4.1357419116073794e-20,
+  "probe_mpa": [
+    0.8193906427552371,
+    0.8128613392275486
+  ],
+  "analysis_subdivisions": 7,
+  "cells": 4459,
+  "parents": 5,
+  "free_dofs": 21048,
+  "c1_faces": 11662,
+  "c0_only_faces": 980,
+  "c1_interparent_faces": 0,
+  "relative_residual": 6.919641512335579e-13,
+  "strain_energy_n_mm": 0.002882027840479012,
+  "applied_force_n": [
+    0,
+    0,
+    -60.453436418408444
+  ],
+  "budget_delta": -0.03943044906900328,
+  "passed": true
+}

@@ -55,3 +55,16 @@ counts the independent scalar coefficients before supports.
 Append `--auto-continuity` to `scripts/solve_native.py` with
 `--engine rust --field certified-polynomial-q2-c0`. Other profiles reject
 the option. Omit it for the original space.
+
+## Non-dyadic uniform refinement
+
+Use `--subdivisions N` instead of `--h-level L` for N equal pieces along
+each axis of every certified analysis cell. A positive integer is required.
+The option applies with or without automatic continuity. Refuse mixed
+options, integer overflow and partitions exceeding the job's cell budget.
+The same exact restriction and orientation logic applies. The job and
+parents remain immutable. The result gives `analysis_subdivisions` and
+only supplies an h level for powers of two. FieldCraft exposes counts
+1 through 8, including non-dyadic counts. Run the polynomial library
+tests for 50 transformed multispan pairs at three subdivisions, the
+independent tensor dimension check and the invalid budget cases.

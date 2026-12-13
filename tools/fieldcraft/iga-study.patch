@@ -16,7 +16,7 @@ new file mode 100644
 index 0000000..81d23d2
 --- /dev/null
 +++ b/crates/ui-egui/src/iga.rs
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,195 @@
 +//! Optional detached native study. Only a trusted local launcher sets these paths.
 +use serde_json::{Value, json};
 +use std::process::Command;
@@ -118,14 +118,19 @@ index 0000000..81d23d2
 +        });
 +        ui.separator();
 +        ui.strong("Rust IGA · Q2 · Gauss / Duffy");
-+        let mut level = data["analysis_h_level"].as_u64().unwrap_or(0);
++        let mut steps = data["analysis_subdivisions"].as_u64().unwrap_or_else(|| 1 << data["analysis_h_level"].as_u64().unwrap_or(0).min(2));
 +        ui.horizontal(|ui| {
 +            ui.label(label_text("Raffinement", "Refinement"));
 +            for h in 0..=2 {
-+                ui.selectable_value(&mut level, h, format!("h{h}"));
++                ui.selectable_value(&mut steps, 1 << h, format!("h{h}"));
 +            }
 +        });
-+        data["analysis_h_level"] = json!(level);
++        ui.horizontal(|ui| {
++            ui.label(label_text("Subdivisions par axe", "Subdivisions per axis"));
++            ui.add(egui::DragValue::new(&mut steps).range(1..=8));
++        });
++        data["analysis_subdivisions"] = json!(steps);
++        data["analysis_h_level"] = json!(match steps { 2 => 1, 4 => 2, _ => 0 });
 +        let mut auto = data["auto_continuity"].as_bool().unwrap_or(false);
 +        ui.checkbox(&mut auto, label_text("C¹ automatique si compatible", "Automatic C¹ where compatible"));
 +        data["auto_continuity"] = json!(auto);
@@ -170,7 +175,7 @@ index 0000000..81d23d2
 +        egui::Window::new(label_text("Étude IGA · variante", "IGA study · variant"))
 +            .default_pos([16., 161.])
 +            .default_width(310.)
-+            .default_height(610.)
++            .default_height(640.)
 +            .resizable(true)
 +            .vscroll(true)
 +            .show(ctx, |ui| {

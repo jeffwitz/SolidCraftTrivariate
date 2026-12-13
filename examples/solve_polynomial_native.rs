@@ -9,13 +9,14 @@ use std::io::Write;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [feature, job, result, options @ ..] = args.as_slice() else {
-        return Err("usage: solve_polynomial_native FEATURE JOB NEW_RESULT [--certified auto|tensor] [--h-level N] [--auto-continuity] [--stiffness]".into());
+        return Err("usage: solve_polynomial_native FEATURE JOB NEW_RESULT [--certified auto|tensor] [--h-level N | --subdivisions N] [--auto-continuity] [--stiffness]".into());
     };
     let feature = parse(&std::fs::read_to_string(feature)?)?;
     let job = parse(&std::fs::read_to_string(job)?)?;
     let mut rule = None;
     let mut h_level = 0usize;
     let mut h_level_given = false;
+    let mut subdivisions = None;
     let mut auto = false;
     let mut diagnostics = false;
     let mut i = 0;
@@ -27,6 +28,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Some("tensor") => SingularQuadrature::Tensor,
                     _ => return Err("expected auto or tensor quadrature".into()),
                 });
+                i += 2;
+            }
+            Some("--subdivisions") if i + 1 < options.len() && subdivisions.is_none() => {
+                subdivisions = Some(
+                    options[i + 1]
+                        .to_str()
+                        .ok_or("invalid subdivisions")?
+                        .parse::<usize>()?,
+                );
                 i += 2;
             }
             Some("--h-level") if i + 1 < options.len() => {
@@ -48,7 +58,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             _ => return Err("unknown polynomial solve options".into()),
         }
     }
+    if subdivisions.is_some() && (rule.is_none() || h_level_given) {
+        return Err("subdivisions require --certified and exclude --h-level".into());
+    }
     let output = match rule {
+        Some(rule) if subdivisions.is_some() => {
+            solidcraft_trivariate::mechanical_job::solve_certified_subdivisions(
+                &feature,
+                &job,
+                rule,
+                subdivisions.unwrap(),
+                diagnostics,
+                auto,
+            )?
+        }
         None if auto || h_level_given || diagnostics => {
             return Err("h refinement and stiffness diagnostics require --certified".into())
         }

@@ -358,6 +358,91 @@ only the drawn shape.
    :alt: Amplified deformed shape coloured by displacement magnitude.
    :width: 100%
 
+
+Compare the same section with independent FEM
+---------------------------------------------
+
+**27. Check the pattern before comparing numbers**
+
+Return to the undeformed **X = 50%** cut from step 24. Imagine looking
+straight along the X axis, with the pocket opening at the top. On the left,
+the Rust displacement field uses the five native NURBS volumes. In the
+middle, an independent model uses 12,208 straight tetrahedra with quadratic
+displacements. Both models have the same material, clamp and applied traction
+on the flat top. The FEM mesh approximates the curved opening.
+
+.. figure:: pocket-section-comparison.png
+   :alt: Two von Mises sections at x = 4 mm and a signed difference map with a common probe below the left pocket wall.
+   :width: 100%
+
+   Compare the first two panels using the shared 0–2 MPa scale. On the
+   right, blue means lower IGA stress and red means higher IGA stress.
+   The colour limits saturate at ±0.2 MPa on the difference map.
+   The ring marks the same physical point in all three panels.
+
+Look just below the pocket floor. Both methods predict a zone of lower
+stress. Its outline looks more rectangular in IGA and more triangular in
+FEM. The difference map shows where this matters most. For example, at
+**y = 3.13 mm, z = 5.39 mm**, just 0.01 mm below the floor, IGA gives
+**0.945 MPa** and FEM gives **0.449 MPa**. The difference exceeds the
+colour scale. Neither solution establishes the true stress there.
+
+Across the 134,992 shared material samples on the 0.02 mm grid, the
+median absolute difference is **0.0032 MPa**. At 95% of the samples
+it is at most **0.0434 MPa**. The largest sampled difference reaches
+**0.4962 MPa**. These figures describe this cut and its sampling density.
+They do not bound the error throughout the solid.
+
+**28. Read the mismatch**
+
+The table compares h2 with the finer FEM run (0.65 mm target size).
+Percentages are signed differences relative to FEM. For force and
+displacement we compare magnitudes along Z. The last row keeps every
+one-sided stress value at the probe by reporting their range.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 25 18 23
+
+   * - Quantity
+     - IGA h2
+     - FEM P2
+     - Difference
+   * - Free displacement DOFs
+     - 21,912
+     - 56,706
+     - −61.36%
+   * - Loaded area (mm²)
+     - 60.45344
+     - 60.47359
+     - −0.033%
+   * - Applied force (N)
+     - 60.45344
+     - 60.47359
+     - −0.033%
+   * - Strain energy (N·mm)
+     - 0.00287965
+     - 0.00288417
+     - −0.157%
+   * - Mean top displacement (µm)
+     - 0.095268
+     - 0.095386
+     - −0.123%
+   * - Probe stress (MPa)
+     - 0.81669–0.83097
+     - 0.82240
+     - −0.69% to +1.04%
+
+The loaded areas differ slightly because of the faceted FEM boundary.
+At 1 MPa, each additional square millimetre carries one additional newton.
+This explains why area and force have the same relative difference.
+
+The ring is at **(4, 3, 2.7) mm**, on a native interface below the pocket.
+It is a fixed check independent of where you clicked in step 25. At h0,
+the two IGA traces were 0.74935 and 1.08178 MPa. At h2 the range has
+narrowed around the FEM value. Neither calculation gives an exact reference
+for peak stress at the pocket corner.
+
 For the integration rules behind this study, see
 :doc:`../explanation/singular-maps`. To repeat a solve from the command line,
 follow :doc:`compact-pocket`.

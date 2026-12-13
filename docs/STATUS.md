@@ -1,5 +1,7 @@
 # Project status
 
+**[Pocket section comparison](rtd/tutorials/pocket-study.rst).** Steps 27 and 28 compare the native h2 field with independent quadratic FEM on the same physical section. The signed difference retains one-sided stress jumps. No owner decision pending.
+
 **[FieldCraft refinement](capabilities/fieldcraft-native-study-editor.md).** The optional patched editor exposes h0–h2 and sampled interparent traction jumps. The [tutorial pocket](results/tutorial-pocket) now includes two independent tetrahedral checks and an h2 desktop walkthrough. The field retains local stress jumps. Pointwise accuracy at singularities remains open. No owner decision pending.
 
 **[Desktop study tutorial](rtd/tutorials/pocket-study.rst).** The English walkthrough follows a pocket through sketch constraints, native replay, parameter transfer and FieldCraft stress inspection in 26 screenshots. Build the matching ribbon with `--english-ribbon` and launch the study with `SCT_STUDY_LANGUAGE=en`. French remains the default for both adaptations. The optional adapted desktop is required. No owner decision pending.

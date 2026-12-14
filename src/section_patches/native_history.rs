@@ -117,6 +117,18 @@ pub struct TransverseProfileRequest {
 }
 
 impl TransverseProfileRequest {
+    /// Geometric cross-check after the two wall identities are resolved.
+    pub fn on_entry_plane(&self, point: [f64; 3]) -> bool {
+        use super::geometry::float;
+        let Ok(t) = crate::tolerance::host_match(crate::tolerance::QUANTUM) else {
+            return false;
+        };
+        let distance: f64 = (0..3)
+            .map(|k| (point[k] - float(&self.frame.origin[k])) * float(&self.frame.normal[k]))
+            .sum();
+        distance.abs() <= t.numerator as f64 / t.denominator as f64
+    }
+
     pub(super) fn validate(&self) -> Result<()> {
         if self.contour.is_empty()
             || self.sketch_feature.is_empty()
@@ -617,6 +629,7 @@ fn apply_cap_fallback(
 }
 
 fn apply_cap_treatment(
+    crossing_policy: CrossingPolicy,
     state: &NurbsBody,
     requests: &[NativeRequest],
     source: Option<&dyn Source>,
@@ -628,6 +641,33 @@ fn apply_cap_treatment(
     let operation = requests.last().expect("request exists").clone();
     if !entities.is_empty() && !selection.wall_feature.starts_with("outer/") {
         return Err("partial_cap_requires_stock");
+    }
+    if let [NativeOperation::TransverseProfile { request }, prior @ .., _] = requests {
+        if selection.wall_feature == format!("feature/{}/wall", request.contour) {
+            if crossing_policy != CrossingPolicy::Tangent {
+                return Err("transverse_opening_requires_new_cut");
+            }
+            let section = source
+                .and_then(Source::section_definition)
+                .ok_or("native_cap_no_plain_span")?;
+            let body = super::transverse_profile::opening::apply(
+                section,
+                request,
+                prior,
+                selection,
+                edge_operation,
+            )?;
+            // The new slab changes the sweep partition. Even a reused
+            // parent name is retired when its controls have changed.
+            let edit = NativeEdit {
+                operation,
+                engine: EditEngine::NativeTopologyEdit,
+                partition_change: PartitionChange::Repartitioned,
+                changed: changed(state, &body),
+                deleted: replaced(state, &body),
+            };
+            return Ok((body, edit, None));
+        }
     }
     if let Some(pocket) = pocket_for_rim(requests, selection) {
         let rim = apply_blind_pocket_rim(state, pocket, selection, edge_operation)?;
@@ -933,6 +973,7 @@ fn apply(
             selection,
             operation,
         } => apply_cap_treatment(
+            crossing_policy,
             state,
             requests,
             source,

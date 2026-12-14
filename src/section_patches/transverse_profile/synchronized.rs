@@ -213,7 +213,7 @@ fn cap(out: &mut Vec<NurbsVolume>, s: &Strip, j: usize, right: bool, d: [&Q; 2])
     Ok(())
 }
 
-fn fill(out: &mut Vec<NurbsVolume>, s: &Strip, b: &Bounds, f: &Q) -> Result<()> {
+fn fill(out: &mut Vec<NurbsVolume>, s: &Strip, b: &Bounds, f: &Q, band: Option<&Q>) -> Result<()> {
     let last = s.x.len() - 1;
     let [depth, height] = &s.walls;
     let solid = |a: &Q| vec![a.clone(); last + 1];
@@ -249,7 +249,16 @@ fn fill(out: &mut Vec<NurbsVolume>, s: &Strip, b: &Bounds, f: &Q) -> Result<()> 
     for (lo, hi) in intervals(&low, &high, height) {
         slab(0, last, [lo, hi], [&back, &floor])?;
         for (a, c) in intervals(&floor, &near, depth) {
-            slab(0, last, [lo, hi], [a, c])?
+            if let Some(depth) = band.filter(|_| c == &near) {
+                let mid = solid(&(&near[0] - depth));
+                if a.iter().zip(&mid).any(|(x, y)| x >= y) {
+                    return Err("turn_clearance");
+                }
+                slab(0, last, [lo, hi], [a, &mid])?;
+                slab(0, last, [lo, hi], [&mid, c])?;
+            } else {
+                slab(0, last, [lo, hi], [a, c])?
+            }
         }
     }
     if !height.is_empty() {
@@ -278,13 +287,14 @@ fn assemble<const TANGENT: bool>(
     b: &Bounds,
     s: &[Sweep; 2],
     floor: &Q,
+    band: Option<&Q>,
 ) -> Result<NurbsBody> {
     let mut parents = vec![];
     let mut owners = std::collections::BTreeMap::new();
     let rows = strips::<TANGENT>(s, b, floor)?;
     for r in &rows {
         let n = parents.len();
-        fill(&mut parents, r, b, floor)?;
+        fill(&mut parents, r, b, floor, band)?;
         for p in &parents[n..] {
             owners.insert(p.id.clone(), r);
         }
@@ -399,6 +409,7 @@ pub(super) fn cut<const TANGENT: bool>(
     frame: &PocketFrame,
     depth: &Q,
     profile: &Json,
+    band: Option<&Q>,
 ) -> Result<NurbsBody> {
     let mut recipe = section.recipe()?;
     let mut design = parse_section(&recipe)?;
@@ -433,7 +444,7 @@ pub(super) fn cut<const TANGENT: bool>(
     if s[0].ends[1] <= s[1].ends[0] || s[1].ends[1] <= s[0].ends[0] {
         return Err(NO);
     }
-    let mut body = assemble::<TANGENT>(&stock, &bounds, &s, &floor)?;
+    let mut body = assemble::<TANGENT>(&stock, &bounds, &s, &floor, band)?;
     world(&mut body, frame)?;
     Ok(body)
 }

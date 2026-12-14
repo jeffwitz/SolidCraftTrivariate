@@ -575,12 +575,21 @@ pub(super) type Fits = BTreeMap<(String, usize, bool, [Q; 2]), Vec<P>>;
 
 /// The certified direction curve of every curve piece (within `eps` of the
 /// unit normal, the node values at its ends).
-pub(super) fn fit_curves(pieces: &[Piece], nodes: &BTreeMap<P, P>, eps: &Q) -> Result<Fits> {
+pub(super) fn fit_curves(
+    pieces: &[Piece],
+    nodes: &BTreeMap<P, P>,
+    eps: &Q,
+    turns: bool,
+) -> Result<Fits> {
     let mut out = Fits::new();
     for piece in pieces {
         if let Kind::Curve { controls, left } = &piece.kind {
             let ends = [&nodes[&piece.a], &nodes[&piece.b]];
-            let d = offset_fit::fit(controls, ends, *left, eps)?;
+            let d = if turns {
+                offset_fit::fit_uncached(controls, ends, *left, eps, true)?
+            } else {
+                offset_fit::fit(controls, ends, *left, eps)?
+            };
             out.insert(
                 (
                     piece.parent.clone(),

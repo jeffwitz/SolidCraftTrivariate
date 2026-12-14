@@ -22,6 +22,8 @@ type Nodes = BTreeMap<[Q; 3], usize>;
 
 pub(super) struct Cell {
     #[cfg(test)]
+    pub lifting: Option<super::local_weight_probe::Lifting>,
+    #[cfg(test)]
     pub shaft_weights: Option<Box<[Ratio; 27]>>,
     pub patch: usize,
     pub domain: [[Ratio; 2]; 3],
@@ -84,6 +86,9 @@ impl Cell {
         #[cfg(test)]
         if let Some(w) = &self.shaft_weights {
             super::shaft_weights::quotient(w, &mut values, &mut gradients)?;
+            if let Some(lift) = &self.lifting {
+                lift.apply(uvw, &mut values, &mut gradients);
+            }
         }
         for d in &mut gradients {
             *d = [0, 1, 2].map(|c| (0..3).map(|a| d[a] * cof[a][c]).sum::<f64>() / det);
@@ -253,6 +258,8 @@ pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize)
                     }
                 }
                 cells.push(Cell {
+                    #[cfg(test)]
+                    lifting: None,
                     #[cfg(test)]
                     shaft_weights: None,
                     sectors,

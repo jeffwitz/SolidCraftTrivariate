@@ -39,6 +39,7 @@ fn attach(_: &NurbsBody, s: &mut Space) -> Result<Vec<Ratio>> {
         }
         c.shaft_weights = Some(Box::new(local));
     }
+    install(s)?;
     weights
         .into_iter()
         .collect::<Option<_>>()
@@ -74,4 +75,102 @@ fn local_weight_solve() {
     let mut out = fs::File::create_new(env::var("SCT_OUTPUT").unwrap()).unwrap();
     use std::io::Write;
     write!(out, "{result}").unwrap();
+}
+
+/// Test-only signed coordinate frame (t, a, b), polynomial P and end taper.
+pub(crate) struct Lifting {
+    axes: [usize; 3],
+    high: [bool; 3],
+    coeff: [f64; 4],
+    taper: i32,
+}
+
+impl Lifting {
+    pub(crate) fn apply(&self, x: Vector, values: &mut [f64], grad: &mut [Vector]) {
+        let sign = self.high.map(|h| if h { -1. } else { 1. });
+        let [t, a, b] = std::array::from_fn(|i| {
+            if self.high[i] {
+                1. - x[self.axes[i]]
+            } else {
+                x[self.axes[i]]
+            }
+        });
+        let [c, d, e, f] = self.coeff;
+        let p = c + t * (d + t * (e + t * f));
+        let dp = d + t * (2. * e + 3. * t * f);
+        let (s, ds) = match self.taper {
+            -1 => (t, 1.),
+            1 => (1. - t, -1.),
+            _ => (1., 0.),
+        };
+        let h = a * (1. - 2. * a) * (1. - a).powi(2);
+        let dh = (1. - 4. * a) * (1. - a).powi(2) - 2. * a * (1. - 2. * a) * (1. - a);
+        let m = (1. - b).powi(2);
+        let l = [
+            (1. - t) * (1. - 2. * t),
+            4. * t * (1. - t),
+            t * (2. * t - 1.),
+        ];
+        let dl = [4. * t - 3., 4. - 8. * t, 4. * t - 1.];
+        for n in 0..27 {
+            let at = index(n);
+            let [i, j, k] = std::array::from_fn(|r| {
+                if self.high[r] {
+                    2 - at[self.axes[r]]
+                } else {
+                    at[self.axes[r]]
+                }
+            });
+            // Inward derivatives at a=b=0. W=1+(1-b)^2.
+            let da = if k == 0 { [-3., 4., -1.][j] } else { 0. };
+            let db = if j == 0 { [-2., 2.5, -0.5][k] } else { 0. };
+            let r = p * db - da;
+            let y = s * l[i] * r;
+            let dy = (ds * l[i] + s * dl[i]) * r + s * l[i] * dp * db;
+            values[n] += h * m * y;
+            for (j, v) in [h * m * dy, dh * m * y, -2. * h * (1. - b) * y]
+                .into_iter()
+                .enumerate()
+            {
+                grad[n][self.axes[j]] += sign[j] * v;
+            }
+        }
+    }
+}
+
+fn install(s: &mut Space) -> Result<()> {
+    let Some(path) = env::var_os("SCT_RAILS") else {
+        return Ok(());
+    };
+    for line in fs::read_to_string(path).unwrap().lines() {
+        let mut it = line.split_whitespace();
+        let id = it.next().unwrap().parse::<usize>().unwrap();
+        let c = &mut s.cells[id];
+        let &[[(a, ha), (b, hb)]] = c.rails.as_slice() else {
+            return Err("expected one simple rail");
+        };
+        let taper = it.next().unwrap().parse::<i32>().unwrap();
+        let coeff = std::array::from_fn(|_| it.next().unwrap().parse::<f64>().unwrap());
+        if !matches!(taper, -1..=1)
+            || !coeff.iter().all(|v| v.is_finite())
+            || it.next().is_some()
+            || c.lifting.is_some()
+        {
+            return Err("invalid lift");
+        }
+        for (i, w) in c.shaft_weights.as_ref().unwrap().iter().enumerate() {
+            let k = index(i)[b];
+            let j = if hb { k } else { 2 - k };
+            if *w != Ratio::new((4 + j * j) as i128, 4)? {
+                return Err("incompatible lift denominator");
+            }
+        }
+        c.lifting = Some(Lifting {
+            axes: [3 - a - b, a, b],
+            high: [false, ha, hb],
+            coeff,
+            taper,
+        });
+    }
+    Ok(())
 }

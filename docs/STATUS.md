@@ -1,5 +1,7 @@
 # Project status
 
+**[Experimental rail lifting](capabilities/local-field-probe.md#experimental-local-derivative-lifting)** — Reassembled the balanced crossing with a nodal derivative correction on 18 core cells plus two end transitions. Core samples stabilized. Transition and untreated rails still exhibit growing peaks. Test-only, no deployment or owner decision required.
+
 **[Rail compatibility screen](capabilities/local-field-probe.md#exact-transverse-compatibility-screen)** — Exact transverse ratio on the peak cell is cubic. Enforcing boundedness with the present Q2 traces would force both derivatives to vanish. No blanket constraint applied. Noncollinear cases and local trace enrichment remain open.
 
 **[Local rational field probe](capabilities/local-field-probe.md)** — Test-only solve on the balanced crossing retained 322 selected C1 interfaces and 13,092 free DOFs. A smaller sampled peak still grew toward a simple rail. No demonstrated speed advantage. Retain the desktop solver. Bounded physical gradients remain open. No owner decision required.

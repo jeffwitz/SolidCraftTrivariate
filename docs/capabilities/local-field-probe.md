@@ -92,3 +92,43 @@ tangent. Avoid blanket constraints. Constant ratios admit a less
 restrictive linear relation. Noncollinear transverse directions need
 a full three-direction kernel analysis. Count cell incidences, not unique
 physical edges. No solver changes or new accuracy claim.
+
+## Experimental local derivative lifting
+
+On a simple rail use coordinates (t,a,b) with a,b inward and zero on
+the rail. Require X_a = P(t) X_b with exact polynomial P of degree at
+most three and W = 1+(1-b)^2. For each rational nodal basis function N
+add the following term using its uncorrected derivatives on the rail.
+
+    a (1-2a) (1-a)^2 (1-b)^2 s(t) [P(t) N_b(t,0,0) - N_a(t,0,0)]
+
+The term vanishes at all Q2 nodes, preserves constants, and changes only
+the a derivative on the rail. In the core s=1 enforces the required
+relation identically. On the first and last cells use t and 1-t to
+avoid a trace jump into untreated neighbors. Those transition cells are
+not protected along their whole rail. The two opposite transverse faces
+see zero value and first derivatives. Require an exposed b=0 face,
+matching endpoint ratios across aligned full longitudinal joins, one
+rail per cell, no singular corners and no selected C1 pairs on this
+chain. Do not apply to a support on the exposed face. The trial uses
+the original full bottom support and top traction. No new unknowns.
+Finite parameter derivatives preserve the simple-rail integration bound.
+This does not restore all affine fields or prove pointwise stress accuracy.
+
+Use the original probe's environment, with SCT_OUTPUT still pointing to
+the unlifted study. Preserve the rows with the result as its basis metadata.
+Only the dedicated reader evaluates these experimental solutions.
+
+```
+export SCT_RAILS="$OUT/lifts"
+python3 scripts/experiments/rail_lift.py "$STUDY/feature.json" "$SCT_OUTPUT" 415 > "$SCT_RAILS"
+SCT_OUTPUT="$OUT/lifted.json" cargo test --profile iter --lib local_weight_solve -- --ignored --nocapture
+python3 scripts/experiments/check_rail_lift.py "$STUDY" "$SCT_OUTPUT" "$OUT/lifted.json" "$SCT_RAILS" > "$OUT/compare-lift.json"
+python3 -m unittest discover -s tests -p test_rail_lift.py
+```
+
+The independent reader differentiates interpolated polynomials and uses
+the original physical Jacobian. Compare the same 27 interior points per
+cell at local endpoint offsets 0.01, 0.001, 0.0001 and 0.00001.
+The 50 seeded identity tests vary axis permutations, reversals, scales
+and nodal data. This remains a test-only probe.

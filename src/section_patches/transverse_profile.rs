@@ -6,7 +6,7 @@ pub(super) mod crossing;
 mod crossing_geometry;
 mod join;
 mod neighbor;
-mod perforated;
+pub(super) mod perforated;
 use super::{
     through_cut::{localize_pocket_volume, worldize_pocket_volume},
     NativeHistory, NativeOperation, PocketFrame, SectionHistory,
@@ -319,20 +319,21 @@ fn slab_body(rect: &Bounds, contour: &str, recipe: Json) -> Result<NurbsBody> {
 }
 fn retained_slab(stock: &NurbsBody, bounds: &Bounds, new: &Bounds, k: usize) -> Result<NurbsBody> {
     let mut b = stock.clone();
-    let p = &mut b.parents[0];
-    let scale = (&new[k][1] - &new[k][0]) / (&bounds[k][1] - &bounds[k][0]);
-    let h = p
-        .controls
-        .iter()
-        .map(|v| {
-            let mut h = v.map(|v| Q::from_integer(v.into()));
-            h[k] = (&h[k] - &bounds[k][0] * &h[3]) * &scale + &new[k][0] * &h[3];
-            h
-        })
-        .collect::<Vec<_>>();
-    *p = p
-        .replace_controls_exact(&h)
-        .map_err(|_| "transverse_profile_retained_coefficients")?;
+    for p in &mut b.parents {
+        let scale = (&new[k][1] - &new[k][0]) / (&bounds[k][1] - &bounds[k][0]);
+        let h = p
+            .controls
+            .iter()
+            .map(|v| {
+                let mut h = v.map(|v| Q::from_integer(v.into()));
+                h[k] = (&h[k] - &bounds[k][0] * &h[3]) * &scale + &new[k][0] * &h[3];
+                h
+            })
+            .collect::<Vec<_>>();
+        *p = p
+            .replace_controls_exact(&h)
+            .map_err(|_| "transverse_profile_retained_coefficients")?;
+    }
     Ok(b)
 }
 /// Repartition the native rectangular base at a certified clear separator,

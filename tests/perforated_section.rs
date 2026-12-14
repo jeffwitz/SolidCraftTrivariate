@@ -171,3 +171,68 @@ fn rectangular_cut_keeps_the_original_aperture() {
         == Ok("sketch1-hole1-op")));
     f.body().certified_spans(4096).unwrap();
 }
+
+#[test]
+fn cap_after_lateral() {
+    use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
+    let (mut f, req) = model(1, false, 0);
+    f.set_local_transverse_profile(req).unwrap();
+    let saved = f.to_json();
+    let large = RationalMeasure {
+        numerator: 8,
+        denominator: 1,
+    };
+    assert_eq!(
+        f.cap_edit(
+            "sketch1-outline",
+            true,
+            EdgeOperation::Fillet { radius_mm: large }
+        )
+        .err(),
+        Some("native_cap_lateral_clearance")
+    );
+    assert_eq!(saved, f.to_json());
+    let r = RationalMeasure {
+        numerator: 1,
+        denominator: 4,
+    };
+    f.cap_edit(
+        "sketch1-outline",
+        true,
+        EdgeOperation::Fillet { radius_mm: r },
+    )
+    .unwrap();
+    f.body().certified_spans(4096).unwrap();
+    assert_eq!(
+        f.body(),
+        NativeFeature::from_json(&f.to_json()).unwrap().body()
+    );
+}
+
+#[test]
+#[ignore = "T3 perimeter edits after an attached lateral cut"]
+fn seeded_cap_after_lateral() {
+    use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
+    let mut state = 0x9dab37u64;
+    for i in 0..50 {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let scale = 1 + i % 2;
+        let (mut f, req) = model(scale, i % 4 >= 2, (state % 1000) as i64 - 500);
+        f.set_local_transverse_profile(req).unwrap();
+        let r = RationalMeasure {
+            numerator: i128::from(scale) * (1 + i128::from((state >> 32) % 4)),
+            denominator: 8,
+        };
+        let operation = if i % 8 < 4 {
+            EdgeOperation::Fillet { radius_mm: r }
+        } else {
+            EdgeOperation::Chamfer {
+                setback_first_mm: r,
+                setback_second_mm: r,
+            }
+        };
+        f.cap_edit("sketch1-outline", i % 16 < 8, operation)
+            .unwrap_or_else(|e| panic!("case {i}: {e}"));
+        f.body().certified_spans(4096).unwrap();
+    }
+}

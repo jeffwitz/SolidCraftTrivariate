@@ -79,3 +79,28 @@ mechanical accuracy claim is included.
 Run `cargo test --release --test perforated_section -- --include-ignored`
 for history replay, rollback, a rectangular tool and 50 seeded changes
 of depth, position, axis and scale on the quantized spline regression.
+
+## Exterior cap after a lateral profile cut
+
+A first exterior perimeter fillet or chamfer following a separated
+lateral profile on an untreated rectangular through-perforated section
+can use a clear band at either end. The attached sketch's vertical axis
+must point along positive stock Z. This path is independent of the
+circular blind-pocket crossing constructor.
+
+The profile control hull must leave strictly more material than the
+vertical setback. Choose a horizontal seam beyond that setback and
+strictly before the hull. Rebuild the lateral profile below or above
+the seam, without moving the sketch. In the clear band the front is a
+straight extrusion. Insert its interface breakpoints before fitting
+the perimeter so the two sides interpolate the same edge displacement.
+The original through contours continue across the seam on matching
+restricted maps. Front faces reconnect by exact affine subface overlap.
+Check coverage, orientation and trace equality before publishing.
+
+The cap operator retains its usual regularity and approximation rules.
+The partition and parent identities can change. Interior rim treatments,
+multiple lateral edits and general spline intersections are outside
+this extension. An unsupported or unproved edit leaves the previous
+revision intact. The generated test in `perforated_section` exercises
+50 translated, rotated, rescaled and resized fillet and chamfer cases.

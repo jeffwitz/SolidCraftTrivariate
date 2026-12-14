@@ -416,5 +416,11 @@ fn crossed_cap(f: &mut NativeFeature, volume: f64) {
     );
     let view = f.body().export_step_split_edges().unwrap();
     eprintln!("view {}", view.len());
+    assert!(check_wires(&view) < 400);
+    let wall_pieces = view
+        .lines()
+        .filter(|l| l.contains("ADVANCED_FACE(") && l.contains("wall:band/"))
+        .count();
+    assert!((1..=5).contains(&wall_pieces));
     assert!(view.len() < 1024 * 1024);
 }

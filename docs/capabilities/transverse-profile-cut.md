@@ -214,3 +214,22 @@ and cap treatment. SMLib still flagged 51 checks on its derived import,
 including flat corners, knot discontinuity and low curve speed. Four edge
 gaps reached at most 7.443e-7 mm. A closed display shell does not establish
 host editability. Do not repair or replace the native operand via host solids.
+
+## Rational wall presentation
+
+On fitted partial-interface bodies, the derived display can join adjacent
+strips of one design wall along the first parameter. Require identical
+lineage, metadata, winding and degrees, a reversed common coedge chain,
+piecewise Bézier longitudinal spans and a common transverse basis (one
+span up to affine scaling, or identical knot vectors). Compare every
+homogeneous seam control after one global rescaling per strip. Keep the
+original strips if gauges disagree, the net exceeds storage or the surface
+has contact rails. No tolerance, change of native maps or analysis claim.
+The unit test varies gauges and poses over 50 cases and rejects equal
+Cartesian seam controls with incompatible relative weights.
+
+On the crossed 2 mm cap, unguarded merging of contact charts failed SMLib
+mass properties (1022). Keeping those charts separate reduced the upper
+aperture wall from 35 display faces to five, with the original closed
+volume in SolidCraft. Previously cached presentations may require replay
+with the matching plugin. Never reinterpret old face indices as new picks.

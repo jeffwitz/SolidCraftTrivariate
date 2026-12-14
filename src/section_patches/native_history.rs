@@ -373,7 +373,7 @@ pub struct NativeHistory {
     pub(crate) crossing_policy: CrossingPolicy,
     edits: Vec<NativeEdit>,
     /// `states[k]`: the body after the first `k` edits, when known.
-    states: Vec<Option<NurbsBody>>,
+    states: Vec<Option<std::sync::Arc<NurbsBody>>>,
 }
 
 /// Parents of `after` that are new or differ from the same id in `before`.
@@ -1003,7 +1003,7 @@ impl NativeHistory {
         Ok(Self {
             crossing_policy: CrossingPolicy::Compact,
             edits: Vec::new(),
-            states: vec![Some(base)],
+            states: vec![Some(base.into())],
         })
     }
 
@@ -1012,7 +1012,7 @@ impl NativeHistory {
     pub fn restore(edits: Vec<NativeEdit>, current: NurbsBody) -> Result<Self> {
         current.validate_structure()?;
         let mut states = vec![None; edits.len() + 1];
-        states[edits.len()] = Some(current);
+        states[edits.len()] = Some(current.into());
         Ok(Self {
             edits,
             states,
@@ -1024,7 +1024,7 @@ impl NativeHistory {
     pub fn body(&self) -> &NurbsBody {
         self.states
             .last()
-            .and_then(Option::as_ref)
+            .and_then(Option::as_deref)
             .expect("current state")
     }
 
@@ -1038,21 +1038,52 @@ impl NativeHistory {
 
     /// The state after the first `k` edits (replayed when not kept).
     pub fn state(&self, k: usize, source: Option<&dyn Source>) -> Result<NurbsBody> {
-        if let Some(Some(body)) = self.states.get(k) {
-            return Ok(body.clone());
+        let mut prefix = self.prefix(k, source)?;
+        Ok(std::sync::Arc::unwrap_or_clone(
+            prefix.pop().flatten().expect("requested state"),
+        ))
+    }
+
+    /// Build a transaction-local prefix. Keep every regenerated state for
+    /// subsequent edits only if the entire transaction succeeds.
+    fn prefix(
+        &self,
+        k: usize,
+        source: Option<&dyn Source>,
+    ) -> Result<Vec<Option<std::sync::Arc<NurbsBody>>>> {
+        let mut states = self
+            .states
+            .get(..=k)
+            .ok_or("native_history_unknown_edit")?
+            .to_vec();
+        if states[k].is_some() {
+            return Ok(states);
         }
-        let known = (0..=k)
-            .rev()
-            .find(|&i| matches!(self.states.get(i), Some(Some(_))));
-        let (start, mut body) = match known {
-            Some(i) => (i, self.states[i].clone().expect("known state")),
-            None => (0, source.ok_or("native_history_state_unavailable")?.base()?),
+        let start = match states.iter().rposition(Option::is_some) {
+            Some(i) => i,
+            None => {
+                states[0] = Some(
+                    source
+                        .ok_or("native_history_state_unavailable")?
+                        .base()?
+                        .into(),
+                );
+                0
+            }
         };
-        let requests = self.requests();
+        let requests: Vec<_> = self.edits[..k]
+            .iter()
+            .map(|e| e.operation.clone())
+            .collect();
         for i in start..k {
-            body = apply(self.crossing_policy, &body, &requests[..=i], source)?.0;
+            let previous = states[i].as_deref().expect("known state");
+            states[i + 1] = Some(
+                apply(self.crossing_policy, previous, &requests[..=i], source)?
+                    .0
+                    .into(),
+            );
         }
-        Ok(body)
+        Ok(states)
     }
 
     /// Apply a new cap edit to the current body (no fallback).
@@ -1097,7 +1128,7 @@ impl NativeHistory {
         requests.push(operation);
         let (body, edit, diagnostic) = apply(self.crossing_policy, self.body(), &requests, source)?;
         self.edits.push(edit);
-        self.states.push(Some(body));
+        self.states.push(Some(body.into()));
         Ok(diagnostic)
     }
 
@@ -1107,10 +1138,9 @@ impl NativeHistory {
             return Ok(None);
         }
         let k = self.edits.len() - 1;
-        let previous = self.state(k, source)?;
+        let previous = self.prefix(k, source)?;
         let edit = self.edits.pop();
-        self.states.pop();
-        *self.states.last_mut().expect("state") = Some(previous);
+        self.states = previous;
         Ok(edit)
     }
 
@@ -1186,8 +1216,7 @@ impl NativeHistory {
         list: Vec<NativeRequest>,
         source: Option<&dyn Source>,
     ) -> Result<Option<PocketConstruction>> {
-        let start = self.state(k, source)?;
-        let mut states = vec![Some(start)];
+        let mut states = self.prefix(k, source)?;
         let mut edits = Vec::with_capacity(list.len() - k);
         let mut target_diagnostic = None;
         for i in k..list.len() {
@@ -1197,12 +1226,11 @@ impl NativeHistory {
                 target_diagnostic = diagnostic;
             }
             edits.push(edit);
-            states.push(Some(body));
+            states.push(Some(body.into()));
         }
         self.edits.truncate(k);
         self.edits.extend(edits);
-        self.states.truncate(k);
-        self.states.extend(states);
+        self.states = states;
         Ok(target_diagnostic)
     }
 
@@ -1214,7 +1242,7 @@ impl NativeHistory {
         let mut next = Self {
             crossing_policy: self.crossing_policy,
             edits: Vec::new(),
-            states: vec![Some(base)],
+            states: vec![Some(base.into())],
         };
         next.replay(0, list, source)?;
         *self = next;

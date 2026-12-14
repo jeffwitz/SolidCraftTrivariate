@@ -84,37 +84,12 @@ fn cap_plan_t2() {
 #[test]
 #[ignore = "manual edit-chain size diagnostic"]
 fn growth() {
-    use solidcraft_trivariate::json::parse;
     let n = if std::env::var_os("SCT_LONG_CHAIN").is_some() {
         25
     } else {
         10
     };
-    let width = 12 * n + 2;
-    let holes = (0..n)
-        .map(|i| {
-            let a = 4 + 12 * i;
-            let b = a + 6;
-            parse(&format!(
-                r#"{{
-            "id":"h{i}", "operation_id":"h{i}-op", "operation":"remove",
-            "z_interval_mm":[0,10], "vertices":[[{a},4],[{b},4],[{b},10],[{a},10]],
-            "entity_ids":["a{i}","b{i}","c{i}","d{i}"]
-        }}"#
-            ))
-            .unwrap()
-        })
-        .collect();
-    let ops = solidcraft_trivariate::json::Json::Array(holes);
-    let recipe = parse(&format!(
-        r#"{{
-        "family":"sketch_layers_v2","base_operation_id":"plate",
-        "outer":{{"id":"rim","vertices":[[0,0],[{width},0],[{width},14],[0,14]],
-            "entity_ids":["a","b","c","d"]}},
-        "operations":{ops},"height_mm":10
-    }}"#
-    ))
-    .unwrap();
+    let recipe = chain_recipe(n);
     let mut b = section_patches::native_body_rings(&recipe).unwrap();
     for i in 0..=2 * n {
         println!(
@@ -389,6 +364,71 @@ fn thin_cap_folds_are_refuted() {
             Some("native_cap_cell_folds"),
             "{seed:x}/{} {op}",
             spec.id
+        );
+    }
+}
+
+fn chain_recipe(n: usize) -> solidcraft_trivariate::json::Json {
+    use solidcraft_trivariate::json::parse;
+    let width = 12 * n + 2;
+    let holes = (0..n)
+        .map(|i| {
+            let a = 4 + 12 * i;
+            let b = a + 6;
+            parse(&format!(
+                r#"{{
+            "id":"h{i}", "operation_id":"h{i}-op", "operation":"remove",
+            "z_interval_mm":[0,10], "vertices":[[{a},4],[{b},4],[{b},10],[{a},10]],
+            "entity_ids":["a{i}","b{i}","c{i}","d{i}"]
+        }}"#
+            ))
+            .unwrap()
+        })
+        .collect();
+    let ops = solidcraft_trivariate::json::Json::Array(holes);
+    let recipe = parse(&format!(
+        r#"{{
+        "family":"sketch_layers_v2","base_operation_id":"plate",
+        "outer":{{"id":"rim","vertices":[[0,0],[{width},0],[{width},14],[0,14]],
+            "entity_ids":["a","b","c","d"]}},
+        "operations":{ops},"height_mm":10
+    }}"#
+    ))
+    .unwrap();
+    recipe
+}
+
+#[test]
+#[ignore = "desktop-scale history replay diagnostic"]
+fn history_prefix_cost() {
+    use section_patches::NativeFeature;
+    use std::time::Instant;
+    let mut f = NativeFeature::new("plate".into(), chain_recipe(25)).unwrap();
+    let op = |d| EdgeOperation::Fillet { radius_mm: m(d) };
+    for i in 0..50 {
+        let id = format!("h{}", i / 2);
+        f.cap_edit(&id, i % 2 == 0, op(2)).unwrap();
+        if ![10, 20, 50].contains(&(i + 1)) {
+            continue;
+        }
+        let now = Instant::now();
+        let mut branch = f.clone();
+        let fork = now.elapsed();
+        let now = Instant::now();
+        branch.cap_edit(&id, false, op(3)).unwrap();
+        let warm = now.elapsed();
+        let mut restored = NativeFeature::from_json(&f.to_json()).unwrap();
+        let now = Instant::now();
+        restored.cap_edit(&id, false, op(3)).unwrap();
+        let cold = now.elapsed();
+        assert_eq!(restored.to_json(), branch.to_json());
+        let now = Instant::now();
+        restored.cap_edit(&id, false, op(2)).unwrap();
+        let repeat = now.elapsed();
+        assert_eq!(restored.to_json(), f.to_json());
+        println!(
+            "edits={} fork={fork:?} warm={warm:?} cold={cold:?} repeat={repeat:?}",
+            i + 1
         );
     }
 }

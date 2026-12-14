@@ -1,5 +1,7 @@
 # Project status
 
+**[Shared native history prefixes](capabilities/shared-native-prefixes.md)** — In-memory branches share immutable bodies. Successful edits and undo retain reconstructed predecessors. Reopening can still require a cold replay and pre-solve verification remains independent. Gauge sensitivity rows and local invalidation are a proposed next step. No owner decision required.
+
 **[Balanced projection turns](capabilities/transverse-profile-cut.md#balanced-projection-turns-and-exact-local-speed-gauges)** — Opt-in native sweep reconstruction with unchanged sketch error checks. Earlier contexts retain their original replay. A fixed handle exceeded the fitting budget on the generated corpus. Local retries passed 50 seeded cuts, four treated replay checks and the four active perforated section tests. The 40 mm crossing replayed byte-identically after reconstruction and solved with existing selective Q2. A separate exact projective speed probe preserves each single-span curve. Local stress accuracy remains open. No default or approval change.
 
 **[Interactive solver decision](blockers/2026-12-14-global-cubic-cost.md)** — Global rational cubic enrichment was discarded after the diagonal CG refusal and an interrupted Schwarz solve. Retain the certified Q2 baseline and affine probe. Local stress peaks remain unqualified. The owner requires no slower replacement on the same study.

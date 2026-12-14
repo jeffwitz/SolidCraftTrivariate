@@ -233,3 +233,68 @@ fn s3_cap_edits_without_a_kind_are_read_as_cap_treatments() {
         "native_feature_unknown_operation_kind"
     );
 }
+
+struct CountingBase {
+    body: solidcraft_trivariate::nurbs_body::NurbsBody,
+    calls: std::cell::Cell<usize>,
+}
+impl solidcraft_trivariate::section_patches::Source for CountingBase {
+    fn base(&self) -> Result<solidcraft_trivariate::nurbs_body::NurbsBody, &'static str> {
+        self.calls.set(self.calls.get() + 1);
+        Ok(self.body.clone())
+    }
+    fn rebuild(
+        &self,
+        _: &[solidcraft_trivariate::section_patches::NativeRequest],
+    ) -> Result<solidcraft_trivariate::section_patches::Rebuilt, &'static str> {
+        Err("unexpected rebuild")
+    }
+}
+
+#[test]
+fn restored_history_retains_prefixes_only_after_success() {
+    let mut seed = 0x9a6d9_u64;
+    for i in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let recipe = plates::spline_and_square_plate_posed(
+            1. + (i % 3) as f64,
+            i % 4,
+            [(seed % 100) as f64, -(((seed >> 32) % 100) as f64)],
+        );
+        let base = NativeFeature::new("plate".into(), recipe).unwrap();
+        let source = CountingBase {
+            body: base.body().clone(),
+            calls: 0.into(),
+        };
+        let mut h = NativeHistory::new(source.body.clone()).unwrap();
+        for upper in [true, false] {
+            h.push(
+                NativeCapSelection {
+                    wall_feature: "feature/sk-hole1/wall".into(),
+                    upper,
+                },
+                fillet(1, 2),
+            )
+            .unwrap();
+        }
+        let mut cold = NativeHistory::restore(h.edits().to_vec(), h.body().clone()).unwrap();
+        let before = cold.clone();
+        assert!(std::ptr::eq(before.body(), cold.body()));
+        assert!(cold
+            .replace_with(1, fillet(1000, 1), Some(&source))
+            .is_err());
+        assert_eq!(cold, before);
+        assert!(cold.state(0, None).is_err());
+        assert!(cold.state(3, None).is_err());
+        cold.replace_with(1, fillet(1, 3), Some(&source)).unwrap();
+        h.replace(1, fillet(1, 3)).unwrap();
+        assert_eq!(cold, h);
+        let calls = source.calls.get();
+        cold.replace_with(0, fillet(1, 4), Some(&source)).unwrap();
+        h.replace(0, fillet(1, 4)).unwrap();
+        assert_eq!(source.calls.get(), calls);
+        assert_eq!(cold, h);
+        assert_eq!(cold.undo(None).unwrap(), h.undo(None).unwrap());
+        assert_eq!(cold, h);
+    }
+}

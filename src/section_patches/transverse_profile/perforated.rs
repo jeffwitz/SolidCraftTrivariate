@@ -274,7 +274,12 @@ pub(super) fn cut(
     depth: &Q,
     profile: &Json,
 ) -> Result<NurbsBody> {
-    let (stock, rest, bounds, split) = stock_split(section, entry, frame, depth)?;
+    let (stock, rest, bounds, split) = match stock_split(section, entry, frame, depth) {
+        Err("lateral_section_no_certified_separator") => {
+            return super::synchronized::cut(section, entry, frame, depth, profile)
+        }
+        other => other?,
+    };
     lower(&stock, rest, &bounds, &split, frame, depth, profile)
 }
 fn lower(

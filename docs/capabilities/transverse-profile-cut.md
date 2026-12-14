@@ -1,5 +1,10 @@
 # Closed profile removal on a native lateral face
 
+Native-only development contract. A failed cut stays refused with the
+original body intact. Host Boolean substitutes, including separate demo
+files, scripts and launchers, are forbidden. Only the evaluated native
+volume can supply a display boundary.
+
 The native extrusion command accepts a single closed contour made of the
 section planner's positive-weight NURBS spans. Coordinates and depth use
 millimetres in the attached sketch frame. The support is identified by its
@@ -110,3 +115,42 @@ multiple lateral edits and general spline intersections are outside
 this extension. An unsupported or unproved edit leaves the previous
 revision intact. The generated test in `perforated_section` exercises
 50 translated, rotated, rescaled and resized fillet and chamfer cases.
+
+## Crossing two cubic sweeps
+
+This separate route admits a rectangular stock with one untreated through
+hole and a blind side cut. The attached vertical axis follows stock Z up to
+sign. The side cut must pass the entire first hole and leave a solid backing.
+Both loops must have polynomial cubic spans and two ordered graphs along the
+common axis. Stationary span joints, multiple turns in one span, unresolved
+events, failed error bounds, contact with the backing and unproved charts
+refuse transactionally. A crossing does not enable subsequent perimeter edits.
+
+Each interval between projected span ends and turns has one common increasing
+cubic abscissa. For each participating branch a monotone cubic parameter map
+covers its whole assigned source interval. Consecutive pieces share parameter
+endpoints, including the dyadic split near a turn. Inverse samples propose
+controls only. Compose the original cubic with that map by exact Bernstein
+products. Elevate the proposed graph to degree nine and bound each coordinate
+of the difference by APPROX/2 on the closed interval using the control hull.
+Bisect failures within the budget. This approximates the two entire profiles,
+including the old hole, relative to their quantized inputs. It does not bound
+motion of a tangential intersection point. Interfaces of the resulting model
+are exact. Original sketches remain the source of each replay.
+
+Across a section, the front material is the Cartesian product of the remaining
+height and depth intervals. The positive derivative of the abscissa and the
+ordered Bernstein coefficients give positive interior determinants. The rear
+wall includes the cut footprint. At its tips use Coons maps with a bisected
+opposite chord and certify their Jacobians separately. A simple boundary and
+positive interior orientation give one covering of each tip. Affine partial
+interfaces terminate splits on adjacent full faces. Approximation subdivisions
+are knots inside parents. The partition changes and parent IDs may change.
+Mechanical admission remains separate.
+
+Run the perforated_section integration test and its ignored
+seeded_synchronized_sweeps case (50 variations). The independent reference
+in tests/references/crossed_sweep_volume.py integrates both original areas
+by Green's formula and the product of their chord widths over the common
+projection. The volume regression allows 1 cubic millimetre on that fixture.
+The geometric acceptance criterion is the separate whole-interval bound above.

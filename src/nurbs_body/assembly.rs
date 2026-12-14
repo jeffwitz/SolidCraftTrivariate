@@ -38,7 +38,7 @@ fn accept_link(
     Ok(link)
 }
 
-fn incidence(
+pub(crate) fn incidence(
     parents: &[NurbsVolume],
     faces: &[FacePiece],
 ) -> Result<Vec<VolumeInterface>, &'static str> {

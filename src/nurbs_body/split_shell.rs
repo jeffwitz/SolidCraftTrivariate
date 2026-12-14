@@ -483,6 +483,18 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
         }
     }
     let points: Vec<[Q; 3]> = vertices.iter().map(affine).collect();
+    // A vertex on an axis-aligned segment shares both transverse
+    // coordinates. Index the exact rationals once, including T vertices.
+    let mut columns = BTreeMap::<_, Vec<usize>>::new();
+    for (i, p) in points.iter().enumerate() {
+        for k in 0..3 {
+            columns
+                .entry((k, &p[(k + 1) % 3], &p[(k + 2) % 3]))
+                .or_default()
+                .push(i);
+        }
+    }
+    let all: Vec<_> = (0..points.len()).collect();
     let mut edges: Vec<ShellEdge> = Vec::new();
     let mut by_ends: BTreeMap<[usize; 2], Vec<usize>> = BTreeMap::new();
     let mut uses: Vec<Vec<(usize, bool)>> = Vec::new();
@@ -508,7 +520,15 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
                 &mut vertex_index,
             )?;
             let mut interior: Vec<(Q, usize)> = match &straight {
-                Some(segment) => (0..points.len())
+                Some(segment) => (0..3)
+                    .find_map(|k| {
+                        let (u, v) = ((k + 1) % 3, (k + 2) % 3);
+                        (points[a][u] == points[b][u] && points[a][v] == points[b][v])
+                            .then(|| &columns[&(k, &points[a][u], &points[a][v])])
+                    })
+                    .unwrap_or(&all)
+                    .iter()
+                    .copied()
                     .filter(|&v| v != a && v != b)
                     .filter_map(|v| segment.parameter_of(&points[v]).map(|t| (t, v)))
                     .collect(),

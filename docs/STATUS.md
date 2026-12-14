@@ -1,6 +1,8 @@
 # Project status
 
-**[Tighter lateral clearance](capabilities/transverse-profile-cut.md).** Plugin 0.6.12 refines ambiguous control hulls before refusing lateral removals. The new two-spline regression distinguishes a separated floor at 19 mm from an overlapping projection at 19.5 mm. True spline crossings remain unsupported. No owner decision pending.
+**[Native crossed cubic sweeps](capabilities/transverse-profile-cut.md)** — Plugin 0.6.13 supports a blind lateral cubic sweep passing fully across one cubic through hole with a solid backing. The two profiles are synchronized within APPROX. Exact partial interfaces terminate partitions at projection extrema. This repartitions the stock and can change the first wall within tolerance. The 40 mm document was cut by the plugin and audited by native replay with 57 parents. Partial penetration of the bore, subsequent treatment and mechanical qualification remain open. No host construction fallback, including demos or out-of-tree tools. No owner decision pending.
+
+**[Tighter lateral clearance](capabilities/transverse-profile-cut.md).** Plugin 0.6.12 refines ambiguous control hulls before refusing lateral removals. The new two-spline regression distinguishes a separated floor at 19 mm from an overlapping projection at 19.5 mm. For crossings see the 0.6.13 entry above. No owner decision pending.
 
 **[Perimeter after lateral spline removal](capabilities/transverse-profile-cut.md).** Plugin 0.6.11 isolates an upright end band for exterior rounds and bevels on separated lateral cuts in a through-perforated section. A control-hull clearance check protects the attached profile. Crossing free-form profiles remain open. No owner decision pending.
 

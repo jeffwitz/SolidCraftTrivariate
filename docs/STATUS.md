@@ -1,5 +1,7 @@
 # Project status
 
+**[Interior seam probe](capabilities/shared-native-prefixes.md#interior-seam-probe)** — Two internal breaks and one aligned parent interface tested at fixed physical locations. No useful improvement on the crossing. One incomplete inverse retained. Diagnostic only, no owner decision needed.
+
 **[Gauge direction diagnostic](capabilities/shared-native-prefixes.md#exploratory-signed-speed-kernel)** — Signed interface constraints recover compatible projective speeds. The balanced crossing probe did not justify enabling optimization. No solver or CAD change. General shape sensitivities remain open.
 
 **[Shared native history prefixes](capabilities/shared-native-prefixes.md)** — In-memory branches share immutable bodies. Successful edits and undo retain reconstructed predecessors. Reopening can still require a cold replay and pre-solve verification remains independent. Gauge sensitivity rows and local invalidation are a proposed next step. No owner decision required.

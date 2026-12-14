@@ -68,3 +68,41 @@ Jacobian is implied. On the balanced crossing, none of the six alternative
 speeds above improved the sampled worst affine error for mode zero. Stop
 at diagnostics. Sliding span boundaries and changing interior controls are
 different families and are not ruled out.
+
+## Interior seam probe
+
+For an audited study without embedded edges, move the interior controls
+of a full C0 break toward the previous or next control plane by a signed
+rational fraction strictly between -1 and 1. Clamped unit axes and positive
+weights are required. The perimeter stays fixed. For two distinct parents
+the temporary joined chart requires an aligned full-face interface, matching
+degrees and tangent knots, and proportional homogeneous trace nets. The
+first and second parents occupy opposite halves of the joined axis.
+
+This tests a possible gauge, not a certified volume edit. All six exterior
+control nets are unchanged up to homogeneous scaling. Interior injectivity,
+storage limits and determinant positivity throughout are NOT certified.
+Do not install these charts. No solver or persistent history is updated.
+
+For each original cell use 27 interior points at local coordinates
+0.01, 0.5 and 0.99. Compare the Q2 unit stress affine interpolation probe
+both at unchanged parameters and after Newton inversion at fixed physical
+locations across the selected cells. Require positive sampled determinants,
+unique interior cell membership and inversion residual at most 1e-10 mm.
+An incomplete comparison is a refusal. These are diagnostics only.
+
+Balanced crossing reproduction with STUDY pointing to the existing study
+
+```
+p=scripts/experiments/interface_gauge.py
+python3 "$p" "$STUDY" 309 2 1/2 -- 0 -1/100 1/100 -1/4 1/4 -3/4 3/4
+python3 "$p" "$STUDY" 309 1 11206879/20000000 -- 0 -1/100 1/100 -1/4 1/4 -3/4 3/4
+python3 "$p" --next-parent band/sweep/0 "$STUDY" 309 1 1/2 -- 0 -1/100 1/100 -1/4 1/4 -3/4 3/4
+python3 -m unittest discover -s tests -p 'test_*gauge*.py'
+```
+
+The joined +3/4 trial failed inversion on two cells. The other joined trials
+left the worst cell outside the support of the motion. Moving the internal
+breaks traded a small local improvement for deterioration on neighboring
+cells. No deployment recommended. Tests exercise 50 seeded transformed
+box pairs and invalid steps, breaks and orientation.

@@ -355,6 +355,7 @@ fn seeded_synchronized_sweeps() {
             .unwrap_or_else(|e| panic!("{i}: {e}"));
         f.body().validate_structure().unwrap();
         f.body().validate_interface_orientation().unwrap();
+        check_opening(&f, "lateral-removal");
     }
 }
 
@@ -417,10 +418,40 @@ fn crossed_cap(f: &mut NativeFeature, volume: f64) {
     let view = f.body().export_step_split_edges().unwrap();
     eprintln!("view {}", view.len());
     assert!(check_wires(&view) < 400);
+    check_opening(f, "side");
     let wall_pieces = view
         .lines()
         .filter(|l| l.contains("ADVANCED_FACE(") && l.contains("wall:band/"))
         .count();
     assert!((1..=5).contains(&wall_pieces));
     assert!(view.len() < 1024 * 1024);
+}
+
+fn check_opening(f: &NativeFeature, contour: &str) {
+    let pick = f.pick_resolver().unwrap();
+    let regions = f.body().split_edge_face_regions().unwrap();
+    let face = |i: usize| &f.body().boundary_regions[regions[i]];
+    let entry = (0..regions.len())
+        .find(|&i| {
+            face(i)
+                .lineage
+                .field("sketch_entity_id")
+                .and_then(|v| v.text())
+                == Ok("l1")
+                && face(i).lineage.field("role").and_then(|v| v.text()) == Ok("lateral")
+        })
+        .unwrap();
+    let mut matched = 0;
+    for i in 0..regions.len() {
+        let a = pick.transverse_opening(f, [entry, i]);
+        assert_eq!(a, pick.transverse_opening(f, [i, entry]));
+        if face(i).feature == format!("feature/{contour}/wall") {
+            assert_eq!(a, Some(contour));
+            matched += 1;
+        } else {
+            assert_eq!(a, None)
+        }
+    }
+    assert!(matched > 0);
+    assert_eq!(pick.transverse_opening(f, [entry, usize::MAX]), None);
 }

@@ -1,5 +1,7 @@
 # Project status
 
+**[Transverse opening](blockers/2026-12-14-transverse-opening.md)** — Plugin 0.6.17 distinguishes unsupported lateral opening treatments from bad cap picks. Seven selected edges reproduced. Native rounding of that opening remains open. No owner decision needed for diagnosis.
+
 **[Rational wall presentation](capabilities/transverse-profile-cut.md#rational-wall-presentation)** — Plugin 0.6.16 joins compatible wall strips across split seams. Contact charts remain separate after a failed host mass check. Native bodies and analysis are unchanged.
 
 **[Crossed sweep end bands](capabilities/transverse-profile-cut.md#end-treatment-above-a-crossing)** — Plugin 0.6.15 isolates an upright perimeter band and preserves lateral T junctions. The four-edge 2 mm native fillet replays on the 40 mm crossing. The stock 30 s guest limit remains a constraint. On reopening, the derived display is closed but has SMLib warnings (see contract). No analysis qualification or change of solver.

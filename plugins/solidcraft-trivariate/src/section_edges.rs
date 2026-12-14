@@ -1129,6 +1129,9 @@ fn cap_target(
                 floor: true,
             }
         } else {
+            if resolver.transverse_opening(feature, *faces).is_some() {
+                return Err(bad("selection","Ouverture latérale reconnue. Le traitement de ce bord de coupe transversale n’est pas encore pris en charge. La pièce reste inchangée (transverse_opening_treatment_unsupported)."));
+            }
             let pick = resolver.resolve_cap(*faces).map_err(|e| {
                 bad("selection", format!("Sélectionnez une arête verticale, le contour d’une face d’extrémité ou le cercle du fond d’une poche native ({e})."))
             })?;

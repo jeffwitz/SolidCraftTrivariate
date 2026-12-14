@@ -1,5 +1,7 @@
 # Project status
 
+**Crossed cut stress diagnostic (exploratory).** The certified rail and the near-tangent face require separate treatment. Check axial graded integration alongside transverse Duffy and affine reproduction on the cubic map before interpreting peaks. No solver change or local stress qualification. See [Al Akhras](https://theses.fr/2016LYSEI047), [Xu et al.](https://www.sciencedirect.com/science/article/pii/S0010448511001175) and [Takacs](https://arxiv.org/abs/2309.16243). No owner decision needed.
+
 **[Selective C¹ desktop](capabilities/automatic-q2-continuity.md)** — Plugin 0.6.20 and new FieldCraft studies default to automatic continuity for certified Rust. The crossed cut at h0 q8 completed with 358 C¹ cell interfaces (83 between parents), 900 C⁰ and 14,844 free DOFs. A near-degenerate C⁰ junction still shows large one-sided stress jumps. Local peaks remain unqualified. Uniform h1 would require 4,976 cells against the current 1,024 budget. No new owner decision required.
 
 **[FieldCraft display and timing](capabilities/fieldcraft-native-study-archive.md#optional-interactive-desktop)** — The optional Results panel opens external studies in Shading and switches to Wireframe or Both without a solve. Tested all three on the crossed native study in FieldCraft 0.10.1. New desktop studies retain elapsed analysis seconds in timing.json, the receipt and archive provenance. Older results have no recorded duration. Restart the companion and optional desktop to pick up the changes. No owner decision required for display or timing.

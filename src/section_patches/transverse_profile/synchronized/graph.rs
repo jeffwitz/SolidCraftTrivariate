@@ -120,7 +120,7 @@ impl Branch {
         rounded(a, PARAM_SCALE)
     }
 
-    pub fn fit(&self, x: &[Q; 4]) -> Result<[Q; 4]> {
+    pub fn fit(&self, x: &[Q; 4], joints: [bool; 2]) -> Result<[Q; 4]> {
         let at: [Q; 4] = std::array::from_fn(|i| {
             self.inverse(&evaluate(&x.clone().map(|v| [v]), &Q::new(i.into(), 3.into()))[0])
         });
@@ -136,7 +136,25 @@ impl Branch {
         }) {
             return Err("crossing_refine");
         }
-        let y = cubic(at.map(|v| real(&evaluate(&self.p, &v)[1]))).map(mm);
+        let mut y = cubic(at.clone().map(|v| real(&evaluate(&self.p, &v)[1]))).map(mm);
+        for (i, j) in [(0, 1), (3, 2)] {
+            if !joints[i / 3] || self.range.contains(&x[i]) {
+                continue;
+            }
+            let d = self
+                .p
+                .windows(2)
+                .map(|p| [&p[1][0] - &p[0][0], &p[1][1] - &p[0][1]])
+                .collect::<Vec<_>>();
+            let [dx, dy] = evaluate(&d, &at[i]);
+            if dx.is_zero() {
+                return Err("crossing_refine");
+            }
+            // Dyadic proposal limits growth of homogeneous denominators.
+            // The degree-nine enclosure below remains authoritative.
+            let slope = rounded(real(&(dy / dx)), 1 << 14);
+            y[j] = &y[i] + (&x[j] - &x[i]) * slope;
+        }
         let target = elevate(
             &(0..4)
                 .map(|i| [x[i].clone(), y[i].clone()])

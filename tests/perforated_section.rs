@@ -301,6 +301,7 @@ fn separated_beyond_original_control_hull() {
     let mut cut = req.clone();
     cut.depth = Q::from_integer(40.into());
     deep.set_local_transverse_profile(cut).unwrap();
+    assert_shared_slopes(&deep, "side", 0);
     deep.body().validate_structure().unwrap();
     assert!(deep
         .body()
@@ -557,6 +558,7 @@ fn varied_opposite_edges() {
                     };
                     eprintln!("shape {i} {pick} upper={upper}");
                     f.set_local_transverse_profile(req).unwrap();
+                    assert_shared_slopes(&f, "lateral-removal", usize::from(i % 3 == 0));
                     f.cap_edit("sketch1-outline", !upper, first).unwrap();
                     let v = integral(&f);
                     let keep = f
@@ -592,4 +594,47 @@ fn varied_opposite_edges() {
             });
         }
     });
+}
+
+// Compare one-sided homogeneous control differences, without converting
+// the very short handles near a foreign projection extremum to floats.
+fn assert_shared_slopes(f: &NativeFeature, contour: &str, axis: usize) {
+    use num_traits::Signed;
+    use std::collections::BTreeMap;
+    let quantum = Q::new(1.into(), 1000000.into());
+    let mut tips = BTreeMap::new();
+    let mut checked = 0;
+    for r in &f.body().boundary_regions {
+        if r.feature != format!("feature/{contour}/wall") || r.region.axis != 1 {
+            continue;
+        }
+        let p = f.body().parent(&r.region.parent_id).unwrap();
+        if p.degrees != [3, 1, 1] {
+            continue;
+        }
+        let row: Vec<_> = p
+            .controls
+            .chunks_exact(4)
+            .map(|c| {
+                let h = c[2 * usize::from(r.region.upper) + 1];
+                [axis, 2].map(|k| Q::new(h[k].into(), h[3].into()))
+            })
+            .collect();
+        let id = r.lineage.field("sketch_entity_id").unwrap().text().unwrap();
+        for j in (0..row.len() - 1).step_by(3) {
+            for (a, b) in [(j, j + 1), (j + 3, j + 2)] {
+                let d = [0, 1].map(|k| &row[b][k] - &row[a][k]);
+                if let Some(other) = tips.insert((id, row[a].clone()), d.clone()) {
+                    // A true turning point connects two different branches.
+                    if (d[0].abs() <= quantum || other[0].abs() <= quantum)
+                        && &d[0] * &other[0] < Q::from_integer(0.into())
+                    {
+                        assert_eq!(&d[0] * &other[1], &d[1] * &other[0]);
+                        checked += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(checked > 0);
 }

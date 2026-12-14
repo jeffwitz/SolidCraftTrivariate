@@ -37,3 +37,28 @@ the lateral profile the final control displacement at one such event is
 guarantee a compatible tangent. Next isolate the first failed offset
 certificate and qualify a tangent-aware fit for new synchronized profiles.
 Do not silently regenerate existing saved profiles or weaken APPROX.
+
+## Shared slope experiment
+
+Replayed the original two sketch definitions with the tangent-aware graph
+fit and the upper perimeter treatment. The two failed normal fits on the
+old front wall were on the first cubic of sweep/39 and sweep/42. At
+0.25 mm, fitting each span independently with its own rounded endpoint
+normals now succeeds. This test isolates the normal fit, not the solid.
+
+The temporary 4 mm front slice in the entry frame (18 parents, 82 spans)
+passed structure validation. Both the chamfer and fillet still failed at
+0.25, 0.1 and 0.01 mm with an exact negative Jacobian on sweep/10, first
+span, at the left turn of the opening. The initial handle there moves
+0.0000000625 mm longitudinally and -0.035014 mm transversely. At the
+turn, the two halves of the wall meet a third patch along a T junction.
+The stock-aligned continuation into the neighboring section folds.
+Do not attempt to solve this by reducing the default radius, changing
+the selection, or increasing the Jacobian proof depth.
+
+Next construction to evaluate separately: a local collar around the true
+turn, with an interior seam aligned with the material normal rather than
+the sweep projection. Its outer traces must reconnect to the neighboring
+parents, with compatible partial intervals and unchanged first treatment.
+A positive certificate for that collar and for its transition is still
+needed. No host fallback or change to the saved body.

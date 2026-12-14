@@ -48,7 +48,11 @@ struct Strip<'a> {
     x: Vec<Q>,
     walls: [Vec<(&'a str, Vec<Q>)>; 2],
 }
-fn strips<'a>(s: &'a [Sweep; 2], bounds: &Bounds, floor: &Q) -> Result<Vec<Strip<'a>>> {
+fn strips<'a, const TANGENT: bool>(
+    s: &'a [Sweep; 2],
+    bounds: &Bounds,
+    floor: &Q,
+) -> Result<Vec<Strip<'a>>> {
     let mut events = bounds[0].to_vec();
     for a in s {
         if a.ends[0] <= bounds[0][0] || a.ends[1] >= bounds[0][1] {
@@ -91,7 +95,10 @@ fn strips<'a>(s: &'a [Sweep; 2], bounds: &Bounds, floor: &Q) -> Result<Vec<Strip
                 .each_ref()
                 .map(|v| v.iter().map(|b| (b.id.as_str(), vec![])).collect()),
         };
-        refine(&arcs, x, &mut r, 0)?;
+        // Only a foreign turn imposes a quantum-sized handle on an
+        // otherwise regular graph. Pass the event to both adjacent strips.
+        let joints = [0, 1].map(|i| TANGENT && s.iter().any(|a| a.ends.contains(&w[i])));
+        refine(&arcs, x, &mut r, 0, joints)?;
         for (i, pair) in r.walls.iter_mut().enumerate() {
             if pair.is_empty() {
                 continue;
@@ -117,14 +124,20 @@ fn strips<'a>(s: &'a [Sweep; 2], bounds: &Bounds, floor: &Q) -> Result<Vec<Strip
     Ok(out)
 }
 
-fn refine(arcs: &[Vec<&Branch>; 2], x: [Q; 4], r: &mut Strip, level: usize) -> Result<()> {
+fn refine(
+    arcs: &[Vec<&Branch>; 2],
+    x: [Q; 4],
+    r: &mut Strip,
+    level: usize,
+    joints: [bool; 2],
+) -> Result<()> {
     if level > 12 || r.x.len() > 768 {
         return Err("crossing_approximation_budget");
     }
     let fit = arcs
         .iter()
         .flatten()
-        .map(|b| b.fit(&x))
+        .map(|b| b.fit(&x, joints))
         .collect::<Result<Vec<_>>>();
     match fit {
         Ok(ys) => {
@@ -137,8 +150,14 @@ fn refine(arcs: &[Vec<&Branch>; 2], x: [Q; 4], r: &mut Strip, level: usize) -> R
         }
         Err("crossing_refine") => {
             let (l, h) = crate::exact::bezier::split(&x.map(|v| [v]), &Q::new(1.into(), 2.into()));
-            for p in [l, h] {
-                refine(arcs, std::array::from_fn(|i| p[i][0].clone()), r, level + 1)?
+            for (p, ends) in [(l, [joints[0], false]), (h, [false, joints[1]])] {
+                refine(
+                    arcs,
+                    std::array::from_fn(|i| p[i][0].clone()),
+                    r,
+                    level + 1,
+                    ends,
+                )?
             }
             Ok(())
         }
@@ -254,10 +273,15 @@ fn fill(out: &mut Vec<NurbsVolume>, s: &Strip, b: &Bounds, f: &Q) -> Result<()> 
     }
     Ok(())
 }
-fn assemble(stock: &NurbsBody, b: &Bounds, s: &[Sweep; 2], floor: &Q) -> Result<NurbsBody> {
+fn assemble<const TANGENT: bool>(
+    stock: &NurbsBody,
+    b: &Bounds,
+    s: &[Sweep; 2],
+    floor: &Q,
+) -> Result<NurbsBody> {
     let mut parents = vec![];
     let mut owners = std::collections::BTreeMap::new();
-    let rows = strips(s, b, floor)?;
+    let rows = strips::<TANGENT>(s, b, floor)?;
     for r in &rows {
         let n = parents.len();
         fill(&mut parents, r, b, floor)?;
@@ -369,7 +393,7 @@ fn assemble(stock: &NurbsBody, b: &Bounds, s: &[Sweep; 2], floor: &Q) -> Result<
     body.validate_interface_orientation()?;
     Ok(body)
 }
-pub(super) fn cut(
+pub(super) fn cut<const TANGENT: bool>(
     section: &SectionHistory,
     entry: &str,
     frame: &PocketFrame,
@@ -409,7 +433,7 @@ pub(super) fn cut(
     if s[0].ends[1] <= s[1].ends[0] || s[1].ends[1] <= s[0].ends[0] {
         return Err(NO);
     }
-    let mut body = assemble(&stock, &bounds, &s, &floor)?;
+    let mut body = assemble::<TANGENT>(&stock, &bounds, &s, &floor)?;
     world(&mut body, frame)?;
     Ok(body)
 }

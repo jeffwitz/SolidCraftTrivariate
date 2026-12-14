@@ -32,3 +32,39 @@ cannot authorize a finite move. Use exact curve restrictions or certified
 reconstruction and check trace identity, coverage and map admissibility.
 Invalidate affected rows whenever their inputs change. A change of rank or
 topology requires a new local basis. This dependency cache is not implemented.
+
+## Exploratory signed speed kernel
+
+For an audited native atlas without embedded landmarks, run
+
+```
+python3 scripts/experiments/gauge_directions.py STUDY/feature.json
+python3 scripts/experiments/gauge_scan.py STUDY 0 1 1/2 2 3/4 5/4 9/10 11/10
+python3 -m unittest discover -s tests -p 'test_*gauge*.py'
+```
+
+The first command lists independent modes as parent, axis and sign triples.
+The second probes one zero-based mode on the matching original study.
+Only complete clamped unit Bezier directions can move. A partial interval
+in a tangent coordinate on either an interface or a design boundary pins
+that coordinate. Split analysis intervals on a moving axis are unsupported.
+
+Use the [exact speed transformation](transverse-profile-cut.md#balanced-projection-turns-and-exact-local-speed-gauges)
+with log speed x per axis. The endpoints stay fixed. Tangential trace
+compatibility after axis permutation requires x_i = x_j, or x_i = -x_j
+under reversal because 1-f_a(1-t) = f_(1/a)(t). Each row of J therefore
+has at most two nonzeros. Compute ker J directly by signed graph traversal.
+A pinned member or an inconsistent sign cycle fixes the entire component.
+This also gives the kernel of J transpose J without forming normal equations.
+The identities hold at finite speeds. No sampled rank threshold is needed.
+The graph is independent of physical translation, rotation and uniform
+scale. Tests compare 50 seeded graphs with dense rank and null residuals.
+
+The scan transports the original interior sample points by the inverse map
+and repeats the affine interpolation diagnostic on affected cells only.
+The Q2 error under unit stress is not a computed stress peak. No mechanical
+solve, persistent modification, storage budget check or general shape
+Jacobian is implied. On the balanced crossing, none of the six alternative
+speeds above improved the sampled worst affine error for mode zero. Stop
+at diagnostics. Sliding span boundaries and changing interior controls are
+different families and are not ruled out.

@@ -1,5 +1,7 @@
 # Project status
 
+**[Desktop rail enrichment](capabilities/local-field-probe.md#desktop-default-with-the-optional-worker)** — Installed the optional experimental worker locally. Default Rust desktop h0 auto studies now attempt enrichment. Verified the desktop driver, VTU export, traction jumps and 50 numerical derivative checks. No GUI reception or new accuracy claim. No owner decision pending.
+
 **[Automatic intersecting rail network](capabilities/local-field-probe.md#automatic-intersecting-rail-network)** — Experimental native solves discover compatible exposed rails without manual cell selection or a prior solution. Near-edge samples stabilized for two radii on the balanced partition. The earlier unbalanced partition still exhibits large peaks. Test-only. No desktop change or owner decision required.
 
 **[Experimental rail lifting](capabilities/local-field-probe.md#experimental-local-derivative-lifting)** — Reassembled the balanced crossing with a nodal derivative correction on 18 core cells plus two end transitions. Core samples stabilized. Transition and untreated rails still exhibit growing peaks. Test-only, no deployment or owner decision required.

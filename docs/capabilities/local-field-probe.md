@@ -205,3 +205,23 @@ sampled range. An earlier unbalanced partition still produced very high
 peaks on poorly conditioned charts. Two retired trial histories failed
 independent replay and were excluded. No default, integration tolerance
 or persistent CAD format changed.
+
+### Desktop default with the optional worker
+
+Install from this checkout with `python3 scripts/install_rail_worker.py`
+and Python NumPy, SciPy and SymPy. Reinstall after Rust changes.
+This local experimental worker uses a single fixed entry in the compiled
+Rust test harness. No Cargo invocation occurs at solve time.
+Desktop Rust auto continuity at h0 with automatic quadrature and standard
+feature.json/job.json inputs attempts enrichment by default when installed.
+The preparation pass costs an extra replay. Inapplicable geometry or
+support predicates return to selective polynomial continuity with the
+reason in commands.json. Assembly and output audit failures stop the run.
+Explicit C0, refined levels, diagnostic stiffness and tensor requests
+retain their original paths. Set SCT_DESKTOP_RAILS=off to opt out.
+
+Check result.json field_basis for experimental_rail_network.
+Desktop export and jump evaluation use the stored local weights and lift
+coefficients. The intermediate net.json is for the independent probe only.
+Recompute existing studies to update results. Large peaks on poorly
+conditioned partitions remain possible.

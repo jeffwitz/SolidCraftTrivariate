@@ -61,15 +61,27 @@ def main():
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     commands = []
-    def run(argv):
+    def run(argv, optional=False):
         command = list(map(str, argv))
         env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
         proc = subprocess.run(command, capture_output=True, text=True, env=env)
         commands.append({"argv":command,"exit_code":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr})
         (out/"commands.json").write_text(json.dumps(commands, indent=2))
+        if optional and proc.returncode == 2:
+            return False
         if proc.returncode:
             raise SystemExit(proc.stderr or proc.stdout)
+        return True
     if args.engine == "rust":
+        worker = Path(__file__).resolve().parents[1] / "target/release/rail-worker"
+        if (args.desktop and args.auto_continuity and not h_level and not args.stiffness
+                and args.quadrature != "tensor" and worker.is_file()
+                and os.environ.get("SCT_DESKTOP_RAILS", "auto") != "off"
+                and "body" in model and args.model.name == "feature.json"
+                and args.job.resolve() == args.model.resolve().with_name("job.json")):
+            driver = Path(__file__).resolve().parent / "experiments/desktop_rails.py"
+            if run([sys.executable, driver, args.model.resolve().parent, out.resolve(), worker], optional=True):
+                return
         executable = [args.rust_polynomial] if certified or args.field == "polynomial-q2-c0" else [args.cli, "solve-job"]
         options = ["--certified", args.quadrature or "auto"] if certified else []
         if args.subdivisions is not None:

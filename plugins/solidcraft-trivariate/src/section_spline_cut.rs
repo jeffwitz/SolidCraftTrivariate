@@ -238,7 +238,7 @@ fn transverse(
 
 fn transverse_message(reason: &str, depth: f64) -> String {
     let message = if reason == "lateral_section_no_certified_separator" {
-        "Aucun plan de séparation certifié avec le perçage existant. Les coupes entre splines qui se croisent ne sont pas encore prises en charge. Réduisez la profondeur pour conserver une paroi."
+        "La coupe ne peut être ni séparée ni raccordée au perçage existant. Pour deux splines, le fond doit dépasser entièrement le perçage et conserver une paroi arrière."
     } else if reason == "lateral_section_three_spline_spans_required"
         || reason == "lateral_section_polynomial_required"
     {

@@ -191,11 +191,20 @@ cause repartitioning in this geometry-first work.
    or a native status label cannot establish native construction. If an operation
    cannot produce the complete result, refuse before changing the document.
    Bodies with downstream host geometry require a native reconstruction.
+   Never execute, save, launch or distribute a B-rep substitute for a native
+   operation, including diagnostics, parallel examples, temporary files and
+   out-of-tree helpers. Disclosure or an explicit host-only label grants no
+   exception. Keep the requested dimensions on failure. Only the native
+   operator may construct the material. Use exact partial interfaces to
+   localize splits. Check each saved document before adding a launcher.
    Route all host commands through the guarded plugin adapter. Changes to its
    allowlist or to the package grants require explicit owner review. Before
    delivering any .sc file as native, verify the actual saved artifact with
    `python3 scripts/check_native_solidcraft_document.py PART.sc --kernel KERNEL_CLI`
-   and record the file digest. A successful host operation, screenshot or
+   for embedded operands. For native_feature_ref_v1 use the sidecar check
+   `python3 scripts/check_native_feature_document.py PART.sc --companion DIR --kernel KERNEL_CLI`
+   to verify digest, native replay and exact displayed DATA. Record the
+   document digest. A successful host operation, screenshot or
    measurement alone does not qualify as a native delivery. Run
    `make check-native-plugin-policy` and the plugin tests for adapter changes.
 2. Identify host entities using persistent host identity or explicit

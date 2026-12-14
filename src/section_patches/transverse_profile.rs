@@ -7,6 +7,7 @@ mod crossing_geometry;
 mod join;
 mod neighbor;
 pub(super) mod perforated;
+mod synchronized;
 use super::{
     through_cut::{localize_pocket_volume, worldize_pocket_volume},
     NativeHistory, NativeOperation, PocketFrame, SectionHistory,

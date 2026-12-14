@@ -270,6 +270,24 @@ fn separated_beyond_original_control_hull() {
         },
         depth: Q::new(19.into(), 1.into()),
     };
+    let mut deep = f.clone();
+    let mut cut = req.clone();
+    cut.depth = Q::from_integer(40.into());
+    deep.set_local_transverse_profile(cut).unwrap();
+    deep.body().validate_structure().unwrap();
+    assert!(deep
+        .body()
+        .interfaces
+        .iter()
+        .any(|link| link.first.domain != link.second.domain));
+    let volume = integral(&deep);
+    eprintln!("native volume {volume}");
+    assert!((volume - 167146.48387703078).abs() < 1.);
+    assert!(deep.body().export_step_split_edges().unwrap().len() < 1024 * 1024);
+    assert_eq!(
+        NativeFeature::from_json(&deep.to_json()).unwrap().body(),
+        deep.body()
+    );
     f.set_local_transverse_profile(req.clone()).unwrap();
     let saved = f.to_json();
     req.depth = Q::new(39.into(), 2.into());
@@ -279,4 +297,52 @@ fn separated_beyond_original_control_hull() {
     );
     assert_eq!(f.to_json(), saved);
     assert_eq!(NativeFeature::from_json(&saved).unwrap().body(), f.body());
+}
+
+// Integrate the native span determinants. The reference integrates the two
+// original planar loops and the overlap independently (see capability note).
+fn integral(f: &NativeFeature) -> f64 {
+    let q = solidcraft_trivariate::elasticity::gauss(5).unwrap();
+    let mut total = 0.;
+    for p in &f.body().parents {
+        for cell in p.extract_bezier().unwrap() {
+            let b = cell.block;
+            let map = solidcraft_trivariate::bezier::RationalBezierMap::new(
+                b.degrees,
+                b.controls.iter().map(|h| h.map(|n| n as f64)).collect(),
+            )
+            .unwrap();
+            for &(u, i) in &q {
+                for &(v, j) in &q {
+                    for &(w, k) in &q {
+                        let [a, b, c] = map.evaluate([u, v, w]).unwrap().jacobian_columns;
+                        let det: f64 = (0..3)
+                            .map(|d| {
+                                a[d] * (b[(d + 1) % 3] * c[(d + 2) % 3]
+                                    - b[(d + 2) % 3] * c[(d + 1) % 3])
+                            })
+                            .sum();
+                        assert!(det > 0.);
+                        total += i * j * k * det;
+                    }
+                }
+            }
+        }
+    }
+    total
+}
+
+#[test]
+#[ignore = "T3 crossed cubic profiles"]
+fn seeded_synchronized_sweeps() {
+    let mut seed = 0x9a6d9_u64;
+    for i in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let scale = 1 + i % 2;
+        let (mut f, mut req) = model(scale, i % 4 >= 2, (seed % 1000) as i64 - 500);
+        req.depth = Q::new(((350 + (seed >> 32) % 80) * scale as u64).into(), 10.into());
+        f.set_local_transverse_profile(req)
+            .unwrap_or_else(|e| panic!("{i}: {e}"));
+        f.body().validate_structure().unwrap();
+    }
 }

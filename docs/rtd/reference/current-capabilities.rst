@@ -123,7 +123,7 @@ Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4
    * - `Native mechanical Simulation workspace <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md>`_
      - Integrated
      - Revision-bound desktop companion
-     - SolidCraft 0.63, plugin 0.6.11
+     - SolidCraft 0.63, plugin 0.6.12
      - Edited five-parent filleted pocket in Rust; drilled part with three engines
      - Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Results opens the current study in FieldCraft 0.10.1. ParaView and the original VTU are available.
    * - `Circular pocket floor chamfer <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md>`_

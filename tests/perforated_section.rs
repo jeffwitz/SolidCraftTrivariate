@@ -236,3 +236,47 @@ fn seeded_cap_after_lateral() {
         f.body().certified_spans(4096).unwrap();
     }
 }
+
+#[test]
+fn separated_beyond_original_control_hull() {
+    let input = parse(include_str!("regressions/perforated_clearance.json")).unwrap();
+    let mut f =
+        NativeFeature::new("clearance".into(), input.field("base").unwrap().clone()).unwrap();
+    let face = f
+        .body()
+        .split_edge_face_regions()
+        .unwrap()
+        .iter()
+        .position(|&i| {
+            f.body().boundary_regions[i]
+                .lineage
+                .field("sketch_entity_id")
+                .and_then(|v| v.text())
+                == Ok("l1")
+        })
+        .unwrap();
+    let v = |p: [i64; 3]| p.map(|i| Q::from_integer(i.into()));
+    let mut req = TransverseProfileRequest {
+        contour: "side".into(),
+        profile: input.field("side").unwrap().clone(),
+        sketch_feature: "lateral".into(),
+        host_entry_face: "front".into(),
+        entry_face_identity: f.lateral_entry_for_host_ordinal(face).unwrap(),
+        frame: PocketFrame {
+            origin: v([0, -25, 0]),
+            x_axis: v([1, 0, 0]),
+            y_axis: v([0, 0, 1]),
+            normal: v([0, -1, 0]),
+        },
+        depth: Q::new(19.into(), 1.into()),
+    };
+    f.set_local_transverse_profile(req.clone()).unwrap();
+    let saved = f.to_json();
+    req.depth = Q::new(39.into(), 2.into());
+    assert_eq!(
+        f.set_local_transverse_profile(req).err(),
+        Some("lateral_section_no_certified_separator")
+    );
+    assert_eq!(f.to_json(), saved);
+    assert_eq!(NativeFeature::from_json(&saved).unwrap().body(), f.body());
+}

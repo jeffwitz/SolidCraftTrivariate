@@ -8,6 +8,7 @@ pub(crate) mod axial_columns;
 pub mod codec;
 pub(crate) mod geometry;
 mod lineage;
+mod ruled_skin;
 pub mod map_class;
 pub(crate) use lineage::transported_metadata as transport_face_metadata;
 mod source_domain;

@@ -154,3 +154,25 @@ in tests/references/crossed_sweep_volume.py integrates both original areas
 by Green's formula and the product of their chord widths over the common
 projection. The volume regression allows 1 cubic millimetre on that fixture.
 The geometric acceptance criterion is the separate whole-interval bound above.
+
+## Selection across fitting knots
+
+Plugin 0.6.14 rebuilds the display from the unchanged parent nets. This
+path requires partial interfaces, polynomial multispan geometry and no
+embedded fold. It groups connected coplanar portions by ownership and
+joins polynomial ruled strips only with the same source entity, metadata,
+orientation, degree, piecewise Bezier layout and an identical full end
+trace. The same geometry is written with internal knots. A removable
+edge vertex has two incident visible edges with the same two faces and
+unchanged tensor side on each curved face. Straight chains must also
+pass exact monotone collinearity. Keep branches, unmatched sides,
+non-polynomial curves and changes of design identity separate.
+No distance threshold, snapping or material operation is involved.
+
+The 50 generated crossings check that export preserves all native data,
+each edge occurs twice with opposite senses and no isolated degree-two
+fitting vertex survives on those fixtures. The 40 mm receipt retains
+the original native revision and 76 edges. SolidCraft still reports
+flat surface corners and curvature and speed warnings. This check covers
+selection topology only. Reopen older displays with their matching package
+or regenerate from the original sketch for this new presentation.

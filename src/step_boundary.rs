@@ -5,6 +5,8 @@ use crate::{
     json::Json,
 };
 use std::fmt::Write as _;
+mod rims;
+pub(crate) use rims::write as write_native_rims;
 
 /// Proleptic Gregorian UTC timestamp for the Part 21 exchange header.
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
@@ -86,12 +88,27 @@ fn cartesian(w: &mut Writer, mut p: [f64; 3]) -> usize {
     p[2] += w.origin_z_mm as f64;
     w.entity(format!("CARTESIAN_POINT('',{})", coord(p)))
 }
-fn knots(degree: usize) -> String {
-    format!("({},{}),(0.,1.)", degree + 1, degree + 1)
+fn knots(degree: usize, n: usize) -> String {
+    let mult = (0..=n)
+        .map(|i| (degree + usize::from(i == 0 || i == n)).to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let values = (0..=n)
+        .map(|i| format!("{i}."))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("({mult}),({values})")
 }
-fn curve_entity(w: &mut Writer, controls: &[[i64; 4]]) -> Result<usize, &'static str> {
-    if controls.len() < 2
-        || controls.len() > crate::exact::spline::MAX_DEGREE + 1
+fn curve_entity(
+    w: &mut Writer,
+    controls: &[[i64; 4]],
+    joined: Option<usize>,
+) -> Result<usize, &'static str> {
+    let degree = joined.unwrap_or_else(|| controls.len().saturating_sub(1));
+    if degree == 0
+        || degree > crate::exact::spline::MAX_DEGREE
+        || controls.len() < 2
+        || (controls.len() - 1) % degree != 0
         || controls.iter().any(|p| p[3] <= 0)
     {
         return Err("unsupported_boundary_curve");
@@ -108,15 +125,19 @@ fn curve_entity(w: &mut Writer, controls: &[[i64; 4]]) -> Result<usize, &'static
                 p[2] as f64 / p[3] as f64,
             ],
         ));
-        weights.push(number(p[3] as f64 / max_weight));
+        weights.push(number(if joined.is_some() {
+            1.
+        } else {
+            p[3] as f64 / max_weight
+        }));
     }
-    let degree = controls.len() - 1;
+
     let pole_list = poles
         .iter()
         .map(|id| format!("#{id}"))
         .collect::<Vec<_>>()
         .join(",");
-    let entity = format!("(BOUNDED_CURVE() B_SPLINE_CURVE({degree},({pole_list}),.UNSPECIFIED.,.F.,.F.) B_SPLINE_CURVE_WITH_KNOTS({},.PIECEWISE_BEZIER_KNOTS.) CURVE() GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_CURVE(({})) REPRESENTATION_ITEM(''))", knots(degree), weights.join(","));
+    let entity = format!("(BOUNDED_CURVE() B_SPLINE_CURVE({degree},({pole_list}),.UNSPECIFIED.,.F.,.F.) B_SPLINE_CURVE_WITH_KNOTS({},.PIECEWISE_BEZIER_KNOTS.) CURVE() GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_CURVE(({})) REPRESENTATION_ITEM(''))", knots(degree,(controls.len()-1)/degree), weights.join(","));
     Ok(w.entity(entity))
 }
 fn surface_entity(
@@ -247,6 +268,15 @@ pub(crate) fn write_presentation(
     origin_z_mm: i64,
     planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
 ) -> Result<String, &'static str> {
+    write_edges(shell, compact, origin_z_mm, planes, &[])
+}
+fn write_edges(
+    shell: &BoundaryShell,
+    compact: bool,
+    origin_z_mm: i64,
+    planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
+    degrees: &[Option<usize>],
+) -> Result<String, &'static str> {
     let mut w = Writer {
         origin_z_mm,
         next: 11,
@@ -259,7 +289,11 @@ pub(crate) fn write_presentation(
     }
     let mut edge_refs = Vec::new();
     for edge in &shell.edges {
-        let curve = curve_entity(&mut w, &edge.controls)?;
+        let curve = curve_entity(
+            &mut w,
+            &edge.controls,
+            degrees.get(edge_refs.len()).copied().flatten(),
+        )?;
         let edge_curve = w.entity(format!(
             "EDGE_CURVE('',#{},#{},#{curve},.T.)",
             vertex_entities[edge.vertices[0]], vertex_entities[edge.vertices[1]]

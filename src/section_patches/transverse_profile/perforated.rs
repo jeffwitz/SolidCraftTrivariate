@@ -232,7 +232,9 @@ pub(super) fn cut(
     let mut front = bounds.clone();
     front[2][0] = split.clone();
     let id = profile.field("id")?.text()?;
-    checked_recipe(&front, id, depth, profile)?;
+    // Check planar nesting against the original depth. The artificial
+    // separator is rational and need not lie on the input decimal grid.
+    checked_recipe(&bounds, id, depth, profile)?;
     let grid = [
         profile_bounds(profile, 0)?,
         profile_bounds(profile, 1)?,

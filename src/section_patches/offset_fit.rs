@@ -185,7 +185,7 @@ pub(crate) fn fit(controls: &[H], ends: [&P; 2], material_left: bool, eps: &Q) -
     if let Some(hit) = MEMO.with(|m| m.borrow().get(&key).cloned()) {
         return hit;
     }
-    let result = fit_uncached(controls, ends, material_left, eps);
+    let result = fit_uncached(controls, ends, material_left, eps, false);
     MEMO.with(|m| {
         let mut m = m.borrow_mut();
         if m.len() > 4096 {
@@ -196,7 +196,13 @@ pub(crate) fn fit(controls: &[H], ends: [&P; 2], material_left: bool, eps: &Q) -
     result
 }
 
-fn fit_uncached(controls: &[H], ends: [&P; 2], material_left: bool, eps: &Q) -> Result<Vec<P>> {
+pub(super) fn fit_uncached(
+    controls: &[H],
+    ends: [&P; 2],
+    material_left: bool,
+    eps: &Q,
+    turns: bool,
+) -> Result<Vec<P>> {
     let c = polynomial(controls).ok_or("cap_treatment_rational_curve_offset_unsupported")?;
     let dc = [c[0].derivative(), c[1].derivative()];
     let eta = eps * Q::new(7.into(), 10.into());
@@ -222,7 +228,28 @@ fn fit_uncached(controls: &[H], ends: [&P; 2], material_left: bool, eps: &Q) -> 
         }
     };
     for degree in [3usize, 4, 5, 6, 7, 9, 11] {
-        let d = least_squares(degree, ends, &normal)?;
+        let mut d = least_squares(degree, ends, &normal)?;
+        if turns {
+            // At a nearly stationary parameter, a small least-squares
+            // error in the handle can reverse an otherwise regular trace.
+            // At a horizontal normal the x component is stationary too.
+            // Always certify the modified proposal against the entire arc.
+            for (i, j, a, b) in [
+                (0, 1, 0, 1),
+                (degree, degree - 1, controls.len() - 1, controls.len() - 2),
+            ] {
+                let v = affine(&controls[a]);
+                let w = affine(&controls[b]);
+                let q = crate::tolerance::QUANTUM;
+                if (&v[0] - &w[0]).abs() <= Q::new(q.numerator.into(), q.denominator.into()) {
+                    if d[i][0].abs() == Q::one() {
+                        d[j][0] = d[i][0].clone();
+                    } else {
+                        d[j] = d[i].clone();
+                    }
+                }
+            }
+        }
         if certify(&d, &dc, material_left, &eta) {
             return Ok(d);
         }

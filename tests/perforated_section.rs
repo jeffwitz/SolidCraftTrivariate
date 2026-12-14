@@ -22,50 +22,8 @@ fn varied(
     offset: i64,
     variant: i64,
 ) -> (NativeFeature, TransverseProfileRequest) {
-    use solidcraft_trivariate::json::Json;
-    let mut recipe = parse(include_str!("regressions/perforated_section.json")).unwrap();
-    let Json::Object(ref mut obj) = recipe else {
-        unreachable!()
-    };
-    let height = Json::Number(((30 + variant % 5) * scale).to_string());
-    obj.insert("height_mm".into(), height.clone());
-    let transform = |contour: &mut Json, exterior: bool| {
-        let Json::Object(c) = contour else {
-            unreachable!()
-        };
-        if let Some(Json::Array(z)) = c.get_mut("z_interval_mm") {
-            z[1] = height.clone();
-        }
-        let Some(Json::Array(rows)) = c.get_mut("nurbs_entities") else {
-            unreachable!()
-        };
-        for (i, r) in rows.iter_mut().enumerate() {
-            let Json::Object(curve) = r else {
-                unreachable!()
-            };
-            if exterior && variant != 0 {
-                curve.insert("id".into(), Json::String(edge_name(variant, i as i64 + 1)));
-            }
-            let Some(Json::Array(pts)) = curve.get_mut("controls") else {
-                unreachable!()
-            };
-            for p in pts {
-                let Json::Array(v) = p else { unreachable!() };
-                let x =
-                    v[0].number::<i64>().unwrap() * scale + offset * v[2].number::<i64>().unwrap();
-                let y = v[1].number::<i64>().unwrap() * scale;
-                let [x, y] = if turn { [-y, x] } else { [x, y] };
-                v[0] = Json::Number(x.to_string());
-                v[1] = Json::Number(y.to_string());
-            }
-        }
-    };
-    transform(obj.get_mut("outer").unwrap(), true);
-    let Some(Json::Array(ops)) = obj.get_mut("operations") else {
-        unreachable!()
-    };
-    transform(&mut ops[0], false);
-    let feature = NativeFeature::new("perforated".into(), recipe).unwrap();
+    let recipe = parse(include_str!("regressions/perforated_section.json")).unwrap();
+    let feature = transformed(recipe, 30 + variant % 5, variant, scale, turn, offset);
     let mut spans: Vec<Vec<[f64; 3]>> = vec![
         vec![
             [-7.5, 17.5, 1.0],
@@ -334,7 +292,10 @@ fn separated_beyond_original_control_hull() {
 // Integrate the native span determinants. The reference integrates the two
 // original planar loops and the overlap independently (see capability note).
 fn integral(f: &NativeFeature) -> f64 {
-    let q = solidcraft_trivariate::elasticity::gauss(5).unwrap();
+    integrate_order(f, 5)
+}
+fn integrate_order(f: &NativeFeature, n: usize) -> f64 {
+    let q = solidcraft_trivariate::elasticity::gauss(n).unwrap();
     let mut total = 0.;
     for p in &f.body().parents {
         for cell in p.extract_bezier().unwrap() {
@@ -637,4 +598,330 @@ fn assert_shared_slopes(f: &NativeFeature, contour: &str, axis: usize) {
         }
     }
     assert!(checked > 0);
+}
+
+#[test]
+#[ignore = "T3 spline opening transitions"]
+fn turn_sweep() {
+    use solidcraft_trivariate::edge_ops::{EdgeOperation::*, RationalMeasure};
+    std::thread::scope(|s| {
+        for batch in 0..4 {
+            s.spawn(move || {
+                for i in (1 + batch..=50).step_by(4) {
+                    let scale = 1 + (i / 4) % 2;
+                    let (mut f, mut req) = entry_model(i, scale);
+                    req.depth = Q::from_integer(((36 + i % 6) * scale).into());
+                    f.set_local_transverse_profile(req).unwrap();
+                    let before = integral(&f);
+                    let size = RationalMeasure {
+                        numerator: scale as i128,
+                        denominator: 10,
+                    };
+                    let op = if i % 3 == 0 {
+                        Fillet { radius_mm: size }
+                    } else {
+                        Chamfer {
+                            setback_first_mm: size,
+                            setback_second_mm: size,
+                        }
+                    };
+                    eprintln!("opening {i}");
+                    f.cap_edit("side", true, op).unwrap();
+                    let delta = (before - integral(&f)) / (scale as f64).powi(3);
+                    eprintln!("delta {i} {delta}");
+                    assert!((delta - removed_by_opening(0.1, i % 3 == 0)).abs() < 0.001);
+                    f.body().validate_structure().unwrap();
+                    f.body().validate_interface_orientation().unwrap();
+                }
+            });
+        }
+    });
+}
+
+fn transformed(
+    mut recipe: solidcraft_trivariate::json::Json,
+    height_mm: i64,
+    variant: i64,
+    scale: i64,
+    turn: bool,
+    offset: i64,
+) -> NativeFeature {
+    use solidcraft_trivariate::json::Json;
+    let Json::Object(ref mut obj) = recipe else {
+        unreachable!()
+    };
+    let height = Json::Number((height_mm * scale).to_string());
+    obj.insert("height_mm".into(), height.clone());
+    let transform = |contour: &mut Json, exterior: bool| {
+        let Json::Object(c) = contour else {
+            unreachable!()
+        };
+        if let Some(Json::Array(z)) = c.get_mut("z_interval_mm") {
+            z[1] = height.clone();
+        }
+        let Some(Json::Array(rows)) = c.get_mut("nurbs_entities") else {
+            unreachable!()
+        };
+        for (i, r) in rows.iter_mut().enumerate() {
+            let Json::Object(curve) = r else {
+                unreachable!()
+            };
+            if exterior && variant != 0 {
+                curve.insert("id".into(), Json::String(edge_name(variant, i as i64 + 1)));
+            }
+            let Some(Json::Array(pts)) = curve.get_mut("controls") else {
+                unreachable!()
+            };
+            for p in pts {
+                let Json::Array(v) = p else { unreachable!() };
+                let x =
+                    v[0].number::<i64>().unwrap() * scale + offset * v[2].number::<i64>().unwrap();
+                let y = v[1].number::<i64>().unwrap() * scale;
+                let [x, y] = if turn { [-y, x] } else { [x, y] };
+                v[0] = Json::Number(x.to_string());
+                v[1] = Json::Number(y.to_string());
+            }
+        }
+    };
+    transform(obj.get_mut("outer").unwrap(), true);
+    let Some(Json::Array(ops)) = obj.get_mut("operations") else {
+        unreachable!()
+    };
+    transform(&mut ops[0], false);
+    NativeFeature::new("perforated".into(), recipe).unwrap()
+}
+
+fn entry_model(i: i64, scale: i64) -> (NativeFeature, TransverseProfileRequest) {
+    use solidcraft_trivariate::json::Json;
+    let input = parse(include_str!("regressions/perforated_clearance.json")).unwrap();
+    let turn = i % 3 == 0;
+    let offset = i - 25;
+    let f = transformed(
+        input.field("base").unwrap().clone(),
+        50 + i % 5,
+        i,
+        scale,
+        turn,
+        offset,
+    );
+    let mut profile = input.field("side").unwrap().clone();
+    let Json::Object(side) = &mut profile else {
+        unreachable!()
+    };
+    let Some(Json::Array(curves)) = side.get_mut("nurbs_entities") else {
+        unreachable!()
+    };
+    for curve in curves {
+        let Json::Object(c) = curve else {
+            unreachable!()
+        };
+        let Some(Json::Array(ps)) = c.get_mut("controls") else {
+            unreachable!()
+        };
+        for point in ps {
+            let Json::Array(v) = point else {
+                unreachable!()
+            };
+            for k in 0..2 {
+                let shift = if k == 1 {
+                    (i % 7 - 3) * v[2].number::<i64>().unwrap()
+                } else {
+                    0
+                };
+                v[k] = Json::Number(((v[k].number::<i64>().unwrap() + shift) * scale).to_string());
+            }
+        }
+    }
+    let id = edge_name(i, 1);
+    let face = f
+        .body()
+        .split_edge_face_regions()
+        .unwrap()
+        .iter()
+        .position(|&n| {
+            f.body().boundary_regions[n]
+                .lineage
+                .field("sketch_entity_id")
+                .and_then(|v| v.text())
+                == Ok(id.as_str())
+        })
+        .unwrap();
+    let v = |p: [i64; 3]| p.map(|n| Q::from_integer(n.into()));
+    let req = TransverseProfileRequest {
+        contour: "side".into(),
+        profile,
+        sketch_feature: "lateral".into(),
+        host_entry_face: "front".into(),
+        entry_face_identity: f.lateral_entry_for_host_ordinal(face).unwrap(),
+        frame: PocketFrame {
+            origin: v(if turn {
+                [25 * scale, offset, 0]
+            } else {
+                [offset, -25 * scale, 0]
+            }),
+            x_axis: v(if turn { [0, 1, 0] } else { [1, 0, 0] }),
+            y_axis: v([0, 0, 1]),
+            normal: v(if turn { [1, 0, 0] } else { [0, -1, 0] }),
+        },
+        depth: Q::from_integer((40 * scale).into()),
+    };
+    (f, req)
+}
+
+// Integrate the area of a parallel collar. For a simple planar loop
+// before offset self-contact the area increment is L d + pi d^2.
+// L comes from the original cubic handles (independent of sweep fitting).
+fn removed_by_opening(radius: f64, fillet: bool) -> f64 {
+    let input = parse(include_str!("regressions/perforated_clearance.json")).unwrap();
+    let mut length = 0.;
+    let curves = input
+        .field("side")
+        .unwrap()
+        .field("nurbs_entities")
+        .unwrap()
+        .items()
+        .unwrap();
+    for c in curves {
+        let ps = c
+            .field("controls")
+            .unwrap()
+            .items()
+            .unwrap()
+            .iter()
+            .map(|p| {
+                let v = p.items().unwrap();
+                [0, 1].map(|i| {
+                    v[i].number::<i64>().unwrap() as f64 / v[2].number::<i64>().unwrap() as f64
+                })
+            })
+            .collect::<Vec<_>>();
+        let n = 8192;
+        for i in 0..n {
+            let t = (i as f64 + 0.5) / n as f64;
+            let [dx, dy] = [0, 1].map(|k| {
+                3. * ((1. - t).powi(2) * (ps[1][k] - ps[0][k])
+                    + 2. * t * (1. - t) * (ps[2][k] - ps[1][k])
+                    + t * t * (ps[3][k] - ps[2][k]))
+            });
+            length += dx.hypot(dy) / n as f64;
+        }
+    }
+    let pi = std::f64::consts::PI;
+    let (a, b) = if fillet {
+        (1. - pi / 4., 5. / 3. - pi / 2.)
+    } else {
+        (0.5, 1. / 3.)
+    };
+    length * radius.powi(2) * a + pi * radius.powi(3) * b
+}
+
+#[test]
+#[ignore = "T3 edited opening after a complete stock treatment"]
+fn turn_after_perimeter() {
+    let (mut f, mut req) = entry_model(25, 1);
+    req.profile = parse(include_str!("regressions/perforated_clearance.json"))
+        .unwrap()
+        .field("side")
+        .unwrap()
+        .clone();
+    req.depth = Q::from_integer(40.into());
+    f.set_local_transverse_profile(req).unwrap();
+    f.cap_edit("sketch1-outline", true, round(2)).unwrap();
+    let saved = f.to_json();
+    assert!(f.cap_edit("side", true, round(20)).is_err());
+    assert_eq!(saved, f.to_json());
+    let v = integrate_order(&f, 10);
+    let r = solidcraft_trivariate::edge_ops::RationalMeasure {
+        numerator: 1,
+        denominator: 4,
+    };
+    f.continue_cap(
+        "side",
+        true,
+        solidcraft_trivariate::edge_ops::EdgeOperation::Fillet { radius_mm: r },
+        vec![],
+    )
+    .unwrap();
+    assert_eq!(
+        f.edits().last().unwrap().partition_change.name(),
+        "repartitioned"
+    );
+    let delta = v - integrate_order(&f, 10);
+    eprintln!("opening removed {delta}");
+    assert!((delta - removed_by_opening(0.25, true)).abs() < 0.01);
+    assert_eq!(f.definition_body().unwrap(), *f.body());
+    assert_eq!(
+        NativeFeature::from_json(&f.to_json()).unwrap().body(),
+        f.body()
+    );
+    let step = f.body().export_step_split_edges().unwrap();
+    check_wires(&step);
+    assert!(step.len() < 1024 * 1024);
+}
+
+#[test]
+#[ignore = "T3 alternate aperture shape and rollback"]
+fn alternate_turn() {
+    let (mut f, mut req) = varied(1, false, 0, 1);
+    req.depth = Q::from_integer(36.into());
+    f.set_local_transverse_profile(req).unwrap();
+    let saved = f.to_json();
+    for denominator in [4, 20, 100] {
+        let mut next = f.clone();
+        let r = solidcraft_trivariate::edge_ops::RationalMeasure {
+            numerator: 1,
+            denominator,
+        };
+        let result = next.cap_edit(
+            "lateral-removal",
+            true,
+            solidcraft_trivariate::edge_ops::EdgeOperation::Fillet { radius_mm: r },
+        );
+        eprintln!("alternate {denominator} {:?}", result.as_ref().err());
+        if denominator == 4 {
+            assert_eq!(
+                result.err(),
+                Some("cap_treatment_offset_approximation_failed")
+            );
+            assert_eq!(next.to_json(), saved);
+        } else {
+            result.unwrap();
+            next.body().validate_structure().unwrap();
+            next.body().validate_interface_orientation().unwrap();
+        }
+    }
+}
+
+#[test]
+#[ignore = "T3 alternate spline handles under coordinate changes"]
+fn seeded_opening_handles() {
+    use solidcraft_trivariate::edge_ops::{EdgeOperation::Fillet, RationalMeasure};
+    std::thread::scope(|s| {
+        for batch in 0..4 {
+            s.spawn(move || {
+                let mut seed = 0x5aaf_3c95_8072_u64;
+                for i in 1..=50 {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    if i % 4 != batch {
+                        continue;
+                    }
+                    let (mut f, mut req) = varied(1, i % 2 == 0, (seed % 100) as i64 - 50, i);
+                    req.depth = Q::from_integer((36 + i % 6).into());
+                    f.set_local_transverse_profile(req).unwrap();
+                    let before = integral(&f);
+                    let op = Fillet {
+                        radius_mm: RationalMeasure {
+                            numerator: 1,
+                            denominator: 20,
+                        },
+                    };
+                    f.cap_edit("lateral-removal", true, op)
+                        .unwrap_or_else(|e| panic!("profile {i}: {e}"));
+                    assert!(integral(&f) < before);
+                    f.body().validate_structure().unwrap();
+                    f.body().validate_interface_orientation().unwrap();
+                }
+            });
+        }
+    });
 }

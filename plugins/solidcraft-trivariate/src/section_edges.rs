@@ -490,7 +490,11 @@ pub(super) fn apply(
                     ));
                 }
                 let r = feature.continue_cap(&contour, upper, operation,entities).map_err(|e| {
-                if floor {
+                if e=="transverse_opening_requires_new_cut" {
+                    return bad("selection","Cette coupe utilise une ancienne interpolation. Recréez la coupe latérale depuis son esquisse pour activer le raccord tangent.")
+                } else if e=="turn_clearance" {
+                    return bad("selection","La bande de raccordement atteindrait la coupe voisine. Réduisez la taille du traitement.")
+                } else if floor {
                     let message = match e {
                         "blind_floor_chamfer_radial_clearance" => "La distance du chanfrein doit être strictement inférieure au rayon du fond de poche.",
                         "blind_floor_chamfer_wall_clearance" => "La distance du chanfrein doit être strictement inférieure à la hauteur de paroi disponible entre le fond et le traitement de l’ouverture.",
@@ -1128,10 +1132,16 @@ fn cap_target(
                 upper: pick.upper,
                 floor: true,
             }
-        } else {
-            if resolver.transverse_opening(feature, *faces).is_some() {
-                return Err(bad("selection","Ouverture latérale reconnue. Le traitement de ce bord de coupe transversale n’est pas encore pris en charge. La pièce reste inchangée (transverse_opening_treatment_unsupported)."));
+        } else if let Some(contour)=resolver.transverse_opening(feature,*faces) {
+            if !whole_cap_contour {
+                return Err(bad("selection","Pour cette ouverture latérale, cochez « Traiter le contour entier ». Le traitement d’un tronçon isolé reste indisponible."));
             }
+            let (_,cut)=feature.transverse_profile(contour).ok_or_else(||bad("selection","Profil latéral introuvable."))?;
+            if ![edge.start,edge.end].iter().all(|p|p.is_some_and(|v|cut.on_entry_plane(v))) || witness.is_some_and(|v|!cut.on_entry_plane(v)) {
+                return Err(bad("selection","Cette arête n’est plus dans le plan de l’ouverture sélectionnée."));
+            }
+            CapTarget{entities:vec![],contour:contour.into(),upper:true,floor:false}
+        } else {
             let pick = resolver.resolve_cap(*faces).map_err(|e| {
                 bad("selection", format!("Sélectionnez une arête verticale, le contour d’une face d’extrémité ou le cercle du fond d’une poche native ({e})."))
             })?;

@@ -351,7 +351,10 @@ impl NativeFeature {
     /// The design feature of a contour's walls: a recipe contour, or a hole
     /// created by a through cut.
     fn wall_feature_of(&self, contour: &str) -> Result<String> {
-        if self.cut_index(contour).is_some() || self.blind_pocket_index(contour).is_some() {
+        if self.transverse_profile(contour).is_some()
+            || self.cut_index(contour).is_some()
+            || self.blind_pocket_index(contour).is_some()
+        {
             return Ok(format!("feature/{contour}/wall"));
         }
         wall_feature(&self.section.recipe()?, contour)

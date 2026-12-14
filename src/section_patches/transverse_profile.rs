@@ -7,6 +7,7 @@ mod crossing_geometry;
 mod end_band;
 mod join;
 mod neighbor;
+pub(super) mod opening;
 pub(super) mod perforated;
 mod synchronized;
 use super::{

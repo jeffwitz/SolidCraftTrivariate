@@ -35,7 +35,7 @@ fn clearance_bound(net: &[P], k: usize, origin: &Q, n: &Q, depth: &Q, budget: us
     )
 }
 
-fn stock_split(
+pub(super) fn stock_split(
     section: &SectionHistory,
     entry: &str,
     frame: &PocketFrame,
@@ -276,7 +276,7 @@ pub(super) fn cut<const TANGENT: bool>(
 ) -> Result<NurbsBody> {
     let (stock, rest, bounds, split) = match stock_split(section, entry, frame, depth) {
         Err("lateral_section_no_certified_separator") => {
-            return super::synchronized::cut::<TANGENT>(section, entry, frame, depth, profile)
+            return super::synchronized::cut::<TANGENT>(section, entry, frame, depth, profile, None)
         }
         other => other?,
     };

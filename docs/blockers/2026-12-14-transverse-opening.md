@@ -62,3 +62,10 @@ the sweep projection. Its outer traces must reconnect to the neighboring
 parents, with compatible partial intervals and unchanged first treatment.
 A positive certificate for that collar and for its transition is still
 needed. No host fallback or change to the saved body.
+
+## Follow-up
+
+The [quadratic T transition](../capabilities/transverse-profile-cut.md#whole-lateral-opening-on-a-synchronized-sweep)
+resolves the reported fold for whole-opening edits in the admitted class.
+A single rim segment remains unsupported. The preceding failures describe
+the former construction.

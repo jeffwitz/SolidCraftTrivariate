@@ -85,7 +85,34 @@ pub fn edit_cap(
     selection: &NativeCapSelection,
     operation: EdgeOperation,
 ) -> Result<NativeCapEdit> {
-    edit_cap_with(body, selection, operation, None, &[])
+    edit_cap_with(body, selection, operation, None, &[], false)
+}
+
+pub(super) fn turn_cap(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+    operation: EdgeOperation,
+) -> Result<NativeCapEdit> {
+    use crate::constraint_system::Ratio;
+    let mut b = body.clone();
+    for link in &body.interfaces {
+        for r in [&link.first, &link.second] {
+            if r.axis != 0 {
+                continue;
+            }
+            for t in r.domain[0] {
+                if t != Ratio::zero() && t != Ratio::one() {
+                    let p = b
+                        .parents
+                        .iter_mut()
+                        .find(|p| p.id == r.parent_id)
+                        .ok_or("turn_parent")?;
+                    *p = p.insert_knot(1, t, 1).map_err(|_| "turn_knot")?;
+                }
+            }
+        }
+    }
+    edit_cap_with(&b, selection, operation, None, &[], true)
 }
 
 /// Strict CAD-to-analysis transaction. Return no candidate if its exact
@@ -157,7 +184,14 @@ pub fn edit_cap_compact(
         }
     }
     refined.validate_structure()?;
-    let mut edit = edit_cap_with(&refined, selection, operation, Some((band, &support)), &[])?;
+    let mut edit = edit_cap_with(
+        &refined,
+        selection,
+        operation,
+        Some((band, &support)),
+        &[],
+        false,
+    )?;
     // Every parent that differs from the input (refined ones included).
     edit.changed = edit
         .body
@@ -217,7 +251,7 @@ pub(super) fn edit_selected(
     operation: EdgeOperation,
     ids: &[String],
 ) -> Result<NativeCapEdit> {
-    edit_cap_with(body, selection, operation, None, ids)
+    edit_cap_with(body, selection, operation, None, ids, false)
 }
 fn edit_cap_with(
     body: &NurbsBody,
@@ -225,6 +259,7 @@ fn edit_cap_with(
     operation: EdgeOperation,
     band: Option<(&Q, &BTreeMap<String, [bool; 2]>)>,
     ids: &[String],
+    turns: bool,
 ) -> Result<NativeCapEdit> {
     let upper = selection.upper;
     let [a, b] = sizes(operation)?;
@@ -255,7 +290,7 @@ fn edit_cap_with(
         }
     }
     let nodes = node_field(&pieces)?;
-    let fits = fit_curves(&pieces, &nodes, &eps)?;
+    let fits = fit_curves(&pieces, &nodes, &eps, turns)?;
     let treated: BTreeMap<String, Vec<(usize, bool)>> =
         pieces.iter().fold(BTreeMap::new(), |mut m, piece| {
             let e: &mut Vec<(usize, bool)> = m.entry(piece.parent.clone()).or_default();
@@ -361,6 +396,9 @@ fn edit_cap_with(
         };
         let banded = band.and_then(|(b, axes)| axes.get(&e.parent.id).map(|a| (b, *a)));
         let mut field = coons_field(&e, &nodes, &pieces, &fits, banded)?;
+        if turns {
+            turn_field(&e, body, &mut field);
+        }
         let fillet_sides = treated.get(&e.parent.id).cloned().unwrap_or_default();
         let rails = Rails {
             fillet: matches!(operation, EdgeOperation::Fillet { .. }),
@@ -840,4 +878,48 @@ fn regions(
         }
     }
     Ok(out)
+}
+
+// At a projection turn the two half walls meet the same unsplit strip.
+// Use the same quadratic trace on each side of the T. Its middle control
+// overshoots the tip displacement, directing the seam into material. The
+// adjacent interior control opens the angular sector without changing
+// any boundary. This is only a proposal, checked by certify_parent.
+fn turn_field(e: &Extrusion, body: &NurbsBody, field: &mut [[Q; 3]]) {
+    let [nu, nv, _] = e.parent.shape;
+
+    let dv = e.parent.degrees[1];
+    if dv == 2 {
+        for i in [0, nu - 1] {
+            if !body.interfaces.iter().any(|link| {
+                [(&link.first, &link.second), (&link.second, &link.first)]
+                    .iter()
+                    .any(|(a, b)| {
+                        a.parent_id == e.parent.id
+                            && a.axis == 0
+                            && a.upper == (i != 0)
+                            && a.domain[0] != b.domain[0]
+                    })
+            }) {
+                continue;
+            }
+            for j in (0..nv - 1).step_by(dv) {
+                let k = i * nv + j;
+                for l in [0, 2] {
+                    if field[k + l][2].is_zero() || !field[k + 2 - l][2].is_zero() {
+                        continue;
+                    }
+                    let d = field[k + l][0].clone();
+                    if d.is_zero() {
+                        continue;
+                    }
+                    field[k + 1][0] = &d * Q::new(3.into(), 2.into());
+                    let neighbor = if i == 0 { 1 } else { nu - 2 };
+                    if nv == 3 && (i == 0) == d.is_negative() {
+                        field[neighbor * nv + j + 1][0] = d * Q::new(5.into(), 4.into());
+                    }
+                }
+            }
+        }
+    }
 }

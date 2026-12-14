@@ -287,3 +287,49 @@ The varied_opposite_edges test checks rational tangent collinearity under
 changes of profile, frame, scale and entity identity. The named crossing
 also exercises the through-hole turn inside the lateral spline. See the
 [remaining opening obstruction](../blockers/2026-12-14-transverse-opening.md).
+
+## Whole lateral opening on a synchronized sweep
+
+Use the local tangent-aware crossing context (plugin 0.6.19). Pick a
+rim edge at the entry wall, enable **Treat the entire contour** and
+select a fillet or chamfer. The resolver requires the original entry
+wall and transverse sketch identities and checks the picked edge against
+the entry plane. The history uses the existing cap descriptor, with the
+outward end in the sketch frame. Legacy cuts must be explicitly rebuilt.
+A selection never migrates an older construction implicitly.
+
+Admitted inputs are synchronized through and blind polynomial cubic
+sweeps with a rectangular exterior, upright entry frame and sufficient
+straight material before the through cut. A complete stock perimeter
+treatment may precede the opening. The synchronized sweep is repartitioned
+and that treatment is replayed. This changes supports and can change parent
+identifiers. The stock and sketches are unchanged. Separable, partial,
+mixed or deeper edit histories outside this path are not qualified here.
+
+1. Split off a constant-depth front slab, twice the axial treatment
+   depth or twice the largest preceding perimeter setback if greater.
+   Reject any intersection with the through cut's depth control hull.
+2. In the entry frame, insert the T boundaries as knots on the front
+   support. Retain the interfaces to the core and any previous treatment
+   as protected ports. Both half walls and the facing strip must use
+   identical traces, including the vertical localization function.
+3. At a projection turn, linear decay of lateral displacement from the
+   rim into the material can reverse a narrow sector. For displacement
+   d along the common sweep coordinate, the quadratic control row from
+   the fixed side to the tip is (0, 3d/2, d). Its derivative at the tip
+   points back along the sweep. The first interior control on the outgoing
+   half wall takes 5d/4 to open the sector. These are candidate controls.
+   A negative or inconclusive Jacobian still rejects the transaction.
+4. At a projected handle no longer than QUANTUM, constrain the adjacent
+   normal control before checking the existing Bernstein offset bound.
+   The sweep and offset each retain their separate APPROX checks. There
+   is no combined one-micron claim relative to the original ideal tools.
+5. Check native treatment certificates, reconnect the slab and verify
+   the full structure and orientations. This does not certify mechanics.
+
+Reproduce with `cargo test --profile iter --test perforated_section turn_ -- --ignored`
+and `cargo test --profile iter --test perforated_section seeded_opening_handles -- --ignored`.
+The oracle integrates the original cubic speed and the parallel-area
+increment L d + π d² over the treatment depth. The alternate profile
+keeps a failed 0.25 mm offset as a rollback test. No automatic reduction
+of the requested size is allowed.

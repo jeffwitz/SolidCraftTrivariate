@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.18",
+  "version": "0.6.19",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
@@ -288,8 +288,8 @@
             },
             "whole_cap_contour": {
               "type": "boolean",
-              "title": "Traiter le contour entier de la face d’extrémité",
-              "description": "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.",
+              "title": "Traiter le contour entier",
+              "description": "Sélectionner un segment pour traiter le contour complet. Obligatoire sur une ouverture latérale.",
               "default": false
             },
             "distance_mm": {
@@ -358,8 +358,8 @@
             },
             "whole_cap_contour": {
               "type": "boolean",
-              "title": "Traiter le contour entier de la face d’extrémité",
-              "description": "Sur une extrusion native, sélectionner un segment pour traiter tout son contour.",
+              "title": "Traiter le contour entier",
+              "description": "Sélectionner un segment pour traiter le contour complet. Obligatoire sur une ouverture latérale.",
               "default": false
             },
             "radius_mm": {

@@ -14,7 +14,7 @@ fn trial(
     op: EdgeOperation,
 ) -> Result<&'static str, &'static str> {
     if p.transverse_opening(base, faces).is_some() {
-        return Err("transverse_opening_treatment_unsupported");
+        return Err("transverse_opening_requires_whole_contour");
     }
     if p.is_planar_partition_seam(base.body(), faces) {
         return Err("planar_seam");

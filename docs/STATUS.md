@@ -1,5 +1,7 @@
 # Project status
 
+**[Rational wall presentation](capabilities/transverse-profile-cut.md#rational-wall-presentation)** — Plugin 0.6.16 joins compatible wall strips across split seams. Contact charts remain separate after a failed host mass check. Native bodies and analysis are unchanged.
+
 **[Crossed sweep end bands](capabilities/transverse-profile-cut.md#end-treatment-above-a-crossing)** — Plugin 0.6.15 isolates an upright perimeter band and preserves lateral T junctions. The four-edge 2 mm native fillet replays on the 40 mm crossing. The stock 30 s guest limit remains a constraint. On reopening, the derived display is closed but has SMLib warnings (see contract). No analysis qualification or change of solver.
 
 **[Crossing rim selection](capabilities/transverse-profile-cut.md#selection-across-fitting-knots)** — Plugin 0.6.14 removes internal fitting vertices and joins compatible ruled display strips on partial-interface bodies. The 40 mm plugin run retains the identical native sidecar. SolidCraft reports one closed shell and 76 edges. Its surface-corner, curvature and speed warnings remain open. No owner decision requested.

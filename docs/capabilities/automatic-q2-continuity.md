@@ -32,9 +32,49 @@ gradients wherever the maps are regular. No gradient value is asserted
 on a singular edge. This test is invariant under translation, rotation,
 positive scale and constant homogeneous gauge changes within storage bounds.
 
+## Affine tangential transport
+
+When pure scaling fails, try the following identity in the common oriented
+unit face coordinates u and v, with inward derivatives on both sides.
+
+    D_b + r D_a + beta(u) H_u + gamma(v) H_v = 0
+
+Require positive constant r and affine beta and gamma. Determine the five
+coefficients by exact elimination over the full homogeneous Bernstein nets.
+A rank defect, unsupported storage or any inconsistent coefficient retains
+C0. This extension requires a constant homogeneous trace weight and skips
+rail cells and composed maps. For a weighted field the denominator must
+also satisfy the relation. The worker checks its transverse jets and
+requires invariance in the active shear directions.
+
+Projection gives the same relation for the physical map. Impose it on
+the scalar Bernstein field before the existing lift. In degree d,
+the coefficient at i of beta times the derivative equals
+
+    beta(0) (d-i) (P[i+1]-P[i]) + beta(1) i (P[i]-P[i-1]).
+
+Omit vanishing endpoint terms. This stays in the same trace space and
+leaves every Q2 face value available locally. No knot or geometry changes.
+Physical gradient equality holds wherever the maps are invertible.
+The regression checks every independent basis gradient off the node grid
+on oriented, translated and scaled pairs.
+
+Try the joint system first. If the lift coefficients cannot be packed,
+retry a local selection. Preserve pure scaling first. Group the unknowns coupled by those rows.
+Sort candidate shear faces by decreasing max(r,1/r), with stable ties.
+Admit a whole face only if none of its groups has been used by another
+shear. This deterministic independent set trades coverage for locality.
+It is not a maximal-accuracy criterion. The unrestricted joint trial on
+the crossing exceeded the strict round-trip budget even after wide elimination.
+
+For coupled shear rows use sparse largest-coefficient pivots in arbitrary
+precision, verify the nullspace exactly and pack each coefficient with
+the same storage rules as nodal conversion. Essential conditions
+then act on that stored representation. Failure to pack remains an error.
+
 ## Limits and checks
 
-Shear, varying transverse ratio, unmatched degree, collapsed pole or
+Unsupported shear, varying transverse ratio, unmatched degree, collapsed pole or
 unrepresentable scale keeps the C⁰ trace. The rule is sufficient only.
 Resolve all accepted equations together with the existing exact sparse
 nullspace and impose essential values on the resulting lift. Refuse failed
@@ -45,7 +85,7 @@ reaction uses the full residual. This is not an independent balance test.
 
 Run `cargo test --release --lib automatic_continuity` for 50 generated affine
 pairs with different origins, dimensions, axis permutations, tangent
-orientations and gauges, plus the sheared near miss. A successful geometric
+orientations and gauges, plus 50 sheared pairs and cross-dependent near misses. A successful geometric
 test establishes compatibility, not improved accuracy. Compare both modes
 under refinement, especially near singular boundaries.
 
@@ -84,8 +124,14 @@ Only pack the final solver coefficients. When a reduced fraction cannot fit,
 use the shared simplest_rational_between routine within a quarter of the
 distance to each neighboring binary64 value around the rounded coefficient.
 Check that casting and dividing the stored pair yields that same finite
-nonzero value. Refuse an unavailable representation. Geometry, physical
-jet equations and essential constraints remain unchanged.
+nonzero value. If separate integer casts change that quotient, try the
+exact dyadic representation of the rounded float. When neither fits,
+search a closed rational interval of absolute radius 2^(-JET_PACKING_BITS)
+around the exact dimensionless coefficient. Verify this last bound by
+exact subtraction. This can round tiny terms to zero. Refuse a failed
+bound. Geometry and jet construction remain exact. The bound applies per
+fallback conversion before floating evaluation, not to the propagated
+solution or to gradient jumps. Check the physical traces separately.
 
 A converged algebraic residual does not qualify local stress peaks. Check
 one-sided traces at remaining C⁰ interfaces, especially on thin spans.

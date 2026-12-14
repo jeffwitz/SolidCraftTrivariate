@@ -379,22 +379,50 @@ fn automatic_continuity_matches_rotated_scaled_gauged_pairs() {
 }
 
 #[test]
-fn automatic_continuity_keeps_a_sheared_transition_c0() {
-    let (mut body, _, _, _) = box_pair(0);
-    let parent = &mut body.parents[1];
-    // Translate only the first interior control plane transversely.
-    let origin = parent.controls[0];
-    let tangent = parent.controls[1];
-    let axis = (0..3)
-        .find(|&a| tangent[a] * origin[3] != origin[a] * tangent[3])
-        .unwrap();
-    let plane = parent.shape[1] * parent.shape[2];
-    for p in &mut parent.controls[plane..2 * plane] {
+fn automatic_continuity_matches_affine_shear() {
+    for seed in 0..50 {
+        let (mut body, _, _, _) = box_pair(seed);
+        let parent = &mut body.parents[1];
+        let axis = (0..3)
+            .find(|&a| parent.controls[1][a] != parent.controls[0][a])
+            .unwrap();
+        for (i, p) in parent.controls[4..8].iter_mut().enumerate() {
+            p[axis] += (1 + (seed % 3) as i64 * (i % 2) as i64) * p[3];
+        }
+        let s = space::build_certified(&body, 4).unwrap();
+        let plan = continuity::plan(&body, &s).unwrap();
+        assert_eq!((plan.matched, plan.inter, plan.total), (3, 1, 3));
+        let lift = continuity::nodal(&s, plan.lift).unwrap();
+        let gradient = |cell: &Cell, point| {
+            let (_, sample) = cell.sample(point).unwrap();
+            let mut out = vec![[0.; 3]; lift.free_roots.len()];
+            for (id, g) in sample.dofs.iter().zip(sample.physical_gradients) {
+                for &(i, r) in &lift.lines[*id].terms {
+                    for j in 0..3 {
+                        out[i][j] += val(r) * g[j];
+                    }
+                }
+            }
+            out
+        };
+        let (v, w) = (0.23, 0.61);
+        let (y, z) = match seed % 4 {
+            0 => (v, w),
+            1 => (w, 1. - v),
+            2 => (1. - v, 1. - w),
+            _ => (1. - w, v),
+        };
+        let left = gradient(&s.cells[1], [1., v, w]);
+        let right = gradient(&s.cells[2], [0., y, z]);
+        for (x, y) in left.iter().flatten().zip(right.iter().flatten()) {
+            assert!((x - y).abs() < 1e-10, "{seed}: {x} {y}");
+        }
+        // Cross dependence no longer preserves the complete trace space.
+        let p = &mut body.parents[1].controls[7];
         p[axis] += p[3];
+        let s = space::build_certified(&body, 4).unwrap();
+        assert_eq!(continuity::plan(&body, &s).unwrap().inter, 0);
     }
-    let s = space::build_certified(&body, 4).unwrap();
-    let plan = continuity::plan(&body, &s).unwrap();
-    assert_eq!((plan.matched, plan.inter, plan.total), (2, 0, 3));
 }
 
 #[test]

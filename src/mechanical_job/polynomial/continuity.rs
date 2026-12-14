@@ -1,4 +1,5 @@
 //! Sufficient exact C1 test on oriented, conforming Q2 faces.
+mod shear;
 use super::{index, Cell, Result, Space};
 use crate::{
     constraint_system::{Lift, LiftLine, Ratio},
@@ -144,6 +145,7 @@ pub(super) fn plan(body: &NurbsBody, s: &Space) -> Result<Plan> {
     }
     let mut rows = vec![];
     let mut pairs = Vec::new();
+    let mut candidates = Vec::new();
     let mut inter = 0;
     let mut total = 0;
     for pair in faces.values() {
@@ -159,23 +161,39 @@ pub(super) fn plan(body: &NurbsBody, s: &Space) -> Result<Plan> {
             continue;
         }
         let jet = |f: Face, c: &Cell| Jet::extract(f, body.parents[c.patch].degrees, &nets[f.cell]);
-        let Some(r) = jet(a, ca).scale(&jet(b, cb)) else {
+        let Some(tr) = jet(a, ca).transition(&jet(b, cb)) else {
             continue;
         };
-        pairs.push([
+        let r = tr.r;
+        if tr.sheared()
+            && [ca, cb]
+                .iter()
+                .any(|c| !c.rails.is_empty() || c.layers.is_some())
+        {
+            continue;
+        }
+        let pair = [
             a.cell,
             a.normal,
             usize::from(a.high[a.normal]),
             b.cell,
             b.normal,
             usize::from(b.high[b.normal]),
-        ]);
-        inter += usize::from(ca.patch != cb.patch);
+        ];
+        let mut block = Vec::new();
         for k in 0..9 {
             #[cfg(test)]
             if let (Some(x), Some(y)) = (&ca.shaft_weights, &cb.shaft_weights) {
                 use super::shaft_weights::derivative;
                 let local = |f: Face| [0, 1, 2].map(|d| f.offset([2; 3], k / 3, k % 3, d));
+                for (j, stride) in [3, 1].into_iter().enumerate() {
+                    if tr.beta[j] != [Ratio::zero(); 2] && k / stride % 3 != 2 {
+                        let next = k + stride;
+                        if x[local(a)[0]] != x[a.offset([2; 3], next / 3, next % 3, 0)] {
+                            return Err("denominator varies along shear");
+                        }
+                    }
+                }
                 if derivative(x, local(a))?
                     .checked_mul(r)?
                     .checked_add(derivative(y, local(b))?)?
@@ -190,8 +208,73 @@ pub(super) fn plan(body: &NurbsBody, s: &Space) -> Result<Plan> {
                     add(&mut row, id, scale.checked_mul(Ratio::new(m, 1)?)?)?;
                 }
             }
-            rows.push(row);
+            tr.extend(&mut row, a, ca, k)?;
+            block.push(row);
         }
+        let across = usize::from(ca.patch != cb.patch);
+        if tr.sheared() {
+            let ratio = rational(r);
+            candidates.push((ratio.clone().max(ratio.recip()), pair, across, block));
+        } else {
+            pairs.push(pair);
+            inter += across;
+            rows.extend(block);
+        }
+    }
+    // Try the complete compatible set before restricting its connectivity.
+    if !candidates.is_empty() {
+        let mut joint = rows.clone();
+        for (_, _, _, block) in &candidates {
+            joint.extend_from_slice(block);
+        }
+        match reduce(s.ndof, joint) {
+            Ok(lift) => {
+                for (_, pair, across, _) in candidates {
+                    pairs.push(pair);
+                    inter += across;
+                }
+                return Ok(Plan {
+                    lift,
+                    matched: pairs.len(),
+                    pairs,
+                    inter,
+                    total,
+                });
+            }
+            Err(reason) if reason.starts_with("jet packing:") => {
+                #[cfg(test)]
+                eprintln!("Joint shear selection: {reason}");
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    // Preserve all pure-scale joins. Avoid cascading shears through the
+    // same connected set of existing constraints. Prefer thin transitions.
+    let mut sets = crate::analysis_space::UnionFind::new(s.ndof);
+    for row in &rows {
+        if let Some(&first) = row.keys().next() {
+            for &k in row.keys() {
+                sets.join(first, k);
+            }
+        }
+    }
+    candidates.sort_by(|a, b| b.0.cmp(&a.0));
+    let mut taken = vec![false; s.ndof];
+    for (_, pair, across, block) in candidates {
+        let roots = block
+            .iter()
+            .flat_map(|r| r.keys())
+            .map(|&j| sets.find(j))
+            .collect::<Vec<_>>();
+        if roots.iter().any(|&id| taken[id]) {
+            continue;
+        }
+        for id in roots {
+            taken[id] = true;
+        }
+        pairs.push(pair);
+        inter += across;
+        rows.extend(block);
     }
     let lift = reduce(s.ndof, rows)?;
     Ok(Plan {
@@ -224,13 +307,19 @@ fn reduce(n: usize, rows: Vec<Row>) -> Result<Lift> {
         .into_iter()
         .map(|r| r.into_iter().map(|(i, x)| (rank[i], x)).collect())
         .collect::<Vec<_>>();
-    let (map, free) = nullspace(n, &permuted)?;
+    let wide = permuted.iter().any(|r: &Row| r.len() > 3);
+    let (map, free) = if wide {
+        shear::kernel(n, &permuted)?
+    } else {
+        nullspace(n, &permuted)?
+    };
     // A convex endpoint interpolation preserves the coefficient range.
     // If elimination chains instead extrapolate, repivot the same exact
     // equations before converting any coefficient for the solver.
-    let (map, free) = if map
-        .iter()
-        .any(|row| row.values().any(|q| q.numerator() < 0))
+    let (map, free) = if !wide
+        && map
+            .iter()
+            .any(|row| row.values().any(|q| q.numerator() < 0))
     {
         crate::spline_constraints::conditioned_kernel(n, &permuted)?
     } else {
@@ -340,11 +429,33 @@ fn wide_rows(c: &Cell, base: &Lift) -> Result<[Row; 27]> {
     for (out, terms) in rows.iter_mut().zip(local) {
         for (k, v) in terms {
             if !v.is_zero() {
-                out.insert(k, solver_ratio(&v)?);
+                let r = packed_ratio(&v)?;
+                if r != Ratio::zero() {
+                    out.insert(k, r);
+                }
             }
         }
     }
     Ok(rows)
+}
+
+pub(super) fn packed_ratio(v: &Q) -> Result<Ratio> {
+    match solver_ratio(v) {
+        Ok(r) => Ok(r),
+        Err(reason) => {
+            let bound = Q::new(
+                1.into(),
+                num_bigint::BigInt::from(1) << crate::tolerance::JET_PACKING_BITS,
+            );
+            let simple = crate::exact::simplest_rational_between(&(v - &bound), &(v + &bound))
+                .ok_or(reason)?;
+            let r = stored(&simple).map_err(|_| reason)?;
+            if (rational(r) - v).abs() > bound {
+                return Err(reason);
+            }
+            Ok(r)
+        }
+    }
 }
 
 fn solver_ratio(v: &Q) -> Result<Ratio> {
@@ -352,7 +463,7 @@ fn solver_ratio(v: &Q) -> Result<Ratio> {
     if let Ok(r) = stored(v) {
         return Ok(r);
     }
-    let error = "nodal lift outside solver fraction budget";
+    let error = "jet packing: nonfinite, zero or unbounded float";
     let x = v
         .to_f64()
         .filter(|x| x.is_finite() && *x != 0.)
@@ -362,9 +473,16 @@ fn solver_ratio(v: &Q) -> Result<Ratio> {
     let lo = &center - (&center - Q::from_float(x.next_down()).ok_or(error)?) * &quarter;
     let hi = &center + (Q::from_float(x.next_up()).ok_or(error)? - &center) * &quarter;
     let simple = crate::exact::simplest_rational_between(&lo, &hi).ok_or(error)?;
-    let r = stored(&simple)?;
+    if let Ok(r) = stored(&simple) {
+        if r.numerator() as f64 / r.denominator() as f64 == x {
+            return Ok(r);
+        }
+    }
+    // Casting a large denominator separately can change the quotient by
+    // one ulp. A binary64 number itself has a reduced dyadic representation.
+    let r = stored(&center).map_err(|_| "jet packing: dyadic outside i128")?;
     if r.numerator() as f64 / r.denominator() as f64 != x {
-        return Err(error);
+        return Err("jet packing: dyadic quotient mismatch");
     }
     Ok(r)
 }
@@ -386,5 +504,19 @@ fn automatic_continuity_packs_only_equivalent_solver_coefficients() {
             v.to_f64().unwrap()
         );
     }
-    assert!(solver_ratio(&Q::new(1.into(), den)).is_err());
+    let tiny = Q::new(1.into(), den);
+    assert!(solver_ratio(&tiny).is_err());
+    assert_eq!(packed_ratio(&tiny).unwrap(), Ratio::zero());
+    for k in 80..120 {
+        let v = Q::new(1.into(), (BigInt::from(1) << k) + BigInt::from(3));
+        let x = &v + &tiny;
+        let r = packed_ratio(&x).unwrap();
+        assert!(
+            (rational(r) - x).abs()
+                <= Q::new(
+                    1.into(),
+                    BigInt::from(1) << crate::tolerance::JET_PACKING_BITS
+                )
+        );
+    }
 }

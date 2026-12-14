@@ -500,7 +500,13 @@ fn run_geometry(
             for lift in &mut lifts {
                 for line in &mut lift.lines {
                     for (_, x) in &mut line.terms {
-                        *x = x.checked_div(w[line.dof])?;
+                        *x = x.checked_div(w[line.dof]).or_else(|_| {
+                            use crate::nurbs_volume::rational;
+                            if w[line.dof] == Ratio::zero() {
+                                return Err("zero field denominator");
+                            }
+                            continuity::packed_ratio(&(rational(*x) / rational(w[line.dof])))
+                        })?;
                     }
                     line.offset = line.offset.checked_div(w[line.dof])?;
                 }

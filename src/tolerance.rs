@@ -99,3 +99,7 @@ mod tests {
 pub const POLYNOMIAL_RESIDUAL: f64 = 1e-12;
 /// Reduced relative equilibrium residual for interactive certified C0 jobs.
 pub const DESKTOP_RESIDUAL: f64 = 1e-11;
+
+/// Absolute storage error for tiny dimensionless field coefficients only.
+/// Reserve seven signed i128 bits for the Q2 tensor conversion.
+pub const JET_PACKING_BITS: usize = 120;

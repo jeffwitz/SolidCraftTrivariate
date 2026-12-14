@@ -1,5 +1,6 @@
 # Project status
 
+**[Affine tangential C1](capabilities/automatic-q2-continuity.md#affine-tangential-transport)** — Exact affine shear transport and bounded field packing. Desktop worker engineering replay on the unbalanced crossing added 403 joins and retained 358. Sampled jumps on admitted joins were small, but the worst remaining C0 von Mises jump increased on a rail pair. No installed worker replacement. Next investigate enriched transverse traces at rail joins and check for locking before rollout. Packing tolerance subject to owner review.
 **Desktop launcher** — Explicit plugin limits now refresh existing isolated profiles as well as new ones. Checked 50 updates and reopened the desktop with the configured limits. Interactive solve pending. No owner decision needed.
 
 **[Desktop rail enrichment](capabilities/local-field-probe.md#desktop-default-with-the-optional-worker)** — Installed the optional experimental worker locally. Default Rust desktop h0 auto studies now attempt enrichment. Verified the desktop driver, VTU export, traction jumps and 50 numerical derivative checks. No GUI reception or new accuracy claim. No owner decision pending.

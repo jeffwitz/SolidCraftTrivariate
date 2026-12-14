@@ -13,7 +13,7 @@ number of displacement coefficients. Click any screenshot to enlarge it.
 Before you start
 ----------------
 
-Use SolidCraft 0.63 with its CLI and the Trivariate 0.6.9 plugin. The original 0.52
+Use SolidCraft 0.63 with its CLI and the Trivariate 0.6.10 plugin. The original 0.52
 screenshots show the English compact ribbon on Linux and successive saved
 stages of the example, including copies used to demonstrate constraints.
 
@@ -29,7 +29,7 @@ wasm-tools executable.
    bash scripts/headless_plugin/build.sh build/desktop-en --english-ribbon
    bash scripts/build_fieldcraft_post.sh
    LC_ALL=C.UTF-8 LANGUAGE=en python3 scripts/solidcraft_compact_desktop.py \
-     build/desktop-en/dist/solidcraft-trivariate-0.6.9.zip --profile build/desktop-en/profile
+     build/desktop-en/dist/solidcraft-trivariate-0.6.10.zip --profile build/desktop-en/profile
 
 Leave the application language set to **System** in this profile. Start a new
 document in millimetres. If the ribbon is narrow, expand the **SolidCraft

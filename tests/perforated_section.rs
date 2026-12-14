@@ -1,0 +1,173 @@
+use solidcraft_trivariate::exact::bezier::Q;
+use solidcraft_trivariate::json::parse;
+use solidcraft_trivariate::section_patches::{
+    closed_profile_from_spans, NativeFeature, PocketFrame, TransverseProfileRequest,
+};
+
+fn model(scale: i64, turn: bool, offset: i64) -> (NativeFeature, TransverseProfileRequest) {
+    use solidcraft_trivariate::json::Json;
+    let mut recipe = parse(include_str!("regressions/perforated_section.json")).unwrap();
+    let Json::Object(ref mut obj) = recipe else {
+        unreachable!()
+    };
+    let height = Json::Number((30 * scale).to_string());
+    obj.insert("height_mm".into(), height.clone());
+    let transform = |contour: &mut Json| {
+        let Json::Object(c) = contour else {
+            unreachable!()
+        };
+        if let Some(Json::Array(z)) = c.get_mut("z_interval_mm") {
+            z[1] = height.clone();
+        }
+        let Some(Json::Array(rows)) = c.get_mut("nurbs_entities") else {
+            unreachable!()
+        };
+        for r in rows {
+            let Json::Object(curve) = r else {
+                unreachable!()
+            };
+            let Some(Json::Array(pts)) = curve.get_mut("controls") else {
+                unreachable!()
+            };
+            for p in pts {
+                let Json::Array(v) = p else { unreachable!() };
+                let x =
+                    v[0].number::<i64>().unwrap() * scale + offset * v[2].number::<i64>().unwrap();
+                let y = v[1].number::<i64>().unwrap() * scale;
+                let [x, y] = if turn { [-y, x] } else { [x, y] };
+                v[0] = Json::Number(x.to_string());
+                v[1] = Json::Number(y.to_string());
+            }
+        }
+    };
+    transform(obj.get_mut("outer").unwrap());
+    let Some(Json::Array(ops)) = obj.get_mut("operations") else {
+        unreachable!()
+    };
+    transform(&mut ops[0]);
+    let feature = NativeFeature::new("perforated".into(), recipe).unwrap();
+    let mut spans: Vec<Vec<[f64; 3]>> = vec![
+        vec![
+            [-7.5, 17.5, 1.0],
+            [-6.234326394693071, 23.889419247259507, 1.0],
+            [14.27198869000037, 23.393912228702114, 1.0],
+            [16.0, 18.5, 1.0],
+        ],
+        vec![
+            [16.0, 18.5, 1.0],
+            [17.46241457568407, 14.358286034381337, 1.0],
+            [5.475388806637142, 7.066336073245559, 1.0],
+            [-2.0, 10.0, 1.0],
+        ],
+        vec![
+            [-2.0, 10.0, 1.0],
+            [-5.49266717046692, 11.370672743745578, 1.0],
+            [-8.000459647562364, 14.973561516014824, 1.0],
+            [-7.5, 17.5, 1.0],
+        ],
+    ];
+    for p in spans.iter_mut().flatten() {
+        for x in &mut p[..2] {
+            *x = (*x * 1024.).round() / 1024. * scale as f64;
+        }
+    }
+    let body = feature.body();
+    let face = body
+        .split_edge_face_regions()
+        .unwrap()
+        .iter()
+        .position(|&i| {
+            let r = &body.boundary_regions[i];
+            r.lineage.field("role").and_then(|v| v.text()) == Ok("lateral")
+                && r.lineage.field("sketch_entity_id").and_then(|v| v.text()) == Ok("l1")
+        })
+        .unwrap();
+    let vector = |a: [i64; 3]| a.map(|n| Q::from_integer(n.into()));
+    let request = TransverseProfileRequest {
+        contour: "lateral-removal".into(),
+        profile: closed_profile_from_spans(
+            &spans,
+            &["a", "b", "c"].map(str::to_owned),
+            "lateral-removal",
+        )
+        .unwrap(),
+        sketch_feature: "side-sketch".into(),
+        host_entry_face: "attached-to-left-wall".into(),
+        entry_face_identity: feature.lateral_entry_for_host_ordinal(face).unwrap(),
+        frame: PocketFrame {
+            origin: if turn {
+                [
+                    Q::new((45 * scale).into(), 2.into()),
+                    Q::from_integer(offset.into()),
+                    Q::from_integer(0.into()),
+                ]
+            } else {
+                [
+                    Q::from_integer(offset.into()),
+                    Q::new((-45 * scale).into(), 2.into()),
+                    Q::from_integer(0.into()),
+                ]
+            },
+            x_axis: vector(if turn { [0, 1, 0] } else { [1, 0, 0] }),
+            y_axis: vector([0, 0, 1]),
+            normal: vector(if turn { [1, 0, 0] } else { [0, -1, 0] }),
+        },
+        depth: Q::from_integer((12 * scale).into()),
+    };
+    (feature, request)
+}
+#[test]
+fn perforated_section_replay() {
+    let (mut f, mut req) = model(1, false, 0);
+    let original = f.to_json();
+    let depth = req.depth.clone();
+    req.depth = Q::from_integer(20.into());
+    assert_eq!(
+        f.set_local_transverse_profile(req.clone()).err(),
+        Some("lateral_section_no_certified_separator")
+    );
+    assert_eq!(f.to_json(), original);
+    req.depth = depth;
+    f.set_local_transverse_profile(req).unwrap();
+    f.body().certified_spans(4096).unwrap();
+    assert_eq!(
+        NativeFeature::from_json(&f.to_json()).unwrap().body(),
+        f.body()
+    );
+}
+#[test]
+#[ignore = "T3 generated lateral sections"]
+fn seeded_perforated_sections() {
+    let mut state = 0x94a2e3u64;
+    for i in 0..50 {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let (mut f, mut req) = model(1 + (i % 2), i % 4 >= 2, (state % 1000) as i64 - 500);
+        req.depth = Q::new(
+            ((80 + (state >> 32) % 60) * (1 + i as u64 % 2)).into(),
+            10.into(),
+        );
+        f.set_local_transverse_profile(req).unwrap();
+    }
+}
+
+#[test]
+fn rectangular_cut_keeps_the_original_aperture() {
+    let (mut f, mut req) = model(1, true, 2);
+    let corners = [[-3., 10., 1.], [5., 10., 1.], [5., 15., 1.], [-3., 15., 1.]];
+    let spans: Vec<_> = (0..4)
+        .map(|i| vec![corners[i], corners[(i + 1) % 4]])
+        .collect();
+    req.profile = closed_profile_from_spans(
+        &spans,
+        &["a", "b", "c", "d"].map(str::to_string),
+        &req.contour,
+    )
+    .unwrap();
+    f.set_local_transverse_profile(req).unwrap();
+    assert!(f.body().boundary_regions.iter().any(|r| r
+        .lineage
+        .field("operation_id")
+        .and_then(|v| v.text())
+        == Ok("sketch1-hole1-op")));
+    f.body().certified_spans(4096).unwrap();
+}

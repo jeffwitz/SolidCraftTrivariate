@@ -337,7 +337,7 @@ fn dyadic(values: &[Q]) -> Result<Vec<Q>, &'static str> {
 }
 
 /// Homogeneous Coons net (index `i * (q + 1) + j`) from four oriented sides.
-fn coons(
+pub(crate) fn coons(
     rows: [Vec<[Q; 3]>; 2],
     columns: [Vec<[Q; 3]>; 2],
 ) -> Result<(usize, usize, Vec<[Q; 3]>), &'static str> {

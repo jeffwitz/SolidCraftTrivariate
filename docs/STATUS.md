@@ -1,5 +1,7 @@
 # Project status
 
+**[Tangent-aware crossed sweeps](capabilities/transverse-profile-cut.md#shared-graph-slopes-at-artificial-breaks)** — New local cuts share the slope at projection events inside a source branch. Older contexts retain their original fit. The front opening still folds at a true turn after normal fitting succeeds. A local transition around the turn remains open. No owner decision required.
+
 **[Opposite end treatments](capabilities/transverse-profile-cut.md#opposite-end-after-a-crossed-perimeter-treatment)** — 0.6.18 keeps the first band while editing the opposite end. Four lower sides supported on the crossed part. The additional varied_opposite_edges suite covers changes in transverse shape and edge identity. The transverse spline opening and independent replacement inside a whole contour remain open. No owner decision required.
 
 **[Transverse opening](blockers/2026-12-14-transverse-opening.md)** — Plugin 0.6.17 distinguishes unsupported lateral opening treatments from bad cap picks. Seven selected edges reproduced. Native rounding of that opening remains open. No owner decision needed for diagnosis.

@@ -350,7 +350,7 @@ pub fn transverse_profile_cut(
     depth: &Q,
     profile: &Json,
 ) -> Result<NurbsBody> {
-    cut_with_partition(
+    cut_with_partition::<false>(
         before,
         section,
         previous,
@@ -374,7 +374,7 @@ pub fn transverse_profile_cut_compact(
     depth: &Q,
     profile: &Json,
 ) -> Result<NurbsBody> {
-    cut_with_partition(
+    cut_with_partition::<false>(
         before,
         section,
         previous,
@@ -387,7 +387,7 @@ pub fn transverse_profile_cut_compact(
         false,
     )
 }
-pub(super) fn local_cut(
+pub(super) fn local_cut<const TANGENT: bool>(
     before: &NurbsBody,
     section: &SectionHistory,
     previous: &[NativeOperation],
@@ -397,7 +397,7 @@ pub(super) fn local_cut(
     depth: &Q,
     profile: &Json,
 ) -> Result<NurbsBody> {
-    cut_with_partition(
+    cut_with_partition::<TANGENT>(
         before,
         section,
         previous,
@@ -410,7 +410,7 @@ pub(super) fn local_cut(
         true,
     )
 }
-fn cut_with_partition(
+fn cut_with_partition<const TANGENT: bool>(
     before: &NurbsBody,
     section: &SectionHistory,
     previous: &[NativeOperation],
@@ -437,7 +437,7 @@ fn cut_with_partition(
             && section.caps().is_empty()
             && before == &stock_world
         {
-            return perforated::cut(section, entry_face_identity, frame, depth, profile);
+            return perforated::cut::<TANGENT>(section, entry_face_identity, frame, depth, profile);
         }
         return neighbor::cut(
             before,

@@ -352,6 +352,7 @@ pub(crate) enum CrossingPolicy {
     Layered,
     Compact,
     Local,
+    Tangent,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -869,7 +870,9 @@ fn apply(
             let construct = if crossing_policy == CrossingPolicy::Layered {
                 super::transverse_profile_cut
             } else if crossing_policy == CrossingPolicy::Local {
-                super::transverse_profile::local_cut
+                super::transverse_profile::local_cut::<false>
+            } else if crossing_policy == CrossingPolicy::Tangent {
+                super::transverse_profile::local_cut::<true>
             } else {
                 super::transverse_profile_cut_compact
             };

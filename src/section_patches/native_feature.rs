@@ -53,6 +53,8 @@ fn validation_context(edits: &[NativeEdit], crossing_policy: CrossingPolicy) -> 
     {
         base.push_str(if crossing_policy == CrossingPolicy::Layered {
             ";transverse-profile-repartition-v1"
+        } else if crossing_policy == CrossingPolicy::Tangent {
+            ";transverse-profile-tangent-v4"
         } else if crossing_policy == CrossingPolicy::Local {
             ";transverse-profile-local-perimeter-v3"
         } else {
@@ -300,7 +302,7 @@ impl NativeFeature {
         &mut self,
         request: TransverseProfileRequest,
     ) -> Result<CutReport> {
-        self.set_crossing(request, CrossingPolicy::Local)
+        self.set_crossing(request, CrossingPolicy::Tangent)
     }
 
     fn set_crossing(
@@ -756,6 +758,7 @@ impl NativeFeature {
             CrossingPolicy::Compact,
             CrossingPolicy::Layered,
             CrossingPolicy::Local,
+            CrossingPolicy::Tangent,
         ]
         .into_iter()
         .find(|mode| stored_context == validation_context(&edits, *mode)) else {

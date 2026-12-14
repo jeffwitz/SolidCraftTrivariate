@@ -267,3 +267,23 @@ incidences and the removed volume against the swept cross-sectional area.
 This test starts with an admissible through section. A separate attempt to shear
 its vertical aperture failed during initial planning (`section_patches_no_ring_plan`),
 before any treatment. It is outside this test's coverage.
+
+### Shared graph slopes at artificial breaks
+
+New local transverse cuts use the tangent-v4 replay context. Within a
+single monotone source branch, at an interior event imposed by the other sweep’s projection extremum,
+evaluate the original derivative at the shared inverse parameter. Use
+the same rounded slope m on both sides, setting the adjacent ordinate
+to y + m Δx. Thus nonzero one-sided handles share an exact tangent line
+even when their lengths differ substantially. This is geometric tangency
+of the reconstructed graph, not equality of parameter speeds. Ordinary subdivision knots, true turns
+and original branch ends keep their previous construction. Zero projected
+derivatives at artificial breaks require refinement. Every candidate still
+passes the full degree-nine position enclosure or is subdivided or refused.
+The slope is a proposal, not a certificate of offset accuracy. Old local
+contexts keep the original interpolation on read and deterministic replay.
+
+The varied_opposite_edges test checks rational tangent collinearity under
+changes of profile, frame, scale and entity identity. The named crossing
+also exercises the through-hole turn inside the lateral spline. See the
+[remaining opening obstruction](../blockers/2026-12-14-transverse-opening.md).

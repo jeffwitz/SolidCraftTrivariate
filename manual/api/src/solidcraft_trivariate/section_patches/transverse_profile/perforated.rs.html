@@ -366,141 +366,161 @@
 <a href=#363 id=363 data-nosnippet>363</a>    <span class="prelude-val">Ok</span>(rest)
 <a href=#364 id=364 data-nosnippet>364</a>}
 <a href=#365 id=365 data-nosnippet>365</a>
-<a href=#366 id=366 data-nosnippet>366</a><span class="comment">// A horizontal cap needs upright parents. Rebuild only the clear band
-<a href=#367 id=367 data-nosnippet>367</a>// as straight extrusions, then reconnect after the cap operation.
-<a href=#368 id=368 data-nosnippet>368</a></span><span class="kw">pub</span>(<span class="kw">in </span><span class="kw">crate</span>::section_patches) <span class="kw">fn </span>cap(
-<a href=#369 id=369 data-nosnippet>369</a>    state: <span class="kw-2">&amp;</span>NurbsBody,
-<a href=#370 id=370 data-nosnippet>370</a>    section: <span class="kw-2">&amp;</span>SectionHistory,
-<a href=#371 id=371 data-nosnippet>371</a>    p: <span class="kw-2">&amp;</span><span class="kw">crate</span>::section_patches::TransverseProfileRequest,
-<a href=#372 id=372 data-nosnippet>372</a>    upper: bool,
-<a href=#373 id=373 data-nosnippet>373</a>    b: <span class="kw-2">&amp;</span>Q,
-<a href=#374 id=374 data-nosnippet>374</a>    apply: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;</span>NurbsBody) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt;,
-<a href=#375 id=375 data-nosnippet>375</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
-<a href=#376 id=376 data-nosnippet>376</a>    <span class="kw">let </span>frame = <span class="kw-2">&amp;</span>p.frame;
-<a href=#377 id=377 data-nosnippet>377</a>    <span class="kw">if </span>frame.y_axis[<span class="number">2</span>] != Q::one() || !section.steps().is_empty() || !section.caps().is_empty() {
-<a href=#378 id=378 data-nosnippet>378</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_no_plain_span"</span>);
-<a href=#379 id=379 data-nosnippet>379</a>    }
-<a href=#380 id=380 data-nosnippet>380</a>    <span class="kw">let </span>(stock, rear, bounds, split) =
-<a href=#381 id=381 data-nosnippet>381</a>        <span class="kw">match </span>stock_split(section, <span class="kw-2">&amp;</span>p.entry_face_identity, frame, <span class="kw-2">&amp;</span>p.depth) {
-<a href=#382 id=382 data-nosnippet>382</a>            <span class="prelude-val">Err</span>(<span class="string">"lateral_section_no_certified_separator"</span>) =&gt; {
-<a href=#383 id=383 data-nosnippet>383</a>                <span class="kw">return </span><span class="kw">super</span>::end_band::edit(state, upper, b, apply)
-<a href=#384 id=384 data-nosnippet>384</a>            }
-<a href=#385 id=385 data-nosnippet>385</a>            result =&gt; result<span class="question-mark">?</span>,
-<a href=#386 id=386 data-nosnippet>386</a>        };
-<a href=#387 id=387 data-nosnippet>387</a>    <span class="kw">let </span>sketch = <span class="kw">crate</span>::curved_skeleton::parse_section(<span class="kw-2">&amp;</span>section.recipe()<span class="question-mark">?</span>)<span class="question-mark">?</span>;
-<a href=#388 id=388 data-nosnippet>388</a>    <span class="kw">if </span>sketch
-<a href=#389 id=389 data-nosnippet>389</a>        .operations
-<a href=#390 id=390 data-nosnippet>390</a>        .iter()
-<a href=#391 id=391 data-nosnippet>391</a>        .any(|op| op.z[<span class="number">0</span>] != Q::zero() || op.z[<span class="number">1</span>] != sketch.height)
-<a href=#392 id=392 data-nosnippet>392</a>    {
-<a href=#393 id=393 data-nosnippet>393</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_requires_through_section"</span>);
-<a href=#394 id=394 data-nosnippet>394</a>    }
-<a href=#395 id=395 data-nosnippet>395</a>    <span class="kw">let </span>end = usize::from(upper);
-<a href=#396 id=396 data-nosnippet>396</a>    <span class="kw">let </span>edge = <span class="kw-2">&amp;</span>bounds[<span class="number">1</span>][end];
-<a href=#397 id=397 data-nosnippet>397</a>    <span class="kw">let </span>limit = <span class="kw-2">&amp;</span>profile_bounds(<span class="kw-2">&amp;</span>p.profile, <span class="number">1</span>)<span class="question-mark">?</span>[end];
-<a href=#398 id=398 data-nosnippet>398</a>    <span class="kw">let </span>room = (edge - limit).abs();
-<a href=#399 id=399 data-nosnippet>399</a>    <span class="kw">if </span><span class="kw-2">&amp;</span>room &lt;= b {
-<a href=#400 id=400 data-nosnippet>400</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_lateral_clearance"</span>);
-<a href=#401 id=401 data-nosnippet>401</a>    }
-<a href=#402 id=402 data-nosnippet>402</a>    <span class="kw">let </span>width = (b + b).min((<span class="kw-2">&amp;</span>room + b) / Q::from_integer(<span class="number">2</span>.into()));
-<a href=#403 id=403 data-nosnippet>403</a>    <span class="kw">let </span>seam = <span class="kw">if </span>upper { edge - <span class="kw-2">&amp;</span>width } <span class="kw">else </span>{ edge + <span class="kw-2">&amp;</span>width };
-<a href=#404 id=404 data-nosnippet>404</a>    <span class="kw">let </span><span class="kw-2">mut </span>top = bounds.clone();
-<a href=#405 id=405 data-nosnippet>405</a>    <span class="kw">let </span><span class="kw-2">mut </span>bottom = bounds.clone();
-<a href=#406 id=406 data-nosnippet>406</a>    top[<span class="number">1</span>][<span class="number">1 </span>- end] = seam.clone();
-<a href=#407 id=407 data-nosnippet>407</a>    bottom[<span class="number">1</span>][end] = seam.clone();
-<a href=#408 id=408 data-nosnippet>408</a>    <span class="kw">let </span><span class="kw-2">mut </span>band = retained_slab(<span class="kw-2">&amp;</span>rear, <span class="kw-2">&amp;</span>bounds, <span class="kw-2">&amp;</span>top, <span class="number">1</span>)<span class="question-mark">?</span>;
-<a href=#409 id=409 data-nosnippet>409</a>    <span class="kw">let </span><span class="kw-2">mut </span>front = top.clone();
-<a href=#410 id=410 data-nosnippet>410</a>    front[<span class="number">2</span>][<span class="number">0</span>] = split.clone();
-<a href=#411 id=411 data-nosnippet>411</a>    <span class="kw">let </span><span class="kw-2">mut </span>block = retained_slab(
-<a href=#412 id=412 data-nosnippet>412</a>        <span class="kw-2">&amp;</span>retained_slab(<span class="kw-2">&amp;</span>stock, <span class="kw-2">&amp;</span>bounds, <span class="kw-2">&amp;</span>top, <span class="number">1</span>)<span class="question-mark">?</span>,
-<a href=#413 id=413 data-nosnippet>413</a>        <span class="kw-2">&amp;</span>bounds,
-<a href=#414 id=414 data-nosnippet>414</a>        <span class="kw-2">&amp;</span>front,
-<a href=#415 id=415 data-nosnippet>415</a>        <span class="number">2</span>,
-<a href=#416 id=416 data-nosnippet>416</a>    )<span class="question-mark">?</span>;
-<a href=#417 id=417 data-nosnippet>417</a>    prefix(<span class="kw-2">&amp;mut </span>block, <span class="string">"front/"</span>);
-<a href=#418 id=418 data-nosnippet>418</a>    <span class="kw">let </span>box_id = block.parents[<span class="number">0</span>].id.clone();
-<a href=#419 id=419 data-nosnippet>419</a>    join::assemble_slabs(<span class="kw-2">&amp;mut </span>block, <span class="kw-2">&amp;mut </span>band, <span class="kw-2">&amp;</span>stock, <span class="number">2</span>, <span class="kw-2">&amp;</span>split, <span class="kw-2">&amp;</span>bounds)<span class="question-mark">?</span>;
-<a href=#420 id=420 data-nosnippet>420</a>    <span class="comment">// Give the shared stock side the same interpolation nodes on both sides.
-<a href=#421 id=421 data-nosnippet>421</a>    </span><span class="kw">let </span>front = band
-<a href=#422 id=422 data-nosnippet>422</a>        .parents
-<a href=#423 id=423 data-nosnippet>423</a>        .iter_mut()
-<a href=#424 id=424 data-nosnippet>424</a>        .find(|p| p.id == box_id)
-<a href=#425 id=425 data-nosnippet>425</a>        .ok_or(<span class="string">"missing_cap_front"</span>)<span class="question-mark">?</span>;
-<a href=#426 id=426 data-nosnippet>426</a>    <span class="kw">let </span><span class="kw-2">mut </span>breaks = <span class="macro">vec!</span>[];
-<a href=#427 id=427 data-nosnippet>427</a>    <span class="kw">for </span>link <span class="kw">in </span><span class="kw-2">&amp;</span>band.interfaces {
-<a href=#428 id=428 data-nosnippet>428</a>        <span class="kw">if </span>link.first.parent_id != box_id {
-<a href=#429 id=429 data-nosnippet>429</a>            <span class="kw">continue</span>;
-<a href=#430 id=430 data-nosnippet>430</a>        }
-<a href=#431 id=431 data-nosnippet>431</a>        <span class="kw">let </span>axis = axes(link.first.axis)[<span class="number">0</span>];
-<a href=#432 id=432 data-nosnippet>432</a>        <span class="kw">for </span>t <span class="kw">in </span>link.first.domain[<span class="number">0</span>] {
-<a href=#433 id=433 data-nosnippet>433</a>            <span class="kw">if </span>t != <span class="kw">crate</span>::constraint_system::Ratio::zero()
-<a href=#434 id=434 data-nosnippet>434</a>                &amp;&amp; t != <span class="kw">crate</span>::constraint_system::Ratio::one()
-<a href=#435 id=435 data-nosnippet>435</a>                &amp;&amp; !breaks.contains(<span class="kw-2">&amp;</span>(axis, t))
-<a href=#436 id=436 data-nosnippet>436</a>            {
-<a href=#437 id=437 data-nosnippet>437</a>                breaks.push((axis, t));
-<a href=#438 id=438 data-nosnippet>438</a>            }
-<a href=#439 id=439 data-nosnippet>439</a>        }
-<a href=#440 id=440 data-nosnippet>440</a>    }
-<a href=#441 id=441 data-nosnippet>441</a>    <span class="kw">for </span>(axis, t) <span class="kw">in </span>breaks {
-<a href=#442 id=442 data-nosnippet>442</a>        <span class="kw-2">*</span>front = front
-<a href=#443 id=443 data-nosnippet>443</a>            .insert_knot(axis, t, <span class="number">1</span>)
-<a href=#444 id=444 data-nosnippet>444</a>            .map_err(|<span class="kw">_</span>| <span class="string">"cap_front_knot"</span>)<span class="question-mark">?</span>;
-<a href=#445 id=445 data-nosnippet>445</a>    }
-<a href=#446 id=446 data-nosnippet>446</a>    world(<span class="kw-2">&amp;mut </span>band, frame)<span class="question-mark">?</span>;
-<a href=#447 id=447 data-nosnippet>447</a>    <span class="kw">let </span><span class="kw-2">mut </span>edited = apply(<span class="kw-2">&amp;</span>band)<span class="question-mark">?</span>;
-<a href=#448 id=448 data-nosnippet>448</a>    <span class="kw">let </span><span class="kw-2">mut </span>base = lower(
-<a href=#449 id=449 data-nosnippet>449</a>        <span class="kw-2">&amp;</span>stock,
-<a href=#450 id=450 data-nosnippet>450</a>        retained_slab(<span class="kw-2">&amp;</span>rear, <span class="kw-2">&amp;</span>bounds, <span class="kw-2">&amp;</span>bottom, <span class="number">1</span>)<span class="question-mark">?</span>,
-<a href=#451 id=451 data-nosnippet>451</a>        <span class="kw-2">&amp;</span>bottom,
-<a href=#452 id=452 data-nosnippet>452</a>        <span class="kw-2">&amp;</span>split,
-<a href=#453 id=453 data-nosnippet>453</a>        frame,
-<a href=#454 id=454 data-nosnippet>454</a>        <span class="kw-2">&amp;</span>p.depth,
-<a href=#455 id=455 data-nosnippet>455</a>        <span class="kw-2">&amp;</span>p.profile,
-<a href=#456 id=456 data-nosnippet>456</a>    )<span class="question-mark">?</span>;
-<a href=#457 id=457 data-nosnippet>457</a>    join::stack(<span class="kw-2">&amp;mut </span>base, <span class="kw-2">&amp;mut </span>edited, <span class="kw-2">&amp;</span>rear, <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>seam + <span class="kw-2">&amp;</span>frame.origin[<span class="number">2</span>]))<span class="question-mark">?</span>;
-<a href=#458 id=458 data-nosnippet>458</a>    <span class="prelude-val">Ok</span>(base)
-<a href=#459 id=459 data-nosnippet>459</a>}
-<a href=#460 id=460 data-nosnippet>460</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>prefix(body: <span class="kw-2">&amp;mut </span>NurbsBody, name: <span class="kw-2">&amp;</span>str) {
-<a href=#461 id=461 data-nosnippet>461</a>    <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;mut </span>body.parents {
-<a href=#462 id=462 data-nosnippet>462</a>        p.id.insert_str(<span class="number">0</span>, name);
-<a href=#463 id=463 data-nosnippet>463</a>    }
-<a href=#464 id=464 data-nosnippet>464</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="kw-2">&amp;mut </span>body.interfaces {
-<a href=#465 id=465 data-nosnippet>465</a>        <span class="kw">for </span>region <span class="kw">in </span>[<span class="kw-2">&amp;mut </span>i.first, <span class="kw-2">&amp;mut </span>i.second] {
-<a href=#466 id=466 data-nosnippet>466</a>            region.parent_id.insert_str(<span class="number">0</span>, name);
-<a href=#467 id=467 data-nosnippet>467</a>        }
-<a href=#468 id=468 data-nosnippet>468</a>    }
-<a href=#469 id=469 data-nosnippet>469</a>    <span class="kw">for </span>r <span class="kw">in </span><span class="kw-2">&amp;mut </span>body.boundary_regions {
-<a href=#470 id=470 data-nosnippet>470</a>        r.region.parent_id.insert_str(<span class="number">0</span>, name);
-<a href=#471 id=471 data-nosnippet>471</a>    }
-<a href=#472 id=472 data-nosnippet>472</a>}
-<a href=#473 id=473 data-nosnippet>473</a>
-<a href=#474 id=474 data-nosnippet>474</a><span class="attr">#[cfg(test)]
-<a href=#475 id=475 data-nosnippet>475</a></span><span class="kw">mod </span>tests {
-<a href=#476 id=476 data-nosnippet>476</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#477 id=477 data-nosnippet>477</a>    <span class="attr">#[test]
-<a href=#478 id=478 data-nosnippet>478</a>    </span><span class="kw">fn </span>seeded_clearance_against_quadratic_minimum() {
-<a href=#479 id=479 data-nosnippet>479</a>        <span class="kw">let </span><span class="kw-2">mut </span>seed = <span class="number">0x45193u64</span>;
-<a href=#480 id=480 data-nosnippet>480</a>        <span class="kw">let </span>q = |x: i64| Q::from_integer(x.into());
-<a href=#481 id=481 data-nosnippet>481</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">64 </span>{
-<a href=#482 id=482 data-nosnippet>482</a>            seed = seed.wrapping_mul(<span class="number">6364136223846793005</span>).wrapping_add(<span class="number">1</span>);
-<a href=#483 id=483 data-nosnippet>483</a>            <span class="kw">let </span>k = i % <span class="number">2</span>;
-<a href=#484 id=484 data-nosnippet>484</a>            <span class="kw">let </span>sign = q(<span class="kw">if </span>i % <span class="number">4 </span>&lt; <span class="number">2 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ -<span class="number">1 </span>});
-<a href=#485 id=485 data-nosnippet>485</a>            <span class="kw">let </span>origin = q((seed % <span class="number">300</span>) <span class="kw">as </span>i64 - <span class="number">150</span>);
-<a href=#486 id=486 data-nosnippet>486</a>            <span class="kw">let </span>scale = q(<span class="number">1 </span>+ (seed &gt;&gt; <span class="number">32</span>) <span class="kw">as </span>i64 % <span class="number">31</span>);
-<a href=#487 id=487 data-nosnippet>487</a>            <span class="comment">// d(t) = scale * (2 + 4(t-1/2)^2), controls 3, 1, 3.
-<a href=#488 id=488 data-nosnippet>488</a>            </span><span class="kw">let </span>net = [<span class="number">3</span>, <span class="number">1</span>, <span class="number">3</span>].map(|a| {
-<a href=#489 id=489 data-nosnippet>489</a>                <span class="kw">let </span><span class="kw-2">mut </span>p = [Q::zero(), Q::zero(), Q::one()];
-<a href=#490 id=490 data-nosnippet>490</a>                p[k] = <span class="kw-2">&amp;</span>origin - <span class="kw-2">&amp;</span>sign * <span class="kw-2">&amp;</span>scale * q(a);
-<a href=#491 id=491 data-nosnippet>491</a>                p
-<a href=#492 id=492 data-nosnippet>492</a>            });
-<a href=#493 id=493 data-nosnippet>493</a>            <span class="kw">let </span>bound =
-<a href=#494 id=494 data-nosnippet>494</a>                |d: <span class="kw-2">&amp;</span>Q| clearance_bound(<span class="kw-2">&amp;</span>net, k, <span class="kw-2">&amp;</span>origin, <span class="kw-2">&amp;</span>sign, d, MAX_CLEARANCE_BISECTIONS);
-<a href=#495 id=495 data-nosnippet>495</a>            <span class="macro">assert_eq!</span>(
-<a href=#496 id=496 data-nosnippet>496</a>                bound(<span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>scale * Q::new(<span class="number">3</span>.into(), <span class="number">2</span>.into()))).unwrap(),
-<a href=#497 id=497 data-nosnippet>497</a>                <span class="kw-2">&amp;</span>scale * q(<span class="number">2</span>)
-<a href=#498 id=498 data-nosnippet>498</a>            );
-<a href=#499 id=499 data-nosnippet>499</a>            <span class="macro">assert!</span>(bound(<span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>scale * q(<span class="number">2</span>))).is_err());
-<a href=#500 id=500 data-nosnippet>500</a>        }
-<a href=#501 id=501 data-nosnippet>501</a>    }
-<a href=#502 id=502 data-nosnippet>502</a>}
+<a href=#366 id=366 data-nosnippet>366</a><span class="comment">// A second treatment must never replay a fresh stock and drop the first.
+<a href=#367 id=367 data-nosnippet>367</a></span><span class="kw">pub</span>(<span class="kw">in </span><span class="kw">crate</span>::section_patches) <span class="kw">fn </span>opposite_cap(
+<a href=#368 id=368 data-nosnippet>368</a>    state: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#369 id=369 data-nosnippet>369</a>    section: <span class="kw-2">&amp;</span>SectionHistory,
+<a href=#370 id=370 data-nosnippet>370</a>    p: <span class="kw-2">&amp;</span><span class="kw">crate</span>::section_patches::TransverseProfileRequest,
+<a href=#371 id=371 data-nosnippet>371</a>    upper: bool,
+<a href=#372 id=372 data-nosnippet>372</a>    b: <span class="kw-2">&amp;</span>Q,
+<a href=#373 id=373 data-nosnippet>373</a>    apply: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;</span>NurbsBody) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt;,
+<a href=#374 id=374 data-nosnippet>374</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
+<a href=#375 id=375 data-nosnippet>375</a>    <span class="kw">if </span>p.frame.y_axis[<span class="number">2</span>] != Q::one() || !section.steps().is_empty() || !section.caps().is_empty() {
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_no_plain_span"</span>);
+<a href=#377 id=377 data-nosnippet>377</a>    }
+<a href=#378 id=378 data-nosnippet>378</a>    <span class="kw">match </span>stock_split(section, <span class="kw-2">&amp;</span>p.entry_face_identity, <span class="kw-2">&amp;</span>p.frame, <span class="kw-2">&amp;</span>p.depth) {
+<a href=#379 id=379 data-nosnippet>379</a>        <span class="prelude-val">Err</span>(<span class="string">"lateral_section_no_certified_separator"</span>) =&gt; {
+<a href=#380 id=380 data-nosnippet>380</a>            <span class="kw">super</span>::end_band::edit(state, upper, b, apply)
+<a href=#381 id=381 data-nosnippet>381</a>        }
+<a href=#382 id=382 data-nosnippet>382</a>        <span class="kw">_ </span>=&gt; <span class="prelude-val">Err</span>(<span class="string">"native_cap_no_plain_span"</span>),
+<a href=#383 id=383 data-nosnippet>383</a>    }
+<a href=#384 id=384 data-nosnippet>384</a>}
+<a href=#385 id=385 data-nosnippet>385</a>
+<a href=#386 id=386 data-nosnippet>386</a><span class="comment">// A horizontal cap needs upright parents. Rebuild only the clear band
+<a href=#387 id=387 data-nosnippet>387</a>// as straight extrusions, then reconnect after the cap operation.
+<a href=#388 id=388 data-nosnippet>388</a></span><span class="kw">pub</span>(<span class="kw">in </span><span class="kw">crate</span>::section_patches) <span class="kw">fn </span>cap(
+<a href=#389 id=389 data-nosnippet>389</a>    state: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#390 id=390 data-nosnippet>390</a>    section: <span class="kw-2">&amp;</span>SectionHistory,
+<a href=#391 id=391 data-nosnippet>391</a>    p: <span class="kw-2">&amp;</span><span class="kw">crate</span>::section_patches::TransverseProfileRequest,
+<a href=#392 id=392 data-nosnippet>392</a>    upper: bool,
+<a href=#393 id=393 data-nosnippet>393</a>    b: <span class="kw-2">&amp;</span>Q,
+<a href=#394 id=394 data-nosnippet>394</a>    apply: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;</span>NurbsBody) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt;,
+<a href=#395 id=395 data-nosnippet>395</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsBody&gt; {
+<a href=#396 id=396 data-nosnippet>396</a>    <span class="kw">let </span>frame = <span class="kw-2">&amp;</span>p.frame;
+<a href=#397 id=397 data-nosnippet>397</a>    <span class="kw">if </span>frame.y_axis[<span class="number">2</span>] != Q::one() || !section.steps().is_empty() || !section.caps().is_empty() {
+<a href=#398 id=398 data-nosnippet>398</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_no_plain_span"</span>);
+<a href=#399 id=399 data-nosnippet>399</a>    }
+<a href=#400 id=400 data-nosnippet>400</a>    <span class="kw">let </span>(stock, rear, bounds, split) =
+<a href=#401 id=401 data-nosnippet>401</a>        <span class="kw">match </span>stock_split(section, <span class="kw-2">&amp;</span>p.entry_face_identity, frame, <span class="kw-2">&amp;</span>p.depth) {
+<a href=#402 id=402 data-nosnippet>402</a>            <span class="prelude-val">Err</span>(<span class="string">"lateral_section_no_certified_separator"</span>) =&gt; {
+<a href=#403 id=403 data-nosnippet>403</a>                <span class="kw">return </span><span class="kw">super</span>::end_band::edit(state, upper, b, apply)
+<a href=#404 id=404 data-nosnippet>404</a>            }
+<a href=#405 id=405 data-nosnippet>405</a>            result =&gt; result<span class="question-mark">?</span>,
+<a href=#406 id=406 data-nosnippet>406</a>        };
+<a href=#407 id=407 data-nosnippet>407</a>    <span class="kw">let </span>sketch = <span class="kw">crate</span>::curved_skeleton::parse_section(<span class="kw-2">&amp;</span>section.recipe()<span class="question-mark">?</span>)<span class="question-mark">?</span>;
+<a href=#408 id=408 data-nosnippet>408</a>    <span class="kw">if </span>sketch
+<a href=#409 id=409 data-nosnippet>409</a>        .operations
+<a href=#410 id=410 data-nosnippet>410</a>        .iter()
+<a href=#411 id=411 data-nosnippet>411</a>        .any(|op| op.z[<span class="number">0</span>] != Q::zero() || op.z[<span class="number">1</span>] != sketch.height)
+<a href=#412 id=412 data-nosnippet>412</a>    {
+<a href=#413 id=413 data-nosnippet>413</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_requires_through_section"</span>);
+<a href=#414 id=414 data-nosnippet>414</a>    }
+<a href=#415 id=415 data-nosnippet>415</a>    <span class="kw">let </span>end = usize::from(upper);
+<a href=#416 id=416 data-nosnippet>416</a>    <span class="kw">let </span>edge = <span class="kw-2">&amp;</span>bounds[<span class="number">1</span>][end];
+<a href=#417 id=417 data-nosnippet>417</a>    <span class="kw">let </span>limit = <span class="kw-2">&amp;</span>profile_bounds(<span class="kw-2">&amp;</span>p.profile, <span class="number">1</span>)<span class="question-mark">?</span>[end];
+<a href=#418 id=418 data-nosnippet>418</a>    <span class="kw">let </span>room = (edge - limit).abs();
+<a href=#419 id=419 data-nosnippet>419</a>    <span class="kw">if </span><span class="kw-2">&amp;</span>room &lt;= b {
+<a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_lateral_clearance"</span>);
+<a href=#421 id=421 data-nosnippet>421</a>    }
+<a href=#422 id=422 data-nosnippet>422</a>    <span class="kw">let </span>width = (b + b).min((<span class="kw-2">&amp;</span>room + b) / Q::from_integer(<span class="number">2</span>.into()));
+<a href=#423 id=423 data-nosnippet>423</a>    <span class="kw">let </span>seam = <span class="kw">if </span>upper { edge - <span class="kw-2">&amp;</span>width } <span class="kw">else </span>{ edge + <span class="kw-2">&amp;</span>width };
+<a href=#424 id=424 data-nosnippet>424</a>    <span class="kw">let </span><span class="kw-2">mut </span>top = bounds.clone();
+<a href=#425 id=425 data-nosnippet>425</a>    <span class="kw">let </span><span class="kw-2">mut </span>bottom = bounds.clone();
+<a href=#426 id=426 data-nosnippet>426</a>    top[<span class="number">1</span>][<span class="number">1 </span>- end] = seam.clone();
+<a href=#427 id=427 data-nosnippet>427</a>    bottom[<span class="number">1</span>][end] = seam.clone();
+<a href=#428 id=428 data-nosnippet>428</a>    <span class="kw">let </span><span class="kw-2">mut </span>band = retained_slab(<span class="kw-2">&amp;</span>rear, <span class="kw-2">&amp;</span>bounds, <span class="kw-2">&amp;</span>top, <span class="number">1</span>)<span class="question-mark">?</span>;
+<a href=#429 id=429 data-nosnippet>429</a>    <span class="kw">let </span><span class="kw-2">mut </span>front = top.clone();
+<a href=#430 id=430 data-nosnippet>430</a>    front[<span class="number">2</span>][<span class="number">0</span>] = split.clone();
+<a href=#431 id=431 data-nosnippet>431</a>    <span class="kw">let </span><span class="kw-2">mut </span>block = retained_slab(
+<a href=#432 id=432 data-nosnippet>432</a>        <span class="kw-2">&amp;</span>retained_slab(<span class="kw-2">&amp;</span>stock, <span class="kw-2">&amp;</span>bounds, <span class="kw-2">&amp;</span>top, <span class="number">1</span>)<span class="question-mark">?</span>,
+<a href=#433 id=433 data-nosnippet>433</a>        <span class="kw-2">&amp;</span>bounds,
+<a href=#434 id=434 data-nosnippet>434</a>        <span class="kw-2">&amp;</span>front,
+<a href=#435 id=435 data-nosnippet>435</a>        <span class="number">2</span>,
+<a href=#436 id=436 data-nosnippet>436</a>    )<span class="question-mark">?</span>;
+<a href=#437 id=437 data-nosnippet>437</a>    prefix(<span class="kw-2">&amp;mut </span>block, <span class="string">"front/"</span>);
+<a href=#438 id=438 data-nosnippet>438</a>    <span class="kw">let </span>box_id = block.parents[<span class="number">0</span>].id.clone();
+<a href=#439 id=439 data-nosnippet>439</a>    join::assemble_slabs(<span class="kw-2">&amp;mut </span>block, <span class="kw-2">&amp;mut </span>band, <span class="kw-2">&amp;</span>stock, <span class="number">2</span>, <span class="kw-2">&amp;</span>split, <span class="kw-2">&amp;</span>bounds)<span class="question-mark">?</span>;
+<a href=#440 id=440 data-nosnippet>440</a>    <span class="comment">// Give the shared stock side the same interpolation nodes on both sides.
+<a href=#441 id=441 data-nosnippet>441</a>    </span><span class="kw">let </span>front = band
+<a href=#442 id=442 data-nosnippet>442</a>        .parents
+<a href=#443 id=443 data-nosnippet>443</a>        .iter_mut()
+<a href=#444 id=444 data-nosnippet>444</a>        .find(|p| p.id == box_id)
+<a href=#445 id=445 data-nosnippet>445</a>        .ok_or(<span class="string">"missing_cap_front"</span>)<span class="question-mark">?</span>;
+<a href=#446 id=446 data-nosnippet>446</a>    <span class="kw">let </span><span class="kw-2">mut </span>breaks = <span class="macro">vec!</span>[];
+<a href=#447 id=447 data-nosnippet>447</a>    <span class="kw">for </span>link <span class="kw">in </span><span class="kw-2">&amp;</span>band.interfaces {
+<a href=#448 id=448 data-nosnippet>448</a>        <span class="kw">if </span>link.first.parent_id != box_id {
+<a href=#449 id=449 data-nosnippet>449</a>            <span class="kw">continue</span>;
+<a href=#450 id=450 data-nosnippet>450</a>        }
+<a href=#451 id=451 data-nosnippet>451</a>        <span class="kw">let </span>axis = axes(link.first.axis)[<span class="number">0</span>];
+<a href=#452 id=452 data-nosnippet>452</a>        <span class="kw">for </span>t <span class="kw">in </span>link.first.domain[<span class="number">0</span>] {
+<a href=#453 id=453 data-nosnippet>453</a>            <span class="kw">if </span>t != <span class="kw">crate</span>::constraint_system::Ratio::zero()
+<a href=#454 id=454 data-nosnippet>454</a>                &amp;&amp; t != <span class="kw">crate</span>::constraint_system::Ratio::one()
+<a href=#455 id=455 data-nosnippet>455</a>                &amp;&amp; !breaks.contains(<span class="kw-2">&amp;</span>(axis, t))
+<a href=#456 id=456 data-nosnippet>456</a>            {
+<a href=#457 id=457 data-nosnippet>457</a>                breaks.push((axis, t));
+<a href=#458 id=458 data-nosnippet>458</a>            }
+<a href=#459 id=459 data-nosnippet>459</a>        }
+<a href=#460 id=460 data-nosnippet>460</a>    }
+<a href=#461 id=461 data-nosnippet>461</a>    <span class="kw">for </span>(axis, t) <span class="kw">in </span>breaks {
+<a href=#462 id=462 data-nosnippet>462</a>        <span class="kw-2">*</span>front = front
+<a href=#463 id=463 data-nosnippet>463</a>            .insert_knot(axis, t, <span class="number">1</span>)
+<a href=#464 id=464 data-nosnippet>464</a>            .map_err(|<span class="kw">_</span>| <span class="string">"cap_front_knot"</span>)<span class="question-mark">?</span>;
+<a href=#465 id=465 data-nosnippet>465</a>    }
+<a href=#466 id=466 data-nosnippet>466</a>    world(<span class="kw-2">&amp;mut </span>band, frame)<span class="question-mark">?</span>;
+<a href=#467 id=467 data-nosnippet>467</a>    <span class="kw">let </span><span class="kw-2">mut </span>edited = apply(<span class="kw-2">&amp;</span>band)<span class="question-mark">?</span>;
+<a href=#468 id=468 data-nosnippet>468</a>    <span class="kw">let </span><span class="kw-2">mut </span>base = lower(
+<a href=#469 id=469 data-nosnippet>469</a>        <span class="kw-2">&amp;</span>stock,
+<a href=#470 id=470 data-nosnippet>470</a>        retained_slab(<span class="kw-2">&amp;</span>rear, <span class="kw-2">&amp;</span>bounds, <span class="kw-2">&amp;</span>bottom, <span class="number">1</span>)<span class="question-mark">?</span>,
+<a href=#471 id=471 data-nosnippet>471</a>        <span class="kw-2">&amp;</span>bottom,
+<a href=#472 id=472 data-nosnippet>472</a>        <span class="kw-2">&amp;</span>split,
+<a href=#473 id=473 data-nosnippet>473</a>        frame,
+<a href=#474 id=474 data-nosnippet>474</a>        <span class="kw-2">&amp;</span>p.depth,
+<a href=#475 id=475 data-nosnippet>475</a>        <span class="kw-2">&amp;</span>p.profile,
+<a href=#476 id=476 data-nosnippet>476</a>    )<span class="question-mark">?</span>;
+<a href=#477 id=477 data-nosnippet>477</a>    join::stack(<span class="kw-2">&amp;mut </span>base, <span class="kw-2">&amp;mut </span>edited, <span class="kw-2">&amp;</span>rear, <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>seam + <span class="kw-2">&amp;</span>frame.origin[<span class="number">2</span>]))<span class="question-mark">?</span>;
+<a href=#478 id=478 data-nosnippet>478</a>    <span class="prelude-val">Ok</span>(base)
+<a href=#479 id=479 data-nosnippet>479</a>}
+<a href=#480 id=480 data-nosnippet>480</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>prefix(body: <span class="kw-2">&amp;mut </span>NurbsBody, name: <span class="kw-2">&amp;</span>str) {
+<a href=#481 id=481 data-nosnippet>481</a>    <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;mut </span>body.parents {
+<a href=#482 id=482 data-nosnippet>482</a>        p.id.insert_str(<span class="number">0</span>, name);
+<a href=#483 id=483 data-nosnippet>483</a>    }
+<a href=#484 id=484 data-nosnippet>484</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="kw-2">&amp;mut </span>body.interfaces {
+<a href=#485 id=485 data-nosnippet>485</a>        <span class="kw">for </span>region <span class="kw">in </span>[<span class="kw-2">&amp;mut </span>i.first, <span class="kw-2">&amp;mut </span>i.second] {
+<a href=#486 id=486 data-nosnippet>486</a>            region.parent_id.insert_str(<span class="number">0</span>, name);
+<a href=#487 id=487 data-nosnippet>487</a>        }
+<a href=#488 id=488 data-nosnippet>488</a>    }
+<a href=#489 id=489 data-nosnippet>489</a>    <span class="kw">for </span>r <span class="kw">in </span><span class="kw-2">&amp;mut </span>body.boundary_regions {
+<a href=#490 id=490 data-nosnippet>490</a>        r.region.parent_id.insert_str(<span class="number">0</span>, name);
+<a href=#491 id=491 data-nosnippet>491</a>    }
+<a href=#492 id=492 data-nosnippet>492</a>}
+<a href=#493 id=493 data-nosnippet>493</a>
+<a href=#494 id=494 data-nosnippet>494</a><span class="attr">#[cfg(test)]
+<a href=#495 id=495 data-nosnippet>495</a></span><span class="kw">mod </span>tests {
+<a href=#496 id=496 data-nosnippet>496</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#497 id=497 data-nosnippet>497</a>    <span class="attr">#[test]
+<a href=#498 id=498 data-nosnippet>498</a>    </span><span class="kw">fn </span>seeded_clearance_against_quadratic_minimum() {
+<a href=#499 id=499 data-nosnippet>499</a>        <span class="kw">let </span><span class="kw-2">mut </span>seed = <span class="number">0x45193u64</span>;
+<a href=#500 id=500 data-nosnippet>500</a>        <span class="kw">let </span>q = |x: i64| Q::from_integer(x.into());
+<a href=#501 id=501 data-nosnippet>501</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">64 </span>{
+<a href=#502 id=502 data-nosnippet>502</a>            seed = seed.wrapping_mul(<span class="number">6364136223846793005</span>).wrapping_add(<span class="number">1</span>);
+<a href=#503 id=503 data-nosnippet>503</a>            <span class="kw">let </span>k = i % <span class="number">2</span>;
+<a href=#504 id=504 data-nosnippet>504</a>            <span class="kw">let </span>sign = q(<span class="kw">if </span>i % <span class="number">4 </span>&lt; <span class="number">2 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ -<span class="number">1 </span>});
+<a href=#505 id=505 data-nosnippet>505</a>            <span class="kw">let </span>origin = q((seed % <span class="number">300</span>) <span class="kw">as </span>i64 - <span class="number">150</span>);
+<a href=#506 id=506 data-nosnippet>506</a>            <span class="kw">let </span>scale = q(<span class="number">1 </span>+ (seed &gt;&gt; <span class="number">32</span>) <span class="kw">as </span>i64 % <span class="number">31</span>);
+<a href=#507 id=507 data-nosnippet>507</a>            <span class="comment">// d(t) = scale * (2 + 4(t-1/2)^2), controls 3, 1, 3.
+<a href=#508 id=508 data-nosnippet>508</a>            </span><span class="kw">let </span>net = [<span class="number">3</span>, <span class="number">1</span>, <span class="number">3</span>].map(|a| {
+<a href=#509 id=509 data-nosnippet>509</a>                <span class="kw">let </span><span class="kw-2">mut </span>p = [Q::zero(), Q::zero(), Q::one()];
+<a href=#510 id=510 data-nosnippet>510</a>                p[k] = <span class="kw-2">&amp;</span>origin - <span class="kw-2">&amp;</span>sign * <span class="kw-2">&amp;</span>scale * q(a);
+<a href=#511 id=511 data-nosnippet>511</a>                p
+<a href=#512 id=512 data-nosnippet>512</a>            });
+<a href=#513 id=513 data-nosnippet>513</a>            <span class="kw">let </span>bound =
+<a href=#514 id=514 data-nosnippet>514</a>                |d: <span class="kw-2">&amp;</span>Q| clearance_bound(<span class="kw-2">&amp;</span>net, k, <span class="kw-2">&amp;</span>origin, <span class="kw-2">&amp;</span>sign, d, MAX_CLEARANCE_BISECTIONS);
+<a href=#515 id=515 data-nosnippet>515</a>            <span class="macro">assert_eq!</span>(
+<a href=#516 id=516 data-nosnippet>516</a>                bound(<span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>scale * Q::new(<span class="number">3</span>.into(), <span class="number">2</span>.into()))).unwrap(),
+<a href=#517 id=517 data-nosnippet>517</a>                <span class="kw-2">&amp;</span>scale * q(<span class="number">2</span>)
+<a href=#518 id=518 data-nosnippet>518</a>            );
+<a href=#519 id=519 data-nosnippet>519</a>            <span class="macro">assert!</span>(bound(<span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>scale * q(<span class="number">2</span>))).is_err());
+<a href=#520 id=520 data-nosnippet>520</a>        }
+<a href=#521 id=521 data-nosnippet>521</a>    }
+<a href=#522 id=522 data-nosnippet>522</a>}
 </code></pre></div></section></main></body></html>

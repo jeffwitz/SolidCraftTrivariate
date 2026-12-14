@@ -291,6 +291,7 @@ fn separated_beyond_original_control_hull() {
         NativeFeature::from_json(&deep.to_json()).unwrap().body(),
         deep.body()
     );
+    crossed_cap(&mut deep, volume);
     f.set_local_transverse_profile(req.clone()).unwrap();
     let saved = f.to_json();
     req.depth = Q::new(39.into(), 2.into());
@@ -350,7 +351,10 @@ fn seeded_synchronized_sweeps() {
         let step = f.body().export_step_split_edges().unwrap();
         check_wires(&step);
         assert_eq!(saved, f.body().to_json());
+        f.cap_edit("sketch1-outline", i % 2 == 0, round(scale as i128))
+            .unwrap_or_else(|e| panic!("{i}: {e}"));
         f.body().validate_structure().unwrap();
+        f.body().validate_interface_orientation().unwrap();
     }
 }
 
@@ -378,4 +382,39 @@ fn check_wires(step: &str) -> usize {
     assert!(uses.values().all(|u| u.len() == 2 && u[0] != u[1]));
     assert!(degree.values().all(|&d| d >= 3));
     uses.len()
+}
+
+fn round(r: i128) -> solidcraft_trivariate::edge_ops::EdgeOperation {
+    use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
+    EdgeOperation::Fillet {
+        radius_mm: RationalMeasure {
+            numerator: r,
+            denominator: 1,
+        },
+    }
+}
+fn crossed_cap(f: &mut NativeFeature, volume: f64) {
+    let before = f.to_json();
+    assert!(f.cap_edit("sketch1-outline", true, round(16)).is_err());
+    assert_eq!(before, f.to_json());
+    f.cap_edit_entities(
+        "sketch1-outline",
+        true,
+        round(2),
+        (1..=4).map(|i| format!("l{i}")).collect(),
+    )
+    .unwrap();
+    let pi = std::f64::consts::PI;
+    // Integrate L*W - (L-2d)*(W-2d) with d=r-sqrt(r²-z²).
+    let removed = 2. * (80.5 + 48.) * 4. * (1. - pi / 4.) - 32. * (5. / 3. - pi / 2.);
+    let actual = volume - integral(f);
+    eprintln!("removed {actual} expected {removed}");
+    assert!((actual - removed).abs() < 0.01);
+    assert_eq!(
+        NativeFeature::from_json(&f.to_json()).unwrap().body(),
+        f.body()
+    );
+    let view = f.body().export_step_split_edges().unwrap();
+    eprintln!("view {}", view.len());
+    assert!(view.len() < 1024 * 1024);
 }

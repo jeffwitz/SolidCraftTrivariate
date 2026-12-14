@@ -4,6 +4,7 @@
 mod cartesian;
 pub(super) mod crossing;
 mod crossing_geometry;
+mod end_band;
 mod join;
 mod neighbor;
 pub(super) mod perforated;

@@ -44,6 +44,7 @@ fn exchange_timestamp() -> Result<String, &'static str> {
 }
 
 struct Writer {
+    shared: Option<std::collections::BTreeMap<[u64; 3], usize>>,
     origin_z_mm: i64,
     next: usize,
     data: String,
@@ -86,7 +87,17 @@ fn step_text(s: &str) -> String {
 }
 fn cartesian(w: &mut Writer, mut p: [f64; 3]) -> usize {
     p[2] += w.origin_z_mm as f64;
-    w.entity(format!("CARTESIAN_POINT('',{})", coord(p)))
+    // Share only identical presentation coordinates. VERTEX_POINT and
+    // EDGE_CURVE retain their own identities even at coincident locations.
+    let key = p.map(f64::to_bits);
+    if let Some(id) = w.shared.as_ref().and_then(|m| m.get(&key)) {
+        return *id;
+    }
+    let id = w.entity(format!("CARTESIAN_POINT('',{})", coord(p)));
+    if let Some(m) = &mut w.shared {
+        m.insert(key, id);
+    }
+    id
 }
 fn knots(degree: usize, n: usize) -> String {
     let mult = (0..=n)
@@ -268,7 +279,7 @@ pub(crate) fn write_presentation(
     origin_z_mm: i64,
     planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
 ) -> Result<String, &'static str> {
-    write_edges(shell, compact, origin_z_mm, planes, &[])
+    write_edges(shell, compact, origin_z_mm, planes, &[], false)
 }
 fn write_edges(
     shell: &BoundaryShell,
@@ -276,8 +287,10 @@ fn write_edges(
     origin_z_mm: i64,
     planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
     degrees: &[Option<usize>],
+    share_points: bool,
 ) -> Result<String, &'static str> {
     let mut w = Writer {
+        shared: share_points.then(std::collections::BTreeMap::new),
         origin_z_mm,
         next: 11,
         data: String::new(),

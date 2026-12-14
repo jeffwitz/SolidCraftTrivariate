@@ -1,5 +1,7 @@
 # Project status
 
+**[Crossed sweep end bands](capabilities/transverse-profile-cut.md#end-treatment-above-a-crossing)** — Plugin 0.6.15 isolates an upright perimeter band and preserves lateral T junctions. The four-edge 2 mm native fillet replays on the 40 mm crossing. The stock 30 s guest limit remains a constraint. No analysis qualification or change of solver.
+
 **[Crossing rim selection](capabilities/transverse-profile-cut.md#selection-across-fitting-knots)** — Plugin 0.6.14 removes internal fitting vertices and joins compatible ruled display strips on partial-interface bodies. The 40 mm plugin run retains the identical native sidecar. SolidCraft reports one closed shell and 76 edges. Its surface-corner, curvature and speed warnings remain open. No owner decision requested.
 
 **[Native crossed cubic sweeps](capabilities/transverse-profile-cut.md)** — Plugin 0.6.13 supports a blind lateral cubic sweep passing fully across one cubic through hole with a solid backing. The two profiles are synchronized within APPROX. Exact partial interfaces terminate partitions at projection extrema. This repartitions the stock and can change the first wall within tolerance. The 40 mm document was cut by the plugin and audited by native replay with 57 parents. Partial penetration of the bore, subsequent treatment and mechanical qualification remain open. No host construction fallback, including demos or out-of-tree tools. No owner decision pending.

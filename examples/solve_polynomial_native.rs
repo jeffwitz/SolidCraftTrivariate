@@ -9,7 +9,7 @@ use std::io::Write;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [feature, job, result, options @ ..] = args.as_slice() else {
-        return Err("usage: solve_polynomial_native FEATURE JOB NEW_RESULT [--certified auto|tensor] [--h-level N | --subdivisions N] [--auto-continuity | --thb X Y Z FREE_TARGET] [--stiffness] [--desktop]".into());
+        return Err("usage: solve_polynomial_native FEATURE JOB NEW_RESULT [--certified auto|graded|tensor] [--h-level N | --subdivisions N] [--auto-continuity | --thb X Y Z FREE_TARGET] [--stiffness] [--desktop]".into());
     };
     let feature = parse(&std::fs::read_to_string(feature)?)?;
     let job = parse(&std::fs::read_to_string(job)?)?;
@@ -31,8 +31,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Some("--certified") if i + 1 < options.len() => {
                 rule = Some(match options[i + 1].to_str() {
                     Some("auto") => SingularQuadrature::Auto,
+                    Some("graded") => SingularQuadrature::Graded,
                     Some("tensor") => SingularQuadrature::Tensor,
-                    _ => return Err("expected auto or tensor quadrature".into()),
+                    _ => return Err("expected auto, graded or tensor quadrature".into()),
                 });
                 i += 2;
             }

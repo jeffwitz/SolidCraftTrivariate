@@ -511,6 +511,7 @@ fn run_geometry(
             return Err("THB support dimension mismatch");
         }
     }
+    let mut graded_cells = 0usize;
     let mut volume_quadrature_points = 0usize;
     let mut volume_integration_subcells = 0usize;
     let assembly = assemble_sampled_weighted(
@@ -520,23 +521,40 @@ fn run_geometry(
         mu,
         order,
         |i, gauss| {
-            let points = if rule == Some(SingularQuadrature::Auto)
-                && !space.cells[i].sectors.is_empty()
+            let points = if matches!(
+                rule,
+                Some(SingularQuadrature::Auto | SingularQuadrature::Graded)
+            ) && !space.cells[i].sectors.is_empty()
             {
                 crate::extracted_space::quadrature::sector_points(gauss, &space.cells[i].sectors)?
-            } else if let (Some(SingularQuadrature::Auto), Some(vertex)) =
-                (rule, space.cells[i].vertex)
+            } else if let (
+                Some(SingularQuadrature::Auto | SingularQuadrature::Graded),
+                Some(vertex),
+            ) = (rule, space.cells[i].vertex)
             {
                 crate::extracted_space::quadrature::vertex_points(gauss, vertex)?
             } else {
                 cell_points(
                     gauss,
-                    if rule == Some(SingularQuadrature::Auto) {
+                    if matches!(
+                        rule,
+                        Some(SingularQuadrature::Auto | SingularQuadrature::Graded)
+                    ) {
                         &space.cells[i].rails
                     } else {
                         &[]
                     },
                 )?
+            };
+            let points = if rule == Some(SingularQuadrature::Graded) {
+                if let Some((axis, upper, depth)) = space.cells[i].grading()? {
+                    graded_cells += 1;
+                    crate::extracted_space::quadrature::graded_axis(&points, axis, upper, depth)?
+                } else {
+                    points
+                }
+            } else {
+                points
             };
             // Every tensor box or Duffy prism contributes one q-by-q-by-q rule.
             volume_quadrature_points += points.len();
@@ -619,9 +637,14 @@ fn run_geometry(
         return Ok(result);
     }
     if let Json::Object(fields) = &mut result {
+        if rule == Some(SingularQuadrature::Graded) {
+            fields.insert("graded_cells".into(), n(graded_cells));
+        }
         fields.insert(
             "quadrature".into(),
-            text(if rule == Some(SingularQuadrature::Auto) {
+            text(if rule == Some(SingularQuadrature::Graded) {
+                "certified-graded"
+            } else if rule == Some(SingularQuadrature::Auto) {
                 "certified-auto"
             } else {
                 "tensor"
@@ -680,6 +703,7 @@ fn run_geometry(
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SingularQuadrature {
     Auto,
+    Graded,
     Tensor,
 }
 

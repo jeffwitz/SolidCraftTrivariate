@@ -323,3 +323,46 @@ pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize)
 
 #[cfg(test)]
 mod partial_tests;
+
+impl Cell {
+    /// Estimate endpoint layer width from the determinant along each
+    /// midline. This only allocates quadrature, never certifies a map.
+    pub(super) fn grading(&self) -> Result<Option<(usize, bool, usize)>> {
+        if self.vertex.is_some() || !self.sectors.is_empty() || self.pole.is_some() {
+            return Ok(None);
+        }
+        let det = |p| -> Result<f64> {
+            let j = crate::volume_composition::evaluate(
+                &self.geometry,
+                self.layers.as_deref().unwrap_or_default(),
+                p,
+            )?
+            .jacobian_columns;
+            let d = dot(j[0], cross(j[1], j[2]));
+            if d.is_finite() && d > 0. {
+                Ok(d)
+            } else {
+                Err("invalid grading determinant")
+            }
+        };
+        let middle = det([0.5; 3])?;
+        let mut best = None;
+        let mut ratio = 4_f64.powi(3);
+        for axis in 0..3 {
+            if self.rails.iter().flatten().any(|&(a, _)| a == axis) {
+                continue;
+            }
+            for upper in [false, true] {
+                let mut p = [0.5; 3];
+                p[axis] = if upper { 1. } else { 0. };
+                let r = middle / det(p)?;
+                if r > ratio {
+                    ratio = r;
+                    let depth = (r.log(4.).ceil() as usize).min(12);
+                    best = Some((axis, upper, depth));
+                }
+            }
+        }
+        Ok(best)
+    }
+}

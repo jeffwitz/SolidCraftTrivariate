@@ -1,5 +1,7 @@
 # Project status
 
+**[Experimental graded quadrature](capabilities/certified-native-rail-preparation.md#experimental-axial-grading-and-affine-diagnostic)** — The Rust CLI can grade the independent integration axis. The crossed study solved again with unchanged DOFs, but the stress peak remains unqualified. The native affine probe tests interpolation only. Global rational trace coupling and gradient constraints remain open. No default change.
+
 **Crossed cut stress diagnostic (exploratory).** The certified rail and the near-tangent face require separate treatment. Check axial graded integration alongside transverse Duffy and affine reproduction on the cubic map before interpreting peaks. No solver change or local stress qualification. See [Al Akhras](https://theses.fr/2016LYSEI047), [Xu et al.](https://www.sciencedirect.com/science/article/pii/S0010448511001175) and [Takacs](https://arxiv.org/abs/2309.16243). No owner decision needed.
 
 **[Selective C¹ desktop](capabilities/automatic-q2-continuity.md)** — Plugin 0.6.20 and new FieldCraft studies default to automatic continuity for certified Rust. The crossed cut at h0 q8 completed with 358 C¹ cell interfaces (83 between parents), 900 C⁰ and 14,844 free DOFs. A near-degenerate C⁰ junction still shows large one-sided stress jumps. Local peaks remain unqualified. Uniform h1 would require 4,976 cells against the current 1,024 budget. No new owner decision required.

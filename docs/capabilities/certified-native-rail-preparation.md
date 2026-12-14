@@ -170,3 +170,32 @@ together or neither. It uses the normal cap tolerances and refuses an
 insufficient budget. Tests include 50 transformed crossing-rail maps,
 50 translated, rotated and scaled stocks, inadequate budgets and a
 noncollapsed double zero with divergent reciprocal determinant.
+
+## Experimental axial grading and affine diagnostic
+
+Use `solve_polynomial_native FEATURE JOB NEW_RESULT --certified graded --auto-continuity --desktop`
+to compare with the same command using `--certified auto`. Only volume
+integration changes. The default profile and CAD geometry remain unchanged.
+
+On regular cells or cells with parallel rails, compare the central determinant
+with the determinants at opposing face centers, along axes independent of
+the transverse Duffy coordinates. Select the largest center/end ratio above
+4³. Grade from that end by successive factors of four to depth
+min(12, ceil(log₄(ratio))). Include the last interval down to zero. These
+are allocation heuristics, not geometric tolerances or error bounds.
+The affine interval changes preserve positive weights and cover the
+entire independent axis. No additional unknowns. Vertex, sector and pole
+rules stay unchanged. Nonpositive probe determinants or points rounded
+onto a boundary are refused. A single midline may miss off-center layers
+or a second problematic endpoint. No guarantee of stress convergence.
+The seeded prism test checks 60 oriented rules and a boundary refusal.
+
+Run `python3 scripts/native_analysis/affine_probe.py STUDY` on a native
+polynomial Q2 study with feature.json, job.json and solution/result.json.
+Requires NumPy, SciPy and 0 < Poisson ratio < 0.5. For each of three unit
+uniaxial stress states compare the tensor Frobenius error at 27 interior
+points per cell. The native control displacement is the exact affine
+transformation of each Cartesian control, keeping its weight. Partition
+of unity then reproduces affine fields wherever the map is invertible.
+This diagnostic evaluates unconstrained interpolants. It does not construct
+a global isoparametric trial space or validate the solved stress field.

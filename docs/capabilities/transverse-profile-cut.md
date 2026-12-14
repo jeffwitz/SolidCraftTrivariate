@@ -176,3 +176,41 @@ the original native revision and 76 edges. SolidCraft still reports
 flat surface corners and curvature and speed warnings. This check covers
 selection topology only. Reopen older displays with their matching package
 or regenerate from the original sketch for this new presentation.
+
+## End treatment above a crossing
+
+For a synchronized blind sweep with a rectangular exterior, the native
+perimeter operator can work on a clear upper or lower band. All terminal
+columns must be linear in height with constant footprint and sufficient
+control-hull clearance for the requested axial setback. The crossing and
+the hole remain in place. Shortening a column remaps its partial side
+intervals at fixed physical heights. The new upright band reverses the
+depth direction and exchanges depth and height. Depth breakpoints propagate
+only in this band. The existing cap constructor certifies its treatment
+before exact trace and orientation checks on the assembled body.
+
+No extra fit or tolerance is introduced. Insufficient clearance, unsupported
+column layout or failed certification abort the edit. The seeded T3
+perforated_section test exercises 50 moved, scaled and rotated cuts. The
+desktop regression compares removed volume against integration of the inset
+rectangle and checks replay and oversized-radius refusal. This qualifies
+construction only. For oversized rim presentations, equal Cartesian
+coordinates share a display record, retaining separate topology and weights.
+
+SolidCraft 0.63 CLI reception (0.6.15): select the four upper outer
+edges after the 40 mm cut, Fillet 2 mm. The default 30 s and 100 billion
+fuel settings were insufficient. The isolated package used
+`scripts/package_solidcraft_plugin.py STAGE OUTPUT --guest-ms 90000 --fuel 220000000000`
+with `--plugin-limits` pointing to
+`{"max_deadline_ms":90000,"max_fuel":220000000000}` for this profile only.
+Observed guest usage was 57,617 ms and 128,321,399,483 fuel. The successful
+timeline edit retained 28 unchanged parents. The display payload before
+embedding the reference was 778,334 bytes. Leave the default package limits
+unchanged. This remains a slow edit, not an interactive preview guarantee.
+
+Reopening the saved edit in SolidCraft showed one closed shell and
+166928.995652 mm³. The native document audit recovered the transverse cut
+and cap treatment. SMLib still flagged 51 checks on its derived import,
+including flat corners, knot discontinuity and low curve speed. Four edge
+gaps reached at most 7.443e-7 mm. A closed display shell does not establish
+host editability. Do not repair or replace the native operand via host solids.

@@ -669,6 +669,7 @@ fn apply_cap_treatment(
                         .and_then(Source::section_definition)
                         .ok_or("native_cap_no_plain_span")?;
                     let body = super::transverse_profile::perforated::cap(
+                        state,
                         section,
                         request,
                         selection.upper,

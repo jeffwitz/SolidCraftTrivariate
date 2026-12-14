@@ -366,6 +366,7 @@ fn lower(
 // A horizontal cap needs upright parents. Rebuild only the clear band
 // as straight extrusions, then reconnect after the cap operation.
 pub(in crate::section_patches) fn cap(
+    state: &NurbsBody,
     section: &SectionHistory,
     p: &crate::section_patches::TransverseProfileRequest,
     upper: bool,
@@ -377,7 +378,12 @@ pub(in crate::section_patches) fn cap(
         return Err("native_cap_no_plain_span");
     }
     let (stock, rear, bounds, split) =
-        stock_split(section, &p.entry_face_identity, frame, &p.depth)?;
+        match stock_split(section, &p.entry_face_identity, frame, &p.depth) {
+            Err("lateral_section_no_certified_separator") => {
+                return super::end_band::edit(state, upper, b, apply)
+            }
+            result => result?,
+        };
     let sketch = crate::curved_skeleton::parse_section(&section.recipe()?)?;
     if sketch
         .operations

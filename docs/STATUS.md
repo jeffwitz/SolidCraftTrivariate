@@ -1,5 +1,7 @@
 # Project status
 
+**[Local rational field probe](capabilities/local-field-probe.md)** — Test-only solve on the balanced crossing retained 322 selected C1 interfaces and 13,092 free DOFs. A smaller sampled peak still grew toward a simple rail. No demonstrated speed advantage. Retain the desktop solver. Bounded physical gradients remain open. No owner decision required.
+
 **[Combined spacing diagnostic](capabilities/shared-native-prefixes.md#combined-spacing-diagnostic)** — Crossed local ruled-seam adjustment with transported field spacing on the same physical samples. The combined setting did not recover the baseline median. No production change or owner decision required.
 
 **[Sliding endpoints and spacing](capabilities/shared-native-prefixes.md#sliding-endpoints-and-field-partitions)** — Local ruled-skin motion and coordinated field breaks tested. Physical spacing improved on sampled paths but typical affine error worsened. Retain the original geometry and solver. No owner decision needed.

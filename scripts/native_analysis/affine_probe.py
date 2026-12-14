@@ -9,10 +9,11 @@ import numpy as np
 from sample_nodal_fields import evaluate
 
 
-def probe(parent, cell, material, points):
+def probe(parent, cell, material, points, *, field_weights=None):
     """Compare Q2 interpolation and native rational coefficients under unit stress."""
     def sample(p, c):
-        return evaluate(p, c, points, material, stresses=True, trace=True, point_cloud=True)
+        return evaluate(p, c, points, material, stresses=True, trace=True, point_cloud=True,
+                        field_weights=field_weights)
 
     _, _, _, jac = sample(parent, cell)
     grid, _ = evaluate(parent, cell, np.array([0., .5, 1.]), material, stresses=False)

@@ -1,0 +1,63 @@
+# Test-only local rational displacement probe
+
+This diagnostic keeps the original trivariates, quadrature and scalar
+coefficients. It reuses the shaft experiment's quotient evaluation and
+the existing Rust elasticity assembler. No new public job or field mode.
+
+## Admitted input
+
+Use a replayable certified h0 study with the same model, job, cell order
+and selective continuity as the reference. Choose an oriented direction
+in a two-layer component with equal parameter halves. The existing
+transport traverses full tangential intervals in that direction, even
+when another direction has partial incidence. Reject embedded landmarks,
+inconsistent orientations, partial transport and collapsed poles.
+
+On the transported outer layer in local oriented coordinate t use
+W = 1 + t² and rational nodal functions L_i W(t_i)/W(t). Elsewhere
+W = 1. This is a candidate for a quarter arc parameterized by tangent
+half-angle, not necessarily the geometry denominator on every chart.
+It cannot guarantee affine completeness on cubic numerators.
+
+W is between one and two, has zero incoming derivative at t=0 and
+lies in Q2. The field stays nodal and preserves constants. At shared
+nodes require identical denominator values exactly. This suffices for
+Q2 traces on the common chart. Check denominator jets on every selected
+C1 interface before imposing numerator continuity. Bounded parametric
+derivatives preserve the existing simple-rail and sector integrability
+bounds for the tested charts. No stress trace at a singularity is inferred.
+
+## Reproduction
+
+Set STUDY to the original balanced crossing study and OUT to a fresh
+persistent directory. Keep rows and result together with the original
+inputs. The test hook reads cell indices only from this external diagnostic.
+Do not feed its result to a polynomial-only display reader.
+
+```
+mkdir -p "$OUT"
+export SCT_STUDY="$STUDY" SCT_LAYER="$OUT/rows" SCT_OUTPUT="$OUT/result.json"
+python3 scripts/experiments/local_weight_probe.py "$STUDY" 309 2 > "$SCT_LAYER"
+python3 scripts/experiments/check_local_weight.py "$STUDY" 309 2 > "$OUT/affine.json"
+cargo test --profile iter --lib local_weight_solve -- --ignored --nocapture
+for e in .01 .001 .0001; do
+  python3 scripts/experiments/check_local_weight.py "$STUDY" 309 2 --solution "$SCT_OUTPUT" --eps "$e" > "$OUT/vm$e.json"
+done
+python3 -m unittest discover -s tests -p test_local_weight_probe.py
+```
+
+The independent reader test covers 50 transformed cylindrical sectors,
+affine fields, rigid rotations and invalid denominators. Each comparison
+uses 27 points per cell at the specified local distance from the ends and
+at the midpoint. The extrema are samples, not converged peak estimates.
+
+## Disposition
+
+Do not deploy. The balanced crossing diagnostic retained its continuity
+pairs and converged, but the sampled peak moved to another simple rail
+and grew again as the evaluation point approached that rail. A bounded
+denominator controls the basis in parameter space. It does not force the
+displacement derivative to vanish along the kernel of the geometric
+Jacobian. The next local check is whether such a constraint preserves
+affine modes, trace compatibility and the available approximation space.
+Do not infer a material stress concentration from the sampled maximum.

@@ -206,6 +206,10 @@ fn cell_output(
         return Ok(result);
     }
     if let Json::Object(fields) = &mut result {
+        #[cfg(test)]
+        if let Some(w) = &cell.shaft_weights {
+            fields.insert("probe_weights".into(), numbers(w.map(val)));
+        }
         if !cell.sectors.is_empty() {
             fields.insert(
                 "singular_corners".into(),
@@ -370,7 +374,7 @@ fn run_loaded(
         field,
         crate::tolerance::POLYNOMIAL_RESIDUAL,
         #[cfg(test)]
-        rational,
+        rational.then_some(shaft_weights::attach),
     )
 }
 
@@ -391,7 +395,7 @@ pub fn solve_composed_body(
         |_, v| v,
         crate::tolerance::POLYNOMIAL_RESIDUAL,
         #[cfg(test)]
-        false,
+        None,
     )?;
     if let Json::Object(fields) = &mut result {
         fields.insert("engine".into(), text("rust-composed"));
@@ -411,7 +415,7 @@ fn run_geometry(
     local: Option<(Vector, usize)>,
     field: fn(Vector, Vector) -> Vector,
     target_residual: f64,
-    #[cfg(test)] rational: bool,
+    #[cfg(test)] attach: Option<fn(&NurbsBody, &mut Space) -> Result<Vec<Ratio>>>,
 ) -> Result<Json> {
     job.keys(&[
         "schema",
@@ -455,9 +459,7 @@ fn run_geometry(
     #[cfg(test)]
     let (space, weights) = {
         let mut space = space;
-        let weights = rational
-            .then(|| shaft_weights::attach(body, &mut space))
-            .transpose()?;
+        let weights = attach.map(|apply| apply(body, &mut space)).transpose()?;
         (space, weights)
     };
     let fixed = supports(body, &space, job.field("supports")?, rule.is_some())?;
@@ -672,7 +674,7 @@ fn run_geometry(
             }
         }
         #[cfg(test)]
-        if rational {
+        if attach.is_some() {
             fields.insert("field_basis".into(), text("experimental_rational_Q2"));
         }
         if diagnostic {
@@ -784,6 +786,9 @@ pub fn solve_certified_subdivisions(
 mod shaft_exact;
 
 #[cfg(test)]
+#[path = "../../tests/references/local_weight_probe.rs"]
+mod local_weight_probe;
+#[cfg(test)]
 #[path = "../../tests/references/shaft_weights.rs"]
 mod shaft_weights;
 
@@ -830,7 +835,7 @@ fn run_desktop(
         |_, v| v,
         target,
         #[cfg(test)]
-        false,
+        None,
     )?;
     if let Json::Object(fields) = &mut result {
         fields.insert("target_relative_residual".into(), n(target));

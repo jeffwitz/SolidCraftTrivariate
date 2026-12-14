@@ -1,5 +1,7 @@
 # Project status
 
+**[Interactive solver decision](blockers/2026-12-14-global-cubic-cost.md)** — Global rational cubic enrichment was discarded after the diagonal CG refusal and an interrupted Schwarz solve. Retain the certified Q2 baseline and affine probe. Local stress peaks remain unqualified. The owner requires no slower replacement on the same study.
+
 **[Experimental graded quadrature](capabilities/certified-native-rail-preparation.md#experimental-axial-grading-and-affine-diagnostic)** — The Rust CLI can grade the independent integration axis. The crossed study solved again with unchanged DOFs, but the stress peak remains unqualified. The native affine probe tests interpolation only. Global rational trace coupling and gradient constraints remain open. No default change.
 
 **Crossed cut stress diagnostic (exploratory).** The certified rail and the near-tangent face require separate treatment. Check axial graded integration alongside transverse Duffy and affine reproduction on the cubic map before interpreting peaks. No solver change or local stress qualification. See [Al Akhras](https://theses.fr/2016LYSEI047), [Xu et al.](https://www.sciencedirect.com/science/article/pii/S0010448511001175) and [Takacs](https://arxiv.org/abs/2309.16243). No owner decision needed.

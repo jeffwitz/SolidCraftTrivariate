@@ -1,5 +1,7 @@
 # Project status
 
+**[Automatic intersecting rail network](capabilities/local-field-probe.md#automatic-intersecting-rail-network)** — Experimental native solves discover compatible exposed rails without manual cell selection or a prior solution. Near-edge samples stabilized for two radii on the balanced partition. The earlier unbalanced partition still exhibits large peaks. Test-only. No desktop change or owner decision required.
+
 **[Experimental rail lifting](capabilities/local-field-probe.md#experimental-local-derivative-lifting)** — Reassembled the balanced crossing with a nodal derivative correction on 18 core cells plus two end transitions. Core samples stabilized. Transition and untreated rails still exhibit growing peaks. Test-only, no deployment or owner decision required.
 
 **[Rail compatibility screen](capabilities/local-field-probe.md#exact-transverse-compatibility-screen)** — Exact transverse ratio on the peak cell is cubic. Enforcing boundedness with the present Q2 traces would force both derivatives to vanish. No blanket constraint applied. Noncollinear cases and local trace enrichment remain open.

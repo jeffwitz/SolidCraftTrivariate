@@ -57,7 +57,12 @@ def sample(p, c, x, mat, lift):
         field_weights=c["probe_weights"],
     )
     if lift:
-        delta, du = correction(c, lift, x)
+        if len(lift) == 5:
+            delta, du = correction(c, lift, x)
+        else:
+            from network_field import correction as network_correction
+
+            delta, du = network_correction(c, lift, x)
         u += delta
         g = du @ np.linalg.inv(j)
         nu = mat["poisson"]
@@ -101,7 +106,7 @@ def check(study, reference, solution, rows):
             if c[key] != base[key]:
                 raise ValueError(key)
         p = parents[c["native_parent_id"]]
-        result = dict(cell=i, taper=lifts[i][0] if i in lifts else None)
+        result = dict(cell=i, taper=lifts[i][0] if len(lifts.get(i, [])) == 5 else None)
         for key, cell, lift in [("before", base, None), ("after", c, lifts.get(i))]:
             _, vm = sample(p, cell, x, mat, lift)
             result[key] = vm.reshape(len(distances), -1).max(axis=1).tolist()

@@ -132,3 +132,76 @@ the original physical Jacobian. Compare the same 27 interior points per
 cell at local endpoint offsets 0.01, 0.001, 0.0001 and 0.00001.
 The 50 seeded identity tests vary axis permutations, reversals, scales
 and nodal data. This remains a test-only probe.
+
+## Automatic intersecting rail network
+
+This experimental driver takes only a native history and a mechanical job.
+Put feature.json and job.json in STUDY. OUT must be a new directory.
+The Rust test harness exports a certified layout without solving, then
+replays the history for assembly. No prior displacement or cell selection
+is needed. Requires Cargo, Python, NumPy, SciPy and SymPy.
+
+```
+python3 scripts/experiments/solve_rail_network.py "$STUDY" "$OUT"
+python3 -m unittest discover -s tests -p 'test_rail*.py'
+```
+
+Discovery follows exposed rails with a unique common inward axis in
+two equal layers. It transports the field orientation through the
+connected component. A cell can have one rail or a pair with a common
+second transverse axis. Require full clamped Bezier spans at treated
+rails, aligned end joins and matching trace contracts. Partial intervals
+are allowed across the other tangent. The lifted flank must be exposed
+and free of prescribed displacement. Refuse ambiguous branches, shared
+flanks, incompatible coefficients, sign reversals not handled by the
+join audit or an empty network. Check audit.json for untreated cell
+indices. Isolated rails outside the selected layer retain the existing
+basis. This is not a general singular map solver.
+
+### Construction
+
+Let b be the inward layer coordinate, a the other inward transverse
+coordinate and t the increasing longitudinal coordinate. On each rail
+the generator computes the exact homogeneous derivatives and solves
+
+    X_b = X_a / P(t) + Q(t) X_t
+
+for a nonvanishing polynomial P of degree at most three and affine Q.
+The tangential term matters at corners. The generator rejects a
+denominator root on the closed interval. For each original shape
+function N form the residual R = N_a/P + Q N_t - N_b along the rail.
+Extend it into the top parameter square with (1-a)^2 R. For two
+intersecting rails add both extensions and subtract the product of the
+two blending factors times their common corner residual. Their equality
+is checked algebraically before conversion to floating point. Multiply
+the resulting function by b(1-2b)(1-b)^2 and add it to N.
+
+The increment vanishes at every nodal point. Its b derivative on the
+rail is the residual. It preserves translations and vanishes with first
+derivatives at the opposite layer. End traces require equal P and zero
+Q at the join. For selected aligned C1 pairs require zero Q throughout
+and compatible P derivatives under the certified tangent scales.
+Check the increment and its physical gradient independently on the
+joined faces. The Rust assembler applies the same functions to volume
+and boundary terms. Existing integrability bounds still apply on the
+admitted simple rails and sectors since the added parameter derivatives
+are bounded. A necessary first derivative identity does not by itself
+prove a bounded stress at a higher-order corner.
+
+### Interpretation
+
+The physical samples use the unchanged maps. The independent Python
+reader evaluates the extension using complex-step differentiation.
+stress-samples.json separates treated, other singular and remaining
+cells, including peak locations and map conditioning. Offsets are local
+parameter distances. These are engineering checks, not an accuracy or
+convergence claim. Do not use a polynomial viewer for net.json.
+
+Tests cover 50 generated four-chart networks with transformed coordinates,
+permuted input ordering and randomized names, 50 oriented derivative
+checks, and negative cases. These are not 50 mechanical solves.
+The balanced crossing and a changed radius showed stabilization in the
+sampled range. An earlier unbalanced partition still produced very high
+peaks on poorly conditioned charts. Two retired trial histories failed
+independent replay and were excluded. No default, integration tolerance
+or persistent CAD format changed.

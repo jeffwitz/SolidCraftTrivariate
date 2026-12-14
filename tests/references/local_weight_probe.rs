@@ -1,4 +1,5 @@
 //! Test-only common quadratic denominator on a selected layer component.
+pub(crate) mod rail_network;
 use super::*;
 use std::{env, fs, path::PathBuf};
 
@@ -40,6 +41,7 @@ fn attach(_: &NurbsBody, s: &mut Space) -> Result<Vec<Ratio>> {
         c.shaft_weights = Some(Box::new(local));
     }
     install(s)?;
+    rail_network::install(s)?;
     weights
         .into_iter()
         .collect::<Option<_>>()
@@ -58,7 +60,28 @@ fn local_weight_solve() {
         .unwrap()
         .replayed_analysis_parents()
         .unwrap();
-    let result = run_geometry(
+    if let Some(path) = env::var_os("SCT_PREPARE") {
+        let plan = parse_refinement_plan(job.field("plan").unwrap()).unwrap();
+        let space = space::build_space(&body, Some(plan.max_cells), 1).unwrap();
+        let continuity = continuity::plan(&body, &space).unwrap();
+        let zeros = vec![0.; space.ndof * 3];
+        let cells = space
+            .cells
+            .iter()
+            .map(|c| cell_output(c, &body, &zeros, true, false, 0., 0.).unwrap())
+            .collect();
+        let report = object([
+            ("sampled_cells", Json::Array(cells)),
+            (
+                "c1_cell_pairs",
+                Json::Array(continuity.pairs.into_iter().map(numbers).collect()),
+            ),
+        ]);
+        use std::io::Write;
+        write!(fs::File::create_new(path).unwrap(), "{report}").unwrap();
+        return;
+    }
+    let mut result = run_geometry(
         None,
         &body,
         &job,
@@ -72,6 +95,13 @@ fn local_weight_solve() {
         Some(attach),
     )
     .unwrap();
+    if let (Some(path), Json::Object(fields)) = (env::var_os("SCT_NETWORK"), &mut result) {
+        fields.insert("field_basis".into(), text("experimental_rail_network"));
+        fields.insert(
+            "experimental_rail_rows".into(),
+            text(&fs::read_to_string(path).unwrap()),
+        );
+    }
     let mut out = fs::File::create_new(env::var("SCT_OUTPUT").unwrap()).unwrap();
     use std::io::Write;
     write!(out, "{result}").unwrap();

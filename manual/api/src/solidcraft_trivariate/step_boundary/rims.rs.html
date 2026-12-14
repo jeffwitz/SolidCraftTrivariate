@@ -160,6 +160,13 @@
 <a href=#157 id=157 data-nosnippet>157</a>            remap(w, <span class="kw-2">&amp;</span>map)
 <a href=#158 id=158 data-nosnippet>158</a>        }
 <a href=#159 id=159 data-nosnippet>159</a>    }
-<a href=#160 id=160 data-nosnippet>160</a>    write_edges(<span class="kw-2">&amp;</span>shell, <span class="bool-val">false</span>, <span class="number">0</span>, <span class="kw-2">&amp;</span>planes, <span class="kw-2">&amp;</span>degrees)
-<a href=#161 id=161 data-nosnippet>161</a>}
+<a href=#160 id=160 data-nosnippet>160</a>    <span class="comment">// Keep previously importable documents byte-compatible.
+<a href=#161 id=161 data-nosnippet>161</a>    </span><span class="kw">const </span>HOST_COMMAND_BYTES: usize = <span class="number">1024 </span>* <span class="number">1024</span>;
+<a href=#162 id=162 data-nosnippet>162</a>    <span class="kw">let </span>text = write_edges(<span class="kw-2">&amp;</span>shell, <span class="bool-val">false</span>, <span class="number">0</span>, <span class="kw-2">&amp;</span>planes, <span class="kw-2">&amp;</span>degrees, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
+<a href=#163 id=163 data-nosnippet>163</a>    <span class="kw">if </span>text.len() &lt; HOST_COMMAND_BYTES {
+<a href=#164 id=164 data-nosnippet>164</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(text);
+<a href=#165 id=165 data-nosnippet>165</a>    }
+<a href=#166 id=166 data-nosnippet>166</a>    drop(text);
+<a href=#167 id=167 data-nosnippet>167</a>    write_edges(<span class="kw-2">&amp;</span>shell, <span class="bool-val">false</span>, <span class="number">0</span>, <span class="kw-2">&amp;</span>planes, <span class="kw-2">&amp;</span>degrees, <span class="bool-val">true</span>)
+<a href=#168 id=168 data-nosnippet>168</a>}
 </code></pre></div></section></main></body></html>

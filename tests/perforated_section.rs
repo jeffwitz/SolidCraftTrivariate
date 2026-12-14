@@ -5,14 +5,31 @@ use solidcraft_trivariate::section_patches::{
 };
 
 fn model(scale: i64, turn: bool, offset: i64) -> (NativeFeature, TransverseProfileRequest) {
+    varied(scale, turn, offset, 0)
+}
+
+fn edge_name(variant: i64, side: i64) -> String {
+    if variant == 0 {
+        format!("l{side}")
+    } else {
+        format!("segment-{variant}-{side}")
+    }
+}
+
+fn varied(
+    scale: i64,
+    turn: bool,
+    offset: i64,
+    variant: i64,
+) -> (NativeFeature, TransverseProfileRequest) {
     use solidcraft_trivariate::json::Json;
     let mut recipe = parse(include_str!("regressions/perforated_section.json")).unwrap();
     let Json::Object(ref mut obj) = recipe else {
         unreachable!()
     };
-    let height = Json::Number((30 * scale).to_string());
+    let height = Json::Number(((30 + variant % 5) * scale).to_string());
     obj.insert("height_mm".into(), height.clone());
-    let transform = |contour: &mut Json| {
+    let transform = |contour: &mut Json, exterior: bool| {
         let Json::Object(c) = contour else {
             unreachable!()
         };
@@ -22,10 +39,13 @@ fn model(scale: i64, turn: bool, offset: i64) -> (NativeFeature, TransverseProfi
         let Some(Json::Array(rows)) = c.get_mut("nurbs_entities") else {
             unreachable!()
         };
-        for r in rows {
+        for (i, r) in rows.iter_mut().enumerate() {
             let Json::Object(curve) = r else {
                 unreachable!()
             };
+            if exterior && variant != 0 {
+                curve.insert("id".into(), Json::String(edge_name(variant, i as i64 + 1)));
+            }
             let Some(Json::Array(pts)) = curve.get_mut("controls") else {
                 unreachable!()
             };
@@ -40,11 +60,11 @@ fn model(scale: i64, turn: bool, offset: i64) -> (NativeFeature, TransverseProfi
             }
         }
     };
-    transform(obj.get_mut("outer").unwrap());
+    transform(obj.get_mut("outer").unwrap(), true);
     let Some(Json::Array(ops)) = obj.get_mut("operations") else {
         unreachable!()
     };
-    transform(&mut ops[0]);
+    transform(&mut ops[0], false);
     let feature = NativeFeature::new("perforated".into(), recipe).unwrap();
     let mut spans: Vec<Vec<[f64; 3]>> = vec![
         vec![
@@ -71,6 +91,12 @@ fn model(scale: i64, turn: bool, offset: i64) -> (NativeFeature, TransverseProfi
             *x = (*x * 1024.).round() / 1024. * scale as f64;
         }
     }
+    // Change the handle length at just one end of the first cubic.
+    // The span endpoints are unchanged. This is not a rigid transform.
+    for axis in 0..2 {
+        let start = spans[0][0][axis];
+        spans[0][1][axis] = start + (spans[0][1][axis] - start) * (1. + variant as f64 / 512.);
+    }
     let body = feature.body();
     let face = body
         .split_edge_face_regions()
@@ -79,7 +105,8 @@ fn model(scale: i64, turn: bool, offset: i64) -> (NativeFeature, TransverseProfi
         .position(|&i| {
             let r = &body.boundary_regions[i];
             r.lineage.field("role").and_then(|v| v.text()) == Ok("lateral")
-                && r.lineage.field("sketch_entity_id").and_then(|v| v.text()) == Ok("l1")
+                && r.lineage.field("sketch_entity_id").and_then(|v| v.text())
+                    == Ok(edge_name(variant, 1).as_str())
         })
         .unwrap();
     let vector = |a: [i64; 3]| a.map(|n| Q::from_integer(n.into()));
@@ -494,4 +521,75 @@ fn opposite(f: &mut NativeFeature, upper: bool, radius: i128, entity: &str) {
     }
     f.body().validate_structure().unwrap();
     f.body().validate_interface_orientation().unwrap();
+}
+
+#[test]
+#[ignore = "T3 varied crossed profiles and both operation types"]
+fn varied_opposite_edges() {
+    use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
+    std::thread::scope(|s| {
+        for batch in 0..4 {
+            s.spawn(move || {
+                let mut seed = 0x9d29328_u64;
+                for i in 1..=50 {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    if i % 4 != batch {
+                        continue;
+                    }
+                    let scale = 1 + (i / 4) % 2;
+                    let (mut f, mut req) = varied(scale, i % 3 == 0, (seed % 100) as i64 - 50, i);
+                    req.depth = Q::from_integer(((36 + i % 6) * scale).into());
+                    let pick = edge_name(i, 1 + i % 4);
+                    let upper = i % 5 < 2;
+                    let size = RationalMeasure {
+                        numerator: scale as i128,
+                        denominator: if i % 3 == 0 { 4 } else { 2 },
+                    };
+                    let fillet = EdgeOperation::Fillet { radius_mm: size };
+                    let chamfer = EdgeOperation::Chamfer {
+                        setback_first_mm: size,
+                        setback_second_mm: size,
+                    };
+                    let (first, second) = if (i / 8) % 2 == 0 {
+                        (fillet, chamfer)
+                    } else {
+                        (chamfer, fillet)
+                    };
+                    eprintln!("shape {i} {pick} upper={upper}");
+                    f.set_local_transverse_profile(req).unwrap();
+                    f.cap_edit("sketch1-outline", !upper, first).unwrap();
+                    let v = integral(&f);
+                    let keep = f
+                        .body()
+                        .parents
+                        .iter()
+                        .filter(|p| {
+                            f.body().boundary_regions.iter().any(|b| {
+                                b.region.parent_id == p.id
+                                    && matches!(
+                                        b.lineage.field("role").and_then(|v| v.text()),
+                                        Ok("cap_fillet" | "cap_chamfer")
+                                    )
+                            })
+                        })
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    assert!(!keep.is_empty());
+                    f.continue_cap("sketch1-outline", upper, second, vec![pick])
+                        .unwrap();
+                    assert!(keep.iter().all(|p| f.body().parents.contains(p)));
+                    let length = if i % 2 == 0 { 69. } else { 46. } * scale as f64;
+                    let r = size.numerator as f64 / size.denominator as f64;
+                    let factor = if matches!(second, EdgeOperation::Fillet { .. }) {
+                        1. - std::f64::consts::PI / 4.
+                    } else {
+                        0.5
+                    };
+                    assert!((v - integral(&f) - length * r * r * factor).abs() < 0.02);
+                    f.body().validate_structure().unwrap();
+                    f.body().validate_interface_orientation().unwrap();
+                }
+            });
+        }
+    });
 }

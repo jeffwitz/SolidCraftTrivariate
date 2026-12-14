@@ -257,3 +257,13 @@ rules still apply. In particular a treatment reaching the opening is
 refused atomically. No mechanical admission is implied. The seeded
 perforated_section sweep exercises 50 transformed histories, including
 both end orders. See the [edge audit](../reviews/crossed-edge-selection/README.md).
+
+Run `cargo test --profile iter --test perforated_section varied_opposite_edges -- --ignored`
+for 50 additional histories. These vary a transverse cubic handle, stock height,
+depth, exterior entity names, translation, scale and orientation. They exercise
+each rectangular side individually, alternating fillets and chamfers across
+opposite ends. Check the first band's parents for exact equality, the final
+incidences and the removed volume against the swept cross-sectional area.
+This test starts with an admissible through section. A separate attempt to shear
+its vertical aperture failed during initial planning (`section_patches_no_ring_plan`),
+before any treatment. It is outside this test's coverage.

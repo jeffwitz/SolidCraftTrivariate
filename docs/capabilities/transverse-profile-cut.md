@@ -54,7 +54,13 @@ An untreated, axis-aligned rectangular section may already include closed
 subtractive NURBS loops. These are part of the section recipe. They have
 no preceding blind-pocket edit. For a finite lateral cut, project the
 positive-weight control hulls onto the inward face normal. Require a plane
-strictly between the requested floor and every projected removal. This is
+strictly between the requested floor and every projected removal.
+If the original hull overlaps the floor, temporarily bisect the ambiguous
+Bézier spans with exact de Casteljau subdivision (at most 12 levels).
+Positive weights bound the signed distance from below on every child.
+The minimum certified child bound replaces the coarse control bound.
+Contact, a point beyond the plane, or an exhausted proof budget refuses
+this construction. No subdivision is written to the source sketch. This is
 a sufficient clearance test. A refusal does not establish intersection.
 
 The rear section is replayed with its entry wall moved to that plane and

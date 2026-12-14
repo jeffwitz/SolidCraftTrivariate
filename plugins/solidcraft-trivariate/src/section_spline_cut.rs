@@ -227,7 +227,7 @@ fn transverse(
     let identity = bind_feature_identity(&mut feature, reference, feature_id)?;
     let cut = feature
         .set_local_transverse_profile(request)
-        .map_err(|e| bad("contour", transverse_message(e)))?;
+        .map_err(|e| bad("contour", transverse_message(e, depth)))?;
     let (step, revision, _) = publish(&feature, None)?;
     Ok((
         step,
@@ -236,9 +236,9 @@ fn transverse(
     ))
 }
 
-fn transverse_message(reason: &str) -> String {
+fn transverse_message(reason: &str, depth: f64) -> String {
     let message = if reason == "lateral_section_no_certified_separator" {
-        "La profondeur atteint la zone protégée d’un perçage existant. Réduisez-la pour laisser une bande de matière certifiable."
+        "Aucun plan de séparation certifié avec le perçage existant. Les coupes entre splines qui se croisent ne sont pas encore prises en charge. Réduisez la profondeur pour conserver une paroi."
     } else if reason == "lateral_section_three_spline_spans_required"
         || reason == "lateral_section_polynomial_required"
     {
@@ -259,5 +259,5 @@ fn transverse_message(reason: &str) -> String {
     } else {
         "Le noyau n’a pas pu construire ou certifier cet enlèvement latéral."
     };
-    format!("{message} ({reason})")
+    format!("{message} (profondeur demandée {depth} mm, {reason})")
 }

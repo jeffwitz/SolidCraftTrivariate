@@ -1,5 +1,7 @@
 # Project status
 
+**[Tighter lateral clearance](capabilities/transverse-profile-cut.md).** Plugin 0.6.12 refines ambiguous control hulls before refusing lateral removals. The new two-spline regression distinguishes a separated floor at 19 mm from an overlapping projection at 19.5 mm. True spline crossings remain unsupported. No owner decision pending.
+
 **[Perimeter after lateral spline removal](capabilities/transverse-profile-cut.md).** Plugin 0.6.11 isolates an upright end band for exterior rounds and bevels on separated lateral cuts in a through-perforated section. A control-hull clearance check protects the attached profile. Crossing free-form profiles remain open. No owner decision pending.
 
 **[Lateral cuts on perforated extrusions](capabilities/transverse-profile-cut.md).** Plugin 0.6.10 separates a clear front band from the original subtractive loops without requiring a blind-pocket history. The regression uses a 12 mm deep side spline. SolidCraft reopens one native body of 86540.961221 mm³. Intersecting arbitrary splines and uncertified floor charts remain outside this path. No owner decision pending.

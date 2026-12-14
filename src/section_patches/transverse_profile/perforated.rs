@@ -5,6 +5,36 @@ use super::*;
 type P = [Q; 3];
 type Arc = (String, Vec<P>);
 
+// Refine only ambiguous hulls. Positive weights make each lower bound
+// conservative. A point on or behind the requested plane disproves
+// strict axial separation, but does not by itself prove intersection.
+const MAX_CLEARANCE_BISECTIONS: usize = 12;
+fn clearance_bound(net: &[P], k: usize, origin: &Q, n: &Q, depth: &Q, budget: usize) -> Result<Q> {
+    let distance = |h: &P| (origin - &h[k] / &h[2]) * n;
+    let low = net
+        .iter()
+        .map(distance)
+        .min()
+        .ok_or("lateral_section_empty")?;
+    if &low > depth {
+        return Ok(low);
+    }
+    if budget == 0 || &distance(&net[0]) <= depth || &distance(net.last().unwrap()) <= depth {
+        return Err("lateral_section_no_certified_separator");
+    }
+    let (l, r) = crate::exact::bezier::split(net, &Q::new(1.into(), 2.into()));
+    Ok(
+        clearance_bound(&l, k, origin, n, depth, budget - 1)?.min(clearance_bound(
+            &r,
+            k,
+            origin,
+            n,
+            depth,
+            budget - 1,
+        )?),
+    )
+}
+
 fn stock_split(
     section: &SectionHistory,
     entry: &str,
@@ -37,7 +67,23 @@ fn stock_split(
         }
     }
     if &clearance <= depth {
-        return Err("lateral_section_no_certified_separator");
+        let sketch = crate::curved_skeleton::parse_section(&section.recipe()?)?;
+        clearance = &bounds[2][1] - &bounds[2][0];
+        if &clearance <= depth {
+            return Err("lateral_section_no_certified_separator");
+        }
+        for op in sketch.operations {
+            for span in op.contour.spans {
+                clearance = clearance.min(clearance_bound(
+                    &span.controls,
+                    k,
+                    &frame.origin[k],
+                    n,
+                    depth,
+                    MAX_CLEARANCE_BISECTIONS,
+                )?);
+            }
+        }
     }
     let gap = crate::exact::simplest_rational_between(depth, &clearance)
         .filter(|t| t > depth && t < &clearance && decimals(t).is_ok())
@@ -411,5 +457,35 @@ pub(super) fn prefix(body: &mut NurbsBody, name: &str) {
     }
     for r in &mut body.boundary_regions {
         r.region.parent_id.insert_str(0, name);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn seeded_clearance_against_quadratic_minimum() {
+        let mut seed = 0x45193u64;
+        let q = |x: i64| Q::from_integer(x.into());
+        for i in 0..64 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let k = i % 2;
+            let sign = q(if i % 4 < 2 { 1 } else { -1 });
+            let origin = q((seed % 300) as i64 - 150);
+            let scale = q(1 + (seed >> 32) as i64 % 31);
+            // d(t) = scale * (2 + 4(t-1/2)^2), controls 3, 1, 3.
+            let net = [3, 1, 3].map(|a| {
+                let mut p = [Q::zero(), Q::zero(), Q::one()];
+                p[k] = &origin - &sign * &scale * q(a);
+                p
+            });
+            let bound =
+                |d: &Q| clearance_bound(&net, k, &origin, &sign, d, MAX_CLEARANCE_BISECTIONS);
+            assert_eq!(
+                bound(&(&scale * Q::new(3.into(), 2.into()))).unwrap(),
+                &scale * q(2)
+            );
+            assert!(bound(&(&scale * q(2))).is_err());
+        }
     }
 }

@@ -596,19 +596,35 @@ impl NurbsBody {
         Ok((checked_shell(&view)?, view))
     }
 
-    /// Exact boundary without conforming refinement: one face per Bézier
-    /// cell of each design region's own parent, T junctions split on
-    /// straight sides (see `split_shell`), then every connected set of
-    /// coplanar faces of one planar cap design feature (regions normal to
-    /// the extrusion axis: `cap_end`, `cap_start`, pocket floors) merged
-    /// into one host face bounded by the exact outer and inner loops of the
-    /// set (`host_planar_faces::group`): interfaces between parents are not
-    /// host edges on a flat cap. Exactly planar axis-aligned faces are
-    /// written as planes bounded by their exact edges: a cell whose corner
-    /// lies on a smooth boundary point has a flat parametrization corner,
-    /// which hosts reject on a B-spline surface but not on a plane.
+    // Keep the existing transport on whole-face sections. Their stored
+    // presentation is also their selection/identity contract.
+    fn has_fitted_sides(&self) -> bool {
+        self.embedded_edges.is_empty()
+            && self.interfaces.iter().any(|link| {
+                [&link.first, &link.second].into_iter().any(|side| {
+                    self.parent(&side.parent_id)
+                        .ok()
+                        .and_then(|p| BoundaryRegion::whole(p, side.axis, side.upper).ok())
+                        .is_some_and(|full| full.domain != side.domain)
+                })
+            })
+            && self.parents.iter().any(|p| {
+                p.degrees
+                    .iter()
+                    .enumerate()
+                    .any(|(i, &d)| d > 1 && p.shape[i] > d + 1)
+                    && p.controls.iter().all(|h| h[3] == p.controls[0][3])
+            })
+    }
+
+    /// Present directly from design regions. Polynomial multispan sides
+    /// retain a common edge across fitting knots and compatible strip seams.
+    /// Embedded folds retain the original split-edge path.
     pub fn export_step_split_edges(&self) -> Result<String> {
         let (shell, planes, _) = self.split_edge_presentation().map_err(str::to_owned)?;
+        if self.has_fitted_sides() {
+            return crate::step_boundary::write_native_rims(shell, planes).map_err(str::to_owned);
+        }
         crate::step_boundary::write_presentation(&shell, false, 0, &planes)
             .map_err(|e| format!("split-edge STEP export: {e}"))
     }
@@ -633,12 +649,22 @@ impl NurbsBody {
         ),
         &'static str,
     > {
-        let (mut shell, regions) = self.split_edge_shell_regions()?;
+        let (mut shell, mut regions) = self.split_edge_shell_regions()?;
+        let fit = self.has_fitted_sides();
+        if fit {
+            super::ruled_skin::group(self, &mut shell, &mut regions);
+        }
         let owners: Vec<Option<String>> = regions
             .iter()
             .map(|&r| {
                 let region = &self.boundary_regions[r];
-                (region.region.axis == 2).then(|| region.feature.clone())
+                if region.region.axis == 2 {
+                    Some(region.feature.clone())
+                } else if fit {
+                    Some(format!("{}:{}", region.feature, region.lineage))
+                } else {
+                    None
+                }
             })
             .collect();
         let (mut planes, kept) = crate::host_planar_faces::group_indexed(&mut shell, &owners)?;

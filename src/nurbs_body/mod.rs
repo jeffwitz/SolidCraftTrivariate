@@ -9,6 +9,7 @@ pub mod codec;
 pub(crate) mod geometry;
 mod lineage;
 pub mod map_class;
+mod ruled_skin;
 pub(crate) use lineage::transported_metadata as transport_face_metadata;
 mod source_domain;
 mod split_shell;

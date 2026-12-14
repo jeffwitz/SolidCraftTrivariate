@@ -283,7 +283,10 @@ fn separated_beyond_original_control_hull() {
     let volume = integral(&deep);
     eprintln!("native volume {volume}");
     assert!((volume - 167146.48387703078).abs() < 1.);
-    assert!(deep.body().export_step_split_edges().unwrap().len() < 1024 * 1024);
+    let step = deep.body().export_step_split_edges().unwrap();
+    assert!(step.len() < 1024 * 1024);
+    // The projected knots previously exposed 798 short segments.
+    assert_eq!(check_wires(&step), 76);
     assert_eq!(
         NativeFeature::from_json(&deep.to_json()).unwrap().body(),
         deep.body()
@@ -343,6 +346,36 @@ fn seeded_synchronized_sweeps() {
         req.depth = Q::new(((350 + (seed >> 32) % 80) * scale as u64).into(), 10.into());
         f.set_local_transverse_profile(req)
             .unwrap_or_else(|e| panic!("{i}: {e}"));
+        let saved = f.body().to_json();
+        let step = f.body().export_step_split_edges().unwrap();
+        check_wires(&step);
+        assert_eq!(saved, f.body().to_json());
         f.body().validate_structure().unwrap();
     }
+}
+
+// Each visible edge must have two opposite coedges. A fitting knot alone
+// cannot create a selectable endpoint inside a single wall.
+fn check_wires(step: &str) -> usize {
+    let mut uses = std::collections::BTreeMap::new();
+    let mut degree = std::collections::BTreeMap::new();
+    for row in step.lines() {
+        let refs = row
+            .split('#')
+            .skip(1)
+            .map(|s| s.split(|c: char| !c.is_ascii_digit()).next().unwrap())
+            .collect::<Vec<_>>();
+        if row.contains(" = EDGE_CURVE(") {
+            uses.insert(refs[0], vec![]);
+            for v in &refs[1..3] {
+                *degree.entry(*v).or_insert(0) += 1;
+            }
+        }
+        if row.contains(" = ORIENTED_EDGE(") {
+            uses.get_mut(refs[1]).unwrap().push(row.ends_with(".T.);"));
+        }
+    }
+    assert!(uses.values().all(|u| u.len() == 2 && u[0] != u[1]));
+    assert!(degree.values().all(|&d| d >= 3));
+    uses.len()
 }

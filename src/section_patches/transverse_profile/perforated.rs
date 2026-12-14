@@ -1,0 +1,302 @@
+//! Recover an uncut band from an untreated perforated extrusion. The
+//! separator is strictly behind the new floor and ahead of all original
+//! cut control hulls. Its two sides therefore cover a full rectangle.
+use super::*;
+type P = [Q; 3];
+type Arc = (String, Vec<P>);
+
+fn stock_split(
+    section: &SectionHistory,
+    entry: &str,
+    frame: &PocketFrame,
+    depth: &Q,
+) -> Result<(NurbsBody, NurbsBody, Bounds, Q)> {
+    let mut recipe = section.recipe()?;
+    let Json::Object(ref mut fields) = recipe else {
+        return Err("lateral_section_recipe");
+    };
+    let ops = fields
+        .insert("operations".into(), Json::Array(vec![]))
+        .ok_or("lateral_section_operations")?;
+    if ops.items()?.is_empty() {
+        return Err("lateral_section_empty");
+    }
+    let stock = local(&SectionHistory::new(recipe.clone())?.body()?, frame)?;
+    let bounds = box_bounds(&stock, entry)?;
+    let k = (0..2)
+        .find(|&k| frame.normal[k].abs() == Q::one())
+        .ok_or("lateral_section_axis")?;
+    let n = &frame.normal[k];
+    let mut clearance = &bounds[2][1] - &bounds[2][0];
+    for op in ops.items()? {
+        if op.field("operation")?.text()? != "remove" {
+            return Err("lateral_section_requires_subtraction");
+        }
+        for x in profile_bounds(op, k)? {
+            clearance = clearance.min((&frame.origin[k] - x) * n);
+        }
+    }
+    if &clearance <= depth {
+        return Err("lateral_section_no_certified_separator");
+    }
+    let gap = crate::exact::simplest_rational_between(depth, &clearance)
+        .filter(|t| t > depth && t < &clearance && decimals(t).is_ok())
+        .unwrap_or_else(|| (depth + &clearance) / Q::from_integer(2.into()));
+    let wall = &frame.origin[k] - n * &gap;
+    let Json::Object(ref mut f) = recipe else {
+        unreachable!()
+    };
+    f.insert("operations".into(), ops);
+    let Some(Json::Object(o)) = f.get_mut("outer") else {
+        return Err("lateral_section_outline");
+    };
+    let Some(Json::Array(lines)) = o.get_mut("nurbs_entities") else {
+        return Err("lateral_section_lines");
+    };
+    for line in lines {
+        let Json::Object(fields) = line else {
+            return Err("lateral_section_line");
+        };
+        let Some(Json::Array(points)) = fields.get_mut("controls") else {
+            return Err("lateral_section_points");
+        };
+        if points.len() != 2 {
+            return Err("lateral_section_straight_sides_required");
+        }
+        let mut net = vec![];
+        for p in points.iter() {
+            let a = p.items()?;
+            if a.len() != 3 {
+                return Err("transverse_profile_control_shape");
+            }
+            let w = a[2].number::<i64>()?;
+            if w <= 0 {
+                return Err("transverse_profile_weight_nonpositive");
+            }
+            let mut h = [
+                Q::new(a[0].number::<i64>()?.into(), w.into()),
+                Q::new(a[1].number::<i64>()?.into(), w.into()),
+                Q::zero(),
+                Q::one(),
+            ];
+            if h[k] == frame.origin[k] {
+                h[k] = wall.clone()
+            }
+            net.push(h);
+        }
+        *points = crate::exact::vector::encode_homogeneous_q(&net)?
+            .into_iter()
+            .map(|h| {
+                Json::Array(
+                    [h[0], h[1], h[3]]
+                        .map(|x| Json::Number(x.to_string()))
+                        .to_vec(),
+                )
+            })
+            .collect();
+    }
+    crate::curved_skeleton::certify_separate_cut_loops(&recipe)?;
+    let rest = local(&SectionHistory::new(recipe)?.body()?, frame)?;
+    Ok((stock, rest, bounds, -gap))
+}
+
+// Give the run opposite the low vertex two intermediate corner jets.
+// Splits use de Casteljau on the input controls, never a curve fit.
+// The chosen six-sided chart is only a candidate. Every cell must pass
+// exact map classification, including the two cells beneath the floor.
+fn arcs(profile: &Json) -> Result<Vec<Arc>> {
+    let mut arcs = vec![];
+    for row in profile.field("nurbs_entities")?.items()? {
+        let mut net = vec![];
+        for p in row.field("controls")?.items()? {
+            let a = p.items()?;
+            if a.len() != 3 {
+                return Err("transverse_profile_control_shape");
+            }
+            let w = a[2].number::<i64>()?;
+            if w != row.field("controls")?.items()?[0].items()?[2].number::<i64>()? {
+                return Err("lateral_section_polynomial_required");
+            }
+            net.push([
+                Q::new(a[0].number::<i64>()?.into(), w.into()),
+                Q::new(a[1].number::<i64>()?.into(), w.into()),
+                Q::one(),
+            ]);
+        }
+        arcs.push((row.field("id")?.text()?.to_string(), net));
+    }
+
+    if arcs.len() != 3 {
+        return Err("lateral_section_three_spline_spans_required");
+    }
+    let area = (0..3)
+        .map(|i| {
+            let a = &arcs[i].1[0];
+            let b = &arcs[(i + 1) % 3].1[0];
+            &a[0] * &b[1] - &a[1] * &b[0]
+        })
+        .sum::<Q>();
+    if area.is_negative() {
+        arcs.reverse();
+        for a in &mut arcs {
+            a.1.reverse()
+        }
+    }
+    let first = (0..3).min_by_key(|&i| arcs[i].1[0][1].clone()).unwrap();
+    arcs.rotate_left(first);
+    let half = Q::new(1.into(), 2.into());
+    let (b, r) = crate::exact::bezier::split(&arcs[0].1, &half);
+    let (ur, rest) = crate::exact::bezier::split(&arcs[1].1, &Q::new(1.into(), 4.into()));
+    let (t, ul) = crate::exact::bezier::split(&rest, &Q::new(2.into(), 3.into()));
+    let a = |i: usize, v| (arcs[i].0.clone(), v);
+    Ok(vec![
+        a(0, b),
+        a(0, r),
+        a(1, ur),
+        a(1, t),
+        a(1, ul),
+        arcs[2].clone(),
+    ])
+}
+// The front net follows the exact profile, with straight spokes out
+// to the stock. Loft the floor net to a Cartesian grid on the separator.
+// Neighboring faces use the same oriented arcs, including split spans.
+fn warp(p: &NurbsVolume, grid: &Bounds, arcs: &[Arc]) -> Result<NurbsVolume> {
+    let mid = (&grid[1][0] + &grid[1][1]) / Q::from_integer(2.into());
+    let corners = [[0, 0], [1, 0], [1, 2], [1, 1], [0, 1], [0, 2]];
+    let edge = |a: usize, b: usize| -> Vec<P> {
+        let at = |i: usize| [coord(&p.controls[i], 0), coord(&p.controls[i], 1), Q::one()];
+        let idx = |x: &P| {
+            corners.iter().position(|ij| {
+                x[0] == grid[0][ij[0]]
+                    && x[1]
+                        == if ij[1] == 2 {
+                            mid.clone()
+                        } else {
+                            grid[1][ij[1]].clone()
+                        }
+            })
+        };
+        let mut points = [at(a), at(b)];
+        let ids = points.each_ref().map(idx);
+        if let [Some(i), Some(j)] = ids {
+            if j == (i + 1) % 6 {
+                return arcs[i].1.clone();
+            }
+            if i == (j + 1) % 6 {
+                return arcs[j].1.iter().rev().cloned().collect();
+            }
+        }
+        for (point, i) in points.iter_mut().zip(ids) {
+            if let Some(i) = i {
+                *point = arcs[i].1[0].clone()
+            }
+        }
+        points.to_vec()
+    };
+    let (u, v, net) =
+        crate::curved_skeleton::coons([edge(0, 4), edge(2, 6)], [edge(0, 2), edge(4, 6)])?;
+    let mut controls = vec![];
+    for (m, point) in net.iter().enumerate() {
+        for z in [coord(&p.controls[0], 2), coord(&p.controls[1], 2)] {
+            let mut h = [point[0].clone(), point[1].clone(), z.clone(), Q::one()];
+            if z == grid[2][0] {
+                for (k, i, d) in [(0, m / (v + 1), u), (1, m % (v + 1), v)] {
+                    let lo = coord(&p.controls[0], k);
+                    h[k] = &lo + (coord(&p.controls[6], k) - &lo) * Q::new(i.into(), d.into());
+                }
+            }
+            controls.push(h);
+        }
+    }
+    let out = NurbsVolume::from_bezier(&crate::bracket::BracketBlock {
+        id: p.id.clone(),
+        degrees: [u, v, 1],
+        controls: crate::exact::vector::encode_homogeneous_q(&controls)?,
+    })
+    .map_err(|_| "lateral_section_net")?;
+    for c in out.extract_bezier().map_err(|_| "lateral_section_span")? {
+        c.map_class()?;
+    }
+    Ok(out)
+}
+
+pub(super) fn cut(
+    section: &SectionHistory,
+    entry: &str,
+    frame: &PocketFrame,
+    depth: &Q,
+    profile: &Json,
+) -> Result<NurbsBody> {
+    let (stock, mut rest, bounds, split) = stock_split(section, entry, frame, depth)?;
+    let mut front = bounds.clone();
+    front[2][0] = split.clone();
+    let id = profile.field("id")?.text()?;
+    // Check planar nesting against the original depth. The artificial
+    // separator is rational and need not lie on the input decimal grid.
+    checked_recipe(&bounds, id, depth, profile)?;
+    let grid = [
+        profile_bounds(profile, 0)?,
+        profile_bounds(profile, 1)?,
+        front[2].clone(),
+    ];
+    if cartesian::rectangle(profile, &[grid[0].clone(), grid[1].clone()]).is_ok() {
+        let mut slab = cartesian::slab(&front, id, depth, profile)?;
+        join::assemble_slabs(&mut slab, &mut rest, &stock, 2, &split, &bounds)?;
+        world(&mut rest, frame)?;
+        return Ok(rest);
+    }
+    let box_profile = rows(&grid, id)?;
+    let mid = (&grid[1][0] + &grid[1][1]) / Q::from_integer(2.into());
+    let mut slab = cartesian::tiled(&front, id, depth, &box_profile, Some(mid.clone()))?;
+    let arcs = arcs(profile)?;
+    for r in &mut slab.boundary_regions {
+        if r.lineage.field("role").and_then(Json::text) == Ok("pocket_wall") {
+            let side = r
+                .lineage
+                .field("sketch_entity_id")?
+                .text()?
+                .rsplit('/')
+                .next()
+                .unwrap()
+                .parse::<usize>()
+                .map_err(|_| "lateral_section_identity")?;
+            let p = slab
+                .parents
+                .iter()
+                .find(|p| p.id == r.region.parent_id)
+                .unwrap();
+            let upper = coord(&p.controls[0], 1) >= mid;
+            let side = match side {
+                0 => 0,
+                1 => {
+                    if upper {
+                        2
+                    } else {
+                        1
+                    }
+                }
+                2 => 3,
+                _ => {
+                    if upper {
+                        4
+                    } else {
+                        5
+                    }
+                }
+            };
+            if let Json::Object(f) = &mut r.lineage {
+                f.insert(
+                    "sketch_entity_id".into(),
+                    Json::String(arcs[side].0.clone()),
+                );
+            }
+        }
+    }
+    for p in &mut slab.parents {
+        *p = warp(p, &grid, &arcs)?;
+    }
+    join::assemble_slabs(&mut slab, &mut rest, &stock, 2, &split, &bounds)?;
+    world(&mut rest, frame)?;
+    Ok(rest)
+}

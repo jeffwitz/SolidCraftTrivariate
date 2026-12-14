@@ -6,6 +6,7 @@ pub(super) mod crossing;
 mod crossing_geometry;
 mod join;
 mod neighbor;
+mod perforated;
 use super::{
     through_cut::{localize_pocket_volume, worldize_pocket_volume},
     NativeHistory, NativeOperation, PocketFrame, SectionHistory,
@@ -254,6 +255,10 @@ fn rows(rect: &Bounds, id: &str) -> Result<Json> {
     ]))
 }
 fn new_slab(rect: &Bounds, contour: &str, depth: &Q, profile: &Json) -> Result<NurbsBody> {
+    let recipe = checked_recipe(rect, contour, depth, profile)?;
+    slab_body(rect, contour, recipe)
+}
+fn checked_recipe(rect: &Bounds, contour: &str, depth: &Q, profile: &Json) -> Result<Json> {
     let thickness = &rect[2][1] - &rect[2][0];
     let mut op = profile.clone();
     let Json::Object(ref mut fields) = op else {
@@ -280,6 +285,9 @@ fn new_slab(rect: &Bounds, contour: &str, depth: &Q, profile: &Json) -> Result<N
         ("height_mm", decimals(&thickness)?),
     ]);
     crate::curved_skeleton::certify_separate_cut_loops(&recipe)?;
+    Ok(recipe)
+}
+fn slab_body(rect: &Bounds, contour: &str, recipe: Json) -> Result<NurbsBody> {
     let mut body = SectionHistory::new(recipe)?.body()?;
     if !body.embedded_edges.is_empty() {
         return Err("transverse_profile_slab_embedded_edge_unsupported");
@@ -421,6 +429,13 @@ fn cut_with_partition(
     super::through_cut::validate_pocket_frame(frame)?;
     let stock_world = section.body()?;
     if stock_world.parents.len() > 1 {
+        if previous.is_empty()
+            && section.steps().is_empty()
+            && section.caps().is_empty()
+            && before == &stock_world
+        {
+            return perforated::cut(section, entry_face_identity, frame, depth, profile);
+        }
         return neighbor::cut(
             before,
             &stock_world,

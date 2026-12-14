@@ -47,3 +47,35 @@ sewn to a rectangular subface of the old stock.
 
 Run the kernel cases with
 `cargo test --profile iter --locked --offline --test transverse_profile_cut`.
+
+## Perforations created in the original extrusion
+
+An untreated, axis-aligned rectangular section may already include closed
+subtractive NURBS loops. These are part of the section recipe. They have
+no preceding blind-pocket edit. For a finite lateral cut, project the
+positive-weight control hulls onto the inward face normal. Require a plane
+strictly between the requested floor and every projected removal. This is
+a sufficient clearance test. A refusal does not establish intersection.
+
+The rear section is replayed with its entry wall moved to that plane and
+all original loops unchanged. The front band accepts an aligned rectangle
+or a closed polynomial profile of three Bézier spans when the following
+chart certifies. Use the lowest sketch vertex, order the contour
+counterclockwise and split the outgoing span at half and the opposite
+span at quarters (one quarter and three quarters). The six resulting
+arcs bound two Coons floor patches. Straight spokes connect the contour
+to the outer grid. Loft to the Cartesian grid at the separator and
+extrude the surrounding patches to the entry face. All joins require
+exact oriented trace agreement and complete coverage, including partial
+interfaces. The rectangular scaffold is never published as the spline.
+
+The input quantization contract is unchanged. Every warped cell must
+pass exact map classification. The grid is a candidate and can fail,
+including after re-quantization changes an almost tangent corner.
+The operation repartitions the stock and may change parent identifiers.
+No arbitrary spline intersection, edge-treatment replay, or general
+mechanical accuracy claim is included.
+
+Run `cargo test --release --test perforated_section -- --include-ignored`
+for history replay, rollback, a rectangular tool and 50 seeded changes
+of depth, position, axis and scale on the quantized spline regression.

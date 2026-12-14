@@ -75,6 +75,15 @@ pub(super) fn rectangle(
     Ok(sides)
 }
 pub(super) fn slab(rect: &Bounds, id: &str, depth: &Q, profile: &Json) -> Result<NurbsBody> {
+    tiled(rect, id, depth, profile, None)
+}
+pub(super) fn tiled(
+    rect: &Bounds,
+    id: &str,
+    depth: &Q,
+    profile: &Json,
+    mid: Option<Q>,
+) -> Result<NurbsBody> {
     let footprint = [profile_bounds(profile, 0)?, profile_bounds(profile, 1)?];
     let edges = rectangle(profile, &footprint)?;
     if (0..2).any(|k| footprint[k][0] <= rect[k][0] || footprint[k][1] >= rect[k][1]) {
@@ -84,7 +93,7 @@ pub(super) fn slab(rect: &Bounds, id: &str, depth: &Q, profile: &Json) -> Result
     if floor <= rect[2][0] {
         return Err("transverse_profile_no_backing_material");
     }
-    let planes: [Vec<Q>; 3] = std::array::from_fn(|k| {
+    let mut planes: [Vec<Q>; 3] = std::array::from_fn(|k| {
         if k < 2 {
             vec![
                 rect[k][0].clone(),
@@ -104,6 +113,27 @@ pub(super) fn slab(rect: &Bounds, id: &str, depth: &Q, profile: &Json) -> Result
             bounds_mm: [[1, 2], [1, 2], [1, 2]],
         }],
     })?;
+    if let Some(y) = mid {
+        planes[1].insert(2, y);
+        let mut extra = vec![];
+        for b in &mut blocks {
+            let center = b.controls[0][1] == 1;
+            for h in &mut b.controls {
+                if h[1] >= 2 && !center {
+                    h[1] += 1;
+                }
+            }
+            if center {
+                let mut upper = b.clone();
+                upper.id.push_str("/upper");
+                for h in &mut upper.controls {
+                    h[1] += 1;
+                }
+                extra.push(upper);
+            }
+        }
+        blocks.extend(extra);
+    }
     for block in &mut blocks {
         block.id = format!("{id}/slab/{}", block.id);
         let h = block

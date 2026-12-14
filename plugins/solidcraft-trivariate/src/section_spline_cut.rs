@@ -237,7 +237,13 @@ fn transverse(
 }
 
 fn transverse_message(reason: &str) -> String {
-    let message = if reason.contains("intersect")
+    let message = if reason == "lateral_section_no_certified_separator" {
+        "La profondeur atteint la zone protégée d’un perçage existant. Réduisez-la pour laisser une bande de matière certifiable."
+    } else if reason == "lateral_section_three_spline_spans_required"
+        || reason == "lateral_section_polynomial_required"
+    {
+        "Sur cette extrusion déjà percée, utilisez un rectangle aligné ou une spline fermée à trois segments polynomiaux."
+    } else if reason.contains("intersect")
         || reason.contains("overlap")
         || reason.contains("clearance")
         || reason.contains("disjoint")

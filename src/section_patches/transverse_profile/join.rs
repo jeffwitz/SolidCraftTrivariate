@@ -130,3 +130,63 @@ fn validate_link(a: &NurbsBody, b: &NurbsBody, l: &VolumeInterface) -> Result<()
     .map_err(|_| "transverse_profile_separator_trace_mismatch")?;
     Ok(())
 }
+
+pub(super) fn stack(
+    base: &mut NurbsBody,
+    band: &mut NurbsBody,
+    rear: &NurbsBody,
+    h: &Q,
+) -> Result<()> {
+    let mut links = vec![];
+    let left = separator(base, 2, h)?;
+    let right = separator(band, 2, h)?;
+    super::perforated::prefix(band, "cap/");
+    for l in &left {
+        let curved = rear.parent(&l.region.parent_id).is_ok();
+        for r in &right {
+            let mut link = if curved {
+                if l.region.parent_id != r.region.parent_id || l.region.domain != r.region.domain {
+                    continue;
+                }
+                VolumeInterface {
+                    first: l.region.clone(),
+                    second: r.region.clone(),
+                    orientation: crate::incidence::Orientation {
+                        swap: false,
+                        flip_first: false,
+                        flip_second: false,
+                    },
+                }
+            } else {
+                if rear.parent(&r.region.parent_id).is_ok() {
+                    continue;
+                }
+                let Some(i) = affine_overlap(l, r)? else {
+                    continue;
+                };
+                i
+            };
+            link.second.parent_id.insert_str(0, "cap/");
+            validate_link(base, band, &link)?;
+            links.push(link);
+        }
+    }
+    let remove = |b: &mut NurbsBody| -> Result<()> {
+        let mut regions = vec![];
+        for r in &b.boundary_regions {
+            if !on_plane(b.parent(&r.region.parent_id)?, r, 2, h) {
+                regions.push(r.clone());
+            }
+        }
+        b.boundary_regions = regions;
+        Ok(())
+    };
+    remove(base)?;
+    remove(band)?;
+    base.parents.append(&mut band.parents);
+    base.interfaces.append(&mut band.interfaces);
+    base.interfaces.extend(links);
+    base.boundary_regions.append(&mut band.boundary_regions);
+    base.validate_structure()?;
+    base.validate_interface_orientation()
+}

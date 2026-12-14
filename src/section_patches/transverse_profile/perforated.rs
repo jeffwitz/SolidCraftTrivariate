@@ -228,13 +228,24 @@ pub(super) fn cut(
     depth: &Q,
     profile: &Json,
 ) -> Result<NurbsBody> {
-    let (stock, mut rest, bounds, split) = stock_split(section, entry, frame, depth)?;
+    let (stock, rest, bounds, split) = stock_split(section, entry, frame, depth)?;
+    lower(&stock, rest, &bounds, &split, frame, depth, profile)
+}
+fn lower(
+    stock: &NurbsBody,
+    mut rest: NurbsBody,
+    bounds: &Bounds,
+    split: &Q,
+    frame: &PocketFrame,
+    depth: &Q,
+    profile: &Json,
+) -> Result<NurbsBody> {
     let mut front = bounds.clone();
     front[2][0] = split.clone();
     let id = profile.field("id")?.text()?;
     // Check planar nesting against the original depth. The artificial
     // separator is rational and need not lie on the input decimal grid.
-    checked_recipe(&bounds, id, depth, profile)?;
+    checked_recipe(bounds, id, depth, profile)?;
     let grid = [
         profile_bounds(profile, 0)?,
         profile_bounds(profile, 1)?,
@@ -242,7 +253,7 @@ pub(super) fn cut(
     ];
     if cartesian::rectangle(profile, &[grid[0].clone(), grid[1].clone()]).is_ok() {
         let mut slab = cartesian::slab(&front, id, depth, profile)?;
-        join::assemble_slabs(&mut slab, &mut rest, &stock, 2, &split, &bounds)?;
+        join::assemble_slabs(&mut slab, &mut rest, stock, 2, split, bounds)?;
         world(&mut rest, frame)?;
         return Ok(rest);
     }
@@ -296,7 +307,109 @@ pub(super) fn cut(
     for p in &mut slab.parents {
         *p = warp(p, &grid, &arcs)?;
     }
-    join::assemble_slabs(&mut slab, &mut rest, &stock, 2, &split, &bounds)?;
+    join::assemble_slabs(&mut slab, &mut rest, stock, 2, split, bounds)?;
     world(&mut rest, frame)?;
     Ok(rest)
+}
+
+// A horizontal cap needs upright parents. Rebuild only the clear band
+// as straight extrusions, then reconnect after the cap operation.
+pub(in crate::section_patches) fn cap(
+    section: &SectionHistory,
+    p: &crate::section_patches::TransverseProfileRequest,
+    upper: bool,
+    b: &Q,
+    apply: impl FnOnce(&NurbsBody) -> Result<NurbsBody>,
+) -> Result<NurbsBody> {
+    let frame = &p.frame;
+    if frame.y_axis[2] != Q::one() || !section.steps().is_empty() || !section.caps().is_empty() {
+        return Err("native_cap_no_plain_span");
+    }
+    let (stock, rear, bounds, split) =
+        stock_split(section, &p.entry_face_identity, frame, &p.depth)?;
+    let sketch = crate::curved_skeleton::parse_section(&section.recipe()?)?;
+    if sketch
+        .operations
+        .iter()
+        .any(|op| op.z[0] != Q::zero() || op.z[1] != sketch.height)
+    {
+        return Err("native_cap_requires_through_section");
+    }
+    let end = usize::from(upper);
+    let edge = &bounds[1][end];
+    let limit = &profile_bounds(&p.profile, 1)?[end];
+    let room = (edge - limit).abs();
+    if &room <= b {
+        return Err("native_cap_lateral_clearance");
+    }
+    let width = (b + b).min((&room + b) / Q::from_integer(2.into()));
+    let seam = if upper { edge - &width } else { edge + &width };
+    let mut top = bounds.clone();
+    let mut bottom = bounds.clone();
+    top[1][1 - end] = seam.clone();
+    bottom[1][end] = seam.clone();
+    let mut band = retained_slab(&rear, &bounds, &top, 1)?;
+    let mut front = top.clone();
+    front[2][0] = split.clone();
+    let mut block = retained_slab(
+        &retained_slab(&stock, &bounds, &top, 1)?,
+        &bounds,
+        &front,
+        2,
+    )?;
+    prefix(&mut block, "front/");
+    let box_id = block.parents[0].id.clone();
+    join::assemble_slabs(&mut block, &mut band, &stock, 2, &split, &bounds)?;
+    // Give the shared stock side the same interpolation nodes on both sides.
+    let front = band
+        .parents
+        .iter_mut()
+        .find(|p| p.id == box_id)
+        .ok_or("missing_cap_front")?;
+    let mut breaks = vec![];
+    for link in &band.interfaces {
+        if link.first.parent_id != box_id {
+            continue;
+        }
+        let axis = axes(link.first.axis)[0];
+        for t in link.first.domain[0] {
+            if t != crate::constraint_system::Ratio::zero()
+                && t != crate::constraint_system::Ratio::one()
+                && !breaks.contains(&(axis, t))
+            {
+                breaks.push((axis, t));
+            }
+        }
+    }
+    for (axis, t) in breaks {
+        *front = front
+            .insert_knot(axis, t, 1)
+            .map_err(|_| "cap_front_knot")?;
+    }
+    world(&mut band, frame)?;
+    let mut edited = apply(&band)?;
+    let mut base = lower(
+        &stock,
+        retained_slab(&rear, &bounds, &bottom, 1)?,
+        &bottom,
+        &split,
+        frame,
+        &p.depth,
+        &p.profile,
+    )?;
+    join::stack(&mut base, &mut edited, &rear, &(&seam + &frame.origin[2]))?;
+    Ok(base)
+}
+pub(super) fn prefix(body: &mut NurbsBody, name: &str) {
+    for p in &mut body.parents {
+        p.id.insert_str(0, name);
+    }
+    for i in &mut body.interfaces {
+        for region in [&mut i.first, &mut i.second] {
+            region.parent_id.insert_str(0, name);
+        }
+    }
+    for r in &mut body.boundary_regions {
+        r.region.parent_id.insert_str(0, name);
+    }
 }

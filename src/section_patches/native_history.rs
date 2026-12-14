@@ -654,7 +654,39 @@ fn apply_cap_treatment(
                 Some(NativeOperation::TransverseProfile { .. })
             ) =>
         {
-            let [a, _] = super::caps::sizes(edge_operation)?;
+            let [a, b] = super::caps::sizes(edge_operation)?;
+            if let [NativeOperation::TransverseProfile { request }, _] = requests {
+                if selection.wall_feature.starts_with("outer/")
+                    && source
+                        .and_then(Source::section_definition)
+                        .is_some_and(|s| {
+                            s.recipe()
+                                .and_then(|r| Ok(!r.field("operations")?.items()?.is_empty()))
+                                .unwrap_or(false)
+                        })
+                {
+                    let section = source
+                        .and_then(Source::section_definition)
+                        .ok_or("native_cap_no_plain_span")?;
+                    let body = super::transverse_profile::perforated::cap(
+                        section,
+                        request,
+                        selection.upper,
+                        &b,
+                        |band| Ok(apply(band)?.body),
+                    )?;
+                    let changes = changed(state, &body);
+                    return Ok(record_edit(
+                        state,
+                        cut_in_definition,
+                        operation,
+                        body,
+                        EditEngine::NativeTopologyEdit,
+                        changes,
+                        None,
+                    ));
+                }
+            }
             let isolated = super::transverse_profile::crossing::isolate(
                 state,
                 source

@@ -1,5 +1,7 @@
 # Project status
 
+**[Perimeter after lateral spline removal](capabilities/transverse-profile-cut.md).** Plugin 0.6.11 isolates an upright end band for exterior rounds and bevels on separated lateral cuts in a through-perforated section. A control-hull clearance check protects the attached profile. Crossing free-form profiles remain open. No owner decision pending.
+
 **[Lateral cuts on perforated extrusions](capabilities/transverse-profile-cut.md).** Plugin 0.6.10 separates a clear front band from the original subtractive loops without requiring a blind-pocket history. The regression uses a 12 mm deep side spline. SolidCraft reopens one native body of 86540.961221 mm³. Intersecting arbitrary splines and uncertified floor charts remain outside this path. No owner decision pending.
 
 **[SolidCraft 0.63 desktop integration](capabilities/desktop-previews.md).** Plugin 0.6.9 compiles localized Simulation labels from the selected manifest and packages the component from the configured Cargo target. Desktop checks isolate source documents and control ports. All 82 host cases passed. The manual illustrates the construction dialogs. Rust simulation and FieldCraft opening were checked on a prism. Advanced options remain limited to the native operations listed below. No owner decision pending.

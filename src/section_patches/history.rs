@@ -642,6 +642,39 @@ impl SectionHistory {
 }
 
 impl PickResolver {
+    /// Identify an opening by the recorded entry wall and the cut wall.
+    /// No height or cap-side convention applies to this pair.
+    pub fn transverse_opening<'a>(
+        &self,
+        feature: &'a super::NativeFeature,
+        faces: [usize; 2],
+    ) -> Option<&'a str> {
+        let region = |i: usize| {
+            feature
+                .body()
+                .boundary_regions
+                .get(*self.face_regions.get(i)?)
+        };
+        for [entry, side] in [faces, [faces[1], faces[0]]] {
+            let Ok(key) = super::native_history::lateral_identity(region(entry)?) else {
+                continue;
+            };
+            let wall = region(side)?;
+            if wall.lineage.field("role").and_then(Json::text) != Ok("pocket_wall") {
+                continue;
+            }
+            let contour = wall
+                .feature
+                .strip_prefix("feature/")?
+                .strip_suffix("/wall")?;
+            let (_, cut) = feature.transverse_profile(contour)?;
+            if cut.entry_face_identity == key {
+                return Some(&cut.contour);
+            }
+        }
+        None
+    }
+
     pub fn passage_pick(
         &self,
         body: &crate::nurbs_body::NurbsBody,

@@ -233,3 +233,13 @@ mass properties (1022). Keeping those charts separate reduced the upper
 aperture wall from 35 display faces to five, with the original closed
 volume in SolidCraft. Previously cached presentations may require replay
 with the matching plugin. Never reinterpret old face indices as new picks.
+
+## Transverse opening diagnosis
+
+For an actual host edge, resolve the two current face ordinals in either
+order. Require a pocket wall of a transverse operation and its exact
+recorded lateral entry identity. A cap, another hole, or a stale ordinal
+does not identify that pair. This is a semantic diagnostic only, without
+a geometric tolerance or change of regularity. It does not authorize an
+edit or assert a complete selection. The generated crossing sweep checks
+the resolver on 50 poses. See the [opening blocker](../blockers/2026-12-14-transverse-opening.md).

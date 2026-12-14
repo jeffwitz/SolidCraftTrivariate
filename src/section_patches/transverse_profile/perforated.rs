@@ -363,6 +363,26 @@ fn lower(
     Ok(rest)
 }
 
+// A second treatment must never replay a fresh stock and drop the first.
+pub(in crate::section_patches) fn opposite_cap(
+    state: &NurbsBody,
+    section: &SectionHistory,
+    p: &crate::section_patches::TransverseProfileRequest,
+    upper: bool,
+    b: &Q,
+    apply: impl FnOnce(&NurbsBody) -> Result<NurbsBody>,
+) -> Result<NurbsBody> {
+    if p.frame.y_axis[2] != Q::one() || !section.steps().is_empty() || !section.caps().is_empty() {
+        return Err("native_cap_no_plain_span");
+    }
+    match stock_split(section, &p.entry_face_identity, &p.frame, &p.depth) {
+        Err("lateral_section_no_certified_separator") => {
+            super::end_band::edit(state, upper, b, apply)
+        }
+        _ => Err("native_cap_no_plain_span"),
+    }
+}
+
 // A horizontal cap needs upright parents. Rebuild only the clear band
 // as straight extrusions, then reconnect after the cap operation.
 pub(in crate::section_patches) fn cap(

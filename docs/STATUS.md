@@ -1,5 +1,7 @@
 # Project status
 
+**[Opposite end treatments](capabilities/transverse-profile-cut.md#opposite-end-after-a-crossed-perimeter-treatment)** — 0.6.18 keeps the first band while editing the opposite end. Four lower sides supported on the crossed part. The transverse spline opening and independent replacement inside a whole contour remain open. No owner decision required.
+
 **[Transverse opening](blockers/2026-12-14-transverse-opening.md)** — Plugin 0.6.17 distinguishes unsupported lateral opening treatments from bad cap picks. Seven selected edges reproduced. Native rounding of that opening remains open. No owner decision needed for diagnosis.
 
 **[Rational wall presentation](capabilities/transverse-profile-cut.md#rational-wall-presentation)** — Plugin 0.6.16 joins compatible wall strips across split seams. Contact charts remain separate after a failed host mass check. Native bodies and analysis are unchanged.

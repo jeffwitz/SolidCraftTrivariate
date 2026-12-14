@@ -98,7 +98,10 @@ fn build(
     let mut parents = vec![];
     let mut links = vec![];
     for p in base.parents.iter_mut().filter(|p| ids.contains(&p.id)) {
-        let q = layer(p, upper, &z)?;
+        let mut q = layer(p, upper, &z)?;
+        if state.parent(&q.id).is_ok() {
+            q.id = format!("opposite/{}", q.id);
+        }
         links.push(VolumeInterface {
             first: BoundaryRegion::whole(p, 1, upper).map_err(|_| BAD)?,
             second: BoundaryRegion::whole(&q, 2, !upper).map_err(|_| BAD)?,
@@ -157,6 +160,12 @@ fn build(
     Ok((base, band, links))
 }
 
+fn source_id(id: &str) -> Result<&str> {
+    id.strip_prefix("opposite/")
+        .unwrap_or(id)
+        .strip_prefix("band/")
+        .ok_or(BAD)
+}
 fn band_body(state: &NurbsBody, mut parents: Vec<NurbsVolume>, upper: bool) -> Result<NurbsBody> {
     // Propagate transverse breakpoints only across the end layer, never
     // through the lateral cut. Only affine depth intervals are involved.
@@ -201,7 +210,7 @@ fn band_body(state: &NurbsBody, mut parents: Vec<NurbsVolume>, upper: bool) -> R
     }
     let mut faces = vec![];
     for p in &mut parents {
-        if let Some(ts) = cuts.get(&p.id["band/".len()..]) {
+        if let Some(ts) = cuts.get(source_id(&p.id)?) {
             for t in ts {
                 *p = p
                     .insert_knot(1, crate::nurbs_body::geometry::stored(t)?, 1)
@@ -230,7 +239,7 @@ fn band_body(state: &NurbsBody, mut parents: Vec<NurbsVolume>, upper: bool) -> R
             .boundary_regions
             .iter()
             .find(|v| {
-                v.region.parent_id == r.parent_id["band/".len()..]
+                v.region.parent_id == source_id(&r.parent_id).unwrap_or_default()
                     && v.region.axis == axis
                     && v.region.upper == high
             })

@@ -243,3 +243,17 @@ does not identify that pair. This is a semantic diagnostic only, without
 a geometric tolerance or change of regularity. It does not authorize an
 edit or assert a complete selection. The generated crossing sweep checks
 the resolver on 50 poses. See the [opening blocker](../blockers/2026-12-14-transverse-opening.md).
+
+## Opposite end after a crossed perimeter treatment
+
+A transverse profile crossing a through section followed by an exterior
+cap treatment can receive another exterior treatment at the opposite end
+of the same stock. Require clear linear terminal columns there and the same
+nonseparable stock classification used by the first band. Isolate that end
+on the current body, allocating distinct band parent identities. Never
+rebuild from the unedited section to obtain room. Keep the opposite
+treatment unchanged. The end-band tolerance, map certificates and refusal
+rules still apply. In particular a treatment reaching the opening is
+refused atomically. No mechanical admission is implied. The seeded
+perforated_section sweep exercises 50 transformed histories, including
+both end orders. See the [edge audit](../reviews/crossed-edge-selection/README.md).

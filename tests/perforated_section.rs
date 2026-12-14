@@ -356,6 +356,7 @@ fn seeded_synchronized_sweeps() {
         f.body().validate_structure().unwrap();
         f.body().validate_interface_orientation().unwrap();
         check_opening(&f, "lateral-removal");
+        opposite(&mut f, i % 2 != 0, scale as i128, "l1");
     }
 }
 
@@ -425,6 +426,17 @@ fn crossed_cap(f: &mut NativeFeature, volume: f64) {
         .count();
     assert!((1..=5).contains(&wall_pieces));
     assert!(view.len() < 1024 * 1024);
+    let mut bottom = f.clone();
+    opposite(&mut bottom, false, 2, "l4");
+    let expected = 48. * 4. * (1. - pi / 4.);
+    assert!((actual + integral(&bottom) + expected - volume).abs() < 0.02);
+    assert_eq!(
+        NativeFeature::from_json(&bottom.to_json()).unwrap().body(),
+        bottom.body()
+    );
+    let display = bottom.body().export_step_split_edges().unwrap();
+    eprintln!("bottom display {} bytes", display.len());
+    assert!(display.len() < 1024 * 1024);
 }
 
 fn check_opening(f: &NativeFeature, contour: &str) {
@@ -454,4 +466,32 @@ fn check_opening(f: &NativeFeature, contour: &str) {
     }
     assert!(matched > 0);
     assert_eq!(pick.transverse_opening(f, [entry, usize::MAX]), None);
+}
+
+fn opposite(f: &mut NativeFeature, upper: bool, radius: i128, entity: &str) {
+    let before = f.to_json();
+    let cap = f
+        .body()
+        .parents
+        .iter()
+        .filter(|v| v.degrees[2] > 1)
+        .cloned()
+        .collect::<Vec<_>>();
+    assert!(!cap.is_empty());
+    assert!(f
+        .cap_edit_entities(
+            "sketch1-outline",
+            upper,
+            round(radius * 100),
+            vec![entity.into()]
+        )
+        .is_err());
+    assert_eq!(before, f.to_json());
+    f.cap_edit_entities("sketch1-outline", upper, round(radius), vec![entity.into()])
+        .unwrap();
+    for p in &cap {
+        assert!(f.body().parents.contains(p));
+    }
+    f.body().validate_structure().unwrap();
+    f.body().validate_interface_orientation().unwrap();
 }

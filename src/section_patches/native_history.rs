@@ -647,6 +647,40 @@ fn apply_cap_treatment(
             super::native_cap::edit_selected(body, selection, edge_operation, entities)
         }
     };
+    // An opposite perimeter treatment leaves the other terminal columns
+    // available. Keep the existing band and cut on the current body.
+    if let [NativeOperation::TransverseProfile { request }, NativeOperation::CapTreatment {
+        selection: prior, ..
+    }, _] = requests
+    {
+        if selection.wall_feature.starts_with("outer/")
+            && prior.wall_feature == selection.wall_feature
+            && selection.upper != prior.upper
+        {
+            let section = source
+                .and_then(Source::section_definition)
+                .ok_or("native_cap_no_plain_span")?;
+            let [_, b] = super::caps::sizes(edge_operation)?;
+            let body = super::transverse_profile::perforated::opposite_cap(
+                state,
+                section,
+                request,
+                selection.upper,
+                &b,
+                |band| Ok(apply(band)?.body),
+            )?;
+            let changes = changed(state, &body);
+            return Ok(record_edit(
+                state,
+                cut_in_definition,
+                operation,
+                body,
+                EditEngine::NativeTopologyEdit,
+                changes,
+                None,
+            ));
+        }
+    }
     match apply(state) {
         Err("native_cap_no_plain_span")
             if matches!(

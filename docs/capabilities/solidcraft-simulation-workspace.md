@@ -47,3 +47,28 @@ The exact selection check is independent of parametrization regularity.
 Regularity, admissibility and quadrature belong to the selected solver.
 See [Rust certified mechanics](rust-polynomial-q2.md). No additional
 geometric tolerance is introduced by this adapter.
+
+## Desktop solver installation and equilibrium
+
+Build the kernel and both replay helpers from the same checkout.
+
+```sh
+cargo build --release --locked --bin solidcraft-trivariate --example solve_polynomial_native --example prepare_regular_parents
+```
+
+When deploying a standalone kernel, copy both helpers into an
+`examples/` subdirectory next to the executable. Restart the companion.
+With a selected kernel, missing helpers disable the corresponding engines.
+Explicit operator overrides (`SOLIDCRAFT_RUST_POLYNOMIAL` and
+`SOLIDCRAFT_PREPARE_REGULAR`) take precedence. Mixing revisions can cause a
+valid edit to fail when the solver replays the history.
+
+SolidCraft requests `--desktop` for uniform certified Rust Q2 C0 studies.
+Its relative reduced equilibrium target is 1e-11. The reference CLI without
+that flag keeps 1e-12. On strongly graded cells a recursive CG residual can
+be much smaller than the residual recomputed from the stored displacement.
+Both paths check the latter and refuse an unconverged solution after 20,000
+iterations. Desktop results and receipts retain `target_relative_residual`
+and `relative_residual`. This measures linear equilibrium only. Geometry,
+quadrature, mechanical discretization and map admission are unchanged.
+The flag excludes THB, automatic continuity and explicit subdivision counts.

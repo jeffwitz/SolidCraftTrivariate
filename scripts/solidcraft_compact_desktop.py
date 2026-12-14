@@ -163,7 +163,7 @@ def _run_fieldcraft_request(request_path, companion, fieldcraft, trivariate_cli,
         processing.unlink(missing_ok=True)
 
 
-def parse_args(argv=None):
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path, help="Installable trivariate plugin ZIP")
     parser.add_argument("document", type=Path, nargs="?",
@@ -184,6 +184,11 @@ def parse_args(argv=None):
                         help="Use explicit SolidCraft CLI ceilings during package installation")
     parser.add_argument("--control", type=int, metavar="PORT",
                         help="Enable SolidCraft's localhost control interface on PORT")
+    return parser
+
+
+def parse_args(argv=None, *, parser=None):
+    parser = parser or argument_parser()
     args = parser.parse_intermixed_args(argv)
     if args.document is not None and args.new_document:
         parser.error("choose either a saved document or --new-document")
@@ -191,7 +196,8 @@ def parse_args(argv=None):
 
 
 def main():
-    args = parse_args()
+    parser = argument_parser()
+    args = parse_args(parser=parser)
     profile = args.profile.resolve()
     document = None
     if not args.new_document:

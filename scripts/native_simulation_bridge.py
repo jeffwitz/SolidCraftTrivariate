@@ -39,9 +39,12 @@ def installed(cli, executable):
     if cli:
         targets.insert(0, Path(cli).parent)
 
-    def locate(name, override):
+    def locate(name, override, *, kernel_tool=False):
         if override in os.environ:
             return executable(os.environ[override])
+        # History replay must use the same installation as the selected kernel.
+        if kernel_tool and cli:
+            return executable(Path(cli).parent / "examples" / name)
         for path in [*[base / "examples" / name for base in targets], name]:
             found = executable(path)
             if found:
@@ -51,10 +54,10 @@ def installed(cli, executable):
     return {
         "cli": cli,
         "rust-polynomial": locate(
-            "solve_polynomial_native", "SOLIDCRAFT_RUST_POLYNOMIAL"
+            "solve_polynomial_native", "SOLIDCRAFT_RUST_POLYNOMIAL", kernel_tool=True
         ),
         "prepare-regular": locate(
-            "prepare_regular_parents", "SOLIDCRAFT_PREPARE_REGULAR"
+            "prepare_regular_parents", "SOLIDCRAFT_PREPARE_REGULAR", kernel_tool=True
         ),
         "gismo": locate("gismo_elasticity", "SOLIDCRAFT_GISMO"),
         "mfem": locate("solve_nurbs", "SOLIDCRAFT_MFEM"),
@@ -85,7 +88,7 @@ def identity(request):
     return {"uuid": uuid, "revision": revision, "study_id": study}
 
 
-def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, auto_continuity=False, subdivisions=None):
+def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, auto_continuity=False, subdivisions=None, *, desktop=False):
     output = run / "solution"
     args = [
         sys.executable,
@@ -101,6 +104,8 @@ def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, a
         "--output",
         output,
     ]
+    if desktop and field == "certified-polynomial-q2-c0" and engine == "rust":
+        args.append("--desktop")
     if subdivisions is not None:
         args.extend(["--subdivisions", str(subdivisions)])
     if auto_continuity:
@@ -218,9 +223,12 @@ class Companion:
         )
         self.record("running", "Assemblage et résolution en cours.", meta)
         output = solve_native(
-            run, feature_path, job_path, engine, field, self.tools, h_level
+            run, feature_path, job_path, engine, field, self.tools, h_level, desktop=True
         )
         summary = read_json(output / "result.json")
+        if "target_relative_residual" in summary:
+            meta.update(target_relative_residual=summary["target_relative_residual"],
+                        relative_residual=summary["relative_residual"])
         meta.update(
             energy_n_mm=summary["strain_energy_n_mm"],
             reactions_n=summary["reaction_force_n"],

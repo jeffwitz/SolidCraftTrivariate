@@ -57,6 +57,7 @@ class NativeCompanionTests(unittest.TestCase):
             self.solves += 1
             self.assertEqual(args[0], sys.executable)
             self.assertEqual(args[1], bridge.ROOT / "scripts/solve_native.py")
+            self.assertEqual("--desktop" in args, request["field"] == "certified-polynomial-q2-c0")
             if request.get("analysis_h_level", 0):
                 level = args.index("--h-level")
                 self.assertEqual(args[level + 1], str(request["analysis_h_level"]))

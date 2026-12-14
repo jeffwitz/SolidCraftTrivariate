@@ -94,3 +94,8 @@ mod tests {
         .is_err());
     }
 }
+
+/// Reduced relative equilibrium residual for polynomial reference solves.
+pub const POLYNOMIAL_RESIDUAL: f64 = 1e-12;
+/// Reduced relative equilibrium residual for interactive certified C0 jobs.
+pub const DESKTOP_RESIDUAL: f64 = 1e-11;

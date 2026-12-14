@@ -9,7 +9,7 @@ use std::io::Write;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [feature, job, result, options @ ..] = args.as_slice() else {
-        return Err("usage: solve_polynomial_native FEATURE JOB NEW_RESULT [--certified auto|tensor] [--h-level N | --subdivisions N] [--auto-continuity | --thb X Y Z FREE_TARGET] [--stiffness]".into());
+        return Err("usage: solve_polynomial_native FEATURE JOB NEW_RESULT [--certified auto|tensor] [--h-level N | --subdivisions N] [--auto-continuity | --thb X Y Z FREE_TARGET] [--stiffness] [--desktop]".into());
     };
     let feature = parse(&std::fs::read_to_string(feature)?)?;
     let job = parse(&std::fs::read_to_string(job)?)?;
@@ -18,11 +18,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut h_level_given = false;
     let mut subdivisions = None;
     let mut thb = None;
+    let mut desktop = false;
     let mut auto = false;
     let mut diagnostics = false;
     let mut i = 0;
     while i < options.len() {
         match options[i].to_str() {
+            Some("--desktop") => {
+                desktop = true;
+                i += 1;
+            }
             Some("--certified") if i + 1 < options.len() => {
                 rule = Some(match options[i + 1].to_str() {
                     Some("auto") => SingularQuadrature::Auto,
@@ -67,6 +72,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             _ => return Err("unknown polynomial solve options".into()),
         }
     }
+    if desktop && (auto || rule.is_none() || subdivisions.is_some() || thb.is_some()) {
+        return Err("desktop requires certified uniform C0".into());
+    }
     if subdivisions.is_some() && (rule.is_none() || h_level_given) {
         return Err("subdivisions require --certified and exclude --h-level".into());
     }
@@ -98,7 +106,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Err("h refinement and stiffness diagnostics require --certified".into())
             }
             None => solve_polynomial_native(&feature, &job)?,
-            Some(rule) => match (if auto {
+            Some(rule) => match (if desktop {
+                solidcraft_trivariate::mechanical_job::solve_desktop_polynomial
+            } else if auto {
                 solidcraft_trivariate::mechanical_job::solve_certified_auto_continuity
             } else {
                 solve_certified_polynomial_native_at_h_level

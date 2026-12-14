@@ -33,10 +33,13 @@ def main():
     parser.add_argument("--h-level", type=int,
                         help="uniform exact h refinement for certified Rust Q2 C0")
     parser.add_argument("--stiffness", action="store_true", help="include diagnostic block CSR and nodal loads")
+    parser.add_argument("--desktop", action="store_true", help="interactive certified Rust C0 equilibrium target")
     args = parser.parse_args()
     certified = args.field == "certified-polynomial-q2-c0"
     if args.subdivisions is not None and (not certified or args.h_level is not None or args.subdivisions < 1):
         parser.error("positive --subdivisions requires certified polynomial Rust and excludes --h-level")
+    if args.desktop and (not certified or args.auto_continuity or args.subdivisions is not None):
+        parser.error("--desktop requires certified uniform Rust C0")
     if args.auto_continuity and not certified:
         parser.error("automatic continuity requires the certified Rust polynomial profile")
     if certified and args.engine != "rust":
@@ -73,6 +76,8 @@ def main():
             options.extend(["--h-level", str(h_level)])
         if args.auto_continuity:
             options.append("--auto-continuity")
+        if args.desktop:
+            options.append("--desktop")
         if args.stiffness:
             options.append("--stiffness")
         run([*executable, args.model, args.job, out/"result.json", *options])

@@ -368,6 +368,7 @@ fn run_loaded(
         auto,
         local,
         field,
+        crate::tolerance::POLYNOMIAL_RESIDUAL,
         #[cfg(test)]
         rational,
     )
@@ -388,6 +389,7 @@ pub fn solve_composed_body(
         false,
         None,
         |_, v| v,
+        crate::tolerance::POLYNOMIAL_RESIDUAL,
         #[cfg(test)]
         false,
     )?;
@@ -408,6 +410,7 @@ fn run_geometry(
     auto: bool,
     local: Option<(Vector, usize)>,
     field: fn(Vector, Vector) -> Vector,
+    target_residual: f64,
     #[cfg(test)] rational: bool,
 ) -> Result<Json> {
     job.keys(&[
@@ -542,7 +545,13 @@ fn run_geometry(
         |i, p| space.cells[i].sample(p),
         |_| [0.; 3],
     )?;
-    let solution = solve_constrained(&assembly.stiffness, lifts.each_ref(), &force, 1e-12, 20000)?;
+    let solution = solve_constrained(
+        &assembly.stiffness,
+        lifts.each_ref(),
+        &force,
+        target_residual,
+        20000,
+    )?;
     let u = &solution.displacement_mm;
     let residual = assembly.stiffness.equilibrium_residual(u, &force)?;
     let applied: Vector = [0, 1, 2].map(|c| force[c..].iter().step_by(3).sum());
@@ -752,3 +761,33 @@ mod shaft_exact;
 #[cfg(test)]
 #[path = "../../tests/references/shaft_weights.rs"]
 mod shaft_weights;
+
+/// Interactive uniform C0 profile. Keep the requested and measured residuals together.
+pub fn solve_desktop_polynomial(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    h_level: usize,
+    diagnostic: bool,
+) -> Result<Json> {
+    let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
+    let target = crate::tolerance::DESKTOP_RESIDUAL;
+    let mut result = run_geometry(
+        None,
+        &body,
+        job,
+        Some(rule),
+        diagnostic,
+        refinement::factor(h_level)?,
+        false,
+        None,
+        |_, v| v,
+        target,
+        #[cfg(test)]
+        false,
+    )?;
+    if let Json::Object(fields) = &mut result {
+        fields.insert("target_relative_residual".into(), n(target));
+    }
+    Ok(result)
+}

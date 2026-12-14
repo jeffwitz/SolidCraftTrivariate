@@ -32,6 +32,23 @@ class FieldCraftDiscoveryTests(unittest.TestCase):
         path.chmod(0o755)
         return path
 
+    def test_kernel_helpers_never_fall_back_to_another_build(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {"PATH": root}, clear=True):
+            base = Path(root)
+            cli = self._executable(base / "solidcraft-trivariate")
+            stale = self._executable(base / "solve_polynomial_native")
+            self._executable(base / "prepare_regular_parents")
+            tools = desktop.simulation.installed(cli, desktop.executable)
+            self.assertIsNone(tools["rust-polynomial"])
+            self.assertIsNone(tools["prepare-regular"])
+            (base / "examples").mkdir()
+            local = self._executable(base / "examples" / stale.name)
+            tools = desktop.simulation.installed(cli, desktop.executable)
+            self.assertEqual(tools["rust-polynomial"], local)
+            with patch.dict(os.environ, {"SOLIDCRAFT_RUST_POLYNOMIAL": str(stale)}):
+                tools = desktop.simulation.installed(cli, desktop.executable)
+                self.assertEqual(tools["rust-polynomial"], stale)
+
     def test_optional_post_requires_pair_and_respects_override(self):
         with tempfile.TemporaryDirectory() as root, patch.object(Path, "home", return_value=Path(root)), patch.dict(os.environ, {"PATH": root}, clear=True):
             post = Path(root) / ".local/share/solidcraft-trivariate/fieldcraft-post/bin"

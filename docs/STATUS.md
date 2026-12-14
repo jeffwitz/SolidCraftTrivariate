@@ -1,5 +1,7 @@
 # Project status
 
+**[Desktop simulation recovery](capabilities/solidcraft-simulation-workspace.md#desktop-solver-installation-and-equilibrium)** — Kernel helpers now resolve next to the selected CLI. A stale helper refused crossed history replay. With matching binaries the strict CG run exhausted 20,000 iterations. The explicit interactive Rust C0 profile checks a recomputed 1e-11 relative residual and records both values. The crossed 40 mm cut with upper treatment completed at h0 q8 with start fixed and −1 MPa on end along Z, including VTU and FieldCraft import. Reference solves retain 1e-12. Higher refinement and other supports remain unverified on this part.
+
 **[Lateral opening](capabilities/transverse-profile-cut.md#whole-lateral-opening-on-a-synchronized-sweep)** — 0.6.19 adds complete front rim treatments on tangent-aware synchronized cubic crossings, with optional replay of a preceding complete exterior treatment. Isolated rim segments and general intersections remain open. No owner decision required.
 
 **[Tangent-aware crossed sweeps](capabilities/transverse-profile-cut.md#shared-graph-slopes-at-artificial-breaks)** — New local cuts share the slope at projection events inside a source branch. Older contexts retain their original fit. The original linear extension folded at the true turn. See the lateral opening transition above. No owner decision required.

@@ -1,5 +1,7 @@
 # Project status
 
+**[Sliding endpoints and spacing](capabilities/shared-native-prefixes.md#sliding-endpoints-and-field-partitions)** — Local ruled-skin motion and coordinated field breaks tested. Physical spacing improved on sampled paths but typical affine error worsened. Retain the original geometry and solver. No owner decision needed.
+
 **[Interior seam probe](capabilities/shared-native-prefixes.md#interior-seam-probe)** — Two internal breaks and one aligned parent interface tested at fixed physical locations. No useful improvement on the crossing. One incomplete inverse retained. Diagnostic only, no owner decision needed.
 
 **[Gauge direction diagnostic](capabilities/shared-native-prefixes.md#exploratory-signed-speed-kernel)** — Signed interface constraints recover compatible projective speeds. The balanced crossing probe did not justify enabling optimization. No solver or CAD change. General shape sensitivities remain open.

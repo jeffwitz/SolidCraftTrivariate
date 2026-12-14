@@ -106,3 +106,44 @@ left the worst cell outside the support of the motion. Moving the internal
 breaks traded a small local improvement for deterioration on neighboring
 cells. No deployment recommended. Tests exercise 50 seeded transformed
 box pairs and invalid steps, breaks and orientation.
+
+## Sliding endpoints and field partitions
+
+Two exploratory operations on an audited study are deliberately separate.
+
+* On two exposed ruled skins a C0 control plane can move along the common
+  ruling direction. Exact integer tests require constant weights per line
+  and positive parallel differences before and after the move. Thus each
+  transverse parameter still sweeps the same segment between fixed ends.
+  Opposite faces stay fixed. Design subregion ownership, volume validity
+  and storage are not certified. Never persist these trials.
+* A field support boundary can move along the original curved geometry
+  without changing any geometry controls. Transport a common break through
+  full intervals in that coordinate, respecting permutations and reversal.
+  Other directions can have partial interfaces. Reject conflicting cycles,
+  embedded landmarks and incompatible layers. Use a matching original
+  two-layer study. The local scan alone does not enforce neighboring traces.
+  A production solve would need integration split at both original geometric
+  knots and new field breaks, and renewed field admission.
+
+For a spacing diagnostic, follow nine parameter lines per parent and maximize
+the smallest relative subarc length across all paths. Estimate length with
+64 and 128 chords. This screens candidates only. A repeated knot does not
+create a short interval. Design contacts and trims must never be displaced
+by such a heuristic. Compare the affine interpolation errors at the same
+physical locations. No mechanical solve or volume norm is implied.
+
+```
+p=scripts/experiments
+python3 $p/slide_trace.py "$STUDY" 309 1 11206879/20000000 --skins lo hi -- 0 -1/4 1/4 -1/2 1/2 -3/4 3/4
+python3 $p/trace_spacing.py "$STUDY" 309 2
+python3 $p/trace_component.py "$STUDY" 309 2 .5 .5625 .9 .95 .98 --grid .001 .01 .5 .99 .999
+python3 $p/slide_trace.py "$STUDY" 309 2 1/2 1/2 9/10 19/20 49/50 --grid .0001 .5 .9999
+python3 -m unittest discover -s tests -p 'test_*gauge*.py'
+```
+
+On the balanced crossing, skin steps -1/2 and ±3/4 failed inverse checks.
+The first dense local grid landed on relocated breaks at .95 and .98
+and was refused. The component stencil avoids exact breaks. Moving a field
+break reduced sampled maxima but increased typical errors. Sampling closer
+to the singular edge still exposed large errors. No production change.

@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 
 const BAD: &str = "transverse_opening_unsupported_partition";
 
-pub(in crate::section_patches) fn apply(
+pub(in crate::section_patches) fn apply<const BALANCED: bool>(
     section: &SectionHistory,
     p: &TransverseProfileRequest,
     prior: &[NativeOperation],
@@ -48,7 +48,7 @@ pub(in crate::section_patches) fn apply(
         _ => return Err(BAD),
     };
     let width = &width + &width;
-    let mut state = super::synchronized::cut::<true>(
+    let mut state = super::synchronized::cut::<true, BALANCED>(
         section,
         &p.entry_face_identity,
         &p.frame,

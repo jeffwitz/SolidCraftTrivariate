@@ -333,3 +333,51 @@ The oracle integrates the original cubic speed and the parallel-area
 increment L d + π d² over the treatment depth. The alternate profile
 keeps a failed 0.25 mm offset as a rollback test. No automatic reduction
 of the requested size is allowed.
+
+## Balanced projection turns and exact local speed gauges
+
+The opt-in `NativeFeature::set_balanced_transverse_profile` uses the same
+two-graph cubic admission rules as a local transverse cut. A turn is a
+projection extremum. Moving that event freely would break monotonicity.
+The free variables here are the speeds on either side of the event and
+the fitting points along each participating arc. On an interval of
+length L with one turning endpoint choose its handle
+δ = min(APPROX, L/3) and the other handle 2L/3 − δ. Their sum cancels the
+cubic term of the shared coordinate exactly. The derivative is linear
+between strictly positive endpoint values. If the fitting budget is exhausted, retry that strip with APPROX divided by 4, 16 and 64, then use the original handles. With two turns use δ at
+both ends. With no turns retain the linear coordinate.
+
+This changes the certified fit, potentially its knots and the number
+of cells. The complete degree-nine enclosure against the input sketches
+remains mandatory, including after subdivision. APPROX is a proposal
+scale here, never a substitute for that enclosure. The guarantee applies
+to each source profile, not to the location of their intersection or
+the computed stresses. Topology, regularity and analysis checks remain
+separate. Existing contexts retain their previous replay rules. A new
+validation context records the balanced policy for a new revision.
+Keep the source document and use a matching reader for the new copy.
+
+```sh
+cargo build --profile iter --example gauge_probe --example solve_polynomial_native
+target/iter/examples/gauge_probe feature.json balanced.json
+python3 scripts/solve_native.py --model balanced.json --job job.json --engine rust \
+  --field certified-polynomial-q2-c0 --desktop --rust-polynomial target/iter/examples/solve_polynomial_native \
+  --output balanced-study
+cargo test --profile iter --test perforated_section seeded_balanced_turns -- --ignored
+```
+
+The example requires a transverse first edit, replays the following edits
+and refuses an unchanged body, inconsistent replay or an existing destination.
+Resolve supports and loads from design identities again after rebuilding.
+
+For a separate exact local experiment, run
+`python3 scripts/experiments/sweep_gauge.py STUDY CELL AXIS --point U V W`.
+On a full unit Bézier span multiply homogeneous control line i by
+aᶦ bᵖ⁻ⁱ for positive integers a,b. The resulting map evaluates the
+original at at/(b(1−t)+at). This moves interior samples on the same
+curve, fixing both ends and their tangent directions. The diagnostic
+compares the same endpoint, away from singular rails. It does not update
+the atlas. Applying this on a shared tangent would require transporting
+the parameter change to every matching trace. A speed change alone
+cannot separate parallel directions. Run the independent identity test
+with `python3 -m unittest discover -s tests -p test_sweep_gauge.py`.

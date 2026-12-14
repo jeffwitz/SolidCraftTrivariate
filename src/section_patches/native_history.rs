@@ -365,6 +365,7 @@ pub(crate) enum CrossingPolicy {
     Compact,
     Local,
     Tangent,
+    Balanced,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -644,19 +645,21 @@ fn apply_cap_treatment(
     }
     if let [NativeOperation::TransverseProfile { request }, prior @ .., _] = requests {
         if selection.wall_feature == format!("feature/{}/wall", request.contour) {
-            if crossing_policy != CrossingPolicy::Tangent {
+            if !matches!(
+                crossing_policy,
+                CrossingPolicy::Tangent | CrossingPolicy::Balanced
+            ) {
                 return Err("transverse_opening_requires_new_cut");
             }
             let section = source
                 .and_then(Source::section_definition)
                 .ok_or("native_cap_no_plain_span")?;
-            let body = super::transverse_profile::opening::apply(
-                section,
-                request,
-                prior,
-                selection,
-                edge_operation,
-            )?;
+            let apply = if crossing_policy == CrossingPolicy::Balanced {
+                super::transverse_profile::opening::apply::<true>
+            } else {
+                super::transverse_profile::opening::apply::<false>
+            };
+            let body = apply(section, request, prior, selection, edge_operation)?;
             // The new slab changes the sweep partition. Even a reused
             // parent name is retired when its controls have changed.
             let edit = NativeEdit {
@@ -910,9 +913,11 @@ fn apply(
             let construct = if crossing_policy == CrossingPolicy::Layered {
                 super::transverse_profile_cut
             } else if crossing_policy == CrossingPolicy::Local {
-                super::transverse_profile::local_cut::<false>
+                super::transverse_profile::local_cut::<false, false>
             } else if crossing_policy == CrossingPolicy::Tangent {
-                super::transverse_profile::local_cut::<true>
+                super::transverse_profile::local_cut::<true, false>
+            } else if crossing_policy == CrossingPolicy::Balanced {
+                super::transverse_profile::local_cut::<true, true>
             } else {
                 super::transverse_profile_cut_compact
             };

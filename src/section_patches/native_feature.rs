@@ -53,6 +53,8 @@ fn validation_context(edits: &[NativeEdit], crossing_policy: CrossingPolicy) -> 
     {
         base.push_str(if crossing_policy == CrossingPolicy::Layered {
             ";transverse-profile-repartition-v1"
+        } else if crossing_policy == CrossingPolicy::Balanced {
+            ";transverse-profile-balanced-v5"
         } else if crossing_policy == CrossingPolicy::Tangent {
             ";transverse-profile-tangent-v4"
         } else if crossing_policy == CrossingPolicy::Local {
@@ -303,6 +305,14 @@ impl NativeFeature {
         request: TransverseProfileRequest,
     ) -> Result<CutReport> {
         self.set_crossing(request, CrossingPolicy::Tangent)
+    }
+
+    /// Rebuild the crossing with a quadratic sweep coordinate at isolated turns.
+    pub fn set_balanced_transverse_profile(
+        &mut self,
+        request: TransverseProfileRequest,
+    ) -> Result<CutReport> {
+        self.set_crossing(request, CrossingPolicy::Balanced)
     }
 
     fn set_crossing(
@@ -762,6 +772,7 @@ impl NativeFeature {
             CrossingPolicy::Layered,
             CrossingPolicy::Local,
             CrossingPolicy::Tangent,
+            CrossingPolicy::Balanced,
         ]
         .into_iter()
         .find(|mode| stored_context == validation_context(&edits, *mode)) else {

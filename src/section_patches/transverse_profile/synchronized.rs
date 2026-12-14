@@ -48,7 +48,7 @@ struct Strip<'a> {
     x: Vec<Q>,
     walls: [Vec<(&'a str, Vec<Q>)>; 2],
 }
-fn strips<'a, const TANGENT: bool>(
+fn strips<'a, const TANGENT: bool, const BALANCED: bool>(
     s: &'a [Sweep; 2],
     bounds: &Bounds,
     floor: &Q,
@@ -78,27 +78,8 @@ fn strips<'a, const TANGENT: bool>(
         }
         let pole = [0, 1].map(|i| s.iter().any(|a| a.ends[i] == w[i]));
         let d = (&w[1] - &w[0]) / Q::from_integer(3.into());
-        let delta = Q::new(
-            crate::tolerance::QUANTUM.numerator.into(),
-            crate::tolerance::QUANTUM.denominator.into(),
-        )
-        .min(d.clone());
-        let x = [
-            w[0].clone(),
-            &w[0] + if pole[0] { &delta } else { &d },
-            &w[1] - if pole[1] { &delta } else { &d },
-            w[1].clone(),
-        ];
-        let mut r = Strip {
-            x: vec![],
-            walls: arcs
-                .each_ref()
-                .map(|v| v.iter().map(|b| (b.id.as_str(), vec![])).collect()),
-        };
-        // Only a foreign turn imposes a quantum-sized handle on an
-        // otherwise regular graph. Pass the event to both adjacent strips.
         let joints = [0, 1].map(|i| TANGENT && s.iter().any(|a| a.ends.contains(&w[i])));
-        refine(&arcs, x, &mut r, 0, joints)?;
+        let mut r = fit_strip::<BALANCED>(&arcs, w, pole, joints, d)?;
         for (i, pair) in r.walls.iter_mut().enumerate() {
             if pair.is_empty() {
                 continue;
@@ -122,6 +103,60 @@ fn strips<'a, const TANGENT: bool>(
         out.push(r)
     }
     Ok(out)
+}
+
+fn fit_strip<'a, const BALANCED: bool>(
+    arcs: &[Vec<&'a Branch>; 2],
+    w: &[Q],
+    pole: [bool; 2],
+    joints: [bool; 2],
+    d: Q,
+) -> Result<Strip<'a>> {
+    let attempt = |divisor: Option<i128>| -> Result<Strip<'a>> {
+        let step = if divisor.is_some() {
+            crate::tolerance::APPROX
+        } else {
+            crate::tolerance::QUANTUM
+        };
+        let delta = Q::new(
+            step.numerator.into(),
+            (step.denominator * divisor.unwrap_or(1)).into(),
+        )
+        .min(d.clone());
+        // At one turn the endpoint handles must sum to 2L/3 to cancel
+        // the cubic coefficient. Both derivatives stay strictly positive.
+        let d = if divisor.is_some() && pole[0] != pole[1] {
+            &d + &d - &delta
+        } else {
+            d.clone()
+        };
+        let x = [
+            w[0].clone(),
+            &w[0] + if pole[0] { &delta } else { &d },
+            &w[1] - if pole[1] { &delta } else { &d },
+            w[1].clone(),
+        ];
+        let mut r = Strip {
+            x: vec![],
+            walls: arcs
+                .each_ref()
+                .map(|v| v.iter().map(|b| (b.id.as_str(), vec![])).collect()),
+        };
+        // Only a foreign turn imposes a short handle on an
+        // otherwise regular graph. Pass the event to both adjacent strips.
+
+        refine(arcs, x, &mut r, 0, joints)?;
+        Ok(r)
+    };
+    if BALANCED && pole.contains(&true) {
+        for scale in [1, 4, 16, 64] {
+            match attempt(Some(scale)) {
+                Err("crossing_approximation_budget") => continue,
+                outcome => return outcome,
+            }
+        }
+    }
+    attempt(None)
 }
 
 fn refine(
@@ -282,7 +317,7 @@ fn fill(out: &mut Vec<NurbsVolume>, s: &Strip, b: &Bounds, f: &Q, band: Option<&
     }
     Ok(())
 }
-fn assemble<const TANGENT: bool>(
+fn assemble<const TANGENT: bool, const BALANCED: bool>(
     stock: &NurbsBody,
     b: &Bounds,
     s: &[Sweep; 2],
@@ -291,7 +326,7 @@ fn assemble<const TANGENT: bool>(
 ) -> Result<NurbsBody> {
     let mut parents = vec![];
     let mut owners = std::collections::BTreeMap::new();
-    let rows = strips::<TANGENT>(s, b, floor)?;
+    let rows = strips::<TANGENT, BALANCED>(s, b, floor)?;
     for r in &rows {
         let n = parents.len();
         fill(&mut parents, r, b, floor, band)?;
@@ -403,7 +438,7 @@ fn assemble<const TANGENT: bool>(
     body.validate_interface_orientation()?;
     Ok(body)
 }
-pub(super) fn cut<const TANGENT: bool>(
+pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
     section: &SectionHistory,
     entry: &str,
     frame: &PocketFrame,
@@ -444,7 +479,7 @@ pub(super) fn cut<const TANGENT: bool>(
     if s[0].ends[1] <= s[1].ends[0] || s[1].ends[1] <= s[0].ends[0] {
         return Err(NO);
     }
-    let mut body = assemble::<TANGENT>(&stock, &bounds, &s, &floor, band)?;
+    let mut body = assemble::<TANGENT, BALANCED>(&stock, &bounds, &s, &floor, band)?;
     world(&mut body, frame)?;
     Ok(body)
 }

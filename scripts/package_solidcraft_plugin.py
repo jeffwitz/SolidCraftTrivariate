@@ -61,6 +61,7 @@ ENGLISH = {
     "G+Smo — cartes régulières": "G+Smo — regular maps",
     "MFEM — cartes régulières": "MFEM — regular maps",
     "Quadrature (points par direction)": "Quadrature (points per direction)",
+    "C¹ automatique aux interfaces compatibles (Rust)": "Automatic C¹ at compatible interfaces (Rust)",
     "Raffinement h (Rust uniquement)": "h refinement (Rust only)",
     "État du calcul": "Solution status",
     "Consultez le calcul associé à la révision actuelle.": "Inspect the solution for the current revision.",

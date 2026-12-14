@@ -1073,6 +1073,6 @@ mod polynomial;
 pub use polynomial::{
     solve_certified_auto_continuity, solve_certified_body, solve_certified_polynomial_native,
     solve_certified_polynomial_native_at_h_level, solve_certified_subdivisions,
-    solve_certified_thb, solve_composed_body, solve_desktop_polynomial, solve_polynomial_native,
-    SingularQuadrature,
+    solve_certified_thb, solve_composed_body, solve_desktop_auto, solve_desktop_polynomial,
+    solve_polynomial_native, SingularQuadrature,
 };

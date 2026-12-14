@@ -111,6 +111,8 @@ def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, a
         args.extend(["--subdivisions", str(subdivisions)])
     if auto_continuity:
         args.append("--auto-continuity")
+    elif "--desktop" in args:
+        args.append("--no-auto-continuity")
     if engine == "rust" and h_level:
         args.extend(["--h-level", str(h_level)])
     keys = (
@@ -193,7 +195,11 @@ class Companion:
             raise ValueError("Niveau de raffinement h invalide.")
         if h_level and engine != "rust":
             raise ValueError("Le raffinement h est actuellement disponible avec Rust uniquement.")
-        meta.update(engine=engine, field=field, analysis_h_level=h_level)
+        # Legacy requests have no choice in their study digest and remain C0.
+        auto = request.get("auto_continuity", False)
+        if type(auto) is not bool or (auto and (engine != "rust" or field != "certified-polynomial-q2-c0")):
+            raise ValueError("La continuité automatique exige le moteur Rust certifié.")
+        meta.update(engine=engine, field=field, analysis_h_level=h_level, auto_continuity=auto)
         self.record("running", "Calcul en cours.", meta)
         if engine not in engines(self.tools):
             raise ValueError("Ce moteur de calcul est indisponible sur ce poste.")
@@ -228,10 +234,16 @@ class Companion:
         )
         self.record("running", "Assemblage et résolution en cours.", meta)
         output = solve_native(
-            run, feature_path, job_path, engine, field, self.tools, h_level, desktop=True
+            run, feature_path, job_path, engine, field, self.tools, h_level, auto_continuity=auto, desktop=True
         )
         meta.update(read_json(run / "timing.json"))
         summary = read_json(output / "result.json")
+        if (summary.get("continuity") == "auto") != auto:
+            raise ValueError("La continuité du résultat ne correspond pas à la demande.")
+        for key in ("continuity", "field_basis", "c1_faces",
+                    "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
+            if key in summary:
+                meta[key] = summary[key]
         if "target_relative_residual" in summary:
             meta.update(target_relative_residual=summary["target_relative_residual"],
                         relative_residual=summary["relative_residual"])
@@ -256,6 +268,8 @@ class Companion:
     def record(self, state, message, data):
         if state == "complete" and "simulation_seconds" in data:
             message += f" Calcul : {data['simulation_seconds']:.2f} s."
+        if state == "complete" and data.get("auto_continuity"):
+            message += f" C¹ : {data['c1_faces']} · C⁰ : {data['c0_only_faces']} · {data['free_dofs']} DDL libres."
         receipt = self.status(state, message, **data)
         write_json(self.receipt, receipt)
         if "folder" in data:

@@ -72,8 +72,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             _ => return Err("unknown polynomial solve options".into()),
         }
     }
-    if desktop && (auto || rule.is_none() || subdivisions.is_some() || thb.is_some()) {
-        return Err("desktop requires certified uniform C0".into());
+    if desktop && (rule.is_none() || subdivisions.is_some() || thb.is_some()) {
+        return Err("desktop requires certified uniform refinement".into());
     }
     if subdivisions.is_some() && (rule.is_none() || h_level_given) {
         return Err("subdivisions require --certified and exclude --h-level".into());
@@ -106,7 +106,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Err("h refinement and stiffness diagnostics require --certified".into())
             }
             None => solve_polynomial_native(&feature, &job)?,
-            Some(rule) => match (if desktop {
+            Some(rule) => match (if desktop && auto {
+                solidcraft_trivariate::mechanical_job::solve_desktop_auto
+            } else if desktop {
                 solidcraft_trivariate::mechanical_job::solve_desktop_polynomial
             } else if auto {
                 solidcraft_trivariate::mechanical_job::solve_certified_auto_continuity

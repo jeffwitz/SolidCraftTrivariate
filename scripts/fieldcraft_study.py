@@ -162,7 +162,7 @@ def new_study(path):
         order=8,
         analysis_h_level=0,
         analysis_subdivisions=1,
-        auto_continuity=False,
+        auto_continuity=True,
         fixed="start" if "start" in names else "",
         loaded="end" if "end" in names else "",
     )
@@ -279,7 +279,9 @@ def execute(folder, data, mode):
         "rust",
         field,
         {"rust-polynomial": BIN / "examples/solve_polynomial_native"},
-        subdivisions=steps,
+        subdivisions=None if steps == 1 << level else steps,
+        h_level=level if steps == 1 << level else 0,
+        desktop=steps == 1 << level,
         auto_continuity=auto,
     )
     result = read_json(solution / "result.json")
@@ -314,6 +316,9 @@ def execute(folder, data, mode):
         parent_jump_rms_mpa=rms,
         jump_sample_order=diagnostic.get("order"),
     )
+    for key in ("target_relative_residual", "relative_residual"):
+        if key in result:
+            receipt[key] = result[key]
     refinement = f"n={steps}"
     if "analysis_h_level" in result:
         receipt["analysis_h_level"] = result["analysis_h_level"]

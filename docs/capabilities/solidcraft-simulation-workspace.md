@@ -9,8 +9,11 @@ The host owns the viewport, picking, browser, ribbon and parameter dialogs.
 3. Select the face(s) to load, press **Traction**, set the three components
    in MPa and apply. The coordinates refer to the native body axes.
 4. Choose **Calculer**, the engine, quadrature order (1–32 points per
-   direction), and h level. Rust defaults to certified polynomial Q2/C0 at
-   h0 and accepts exact uniform h levels within the job's cell budget. The
+   direction), and h level. Rust defaults to certified polynomial Q2 with selective C¹ at
+   h0 and accepts exact uniform h levels within the job's cell budget.
+   Clear **Automatic C¹ at compatible interfaces (Rust)** for the C⁰ reference.
+   The choice participates in the study digest. A legacy request without the
+   flag retains its original C⁰ meaning. The external engines stay C⁰. The
    temporary analysis geometry preserves the native NURBS maps and history.
    Gauss/Duffy remains independently selected per certified cell. G+Smo and
    MFEM currently use h0 and their regular polynomial Q2/C0 profile. Each
@@ -63,7 +66,7 @@ Explicit operator overrides (`SOLIDCRAFT_RUST_POLYNOMIAL` and
 `SOLIDCRAFT_PREPARE_REGULAR`) take precedence. Mixing revisions can cause a
 valid edit to fail when the solver replays the history.
 
-SolidCraft requests `--desktop` for uniform certified Rust Q2 C0 studies.
+SolidCraft requests `--desktop` for uniform certified Rust Q2 studies.
 Its relative reduced equilibrium target is 1e-11. The reference CLI without
 that flag keeps 1e-12. On strongly graded cells a recursive CG residual can
 be much smaller than the residual recomputed from the stored displacement.
@@ -71,4 +74,4 @@ Both paths check the latter and refuse an unconverged solution after 20,000
 iterations. Desktop results and receipts retain `target_relative_residual`
 and `relative_residual`. This measures linear equilibrium only. Geometry,
 quadrature, mechanical discretization and map admission are unchanged.
-The flag excludes THB, automatic continuity and explicit subdivision counts.
+The flag excludes THB and explicit subdivision counts. Use `--desktop --no-auto-continuity` for uniform C⁰.

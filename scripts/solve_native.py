@@ -28,18 +28,20 @@ def main():
     parser.add_argument("--mfem-adapter", type=Path, default=Path(__file__).resolve().parents[1]/"tools/mfem/common_job.py")
     parser.add_argument("--quadrature", choices=("auto", "tensor"),
                         help="certified-cell integration; default auto")
-    parser.add_argument("--auto-continuity", action="store_true", help="match certified Q2 gradients on compatible Rust faces")
+    parser.add_argument("--auto-continuity", action=argparse.BooleanOptionalAction, help="match certified Q2 gradients on compatible Rust faces (default for --desktop)")
     parser.add_argument("--subdivisions", type=int, help="uniform pieces per certified cell axis, instead of --h-level")
     parser.add_argument("--h-level", type=int,
                         help="uniform exact h refinement for certified Rust Q2 C0")
     parser.add_argument("--stiffness", action="store_true", help="include diagnostic block CSR and nodal loads")
-    parser.add_argument("--desktop", action="store_true", help="interactive certified Rust C0 equilibrium target")
+    parser.add_argument("--desktop", action="store_true", help="interactive certified Rust equilibrium target")
     args = parser.parse_args()
+    if args.auto_continuity is None:
+        args.auto_continuity = args.desktop
     certified = args.field == "certified-polynomial-q2-c0"
     if args.subdivisions is not None and (not certified or args.h_level is not None or args.subdivisions < 1):
         parser.error("positive --subdivisions requires certified polynomial Rust and excludes --h-level")
-    if args.desktop and (not certified or args.auto_continuity or args.subdivisions is not None):
-        parser.error("--desktop requires certified uniform Rust C0")
+    if args.desktop and (not certified or args.subdivisions is not None):
+        parser.error("--desktop requires certified uniform Rust")
     if args.auto_continuity and not certified:
         parser.error("automatic continuity requires the certified Rust polynomial profile")
     if certified and args.engine != "rust":

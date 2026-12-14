@@ -225,6 +225,17 @@ fn reduce(n: usize, rows: Vec<Row>) -> Result<Lift> {
         .map(|r| r.into_iter().map(|(i, x)| (rank[i], x)).collect())
         .collect::<Vec<_>>();
     let (map, free) = nullspace(n, &permuted)?;
+    // A convex endpoint interpolation preserves the coefficient range.
+    // If elimination chains instead extrapolate, repivot the same exact
+    // equations before converting any coefficient for the solver.
+    let (map, free) = if map
+        .iter()
+        .any(|row| row.values().any(|q| q.numerator() < 0))
+    {
+        crate::spline_constraints::conditioned_kernel(n, &permuted)?
+    } else {
+        (map, free)
+    };
     let mut free_roots: Vec<_> = free.iter().map(|&j| order[j]).collect();
     free_roots.sort_unstable();
     let lines = (0..n)
@@ -249,24 +260,14 @@ fn reduce(n: usize, rows: Vec<Row>) -> Result<Lift> {
 pub(super) fn nodal(s: &Space, base: Lift) -> Result<Lift> {
     let mut lines = vec![None; s.ndof];
     for c in &s.cells {
-        let mut local = c
-            .dofs
-            .map(|d| base.lines[d].terms.iter().copied().collect::<Row>());
-        for axis in 0..3 {
-            let stride = [9, 3, 1][axis];
-            for i in 0..27 {
-                if index(i)[axis] != 1 {
-                    continue;
-                }
-                let mut row = Row::new();
-                for (j, m) in [(i - stride, 1), (i, 2), (i + stride, 1)] {
-                    for (&k, &v) in &local[j] {
-                        add(&mut row, k, v.checked_mul(Ratio::new(m, 4)?)?)?;
-                    }
-                }
-                local[i] = row;
-            }
-        }
+        let local = match small_rows(c, &base) {
+            Err(
+                "rational addition overflow"
+                | "rational denominator overflow"
+                | "rational multiplication overflow",
+            ) => wide_rows(c, &base)?,
+            other => other?,
+        };
         for (dof, row) in c.dofs.into_iter().zip(local) {
             let line = LiftLine {
                 dof,
@@ -286,4 +287,104 @@ pub(super) fn nodal(s: &Space, base: Lift) -> Result<Lift> {
             .collect::<Option<Vec<_>>>()
             .ok_or("missing Q2 node")?,
     })
+}
+
+fn small_rows(c: &Cell, base: &Lift) -> Result<[Row; 27]> {
+    let mut local = c
+        .dofs
+        .map(|d| base.lines[d].terms.iter().copied().collect::<Row>());
+    for axis in 0..3 {
+        let stride = [9, 3, 1][axis];
+        for i in 0..27 {
+            if index(i)[axis] != 1 {
+                continue;
+            }
+            let mut row = Row::new();
+            for (j, m) in [(i - stride, 1), (i, 2), (i + stride, 1)] {
+                for (&k, &v) in &local[j] {
+                    add(&mut row, k, v.checked_mul(Ratio::new(m, 4)?)?)?;
+                }
+            }
+            local[i] = row;
+        }
+    }
+    Ok(local)
+}
+
+// Evaluate the tensor stencil exactly before packing the final solver rows.
+// No rounded coefficient is fed back to the jet or support elimination.
+fn wide_rows(c: &Cell, base: &Lift) -> Result<[Row; 27]> {
+    let mut local = c.dofs.map(|d| {
+        base.lines[d]
+            .terms
+            .iter()
+            .map(|&(i, v)| (i, rational(v)))
+            .collect::<BTreeMap<_, _>>()
+    });
+    for (axis, stride) in [9, 3, 1].into_iter().enumerate() {
+        for i in 0..27 {
+            if index(i)[axis] != 1 {
+                continue;
+            }
+            let mut row = BTreeMap::<usize, Q>::new();
+            for (j, m) in [(i - stride, 1), (i, 2), (i + stride, 1)] {
+                let w = Q::new(m.into(), 4.into());
+                for (&k, v) in &local[j] {
+                    *row.entry(k).or_default() += v * &w;
+                }
+            }
+            local[i] = row;
+        }
+    }
+    let mut rows = std::array::from_fn(|_| Row::new());
+    for (out, terms) in rows.iter_mut().zip(local) {
+        for (k, v) in terms {
+            if !v.is_zero() {
+                out.insert(k, solver_ratio(&v)?);
+            }
+        }
+    }
+    Ok(rows)
+}
+
+fn solver_ratio(v: &Q) -> Result<Ratio> {
+    use num_traits::ToPrimitive;
+    if let Ok(r) = stored(v) {
+        return Ok(r);
+    }
+    let error = "nodal lift outside solver fraction budget";
+    let x = v
+        .to_f64()
+        .filter(|x| x.is_finite() && *x != 0.)
+        .ok_or(error)?;
+    let center = Q::from_float(x).ok_or(error)?;
+    let quarter = Q::new(1.into(), 4.into());
+    let lo = &center - (&center - Q::from_float(x.next_down()).ok_or(error)?) * &quarter;
+    let hi = &center + (Q::from_float(x.next_up()).ok_or(error)? - &center) * &quarter;
+    let simple = crate::exact::simplest_rational_between(&lo, &hi).ok_or(error)?;
+    let r = stored(&simple)?;
+    if r.numerator() as f64 / r.denominator() as f64 != x {
+        return Err(error);
+    }
+    Ok(r)
+}
+
+#[test]
+fn automatic_continuity_packs_only_equivalent_solver_coefficients() {
+    use num_bigint::BigInt;
+    use num_traits::ToPrimitive;
+    let mut seed = 0x7a3d_510bu64;
+    let den = BigInt::from(1u8) << 192usize;
+    for _ in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let sign = if seed & 1 == 0 { 1 } else { -1 };
+        let v = Q::new((BigInt::from(seed) << 129usize) + 1, den.clone()) * BigInt::from(sign);
+        assert!(stored(&v).is_err());
+        let r = solver_ratio(&v).unwrap();
+        assert_eq!(
+            r.numerator() as f64 / r.denominator() as f64,
+            v.to_f64().unwrap()
+        );
+    }
+    assert!(solver_ratio(&Q::new(1.into(), den)).is_err());
 }

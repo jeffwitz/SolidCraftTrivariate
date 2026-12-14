@@ -469,6 +469,7 @@ fn run_geometry(
         rule.is_some(),
         field,
     )?;
+
     let continuity = auto.then(|| continuity::plan(body, &space)).transpose()?;
     let hierarchy = local
         .map(|(focus, target)| thb::build(&space, steps, focus, target, &fixed))
@@ -762,6 +763,17 @@ mod shaft_exact;
 #[path = "../../tests/references/shaft_weights.rs"]
 mod shaft_weights;
 
+/// Interactive certified selective continuity.
+pub fn solve_desktop_auto(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    h_level: usize,
+    diagnostic: bool,
+) -> Result<Json> {
+    run_desktop(feature, job, rule, h_level, diagnostic, true)
+}
+
 /// Interactive uniform C0 profile. Keep the requested and measured residuals together.
 pub fn solve_desktop_polynomial(
     feature: &Json,
@@ -769,6 +781,16 @@ pub fn solve_desktop_polynomial(
     rule: SingularQuadrature,
     h_level: usize,
     diagnostic: bool,
+) -> Result<Json> {
+    run_desktop(feature, job, rule, h_level, diagnostic, false)
+}
+fn run_desktop(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    h_level: usize,
+    diagnostic: bool,
+    auto: bool,
 ) -> Result<Json> {
     let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
     let target = crate::tolerance::DESKTOP_RESIDUAL;
@@ -779,7 +801,7 @@ pub fn solve_desktop_polynomial(
         Some(rule),
         diagnostic,
         refinement::factor(h_level)?,
-        false,
+        auto,
         None,
         |_, v| v,
         target,

@@ -2,7 +2,12 @@
 
 **Capability.** Optional on the certified Rust path only. Start from the
 existing conforming temporary cells, unchanged native geometry, existing
-material, supports, loads and Gauss/Duffy plan. C⁰ remains the default.
+material, supports, loads and Gauss/Duffy plan. SolidCraft 0.6.20 plugin studies and new FieldCraft studies request
+selective C¹ by default with the certified Rust engine. Unchecked, the
+same control requests C⁰. The reference CLI keeps C⁰ unless requested.
+The `scripts/solve_native.py --desktop` profile defaults to selective C¹.
+The h level stays independent. A single uniform 3D split creates eight
+times as many cells, even where no gradient constraints are admissible.
 Neither visual smoothing nor an edit to the parent knots is involved.
 
 ## Exact sufficient test
@@ -68,3 +73,19 @@ only supplies an h level for powers of two. FieldCraft exposes counts
 1 through 8, including non-dyadic counts. Run the polynomial library
 tests for 50 transformed multispan pairs at three subdivisions, the
 independent tensor dimension check and the invalid budget cases.
+
+## Conditioning and coefficient storage
+
+When the first elimination extrapolates (negative weights), the conditioned
+kernel reorders pivots for the same continuity equations. Rank and constraint
+checks remain exact. If checked i128 arithmetic overflows during Bernstein
+to nodal conversion, recompute the cell with arbitrary precision rationals.
+Only pack the final solver coefficients. When a reduced fraction cannot fit,
+use the shared simplest_rational_between routine within a quarter of the
+distance to each neighboring binary64 value around the rounded coefficient.
+Check that casting and dividing the stored pair yields that same finite
+nonzero value. Refuse an unavailable representation. Geometry, physical
+jet equations and essential constraints remain unchanged.
+
+A converged algebraic residual does not qualify local stress peaks. Check
+one-sided traces at remaining C⁰ interfaces, especially on thin spans.

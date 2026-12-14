@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUEST = "simulation-request.json"
@@ -118,7 +119,11 @@ def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, a
     for key in keys:
         args.extend(["--" + key, tools[key]])
     with (run / "solve.log").open("w") as log:
-        result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT)
+        started = time.monotonic()
+        try:
+            result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT)
+        finally:
+            write_json(run / "timing.json", {"simulation_seconds": time.monotonic() - started})
     if result.returncode:
         diagnostic = (run / "solve.log").read_text()[-1600:].strip()
         if "strict positive Jacobian certificate" in diagnostic:
@@ -225,6 +230,7 @@ class Companion:
         output = solve_native(
             run, feature_path, job_path, engine, field, self.tools, h_level, desktop=True
         )
+        meta.update(read_json(run / "timing.json"))
         summary = read_json(output / "result.json")
         if "target_relative_residual" in summary:
             meta.update(target_relative_residual=summary["target_relative_residual"],
@@ -248,6 +254,8 @@ class Companion:
         self.record("complete", "Calcul terminé. Les champs sont disponibles.", meta)
 
     def record(self, state, message, data):
+        if state == "complete" and "simulation_seconds" in data:
+            message += f" Calcul : {data['simulation_seconds']:.2f} s."
         receipt = self.status(state, message, **data)
         write_json(self.receipt, receipt)
         if "folder" in data:
@@ -341,6 +349,10 @@ class Companion:
                                 for k, v in old.items()
                                 if k not in ("state", "available", "engines", "message")
                             }
+                    if "folder" in meta:
+                        timing = Path(meta["folder"]) / "timing.json"
+                        if timing.is_file():
+                            meta.update(read_json(timing))
                     self.record("failed", str(error), meta)
                 elif self.receipt.exists():
                     last = read_json(self.receipt)

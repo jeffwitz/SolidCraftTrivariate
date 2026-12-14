@@ -128,7 +128,12 @@ class NativeArchiveTests(unittest.TestCase):
                 receipt = dict(engine="rust", field="polynomial-q2-c0", uuid="test",
                                revision=str(index), study_id=str(index), body_digest=str(index),
                                job_sha256="job", energy_n_mm=1., reactions_n=[1.,0.,0.], free_dofs=12)
+                if index:
+                    receipt["simulation_seconds"] = index / 4
                 export_archive(source, receipt, cli, out)
+                with ZipFile(out) as archive:
+                    self.assertEqual(json.loads(archive.comment).get("simulation_seconds"),
+                                     receipt.get("simulation_seconds"))
                 compare_archive(source, out, receipt)
             before = out.read_bytes()
             with self.assertRaises(ValueError):

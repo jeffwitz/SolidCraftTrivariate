@@ -65,7 +65,7 @@ def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
     keys = ("engine", "field", "uuid", "revision", "study_id", "body_digest",
             "job_sha256", "energy_n_mm", "reactions_n", "free_dofs")
     provenance = {key: receipt[key] for key in keys}
-    for key in ("relative_residual", "target_relative_residual", "analysis_subdivisions", "continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs", "analysis_h_level", "parent_jump_rms_mpa", "jump_sample_order"):
+    for key in ("simulation_seconds", "relative_residual", "target_relative_residual", "analysis_subdivisions", "continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs", "analysis_h_level", "parent_jump_rms_mpa", "jump_sample_order"):
         if key in receipt:
             provenance[key] = receipt[key]
     provenance["source_vtu_sha256"] = sha256(source)

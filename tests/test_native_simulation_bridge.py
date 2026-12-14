@@ -93,6 +93,18 @@ class NativeCompanionTests(unittest.TestCase):
             self.assertTrue(self.worker.consume())
         return self.status()
 
+    def test_elapsed_time_ends_before_visualization_and_survives_restart(self):
+        with patch.object(bridge, "time") as clock:
+            clock.monotonic.side_effect = [105.75, 120.0]
+            result = self.simulate(self.request)
+        self.assertEqual(result["simulation_seconds"], 14.25)
+        self.assertIn("14.25 s", result["message"])
+        folder = Path(result["folder"])
+        for name in ("timing.json", "receipt.json"):
+            self.assertEqual(bridge.read_json(folder / name)["simulation_seconds"], 14.25)
+        self.worker.start()
+        self.assertEqual(self.status()["simulation_seconds"], 14.25)
+
     def test_h_level_is_passed_to_the_rust_solver_and_recorded(self):
         request = self.make_request(210000)
         request["analysis_h_level"] = 1

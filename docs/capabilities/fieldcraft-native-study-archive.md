@@ -67,7 +67,19 @@ Restart SolidCraft through the compact desktop launcher. Explicit app or
 CLI settings take precedence. Without the complete optional pair the
 existing PATH and stock kit discovery rules apply.
 
-Open Results on a completed study. Select a field and component in
+Open Results on a completed study. Under **Display**, choose **Shading**
+(colored surfaces without mesh lines, the opening view), **Wireframe**
+(edges only) or **Both** (surfaces and edges). This view setting leaves
+the analysis and stored fields intact.
+
+The desktop measures elapsed wall time in seconds around the native
+analysis driver, including input preparation, assembly and solution.
+Queueing, post-processing, VTU conversion and window startup are excluded.
+Find `simulation_seconds` in the study’s `timing.json`, completed
+`receipt.json` and FieldCraft archive provenance. Reopening a result does
+not restart the timer. Earlier archives have no measured time.
+
+Select a field and component in
 External Results. Original, True scale and Auto × change only the display.
 Auto targets peak motion of 5% of the grid diagonal, subject to the desktop
 scale limit. Section X/Y/Z cuts the displayed grid. Move the plane, flip

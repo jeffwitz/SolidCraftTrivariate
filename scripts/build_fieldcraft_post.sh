@@ -17,6 +17,9 @@ git apply "$patch"
 study="$root/tools/fieldcraft/iga-study.patch"
 git apply --check "$study"
 git apply "$study"
+display="$root/tools/fieldcraft/result-display.patch"
+git apply --check "$display"
+git apply "$display"
 cargo build --release --locked --target-dir "$root/target" --manifest-path "$root/Cargo.toml" --bin solidcraft-trivariate --example solve_polynomial_native --example fieldcraft_variant
 export CARGO_TARGET_DIR="$base/fieldcraft-build" CARGO_PROFILE_DEV_DEBUG=0
 cargo build --locked --bin fieldcraft --bin fieldcraft-cli
@@ -29,7 +32,7 @@ for bin in fieldcraft fieldcraft-cli; do
     mv "$dest/bin/$bin.new" "$dest/bin/$bin"
 done
 echo "$rev" > "$dest/revision"
-sha256sum "$patch" "$study" >> "$dest/revision"
+sha256sum "$patch" "$study" "$display" >> "$dest/revision"
 echo "Installed $dest/bin from $src"
 mkdir -p "$dest/scripts/native_analysis" "$dest/target/release/examples"
 install -m755 "$root/target/release/solidcraft-trivariate" "$dest/target/release/"

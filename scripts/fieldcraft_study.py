@@ -306,6 +306,7 @@ def execute(folder, data, mode):
         body_digest=f["body_digest"],
         job_sha256=sha256(job),
         study_id=out.name,
+        simulation_seconds=read_json(out / "timing.json")["simulation_seconds"],
         energy_n_mm=result["strain_energy_n_mm"],
         reactions_n=result["reaction_force_n"],
         free_dofs=result["free_dofs"],
@@ -329,7 +330,7 @@ def execute(folder, data, mode):
         path=str(archive),
         summary=f"{out.name} · {refinement} · {receipt['free_dofs']} "
         + label("DDL libres\nÉnergie", "free DOFs\nEnergy")
-        + f" {receipt['energy_n_mm']:.8g} N·mm\n{jump} (RMS q4) · {status}" + detail,
+        + f" {receipt['energy_n_mm']:.8g} N·mm · {receipt['simulation_seconds']:.2f} s\n{jump} (RMS q4) · {status}" + detail,
     )
 
 

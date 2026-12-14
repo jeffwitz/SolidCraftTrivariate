@@ -147,3 +147,28 @@ The first dense local grid landed on relocated breaks at .95 and .98
 and was refused. The component stencil avoids exact breaks. Moving a field
 break reduced sampled maxima but increased typical errors. Sampling closer
 to the singular edge still exposed large errors. No production change.
+
+## Combined spacing diagnostic
+
+Run both decisions on the same original study. Test local ruled skin steps
+from -8/32 through 8/32. Maximize the minimum relative chord on nine
+sample lines subject to no increase in the largest sampled Jacobian
+condition number. Independently estimate the common field break from the
+original component with 128 chords. Cross these choices with the initial
+settings and optional extra field breaks. Only the local parent changes
+its chart. All other component errors are reused for the corresponding
+field break. Re-invert the original physical stencil on the modified
+parent, including points that switch cells. Refuse a trial on failed
+inversion or ambiguous membership.
+
+```
+OPENBLAS_NUM_THREADS=1 python3 scripts/experiments/combined_spacing.py "$STUDY" 309 1 11206879/20000000 2 lo hi .95 .98
+python3 -m unittest discover -s tests -p test_combined_spacing.py
+```
+
+The test exercises 50 transformed boxes and an invalid map. The diagnostic
+reports maximum and median of per-cell sampled maxima, not a stress solution
+or volume norm. The geometry criterion is sampled and does not authorize
+a CAD edit. On the balanced crossing, combining the two choices retained
+the median regression of the field-only trial. Keep both changes opt-in
+for diagnostics only.

@@ -1,5 +1,7 @@
 # Project status
 
+**[Combined spacing diagnostic](capabilities/shared-native-prefixes.md#combined-spacing-diagnostic)** — Crossed local ruled-seam adjustment with transported field spacing on the same physical samples. The combined setting did not recover the baseline median. No production change or owner decision required.
+
 **[Sliding endpoints and spacing](capabilities/shared-native-prefixes.md#sliding-endpoints-and-field-partitions)** — Local ruled-skin motion and coordinated field breaks tested. Physical spacing improved on sampled paths but typical affine error worsened. Retain the original geometry and solver. No owner decision needed.
 
 **[Interior seam probe](capabilities/shared-native-prefixes.md#interior-seam-probe)** — Two internal breaks and one aligned parent interface tested at fixed physical locations. No useful improvement on the crossing. One incomplete inverse retained. Diagnostic only, no owner decision needed.

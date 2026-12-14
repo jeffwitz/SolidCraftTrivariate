@@ -1,5 +1,7 @@
 # Project status
 
+**[Rail compatibility screen](capabilities/local-field-probe.md#exact-transverse-compatibility-screen)** — Exact transverse ratio on the peak cell is cubic. Enforcing boundedness with the present Q2 traces would force both derivatives to vanish. No blanket constraint applied. Noncollinear cases and local trace enrichment remain open.
+
 **[Local rational field probe](capabilities/local-field-probe.md)** — Test-only solve on the balanced crossing retained 322 selected C1 interfaces and 13,092 free DOFs. A smaller sampled peak still grew toward a simple rail. No demonstrated speed advantage. Retain the desktop solver. Bounded physical gradients remain open. No owner decision required.
 
 **[Combined spacing diagnostic](capabilities/shared-native-prefixes.md#combined-spacing-diagnostic)** — Crossed local ruled-seam adjustment with transported field spacing on the same physical samples. The combined setting did not recover the baseline median. No production change or owner decision required.

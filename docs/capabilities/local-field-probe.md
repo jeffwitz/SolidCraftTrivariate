@@ -61,3 +61,34 @@ displacement derivative to vanish along the kernel of the geometric
 Jacobian. The next local check is whether such a constraint preserves
 affine modes, trace compatibility and the available approximation space.
 Do not infer a material stress concentration from the sampled maximum.
+
+## Exact transverse compatibility screen
+
+Run after the solve above with SymPy installed.
+
+```
+python3 scripts/experiments/rail_compatibility.py "$STUDY/feature.json" "$SCT_OUTPUT" > "$OUT/rank.json"
+python3 -m unittest discover -s tests -p test_rail_compatibility.py
+```
+
+This diagnostic trusts the paired result's cell domains and declared rails.
+It matches complete Bezier spans by their reported endpoints and then works
+on the original integer controls. The 50 generated checks include axis
+permutations, translations and scale changes. Directions are inward.
+For a rail with coordinate t assume a generically rank-two map and two
+nonzero collinear transverse derivatives X_a = (P/Q) X_b in reduced form.
+A bounded physical displacement gradient requires Q u_a = P u_b there.
+Each transverse derivative trace is polynomial of degree at most two
+when the field denominator and its transverse derivatives are constant
+along t, as checked on the Q2 weight lattice. Coprimality implies
+(u_a,u_b) = (P h,Q h). Thus at most max(0,3-max(deg P,deg Q))
+scalar derivative modes survive per displacement component. This is a
+necessary condition, not a sufficient bound at the rail endpoints.
+
+The balanced crossing has a cubic ratio on the peak cell. Enforcing
+the identity in the existing space there would suppress both derivatives,
+including the response to a physical affine displacement along that
+tangent. Avoid blanket constraints. Constant ratios admit a less
+restrictive linear relation. Noncollinear transverse directions need
+a full three-direction kernel analysis. Count cell incidences, not unique
+physical edges. No solver changes or new accuracy claim.

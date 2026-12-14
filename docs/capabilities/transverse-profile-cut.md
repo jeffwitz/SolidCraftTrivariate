@@ -207,3 +207,10 @@ Observed guest usage was 57,617 ms and 128,321,399,483 fuel. The successful
 timeline edit retained 28 unchanged parents. The display payload before
 embedding the reference was 778,334 bytes. Leave the default package limits
 unchanged. This remains a slow edit, not an interactive preview guarantee.
+
+Reopening the saved edit in SolidCraft showed one closed shell and
+166928.995652 mm³. The native document audit recovered the transverse cut
+and cap treatment. SMLib still flagged 51 checks on its derived import,
+including flat corners, knot discontinuity and low curve speed. Four edge
+gaps reached at most 7.443e-7 mm. A closed display shell does not establish
+host editability. Do not repair or replace the native operand via host solids.

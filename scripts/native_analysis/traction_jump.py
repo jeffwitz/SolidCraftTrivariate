@@ -69,7 +69,9 @@ def face_pairs(body, cells):
         raise ValueError("Incomplete face coverage")
 
 
-def measure(body, result, material, order=4):
+def measure(body, result, material, order=4, *, evaluator=evaluate):
+    if result.get("face_extensions") and evaluator is evaluate:
+        raise ValueError("use the extended field evaluator for this trial")
     cells = result["sampled_cells"]
     parents = {p["id"]: p for p in body["parents"]}
     x, w = np.polynomial.legendre.leggauss(order)
@@ -80,7 +82,7 @@ def measure(body, result, material, order=4):
         i, k, t = face
         c = cells[i]
         p = parents[c["native_parent_id"]]
-        xyz, u, s, j = evaluate(
+        xyz, u, s, j = evaluator(
             p,
             c,
             np.insert(points, k, t, axis=1),
@@ -128,6 +130,10 @@ def measure(body, result, material, order=4):
                 max_u_jump_mm=float(np.linalg.norm(u1 - u2, axis=1).max()),
             )
         )
+        if evaluator is not evaluate:
+            records[-1]["tensor_jump_mpa"] = float(
+                np.linalg.norm(s1 - s2, axis=(1, 2)).max()
+            )
 
     def rms(rows):
         if not rows:

@@ -53,7 +53,7 @@ def choose(data, jets, ranks, run, rank_tol):
     return accept, exact
 
 
-def solve(folder, run, rank_tol=1e-9):
+def solve(folder, run, rank_tol=1e-9, extension=None):
     data = read(folder)
     n = len(data["offsets"]) - 1
     jets = dict(np.load(folder / "equations.npz"))
@@ -97,7 +97,10 @@ def solve(folder, run, rank_tol=1e-9):
     print("hold", np.percentile(residual, [50, 90, 99, 100]), flush=True)
     if not np.all(np.isfinite(residual)) or max(residual) > 1e-6:
         raise ValueError("bad kernel")
-    result, u = projected_solve(data, n, p)
+    result, u = projected_solve(data, n, p, None if extension is None else extension[0])
+    if extension is not None:
+        _, data["face_extensions"], run = extension
+        data["trace_trial"] = run
     u = u.astype(float).reshape(-1, 3)
     for c in data["sampled_cells"]:
         c["u_mm"] = u[c["scalar_dofs"]].tolist()
@@ -111,7 +114,7 @@ def solve(folder, run, rank_tol=1e-9):
     (folder / (run + ".json")).write_text(json.dumps(data, allow_nan=False))
 
 
-def projected_solve(data, n, p):
+def projected_solve(data, n, p, update=None):
     if p.nnz > 200 * n:
         raise ValueError("nonlocal basis")
     force = np.array(data.pop("nodal_load_n"))
@@ -123,6 +126,8 @@ def projected_solve(data, n, p):
         ),
         shape=(3 * n, 3 * n),
     ).tocsr()
+    if update is not None:
+        k = k + update
     t = sparse.kron(p, sparse.eye(3), format="csr")
     f = t.T @ force
     # Form the projection by row batches so the wider intermediate

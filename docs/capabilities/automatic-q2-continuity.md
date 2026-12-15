@@ -231,3 +231,103 @@ The optional `--vtu` switch uses the native VTK exporter and requires
 the Python VTK bindings. It writes `auto.vtu` with independent samples
 on opposite sides of a cell interface. See the [locking
 diagnostic](../blockers/2026-12-15-full-jet-locking.md) for limits on use.
+
+## Experimental open-face derivative extension
+
+**Scope.** This numerical trial starts with the preceding oriented, matching
+C⁰ trace problem, a single homogeneous isotropic material, homogeneous
+supports and prescribed surface tractions. Keep the same certified geometric
+maps, rail basis, independent unknowns and load vector. Use exactly the
+same fresh trial directory throughout. The result requires a custom
+evaluator. Its coefficients alone no longer describe the displacement.
+
+**Why change the basis?** Imposing every derivative equation on a fixed
+low-degree field can lock it. See [Collin, Sangalli and Takacs on
+analysis-suitable gluing](https://www.sciencedirect.com/science/article/abs/pii/S0167839616300565)
+and [Weinmüller and Takacs on approximate gluing](https://arxiv.org/abs/2202.04516).
+Our penalty control adds the integral of the squared jump in physical
+normal derivative times the shear modulus, harmonic normal thickness and
+a multiplier. It uses the conservative face subset. Related work includes
+[multipatch spectral stabilization](https://www.sciencedirect.com/science/article/abs/pii/S0045782522000615).
+A different construction uses the idea of [distance factors for boundary
+conditions](https://arxiv.org/abs/2104.08426). The metric extension below
+is our experimental 3D construction. These references do not validate it.
+
+### Construction
+
+Let A receive the derivative from B. Use normalized cell coordinates,
+oriented face parameters t, face side s and signed distance d = ξₖ − s.
+For a unit parametric step into the k direction define
+
+    Δ(t) = (∇ₓu_B) ∂ₖX_A − ∂ₖu_A
+    h_i = 1 / ‖row_i(J_A⁻¹)‖
+    A(t) = Σ_{i≠k} (1 + (h_k/h_i)²) / [t_i(1−t_i)]²
+    δu = d (1−|d|)² Δ(t) / (1 + d² A(t))
+
+Use unextended derivatives from both cells at corresponding points.
+On the open target face the correction has zero value and derivative Δ
+along k. Tangential derivatives already agree through the C⁰ trace.
+On other regular open faces the value and first derivatives vanish for
+bounded smooth data. Thus several contributions can be added together.
+At corners the limit can depend on the path. Do not infer global C¹,
+finite singular stresses, or integrability from open-face checks.
+
+Select the lower center normal-to-minimum thickness ratio, breaking
+ties by normal thickness. The conservative trial skips ratios over 50,
+singular corners and rails without a lift or lying in the face. The graded
+trial also accepts thin cells and a regular receiver opposite an excluded
+cell. The transverse trial additionally allows a receiver with a single
+rail ending at a face corner. When the donor has a single singular rail
+lying in the interface, require a regular receiver. Multiply the corresponding
+term of A(t) by 1/r² with r the oriented distance to that side. The
+correction then has width O(r²). For a simple donor with Δ = O(1/r)
+and tangential derivative O(1/r²), integration of the squared normal
+derivative over d costs O(r²/r²) and the squared tangential term
+O(r⁶/r⁴) away from other singularities. The untreated O(r) width
+would permit a logarithmic divergence. This local estimate requires the
+stated bounds and a regular receiver. It does not certify every corner.
+The filename prefix `bounded` identifies this taper only. Other cases
+remain untreated. These are
+experimental screens. A singular inverse, nonpositive sampled Jacobian
+or empty plan must abort the trial.
+
+Use centered tangential differences with step min(1e−5, t/1000, (1−t)/1000)
+in normalized parameters. Compute the full stiffness difference between
+extended and initial fields at identical samples, including cross terms.
+Add it to the Rust operator before projection and solution. The base rule
+retains its certified Gauss/Duffy policy. The difference uses tensor
+Gauss q with a quartic substitution towards each additional target face
+and 2q+1 points on that axis, splitting the interval for opposite faces.
+This correction has no certified quadrature error bound. Check order
+sensitivity and probe inside thin layers separately.
+
+### Reproduction
+
+Use the preceding trial directories, with single-thread BLAS and
+PYTHONPATH=scripts. Each command consumes the same geometry and job.
+
+```sh
+d=build/trace/coarse
+python3 scripts/experiments/trace_penalty.py "$d" 1 10
+python3 scripts/experiments/trace_check.py "$d" penalty1
+python3 scripts/experiments/trace_check.py "$d" penalty10
+python3 scripts/experiments/trace_lift.py "$d" 7
+python3 scripts/experiments/trace_lift.py "$d" 7 --graded
+python3 scripts/experiments/trace_lift.py "$d" 11 --transverse
+for d in build/trace/coarse build/trace/fine; do
+    python3 scripts/experiments/trace_lift.py "$d" 7 --transverse
+    for tool in trace_lift_check trace_offsets trace_layer trace_lift_vtu; do
+        python3 "scripts/experiments/$tool.py" "$d" bounded7
+    done
+done
+```
+
+The audit samples open faces on a separate 4 × 4 grid. The face identity
+is built into the formula, so also check interior evaluations approaching
+each side and at ¼, 1 and 2 times the local decay length. The offsets are
+parametric fractions, not equal physical distances. VTU keeps separate
+samples per cell, inset by at least 1e−5 in normalized coordinates and
+further displaced near declared singularities. Do not read the display
+as a boundary trace. The seeded shear tests check affine reproduction,
+oriented neighbours and interior derivatives. The quadrature tests check
+volume, affine strain energy and rigid rotation.

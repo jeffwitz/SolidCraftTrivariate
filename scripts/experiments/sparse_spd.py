@@ -247,7 +247,23 @@ class Session:
             return False
         ext = extension.tocsr(copy=True)
         ext.sum_duplicates()
-        return same_graph(ext, self.ext) and np.array_equal(ext.data, self.ext.data)
+        if same_graph(ext, self.ext) and np.array_equal(ext.data, self.ext.data):
+            return True
+        if ext.shape != self.ext.shape:
+            return False
+        # constraints() stores each free coefficient as an identity row.
+        # Only allow an empty row to switch to/from a weak multi-point
+        # extension. All singletons (including clamp partners) and all
+        # common extension rows must match exactly. No old extension is
+        # applied to the new operator, right-hand side or reactions.
+        previous, current = np.diff(self.ext.indptr), np.diff(ext.indptr)
+        switched = (previous == 0) ^ (current == 0)
+        if not switched.any() or np.any((previous + current)[switched] <= 1):
+            return False
+        if (self.ext[~switched] - ext[~switched]).nnz:
+            return False
+        print("THB reprojected weak rows", int(switched.sum()), flush=True)
+        return True
 
     def solve(self, A, b, space=None, extension=None):
         from scipy import sparse

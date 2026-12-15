@@ -228,5 +228,17 @@ class Products(unittest.TestCase):
             self.assertTrue(solver.can_apply(grid, x))
             self.assertFalse(solver.can_apply(object(), x))
             self.assertFalse(solver.can_apply(grid, 2 * x))
+            old = sparse.vstack([x, sparse.csr_matrix((2, 6))], format="csr")
+            solver.solve(x, np.ones(6), grid, old)
+            active = sparse.vstack([x, (x[0] + x[2]) * 0.5, x[0] * 0], format="csr")
+            active.eliminate_zeros()
+            self.assertTrue(solver.can_apply(grid, active))
+            self.assertFalse(solver.can_apply(grid, sparse.vstack([x, x[2], x[0] * 0])))
+            self.assertFalse(solver.can_apply(grid, active[[1, 0, 2, 3, 4, 5, 6, 7]]))
+            solver.solve(x, np.ones(6), grid, active)
+            self.assertTrue(solver.can_apply(grid, old))
+            changed = active.copy()
+            changed.data[-1] += 0.125
+            self.assertFalse(solver.can_apply(grid, changed))
         with patch.dict(os.environ, SCT_THB_INTEGRATION="unsafe"), self.assertRaises(ValueError):
             rule.product_rule()

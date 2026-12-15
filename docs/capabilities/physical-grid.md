@@ -377,10 +377,14 @@ boundary integration retain their existing contracts. No persistent
 operators, factors, geometry copies or GPU dependencies.
 
 * `SCT_THB_REUSE=matrix-free` assembles and factors the pilot. On the same
-  immutable hierarchy and exactly the same canonical extension it applies
+  immutable hierarchy and compatible free coefficients it applies
   the new order as a Rust operator, with the old factors as a fixed PCG
   preconditioner. No stiffness matrix is built for that correction.
-  A changed grid or extension requires fresh assembly. A depth stop on
+  Require identical canonical extensions or switches between empty rows
+  and multi-point extrapolation rows only. All common rows and all
+  singletons, including the independent coefficients, must agree. Always
+  reproject with the current extension. Other changes require fresh
+  assembly. A depth stop on
   a newly accepted grid can therefore have zero matrix-free passes.
   Both SciPy and LP64 PARDISO are usable. Require the Rust helper.
   The PCG checks and 20-step bound above apply. A failed correction

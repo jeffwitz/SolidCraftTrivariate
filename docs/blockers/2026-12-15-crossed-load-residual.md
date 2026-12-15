@@ -69,3 +69,26 @@ Next require physical affine reproduction before derivative matching,
 including the actual rational cubic maps, then repeat the traction
 check and compare with an independent global discretization. No
 threshold or owner decision change requested.
+
+## Candidate approximation space
+
+Use [GIFT, sections 3 and 5](https://arxiv.org/pdf/1706.06371)
+as a guide to selecting a space that contains physical affine fields.
+A failed interpolation check alone does not establish nonconvergence.
+For a span X = P/W try each scalar numerator of degree max(2, geometry
+degree) per direction over the original W. The affine numerator aW + BP
+is then representable. A local nodal interpolation probe using samples
+of W recovered the prescribed uniaxial stress at the reported point.
+No stiffness was assembled in this probe.
+
+Align domains and orientations before checking face traces. Elevate
+degrees exactly for proportional denominators. Otherwise test the
+cross-multiplied identity of numerators against opposite denominators.
+Check the rank and approximation power of the resulting trace space.
+Do not collapse trace coefficients by position. Preserve all physical
+affine modes during reduction before supports, check singular admissibility
+separately, then investigate selective derivative coupling. Compare
+[Collin et al.](https://arxiv.org/abs/1509.07619) on locking and
+[Takacs](https://arxiv.org/abs/2309.16243) on singular parameterizations.
+Their constructions do not certify these 3D charts. Repeat the original
+failed screen with the assembled field before drawing physical conclusions.

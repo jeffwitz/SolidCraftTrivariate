@@ -1,13 +1,20 @@
-# P3: physical fold allocation (diagnosis and proposed correction)
+# P3: fold allocation, implementation and validation history
 
-Kind: Capability. Base: `main` at `9de76df` (code at `4c37dd3`).
-Status: **planner corner supports implemented (section 7, owner decision of
-2026-12-05): both acute gen20 vertices accept every operation from 1/64 to
-2 mm, checked through the public entry at 1/2, 1 and 2 mm.** The full
-sweep of the final code `0a3f30c` has no violation (section 7,
-"Validation"). The fold
-prolongation (sections 5-6) is kept as an intermediate fallback. No backward compatibility
-is kept (owner decision of 2026-12-05).
+Kind: Capability. Initial base: `main` at `9de76df` (code at `4c37dd3`).
+Status: **planner corner supports and reception fixes integrated in `main`
+through `8d1e0bf`.** The public regression on `f0c45e5` accepts all four
+operations at 1/2, 1 and 2 mm on both acute gen20 vertices. The full sweep
+of the earlier planner-supports revision `0a3f30c` has no violation;
+T2 passes on `f0c45e5`. Section 7 records the scope of each result. The
+fold prolongation remains a fallback. No backward compatibility is kept
+(owner decision of 2026-12-05).
+
+Sections 1-6 retain the initial diagnosis, proposal and intermediate
+prolongation results. They are historical stages, superseded for the two
+gen20 corners by section 7. The active specification is
+[planner corner supports](../capabilities/planner-corner-supports.md);
+the [resumption guide](2026-12-04-hard-problems-handoff.md) records current
+work and validation.
 
 ## 1. Reference state
 
@@ -16,12 +23,15 @@ certificate refusal, no arithmetic overflow; six obligations fail, all on
 the two convex outline edges of gen20 named below. Release checks at
 `4c37dd3`: library `exact::` 31 and `embedded_edge` 16 pass,
 `tests/nurbs_fold_edit.rs` 7, `embedded_edge_operations` 13 (1 ignored),
-`make check-integration` passes (resumption guide, section 5c).
+`make check-integration` passes (resumption guide, section 6).
 
-## 2. Diagnosis of the two gen20 edges
+## 2. Initial diagnosis of the two gen20 edges
 
 gen20 is the hexagon `[16,0] [52,0] [68,12] [52,24] [16,24] [0,12]` (unit
-1 mm, height 8 mm) with one square and two circular through holes. The two
+1 mm, height 8 mm). Its through holes are the square `[12,18] × [9,15]`
+and the two circles centred at `(29,12)` and `(43,12)`, each of radius
+3 mm. These values follow from `spec(20, SEED)`, `outline` and
+`hole_operation` in `tests/references/edge_generality_corpus.rs`. The two
 edges are the vertical edges at the **acute vertices** `(68, 12)`
 (`gen20-outline-1`/`gen20-outline-2`) and `(0, 12)`
 (`gen20-outline-4`/`gen20-outline-5`); interior angle `2 atan(3/4) ≈ 73.7°`.
@@ -35,17 +45,19 @@ edges are the vertical edges at the **acute vertices** `(68, 12)`
 | Straight design face beyond the vertex | 20 mm (to `(52, 24)` / `(16, 0)`) | 20 mm |
 | Certified at `unit/64` = 1/64 mm | chamfer (s, s) and the orientation with 2s on the long rail accepted; fillet and chamfer (s, 2s) refused, `SizeExceedsLocalLimit` | chamfer (s, s) and (s, 2s) accepted; fillet and chamfer (2s, s) refused, `SizeExceedsLocalLimit` |
 
-Exact sections: `EDGE_TIMING_CASE=20 cargo test --profile iter --test
+The table records measurements of the initial state. The diagnostics below
+inspect the current checkout and do not reproduce that historical partition;
+some were added during P3. Exact sections:
+`EDGE_TIMING_CASE=20 cargo test --profile iter --test
 edge_generality_sweep print_exact_fold_sections -- --ignored --nocapture`;
 source fans: `print_source_fan_at_vertex` with `EDGE_VERTEX=68,12` or
 `0,12`.
 
-**Why the fold is small.** The source partition contains sliver cells
-along the horizontal line `y = 12`, which ends exactly at both acute
-vertices; the circular holes are centred on that line, so it is most
-likely a guide line of the planner's arrangement through their centres
-(inferred from the cells, not read in the planner code). Near each vertex it produces
-sliver cells along that line: each cell meets the outline over only
+**Why the original fold was small.** The source partition contained sliver
+cells along the horizontal line `y = 12`, ending at both acute vertices.
+The initial reading attributed them to a guide through the hole centres;
+inspection of the planner later identified two nearly coincident automatic
+bridges (section 7). Near each vertex, each sliver met the outline over only
 35/384 ≈ 0.091 mm (`face136`, then `face139`, … at `(68, 12)`; `face1`,
 `face3`, … at `(0, 12)`), while extending several millimetres inward.
 
@@ -65,20 +77,24 @@ limits of `nurbs_fold_edit`; the exact sub-reason was not isolated). A
 chamfer with 2s = 1/32 mm on the short rail exceeds it. Refusal class (CdC table): **limit of the
 prepared support**, not a physical obstacle.
 
-**Physical clearance.** Along both boundary rays the outline is a straight
-design face of 20 mm; the nearest other boundary feature is the circular
-hole centred at `(43, 12)` or `(25, 12)`, radius 3 mm, about 22 mm from the
-vertex. The available room is therefore two to three orders of magnitude
-larger than the allocated rail. This is a measured statement for these two
-vertices, not yet a certified clearance bound (section 3).
+**Source-geometry distances.** Both incident outline segments are 20 mm
+long. From `(0,12)`, the nearest hole is the square, whose left side is
+12 mm away; from `(68,12)`, the nearest hole is the circle centred at
+`(43,12)`, whose boundary is 22 mm away. The earlier reference to a circle
+at `(25,12)` was incorrect. These distances explain why the first planner
+junction is not a physical obstacle. They do not certify a three-dimensional
+treatment support or a maximum operation size.
 
-## 3. Proposed correction: extend the fold along straight boundary rays
+## 3. Historical proposal: extend the fold along straight boundary rays
+
+This proposal preceded the prolongation implementation in section 5 and
+the planner-supports decision in section 7.
 
 1. **Clearance along a boundary ray.** For each boundary ray `E–R0` of a
    fan, if `R0` lies strictly inside a straight design face (collinear with
    `E` and with the next boundary vertex `P` of the neighbouring cell `N`
-   across the edge `R0–S0`), the ray can be prolonged to `P`. The physical
-   clearance used for allocation is `d = |E P|` (repeatable cell by cell up
+   across the edge `R0–S0`), the ray can be prolonged to `P`. The proposed
+   boundary-ray reach is `d = |E P|` (repeatable cell by cell up
    to the end of the straight face or an obstacle; a first version stops at
    one neighbour).
 2. **Allocation.** The free-collar construction already accepts an
@@ -97,20 +113,22 @@ vertices, not yet a certified clearance bound (section 3).
    existing parent certificates. The fold scale and the clearance are
    reported per edge.
 
-Expected effect on gen20: rails of about `λ |E P|` with `|E P| ≥ 0.18 mm`
-after one neighbour, larger with more; enough for all four operations at
-`unit/64`. To be measured.
+The proposal expected rails of about `λ |E P|`, with `|E P| ≥ 0.18 mm`
+after one neighbour and larger with more, sufficient for all four
+operations at `unit/64`. Section 6 records the measured outcome and the
+limits that led to the planner-supports decision.
 
 ## 4. Compatibility
 
 The owner decided on 2026-12-05 that no backward compatibility is kept
 during development (`docs/decisions/2026-12-05-no-backward-compatibility.md`).
-The prolongation changes the preparation of affected bodies directly. The
-only native operand stored in the repository,
-`docs/cad/embedded-edge-operations/final.native.json`, still replays (its
-body does not trigger the prolongation).
+The prolongation changes the preparation of affected bodies directly.
+During that intermediate stage, the stored reference operand
+`docs/cad/embedded-edge-operations/final.native.json` still replayed because
+its body did not trigger prolongation. This is a historical observation;
+the current-code replay audit remains required for regenerated fixtures.
 
-## 5. Implementation
+## 5. Fold-prolongation implementation, now a fallback
 
 - `embedded_edge_prepare/extension.rs`: starting from the corner fan, a
   boundary ray ending at a junction of the planner (the outline continues
@@ -127,7 +145,7 @@ body does not trigger the prolongation).
   four-corner T2 cell); any obstruction keeps the previous route.
   `PreparationReport::extended_collar_templates` counts it.
 
-## 6. Results and remaining problems
+## 6. Historical prolongation results at `37d91d8`
 
 Full sweep (24 bodies, iter profile, 21 min): all bodies prepare; acceptance
 vertical convex outline 77.8 % (77.0 % before), reentrant hole 55.0 %
@@ -137,8 +155,8 @@ Module tests: library `embedded_edge` 16, templates 5, preparation 8,
 
 | gen20 vertex | Fold rails before | Fold rails after | Accepted sizes |
 |---|---|---|---|
-| (0, 12) | 0.023 and 2.5 mm | 2.52 and 2.5 mm | every operation to 3/4 mm; symmetric chamfer to 2 mm; fillet 1 mm `CertificateNegative` |
-| (68, 12) | 0.023 and 2.5 mm | 0.158 and 0.156 mm | every operation to 1/16 mm only |
+| (0, 12) | 0.023 and 2.5 mm | 2.52 and 2.5 mm | every tested operation through 3/4 mm; symmetric chamfer at 2 mm; fillet 1 mm `CertificateNegative` |
+| (68, 12) | 0.023 and 2.5 mm | 0.158 and 0.156 mm | every tested operation through 1/16 mm only |
 
 (`print_vertical_edge_outcomes`, sizes 1/64 to 2 mm.)
 
@@ -155,17 +173,19 @@ region fails above a small fold scale (traced per scale and direction). At
 (0, 12) refuses a 1 mm fillet with `CertificateNegative` (both knot
 policies), while chamfers pass to 2 mm.
 
-**Ways out.**
+**Options considered before the planner decision.**
 
-- Planner (root cause): avoid sliver cells, for example by merging nearly
-  coincident segments or by not ending a guide line exactly at a sharp
-  vertex. Outside the embedded-edge modules; changes the partition of every
-  new body; no compatibility constraint any more.
-- Preparation: a local remeshing of the vertex neighbourhood that absorbs
-  the slivers and their neighbours with interior Steiner points (convex
-  quadrangulation with added points, and its certificate). Larger.
+- Planner: reorganise automatic construction lines and reserve the corner
+  supports before partitioning. This option was selected and is implemented
+  in section 7; physical contours remain exact.
+- Preparation: locally remesh the vertex neighbourhood, absorbing slivers
+  and their neighbours with interior Steiner points and a certified convex
+  quadrangulation. This larger option was not selected for P3.
 
-Reproduction: `EDGE_FILTER=outline EDGE_TIMING_CASE=20 cargo test --profile
+The recorded measurements above belong to `37d91d8`. The diagnostic below
+inspects the current checkout, so its current output reflects the
+planner-supports construction:
+`EDGE_FILTER=outline EDGE_TIMING_CASE=20 cargo test --profile
 iter --test edge_generality_sweep print_vertical_edge_outcomes -- --ignored
 --nocapture`.
 
@@ -211,30 +231,43 @@ gen20 has its mid-level at 12.109 mm, the outline and the other holes at
 families accepted at every tested size from 1/64 to 2 mm (diagnostic
 `print_vertical_edge_outcomes`), and asserted through the public entry at
 1/2, 1 and 2 mm (24 transactions), including the former 1 mm fillet
-refusal and the (2, 4) and (4, 2) mm chamfers.
+refusal and the (2, 4) and (4, 2) mm chamfers. These are discrete tested
+sizes; they do not prove acceptance at every intervening size.
 
 **Validation.** Intermediate version (lattice multiples, before dyadic
 fractions and acute-first order): full sweep of 24 bodies without
 violation; acceptance vertical convex outline 78.5 %, reentrant hole
-55.3 %, reentrant outline 61.2 %. Final code `0a3f30c`: library `sketch`
+55.3 %, reentrant outline 61.2 %. Planner-supports revision `0a3f30c`:
+library `sketch`
 38, `embedded_edge` 16, preparation 8, fold 7, templates 5,
 `embedded_edge_operations` 13 (1 ignored) and T2 pass; full sweep (24
-bodies, 25 min): no violation, acceptance 78.4 / 55.7 / 61.2 %. Reception fixes on
-`claude/p3-reception`: exact capacity predicate, extended public test.
+bodies, 25 min): no violation, acceptance 78.4 / 55.7 / 61.2 %.
+The reception fixes use an exact capacity predicate and extend the public
+test. At `f0c45e5`, six support unit tests, the public regression at
+1/2, 1 and 2 mm (204 s), and T2 pass. These fixes are integrated in `main`
+through `8d1e0bf`; the full-sweep result remains attached to `0a3f30c`.
 
-**Tests.** `sketch_corner_supports` unit tests (symmetric supports clear of
-holes on the hexagon, uniform scaling between scales 32 and 64, quarter
-turn, orthogonal and forced cases, hole near the corner);
-`acute_vertices_accept_usual_sizes_through_the_public_entry` (2 mm fillet,
-(2, 4) and (4, 2) mm chamfers on both vertices, replacement equal to the
-direct construction, exact replay).
+**Tests.** `sketch_corner_supports` unit tests cover symmetric supports
+clear of holes, orthogonal and forced cases, a nearby hole and exact
+capacity with large homogeneous weights.
+`supports_follow_uniform_scaling_on_representable_grid` compares scales
+32 and 64; `acute_corners_keep_supports_after_a_quarter_turn` checks
+support existence at the rotated acute corners.
+`acute_outline_vertices_keep_nontrivial_prepared_rails` checks the two
+prepared corners' rail lengths, without asserting use of prolongation.
+`acute_vertices_accept_usual_sizes_through_the_public_entry` checks all
+four operations at 1/2, 1 and 2 mm on both vertices and preserves parent
+identities. Replacement equality and exact replay are checked on the first
+vertex at 2 mm.
 
 **Limits.**
 
-- Scale invariance holds when every candidate fraction is representable on
-  the grid (recipes in 1/32 mm units); on a coarse grid a smaller fraction
-  may be chosen. The quarter-turn test checks that the acute corners keep a
-  support, not that its capacity is unchanged.
+- The scaling condition is unchanged representability of every fractional
+  candidate on the doubled planner grid before and after scaling, not just
+  of the selected candidate. The regression compares coordinates scaled by
+  32 and 64. A coarser grid can select a smaller fraction. The quarter-turn
+  test establishes support existence at the acute corners; unchanged
+  capacity under rotation is not established.
 - A full-width automatic bridge of a nearby contour can still cross a
   support and shrink or remove it (one-sided bridges or chosen levels would
   remove this).

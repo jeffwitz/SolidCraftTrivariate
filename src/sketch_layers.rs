@@ -642,10 +642,10 @@ pub fn partition(job: &SketchLayers) -> Result<Partition, &'static str> {
     with_corner_capacity(job, partition_automatic(job)?)
 }
 
-/// Treatment capacity at convex corners is an admissibility condition before
-/// the block count: when the selected candidate leaves less than half of the
-/// rail a corner support would give, the triangulated candidate with
-/// reserved supports replaces it (if it is admissible itself).
+/// Try a supported partition when the selected candidate fails the capacity
+/// filter, even if it increases the block count. Keep the original candidate
+/// if that construction or its capacity check fails; this is not a
+/// minimum-size guarantee.
 fn with_corner_capacity(job: &SketchLayers, best: Partition) -> Result<Partition, &'static str> {
     let supports = crate::sketch_corner_supports::supports(job);
     if supports.is_empty()

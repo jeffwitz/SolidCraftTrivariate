@@ -146,14 +146,18 @@ index 0000000..1111111 100644
     if scan_patch(canonical_patch):
         print("self-test failed for canonical exact helper module", file=sys.stderr)
         return 1
-    for path, allowed in (("src/exact/polynomial.rs", True),
-                          ("src/exact/vector.rs", True),
-                          ("src/edge_ops/polynomial.rs", False)):
+    scope_cases = (
+        ("src/exact/polynomial.rs", True),
+        ("src/exact/vector.rs", True),
+        ("src/edge_ops/polynomial.rs", False),
+    )
+    for path, allowed in scope_cases:
         blocked = bool(classify_added_line("pub(crate) fn bernstein_to_power() {}", path))
         if blocked == allowed:
             print(f"self-test failed for shared polynomial scope: {path}", file=sys.stderr)
             return 1
-    print(f"edge-generality self-test passed: {len(cases) + 4} cases")
+    count = len(cases) + len(scope_cases) + 2  # Two patch checks above.
+    print(f"edge-generality self-test passed: {count} cases")
     return 0
 
 

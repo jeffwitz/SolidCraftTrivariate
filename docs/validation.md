@@ -22,12 +22,13 @@ claims that every machine meets them.
 | T3 | `make check-full` | Full seeded corpora, long transaction sequences, published geometry, historical replay, STEP and mechanical campaigns | No routine limit |
 
 `make check` remains available as a compatibility alias for T2. Run T3 at a
-capability/scientific milestone or when requested. CI remains manual.
+capability or scientific milestone, or when requested. The edge-generality
+workflow is manual. Documentation and license checks can run automatically.
 
 T0–T2 use a few deterministic cases selected for mathematical diversity:
 convex and re-entrant geometry, rational and non-rational frames, reversed
 orientation, changed knot layouts, storage limits and atomic refusals. The
-full 50-case family generators, 200-transaction sequences, 240 recipe replays
+full 50-case family generators, 200-transaction sequences, published recipe replays
 and convergence campaigns remain available to T3. Tests that preserve a
 reproduced bug stay in the narrow tier that covers the affected code.
 
@@ -42,9 +43,10 @@ SolidCraft adapter, or run `make check-integration-plugin` directly.
   optimization, incremental compilation, 256 codegen units): a test rebuilds
   in about 11 s after a source edit instead of about 2 min 30 s in release.
   Tiers T2 and T3 keep the release profile.
-- Use a Cargo target directory private to each worktree
-  (`CARGO_TARGET_DIR=<worktree>/target`) and do not edit sources while a
-  test command of that worktree is running.
+- Use a Cargo target directory private to each worktree and do not edit
+  sources while a test command of that worktree is running. The routine
+  Make targets respect an explicit `CARGO_DEV_TARGET_DIR` first, then
+  `CARGO_TARGET_DIR` when set, and otherwise use that worktree's `target/`.
 - `tests/edge_generality_sweep.rs`: `edge_generality_sweep_t2` is part of
   T2 (about 11 s); `edge_generality_sweep_full` (ignored, part of T3, about
   21 min on 8 cores) runs 24 generated bodies in parallel
@@ -52,6 +54,25 @@ SolidCraft adapter, or run `make check-integration-plugin` directly.
   resumed (`EDGE_SWEEP_RESUME=1`, only with the same source fingerprint).
   Report: `build/edge-generality/<label>.txt`. Obligations and diagnostics:
   [resumption guide](plans/2026-12-04-hard-problems-handoff.md).
+
+### Comparing production changes
+
+For the manual GitHub workflow **Edge-treatment generality gate**, select the
+branch to review and set `base_ref` to the commit immediately before the
+changes. Use the full SHA for a reproducible check. For a merged PR on
+`main`, the merge commit's first parent covers the changes introduced by
+that merge when the selected HEAD is the merge commit.
+
+The workflow resolves the base to a commit and requires a strict ancestor
+of the selected HEAD. It rejects missing, unknown, unrelated or identical
+revisions. A valid documentation-only change can have no Rust additions.
+This check scans production changes for policy violations. The Rust tests
+in the tiers above exercise the geometry.
+
+For a **local** review, run `EDGE_GENERALITY_BASE=origin/main make check-edge-generality`.
+The local script compares tracked working files against the merge base.
+It can check uncommitted changes even when HEAD equals the base.
+On a clean checkout of `main`, choose an earlier base to review committed work.
 
 ## Native aperture and perimeter checks
 
@@ -101,11 +122,12 @@ Override the T0 test substring when editing another module, for example
 current edge-span unit tests; T1 broadens coverage to representative native
 geometry and request suites.
 
-The fast Make targets pass the main worktree's `target/` directory, derived
-from the common Git directory. Linked worktrees therefore share compiled
-dependencies, while Rust still checks source and compiler fingerprints and
-rebuilds changed crates. The exhaustive legacy targets keep their normal
-`target/` paths because some scripts consume those paths directly.
+The routine targets pass the resolved directory through `--target-dir`.
+An empty override is treated as unset. To check the selected paths
+without compiling, run `make -n check-integration CHECK_PLUGIN=1`.
+Keep explicit output paths private to each worktree. Only the validation
+receipts and logs use the common Git directory. Exhaustive legacy targets
+keep their usual paths because some scripts consume `target/` directly.
 
 ## Optional individual-test profiler
 
@@ -166,8 +188,11 @@ three tiers and passed 20 T0 unit tests, six T1 cases and two additional T2
 cases.
 
 A cold Rust build in this linked worktree took about 142 s before the shared
-target cache was warm. That setup cost is reported separately from the warm
-test budgets. `cargo-nextest` is not installed here, so no individual-test
+target cache used by that historical run was warm. Current routine targets
+use worktree-private outputs as described above; this older timing is not a
+measurement of the new directory policy. That setup cost is reported
+separately from the warm test budgets. `cargo-nextest` was not installed for
+that run, so no individual-test
 top-20 timing report or internal phase attribution (model reconstruction,
 certification, quadrature, STEP export, replay) has been produced yet. The
 optional profiler target is ready for a deliberate T3 timing refresh; existing

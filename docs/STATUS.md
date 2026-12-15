@@ -1,5 +1,7 @@
 # Project status
 
+**[Physical C¹ splines](capabilities/physical-grid.md)** — Offline native quadrature with an independent immersed displacement grid. [Engineering checks](reviews/physical-grid.md) record the failed fitted tip peaks, the new conditional FEM pass, sensitivity to partition and quadrature, and FieldCraft readback. The loaded-end residual remains nonuniform and the global peak is unqualified. No desktop default or owner decision change.
+
 **[Automatic sweep selection](capabilities/tip-transition.md#automatic-selection-on-a-native-atlas)** — Local physical frames, endpoint angle checks and isolated refusals on partial joins. Reproduces both bounded transitions on the crossed study. No change on the two pocket regressions. Offline only, the local mechanical failure remains. No owner decision pending.
 
 **[Swept tip transition](capabilities/tip-transition.md)** — Two mirrored partial joins reconnected on the full derived atlas. Rust certified the same 622 cell classes. [Offline solves fail the local traction check](blockers/2026-12-15-tip-transition.md). Dense sampling still exposes a near-edge peak. No production change or owner decision pending.

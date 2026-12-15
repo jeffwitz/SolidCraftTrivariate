@@ -16,17 +16,22 @@ def export(folder, name):
     sol = json.loads(source.read_bytes())
     cells = sol["sampled_cells"]
     plans = {int(k): v for k, v in sol.get("face_extensions",{}).items()}
-    ids = {tuple(c["scalar_dofs"]): i for i, c in enumerate(cells)}
-    if len(ids) != len(cells):
-        raise ValueError("ambiguous cell")
+    if sol.get("field_basis") == "experimental_physical_q2":
+        from physical_grid import sampler, load_trial
+        physical = sampler(load_trial(source))
+    else:
+        physical = None
+        ids = {tuple(c["scalar_dofs"]): i for i, c in enumerate(cells)}
+        if len(ids) != len(cells):
+            raise ValueError("ambiguous cell")
     cached = {}
 
     def evaluate(parent, c, x, material, *, stresses, point_cloud):
-        i = ids[tuple(c["scalar_dofs"])]
+        i = id(c) if physical else ids[tuple(c["scalar_dofs"])]
         key = (i, x.tobytes())
         if key not in cached:
             cached.clear()
-            cached[key] = sample(parents, cells, plans, i, x, material)
+            cached[key] = physical(c, x, material) if physical else sample(parents, cells, plans, i, x, material)
         xyz, u, s, _ = cached[key]
         if not stresses:
             return xyz, u

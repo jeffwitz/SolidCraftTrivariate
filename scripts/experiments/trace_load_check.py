@@ -7,7 +7,7 @@ import numpy as np
 from trace_lift_check import sample
 
 
-def audit(folder, name, order):
+def audit(folder, name, order, *, evaluator=sample):
     def read(key):
         return json.loads((folder / (key + ".json")).read_bytes())
 
@@ -49,7 +49,7 @@ def audit(folder, name, order):
                 raise ValueError("overlapping or partial cell")
             seen.add((i, k, t))
             total += np.prod(upper - lower)
-            pos, _, s, j = sample(
+            pos, _, s, j = evaluator(
                 parents, cells, plans, i, np.insert(uv, k, t, axis=1), job["material"]
             )
             n = np.cross(j[:, :, (k + 1) % 3], j[:, :, (k + 2) % 3]) * (2 * t - 1)

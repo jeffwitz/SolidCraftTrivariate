@@ -112,6 +112,10 @@ class Transfer:
 
         sol = read(name)
         self.cells = sol["sampled_cells"]
+        self.physical = None
+        if sol.get("field_basis") == "experimental_physical_q2":
+            from physical_grid import sampler
+            self.physical = sampler(sol)
         self.plans = {int(i): v for i, v in sol.get("face_extensions", {}).items()}
         self.job = read("job")
         self.mat = self.job["material"]
@@ -127,7 +131,10 @@ class Transfer:
                 (a.max(0) < center - 2 * radius) | (a.min(0) > center + 2 * radius)
             ):
                 continue
-            xyz = evaluate(p, c, grid, self.mat, point_cloud=True, stresses=False)[0]
+            if self.physical:
+                xyz = self.physical(c, grid, self.mat)[0]
+            else:
+                xyz = evaluate(p, c, grid, self.mat, point_cloud=True, stresses=False)[0]
             self.candidates.append((i, xyz.min(0), xyz.max(0)))
 
     def locate(self, points):
@@ -143,9 +150,12 @@ class Transfer:
             p = self.parents[c["native_parent_id"]]
             x = np.full((len(idx), 3), 0.5)
             for _ in range(16):
-                y, _, _, j = evaluate(
-                    p, c, x, self.mat, point_cloud=True, stresses=True, trace=True
-                )
+                if self.physical:
+                    y, _, _, j = self.physical(c, x, self.mat)
+                else:
+                    y, _, _, j = evaluate(
+                        p, c, x, self.mat, point_cloud=True, stresses=True, trace=True
+                    )
                 err = points[idx] - y
                 ok = np.linalg.norm(err, axis=1) < 1e-11
                 if ok.any():
@@ -167,6 +177,9 @@ class Transfer:
     def __call__(self, points):
         u = np.zeros_like(points)
         for i, idx, x in self.locate(points):
+            if self.physical:
+                u[idx] = self.physical(self.cells[i], x, self.mat)[1]
+                continue
             # Corrections vanish on every cell boundary.
             edge = np.any((x < 1e-11) | (x > 1 - 1e-11), 1)
             c = self.cells[i]

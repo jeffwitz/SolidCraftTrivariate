@@ -22,7 +22,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Current capabilities" href="current-capabilities.html" />
-    <link rel="prev" title="Technical reference" href="index.html" /> 
+    <link rel="prev" title="From CAD volumes to an IGA field" href="cad-to-iga.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Singular maps and certified Rust elasticity</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#scope">Scope</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#exact-geometry-test">Exact geometry test</a></li>
@@ -115,6 +116,8 @@
 <h1>Singular maps and certified Rust elasticity<a class="headerlink" href="#singular-maps-and-certified-rust-elasticity" title="Link to this heading"></a></h1>
 <section id="scope">
 <h2>Scope<a class="headerlink" href="#scope" title="Link to this heading"></a></h2>
+<p>Read <a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a> to compare fitted and physical gradients. The
+following quadrature table applies to <strong>fitted</strong> displacements.</p>
 <p><code class="docutils literal notranslate"><span class="pre">certified-polynomial-q2-c0</span></code> uses three displacement components and
 27 scalar nodal slots per temporary cell. The native NURBS degree and
 weights are independent of this polynomial field. The certificate is
@@ -338,7 +341,8 @@ point magnitudes. The right view preserves each display cell’s stress.
 The grid shows visualization subdivisions, not displacement unknowns.</p>
 </div>
 <p>The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/geometry-plan/README.md">paired FEM checks</a>
-use alternative maps of the same prism. The
+use alternative maps of the same prism. The tetrahedral references
+have 600, 3,888 and 12,168 free displacement DOFs. The
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/cap-plan/README.md">cap sweep</a>
 tests mixed zeros on actual edits. A certified span count is not a count
 of completed solves. Consult the
@@ -371,7 +375,7 @@ background. The implemented rules are the ones listed above.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="index.html" class="btn btn-neutral float-left" title="Technical reference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cad-to-iga.html" class="btn btn-neutral float-left" title="From CAD volumes to an IGA field" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="current-capabilities.html" class="btn btn-neutral float-right" title="Current capabilities" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

@@ -5,6 +5,7 @@ How-to guides
    :maxdepth: 1
 
    diagnose-singular
+   refine-physical
    solidcraft-fieldcraft
    compare-native-elasticity
 

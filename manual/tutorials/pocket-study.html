@@ -419,7 +419,7 @@ only the drawn shape.</p>
 </section>
 <section id="compare-the-same-section-with-independent-fem">
 <h2><a class="toc-backref" href="#id25" role="doc-backlink">Compare the same section with independent FEM</a><a class="headerlink" href="#compare-the-same-section-with-independent-fem" title="Link to this heading"></a></h2>
-<p>Steps 27–33 retain the initial FEM comparison. For the locally refined
+<p>Steps 27–33 use the full P2 FEM model with <strong>56,706 free displacement DOFs</strong>. For the locally refined
 reference and its limits, see <a class="reference internal" href="#how-reliable-is-the-fem-reference">How reliable is the FEM reference?</a>.</p>
 <p><strong>27. Check the pattern before comparing numbers</strong></p>
 <p>Return to the undeformed <strong>X = 50%</strong> cut from step 24. Imagine looking
@@ -432,7 +432,8 @@ on the flat top. The FEM mesh approximates the curved opening.</p>
 <a class="reference internal image-reference" href="../_images/pocket-section-comparison.png"><img alt="Two von Mises sections at x = 4 mm and a signed difference map with a common probe below the left pocket wall." src="../_images/pocket-section-comparison.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">Compare the first two panels using the shared 0–2 MPa scale. On the
+<p><span class="caption-text">IGA has 21,912 free DOFs and FEM has 56,706.
+Compare the first two panels using the shared 0–2 MPa scale. On the
 right, blue means lower IGA stress and red means higher IGA stress.
 The colour limits saturate at ±0.2 MPa on the difference map.
 The ring marks the same physical point in all three panels.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
@@ -611,6 +612,7 @@ See the <a class="reference external" href="https://github.com/jeffwitz/SolidCra
 </a>
 <figcaption>
 <p><span class="caption-text">Top row — von Mises stress on the undeformed X = 4 mm section.
+The P2 FEM reference uses 56,706 free DOFs.
 Bottom row — subtract the second field in each title from the first.
 Red means higher and blue means lower. Values beyond ±0.2 MPa share
 the end colours. The ring marks the probe from step 28.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
@@ -715,7 +717,7 @@ changing the geometry, supports or compatible faces.</p>
 <a class="reference internal image-reference" href="../_images/pocket-budget-maps.png"><img alt="Native C0 at four subdivisions, selective C1 at seven subdivisions and the same independent tetrahedral solution." src="../_images/pocket-budget-maps.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">The same physical section and scales as step 31. The lower right
+<p><span class="caption-text">The section, scales and 56,706-DOF FEM reference are unchanged. The lower right
 panel now includes both the change of continuity and the change of grid.</span><a class="headerlink" href="#id7" title="Link to this image"></a></p>
 </figcaption>
 </figure>
@@ -852,7 +854,8 @@ discretization error unmeasured.</p>
 <a class="reference internal image-reference" href="../_images/pocket-local-reference.png"><img alt="Same IGA solutions and signed differences as step 33, with the locally refined FEM replacing the earlier reference." src="../_images/pocket-local-reference.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">Keep the same colour scales. Compare the bottom left and middle
+<p><span class="caption-text">FEM now uses 135,389 free DOFs on a symmetry quarter.
+Keep the same colour scales. Compare the bottom left and middle
 panels with step 33. The lower right panel still compares the two
 IGA fields directly.</span><a class="headerlink" href="#id11" title="Link to this image"></a></p>
 </figcaption>
@@ -923,14 +926,17 @@ display the solution are not independent unknowns.</p>
 <a class="reference internal image-reference" href="../_images/pocket-thb.png"><img alt="Uniform selective continuity, local THB and the refined FEM on a common section, with three signed differences." src="../_images/pocket-thb.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">Compare the upper panels on the same 0–2 MPa scale. The lower
+<p><span class="caption-text">FEM has 135,389 free DOFs on one quarter. The IGA counts in the
+table cover the full body. Symmetry constrains the cut planes, so
+multiplying the quarter count by four would miscount unknowns.
+Compare the upper panels on the same 0–2 MPa scale. The lower
 right panel subtracts the uniform selective solution from THB.
 The signed colours saturate at ±0.2 MPa, so read the table for
 the largest discrepancies.</span><a class="headerlink" href="#id14" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <table class="docutils align-default" id="id15">
-<caption><span class="caption-text">Absolute von Mises differences from FEM near the pocket</span><a class="headerlink" href="#id15" title="Link to this table"></a></caption>
+<caption><span class="caption-text">Absolute von Mises differences from FEM (135,389 free DOFs per quarter) near the pocket</span><a class="headerlink" href="#id15" title="Link to this table"></a></caption>
 <thead>
 <tr class="row-odd"><th class="head"><p>Space</p></th>
 <th class="head"><p>Free DOFs</p></th>

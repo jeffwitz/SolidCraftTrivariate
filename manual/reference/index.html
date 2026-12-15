@@ -21,7 +21,7 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Singular maps and certified Rust elasticity" href="singular-maps.html" />
+    <link rel="next" title="From CAD volumes to an IGA field" href="cad-to-iga.html" />
     <link rel="prev" title="Compare rational displacement fields" href="../how-to/compare-native-elasticity.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Technical reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
@@ -103,10 +104,18 @@
              
   <section id="technical-reference">
 <h1>Technical reference<a class="headerlink" href="#technical-reference" title="Link to this heading"></a></h1>
+<p>Start with <a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a> for the mathematical path from a volume
+contract to displacement, stress and verification.</p>
 <p>Find a chapter by shape, or jump to the <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>
 and the <a class="reference internal" href="catalog.html"><span class="doc">Command and recipe catalogue</span></a>. The <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> guide connects
 design operations to persistent NURBS volumes.</p>
 <div class="atlas-index docutils container">
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="cad-to-iga.html"><img alt="Three partitions of one material domain" src="../_images/material-partition.svg" />
+</a>
+<p><a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD to IGA</span></a></p>
+<p>Geometry contracts, singularities and physical spline fields.</p>
+</div>
 <div class="atlas-card docutils container">
 <a class="reference external image-reference" href="composed-volumes.html"><img alt="A material point follows a shared envelope" src="../_images/composition-map.svg" />
 </a>
@@ -184,6 +193,21 @@ design operations to persistent NURBS volumes.</p>
 <p class="rubric">Chapter directory</p>
 <div class="toctree-wrapper compound">
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#begin-with-the-weak-form">1. Begin with the weak form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#a-geometric-contract-is-usable-evidence">2. A geometric contract is usable evidence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#follow-a-t-junction-through-conformation">3. Follow a T-junction through conformation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#where-a-fitted-displacement-loses-accuracy">4. Where a fitted displacement loses accuracy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#recovering-a-derivative-across-a-join">5. Recovering a derivative across a join</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#when-the-jacobian-vanishes">6. When the Jacobian vanishes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#put-the-displacement-basis-in-physical-space">7. Put the displacement basis in physical space</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#the-price-of-immersion">8. The price of immersion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#integrate-with-the-geometry-assemble-on-the-grid">9. Integrate with the geometry, assemble on the grid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#worked-example-two-intersecting-cuts">10. Worked example · two intersecting cuts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#a-checklist-for-the-next-solid">11. A checklist for the next solid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#annotated-reading-sequence">12. Annotated reading sequence</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="singular-maps.html#scope">Scope</a></li>
 <li class="toctree-l2"><a class="reference internal" href="singular-maps.html#exact-geometry-test">Exact geometry test</a></li>
@@ -355,7 +379,7 @@ oracles used to qualify them.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="../how-to/compare-native-elasticity.html" class="btn btn-neutral float-left" title="Compare rational displacement fields" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="singular-maps.html" class="btn btn-neutral float-right" title="Singular maps and certified Rust elasticity" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="cad-to-iga.html" class="btn btn-neutral float-right" title="From CAD volumes to an IGA field" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

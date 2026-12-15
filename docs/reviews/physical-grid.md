@@ -6,6 +6,8 @@ with feature digest 64a38bb01fa67c2da6517b81360361959d0a5316b2637506dc2607e2a2af
 The alternative is the [bounded transition](../capabilities/tip-transition.md)
 of the same material. Neither model is changed during the solve.
 
+For peak location, see the [independent whole-solid FEM comparison](../results/crossed-localization.md). The saved grid misses the right-tip concentration.
+
 ## Failure retained
 
 The previous bounded transition at q12 gave 1196.966 MPa at a display

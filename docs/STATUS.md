@@ -2,6 +2,8 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
+**[Crossed-cut stress localization](results/crossed-localization.md)** — Independent whole-body FEM with local cubic enrichment stabilizes the 0.5 mm profiles on two sections. The saved physical C¹ solution misplaces the primary peak by 2.81 mm on that trace. The 1 mm primary peak location and the global maximum remain unresolved. Check IGA resolution at both tips before using peak stress. No production change or owner decision pending.
+
 **[Physical C¹ splines](capabilities/physical-grid.md)** — Default for eligible unrefined automatic Rust native studies in the common driver and desktop companions. Rust replays and certifies the native domains. NumPy/SciPy assemble and solve the immersed space. Explicit fitted modes remain available. [Engineering checks](reviews/physical-grid.md) include a crossed-solid q16 solve, comparison at fixed points, and the five-parent study. Earlier entries below describe prior trials. The worst loaded-end traction error, sub-grid coupling and the continuum peak remain open. No new owner decision needed.
 
 **[Automatic sweep selection](capabilities/tip-transition.md#automatic-selection-on-a-native-atlas)** — Local physical frames, endpoint angle checks and isolated refusals on partial joins. Reproduces both bounded transitions on the crossed study. No change on the two pocket regressions. Offline only, the local mechanical failure remains. No owner decision pending.

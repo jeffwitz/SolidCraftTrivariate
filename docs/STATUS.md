@@ -1,6 +1,8 @@
 # Project status
 
-**[Rational trace diagnostic](blockers/2026-12-15-crossed-load-residual.md#assembled-rational-trial)** — All twelve physical affine modes survived numerical reduction before supports on the crossed study. The local traction and submodel checks pass for one trial with unacceptable interior jumps. Suppressing the jumps fails the local check. The compact trial fails too. Keep this offline. Next isolate thin transverse modes while retaining local approximation power. No owner decision requested.
+**[Map-driven transverse trial](blockers/2026-12-15-map-scaled-traces.md)** — Mixed stabilization and optional directional degree elevation resolve the auxiliary systems but fail the crossed local traction gate. Keep both offline. Next isolate joint boundary and interface traces with a manufactured load. No owner decision requested.
+
+**[Rational trace diagnostic](blockers/2026-12-15-crossed-load-residual.md#assembled-rational-trial)** — All twelve physical affine modes survived numerical reduction before supports on the crossed study. The local traction and submodel checks pass for one trial with unacceptable interior jumps. Suppressing the jumps fails the local check. The compact trial fails too. Keep this offline. See the map-driven follow-up above. No owner decision requested.
 
 **[Local stress acceptance diagnostic](blockers/2026-12-15-crossed-load-residual.md)** — Failed on the crossed study. The numerical extension reduced internal jumps but the fine loaded-face RMS residual rose from 0.623 to 0.632 MPa. Physical affine interpolation fails near the peak. Local quadratic brick results depend on the transferred displacement boundary. Keep the extension experimental. Next address physical affine reproduction and obtain an independent global reference. No owner decision pending.
 

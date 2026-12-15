@@ -2,7 +2,7 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
-**[Local physical THB](capabilities/physical-grid.md#optional-transverse-thb-refinement)** — Opt-in transverse refinement on concave swept free walls. Native certification, held CAD, physical C¹ evaluation and VTU export. The fixed-grid default remains available. No owner decision pending.
+**[Local physical THB](capabilities/physical-grid.md#optional-transverse-thb-refinement)** — Opt-in transverse refinement on concave swept free walls. [Two-section comparison](results/physical-thb.md) passes the preregistered checks at depth five. Both 0.5 mm peak stations agree with enriched FEM. The first 1 mm location and global maximum remain open. No default change. No owner decision pending.
 
 **[Crossed-cut stress localization](results/crossed-localization.md)** — Independent whole-body FEM with local cubic enrichment stabilizes the 0.5 mm profiles on two sections. The saved physical C¹ solution misplaces the primary peak by 2.81 mm on that trace. The 1 mm primary peak location and the global maximum remain unresolved. Check IGA resolution at both tips before using peak stress. No production change or owner decision pending.
 

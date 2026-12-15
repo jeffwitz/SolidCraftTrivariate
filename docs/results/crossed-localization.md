@@ -13,6 +13,9 @@ It cannot rank the methods at equal cost. The previous
 [physical-grid checks](../reviews/physical-grid.md) concern continuity
 and a different, loaded-end location.
 
+The [local THB follow-up](physical-thb.md) uses the same geometry, FEM fields
+and stations. Both 0.5 mm peaks move to the FEM stations at depth five.
+
 ## The same two points in the same section
 
 ![Paired stress maps and right-tip details on one physical scale](crossed-localization/section-0.png)

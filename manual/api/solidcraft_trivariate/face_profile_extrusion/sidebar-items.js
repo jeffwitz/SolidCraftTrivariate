@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["apply_treated_stock_cut","audit","build","build_with_lineage","curved_ring_section","cut_treated_rectangular_stock","lift_sections","verify_stock_enclosure"],"struct":["FaceProfileExtrusion","SectionPatch"]};
+window.SIDEBAR_ITEMS = {"fn":["apply_treated_stock_cut","audit","build","build_with_lineage","curved_ring_section","cut_treated_rectangular_stock","lift_sections","verify_section_enclosure","verify_stock_enclosure"],"struct":["FaceProfileExtrusion","SectionPatch"]};

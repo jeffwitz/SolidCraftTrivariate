@@ -29,22 +29,50 @@ the volume quadrature in Rust. For a numerical control, set
 paths recompute the volume moments at the chosen order. The linear
 solver choice is independent of this switch.
 
-SciPy SuperLU remains the default. On Linux, if a separately installed
-LP64 ``libmkl_rt.so.3`` is already on the library search path, prefix
-the same command with the following environment settings to select
-the alternative direct solver. Use a fresh output directory.
+Choose the linear solver
+------------------------
+
+The common physical C¹ driver probes the optional LP64 PARDISO library
+on Linux. The probe solves a tiny system in a separate process. If the
+library is missing or incompatible, automatic selection uses SciPy SuperLU.
+A factorization or equilibrium failure during the study stops the run.
+The installer does not bundle MKL.
+
+* Leave ``SCT_THB_DIRECT`` unset for automatic selection. Set it to
+  ``scipy`` to use the portable solver or ``mkl`` to require PARDISO.
+* Make ``libmkl_rt.so.3`` available through your Python environment,
+  ``MKLROOT``, the system loader or the directory
+  ``~/.local/share/solidcraft-trivariate/mkl``. A symbolic link to an
+  existing installation suffices.
+* The default PARDISO limit is four threads within the CPU affinity
+  mask. Use ``SCT_THB_THREADS`` to choose another positive limit.
+  The Rust integration workers run separately.
+
+To require PARDISO on an installed workstation, use a fresh output directory.
 
 .. code-block:: bash
 
-   SCT_THB_DIRECT=mkl MKL_NUM_THREADS=3 MKL_THREADING_LAYER=GNU \
-     OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1 \
+   SCT_THB_DIRECT=mkl SCT_THB_THREADS=4 \
      python3 scripts/solve_native.py --engine rust --adaptive-thb \
        --model "$case_dir/feature.json" --job "$case_dir/job.json" \
        --thb-levels 1 --max-dofs 90000 --output build/pocket-pilot-mkl
 
-Check ``thb_solver`` in the result. The
-`two runs on the filleted pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-moments.md#a-second-geometry-and-the-solver-choice>`_
-used the same 30,276 free displacement DOFs.
+Read ``linear_backend`` in the physical command record and
+``linear_solver`` and ``linear_thread_limit`` in the result.
+For adaptive runs, a repeated grid can reuse the load at identical
+face order. If the hierarchy, constraint map and sparse structure
+still match, PARDISO reuses symbolic analysis and refactors a changed
+operator. All cached data expire when the solve ends. Set
+``SCT_THB_REUSE=off`` for a fresh factorization on every pass.
+The experimental ``pcg`` option uses the pilot factor only as a
+preconditioner. It checks curvature along the iterative path and
+does not check all pivots of the new matrix.
+
+See the
+`implementation and validation record <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-solver-options.md>`_
+and the earlier
+`filleted pocket comparison <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-moments.md#a-second-geometry-and-the-solver-choice>`_
+at 30,276 free displacement DOFs.
 
 For the mechanical marking loop, use a fresh output directory and set
 ``--thb-levels 5`` or omit that option. Five is the maximum requested
@@ -89,7 +117,11 @@ Check ``thb_adaptivity.predicted``. At depths below four, on spatial
 seeds, with missing curvature bands or if the predicted initial grid
 exceeds the resource limits, the standard adaptive loop takes over.
 A budget rejection of the **next** grid retains the last affordable
-grid. Always inspect the stop reason and the achieved depth.
+grid. With native integration, the driver can sometimes prove that a
+new candidate exceeds the budget using only part of its rule.
+``rejected_dof_lower_bound`` records this minimum. A fully counted
+rejection uses ``rejected_dof_budget``. The final solution always uses
+the requested integration order. Inspect the stop reason and achieved depth.
 
 Read the reason for stopping
 -----------------------------
@@ -131,6 +163,9 @@ In ``commands.json``, each THB pass reports the quadrature order, sample
 count, volume and boundary times, assembly time and linear solve time.
 The ``assembled`` message gives cumulative time since the start of the
 pass. Adding it to the stage times would count some work twice.
+For adaptive runs, ``pass_s`` includes the estimator. On Linux the
+solver and child process RSS values are high-water marks in KiB
+through that pass. They do not measure simultaneous memory use.
 
 The ``seconds`` field includes all pilots and the final solve. Record
 wall time around the full command separately to include certification

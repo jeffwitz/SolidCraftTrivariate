@@ -110,7 +110,7 @@ on a spatial seed. It does not qualify transverse prediction there.
 ## Reproduce
 
 From the repository root, use the [same build and LP64 environment](thb-moments.md#reproduce).
-The default direct solver remains SciPy. Set `A` to a new directory and
+For this historical configuration, set `SCT_THB_DIRECT=mkl` and `SCT_THB_THREADS=3`. Set `A` to a new directory and
 `FEM` to the directory of the [five archived observations](../results/physical-thb/fem.sha256).
 
 ```bash

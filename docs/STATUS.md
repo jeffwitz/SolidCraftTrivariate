@@ -2,6 +2,15 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
+**[Physical C¹ solver](reviews/thb-solver-options.md)** — The common
+driver probes optional threaded LP64 PARDISO on Linux and retains SciPy
+on portable systems. Uniform moments use the Rust helper. Adaptive THB
+screens unaffordable candidates and reuses an identical load and symbolic
+structure within one study. Pilot-preconditioned CG is experimental.
+[Controls](rtd/how-to/refine-physical.rst) and
+[limits](capabilities/physical-grid.md#direct-solver-and-budget-screening).
+Interior-box replacement and multigrid remain open. No owner decision pending.
+
 **[Desktop construction and replay](reviews/native-workflow-reception.md)** — A
 [rectangular boss](capabilities/rectangular-face-profile-pocket.md#adding-a-boss-to-a-section-extrusion)
 can resolve referenced section stock. The audit now checks

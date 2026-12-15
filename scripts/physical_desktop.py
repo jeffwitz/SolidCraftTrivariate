@@ -12,11 +12,51 @@ BASIS = "physical_q2_c1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def backend(thb=False, adaptive=False):
+def physical_environment(env):
+    """Probe the optional native ABI in isolation, before loading a model."""
+    mode = env.get("SCT_THB_DIRECT", "auto")
+    if mode not in ("auto", "scipy", "mkl"):
+        raise ValueError("SCT_THB_DIRECT must be auto, scipy or mkl")
+    portable = dict(env, SCT_THB_DIRECT="scipy")
+    if mode == "scipy":
+        return portable, "explicit scipy"
+    available = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
+    threads = int(env.get("SCT_THB_THREADS", "4"))
+    if threads < 1:
+        raise ValueError("SCT_THB_THREADS must be positive")
+    count = str(min(threads, available))
+    trial = dict(env, SCT_THB_DIRECT="mkl", MKL_NUM_THREADS=count,
+                 OMP_NUM_THREADS=count, MKL_INTERFACE_LAYER="LP64",
+                 MKL_THREADING_LAYER="GNU")
+    probe = ROOT / "scripts/experiments/sparse_spd.py"
+    if not sys.platform.startswith("linux"):
+        reason = "LP64 probe requires Linux"
+    elif env.get("MKL_INTERFACE_LAYER", "LP64").upper() != "LP64":
+        reason = "incompatible MKL_INTERFACE_LAYER"
+    else:
+        try:
+            proc = subprocess.run([sys.executable, probe], env=trial, capture_output=True,
+                                  text=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            reason = str(error)
+        else:
+            if proc.returncode == 0 and proc.stdout.strip() == "SCT-LP64-OK":
+                return trial, f"PARDISO LP64, thread limit {count}"
+            reason = proc.stderr.strip().splitlines()[-1:] or [f"probe exit {proc.returncode}"]
+            reason = reason[0][:240]
+    if mode == "mkl":
+        raise ValueError(f"Requested PARDISO unavailable: {reason}")
+    return portable, f"using scipy, PARDISO unavailable: {reason}"
+
+
+def backend(thb=False, adaptive=False, integration=False):
     path = sys.path.copy()
     sys.path.insert(0, str(ROOT / "scripts/experiments"))
     try:
         import physical_grid
+        if integration:
+            import physical_thb_integration
+            return physical_thb_integration
         if adaptive:
             import physical_adapt
             return physical_adapt
@@ -117,7 +157,7 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adap
     cells = [json.loads(line) for line in plan.splitlines()]
     body = model["body"]
     mode = os.environ.get("SCT_THB_MOMENTS", "rust")
-    if levels is not None and mode not in ("rust", "numpy"):
+    if mode not in ("rust", "numpy"):
         raise ValueError("SCT_THB_MOMENTS must be rust or numpy")
     kernel = certifier if mode == "rust" else None
     try:
@@ -126,7 +166,11 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adap
                 body, cells, problem, None, order, levels, max_dofs, kernel=kernel, schedule=schedule
             )
         elif levels is None:
-            result = grid.solve(body, cells, problem, None, order, 0.01)
+            from functools import partial
+            volume = grid.moments if kernel is None else partial(
+                backend(integration=True).uniform_moments, kernel=kernel
+            )
+            result = grid.solve(body, cells, problem, None, order, 0.01, volume_rule=volume)
         else:
             result = backend(thb=True).solve(
                 body, cells, problem, None, order, levels, kernel=kernel
@@ -134,8 +178,11 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adap
     except grid.OutsideProfile as error:
         return str(error)
     pairs = list(face_pairs(body, cells))
+    mkl = os.environ.get("SCT_THB_DIRECT") == "mkl"
     result.update(
-        engine="Rust certification + SciPy",
+        engine="Rust certification + SciPy" + (" + PARDISO" if mkl else ""),
+        linear_solver=os.environ.get("SCT_THB_DIRECT", "scipy"),
+        linear_thread_limit=int(os.environ.get("MKL_NUM_THREADS", "1")),
         field_basis=BASIS,
         continuity="auto",
         c1_faces=len(pairs),

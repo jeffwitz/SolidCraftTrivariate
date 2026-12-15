@@ -2,12 +2,13 @@
 
 from time import monotonic
 import os
+import sys
 import numpy as np
 from scipy.ndimage import maximum_filter
 import physical_thb as mech
 import physical_hierarchy as hi
 from physical_thb_space import NoSweep
-from physical_thb_integration import volume_pilots
+from physical_thb_integration import volume_pilots, native_moments
 from physical_indicator import bulk_mark, skin, estimate
 
 
@@ -161,6 +162,46 @@ def stop(data, iteration, depth, limit):
     return terminal(iteration, depth, limit)
 
 
+SUPPORT_THRESHOLD = 0.001
+
+
+class BudgetBound(mech.DofBudget):
+    """Count of strong free components witnessed on a subset of the rule."""
+
+
+def budget_bound(cells, frame, masks, lay, q, budget, kernel, pilots):
+    """Lower sum for the discrete support of nonnegative THB splines."""
+    trans, sites = mech.transform(frame, masks, lay)
+    free = sites[:, 2] >= 0
+    if 3 * free.sum() <= budget or any(np.any(op.data < 0) for op, _ in trans):
+        return 0
+    bounds = np.cumsum([0, *map(len, lay["rows"])])
+    mom, n = native_moments(cells, frame, lay, q, bounds, kernel, pilots, subset=True)
+    # Error guard for retained floating samples, including contraction of
+    # moments with signed monomial coefficients. See physical-grid.md.
+    ops = n + sum(op.nnz + ids.size for op, ids in trans) + 128
+    guard = 128 * np.finfo(float).eps * ops
+    if (
+        guard >= 1
+        or not np.isfinite(mom).all()
+        or not np.prod(frame["h"]) > np.finfo(float).tiny * ops**2
+    ):
+        return 0
+    partial, _ = mech.support(
+        frame,
+        np.split(mom, bounds[1:-1]),
+        [None] * len(trans),
+        trans,
+        lay["scales"],
+        guard=guard,
+    )
+    if not np.isfinite(partial).all():
+        return 0
+    count = 3 * int(np.count_nonzero(free & (partial >= SUPPORT_THRESHOLD)))
+    print("budget subset samples", n, "free lower bound", count, flush=True)
+    return count
+
+
 def iteration(
     body,
     cells,
@@ -173,16 +214,55 @@ def iteration(
     previous,
     kernel=None,
     pilots=None,
+    solver=None,
+    screen=False,
+    boundary_cache=None,
 ):
     start = monotonic()
     lay = hi.leaves(masks)
     leaves = len(lay["levels"])
     if leaves > 80000:
         raise LeafBudget(leaves)
-    M, F, n = mech.integrate(
-        body, cells, frame, lay, job, q, kernel=kernel, pilots=pilots
+    if screen and kernel is not None and q >= 9:
+        lower = budget_bound(cells, frame, masks, lay, q, budget, kernel, pilots)
+        print("budget_screen_s", monotonic() - start, flush=True)
+        if lower > budget:
+            raise BudgetBound(lower)
+    # The body, frame, job and mask lists are immutable for this call.
+    # A rejected proposal must not evict the accepted boundary load.
+    order = max(q, job["order"])
+    reuse = (
+        boundary_cache is not None
+        and boundary_cache.get("grid") is masks
+        and boundary_cache["order"] == order
     )
-    r = mech.compute(frame, masks, lay, job, M, F, n, q, 0.001, start, max_dofs=budget)
+    M, F, n = mech.integrate(
+        body,
+        cells,
+        frame,
+        lay,
+        job,
+        q,
+        kernel=kernel,
+        pilots=pilots,
+        loads=boundary_cache["loads"] if reuse else None,
+    )
+    r = mech.compute(
+        frame,
+        masks,
+        lay,
+        job,
+        M,
+        F,
+        n,
+        q,
+        SUPPORT_THRESHOLD,
+        start,
+        max_dofs=budget,
+        solver=solver,
+    )
+    if boundary_cache is not None:
+        boundary_cache.update(grid=masks, order=order, loads=F)
     eta, (u, s), log = estimate(frame, masks, lay, M, r, probes, job["material"])
     fields = (u, s, r["strain_energy_n_mm"])
     log.update(
@@ -194,6 +274,18 @@ def iteration(
         samples=n,
         **changes(previous, fields, probes[:, 6]),
     )
+    elapsed = monotonic() - start
+    print("THB pass_s", elapsed, flush=True)
+    if sys.platform.startswith("linux"):
+        import resource
+
+        print(
+            "solver_peak_rss_kib",
+            resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "helper_peak_rss_kib",
+            resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+            flush=True,
+        )
     return lay, r, eta, log, fields
 
 
@@ -204,6 +296,13 @@ class LeafBudget(ValueError):
 def solve(
     body, cells, job, count, q, levels, budget, *, kernel=None, schedule="adaptive"
 ):
+    with mech.Session() as solver:
+        return _solve(
+            body, cells, job, count, q, levels, budget, kernel, schedule, solver
+        )
+
+
+def _solve(body, cells, job, count, q, levels, budget, kernel, schedule, solver):
     start = monotonic()
     if (
         type(levels) is not int
@@ -214,7 +313,7 @@ def solve(
         raise ValueError("invalid automatic THB depth or DOF budget")
     if schedule not in ("adaptive", "check-order", "predict"):
         raise ValueError("invalid automatic THB schedule")
-    cells, frame = mech.pg.prepare_grid(body, cells, job, count, q, 0.001)
+    cells, frame = mech.pg.prepare_grid(body, cells, job, count, q, SUPPORT_THRESHOLD)
     base, curved, probes = initial(
         body, cells, job, frame, levels, predict=schedule == "predict"
     )
@@ -225,6 +324,7 @@ def solve(
     previous = None
     pilots = volume_pilots(cells, frame) if kernel is not None else None
     pilot = min(q, 6)
+    boundary_cache = {}
 
     def evaluate(grid, order):
         return iteration(
@@ -239,6 +339,9 @@ def solve(
             previous,
             kernel,
             pilots,
+            solver,
+            grid is not accepted and previous is not None and schedule != "check-order",
+            boundary_cache,
         )
 
     while True:
@@ -255,7 +358,8 @@ def solve(
                     prediction, masks = None, base
                     continue
                 raise ValueError(f"initial THB {reason} exceeded ({error})") from error
-            history[-1]["rejected_" + reason] = int(error.args[0])
+            key = "dof_lower_bound" if isinstance(error, BudgetBound) else reason
+            history[-1]["rejected_" + key] = int(error.args[0])
             masks = accepted
             break
         accepted = masks

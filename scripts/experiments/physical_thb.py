@@ -4,11 +4,10 @@ from time import monotonic
 import os
 import numpy as np
 from scipy import sparse
-from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 import physical_grid as pg
 import physical_hierarchy as hierarchy
-from sparse_spd import factor as solve_spd
+from sparse_spd import Session
 from physical_thb_space import (
     sweep_markers,
     regions,
@@ -24,7 +23,7 @@ def transform(frame, masks, lay):
     return transverse_transform(frame, masks, lay)
 
 
-def support(frame, ms, f, transforms, scales=None):
+def support(frame, ms, f, transforms, scales=None, *, guard=None):
     count = transforms[0][0].shape[1]
     loads = np.zeros(count)
     mass = np.zeros(count)
@@ -40,8 +39,12 @@ def support(frame, ms, f, transforms, scales=None):
                 ids.ravel(), values.ravel(), minlength=op.shape[0]
             )
 
-        loads += accumulate(a)
-        mass += accumulate(m.reshape(-1, 5, 5, 5)[:, :3, :3, :3].reshape(-1, 27) @ B)
+        local = m.reshape(-1, 5, 5, 5)[:, :3, :3, :3].reshape(-1, 27) @ B
+        if guard is None:
+            loads += accumulate(a)
+        else:
+            local = np.maximum(0, local - guard * (m[:, :1] + np.finfo(float).tiny))
+        mass += accumulate(local)
         total += (
             accumulate(np.broadcast_to(full, ids.shape))
             * np.prod(frame["h"])
@@ -49,7 +52,10 @@ def support(frame, ms, f, transforms, scales=None):
         )
     if not np.all(total > 0):
         raise ValueError("empty THB support")
-    return mass / total, loads
+    ratio = mass / total
+    if guard is not None:
+        ratio *= 1 - guard
+    return ratio, loads
 
 
 def constraints(sites, ratio, loaded, threshold):
@@ -94,25 +100,8 @@ def constraints(sites, ratio, loaded, threshold):
 
 
 def factor(A, b):
-    # The optional LP64 backend is the same one used in the FEM comparison.
-    mode = os.environ.get("SCT_THB_DIRECT", "scipy")
-    if mode not in ("scipy", "mkl"):
-        raise ValueError("THB solver must be scipy or mkl")
-    if mode == "mkl":
-        mat = sparse.triu(A, format="csr")
-        mat.sort_indices()
-        u = np.empty_like(b)
-        solve_spd(mat, b, u)
-        return u
-    lu = splu(
-        A.tocsc(),
-        permc_spec="MMD_AT_PLUS_A",
-        diag_pivot_thresh=0,
-        options=dict(SymmetricMode=True),
-    )
-    if not np.array_equal(lu.perm_r, lu.perm_c) or not np.all(lu.U.diagonal() > 0):
-        raise ValueError("unresolved or indefinite THB system")
-    return lu.solve(b)
+    with Session() as solver:
+        return solver.solve(A, b)
 
 
 def local_frame(frame, depth, scales=None):
@@ -146,6 +135,7 @@ def compute(
     *,
     fixed_extension=None,
     max_dofs=None,
+    solver=None,
 ):
     assembly = monotonic()
     trans, sites = transform(frame, masks, lay)
@@ -159,6 +149,8 @@ def compute(
     )
     if max_dofs is not None and 3 * ext.shape[1] > max_dofs:
         raise DofBudget(3 * ext.shape[1])
+    if solver is not None:
+        solver.preparing(masks)
     P = vector_blocks(ext.tocsr())
     force = np.outer(loads, np.array(job["loads"][0]["vector_mpa"]) @ frame["axes"])
     rhs = P.T @ force.ravel()
@@ -175,13 +167,20 @@ def compute(
         B = vector_blocks(op.tocsr())
         K += B.T @ (block.tobsr(blocksize=(3, 3)) @ B)
         del block, B
-    A = (P.T @ K @ P).tocsr()
-    A = (A + A.T) * 0.5
+    # Symmetrize in displacement blocks. A single vanishing cross term
+    # inside a coupled pair must not change its symbolic graph.
+    A = P.T @ K @ P
+    A = ((A + A.T) * 0.5).tocsr()
     print("assembled", len(rhs), A.nnz, monotonic() - start, flush=True)
     factor_start = monotonic()
-    u = factor(A, rhs)
-    print("THB assembly_s", factor_start - assembly,
-          "linear_s", monotonic() - factor_start, flush=True)
+    u = factor(A, rhs) if solver is None else solver.solve(A, rhs, masks, ext)
+    print(
+        "THB assembly_s",
+        factor_start - assembly,
+        "linear_s",
+        monotonic() - factor_start,
+        flush=True,
+    )
     U = P @ u
     res = K @ U - force.ravel()
     rel = np.linalg.norm(P.T @ res) / np.linalg.norm(rhs)

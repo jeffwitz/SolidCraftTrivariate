@@ -1,5 +1,7 @@
 # Project status
 
+**[Matched transverse trial](blockers/2026-12-15-matched-jets.md)** — Aligned cubic joins repair one internal jump. Both mixed variants fail the local mechanical check. Keep offline and inspect geometric freedom. No owner decision pending.
+
 **[Protected Schur trial](blockers/2026-12-15-product-schur.md)** — Both linear residual checks pass. Local stress and traction checks fail. Investigate aligned cubic jets offline. No owner decision pending.
 
 **[Physical products](blockers/2026-12-15-physical-products.md)** — Manufactured bending passes with full products including a singular rail at q12. Local reduction misses the crossed mechanical gate. Six protected combinations improve representation but the large solves fail the algebraic gate. Keep offline. No owner decision pending.

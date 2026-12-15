@@ -590,4 +590,3 @@ Run `python -m unittest discover -s tests -p test_matched_jets.py`.
 Fifty seeded rational pairs vary position, scale, axis and thickness.
 Check independent cubic endpoint differences, interior gradients and
 affine reproduction. Reject oversized rows and mismatched maps.
-

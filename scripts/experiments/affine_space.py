@@ -16,8 +16,8 @@ def grid(*axes):
 
 def prepare(p, c, minimum=2):
     degree = np.maximum(minimum, p["degrees"])
-    if np.any((degree < 1) | (degree > 3)):
-        raise ValueError("trial requires linear to cubic axes")
+    if np.any((degree < 1) | (degree > 4)):
+        raise ValueError("trial requires linear to quartic axes")
     a, b = np.array(c["domain"]).T
     h = np.array(p["controls"], float).reshape(*p["shape"], 4)
     factors = []
@@ -190,7 +190,12 @@ def equations(cells, pairs, n, jet=False):
         ids, inv = np.unique(
             cells[a[0]]["scalar_dofs"] + cells[b[0]]["scalar_dofs"], return_inverse=True
         )
-        raw = traces(cells, pair, 8, jet)
+        raw = traces(
+            cells,
+            pair,
+            max(8, 1 + sum(max(cells[f[0]]["field_degrees"]) for f in (a, b))),
+            jet,
+        )
         m = np.zeros((len(raw), len(ids)))
         np.add.at(m.T, inv, raw.T)
         _, s, v = np.linalg.svd(m, full_matrices=False)
@@ -430,7 +435,16 @@ def assemble(cells, n, mat, q):
 
 
 def solve(
-    folder, q, smooth, rails=False, gamma=0, minimum=2, screen=False, center=False
+    folder,
+    q,
+    smooth,
+    rails=False,
+    gamma=0,
+    minimum=2,
+    screen=False,
+    center=False,
+    mixed=False,
+    enrich=False,
 ):
     import json
     from trace_solve import project_operator
@@ -444,15 +458,29 @@ def solve(
     parents = {p["id"]: p for p in body["parents"]}
     for c in cells:
         prepare(parents[c["native_parent_id"]], c, minimum)
+    if enrich:
+        from affine_mixed import enrich_transverse
+
+        enriched_axes = enrich_transverse(cells, parents)
     p, joins, diag = reduce_space(body, cells, smooth, rails, screen)
+    if enrich:
+        diag["enriched_axes"] = enriched_axes
     p, f = conditions(body, cells, job, p)
     print("free", p.shape[1] * 3, "nnz", p.nnz, flush=True)
     k = assemble(cells, p.shape[0], job["material"], q)
     if gamma:
         from affine_balance import balance
 
-        kp, fp = balance(body, cells, job, k, f, gamma, q, center)
-        res, u = project_operator(kp, fp, p)
+        factors = [] if mixed else None
+        kp, fp = balance(body, cells, job, k, f, gamma, q, center, factors)
+        if factors:
+            from affine_mixed import project_mixed
+
+            res, u = project_mixed(
+                kp, fp, p, factors, gamma * job["material"]["young_mpa"]
+            )
+        else:
+            res, u = project_operator(kp, fp, p)
         res.update(
             penalized_energy_n_mm=res["internal_energy_n_mm"],
             physical_work_half_n_mm=float(u @ f / 2),
@@ -473,6 +501,10 @@ def solve(
         name = "screen-" + name
     if center:
         name = "center-" + name
+    if mixed:
+        name = "mixed-" + name
+    if enrich:
+        name = "enrich-" + name
     res.update(
         load_order=job["order"],
         sampled_cells=cells,
@@ -491,7 +523,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("order", type=int)
-    for flag in ["smooth", "native", "rails", "screen", "center"]:
+    for flag in ["smooth", "native", "rails", "screen", "center", "mixed", "enrich"]:
         parser.add_argument("--" + flag, action="store_true")
     parser.add_argument("--balance", type=float, default=0.0)
     args = parser.parse_args()
@@ -499,9 +531,12 @@ if __name__ == "__main__":
         args.order < 1
         or args.balance < 0
         or not np.isfinite(args.balance)
+        or (args.mixed and (args.center or args.screen or not args.balance))
         or (args.center and not args.balance)
     ):
-        parser.error("positive order, nonnegative balance, --center requires balance")
+        parser.error(
+            "use positive order, nonnegative balance and positive balance for --center or --mixed. --mixed excludes --screen and --center"
+        )
     solve(
         args.folder,
         args.order,
@@ -511,4 +546,6 @@ if __name__ == "__main__":
         1 if args.native else 2,
         args.screen,
         args.center,
+        args.mixed,
+        args.enrich,
     )

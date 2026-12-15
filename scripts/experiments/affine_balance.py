@@ -5,7 +5,7 @@ from scipy import sparse
 from affine_space import basis, face_pairs, orient, rule, boundary
 
 
-def jump(body, cells, n, q, screen=False, center=False):
+def jump(body, cells, n, q, screen=False, center=False, factors=None):
     uv, w = rule(q, 2)
     rows = []
     cols = []
@@ -22,7 +22,7 @@ def jump(body, cells, n, q, screen=False, center=False):
             inv = np.linalg.inv(j)
             norm = np.linalg.norm(inv[:, k], axis=1)
             den += norm
-            if screen or center:
+            if screen or center or factors is not None:
                 mid += np.linalg.norm(
                     np.linalg.inv(basis(c, np.full((1, 3), 0.5))[2])[0, k]
                 )
@@ -34,6 +34,12 @@ def jump(body, cells, n, q, screen=False, center=False):
         idx, inv = np.unique(ids, return_inverse=True)
         m = np.zeros((len(w), len(idx)))
         np.add.at(m.T, inv, np.column_stack([blocks[0], -blocks[1]]).T)
+        if factors is not None:
+            from affine_mixed import factor
+
+            block = factor(m, w * area, den, mid)
+            if len(block):
+                factors.append((idx, block))
         if screen:
             if np.median(den) < 100 * mid:
                 continue
@@ -101,9 +107,9 @@ def traction(body, cells, n, job, q):
     ).tocsr(), rhs
 
 
-def balance(body, cells, job, k, f, gamma, q, center=False):
+def balance(body, cells, job, k, f, gamma, q, center=False, factors=None):
     n = len(f) // 3
-    a = jump(body, cells, n, q, center=center)
+    a = jump(body, cells, n, q, center=center, factors=factors)
     b, rhs = traction(body, cells, n, job, q)
     penalty = (
         gamma

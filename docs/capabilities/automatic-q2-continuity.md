@@ -422,3 +422,42 @@ boundaries. The sampled gap includes reconstruction error. It gives
 neither a guaranteed upper bound under numerical integration nor an
 estimate for the full body. Keep the reconstructed tensor separate from
 the one-sided mechanical fields.
+
+### Map-driven transverse trial
+
+Use the preceding offline command with `--mixed` and optionally
+`--enrich`. Keep `--balance 1` for the diagnostic. Output names gain
+the prefix `mixed-` or `enrich-mixed-`. Do not combine mixed assembly
+with `--screen` or `--center`. This trial is outside the desktop path.
+
+For each local coordinate k use the norm of row k of the inverse
+Jacobian as inverse normal thickness in the unit cell. Compare its
+face median with its center value. The inherited factor of 100 is a
+dimensionless screening heuristic. A uniformly thin affine cell does
+not trigger it. Rotation preserves the norm and uniform scaling cancels
+in the ratio. This is a sampling diagnostic, not a regularity proof.
+
+* With enrichment, sample the six faces on a 5 × 5 open Gauss grid.
+  Raise the field degree once per affected axis, up to four. Re-evaluate
+  homogeneous data from the original parent. Keep the existing rational
+  denominator and CAD. Use more trace samples when the sum of field
+  degrees requires it. This trial assumes invertible sampled Jacobians.
+* For stabilization use the sum of both inverse thicknesses on the
+  oriented interface at the penalty quadrature points. On triggered
+  interfaces add the positive part of the center thickness minus face
+  thickness, both harmonic, to the existing jump weight. Factor the
+  weighted physical derivative jump by a local SVD, dropping only
+  roundoff-sized singular values. Keep the remaining rows B as auxiliary
+  variables with equations B u − z = 0 and force contribution Bᵀ z.
+  This avoids explicitly squaring large derivative coefficients in the
+  added term. Keep the original displacement space. Count auxiliary
+  variables separately. Require relative projected force and auxiliary
+  residuals below 1e-8, scaling the latter by the larger of the auxiliary
+  norm and the square root of absolute load work.
+
+The seeded controls in test_affine_space exercise 50 rational two-box
+solves and 50 curved chart changes. Check the factor against direct
+assembly on the small systems, check physical affine modes, and vary
+orientation, end, dimensions and location. Refuse invalid metrics and
+unresolved systems. Neither these controls nor trace continuity qualify
+local stresses on a general assembly.

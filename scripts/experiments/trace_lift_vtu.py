@@ -15,7 +15,7 @@ def export(folder, name):
     parents = {p["id"]: p for p in json.loads(feature.read_bytes())["body"]["parents"]}
     sol = json.loads(source.read_bytes())
     cells = sol["sampled_cells"]
-    plans = {int(k): v for k, v in sol["face_extensions"].items()}
+    plans = {int(k): v for k, v in sol.get("face_extensions",{}).items()}
     ids = {tuple(c["scalar_dofs"]): i for i, c in enumerate(cells)}
     if len(ids) != len(cells):
         raise ValueError("ambiguous cell")

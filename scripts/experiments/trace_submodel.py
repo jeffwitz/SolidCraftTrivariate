@@ -15,7 +15,17 @@ from skfem import (
 from skfem.models.elasticity import linear_elasticity, lame_parameters
 from scipy.sparse.linalg import splu
 from trace_lift_check import sample
-from trace_lift import evaluate
+from trace_lift import evaluate as q2_evaluate
+
+
+def evaluate(p, c, x, mat, *, stresses, point_cloud, trace=False):
+    if "field_degrees" in c:
+        from affine_space import evaluate_field
+
+        return evaluate_field(c, x, mat, stresses=stresses, trace=trace)
+    return q2_evaluate(
+        p, c, x, mat, stresses=stresses, point_cloud=point_cloud, trace=trace
+    )
 
 
 class Box:
@@ -191,6 +201,10 @@ def probe(field, point):
     nu = field.mat["poisson"]
     for j in [i] + [f[2] for f in field.plans.get(i, [])]:
         c = field.cells[j]
+        if "field_degrees" in c:
+            grid = np.array(
+                list(product(*(np.linspace(0, 1, d + 1) for d in c["field_degrees"])))
+            )
         xyz = evaluate(
             field.parents[c["native_parent_id"]],
             c,

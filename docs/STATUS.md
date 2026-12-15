@@ -1,6 +1,6 @@
 # Project status
 
-**[Affine reproduction follow-up](blockers/2026-12-15-crossed-load-residual.md#candidate-approximation-space)** — Exploratory uncoupled rational interpolation recovered the affine stress at the failing point. The load gate remains failed. Next test trace compatibility and the global physical affine modes before imposing derivative constraints. No solver change or owner decision pending.
+**[Rational trace diagnostic](blockers/2026-12-15-crossed-load-residual.md#assembled-rational-trial)** — All twelve physical affine modes survived numerical reduction before supports on the crossed study. The local traction and submodel checks pass for one trial with unacceptable interior jumps. Suppressing the jumps fails the local check. The compact trial fails too. Keep this offline. Next isolate thin transverse modes while retaining local approximation power. No owner decision requested.
 
 **[Local stress acceptance diagnostic](blockers/2026-12-15-crossed-load-residual.md)** — Failed on the crossed study. The numerical extension reduced internal jumps but the fine loaded-face RMS residual rose from 0.623 to 0.632 MPa. Physical affine interpolation fails near the peak. Local quadratic brick results depend on the transferred displacement boundary. Keep the extension experimental. Next address physical affine reproduction and obtain an independent global reference. No owner decision pending.
 

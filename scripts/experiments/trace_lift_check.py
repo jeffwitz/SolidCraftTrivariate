@@ -16,6 +16,10 @@ def sample(parents, cells, plans, i, x, mat):
     ):
         raise ValueError("use open cells or one open face per call")
     cell = cells[i]
+    if "field_degrees" in cell:
+        from affine_space import evaluate_field
+
+        return evaluate_field(cell, x, mat, stresses=True, trace=True)
     xyz, u, s, jac = evaluate(
         parents[cell["native_parent_id"]],
         cell,

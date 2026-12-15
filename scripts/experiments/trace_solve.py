@@ -128,6 +128,10 @@ def projected_solve(data, n, p, update=None):
     ).tocsr()
     if update is not None:
         k = k + update
+    return project_operator(k,force,p)
+
+
+def project_operator(k,force,p):
     t = sparse.kron(p, sparse.eye(3), format="csr")
     f = t.T @ force
     # Form the projection by row batches so the wider intermediate

@@ -70,7 +70,7 @@ def face_pairs(body, cells):
 
 
 def measure(body, result, material, order=4, *, evaluator=evaluate):
-    if result.get("face_extensions") and evaluator is evaluate:
+    if (result.get("face_extensions") or result.get("field_basis") == "experimental_affine_rational") and evaluator is evaluate:
         raise ValueError("use the extended field evaluator for this trial")
     cells = result["sampled_cells"]
     parents = {p["id"]: p for p in body["parents"]}

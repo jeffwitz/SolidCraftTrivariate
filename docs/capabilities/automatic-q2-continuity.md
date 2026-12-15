@@ -354,3 +354,71 @@ and the candidate one-sided field to agree within 0.1 MPa with the local
 solution and prescribed surface traction. A miss or unresolved control
 leaves the peak unqualified. Test an exact affine load on 50 translated,
 permuted and scaled boxes, and refuse nonpositive sizes and invalid samples.
+
+### Experimental affine-complete rational space
+
+This offline Python diagnostic consumes the same revision's feature.json,
+job.json and auto.json (native parent controls, mechanical data and
+certified cell domains respectively). It assumes those inputs correspond.
+It does not replace the Rust solver, recertify geometry or alter the CAD.
+Use one full clamp, one constant feature traction and a homogeneous
+isotropic solid. Restrict each axis to one nonempty span of degree 1–3.
+The mechanical degree is at least two by default. The native-degree
+control permits linear axes. Neither option adds a geometry knot.
+
+At tensor interpolation nodes sample the homogeneous numerator P and
+weight W. Using nodal Lagrange polynomials Lᵢ, take functions Lᵢ Wᵢ/W.
+Consequently any scalar affine field a + b·X has numerator aW + b·P.
+Check the constant and three centered, scaled coordinate vectors through
+the reduced basis **before** clamping. The same transform acts independently
+on each displacement component, giving twelve vector fields. Require
+defects below 1e-8 for reproduction and 1e-7 for constraint elimination.
+These numerical checks are independent of load accuracy.
+
+Align the two face domains using the native orientation. Identify nodal
+values directly for equal degrees and proportional weights. Otherwise
+enforce equality by rank reduction on an 8 × 8 grid. Clearing denominators
+gives degree at most six per axis for the value identity. Numerical rank,
+derivative matching and rail compatibility remain floating-point trials.
+For selective C¹ retain transverse derivative equations only at low rank
+(at most the smaller face size) with at most six significant entries per
+pivot row. Check jumps on separate points. At simple singular rails require
+the field derivative along the sampled kernel of the Jacobian to vanish
+when using --rails. Retain transverse Duffy integration or the declared
+corner sectors. Refuse unsupported patterns and nonpositive sampled
+determinants. No new integrability certificate follows from these checks.
+
+With --balance, penalize the physical normal derivative jump and the
+prescribed traction residual including the load term. Weight the former
+by Young's modulus times harmonic normal thickness and the latter by
+local normal thickness divided by Young's modulus. --center tests thickness
+at the cell center for the jump. --screen separately eliminates strongly
+amplified derivative directions using a trial factor of 100 relative to
+the center. These alter the discrete equations. The reported strain energy
+uses the original stiffness. Residual and reactions refer to the modified
+system. Preserve failed solves. The nonzero traction work uses the job
+order, the volume and penalty terms use the CLI order.
+
+From the repository root with NumPy, SciPy and scikit-fem installed,
+set D to the input directory and run
+
+```sh
+export PYTHONPATH=scripts:scripts/experiments OPENBLAS_NUM_THREADS=1
+python scripts/experiments/affine_space.py "$D" 8 --smooth --rails --balance 1
+S=balanced1.0-rail-smooth8
+python scripts/experiments/affine_check.py "$D" "$S"
+python scripts/experiments/trace_load_check.py "$D" "$S" 8
+python scripts/experiments/trace_submodel.py "$D" "$S" --center -13 -13 50 --radii 0.5 1 2 --orders 3 5 7 --depths 0 0.1 --probe -13 -13 50 --probe -13 -13 49.9
+python scripts/experiments/affine_equilibrium.py "$D" "$S" --center -13 -13 50 --radius 2
+python scripts/experiments/trace_lift_vtu.py "$D" "$S"
+```
+
+The last two diagnostics require the box assumptions above for equilibrium
+and VTK for export respectively. For zero body force, fit symmetric affine
+stress in physical coordinates to volume samples in the compliance norm.
+Constrain divergence to zero and the entire +Z face traction to the
+constant applied vector. The other five faces are artificial displacement
+boundaries. The sampled gap includes reconstruction error. It gives
+neither a guaranteed upper bound under numerical integration nor an
+estimate for the full body. Keep the reconstructed tensor separate from
+the one-sided mechanical fields.

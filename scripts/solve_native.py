@@ -38,6 +38,8 @@ def main():
                         help="geometry-driven local THB on transverse swept walls (physical C1 Rust profile)")
     parser.add_argument("--adaptive-thb", action="store_true",
                         help="place physical THB refinements from geometry and mechanical residuals")
+    parser.add_argument("--thb-schedule", choices=("adaptive", "check-order", "predict"),
+                        help="adaptive THB schedule: solve terminal grids once (default), repeat to check order, or predict from sweep curvature")
     parser.add_argument("--max-dofs", type=int, help="cap free displacement components in adaptive THB (default 90000)")
     args = parser.parse_args()
     if args.adaptive_thb:
@@ -46,6 +48,8 @@ def main():
             args.max_dofs = 90000
         if args.max_dofs <= 0:
             parser.error("--max-dofs must be positive")
+    elif args.thb_schedule is not None:
+        parser.error("--thb-schedule requires --adaptive-thb")
     elif args.max_dofs is not None:
         parser.error("--max-dofs requires --adaptive-thb")
     model, job = [json.loads(p.read_bytes()) for p in (args.model, args.job)]
@@ -118,6 +122,8 @@ def main():
                 command.append(args.thb_levels)
             if args.adaptive_thb:
                 command.append(args.max_dofs)
+                if args.thb_schedule:
+                    command.append(args.thb_schedule)
             if run(command, unavailable=3):
                 return
             reason = commands[-1]["stdout"].strip()

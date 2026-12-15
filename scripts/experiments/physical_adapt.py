@@ -11,7 +11,7 @@ from physical_thb_integration import volume_pilots
 from physical_indicator import bulk_mark, skin, estimate
 
 
-def expand(masks, lay, eta, curved, limit, theta=0.5):
+def expand(masks, lay, eta, curved, limit, theta=0.5, *, transverse=3):
     """Refine the bulk set, close the clamp pairs and retain complete supports."""
     depth = lay["levels"]
     selected = bulk_mark(eta, theta)
@@ -23,7 +23,7 @@ def expand(masks, lay, eta, curved, limit, theta=0.5):
         points = lay["rows"][level][
             selected[depth[selected] == level] - lay["offsets"][level]
         ]
-        k = np.array([1 if curved and level < 3 else 2, 2, 2])
+        k = np.array([1 if curved and level < transverse else 2, 2, 2])
         if level + 1 < len(masks):
             old = hi.parents(masks[level + 1], k)
         else:
@@ -33,7 +33,7 @@ def expand(masks, lay, eta, curved, limit, theta=0.5):
         band = maximum_filter(chosen, size=3, mode="constant") & area
         cover = old | band
         added += np.count_nonzero(band & ~old)
-        if level + 1 < len(curved) and level < 3:
+        if level + 1 < len(curved) and level < transverse:
             cover |= curved[level + 1][None, ::2, ::2] & area
         cover[:, :, :2] = cover[:, :, :2].any(axis=2, keepdims=True)
         if not cover.any():
@@ -73,7 +73,7 @@ def spatial_seed(frame, probes):
     return chosen
 
 
-def initial(body, cells, job, frame, depth):
+def initial(body, cells, job, frame, depth, *, predict=False):
     try:
         marks = mech.sweep_markers(body, cells, job, frame)
     except NoSweep:
@@ -85,12 +85,30 @@ def initial(body, cells, job, frame, depth):
         if cover.any():
             masks.append(hi.split(cover, (2, 2, 2)))
         return masks, [], probes
-    curved = mech.regions(frame, marks, min(depth, 3))
+    curved = mech.regions(frame, marks, depth if predict else min(depth, 3))
     masks = [
         np.broadcast_to(a, (frame["n"][0], *a.shape)).copy()
         for a in curved[: min(depth, 2) + 1]
     ]
     return masks, curved, probes
+
+
+def predicted_seed(masks, curved, levels):
+    """Use only complete transverse bands. Keep one step for equilibrium marks."""
+    if levels <= 3 or len(curved) != levels + 1:
+        return None
+    width = masks[0].shape[0]
+    if width * curved[-1].size > 24000000:
+        return None
+    # Each transverse split replaces one leaf by four. Bound the workspace
+    # before broadcasting the bands over the sweep.
+    splits = sum(np.count_nonzero(a) // 4 for a in curved[1:])
+    if masks[0].size + 3 * width * splits > 80000:
+        return None
+    return [
+        *masks,
+        *(np.broadcast_to(a, (width, *a.shape)) for a in curved[len(masks) : -1]),
+    ]
 
 
 def changes(previous, current, w):
@@ -120,6 +138,14 @@ def changes(previous, current, w):
     )
 
 
+def terminal(iteration, depth, limit):
+    if depth >= limit:
+        return "depth_limit"
+    if iteration >= 4:
+        return "pass_limit"
+    return None
+
+
 def stop(data, iteration, depth, limit):
     if data["indicator"] < 1.0e-8:
         return "equilibrium"
@@ -132,11 +158,7 @@ def stop(data, iteration, depth, limit):
         and data["peak_change"] <= 0.05
     ):
         return "stable"
-    if depth >= limit:
-        return "depth_limit"
-    if iteration >= 4:
-        return "pass_limit"
-    return None
+    return terminal(iteration, depth, limit)
 
 
 def iteration(
@@ -179,7 +201,9 @@ class LeafBudget(ValueError):
     pass
 
 
-def solve(body, cells, job, count, q, levels, budget, *, kernel=None):
+def solve(
+    body, cells, job, count, q, levels, budget, *, kernel=None, schedule="adaptive"
+):
     start = monotonic()
     if (
         type(levels) is not int
@@ -188,45 +212,72 @@ def solve(body, cells, job, count, q, levels, budget, *, kernel=None):
         or budget < 1
     ):
         raise ValueError("invalid automatic THB depth or DOF budget")
+    if schedule not in ("adaptive", "check-order", "predict"):
+        raise ValueError("invalid automatic THB schedule")
     cells, frame = mech.pg.prepare_grid(body, cells, job, count, q, 0.001)
-    masks, curved, probes = initial(body, cells, job, frame, levels)
+    base, curved, probes = initial(
+        body, cells, job, frame, levels, predict=schedule == "predict"
+    )
+    prediction = predicted_seed(base, curved, levels) if schedule == "predict" else None
+    masks = prediction if prediction is not None else base
     history = []
-    accepted = masks
+    accepted = base
     previous = None
     pilots = volume_pilots(cells, frame) if kernel is not None else None
     pilot = min(q, 6)
+
+    def evaluate(grid, order):
+        return iteration(
+            body,
+            cells,
+            frame,
+            job,
+            probes,
+            grid,
+            order,
+            budget,
+            previous,
+            kernel,
+            pilots,
+        )
+
     while True:
+        limit = terminal(len(history), len(masks) - 1, levels)
+        direct = limit and pilot != q and schedule != "check-order"
         try:
-            lay, sol, eta, data, fields = iteration(
-                body,
-                cells,
-                frame,
-                job,
-                probes,
-                masks,
-                pilot,
-                budget,
-                previous,
-                kernel,
-                pilots,
-            )
+            lay, sol, eta, data, fields = evaluate(masks, q if direct else pilot)
         except (mech.DofBudget, LeafBudget) as error:
             reason = (
                 "dof_budget" if isinstance(error, mech.DofBudget) else "leaf_budget"
             )
             if not history:
+                if prediction is not None:
+                    prediction, masks = None, base
+                    continue
                 raise ValueError(f"initial THB {reason} exceeded ({error})") from error
             history[-1]["rejected_" + reason] = int(error.args[0])
             masks = accepted
             break
         accepted = masks
         previous = fields
-        reason = stop(data, len(history), len(masks) - 1, levels)
+        if direct:
+            # Differences now include both order and space. Never infer stability.
+            data["check"] = "terminal_order"
+            reason = limit
+        else:
+            reason = stop(data, len(history), len(masks) - 1, levels)
         history.append(data)
         if reason:
             break
         try:
-            proposal, stats = expand(masks, lay, eta, curved, levels)
+            proposal, stats = expand(
+                masks,
+                lay,
+                eta,
+                curved,
+                levels,
+                transverse=levels if prediction is not None else 3,
+            )
         except LeafBudget:
             reason = "lookup_budget"
             break
@@ -237,10 +288,8 @@ def solve(body, cells, job, count, q, levels, budget, *, kernel=None):
             reason = "no_new_cells"
             break
         masks = proposal
-    if pilot != q:
-        _, sol, _, final, _ = iteration(
-            body, cells, frame, job, probes, masks, q, budget, previous, kernel, pilots
-        )
+    if history[-1]["order"] != q:
+        _, sol, _, final, _ = evaluate(masks, q)
         history.append(dict(final, check="requested_order"))
         if reason in ("stable", "equilibrium") and stop(
             final, 1, len(masks) - 1, levels
@@ -253,6 +302,8 @@ def solve(body, cells, job, count, q, levels, budget, *, kernel=None):
         thb_solver=os.environ.get("SCT_THB_DIRECT", "scipy"),
         thb_adaptivity=dict(
             seed="sweep" if curved else "spatial",
+            schedule=schedule,
+            predicted=prediction is not None,
             budget=budget,
             stop=reason,
             history=history,

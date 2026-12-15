@@ -60,7 +60,7 @@ def evaluator(result, feature, job):
     return evaluate
 
 
-def run(feature, job, out, certifier, levels=None, max_dofs=None):
+def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adaptive"):
     from native_analysis.traction_jump import face_pairs
 
     def read(path):
@@ -123,7 +123,7 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None):
     try:
         if max_dofs is not None:
             result = backend(adaptive=True).solve(
-                body, cells, problem, None, order, levels, max_dofs, kernel=kernel
+                body, cells, problem, None, order, levels, max_dofs, kernel=kernel, schedule=schedule
             )
         elif levels is None:
             result = grid.solve(body, cells, problem, None, order, 0.01)
@@ -153,7 +153,7 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None):
 
 
 if __name__ == "__main__":
-    reason = run(*map(Path, sys.argv[1:5]), *map(int, sys.argv[5:]))
+    reason = run(*map(Path, sys.argv[1:5]), *map(int, sys.argv[5:7]), *sys.argv[7:])
     if reason:
         print(reason)
         sys.exit(3)

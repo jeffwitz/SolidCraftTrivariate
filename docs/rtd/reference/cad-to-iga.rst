@@ -1002,6 +1002,25 @@ improve every local observable. See the `paired measurements and limits
 The first 1 mm profile has competing peaks and its FEM location did not
 stabilize. None of these comparisons determines a global maximum.
 
+.. _crossed-cut-elapsed:
+
+.. csv-table:: Elapsed wall time for the whole crossed cut
+   :header: "Field", "Free DOFs", "Calculation (s)", "Command (s)"
+
+   "Physical C¹ grid", "14,316", "31.98", "Unrecorded"
+   "Transverse THB", "65,970", "288.39", "303.13"
+   "Automatic THB", "80,469", "767.53", "782"
+   "FEM P2 with local P3 (P5)", "995,340", "105.78", "107.13"
+
+Each row counts free displacement components. The **calculation**
+includes assembly, solution and equilibrium checks. IGA uses certified
+charts. Automatic THB includes four pilot solves, marking and the final
+solve. FEM reads a previously generated mesh. The **command** includes
+the calculation, startup and output, plus chart certification for THB
+or volume sampling for FEM. Meshing and plotting are separate.
+These single observations describe the work behind each field.
+The runs differ in both accuracy and preparation.
+
 For the basis see `Giannelli, Jüttler and Speleers
 <https://doi.org/10.1016/j.cagd.2012.03.025>`_. The selection rule uses
 `Dörfler marking <https://doi.org/10.1137/0733054>`_. Compare this

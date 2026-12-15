@@ -12,6 +12,27 @@ not stabilized.
 [Compressed CLI result](adaptive-grid/result.json.gz) ·
 [Capability and limits](../capabilities/physical-grid.md#automatic-physical-thb-refinement)
 
+## Elapsed time on the whole solid
+
+| Field | Free displacement DOFs | Calculation (s) | Full command (s) |
+|---|---:|---:|---:|
+| Physical C¹ grid | 14,316 | 31.98 | Unrecorded |
+| Transverse THB | 65,970 | 288.39 | 303.13 |
+| Automatic THB | 80,469 | 767.53 | 782 |
+| FEM P2 with local P3 (P5) | 995,340 | 105.78 | 107.13 |
+
+The calculation includes assembly, solution and equilibrium checks.
+IGA starts with certified charts. FEM starts by reading an existing mesh.
+The automatic time includes four pilot solves, marking and the final
+solve at the requested quadrature order, with all integrals recomputed.
+
+The full command includes the calculation, startup and output. It includes
+chart certification for THB and volume sampling for FEM. Mesh generation
+and the separate section plots are outside both timers. These single runs
+used different work budgets and cannot establish a speed ranking.
+See the [nine FEM timings](crossed-localization.md#fem-convergence-and-failures)
+for the mesh and enrichment sequence.
+
 ## What selected the cells?
 
 The solver used only the original geometry, the mechanical job and the
@@ -118,9 +139,8 @@ integration on the same space only.
 
 Protocol commit `495615b5`. The implementation is in `453ecbca`.
 Python 3.12.3, NumPy 2.4.4 and SciPy 1.17.1 were used with separately
-installed LP64 MKL for factorization. The end-to-end CLI run took 782 s
-on this workstation including certification. Its adaptive loop recorded
-767.5 s. These times describe this invocation only. The first run reused
+installed LP64 MKL for factorization. The timings above refer to the
+public CLI run. The first run reused
 integrals on identical pilot grids and batched the final volume moments
 by chart. A second run through the public CLI recomputed all integrals.
 The marked cells match exactly and the largest coefficient difference

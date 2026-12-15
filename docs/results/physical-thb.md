@@ -14,6 +14,24 @@ part. Neither a global peak nor a general error bound follows.
 
 See also [equilibrium-driven marking](adaptive-grid.md) on the same inputs.
 
+## Elapsed time on the whole solid
+
+| Field | Free displacement DOFs | Calculation (s) | Full command (s) |
+|---|---:|---:|---:|
+| Physical C¹ grid | 14,316 | 31.98 | Unrecorded |
+| Transverse THB | 65,970 | 288.39 | 303.13 |
+| FEM P2 with local P3 (P5) | 995,340 | 105.78 | 107.13 |
+
+The calculation includes assembly, solution and equilibrium checks.
+IGA starts with certified charts. FEM starts by reading an existing mesh.
+
+The full command includes the calculation, startup and output. It includes
+chart certification for THB and volume sampling for FEM. Mesh generation
+and the separate section plots are outside both timers. These single runs
+used different work budgets and cannot establish a speed ranking.
+See the [nine FEM timings](crossed-localization.md#fem-convergence-and-failures)
+for the mesh and enrichment sequence.
+
 ## Compare at a controlled distance from the wall
 
 ![Four aligned profiles near the left and right bends](physical-thb/traces.png)
@@ -99,8 +117,7 @@ The final energy is 1.882850709 N mm against 1.894340863 N mm on the
 995,340-component P5 FEM (quadratic tetrahedra with local cubic
 enrichment). The projected residual is 5.61 × 10⁻¹⁴ and the relative
 force imbalance is 2.42 × 10⁻¹². Volume is 166928.990218 mm³ and loaded
-area is 3066.947842 mm². The driver took 303 s including certification
-on this run, with 309,366,784 volume samples. There is no equal-cost claim.
+area is 3066.947842 mm². The driver evaluated 309,366,784 volume samples.
 
 ### Keep the extension fixed for the quadrature check
 

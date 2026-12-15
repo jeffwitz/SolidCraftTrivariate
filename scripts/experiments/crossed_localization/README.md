@@ -63,6 +63,17 @@ The archived digests describe the run. STEP headers, mesher versions and
 roundoff can change output hashes. Repeating L1 from the zip reproduced
 the mesh byte for byte and all profile values within 3 × 10⁻¹³ MPa.
 
+## Read the two clocks
+
+Each `.femlog` prints elapsed seconds next to the result dictionary.
+This measures mesh reading through equilibrium checks. The earlier
+`assembled` timestamp is cumulative. To capture the full command on
+Linux, prefix each `fem.py` invocation above with `/usr/bin/time -v`.
+Read its elapsed wall time, including field output and volume probes.
+Keep `mesh.py` and the separate profile and section passes outside this
+timer. For IGA use `free_dofs` and `seconds` from the saved result and
+time the complete driver separately. See the [whole-solid comparison](../../../docs/results/adaptive-grid.md#elapsed-time-on-the-whole-solid).
+
 ## Numerical checks and retained failures
 
 * The replay reported two native topology edits and the same body digest

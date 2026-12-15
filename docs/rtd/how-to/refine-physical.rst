@@ -39,6 +39,7 @@ Read the reason for stopping
    with open(sys.argv[1]) as f:
        result = json.load(f)
    report = result["thb_adaptivity"]
+   print("Calculation (s)", round(result["seconds"], 2))
    print("Seed", report["seed"], "stop", report["stop"])
    print("Depth, quadrature, free displacement DOFs, indicator, energy (N mm)")
    for step in report["history"]:
@@ -58,6 +59,9 @@ Read the reason for stopping
   Compare profiles at fixed physical coordinates. An isolated maximum
   can change location when two nearby values exchange rank.
 
-See :doc:`../reference/cad-to-iga` for the indicator and the
+The ``seconds`` field includes all pilots and the final solve. Record
+wall time around the full command separately to include certification
+and output. See :ref:`the four run times and free DOF counts <crossed-cut-elapsed>`
+and the
 `crossed-cut study <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/adaptive-grid.md>`_
 for an independent whole-solid FEM check with 995,340 free DOFs.

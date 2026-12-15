@@ -8,13 +8,28 @@ are **2.81 mm apart**. The cubic-enriched FEM passes the prespecified
 convergence tests there. The maximum over the entire 3D boundary remains
 unresolved.
 
-This compares a saved solution with a much more expensive reference.
+This compares a saved solution with a more finely discretized reference.
 It cannot rank the methods at equal cost. The previous
 [physical-grid checks](../reviews/physical-grid.md) concern continuity
 and a different, loaded-end location.
 
 The [local THB follow-up](physical-thb.md) uses the same geometry, FEM fields
 and stations. Both 0.5 mm peaks move to the FEM stations at depth five.
+
+## Elapsed time on the whole solid
+
+| Field | Free displacement DOFs | Calculation (s) | Full command (s) |
+|---|---:|---:|---:|
+| Physical C¹ grid | 14,316 | 31.98 | Unrecorded |
+| FEM P2 with local P3 (P5) | 995,340 | 105.78 | 107.13 |
+
+The calculation includes assembly, solution and equilibrium checks.
+IGA starts with certified charts. FEM starts by reading an existing mesh.
+
+The full command includes the calculation, startup and output. The FEM
+command also samples the volume. Both timers exclude mesh generation
+and section plots. These single runs used different work budgets and
+cannot establish a speed ranking.
 
 ## The same two points in the same section
 
@@ -125,17 +140,24 @@ and face modes on tetrahedra with a vertex within 1.5 mm of the probes.
 The labels P3–P5 below identify these three meshes. The enriched
 polynomial degree is three throughout that series.
 
-| Run | Tetrahedra | Free DOFs | Energy (N mm) | Primary trace peak (MPa) | Raw volume peak (MPa) | Y of raw peak (mm) |
-|---|---:|---:|---:|---:|---:|---:|
-| L1 | 53,787 | 258,546 | 1.886749 | 8.179 | 13.410 | −24.167 |
-| L2 | 60,078 | 287,943 | 1.890516 | 7.310 | 13.380 | −21.410 |
-| L3 | 74,966 | 356,022 | 1.892501 | 7.000 | 13.836 | −19.657 |
-| L4 | 108,640 | 507,009 | 1.893732 | 7.029 | 14.734 | −19.072 |
-| L5 | 179,655 | 818,940 | 1.894240 | 6.630 | 14.757 | −21.163 |
-| L6 | 282,868 | 1,264,617 | 1.894479 | 6.626 | 15.071 | −21.701 |
-| P3 | 74,966 | 398,880 | 1.892755 | 6.587 | 13.626 | −22.067 |
-| P4 | 108,640 | 589,788 | 1.893856 | 6.637 | 14.411 | −16.625 |
-| P5 | 179,655 | 995,340 | 1.894341 | 6.593 | 14.728 | −21.448 |
+The calculation column uses the elapsed seconds printed by `fem.py` with
+the energy and reactions. The command column uses the elapsed wall time
+from GNU `time` for that same invocation. For each of the nine runs,
+the mechanical values in the log match the JSON file checked against
+its [archived digest](crossed-localization/run.sha256). The times come
+from the logs. P3–P5 reuse the L3–L5 meshes. Neither timer includes meshing.
+
+| Run | Tetrahedra | Free DOFs | Calculation (s) | Command (s) | Energy (N mm) | Primary trace peak (MPa) | Raw volume peak (MPa) | Y of raw peak (mm) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| L1 | 53,787 | 258,546 | 17.87 | 18.66 | 1.886749 | 8.179 | 13.410 | −24.167 |
+| L2 | 60,078 | 287,943 | 18.90 | 19.58 | 1.890516 | 7.310 | 13.380 | −21.410 |
+| L3 | 74,966 | 356,022 | 25.18 | 25.95 | 1.892501 | 7.000 | 13.836 | −19.657 |
+| L4 | 108,640 | 507,009 | 42.41 | 43.47 | 1.893732 | 7.029 | 14.734 | −19.072 |
+| L5 | 179,655 | 818,940 | 81.78 | 82.93 | 1.894240 | 6.630 | 14.757 | −21.163 |
+| L6 | 282,868 | 1,264,617 | 156.50 | 158.03 | 1.894479 | 6.626 | 15.071 | −21.701 |
+| P3 | 74,966 | 398,880 | 30.14 | 30.94 | 1.892755 | 6.587 | 13.626 | −22.067 |
+| P4 | 108,640 | 589,788 | 51.68 | 52.71 | 1.893856 | 6.637 | 14.411 | −16.625 |
+| P5 | 179,655 | 995,340 | 105.78 | 107.13 | 1.894341 | 6.593 | 14.728 | −21.448 |
 
 Require two consecutive changes below 0.5% for energy, 3% for the
 relative L² profile, 5% for its maximum and 0.75 mm for its location.

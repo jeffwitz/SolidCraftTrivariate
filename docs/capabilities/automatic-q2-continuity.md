@@ -558,3 +558,36 @@ first on 50 seeded systems of varying size, protected
 block width and column scales. It checks solutions, orthogonality and energy
 normalization. A separate projected system checks support reactions.
 Dependent and nonpositive borders must fail.
+
+### Offline matched transverse derivatives
+
+Add `--matched` to an `affine_space.py --smooth` run. The file prefix
+becomes `matched-`. This changes only the experimental numerical filter
+on wide rows. Keep the existing rank and trace checks. For a face with
+identical oriented nodal IDs, one line of degree p on the first side
+and one of degree q on the second share a trace node. The two lines
+therefore contain p + q + 1 distinct values. On parallel transverse
+directions of constant relative length, differentiating both lines and
+equating physical derivatives can require all these values. In particular
+two cubics can legitimately require seven.
+
+For rows wider than six, require this degree bound and compare the two
+outward transverse Jacobian columns after orientation. Fit one positive
+relative scale with opposite sign, checking the relative discrepancy
+at each point against 1e-10 on an independent tensor Gauss grid of
+at least nine points per direction. Reject zero columns, shear, varying
+relative scale or incompatible numbering from this extension. Retain the
+existing sampled derivative equations. This is a floating-point screen,
+not a proof of C1 on the closed face or a guarantee against locking.
+No geometry or production solver changes.
+
+The optional product selector now bounds its dense Gram array at
+512 MiB and uses in-place pivoted Cholesky. Additional arrays and
+sparse solver storage are outside that budget. The rank tolerance stays
+unchanged. Rebuild the same joins in `product_audit.py`.
+
+Run `python -m unittest discover -s tests -p test_matched_jets.py`.
+Fifty seeded rational pairs vary position, scale, axis and thickness.
+Check independent cubic endpoint differences, interior gradients and
+affine reproduction. Reject oversized rows and mismatched maps.
+

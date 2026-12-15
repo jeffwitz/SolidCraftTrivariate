@@ -100,15 +100,16 @@ def choose(cells, p, protected=False):
         raise ValueError("no compressed cell with unresolved quadratic gradients")
     keys = np.array(sorted(marked))
     print("product candidates", len(blocks), len(keys), flush=True)
-    if len(keys) > 4000:
+    # Bound a single in-place Gram factor by bytes. No change to rank tolerance.
+    if len(keys) ** 2 * np.dtype(float).itemsize > 512 * 1024**2:
         raise ValueError("dense product rank budget")
-    gram = np.zeros((len(keys), len(keys)))
+    gram = np.zeros((len(keys), len(keys)), order="F")
     for names, r in blocks:
         idx = np.searchsorted(keys, names)
         gram[np.ix_(idx, idx)] += r.T @ r
     from scipy.linalg.lapack import dpstrf
 
-    _, perm, rank, _ = dpstrf(gram, tol=1e-12 * gram.diagonal().max())
+    _, perm, rank, _ = dpstrf(gram, tol=1e-12 * gram.diagonal().max(), overwrite_a=True)
     if not rank:
         raise ValueError("empty product rank")
     chosen = keys[perm[:rank] - 1]

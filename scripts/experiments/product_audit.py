@@ -89,7 +89,9 @@ def rebuild(folder, sol):
         {k: v for k, v in c.items() if k not in ("products", "u_mm", "scalar_dofs")}
         for c in sol["sampled_cells"]
     ]
-    p, joins, _ = reduce_space(body, cells, True, True)
+    p, joins, _ = reduce_space(
+        body, cells, True, True, matched=sol["diagnostic"].get("matched", False)
+    )
     clamped, _ = conditions(body, cells, job, p)
     ids = [c["scalar_dofs"] for c in cells]
     if (

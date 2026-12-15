@@ -185,7 +185,37 @@ def numbering(cells, pairs):
     return coords, mixed
 
 
-def equations(cells, pairs, n, jet=False):
+def matched_columns(cells, pair, width):
+    """Numerical screen for one transverse control line per shared face node."""
+    a, b, o, _ = pair
+    if width > 1 + sum(cells[i]["field_degrees"][k] for i, k, _ in (a, b)):
+        return False
+    left, right = [face_ids(cells[i], k, s) for i, k, s in (a, b)]
+    if o.get("swap"):
+        right = right.T
+    for axis, key in enumerate(("flip_first", "flip_second")):
+        if o.get(key):
+            right = np.flip(right, axis)
+    if not np.array_equal(left, right):
+        return False
+    order = 1 + sum(max(cells[i]["field_degrees"]) for i, _, _ in (a, b))
+    uv = rule(max(9, order), 2)[0]
+    x, y = [
+        (2 * s - 1) * basis(cells[i], np.insert(t, k, s, axis=1))[2][:, :, k]
+        for (i, k, s), t in ((a, uv), (b, orient(uv, o)))
+    ]
+    if not np.any(y):
+        return False
+    ratio = -np.vdot(x, y) / np.vdot(y, y)
+    size = np.linalg.norm(x, axis=1)
+    return bool(
+        ratio > 0
+        and np.all(size > 0)
+        and np.all(np.linalg.norm(x + ratio * y, axis=1) <= 1e-10 * size)
+    )
+
+
+def equations(cells, pairs, n, jet=False, matched=False):
     rows = []
     cols = []
     vals = []
@@ -214,8 +244,10 @@ def equations(cells, pairs, n, jet=False):
         m = v[:rank]
         _, _, perm = qr(m, pivoting=True, mode="economic")
         v = np.linalg.solve(m[:, perm[:rank]], m)
-        if jet and np.max((abs(v) > 1e-11).sum(1)) > 6:
-            continue
+        if jet:
+            width = np.max((abs(v) > 1e-11).sum(1))
+            if width > 6 and not (matched and matched_columns(cells, pair, width)):
+                continue
         selected.append(list(a + b))
         i, j = np.where(abs(v) > 1e-11)
         rows.extend(i + count)
@@ -281,14 +313,14 @@ def affine_pivots(p, xyz):
     return modes, pivot
 
 
-def reduce_space(body, cells, smooth, rails=False, screen=False):
+def reduce_space(body, cells, smooth, rails=False, screen=False, matched=False):
     pairs = list(face_pairs(body, cells))
     xyz, mixed = numbering(cells, pairs)
     n = len(xyz)
     a, _ = equations(cells, mixed, n)
     selected = []
     if smooth:
-        jets, selected = equations(cells, pairs, n, True)
+        jets, selected = equations(cells, pairs, n, True, matched)
         a = sparse.vstack([a, jets]).tocsr()
 
     print("nodes, mixed, jets, rows", n, len(mixed), len(selected), a.shape, flush=True)
@@ -459,6 +491,7 @@ def solve(
     product=False,
     protect=False,
     schur=False,
+    matched=False,
 ):
     import json
     from trace_solve import project_operator
@@ -466,6 +499,8 @@ def solve(
     def read(key):
         return json.loads((folder / (key + ".json")).read_bytes())
 
+    if matched and not smooth:
+        raise ValueError("Matched jets require smoothing")
     if schur and not (
         protect and product and mixed and gamma > 0 and not screen and not center
     ):
@@ -480,7 +515,7 @@ def solve(
         from affine_mixed import enrich_transverse
 
         enriched_axes = enrich_transverse(cells, parents)
-    p, joins, diag = reduce_space(body, cells, smooth, rails, screen)
+    p, joins, diag = reduce_space(body, cells, smooth, rails, screen, matched)
     if enrich:
         diag["enriched_axes"] = enriched_axes
     p, f = conditions(body, cells, job, p)
@@ -546,6 +581,9 @@ def solve(
         name = "protected-" + name
     if schur:
         name = "schur-" + name
+    if matched:
+        name = "matched-" + name
+        diag["matched"] = True
     res.update(
         load_order=job["order"],
         sampled_cells=cells,
@@ -575,6 +613,7 @@ if __name__ == "__main__":
         "product",
         "protect",
         "schur",
+        "matched",
     ]:
         parser.add_argument("--" + flag, action="store_true")
     parser.add_argument("--balance", type=float, default=0.0)
@@ -605,4 +644,5 @@ if __name__ == "__main__":
         args.product or args.protect,
         args.protect,
         args.schur,
+        args.matched,
     )

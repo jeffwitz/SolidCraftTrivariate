@@ -645,10 +645,10 @@
 <a href=#642 id=642 data-nosnippet>642</a>    with_corner_capacity(job, partition_automatic(job)<span class="question-mark">?</span>)
 <a href=#643 id=643 data-nosnippet>643</a>}
 <a href=#644 id=644 data-nosnippet>644</a>
-<a href=#645 id=645 data-nosnippet>645</a><span class="doccomment">/// Treatment capacity at convex corners is an admissibility condition before
-<a href=#646 id=646 data-nosnippet>646</a>/// the block count: when the selected candidate leaves less than half of the
-<a href=#647 id=647 data-nosnippet>647</a>/// rail a corner support would give, the triangulated candidate with
-<a href=#648 id=648 data-nosnippet>648</a>/// reserved supports replaces it (if it is admissible itself).
+<a href=#645 id=645 data-nosnippet>645</a><span class="doccomment">/// Try a supported partition when the selected candidate fails the capacity
+<a href=#646 id=646 data-nosnippet>646</a>/// filter, even if it increases the block count. Keep the original candidate
+<a href=#647 id=647 data-nosnippet>647</a>/// if that construction or its capacity check fails; this is not a
+<a href=#648 id=648 data-nosnippet>648</a>/// minimum-size guarantee.
 <a href=#649 id=649 data-nosnippet>649</a></span><span class="kw">fn </span>with_corner_capacity(job: <span class="kw-2">&amp;</span>SketchLayers, best: Partition) -&gt; <span class="prelude-ty">Result</span>&lt;Partition, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
 <a href=#650 id=650 data-nosnippet>650</a>    <span class="kw">let </span>supports = <span class="kw">crate</span>::sketch_corner_supports::supports(job);
 <a href=#651 id=651 data-nosnippet>651</a>    <span class="kw">if </span>supports.is_empty()

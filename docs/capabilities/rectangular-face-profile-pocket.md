@@ -25,3 +25,24 @@ with neighboring parents. The rectangular result cannot replace that stock.
 
 Run the rectangular workflow tests with
 `cargo test --release --locked --offline --test face_profile_extrusion`.
+
+## Adding a boss to a section extrusion
+
+An attached additive profile can now start from a rectangular section
+stored via a native feature reference. Resolve the saved UUID and digest,
+reproduce the displayed STEP DATA and obtain the complete ungrouped
+boundary of that revision. Its controls are already in world coordinates.
+The existing rectangular stock proof checks every rational patch against
+the six planes in the attachment frame. A missing side, an inset wall,
+a cavity, an invalid frame or a missing revision stops the operation.
+An enclosing box alone cannot qualify stock for replacement.
+
+The complete result uses the existing embedded face-profile construction
+and its fit bound. It retains the sketch and the earlier feature in the
+document. It does not extend the sidecar edit language. Simulation paths
+requiring a section history do not accept this embedded result. Existing
+geometry, regularity and analysis contracts apply separately.
+
+The section stock test in `tests/face_profile_extrusion.rs` checks 54
+translations, scales and permutations of the support frame. Each includes
+a wrong thickness and an inclined wall with unchanged bounding box.

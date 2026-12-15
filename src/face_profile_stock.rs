@@ -256,17 +256,39 @@ pub fn verify_stock_enclosure(
     bounds: [[f64; 2]; 2],
     thickness: f64,
 ) -> Result<(), &'static str> {
+    let shell = crate::edge_treatment_complex::audited_operand_shell(stock)?;
+    let origin_z = crate::edge_treatment_complex::frame_origin_z_mm(stock)?;
+    check_prism_shell(&shell, origin_z, frame, bounds, thickness)
+}
+
+/// A replayed section already stores its controls in the world frame.
+/// Check every patch of the ungrouped shell, including internal cavities.
+pub fn verify_section_enclosure(
+    stock: &crate::section_patches::NativeFeature,
+    frame: [[f64; 3]; 4],
+    bounds: [[f64; 2]; 2],
+    thickness: f64,
+) -> Result<(), String> {
+    let (shell, _) = stock.body().boundary_view()?;
+    check_prism_shell(&shell, 0, frame, bounds, thickness).map_err(str::to_owned)
+}
+
+fn check_prism_shell(
+    shell: &crate::boundary_shell::BoundaryShell,
+    origin_z: i64,
+    frame: [[f64; 3]; 4],
+    bounds: [[f64; 2]; 2],
+    thickness: f64,
+) -> Result<(), &'static str> {
     use crate::exact::{
         bezier::Q,
         vector::{cross3_q, dot3_q},
     };
     use num_traits::Zero;
 
-    let shell = crate::edge_treatment_complex::audited_operand_shell(stock)?;
     if shell.exterior_count != 1 || shell.components.len() != 1 {
         return Err("native stock has multiple shells or cavities");
     }
-    let origin_z = crate::edge_treatment_complex::frame_origin_z_mm(stock)?;
     // The same quantization and lift as the stock layers produced by this builder.
     let controls = [bounds[0][0], bounds[0][1]]
         .into_iter()

@@ -972,7 +972,13 @@ fn run(args: &[String]) -> Result<Json, String> {
         }
         [cmd, path, target] if cmd == "export-step" || cmd == "export-host-step" => {
             let model = read(path)?;
-            let step = if solidcraft_trivariate::embedded_edge_edit::is_operand(&model)
+            let step = if cmd == "export-host-step"
+                && model.field("schema").and_then(Json::text)
+                    == Ok(solidcraft_trivariate::nurbs_body::codec::SCHEMA)
+            {
+                solidcraft_trivariate::nurbs_body::NurbsBody::from_json(&model)?
+                    .export_step_split_edges()?
+            } else if solidcraft_trivariate::embedded_edge_edit::is_operand(&model)
                 && cmd == "export-host-step"
             {
                 use solidcraft_trivariate::embedded_edge_edit::HostProjection;

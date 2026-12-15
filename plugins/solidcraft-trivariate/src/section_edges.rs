@@ -25,7 +25,7 @@ use solidcraft_trivariate::section_patches::{
 
 pub(super) struct SectionImport {
     feature_id: u64,
-    feature: NativeFeature,
+    pub(super) feature: NativeFeature,
     reference: FeatureReference,
 }
 

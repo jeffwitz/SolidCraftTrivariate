@@ -871,7 +871,20 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             initial_volume = volume(target)?;
         }
     }
-    if operation != "new" {
+    // Resolve a content-addressed section before trying legacy operands.
+    // Both routes must prove the whole stock before replacing it.
+    let native_section = if operation == "add" {
+        ribbon::authenticated_section_stock(target)?
+    } else {
+        None
+    };
+    if let Some(feature) = native_section {
+        let (bounds, thickness) = section.ok_or_else(|| {
+            invalid("native extrusion", "A boss requires an unmodified rectangular stock face.")
+        })?;
+        face_profile_extrusion::verify_section_enclosure(&feature, frame, bounds, thickness)
+            .map_err(|e| invalid("native extrusion", e))?;
+    } else if operation != "new" {
         let stock = ribbon::authenticated_native_model(target)?;
         match stock_route(&stock, operation, id, support_name.as_deref(), depth)? {
             StockRoute::VerifyPrism => {

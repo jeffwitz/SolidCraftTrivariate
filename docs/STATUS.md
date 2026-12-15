@@ -1,5 +1,7 @@
 # Project status
 
+**[Automatic sweep selection](capabilities/tip-transition.md#automatic-selection-on-a-native-atlas)** — Local physical frames, endpoint angle checks and isolated refusals on partial joins. Reproduces both bounded transitions on the crossed study. No change on the two pocket regressions. Offline only, the local mechanical failure remains. No owner decision pending.
+
 **[Swept tip transition](capabilities/tip-transition.md)** — Two mirrored partial joins reconnected on the full derived atlas. Rust certified the same 622 cell classes. [Offline solves fail the local traction check](blockers/2026-12-15-tip-transition.md). Dense sampling still exposes a near-edge peak. No production change or owner decision pending.
 
 **[Local tip partition](capabilities/local-tip-partition.md)** — Four regular volumes preserve the two original extruded cubics in an isolated window. Exact exterior splice and stress comparison remain open. No owner decision pending.

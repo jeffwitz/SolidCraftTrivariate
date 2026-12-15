@@ -173,6 +173,10 @@ def trial(folder, out, audit, unbounded):
         candidate.write_text(json.dumps(dict(body=body)))
         subprocess.run([audit, folder / "feature.json", candidate], check=True)
         candidate.rename(out / "feature.json")
+    copy_study(folder, out)
+
+
+def copy_study(folder, out):
     auto = json.loads((folder / "auto.json").read_bytes())
     for cell in auto["sampled_cells"]:
         for key in ("scalar_dofs", "u_mm", "rail_coefficients", "field_weights"):

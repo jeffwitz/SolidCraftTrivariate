@@ -83,3 +83,46 @@ test varies scale, translation, direction, cyclic axis and receiver extent
 over fifty instances. It checks analytic volume, orientation and source
 immutability. Refusals cover landmarks, orientation and a nonplanar end.
 See the [remaining mechanical failure](../blockers/2026-12-15-tip-transition.md).
+
+## Automatic selection on a native atlas
+
+Build target/tip-audit with the commands above. Supply a native body, a
+feature containing a body, or a study directory from the matching solve.
+
+```sh
+export PYTHONPATH=scripts:scripts/experiments:scripts/experiments/compact_pocket
+python3 scripts/experiments/auto_tip.py "$SOURCE" "$OUT"
+TIP_AUDIT=target/tip-audit python3 -m unittest discover -s tests -p test_auto_tip.py
+```
+
+Use a new or empty destination. Read report.json first. When changed is
+false, retain the original input. On success a file input produces body.json.
+A directory produces the three derived study inputs above, without solving.
+The study mode assumes the supplied auto.json already describes that source.
+No desktop preference changes.
+
+The detector enumerates declared partial receiver faces. Require exactly
+two aligned full sources covering the two transverse spans of one swept
+face. Use the extrusion direction and the transverse chord of the planar
+cap to recover orthogonal axes. Their cross product supplies the sweep
+direction. Dot products and the inverse frame use rational arithmetic
+without unit-vector normalization. This permits oblique physical frames
+while retaining the original parameter-axis convention. Check the original
+monotone tip contract in that frame. Already curved splits are left alone.
+Require a strict increase of squared sine between the two edge tangents
+at both source wall endpoints in physical coordinates. This is only
+an endpoint test. It gives no bound on local stress or full-cell quality.
+
+Skip incompatible and overlapping groups. Check the full candidate atlas
+in Rust. On a candidate refusal, bisect the batch and recheck additions
+against the accumulated result. Invalid source and unexpected process
+failures abort. The status certified concerns map admission and unchanged
+integration classes only. No claim is made for other surfaces, arbitrary
+orientations in parameter space or a generic CAD repair.
+
+The additional 50 oblique wedge tests vary identifiers, chart order, scale,
+translation, direction and width. They check Rust admission, immutable
+inputs and second-pass stability. A separate controlled refusal checks
+batch isolation. The two native pocket regressions produce no proposal.
+The crossed study produces the same feature, plan and job bytes as the
+bounded trial above. Its mechanical failure therefore still applies.

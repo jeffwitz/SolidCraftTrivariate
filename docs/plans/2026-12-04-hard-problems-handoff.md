@@ -2,27 +2,30 @@
 
 Kind: Capability (planning). **Single entry point** for resuming the mission
 "general path for fillets and chamfers" (owner brief of 2026-12-04, lots
-G0-G4, then P3). Read this file first, then `docs/STATUS.md`, then only the
+G0-G4, then P3). Read this file after `docs/STATUS.md`, then only the
 documents named here for the task at hand. Rewritten on 2026-12-05 so that
 a session with no prior context can resume.
 
 ## 0. Where things are
 
-- For the current ring-cap embedded work, the local review of `bb52166`
+- For current coverage, see the [native edge follow-up](../STATUS.md#native-edge-follow-up-on-343fa54d).
+  The limits and next steps below refer to the recorded revisions of the
+  prepared edge path. The section planner has its own [cap contract](2026-12-06-embedded-cap-contract.md).
+- At the start of the ring-cap migration, the local review of `bb52166`
   is in [the cap strategy and tested correction](../reviews/2026-12-06-embedded-cap-strategy.md).
-  Local correction `07e062c` fixes disjoint top/bottom composition and the
-  lower-fillet middle map. It is not an integration into main. The exact
-  localized-height witness works with the existing interface comparator;
-  general native-body input, localized support, complete 3D certification
-  and persistence remain to be implemented. The original P3 milestones
+  Local correction `07e062c` fixed disjoint top/bottom composition and the
+  lower-fillet middle map. The localized-height witness worked with the
+  existing interface comparator. General native-body input, localized
+  support, complete 3D certification and persistence were still open
+  at that checkpoint. The original P3 milestones
   below describe the earlier general edge path, not completion of this
   new ring-parent migration.
 - Historical P3 integration: `main` reached `8d1e0bf` with the planner corner
   supports (`0a3f30c`) and the reception fixes of the second review (exact
   capacity predicate, extended public regression, documentation, harness
   files), integrated by fast-forward on 2026-12-05.
-- Commits carry `[skip ci]`; CI is manual. The owner integrates by
-  fast-forward of `origin/main` on request.
+- Follow the [current integration rules](../../AGENTS.md#7-workflow).
+  The edge-generality workflow runs manually against a strict ancestor.
 - Owner rules that change how to work (both in `docs/decisions/`):
   - **No backward compatibility during development**
     (`2026-12-05-no-backward-compatibility.md`): change formats and
@@ -114,14 +117,15 @@ Pending from the owner, all in the [G3 note](2026-12-04-vertex-junctions-design.
 
 For every admitted edge (vertical classes): q = 2 after preparation; every
 operation (fillet, chamfers (s,s), (s,2s), (2s,s)) accepted at the smallest
-size `unit/64`; no certificate refusal; size-monotone admission; mandatory
+size `unit/64`; no certificate refusal; monotonicity at the tested sizes; mandatory
 replacement equal to the direct construction; exact replay; atomic refusal
 of an oversized request; session result equal to the public entry. Every
 corpus body must build and prepare. Violations are collected; the sweep
 fails at the end if any. Each body appends to
 `build/edge-generality/<label>.log`, which starts with a fingerprint of the
 sources and configuration; `EDGE_SWEEP_RESUME=1` resumes only with the
-same fingerprint.
+same fingerprint. These samples do not establish an admissible interval
+or monotonicity between the tested points.
 
 ## 5. Next steps
 
@@ -233,10 +237,11 @@ cargo test --profile iter --test embedded_edge_operations   # about 11 min
 make check-integration
 ```
 
-Use a Cargo target directory private to the worktree
-(`CARGO_TARGET_DIR=<worktree>/target`) when another worktree builds a
-different revision, and never edit sources while a test command of the same
-worktree is running: both produced mixed or stale results in this mission.
+Keep Cargo output private to each worktree. During a test run, keep that
+worktree's sources unchanged. The routine Make targets resolve the first
+nonempty value among `CARGO_DEV_TARGET_DIR` and `CARGO_TARGET_DIR`, defaulting
+to the worktree's `target/`. Validation receipts and logs remain under the
+common Git directory. See [validation cadence](../validation.md).
 
 ## 8. Corrections recorded during the mission
 

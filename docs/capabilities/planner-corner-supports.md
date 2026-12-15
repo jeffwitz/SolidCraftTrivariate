@@ -46,17 +46,30 @@ linear and exact (`4 dot >= |d|^2 w`, arbitrary precision).
 ## Refusals and invariance
 
 No support at a corner: the planner keeps its previous behaviour there.
-Scale invariance holds when every candidate fraction is representable on
-the grid (recipes in 1/32 mm units). The fold, its certificate and every
-treatment are certified downstream as before.
+The scaling condition is unchanged representability of every fractional
+candidate on the doubled planner grid before and after scaling, not just
+of the selected candidate. The regression compares coordinates scaled by
+32 and 64. Coarser grids can select different fractions. The quarter-turn
+regression checks that both acute corners keep a support; it does not
+establish unchanged capacity under rotation. The fold, its certificate and
+every treatment are certified downstream as before.
 
 ## Tests
 
-Unit tests in `sketch_corner_supports` (hexagon supports clear of holes,
-scaling 32 to 64, quarter turn, orthogonal and forced cases, nearby hole,
-exact capacity with weight 2^60); public regression
-`acute_vertices_accept_usual_sizes_through_the_public_entry`; full
-generality sweep (`tests/edge_generality_sweep.rs`).
+Unit tests in `sketch_corner_supports` cover hexagon supports clear of holes,
+orthogonal and forced cases, a nearby hole and exact capacity with weight
+2^60. `supports_follow_uniform_scaling_on_representable_grid` compares
+scales 32 and 64; `acute_corners_keep_supports_after_a_quarter_turn` checks
+support existence.
+
+In `tests/edge_generality_sweep.rs`,
+`acute_outline_vertices_keep_nontrivial_prepared_rails` checks the prepared
+rail lengths. `acute_vertices_accept_usual_sizes_through_the_public_entry`
+checks the four operations at 1/2, 1 and 2 mm on both acute gen20 vertices,
+with unchanged parent identities; replacement equality and exact replay
+are checked on the first vertex at 2 mm. The full generality sweep retains
+its separate coverage. Results are tied to revisions in the
+[validation record](../plans/2026-12-04-hard-problems-handoff.md#6-validation-record).
 
 ## Limits
 

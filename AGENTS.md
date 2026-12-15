@@ -266,7 +266,7 @@ cause repartitioning in this geometry-first work.
   and fixtures excluded.
 - Use the four validation tiers in [the validation policy](docs/validation.md):
   - T0 `make check-dev`: formatting and the fast library/unit loop; target
-    under 15 seconds with a warm shared build cache.
+    under 15 seconds with a warm worktree build cache.
   - T1 `make check-fast`: T0 plus representative native geometry, treatment
     and refusal cases; target under 60 seconds warm.
   - T2 `make check-integration`: tests selected for the changed components and
@@ -277,16 +277,21 @@ cause repartitioning in this geometry-first work.
     scientific campaigns. It has no routine time budget.
 - `make check` is a compatibility alias for T2. Do not run T3 campaigns on
   every edit, commit or ordinary integration. Run them at a capability or
-  scientific milestone, or when the owner asks. CI remains manual.
+  scientific milestone, or when the owner asks. The manual edge-generality
+  workflow requires a `base_ref` that is a strict ancestor of the selected
+  commit. Use the revision preceding the changes under review.
 - Use validation receipts to reuse a successful result only when the source
   tree, exact command, toolchain, dependency locks, Cargo/Python configuration
   and relevant environment match. Receipts retain command, duration and log;
   a failed result is never reused as a pass. Receipts do not replace the
   geometric certificates executed by each kernel operation or the required
   counterexample regressions.
-- `make check-dev`, `make check-fast` and `make check-integration` share a
-  Cargo target directory under the common Git directory, so linked worktrees
-  can reuse compiled dependencies. Cold compilation time is reported
+- `make check-dev`, `make check-fast` and `make check-integration` use the
+  first nonempty value of `CARGO_DEV_TARGET_DIR` or `CARGO_TARGET_DIR`.
+  If both are empty, use the current worktree's `target/`. Keep the chosen
+  directory private to the worktree.
+  Validation receipts remain under the common Git directory and are reused
+  only when their fingerprints match. Cold compilation time is reported
   separately from the warm execution budgets. Desktop and Xvfb tests run on
   request or as part of a named T3 gate, not automatically in CI.
 - **Stop rule.** Stop a task and write `docs/blockers/<date>-<topic>.md`

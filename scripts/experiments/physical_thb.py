@@ -1,0 +1,231 @@
+"""Physical Q2 THB mechanics on an extruded hierarchy of transverse cells."""
+
+from time import monotonic
+import os
+import numpy as np
+from scipy import sparse
+from scipy.sparse.linalg import splu
+from scipy.spatial import cKDTree
+import physical_grid as pg
+from sparse_spd import factor as solve_spd
+from physical_thb_space import sweep_markers, regions, leaves, transform
+from physical_thb_integration import integrate, locate_leaf
+
+
+def support(frame, ms, f, transforms):
+    count = transforms[0][0].shape[1]
+    loads = np.zeros(count)
+    mass = np.zeros(count)
+    total = np.zeros(count)
+    c = np.array([[0.5, 0.5, 0], [-1.0, 1.0, 0], [0.5, -1.0, 0.5]])
+    B = np.kron(np.kron(c, c), c)
+    w = np.array([1.0, 4.0, 1.0]) / 6
+    full = np.kron(np.kron(w, w), w)
+    for depth, ((op, ids), m, a) in enumerate(zip(transforms, ms, f)):
+
+        def accumulate(values):
+            return op.T @ np.bincount(
+                ids.ravel(), values.ravel(), minlength=op.shape[0]
+            )
+
+        loads += accumulate(a)
+        mass += accumulate(m.reshape(-1, 5, 5, 5)[:, :3, :3, :3].reshape(-1, 27) @ B)
+        total += (
+            accumulate(np.broadcast_to(full, ids.shape))
+            * np.prod(frame["h"])
+            / 4**depth
+        )
+    if not np.all(total > 0):
+        raise ValueError("empty THB support")
+    return mass / total, loads
+
+
+def constraints(sites, ratio, loaded, threshold):
+    """Keep well-supported splines. Continue weak coefficients from the material."""
+    active = (ratio > 1.0e-15) | (loaded > 0)
+    good = ratio >= threshold
+    plane = sites[:, 2] < 0
+    pairs = np.flatnonzero(plane)
+    if np.any(pairs + 1 >= len(sites)) or not np.array_equal(
+        sites[pairs] * [1, 1, -1], sites[pairs + 1]
+    ):
+        raise ValueError("unpaired clamp trace")
+    active[pairs + 1] |= active[pairs]
+    free = np.flatnonzero(good & ~plane)
+    weak = np.flatnonzero(active & ~good & ~plane)
+    if len(free) < 4:
+        raise ValueError("insufficient resolved material")
+    # Weighted affine reproduction at Greville points, also at mixed levels.
+    tree = cKDTree(sites[free])
+    k = min(24, len(free))
+    dist, cols = tree.query(sites[weak], k=k)
+    if np.any(dist[:, 0] > 4):
+        raise ValueError("weak support far from resolved material")
+    diff = sites[free[cols]] - sites[weak, None]
+    V = np.concatenate([np.ones((*cols.shape, 1)), diff], axis=-1)
+    w = 1 / dist**4
+    a = V.transpose(0, 2, 1) * w[:, None]
+    rows = np.linalg.pinv(a @ V, hermitian=True)[:, 0:1, :] @ a
+    if not np.allclose(rows @ V, [1, 0, 0, 0], atol=1.0e-10, rtol=0):
+        raise ValueError("weak stencil loses affine reproduction")
+    red = sparse.csr_matrix(
+        (
+            np.r_[np.ones(len(free)), rows.ravel()],
+            (
+                np.r_[free, np.repeat(weak, k)],
+                np.r_[np.arange(len(free)), cols.ravel()],
+            ),
+        ),
+        shape=(len(sites), len(free)),
+    )
+    return sparse.diags(np.where(plane, -1.0, 1.0)) @ red[np.arange(len(sites)) + plane]
+
+
+def factor(A, b):
+    # The optional LP64 backend is the same one used in the FEM comparison.
+    mode = os.environ.get("SCT_THB_DIRECT", "scipy")
+    if mode not in ("scipy", "mkl"):
+        raise ValueError("THB solver must be scipy or mkl")
+    if mode == "mkl":
+        mat = sparse.triu(A, format="csr")
+        mat.sort_indices()
+        u = np.empty_like(b)
+        solve_spd(mat, b, u)
+        return u
+    lu = splu(
+        A.tocsc(),
+        permc_spec="MMD_AT_PLUS_A",
+        diag_pivot_thresh=0,
+        options=dict(SymmetricMode=True),
+    )
+    if not np.array_equal(lu.perm_r, lu.perm_c) or not np.all(lu.U.diagonal() > 0):
+        raise ValueError("unresolved or indefinite THB system")
+    return lu.solve(b)
+
+
+def local_frame(frame, depth):
+    scale = np.array([1, 2**depth, 2**depth])
+    return dict(frame, n=frame["n"] * scale, h=frame["h"] / scale)
+
+
+def compute(
+    frame, masks, lay, job, M, F, samples, q, threshold, start, *, fixed_extension=None
+):
+    trans, sites = transform(frame, masks, lay)
+    ratio, loads = support(frame, M, F, trans)
+    # A quadrature study can reuse precisely the same reduced spline space.
+    ext = (
+        constraints(sites, ratio, loads, threshold)
+        if fixed_extension is None
+        else fixed_extension
+    )
+    P = sparse.kron(ext, sparse.eye(3), format="csr")
+    force = np.outer(loads, np.array(job["loads"][0]["vector_mpa"]) @ frame["axes"])
+    rhs = P.T @ force.ravel()
+    if not np.linalg.norm(rhs) > 0:
+        raise ValueError("no applied load on free THB coefficients")
+    print("leaf counts", [len(x) for x in M], "dofs", len(rhs), flush=True)
+    K = sparse.csr_matrix((len(sites) * 3,) * 2)
+    for depth, ((op, idx), m) in enumerate(zip(trans, M)):
+        if not len(m) or not np.any(m[:, 0] > 0):
+            continue
+        block = pg.assemble(local_frame(frame, depth), job["material"], m, idx)
+        B = sparse.kron(op, sparse.eye(3), format="csr")
+        K += B.T @ (block @ B)
+        del block, B
+    A = (P.T @ K @ P).tocsr()
+    A = (A + A.T) * 0.5
+    print("assembled", len(rhs), A.nnz, monotonic() - start, flush=True)
+    u = factor(A, rhs)
+    U = P @ u
+    res = K @ U - force.ravel()
+    rel = np.linalg.norm(P.T @ res) / np.linalg.norm(rhs)
+    imbalance = np.linalg.norm(
+        res.reshape(-1, 3).sum(0) + force.sum(0)
+    ) / np.linalg.norm(force.sum(0))
+    if not (rel < 1e-8 and imbalance < 1e-8):
+        raise ValueError(f"THB equilibrium {rel} {imbalance}")
+    print(
+        "energy",
+        U @ (K @ U) / 2,
+        "residual",
+        rel,
+        "balance",
+        imbalance,
+        "time",
+        monotonic() - start,
+        flush=True,
+    )
+    return dict(
+        frame={k: v.tolist() for k, v in frame.items()},
+        coefficients=U.reshape(-1, 3).tolist(),
+        thb=[np.flatnonzero(a[::2, ::2]).tolist() for a in masks[1:]],
+        free_dofs=len(u),
+        field_basis="physical_q2_c1",
+        order=q,
+        load_order=max(q, job["order"]),
+        samples=int(samples),
+        relative_residual=float(rel),
+        strain_energy_n_mm=float(U @ (K @ U) / 2),
+        applied_force_n=(force.sum(0) @ frame["axes"].T).tolist(),
+        reaction_force_n=(res.reshape(-1, 3).sum(0) @ frame["axes"].T).tolist(),
+        volume_mm3=float(sum(m[:, 0].sum() for m in M)),
+        area_mm2=float(loads.sum()),
+        threshold=threshold,
+        seconds=monotonic() - start,
+    )
+
+
+def evaluator(model):
+    frame = {k: np.asarray(v) for k, v in model["frame"].items()}
+    masks = [np.ones(frame["n"][1:], dtype=bool)]
+    for ids in model["thb"]:
+        a = np.zeros_like(masks[-1])
+        a.flat[ids] = True
+        if np.any(a & ~masks[-1]):
+            raise ValueError("non-nested THB regions")
+        masks.append(a.repeat(2, 0).repeat(2, 1))
+    lay = leaves(frame, masks)
+    trans, sites = transform(frame, masks, lay)
+    coef = np.asarray(model["coefficients"])
+    if coef.shape != (len(sites), 3):
+        raise ValueError("THB coefficient count")
+    arrays = [(a @ coef, idx) for a, idx in trans]
+
+    def evaluate(x, mat):
+        level, row, t = locate_leaf(frame, lay, x)
+        v, d = pg.shapes(t, frame["h"])
+        d[:, :, 1:] *= (2.0**level)[:, None, None]
+        U = np.empty((len(x), 27, 3))
+        for depth, (val, idx) in enumerate(arrays):
+            sel = level == depth
+            U[sel] = val[idx[row[sel]]]
+        return pg.elastic_field(frame["axes"], v, d, U, mat)
+
+    return evaluate
+
+
+def solve(body, cells, job, count, q, levels):
+    start = monotonic()
+    if type(levels) is not int or not 1 <= levels <= 6:
+        raise ValueError("THB needs one to six transverse refinement levels")
+    threshold = 0.001
+    cells, frame = pg.prepare_grid(body, cells, job, count, q, threshold)
+    marks = sweep_markers(body, cells, job, frame)
+    masks = regions(frame, marks, levels)
+    if len(masks) == 1:
+        raise ValueError("no transverse THB cells marked")
+    if np.count_nonzero(masks[-1]) * frame["n"][0] > 80000:
+        raise ValueError("THB leaf budget exceeded")
+    lay = leaves(frame, masks)
+    if sum(map(len, lay["rows"])) > 80000:
+        raise ValueError("THB leaf budget exceeded")
+    M, F, n = integrate(body, cells, frame, lay, job, q)
+    result = compute(frame, masks, lay, job, M, F, n, q, threshold, start)
+    result.update(
+        sampled_cells=cells,
+        thb_requested_levels=levels,
+        thb_leaf_count=sum(map(len, lay["rows"])),
+        thb_solver=os.environ.get("SCT_THB_DIRECT", "scipy"),
+    )
+    return result

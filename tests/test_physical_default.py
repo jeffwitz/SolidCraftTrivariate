@@ -54,7 +54,15 @@ class PhysicalDefault(unittest.TestCase):
             return json.loads((self.out / "result.json").read_bytes())
         self.assertFalse((self.out / "result.json").exists())
         self.assertEqual(len(self.calls), 1)
-        self.assertNotEqual(self.calls[0]["exit_code"], 3)
+        if "--thb-levels" in options:
+            self.assertEqual(self.calls[0]["exit_code"], 3)
+        else:
+            self.assertNotEqual(self.calls[0]["exit_code"], 3)
+
+    def test_explicit_thb_does_not_fall_back_to_fitted(self):
+        self.job["order"] = 3
+        self.solve("--thb-levels", "1", success=False)
+        self.assertIn("order", self.calls[0]["stdout"])
 
     def test_native_default_and_stale_result(self):
         solution = self.solve()

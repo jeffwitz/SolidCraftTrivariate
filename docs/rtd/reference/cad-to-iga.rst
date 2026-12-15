@@ -642,6 +642,60 @@ A crack, contact surface or material jump needs appropriate independent
 traces. Inspect thin features against the actual pitch. Connectivity
 and a small residual cannot rule out spurious coupling.
 
+When continuity is insufficient
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Suppose a slot bends through a radius of one millimetre. On a grid
+with nearly four millimetres between knots, the displacement may be
+differentiable everywhere while the stress maximum falls on the wrong
+flank. Raising quadrature order can integrate the same coarse field
+more accurately. To let that field change over shorter distances,
+insert knots in the **physical approximation space**.
+
+For a straight swept wall, refine the two transverse directions together.
+Sample the bending of the free wall, using the outward normal to retain
+concave portions. Mark a band of cells around the projected curve. At
+finer levels compare the local pitch with the radius inferred from
+three consecutive points. Subdivide inside the preceding band. The
+sweep direction retains its original pitch, including near the end of
+the sweep. A sharp termination can therefore demand a different strategy.
+
+Consider a coarse quadratic spline at the edge of a band. Removing it
+entirely would leave part of its support uncovered. Keeping it unchanged
+alongside all the new splines can introduce dependence. The
+`truncated hierarchical B-spline construction of Giannelli, Jüttler
+and Speleers <https://doi.org/10.1016/j.cagd.2012.03.025>`_ resolves
+this by working in a common fine basis.
+
+#. Discard a coarse function when its entire support lies in the band.
+#. Express each surviving function by dyadic knot insertion. In one
+   direction the four coefficients of the quadratic refinement mask
+   are one quarter, three quarters, three quarters and one quarter.
+#. Remove the terms whose fine supports lie wholly in the band. Activate
+   each of these fine functions once with an independent coefficient.
+   Repeat the truncation at each finer band.
+
+The resulting functions sum to one before support extension and
+clamping. They are combinations of simple-knot quadratic splines,
+so the first physical derivatives still agree across a band edge.
+For integration, find the leaf containing the physical point, evaluate
+its 27 local tensor functions and apply the level extraction matrix.
+The same matrix must act on the gradients used for stress recovery.
+
+The mixed-level implementation uses a local affine fit of weak coefficients
+at Greville sites instead of the full-grid quadratic extrapolation above.
+It checks constant and linear reproduction of the donor rows. This gives
+no guarantee of quadratic completeness after extension. When testing
+integration sensitivity, freeze these rows too. A small change in an
+integrated support fraction can otherwise change the set of unknowns.
+
+To check localization, offset a curve a fixed physical distance into the
+material and compare stresses at identical stations. Examine both tips,
+the magnitude and location of each peak, and the difference over the whole
+profile. Two nearly equal local peaks can exchange rank as the space
+changes. A stable profile does not always determine a unique maximum.
+
+
 9. Integrate with the geometry, assemble on the grid
 -----------------------------------------------------
 

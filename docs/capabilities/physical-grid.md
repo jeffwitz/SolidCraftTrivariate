@@ -149,3 +149,67 @@ quadrature. The extension threshold may change the discrete space when a
 support lies near the cutoff. Check scale, grid and integration sensitivity
 before using engineering peaks. Reordering the base faces can rotate the
 grid. No universal conditioning, pointwise accuracy or convergence claim.
+
+## Optional transverse THB refinement
+
+Request `--thb-levels 1` through `--thb-levels 6` on the implicit Rust
+native profile of `scripts/solve_native.py`. This is a maximum local
+depth. It cannot be combined with a fitted field, uniform subdivisions,
+stiffness export or disabled automatic continuity. A request outside the
+admitted class stops the calculation, including a rejected preflight.
+The default grid is unchanged. No new CAD or job format is required.
+
+The same admission rules apply, with at least one sampled concave free
+wall swept along an in-plane grid direction. Use projected control-net
+constancy to identify candidate directions, sampled three-point curvature
+and the native outward normal to identify bends. Prefer the family of
+strips with the larger sum of sampled turning angles. The projection
+screen uses 1e-9 of the smallest base pitch. This is a marking heuristic,
+not a new geometric certificate. Segmentation, the choice of base tangent
+and under-sampling can affect the marks. General nonaligned sweeps,
+sharp edges without curved walls and a posteriori error control are outside
+the refinement contract.
+
+* Halve both transverse pitches. Inside the preceding region select
+  centres within 2.4 grid steps of a marker. From the third subdivision
+  retain markers where the smaller transverse pitch times curvature
+  exceeds 0.12. Mark the first two layers next to the clamp together.
+  The axial pitch is unchanged. Refuse an empty hierarchy or over
+  80,000 background leaves, including void leaves.
+* Use [THB truncation](https://doi.org/10.1016/j.cagd.2012.03.025)
+  on the box. For every admitted fine basis replace its row in the
+  refined extraction by a new independent coefficient. Discard coarse
+  functions fully covered by the next region. Verify partition of unity.
+  Value, physical gradient and elastic stiffness use this same extraction.
+  The hierarchy is an analysis artifact and does not change any native map.
+* For this variant, retain independent sites from a weighted support
+  fraction of 0.001. Estimate the fraction by quadrature on the truncated
+  basis. Extend weaker active rows from up to 24 nearest resolved sites
+  by inverse-fourth-distance weighted affine least squares in base-grid
+  units. Treat fractions at most 1e-15 without load as inactive, except
+  for required clamp pairs. Reject a nearest donor beyond four steps,
+  lost affine reproduction, or an unpaired clamp trace. Opposite
+  coefficients at each scale enforce the clamp. The extension aims at
+  affine reproduction, a weaker condition than the fixed grid's quadratic
+  rule. It can couple material across a thin gap.
+* Use the existing certified integration domains. A pilot lattice
+  estimates speed in local leaf units and distributes composite Gauss
+  panels along each parameter. Accumulate Q4 physical moments per leaf.
+  Quadrature includes only interior volume nodes and uses no inverse
+  chart Jacobian for field gradients. These panels do not integrate all
+  background knot crossings exactly. Check order sensitivity at fixed
+  extension. Check residual and force balance below 1e-8 separately.
+* SciPy SuperLU is the default direct solver. Explicit
+  `SCT_THB_DIRECT=mkl` requires a separately installed LP64
+  `libmkl_rt.so.3`. The library is not bundled. The result records
+  the selected solver, requested depth, actual marked regions, frame,
+  coefficients, leaf count, free components and sample count. Use
+  `physical_desktop.read_checked` for repeated evaluation. The uniform
+  h level in the result does not count THB levels.
+
+The generated test uses 50 seeded swept parabolic walls and 50 translated,
+axis-permuted and scaled counterparts. Check analytic volume, loaded area,
+reaction, clamp trace, normalized energy and unchanged inputs. A multilevel
+basis test checks affine reproduction and compares random fields and stresses
+across level changes. Check missing bends, invalid depths, non-nesting and
+preflight refusal. The separate crossed-solid study checks localization.

@@ -11,11 +11,14 @@ BASIS = "physical_q2_c1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def backend():
+def backend(thb=False):
     path = sys.path.copy()
     sys.path.insert(0, str(ROOT / "scripts/experiments"))
     try:
         import physical_grid
+        if thb:
+            import physical_thb
+            return physical_thb
     finally:
         sys.path[:] = path
     return physical_grid
@@ -29,6 +32,8 @@ def read_checked(result, feature, job):
         raise ValueError(
             "Geometry or mechanical job changed after the physical C1 solve."
         )
+    if "thb" in result:
+        backend(thb=True)
     return backend().sampler(result)
 
 
@@ -51,7 +56,7 @@ def evaluator(result, feature, job):
     return evaluate
 
 
-def run(feature, job, out, certifier):
+def run(feature, job, out, certifier, levels=None):
     from native_analysis.traction_jump import face_pairs
 
     def read(path):
@@ -108,7 +113,10 @@ def run(feature, job, out, certifier):
     cells = [json.loads(line) for line in plan.splitlines()]
     body = model["body"]
     try:
-        result = grid.solve(body, cells, problem, None, order, 0.01)
+        if levels is None:
+            result = grid.solve(body, cells, problem, None, order, 0.01)
+        else:
+            result = backend(thb=True).solve(body, cells, problem, None, order, levels)
     except grid.OutsideProfile as error:
         return str(error)
     pairs = list(face_pairs(body, cells))
@@ -131,7 +139,7 @@ def run(feature, job, out, certifier):
 
 
 if __name__ == "__main__":
-    reason = run(*map(Path, sys.argv[1:]))
+    reason = run(*map(Path, sys.argv[1:5]), levels=int(sys.argv[5]) if len(sys.argv)>5 else None)
     if reason:
         print(reason)
         sys.exit(3)

@@ -34,6 +34,8 @@ def main():
                         help="uniform exact h refinement for certified Rust Q2 C0")
     parser.add_argument("--stiffness", action="store_true", help="include diagnostic block CSR and nodal loads")
     parser.add_argument("--desktop", action="store_true", help="interactive certified Rust equilibrium target")
+    parser.add_argument("--thb-levels", type=int, choices=range(1, 7),
+                        help="geometry-driven local THB on transverse swept walls (physical C1 Rust profile)")
     args = parser.parse_args()
     model, job = [json.loads(p.read_bytes()) for p in (args.model, args.job)]
     if args.rust_polynomial is None:
@@ -45,6 +47,11 @@ def main():
     if args.auto_continuity is None:
         args.auto_continuity = args.desktop or native_default
     certified = args.field == "certified-polynomial-q2-c0"
+    if args.thb_levels is not None and (
+            not native_default or not args.auto_continuity or args.stiffness or args.quadrature == "tensor"
+            or args.h_level is not None or args.subdivisions is not None
+            or os.environ.get("SCT_PHYSICAL_GRID") == "off"):
+        parser.error("--thb-levels requires an implicit native Rust physical field with auto continuity, without uniform refinement or matrix export")
     if args.subdivisions is not None and (not certified or args.h_level is not None or args.subdivisions < 1):
         parser.error("positive --subdivisions requires certified polynomial Rust and excludes --h-level")
     if args.desktop and (not certified or args.subdivisions is not None):
@@ -70,6 +77,8 @@ def main():
     def run(argv, optional=False, unavailable=None):
         command = list(map(str, argv))
         env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+        if args.thb_levels and os.environ.get("SCT_THB_DIRECT") == "mkl":
+            env.update(MKL_NUM_THREADS="3", OMP_NUM_THREADS="3")
         proc = subprocess.run(command, capture_output=True, text=True, env=env)
         commands.append({"argv":command,"exit_code":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr})
         (out/"commands.json").write_text(json.dumps(commands, indent=2))
@@ -93,9 +102,14 @@ def main():
                 and os.environ.get("SCT_PHYSICAL_GRID", "auto") != "off"):
             driver = Path(__file__).resolve().with_name("physical_desktop.py")
             certifier = driver.parents[1] / "target/release/examples/physical-grid-cells"
-            if run([sys.executable, driver, args.model, args.job, out, certifier], unavailable=3):
+            command = [sys.executable, driver, args.model, args.job, out, certifier]
+            if args.thb_levels is not None:
+                command.append(args.thb_levels)
+            if run(command, unavailable=3):
                 return
             reason = commands[-1]["stdout"].strip()
+            if args.thb_levels is not None:
+                raise SystemExit(reason)
             print(f"Fitted Q2 selected: {reason}", file=sys.stderr)
         worker = Path(__file__).resolve().parents[1] / "target/release/rail-worker"
         if (args.desktop and args.auto_continuity and not h_level and not args.stiffness

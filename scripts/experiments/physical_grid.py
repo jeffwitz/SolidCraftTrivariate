@@ -249,20 +249,25 @@ def moments(frame, cells, q):
     return m, samples
 
 
-def assemble(frame, mat, m):
+def assemble(frame, mat, m, numbering=None):
     n, h = frame["n"], frame["h"]
     vox = np.flatnonzero(m[:, 0] > 0)
-    ids = indices(np.stack(np.unravel_index(vox, n), 1), n)
+    if numbering is None:
+        ids = indices(np.stack(np.unravel_index(vox, n), 1), n)
+        size = np.prod(n + 2) * 3
+    else:
+        ids = numbering[vox]
+        size = (int(numbering.max()) + 1) * 3
     # Interpolate the stiffness integrand exactly in Q4.
     t = grid(*([np.linspace(0, 1, 5)] * 3))
     _, g = shapes(t, h)
     values = np.array([stiffness(a[None, :, :], np.ones(1), mat).ravel() for a in g])
     v = np.vander(np.linspace(0, 1, 5), increasing=True)
     coef = np.linalg.solve(np.kron(np.kron(v, v), v), values)
-    size = np.prod(n + 2) * 3
     K = sparse.csr_matrix((size, size))
-    for start in range(0, len(ids), 256):
-        r = slice(start, start + 256)
+    batch = 256 if numbering is None else 1024
+    for start in range(0, len(ids), batch):
+        r = slice(start, start + batch)
         dofs = (ids[r, :, None] * 3 + np.arange(3)).reshape(-1, 81)
         data = m[vox[r]] @ coef
         K += sparse.coo_matrix(
@@ -276,6 +281,9 @@ def assemble(frame, mat, m):
 
 
 def field(model, x, mat):
+    if "thb" in model:
+        from physical_thb import evaluator
+        return evaluator(model)(x, mat)
     frame = model["frame"]
     h = np.array(frame["h"])
     axes = np.array(frame["axes"])
@@ -283,6 +291,10 @@ def field(model, x, mat):
     ijk, t = locate(frame, x)
     v, d = shapes(t, h)
     U = np.asarray(model["coefficients"])[indices(ijk, n)]
+    return elastic_field(axes, v, d, U, mat)
+
+
+def elastic_field(axes, v, d, U, mat):
     u = np.einsum("ni,nij->nj", v, U)
     g = axes @ (U.transpose(0, 2, 1) @ d) @ axes.T
     eps = (g + g.transpose(0, 2, 1)) / 2
@@ -305,10 +317,17 @@ def sampler(sol):
     """Expose the physical field to the existing one-sided diagnostics."""
     model = dict(sol, coefficients=np.asarray(sol["coefficients"]))
 
+    if "thb" in model:
+        from physical_thb import evaluator
+        sample = evaluator(model)
+    else:
+        def sample(x, mat):
+            return field(model, x, mat)
+
     def evaluate(c, x, mat):
         v, _, j = basis(c, x)
         xyz = v @ c["field_xyz"]
-        u, sigma = field(model, xyz, mat)
+        u, sigma = sample(xyz, mat)
         return xyz, u, sigma, j
 
     return evaluate

@@ -2,6 +2,8 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
+**[Local physical THB](capabilities/physical-grid.md#optional-transverse-thb-refinement)** — Opt-in transverse refinement on concave swept free walls. Native certification, held CAD, physical C¹ evaluation and VTU export. The fixed-grid default remains available. No owner decision pending.
+
 **[Crossed-cut stress localization](results/crossed-localization.md)** — Independent whole-body FEM with local cubic enrichment stabilizes the 0.5 mm profiles on two sections. The saved physical C¹ solution misplaces the primary peak by 2.81 mm on that trace. The 1 mm primary peak location and the global maximum remain unresolved. Check IGA resolution at both tips before using peak stress. No production change or owner decision pending.
 
 **[Physical C¹ splines](capabilities/physical-grid.md)** — Default for eligible unrefined automatic Rust native studies in the common driver and desktop companions. Rust replays and certifies the native domains. NumPy/SciPy assemble and solve the immersed space. Explicit fitted modes remain available. [Engineering checks](reviews/physical-grid.md) include a crossed-solid q16 solve, comparison at fixed points, and the five-parent study. Earlier entries below describe prior trials. The worst loaded-end traction error, sub-grid coupling and the continuum peak remain open. No new owner decision needed.

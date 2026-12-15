@@ -461,3 +461,65 @@ assembly on the small systems, check physical affine modes, and vary
 orientation, end, dimensions and location. Refuse invalid metrics and
 unresolved systems. Neither these controls nor trace continuity qualify
 local stresses on a general assembly.
+
+### Offline physical-coordinate products
+
+Follow the [physical completeness review](../reviews/map-trace-literature.md).
+The full small-system control multiplies each globally coupled scalar
+function by the three physical coordinates. If V contains constants and
+coordinates before supports, V + xV + yV + zV contains every scalar
+quadratic. Products inherit matching values and any matching physical
+first derivatives. Differentiating a product only adds the scalar function
+times a Cartesian unit vector. On a bounded solid this preserves H¹
+membership of already admissible functions. This argument does not certify
+a new singularity or quadrature rule.
+
+The operational trial is smaller. Add `--product` to the mixed study
+command above. After homogeneous clamping, mark cells meeting the existing
+compression rule and having unresolved physical quadratic gradients.
+Use a 5³ Gauss grid, determinant-weighted samples and all six symmetric
+monomials in centered, scaled coordinates. Reject invalid metrics,
+unresolved local rank, no qualifying cells, or more than 4000 candidate
+scalar products. This experimental dense budget leaves the original
+solution untouched. Select all coupled supports incident on marked cells.
+Estimate the independent gradient directions modulo local base gradients
+by pivoted Cholesky on a Gram matrix (relative threshold 1e-12).
+Evaluate a retained product on its whole support with a common coordinate
+origin taken at a free pivot. Product coefficients are not translations
+and are excluded when summing forces and reactions.
+
+Use `--protect` instead to add six combinations of omitted columns,
+formed from centered pivot coordinates and symmetric coordinate products.
+Reject insufficient coefficient rank. This restores those combinations
+modulo the original space. It does not imply full quadratic reproduction
+outside the marked region or across an incompatible Dirichlet condition.
+Rank decisions in floating point can select different columns under a
+change of frame. This is a diagnostic, not a qualified production profile.
+
+Reproduce with the preceding D, Python environment and study inputs.
+
+```sh
+python -m unittest discover -s tests -p test_product_bending.py
+python scripts/experiments/affine_space.py "$D" 12 --smooth --rails --mixed --balance 1 --protect
+S=protected-product-mixed-balanced1.0-rail-smooth12
+python scripts/experiments/product_audit.py "$D/$S.json"
+python scripts/experiments/affine_check.py "$D" "$S"
+python scripts/experiments/trace_load_check.py "$D" "$S" 8
+```
+
+Use the same submodel and VTU commands as above. The product audit
+uses separate 7³ points and independent cellwise fits of the six physical
+quadratic gradients. In column order it reports the cell index, base and
+full before clamping, base and full after clamping, and the trial after
+clamping. A local fit is necessary but insufficient for a global field.
+A large residual on a clamped cell can be legitimate.
+
+The bending test loads two rationally parameterized boxes by exact surface
+tractions and removes the six rigid modes. The linearly varying bending
+stress is combined with constant axial compression. The singular chart
+has determinant y + 2t(1−y) in unit coordinates. Near t=y=0 this is
+comparable to t+y, giving integrable stiffness for bounded parametric
+gradients. Test transverse Duffy there. Separate controls exercise an
+entire compressed face, mixed denominators, actual C¹ coupling, support
+preservation, coefficient reconstruction, 50 seeded transformations and
+negative cases. No exact displacement field is injected into the solve.

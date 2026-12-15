@@ -36,7 +36,7 @@ def prepare(p, c, minimum=2):
         field_weights=v[:, 3].tolist(),
         field_xyz=(v[:, :3] / v[:, 3:]).tolist(),
     )
-    for k in ("rail_coefficients", "u_mm", "scalar_dofs"):
+    for k in ("rail_coefficients", "u_mm", "scalar_dofs", "products"):
         c.pop(k, None)
 
 
@@ -64,16 +64,22 @@ def basis(c, x):
     dv = (dv - v[:, :, None] * dv.sum(1, keepdims=True)) / den[:, :, None]
     net = np.asarray(c["field_xyz"])
     j = (net - net[0]).T @ dv
+    if "products" in c:
+        from physical_products import extend
+
+        v, dv = extend(c, v, dv, j, net)
     return v, dv, j
 
 
 def evaluate_field(c, x, mat, *, stresses, trace=False):
     v, d, j = basis(c, x)
-    xyz = v @ c["field_xyz"]
+    xyz = v[:, : len(c["field_xyz"])] @ c["field_xyz"]
     u = np.array(c["u_mm"])
     if not stresses:
         return xyz, v @ u
-    g = (u - u[0]).T @ d @ np.linalg.inv(j)
+    centered = u.copy()
+    centered[: len(c["field_xyz"])] -= u[0]
+    g = centered.T @ d @ np.linalg.inv(j)
     eps = (g + g.transpose(0, 2, 1)) / 2
     nu = mat["poisson"]
     stress = (
@@ -114,7 +120,7 @@ def traces(cells, pair, n, jet=False):
     for (i, k, s), t in [(a, uv), (b, orient(uv, o))]:
         c = cells[i]
         v, d, j = basis(c, np.insert(t, k, s, axis=1))
-        xyz = v @ c["field_xyz"]
+        xyz = v[:, : len(c["field_xyz"])] @ c["field_xyz"]
         if not result:
             ref = xyz
             direction = j[:, :, k, None]
@@ -399,6 +405,11 @@ def conditions(body, cells, job, p):
     p = p @ reduction
     if abs(p[fixed]).max() > 1e-9:
         raise ValueError("support leakage")
+    return conditions_load(body, cells, job, p)
+
+
+def conditions_load(body, cells, job, p):
+    (load,) = job["loads"]
     f = np.zeros((p.shape[0], 3))
     uv, w = rule(job["order"], 2)
     for c, k, t in boundary(body, cells, load["select"]["feature"]):
@@ -445,6 +456,8 @@ def solve(
     center=False,
     mixed=False,
     enrich=False,
+    product=False,
+    protect=False,
 ):
     import json
     from trace_solve import project_operator
@@ -466,6 +479,14 @@ def solve(
     if enrich:
         diag["enriched_axes"] = enriched_axes
     p, f = conditions(body, cells, job, p)
+    base = p.shape[0]
+    if product:
+        from physical_products import choose, attach
+
+        keys, omitted = choose(cells, p, True) if protect else (choose(cells, p), None)
+        diag["product_modes"] = len(keys) + (6 if protect else 0)
+        p = attach(cells, p, keys, omitted)
+        _, f = conditions_load(body, cells, job, p)
     print("free", p.shape[1] * 3, "nnz", p.nnz, flush=True)
     k = assemble(cells, p.shape[0], job["material"], q)
     if gamma:
@@ -477,10 +498,10 @@ def solve(
             from affine_mixed import project_mixed
 
             res, u = project_mixed(
-                kp, fp, p, factors, gamma * job["material"]["young_mpa"]
+                kp, fp, p, factors, gamma * job["material"]["young_mpa"], base
             )
         else:
-            res, u = project_operator(kp, fp, p)
+            res, u = project_operator(kp, fp, p, base)
         res.update(
             penalized_energy_n_mm=res["internal_energy_n_mm"],
             physical_work_half_n_mm=float(u @ f / 2),
@@ -489,7 +510,7 @@ def solve(
         res["strain_energy_n_mm"] = res["internal_energy_n_mm"] = float(u @ (k @ u) / 2)
         print("physical", res, flush=True)
     else:
-        res, u = project_operator(k, f, p)
+        res, u = project_operator(k, f, p, base)
     for c in cells:
         c["u_mm"] = u.astype(float).reshape(-1, 3)[c["scalar_dofs"]].tolist()
     name = ("rail-" if rails else "") + ("smooth" if smooth else "rational") + str(q)
@@ -505,6 +526,10 @@ def solve(
         name = "mixed-" + name
     if enrich:
         name = "enrich-" + name
+    if product:
+        name = "product-" + name
+    if protect:
+        name = "protected-" + name
     res.update(
         load_order=job["order"],
         sampled_cells=cells,
@@ -523,7 +548,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("order", type=int)
-    for flag in ["smooth", "native", "rails", "screen", "center", "mixed", "enrich"]:
+    for flag in [
+        "smooth",
+        "native",
+        "rails",
+        "screen",
+        "center",
+        "mixed",
+        "enrich",
+        "product",
+        "protect",
+    ]:
         parser.add_argument("--" + flag, action="store_true")
     parser.add_argument("--balance", type=float, default=0.0)
     args = parser.parse_args()
@@ -548,4 +583,6 @@ if __name__ == "__main__":
         args.center,
         args.mixed,
         args.enrich,
+        args.product or args.protect,
+        args.protect,
     )

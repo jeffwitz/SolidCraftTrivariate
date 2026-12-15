@@ -214,6 +214,10 @@ def probe(field, point):
             stresses=False,
         )[0]
         u = (xyz - point) * [nu, nu, -1] / field.mat["young_mpa"]
+        if "products" in c:
+            u = np.vstack(
+                [u, np.zeros((len(c["scalar_dofs"]) - len(c["field_xyz"]), 3))]
+            )
         affine[j] = dict(c, u_mm=u.tolist())
     control = stress(affine)
     return dict(

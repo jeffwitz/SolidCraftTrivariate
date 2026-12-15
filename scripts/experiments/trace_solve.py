@@ -131,7 +131,7 @@ def projected_solve(data, n, p, update=None):
     return project_operator(k,force,p)
 
 
-def project_operator(k,force,p):
+def project_operator(k,force,p,base=None):
     t = sparse.kron(p, sparse.eye(3), format="csr")
     f = t.T @ force
     # Form the projection by row batches so the wider intermediate
@@ -159,9 +159,9 @@ def project_operator(k,force,p):
         free_dofs=len(y),
         strain_energy_n_mm=float(u @ force / 2),
         internal_energy_n_mm=float(u @ (r + force) / 2),
-        applied_force_n=force.reshape(-1, 3).sum(0).tolist(),
+        applied_force_n=force.reshape(-1, 3)[:base].sum(0).tolist(),
         relative_residual=float(np.linalg.norm(t.T @ r) / np.linalg.norm(f)),
-        reaction_force_n=r.reshape(-1, 3).sum(0).astype(float).tolist(),
+        reaction_force_n=r.reshape(-1, 3)[:base].sum(0).astype(float).tolist(),
     )
     if not result["relative_residual"] < 1e-8 or not result["strain_energy_n_mm"] > 0:
         raise ValueError(f"unresolved system {result}")

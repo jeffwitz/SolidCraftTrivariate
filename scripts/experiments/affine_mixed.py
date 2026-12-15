@@ -38,7 +38,7 @@ def operator(factors, n, modulus):
     )
 
 
-def project_mixed(k, force, p, factors, modulus):
+def project_mixed(k, force, p, factors, modulus, base=None):
     t = sparse.kron(p, sparse.eye(3), format="csr")
     f = t.T @ force
     b = operator(factors, p.shape[0], modulus)
@@ -73,10 +73,10 @@ def project_mixed(k, force, p, factors, modulus):
         auxiliary_variables=len(aux),
         mixed_faces=len(factors),
         internal_energy_n_mm=float((u @ (k @ u) + np.linalg.norm(b @ u) ** 2) / 2),
-        applied_force_n=force.reshape(-1, 3).sum(0).tolist(),
+        applied_force_n=force.reshape(-1, 3)[:base].sum(0).tolist(),
         relative_residual=err,
         auxiliary_residual=defect,
-        reaction_force_n=r.reshape(-1, 3).sum(0).astype(float).tolist(),
+        reaction_force_n=r.reshape(-1, 3)[:base].sum(0).astype(float).tolist(),
     ), u
 
 

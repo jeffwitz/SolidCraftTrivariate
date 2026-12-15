@@ -622,6 +622,14 @@ impl NurbsBody {
     /// Embedded folds retain the original split-edge path.
     pub fn export_step_split_edges(&self) -> Result<String> {
         let (shell, planes, _) = self.split_edge_presentation().map_err(str::to_owned)?;
+        self.write_split_edge_presentation(shell, planes)
+    }
+
+    pub(crate) fn write_split_edge_presentation(
+        &self,
+        shell: BoundaryShell,
+        planes: BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
+    ) -> Result<String> {
         if self.has_fitted_sides() {
             return crate::step_boundary::write_native_rims(shell, planes).map_err(str::to_owned);
         }

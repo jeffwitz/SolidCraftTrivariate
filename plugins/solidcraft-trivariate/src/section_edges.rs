@@ -19,7 +19,7 @@ use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
     allocate_uuid, identity_json, identity_path, is_history, is_reference, reference_from_json,
     reference_json, revision_path, verified_revision, BlindPocketRequest, CircularBlindPocket,
-    CornerTarget, EditEngine, FeatureReference, NativeFeature, PocketEntry, PocketFrame,
+    CornerTarget, EditEngine, FeatureReference, NativeFeature, PickResolver, PocketEntry, PocketFrame,
     ThroughCut, ThroughCutRequest, TreatmentStep, REFERENCE_SCHEMA,
 };
 
@@ -122,6 +122,18 @@ pub(crate) fn referenced_step(
 /// stored state reproduces the import's STEP data (operand check before
 /// any edit).
 pub(super) fn section_import(body: &str) -> Result<Option<SectionImport>, PluginError> {
+    Ok(checked_import(body, |f| f.body().export_step_split_edges().map(|s| (s, ())))?
+        .map(|(import, ())| import))
+}
+
+pub(super) fn edge_import(body: &str) -> Result<Option<(SectionImport, PickResolver)>, PluginError> {
+    checked_import(body, NativeFeature::step_and_pick_resolver)
+}
+
+fn checked_import<T>(
+    body: &str,
+    present: impl FnOnce(&NativeFeature) -> Result<(String, T), String>,
+) -> Result<Option<(SectionImport, T)>, PluginError> {
     let raw = commands::run("model.body_features", "{}")?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad("selection", e))?;
     let Some(features) = data["bodies"]
@@ -151,21 +163,18 @@ pub(super) fn section_import(body: &str) -> Result<Option<SectionImport>, Plugin
         return Ok(None);
     }
     let (native, reference) = load(&model)?;
-    let expected = native
-        .body()
-        .export_step_split_edges()
-        .map_err(|e| bad("model", e))?;
+    let (expected, context) = present(&native).map_err(|e| bad("model", e))?;
     if step_data(step).is_none() || step_data(step) != step_data(&expected) {
         return Err(bad(
             "model",
             "the native sidecar revision does not reproduce the selected feature",
         ));
     }
-    Ok(Some(SectionImport {
+    Ok(Some((SectionImport {
         feature_id: id,
         feature: native,
         reference,
-    }))
+    }, context)))
 }
 
 /// Authenticate that an explicitly selected current body is the native
@@ -332,7 +341,7 @@ fn verify_corner(edge: &EdgeRow, point: [f64; 2]) -> Result<(), PluginError> {
 }
 
 pub(super) fn apply(
-    import: SectionImport,
+    (import, resolver): (SectionImport, PickResolver),
     body: &str,
     entry: &str,
     amount: f64,
@@ -363,7 +372,6 @@ pub(super) fn apply(
         feature = feature.duplicate(claim_uuid(&seed)?);
     }
     let edges = edges(body)?;
-    let resolver = feature.pick_resolver().map_err(|e| bad("model", e))?;
     // Every selected edge as (host row, two host face ordinals).
     let picked = edge_items
         .iter()

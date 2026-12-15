@@ -200,13 +200,13 @@ fn refine_boundary_region_limits(
 fn interface_edge_cuts(
     body: &NurbsBody,
     parent: &crate::nurbs_volume::NurbsVolume,
+    domain: &[[crate::constraint_system::Ratio; 2]; 3],
     along: usize,
     fixed: &[Q; 3],
     interval: &[Q; 2],
     reverse: bool,
 ) -> Result<Vec<Q>> {
     use crate::nurbs_volume::rational;
-    let domain = parent.domain().map_err(|_| "parent domain")?;
     let mut cuts = BTreeSet::new();
     for link in &body.interfaces {
         for forward in [true, false] {
@@ -235,10 +235,17 @@ fn interface_edge_cuts(
             } else {
                 local
             };
+            // Multiplicity does not create another intersection. Transport
+            // each distinct knot once, including partial interface bounds.
+            let mut last = None;
             for value in neighbour.knots[other[source]]
                 .iter()
                 .chain(&neighbour_face.domain[source])
             {
+                if last == Some(value) {
+                    continue;
+                }
+                last = Some(value);
                 let Some((_, target)) =
                     super::views::transport(link, forward, source, &rational(*value))
                 else {
@@ -344,6 +351,7 @@ impl NurbsBody {
                 .iter()
                 .filter(|region| region.region.parent_id == parent.id)
                 .collect();
+            let domain = parent.domain().map_err(|_| "parent domain")?;
             let refined = refine_boundary_region_limits(parent, &parent_regions)?;
             let cells = refined
                 .extract_bezier()
@@ -360,7 +368,6 @@ impl NurbsBody {
                     1 => [0, 2],
                     _ => [0, 1],
                 };
-                let domain = parent.domain().map_err(|_| "parent domain")?;
                 let end = domain[r.axis][usize::from(r.upper)];
                 // Cells of the region: (cell domain in the tangent axes, net).
                 let mut members = Vec::new();
@@ -415,8 +422,15 @@ impl NurbsBody {
                         let mut fixed = std::array::from_fn(|_| Q::zero());
                         fixed[r.axis] = rational(end);
                         fixed[tangents[k]] = bound.clone();
-                        let cuts =
-                            interface_edge_cuts(self, parent, along, &fixed, &d[1 - k], side >= 2)?;
+                        let cuts = interface_edge_cuts(
+                            self,
+                            parent,
+                            &domain,
+                            along,
+                            &fixed,
+                            &d[1 - k],
+                            side >= 2,
+                        )?;
                         if cuts.is_empty() || canonical_straight_segment(&curve)?.is_some() {
                             ring.push(curve);
                             slots.push(side);
@@ -530,6 +544,13 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
                     .iter()
                     .copied()
                     .filter(|&v| v != a && v != b)
+                    .filter(|&v| {
+                        (0..3).all(|k| {
+                            let x = &points[v][k];
+                            let (lo, hi) = (&points[a][k], &points[b][k]);
+                            lo.min(hi) <= x && x <= lo.max(hi)
+                        })
+                    })
                     .filter_map(|v| segment.parameter_of(&points[v]).map(|t| (t, v)))
                     .collect(),
                 None => Vec::new(),

@@ -966,7 +966,26 @@ fn mixed_cut(
     offset: i64,
     depth: i64,
 ) -> (NativeFeature, TransverseProfileRequest) {
-    let recipe = parse(include_str!("regressions/perforated_mixed_spans.json")).unwrap();
+    rectangular_cut(
+        include_str!("regressions/perforated_mixed_spans.json"),
+        scale,
+        turn,
+        offset,
+        depth,
+        38,
+        [-11.5, 1.5, 8.5, 16.5],
+    )
+}
+fn rectangular_cut(
+    input: &str,
+    scale: i64,
+    turn: bool,
+    offset: i64,
+    depth: i64,
+    twice_entry: i64,
+    [l, r, b, t]: [f64; 4],
+) -> (NativeFeature, TransverseProfileRequest) {
+    let recipe = parse(input).unwrap();
     let f = transformed(recipe, 25, 0, scale, turn, offset);
     let face = f
         .body()
@@ -981,8 +1000,8 @@ fn mixed_cut(
                 == Ok("l1")
         })
         .unwrap();
-    let corners = [[-11.5, 8.5], [1.5, 8.5], [1.5, 16.5], [-11.5, 16.5]]
-        .map(|[a, b]| [a * scale as f64, b * scale as f64, 1.]);
+    let corners =
+        [[l, b], [r, b], [r, t], [l, t]].map(|[a, b]| [a * scale as f64, b * scale as f64, 1.]);
     let spans: Vec<_> = (0..4)
         .map(|i| vec![corners[i], corners[(i + 1) % 4]])
         .collect();
@@ -999,11 +1018,12 @@ fn mixed_cut(
         host_entry_face: "front".into(),
         entry_face_identity: f.lateral_entry_for_host_ordinal(face).unwrap(),
         frame: PocketFrame {
-            origin: v(if turn {
-                [19 * scale, offset, 0]
+            origin: if turn {
+                v([twice_entry * scale, 2 * offset, 0])
             } else {
-                [offset, -19 * scale, 0]
-            }),
+                v([2 * offset, -twice_entry * scale, 0])
+            }
+            .map(|x| x / Q::from_integer(2.into())),
             x_axis: v(if turn { [0, 1, 0] } else { [1, 0, 0] }),
             y_axis: v([0, 0, 1]),
             normal: v(if turn { [1, 0, 0] } else { [0, -1, 0] }),
@@ -1168,6 +1188,132 @@ fn mixed_nurbs_quadrants() {
     f.set_local_transverse_profile(req).unwrap();
     f.body().certified_spans(4096).unwrap();
     f.body().export_step_split_edges().unwrap();
+    assert_eq!(
+        NativeFeature::from_json(&f.to_json()).unwrap().body(),
+        f.body()
+    );
+}
+
+fn mixed_cap_body(scale: i64, turn: bool, offset: i64, depth: i64) -> NativeFeature {
+    let (mut f, req) = rectangular_cut(
+        include_str!("regressions/perforated_mixed_cap.json"),
+        scale,
+        turn,
+        offset,
+        depth,
+        57,
+        [-16., 18.5, 12., 17.],
+    );
+    f.set_local_transverse_profile(req).unwrap();
+    f
+}
+fn check_mixed_cap(
+    f: &NativeFeature,
+    upper: bool,
+    chamfer: bool,
+    i: usize,
+    scale: i64,
+    divisor: i128,
+) {
+    use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
+    let d = RationalMeasure {
+        numerator: scale as i128,
+        denominator: divisor,
+    };
+    let op = if chamfer {
+        EdgeOperation::Chamfer {
+            setback_first_mm: d,
+            setback_second_mm: d,
+        }
+    } else {
+        EdgeOperation::Fillet { radius_mm: d }
+    };
+    let mut edited = f.clone();
+    edited
+        .cap_edit_entities("sketch1-outline", upper, op, vec![format!("l{}", i + 1)])
+        .unwrap();
+    let radius = scale as f64 / divisor as f64;
+    let length = [65.5, 49.5][i % 2] * scale as f64;
+    let area = radius
+        * radius
+        * if chamfer {
+            0.5
+        } else {
+            1. - std::f64::consts::PI / 4.
+        };
+    let removed = integrate_order(f, 10) - integrate_order(&edited, 10);
+    assert!(
+        (removed / (length * area) - 1.).abs() < 1e-5,
+        "{removed} expected {}",
+        length * area
+    );
+    edited.body().validate_interface_orientation().unwrap();
+    edited.body().certified_spans(4096).unwrap();
+    if divisor == 4 {
+        edited.body().export_step_split_edges().unwrap();
+        assert_eq!(
+            NativeFeature::from_json(&edited.to_json()).unwrap().body(),
+            edited.body()
+        );
+    }
+}
+
+#[test]
+fn mixed_cap_oriented_columns() {
+    let mut f = mixed_cap_body(1, false, 0, 30);
+    let (step, picker) = f.step_and_pick_resolver().unwrap();
+    // Match the host operand guard. FILE_NAME in the header records export time.
+    let independent = f.body().export_step_split_edges().unwrap();
+    assert!(step.split_once("DATA;").unwrap().1 == independent.split_once("DATA;").unwrap().1);
+    let separate = f.pick_resolver().unwrap();
+    let n = f.body().split_edge_face_regions().unwrap().len();
+    for a in 0..n {
+        for b in a + 1..n {
+            assert_eq!(picker.resolve_cap([a, b]), separate.resolve_cap([a, b]));
+        }
+    }
+    let before = f.to_json();
+    assert!(f.cap_edit("sketch1-outline", true, round(8)).is_err());
+    assert_eq!(f.to_json(), before);
+    for i in 0..4 {
+        check_mixed_cap(&f, i < 2, i % 2 == 1, i, 1, 4);
+    }
+}
+
+#[test]
+#[ignore = "T3 end treatments after mixed crossed sweeps"]
+fn seeded_mixed_cap_columns() {
+    std::thread::scope(|s| {
+        for batch in 0..4 {
+            s.spawn(move || {
+                let mut seed = 0x5eab_2026_u64;
+                for i in 0..50 {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    if i % 4 != batch {
+                        continue;
+                    }
+                    let scale = 1 + (i / 4 % 2) as i64;
+                    let f = mixed_cap_body(scale, i % 3 == 0, (seed % 301) as i64 - 150, 30);
+                    check_mixed_cap(
+                        &f,
+                        i % 8 < 4,
+                        i % 5 < 2,
+                        i % 4,
+                        scale,
+                        1 + ((seed >> 26) % 4) as i128,
+                    );
+                }
+            });
+        }
+    });
+}
+
+#[test]
+fn mixed_cap_complete_perimeters() {
+    let (mut f, req) = mixed_cut(1, false, 0, 24);
+    f.set_local_transverse_profile(req).unwrap();
+    f.cap_edit("sketch1-outline", true, round(1)).unwrap();
+    opposite(&mut f, false, 1, "l2");
     assert_eq!(
         NativeFeature::from_json(&f.to_json()).unwrap().body(),
         f.body()

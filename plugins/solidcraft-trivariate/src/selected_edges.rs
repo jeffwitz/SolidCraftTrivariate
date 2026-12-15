@@ -1978,7 +1978,7 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
         Some(other) if params["flip"] == true => (other, Some(amount)),
         _ => (amount, second),
     };
-    if let Some(import) = section_edges::section_import(&body)? {
+    if let Some(import) = section_edges::edge_import(&body)? {
         let (face_items, edge_items): (Vec<_>, Vec<_>) = selection
             .iter()
             .cloned()

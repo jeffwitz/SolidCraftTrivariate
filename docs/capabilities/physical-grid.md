@@ -338,3 +338,30 @@ stations as the archived automatic solution. Record elapsed time and
 stage costs locally. This is a regression check on one workstation,
 not a performance study.
 
+
+### Terminal solves and swept-wall prediction
+
+Engineering acceptance on top of `0fc91d1d`. The standard adaptive
+schedule can use the requested integration order directly on a grid
+known to be terminal by depth or pass count. Keep the previous two-order
+diagnostic available. Earlier stops and budget rejection must still
+deliver an equilibrated field at the requested order or explicitly
+refuse. Do not claim order stability from two different grids. No change
+to the CAD, field, quadrature rules, load, solver or budget.
+
+On the archived crossed cut use the previous inputs, depth five, 90,000
+free component budget, order 16 and LP64 MKL. For the standard schedule
+require the previous final masks, DOFs, sample count and peak stations,
+energy and coefficient gates from the native moments replay and one fewer
+solve. Check generated geometries and transformations, early stops,
+invalid schedules, budgets and an initial grid already at the limit.
+
+Separately test a swept-wall predictor. Where the curvature bands extend
+to the requested depth, start one level short, mark by the same mechanical
+indicator and retain the transverse curvature bands. Test whether a pilot
+and a final solve suffice. Use the existing [profile and equilibrium
+criteria](../results/physical-thb-protocol.md) against the independent
+995,340-free-DOF FEM only after solving. Check order 10 with fixed
+extension against order 16. Record any failed checks, stage times and
+limits. This predictor changes the grid and must remain opt-in. No
+claim of general peak accuracy, convergence or speed.

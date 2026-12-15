@@ -1,5 +1,7 @@
 # Project status
 
+**[Physical completeness literature review](reviews/map-trace-literature.md)** — Exact controls exclude quadratic physical reproduction on two compressed edges even after a one-degree increase. Test physical coordinate products and manufactured bending before further penalty changes. No solver change or owner decision pending.
+
 **[Map-driven transverse trial](blockers/2026-12-15-map-scaled-traces.md)** — Mixed stabilization and optional directional degree elevation resolve the auxiliary systems but fail the crossed local traction gate. Keep both offline. Next isolate joint boundary and interface traces with a manufactured load. No owner decision requested.
 
 **[Rational trace diagnostic](blockers/2026-12-15-crossed-load-residual.md#assembled-rational-trial)** — All twelve physical affine modes survived numerical reduction before supports on the crossed study. The local traction and submodel checks pass for one trial with unacceptable interior jumps. Suppressing the jumps fails the local check. The compact trial fails too. Keep this offline. See the map-driven follow-up above. No owner decision requested.

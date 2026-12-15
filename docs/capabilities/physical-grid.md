@@ -295,3 +295,26 @@ test affine reproduction and C¹ matching. Separate tests change the
 traction direction, exceed budgets, corrupt nesting and request invalid
 depths. The [crossed-cut report](../results/adaptive-grid.md) evaluates
 one known case against a whole-body FEM with 995,340 free DOFs.
+
+### Native THB volume moments
+
+Keep the same certified domains, panel edges, Gauss factors, determinant
+test, leaf lookup, 125 monomials per leaf, boundary rule and equilibrium
+gates. The accelerated reduction applies to the two physical THB layouts
+above on degree 1–4 tensor charts. It changes no CAD, field, tolerance,
+job or result format. Nonfinite coordinates, invalid denominators,
+nonpositive interior determinants and out-of-grid samples remain errors.
+The NumPy path is the numerical control. Reduction order can change
+floating-point roundoff, especially at support or marking thresholds.
+
+Engineering acceptance uses 50 seeded instances with rigid motions and
+scaling, analytic moments and direct NumPy checks, and invalid inputs.
+For the archived crossed cut replay the uncached automatic driver at the
+same orders, direct solver, depth and DOF cap. Require the same marked
+cells, stopping reason, final DOF and sample counts, residual and force
+balance below 1e-8, relative energy difference below 1e-9, maximum
+coefficient difference below 1e-9 mm and the same two 0.5 mm peak
+stations as the archived automatic solution. Record elapsed time and
+stage costs locally. This is a regression check on one workstation,
+not a performance study.
+

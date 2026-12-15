@@ -245,7 +245,7 @@ with this request.
    detects folds, closely spaced sheets and boundary transitions. A
    geometric hint establishes neither the presence of a stress
    concentration nor a proof of resolution.
-2. Solve with volume order min(6, requested order) and the original face
+2. For marking, solve with volume order min(6, requested order) and the original face
    load order. Rank leaves by the integrated squared divergence of stress
    times the shortest leaf pitch squared plus squared natural traction
    mismatch times that pitch. Reuse moments through Q4 for the volume.
@@ -340,6 +340,26 @@ not a performance study.
 
 
 ### Terminal solves and swept-wall prediction
+
+`--thb-schedule` requires `--adaptive-thb`. The three choices are
+`adaptive` (default), `check-order` (retain the original pilot schedule)
+and `predict` (opt-in transverse prediction). The reported schedule
+is the request. The flag `thb_adaptivity.predicted` records use of
+the predictor. Unknown schedules are refused.
+
+At depth four or greater, prediction uses the same concave swept-wall
+detector and curvature bands as transverse THB. Require a complete
+sequence through the requested depth, including space for its geometric
+leaves and lookup. Start at the penultimate depth and take the union
+of the retained transverse bands, mechanically marked neighbourhoods
+and clamp pairs. Split only transverse axes. If unavailable or above
+budget on the initial grid, use the standard adaptive seed. A later
+resource stop follows the ordinary last-accepted-grid rule.
+
+A `terminal_order` row uses the final integration order immediately.
+A `requested_order` row recomputes an accepted grid. Compare quadrature
+orders separately from differences between hierarchies. See the
+[measured replay and limits](../reviews/thb-schedule.md).
 
 Engineering acceptance on top of `0fc91d1d`. The standard adaptive
 schedule can use the requested integration order directly on a grid

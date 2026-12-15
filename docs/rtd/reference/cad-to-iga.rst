@@ -982,6 +982,21 @@ level changes. Every native volume stays intact.
    subdivision depth. The white opening contributes no stiffness.
    Both counts are for the three-dimensional problem after constraints.
 
+**When is another solve useful?** The purpose of a pilot is to decide
+where to refine. If the new grid reaches a fixed depth or pass limit,
+its pilot cannot add cells. Integrate and solve that grid directly
+at the requested order. A second order on that same grid remains
+useful for a separate quadrature check. If a stopping test depends
+on the solution, evaluate it first and recheck it at the final order.
+
+For a straight sweep, consider a second choice. Predict the transverse
+bands from curvature up to one level below the limit, then solve for
+the actual load. Extend the bands using the same equilibrium marking
+and retain the tightest bends in the last split. This can take just two
+solves. The price is a different space. The marked region can vary
+along the sweep, but its axial pitch does not shrink. Highly localized
+loads or end effects can need the spatial splits of the full loop.
+
 **Audit the decision.** Compare successive displacements and stresses
 at the same surface stations, the strain energy and the sampled peak.
 A depth or cost limit stops work even if these quantities keep changing.
@@ -1014,7 +1029,7 @@ stabilize. None of these comparisons determines a global maximum.
 
 Each row counts free displacement components. The **calculation**
 includes assembly, solution and equilibrium checks. IGA uses certified
-charts. Automatic THB includes four pilot solves, marking and the final
+charts. The archived automatic THB run includes four pilot solves, marking and the final
 solve. FEM reads a previously generated mesh. The **command** includes
 the calculation, startup and output, plus chart certification for THB
 or volume sampling for FEM. Meshing and plotting are separate.
@@ -1037,6 +1052,16 @@ transverse THB (65,970 free DOFs) and **191.30 s** for automatic THB
 The selected cells and peak stations did not change. The automatic
 run spent 101 s solving its five linear systems. A comparison that
 times only its last solve omits the cost of choosing the space.
+
+A later
+`schedule replay <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-schedule.md>`_
+used four solves on the same adaptive hierarchy (80,469 free DOFs,
+139.95 s calculation, 155.12 s command). Predicting bands from the
+sweep took two solves (68,424 free DOFs, 87.96 s calculation, 102.38 s
+command). The latter placed the 0.5 mm maxima within 0.052 mm of the
+995,340-DOF FEM but raised the final equilibrium indicator from 0.125
+to 0.212. The first 1 mm location differed by 2.893 mm. Neither run
+demonstrates convergence of the global maximum.
 
 For the basis see `Giannelli, Jüttler and Speleers
 <https://doi.org/10.1016/j.cagd.2012.03.025>`_. The selection rule uses

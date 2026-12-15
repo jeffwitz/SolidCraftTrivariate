@@ -11,8 +11,9 @@ Run a bounded study
 -------------------
 
 From the project root, choose a fresh output directory. This example
-uses the filleted pocket in the repository. The low depth limit here
-exercises the geometry pilot and the final integration check.
+uses the filleted pocket in the repository. The initial grid for this part
+already reaches the requested depth. One solve at the requested
+quadrature order is sufficient.
 
 .. code-block:: bash
 
@@ -52,6 +53,44 @@ The driver never reads a comparison solution. The previous
 ``--thb-levels`` option **alone** selects transverse refinement on
 eligible sweeps, without mechanical marking.
 
+Choose the solve schedule
+-------------------------
+
+With ``--adaptive-thb``, use one of the following options.
+
+* **Default** (``--thb-schedule adaptive``). Spend a pilot solve only
+  while its indicators can select another refinement. A known depth
+  or pass limit triggers the requested quadrature order directly.
+* **Order check** (``--thb-schedule check-order``). Reproduce the older
+  schedule. At orders above six it also solves the last grid at order
+  six. Support decisions can change with quadrature, so check the free
+  dimension and freeze the extension for a fixed-space study.
+* **Swept-wall prediction** (``--thb-schedule predict``). On a concave
+  sweep with a nested curvature band at every requested depth, start
+  one level short of the limit. Use one mechanical solve to add cells
+  to the geometric bands before the final solve. The splits remain
+  transverse to the sweep. Prefer the standard schedule when stresses
+  vary along the sweep. The predictor changes the space.
+
+To try prediction on the archived crossed cut, choose a fresh output
+directory and run these commands from the project root.
+
+.. code-block:: bash
+
+   case_dir=build/thb-prediction
+   mkdir -p "$case_dir"
+   unzip -n docs/results/crossed-localization/inputs.zip -d "$case_dir"
+   python3 scripts/solve_native.py --engine rust --adaptive-thb \
+     --thb-schedule predict --thb-levels 5 --max-dofs 90000 \
+     --model "$case_dir/feature.json" --job "$case_dir/job.json" \
+     --output "$case_dir/result"
+
+Check ``thb_adaptivity.predicted``. At depths below four, on spatial
+seeds, with missing curvature bands or if the predicted initial grid
+exceeds the resource limits, the standard adaptive loop takes over.
+A budget rejection of the **next** grid retains the last affordable
+grid. Always inspect the stop reason and the achieved depth.
+
 Read the reason for stopping
 -----------------------------
 
@@ -77,6 +116,9 @@ Read the reason for stopping
   ``order_sensitive`` calls for a closer look at integration. A final
   row labelled ``requested_order`` repeats the accepted grid at the
   requested order. It is not an extra refinement.
+* ``terminal_order`` means the grid was solved directly at the requested
+  order. Changes from a previous row can include changes in both grid
+  and integration order. They do not establish quadrature stability.
 * Count **free displacement components** after constraints. Also record
   this count for every FEM comparator, with any symmetry reduction.
   Compare profiles at fixed physical coordinates. An isolated maximum

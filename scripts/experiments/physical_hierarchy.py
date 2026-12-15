@@ -97,7 +97,7 @@ def prolong(points, k, older, old_shape):
     )
 
 
-def transform(frame, masks, lay):
+def transform(frame, masks, lay, coarse=None):
     """At each depth retain splines fully supported here but not at the next depth."""
     scales = lay["scales"]
     factors = pattern(masks)
@@ -124,9 +124,15 @@ def transform(frame, masks, lay):
         )
         if level:
             ref = prolong(nodes, factors[level - 1], older, old_shape)
+            if coarse is not None:
+                raw = ref @ raw
             ref.data[np.repeat(full, np.diff(ref.indptr))] = 0
             ref.eliminate_zeros()
             inj = sparse.hstack([ref @ prev, inj], format="csr")
+        if coarse is not None:
+            if not level:
+                raw = sparse.eye(len(touched), format="csr")
+            coarse.append(raw[keep])
         older, old_shape, prev = touched, n + 2, inj
         leaves_idx, ids = np.unique(
             indices(lay["rows"][level], n).ravel(), return_inverse=True

@@ -7,7 +7,9 @@ from scipy import sparse
 from scipy.spatial import cKDTree
 import physical_grid as pg
 import physical_hierarchy as hierarchy
-from sparse_spd import Session
+from sparse_spd import Session, corrected
+import physical_action
+import physical_multigrid as mg
 from physical_thb_space import (
     sweep_markers,
     regions,
@@ -121,6 +123,25 @@ def vector_blocks(op):
     )
 
 
+def assembled(frame, trans, M, scales, sites, material, P, start, kernel):
+    K = sparse.bsr_matrix((len(sites) * 3,) * 2, blocksize=(3, 3))
+    for depth, ((op, idx), m) in enumerate(zip(trans, M)):
+        if not len(m) or not np.any(m[:, 0] > 0):
+            continue
+        block = pg.assemble(
+            local_frame(frame, depth, scales), material, m, idx, stencil=True, kernel=kernel
+        )
+        B = vector_blocks(op.tocsr())
+        K += B.T @ (block.tobsr(blocksize=(3, 3)) @ B)
+        del block, B
+    # Symmetrize in displacement blocks. A single vanishing cross term
+    # inside a coupled pair must not change its symbolic graph.
+    A = P.T @ K @ P
+    A = ((A + A.T) * 0.5).tocsr()
+    print("assembled", A.shape[0], A.nnz, monotonic() - start, flush=True)
+    return K, A
+
+
 def compute(
     frame,
     masks,
@@ -136,9 +157,16 @@ def compute(
     fixed_extension=None,
     max_dofs=None,
     solver=None,
+    kernel=None,
 ):
     assembly = monotonic()
-    trans, sites = transform(frame, masks, lay)
+    mode = solver.reuse if solver is not None else "off"
+    two_level = mode == "two-level" and len(masks) > 1
+    if mode in ("matrix-free", "two-level") and kernel is None:
+        raise ValueError("matrix-free THB requires the Rust helper")
+    raw = [] if two_level else None
+    trans, sites = (hierarchy.transform(frame, masks, lay, raw) if two_level
+                    else transform(frame, masks, lay))
     scales = lay.get("scales")
     ratio, loads = support(frame, M, F, trans, scales)
     # A quadrature study can reuse precisely the same reduced spline space.
@@ -157,23 +185,35 @@ def compute(
     if not np.linalg.norm(rhs) > 0:
         raise ValueError("no applied load on free THB coefficients")
     print("leaf counts", [len(x) for x in M], "dofs", len(rhs), flush=True)
-    K = sparse.bsr_matrix((len(sites) * 3,) * 2, blocksize=(3, 3))
-    for depth, ((op, idx), m) in enumerate(zip(trans, M)):
-        if not len(m) or not np.any(m[:, 0] > 0):
-            continue
-        block = pg.assemble(
-            local_frame(frame, depth, scales), job["material"], m, idx, stencil=True
-        )
-        B = vector_blocks(op.tocsr())
-        K += B.T @ (block.tobsr(blocksize=(3, 3)) @ B)
-        del block, B
-    # Symmetrize in displacement blocks. A single vanishing cross term
-    # inside a coupled pair must not change its symbolic graph.
-    A = P.T @ K @ P
-    A = ((A + A.T) * 0.5).tocsr()
-    print("assembled", len(rhs), A.nnz, monotonic() - start, flush=True)
-    factor_start = monotonic()
-    u = factor(A, rhs) if solver is None else solver.solve(A, rhs, masks, ext)
+    matrix_free = solver is not None and solver.can_apply(masks, ext)
+    stencil = os.environ.get("SCT_THB_STENCIL", "numpy")
+    if stencil not in ("numpy", "rust") or (stencil == "rust" and kernel is None):
+        raise ValueError("SCT_THB_STENCIL requires numpy or an available rust kernel")
+    if matrix_free:
+        widths = [local_frame(frame, d, scales)["h"] for d in range(len(M))]
+        with physical_action.worker(kernel, trans, M, widths, job["material"]) as apply:
+            A = physical_action.reduced(apply, P)
+            factor_start = monotonic()
+            u = corrected(A, rhs, solver.solver, solver.first, 160 if two_level else 20)
+            U = P @ u
+            internal = apply(U)
+            print("matrix-free final action", flush=True)
+    else:
+        K, A = assembled(frame, trans, M, scales, sites, job["material"], P, start, kernel if stencil == "rust" else None)
+        factor_start = monotonic()
+        if two_level:
+            solver.close()
+            T, free = mg.transfer(frame, sites, trans, raw, M, F, scales, threshold,
+                                  ratio, ext, support, constraints)
+            solver.solver = mg.TwoLevel(A, vector_blocks(T), sites[free], ratio[free], solver.mode)
+            solver.space, solver.ext = masks, ext.tocsr(copy=True)
+            solver.ext.sum_duplicates()
+            u = corrected(A, rhs, solver.solver, None, 160)
+            solver.first = u.copy()
+        else:
+            u = factor(A, rhs) if solver is None else solver.solve(A, rhs, masks, ext)
+        U = P @ u
+        internal = K @ U
     print(
         "THB assembly_s",
         factor_start - assembly,
@@ -181,8 +221,30 @@ def compute(
         monotonic() - factor_start,
         flush=True,
     )
-    U = P @ u
-    res = K @ U - force.ravel()
+    res, rel = equilibrium(P, force, rhs, U, internal, start)
+    return dict(
+        frame={k: v.tolist() for k, v in frame.items()},
+        coefficients=U.reshape(-1, 3).tolist(),
+        **hierarchy_marks(masks, scales),
+        free_dofs=len(u),
+        matrix_free=matrix_free,
+        field_basis="physical_q2_c1",
+        order=q,
+        load_order=max(q, job["order"]),
+        samples=int(samples),
+        relative_residual=float(rel),
+        strain_energy_n_mm=float(U @ internal / 2),
+        applied_force_n=(force.sum(0) @ frame["axes"].T).tolist(),
+        reaction_force_n=(res.reshape(-1, 3).sum(0) @ frame["axes"].T).tolist(),
+        volume_mm3=float(sum(m[:, 0].sum() for m in M)),
+        area_mm2=float(loads.sum()),
+        threshold=threshold,
+        seconds=monotonic() - start,
+    )
+
+
+def equilibrium(P, force, rhs, U, internal, start):
+    res = internal - force.ravel()
     rel = np.linalg.norm(P.T @ res) / np.linalg.norm(rhs)
     imbalance = np.linalg.norm(
         res.reshape(-1, 3).sum(0) + force.sum(0)
@@ -191,7 +253,7 @@ def compute(
         raise ValueError(f"THB equilibrium {rel} {imbalance}")
     print(
         "energy",
-        U @ (K @ U) / 2,
+        U @ internal / 2,
         "residual",
         rel,
         "balance",
@@ -200,6 +262,10 @@ def compute(
         monotonic() - start,
         flush=True,
     )
+    return res, rel
+
+
+def hierarchy_marks(masks, scales):
     if scales is None:
         marks = dict(thb=[np.flatnonzero(a[::2, ::2]).tolist() for a in masks[1:]])
     else:
@@ -211,24 +277,7 @@ def compute(
                 for a, k in zip(masks[1:], factors)
             ],
         )
-    return dict(
-        frame={k: v.tolist() for k, v in frame.items()},
-        coefficients=U.reshape(-1, 3).tolist(),
-        **marks,
-        free_dofs=len(u),
-        field_basis="physical_q2_c1",
-        order=q,
-        load_order=max(q, job["order"]),
-        samples=int(samples),
-        relative_residual=float(rel),
-        strain_energy_n_mm=float(U @ (K @ U) / 2),
-        applied_force_n=(force.sum(0) @ frame["axes"].T).tolist(),
-        reaction_force_n=(res.reshape(-1, 3).sum(0) @ frame["axes"].T).tolist(),
-        volume_mm3=float(sum(m[:, 0].sum() for m in M)),
-        area_mm2=float(loads.sum()),
-        threshold=threshold,
-        seconds=monotonic() - start,
-    )
+    return marks
 
 
 def evaluator(model):

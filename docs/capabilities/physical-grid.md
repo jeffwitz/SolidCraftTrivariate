@@ -369,6 +369,74 @@ factorization failure, graph and constraint changes, repeated loads and
 50 independent dense SPD controls when MKL is available. See the
 [engineering replay](../reviews/thb-solver-options.md).
 
+### Matrix-free corrections on physical THB grids
+
+The adaptive driver has four experimental choices through three controls. Native
+geometry, cut-support continuation, marking, the displacement space and
+boundary integration retain their existing contracts. No persistent
+operators, factors, geometry copies or GPU dependencies.
+
+* `SCT_THB_REUSE=matrix-free` assembles and factors the pilot. On the same
+  immutable hierarchy and compatible free coefficients it applies
+  the new order as a Rust operator, with the old factors as a fixed PCG
+  preconditioner. No stiffness matrix is built for that correction.
+  Require identical canonical extensions or switches between empty rows
+  and multi-point extrapolation rows only. All common rows and all
+  singletons, including the independent coefficients, must agree. Always
+  reproject with the current extension. Other changes require fresh
+  assembly. A depth stop on
+  a newly accepted grid can therefore have zero matrix-free passes.
+  Both SciPy and LP64 PARDISO are usable. Require the Rust helper.
+  The PCG checks and 20-step bound above apply. A failed correction
+  refuses the solve. The default retains direct pivot checks.
+* `SCT_THB_REUSE=two-level` replaces the fine factor by additive Schwarz
+  and a base-grid Galerkin correction. Form the untruncated dyadic
+  prolongation to retained THB coefficients. Recompute coarse support
+  from the **same** moments, extend on the coarse grid, restrict to strong
+  free fine coefficients and reapply the fine extension. Check the
+  antisymmetric clamp pair and reproduction of the clamp-normal linear
+  displacement mode. Reduced spaces need not be nested. With the resulting
+  transfer T use Tᵀ A T. Reject missing columns, loss of a required mode,
+  a non-coarsening transfer or a failed factorization. At a single level
+  use a direct solve. Group at most eight sites per coarse unit box.
+  When a group's minimum support ratio is below 1/4 include up to 16
+  neighbours of its centroid. Solve local principal systems on all three
+  components with reciprocal square-root overlap weights on both sides.
+  The pilot still uses an assembled fine operator. The identical-space
+  correction uses the Rust action. Cap each PCG solve at 160 iterations
+  and retain the same residual and equilibrium requirements.
+* `SCT_THB_STENCIL=rust` contracts the existing upper-block coefficient
+  table in parallel for levels inside the stencil budget. Each output
+  row has one writer. Refuse invalid incidence. The NumPy stencil remains
+  standard. Both Rust assembly and action respect `SCT_THB_THREADS`,
+  default four within the available parallelism.
+* `SCT_THB_INTEGRATION=product` changes the **volume rule** for adaptive
+  layouts. Require exact separation in the stored homogeneous controls
+  and an exactly aligned signed physical axis. Across parameter index i
+  and transverse multi-index j require positive separable weights
+  wᵢⱼ = aᵢ bⱼ, axial coordinates depending only on i and remaining
+  coordinates depending only on j. Test by cross multiplication. On a
+  certified span the image is then a Cartesian product. The end interval
+  is sufficient because the chart is one-to-one in its interior.
+  Clip it against every incident leaf and integrate powers 0–4 by their
+  antiderivatives in leaf coordinates. For three independent axes the
+  box contribution uses no sampling. For one factor keep the original
+  transverse panels with the physical area measure. Use ordinary native
+  quadrature for every other chart. Each span enters exactly once.
+  No interior classification from a bounding box or a positive sample.
+  The budget screen retains box terms and a positive subset of the
+  transverse and general terms. Report actual quadrature stations.
+  This option can change support, marking and the discrete solution.
+
+See the [operator and checks](../reviews/thb-action.md). Run
+`tests/test_physical_action.py` with the release helper using the
+physical suite below. Require 50 generated geometries and transformed
+copies, pointwise virtual-work error below 2e-11 relative to the trial
+self-work, relative stiffness difference below 1e-12 and the existing
+equilibrium and field regression checks for unchanged integration.
+Test the new volume rule separately with analytic volumes and monomials.
+A different quadrature is not an equivalence or accuracy claim.
+
 ### Native THB volume moments
 
 Keep the same certified domains, panel edges, Gauss factors, determinant

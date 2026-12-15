@@ -1063,6 +1063,36 @@ command). The latter placed the 0.5 mm maxima within 0.052 mm of the
 to 0.212. The first 1 mm location differed by 2.893 mm. Neither run
 demonstrates convergence of the global maximum.
 
+**Applying elasticity without a second matrix.** Let :math:`t\in[0,1]^3`
+denote leaf coordinates with physical widths :math:`h_j`. A monomial
+:math:`t^a` differentiates in physical direction :math:`j` with factor
+:math:`a_j/h_j` and exponent :math:`a-e_j`. The stress is linear
+in these derivatives. For a test gradient with exponent :math:`a`,
+the weighted stress integral follows by adding exponents,
+
+.. math::
+
+   M_d = \int_{K\cap\Omega} t^d\,dV,\qquad
+   G_a = \sum_b M_{a+b}\,\sigma_b,\qquad
+   \sigma(t) = \sum_b t^b\,\sigma_b .
+
+Here :math:`M` uses the chosen integration rule. Differentiate the
+trial field, form the six stress components and contract the moments.
+Apply the transpose of differentiation, basis change and extraction.
+Each leaf can do this independently. Each coefficient can then gather
+its incident contributions. Internal force and support reactions live
+in the full space. For the iterative solver apply the transpose of the
+**current** clamp and extension to those forces.
+
+When only the quadrature order changes, a previous positive factor
+can precondition the new system if the free coordinates still agree.
+An extrapolated coefficient may acquire support at the new order.
+Its new row must enter the action even though it adds no free component.
+Compare the true projected residual and force balance. Conjugate
+gradients check the energy only along visited directions. A direct
+factorization supplies a stronger pivot diagnostic. See the
+`operator checks <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-action.md>`_.
+
 For the basis see `Giannelli, Jüttler and Speleers
 <https://doi.org/10.1016/j.cagd.2012.03.025>`_. The selection rule uses
 `Dörfler marking <https://doi.org/10.1137/0733054>`_. Compare this

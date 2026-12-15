@@ -123,6 +123,47 @@ new candidate exceeds the budget using only part of its rule.
 rejection uses ``rejected_dof_budget``. The final solution always uses
 the requested integration order. Inspect the stop reason and achieved depth.
 
+Try a matrix-free correction
+-----------------------------
+
+Use this on an adaptive study with two quadrature orders on the same
+grid. This example requests both orders deliberately. It serves as a
+numerical check, and can take longer than a single direct solve.
+
+.. code-block:: bash
+
+   case_dir=docs/results/tutorial-pocket
+   SCT_THB_REUSE=matrix-free python3 scripts/solve_native.py \
+     --engine rust --adaptive-thb --thb-schedule check-order \
+     --model "$case_dir/feature.json" --job "$case_dir/job.json" \
+     --thb-levels 1 --max-dofs 90000 --output build/pocket-correction
+
+The first pass assembles the pilot. The next pass can use the new
+moments directly with the old factors as a preconditioner. Each entry
+in ``thb_adaptivity.history`` reports ``matrix_free``. A false value
+means that pass assembled its operator. If only weak extrapolation rows
+become active or inactive, the current extension is used with the old
+preconditioner. A new grid, new independent coefficients or different
+values on common rows need fresh assembly. A terminal grid solved just once
+gains nothing from this option. Both SciPy and PARDISO are supported. A failed
+correction stops the calculation.
+
+Additional experiments use the same command with different environment
+variables. Keep a separate output directory for each comparison.
+
+* Replace ``SCT_THB_REUSE=matrix-free`` with ``SCT_THB_REUSE=two-level``
+  to use an additive Schwarz smoother and a Galerkin base solve in
+  place of the fine factor. This can reduce memory and cost more iterations.
+* Add ``SCT_THB_STENCIL=rust`` for parallel row assembly within the stencil
+  budget. The standard path uses NumPy. Rebuild the Rust helper first.
+* Add ``SCT_THB_INTEGRATION=product`` to integrate proven axis-aligned
+  box and extrusion factors analytically. Remaining directions retain
+  Gauss panels. This **changes quadrature** and can change the selected
+  space. Compare at several orders before interpreting a stress peak.
+
+All four options run on the CPU. No matrices are saved. See the
+`operator derivation and checks <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-action.md>`_.
+
 Read the reason for stopping
 -----------------------------
 

@@ -1,7 +1,9 @@
 """Adaptive tensor panels and physical moments on THB leaves."""
 
 from itertools import product
+import os
 import subprocess
+import physical_prisms
 from time import monotonic
 import numpy as np
 from physical_grid import GRID_MARGIN, tensor_factors, tensor_map, uniform_rules
@@ -193,15 +195,39 @@ def native_moments(
     return mom, samples
 
 
+def product_rule():
+    rule = os.environ.get("SCT_THB_INTEGRATION", "gauss")
+    if rule not in ("gauss", "product"):
+        raise ValueError("SCT_THB_INTEGRATION must be gauss or product")
+    return rule == "product"
+
+
+def volume_rule(body, cells, frame, lay, q, start, kernel, pilots, *, subset=False):
+    general = cells
+    mom = None
+    samples = 0
+    if product_rule():
+        if "scales" not in lay:
+            raise ValueError("product integration requires a spatial THB layout")
+        mom, samples, general, pilots = physical_prisms.partition(
+            body, cells, frame, lay, q, start, pilots, panel_rules, subset
+        )
+    if general and kernel is None:
+        if mom is None:
+            mom = np.zeros((start[-1], 125))
+        samples += add_moments(general, frame, lay, q, start, mom)
+    elif general:
+        part, count = native_moments(general, frame, lay, q, start, kernel, pilots, subset=subset)
+        mom = part if mom is None else mom + part
+        samples += count
+    return mom, samples
+
+
 def integrate(body, cells, frame, lay, job, q, *, kernel=None, pilots=None, loads=None):
     clock = monotonic()
     lengths = list(map(len, lay["rows"]))
     start = np.cumsum([0, *lengths])
-    if kernel is None:
-        mom = np.zeros((start[-1], 125))
-        samples = add_moments(cells, frame, lay, q, start, mom)
-    else:
-        mom, samples = native_moments(cells, frame, lay, q, start, kernel, pilots)
+    mom, samples = volume_rule(body, cells, frame, lay, q, start, kernel, pilots)
     volume = monotonic() - clock
     if loads is None:
         result = finish_integrals(body, cells, frame, lay, job, q, start, mom, samples)

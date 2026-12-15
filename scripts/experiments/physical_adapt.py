@@ -8,7 +8,7 @@ from scipy.ndimage import maximum_filter
 import physical_thb as mech
 import physical_hierarchy as hi
 from physical_thb_space import NoSweep
-from physical_thb_integration import volume_pilots, native_moments
+from physical_thb_integration import volume_pilots, volume_rule, product_rule
 from physical_indicator import bulk_mark, skin, estimate
 
 
@@ -169,14 +169,14 @@ class BudgetBound(mech.DofBudget):
     """Count of strong free components witnessed on a subset of the rule."""
 
 
-def budget_bound(cells, frame, masks, lay, q, budget, kernel, pilots):
+def budget_bound(cells, frame, masks, lay, q, budget, kernel, pilots, body=None):
     """Lower sum for the discrete support of nonnegative THB splines."""
     trans, sites = mech.transform(frame, masks, lay)
     free = sites[:, 2] >= 0
     if 3 * free.sum() <= budget or any(np.any(op.data < 0) for op, _ in trans):
         return 0
     bounds = np.cumsum([0, *map(len, lay["rows"])])
-    mom, n = native_moments(cells, frame, lay, q, bounds, kernel, pilots, subset=True)
+    mom, n = volume_rule(body, cells, frame, lay, q, bounds, kernel, pilots, subset=True)
     # Error guard for retained floating samples, including contraction of
     # moments with signed monomial coefficients. See physical-grid.md.
     ops = n + sum(op.nnz + ids.size for op, ids in trans) + 128
@@ -224,7 +224,7 @@ def iteration(
     if leaves > 80000:
         raise LeafBudget(leaves)
     if screen and kernel is not None and q >= 9:
-        lower = budget_bound(cells, frame, masks, lay, q, budget, kernel, pilots)
+        lower = budget_bound(cells, frame, masks, lay, q, budget, kernel, pilots, body)
         print("budget_screen_s", monotonic() - start, flush=True)
         if lower > budget:
             raise BudgetBound(lower)
@@ -260,6 +260,7 @@ def iteration(
         start,
         max_dofs=budget,
         solver=solver,
+        kernel=kernel,
     )
     if boundary_cache is not None:
         boundary_cache.update(grid=masks, order=order, loads=F)
@@ -267,6 +268,7 @@ def iteration(
     fields = (u, s, r["strain_energy_n_mm"])
     log.update(
         order=q,
+        matrix_free=r["matrix_free"],
         free_dofs=r["free_dofs"],
         leaves=leaves,
         depth=len(masks) - 1,
@@ -407,6 +409,9 @@ def _solve(body, cells, job, count, q, levels, budget, kernel, schedule, solver)
         thb_adaptivity=dict(
             seed="sweep" if curved else "spatial",
             schedule=schedule,
+            reuse=solver.reuse,
+            integration="product" if product_rule() else "gauss",
+            stencil=os.environ.get("SCT_THB_STENCIL", "numpy"),
             predicted=prediction is not None,
             budget=budget,
             stop=reason,

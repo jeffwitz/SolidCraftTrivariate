@@ -8,6 +8,9 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+- For a crossed sweep inspect [terminal column admission](../capabilities/transverse-profile-cut.md#end-treatment-above-a-crossing)
+  before changing cap construction. Height need not occupy axis 1, and
+  several height spans may share the same parent.
 - For current coverage, see the [native edge follow-up](../STATUS.md#native-edge-follow-up-on-343fa54d).
   The limits and next steps below refer to the recorded revisions of the
   prepared edge path. The section planner has its own [cap contract](2026-12-06-embedded-cap-contract.md).

@@ -687,7 +687,20 @@ impl NativeFeature {
     /// Pick resolution on the current native state: the recipe contours,
     /// through-cut holes and blind-pocket walls.
     pub fn pick_resolver(&self) -> Result<PickResolver> {
-        let mut resolver = self.section.resolver_for(self.body())?;
+        self.complete_picker(self.section.resolver_for(self.body())?)
+    }
+
+    /// The host checks the serialized operand and resolves face ordinals
+    /// on the very same presentation, before any changes to the body.
+    pub fn step_and_pick_resolver(&self) -> std::result::Result<(String, PickResolver), String> {
+        let body = self.body();
+        let (shell, planes, regions) = body.split_edge_presentation()?;
+        let picker =
+            self.complete_picker(self.section.resolver_from_faces(body, &planes, regions)?)?;
+        Ok((body.write_split_edge_presentation(shell, planes)?, picker))
+    }
+
+    fn complete_picker(&self, mut resolver: PickResolver) -> Result<PickResolver> {
         for e in self.edits() {
             if let Some(r) = e.operation.cut() {
                 resolver.add_closed_contour(&r.cut.contour, &[r.cut.entity.clone()]);

@@ -219,10 +219,34 @@ perimeter operator can work on a clear upper or lower band. All terminal
 columns must be linear in height with constant footprint and sufficient
 control-hull clearance for the requested axial setback. The crossing and
 the hole remain in place. Shortening a column remaps its partial side
-intervals at fixed physical heights. The new upright band reverses the
-depth direction and exchanges depth and height. Depth breakpoints propagate
-only in this band. The existing cap constructor certifies its treatment
-before exact trace and orientation checks on the assembled body.
+intervals at fixed physical heights. The terminal span can occupy any axis of a unit-domain
+parent, in either direction. A full control layer must coincide with the
+end plane. The adjacent row must have identical homogeneous X, Y and W
+and lie strictly inside the stock height. Earlier spans need not have
+the same footprint. The new upright band copies the terminal trace with
+both degrees, knots and weights. The second tangent reverses if required
+by the parity of the axis permutation and the sign of the height map.
+
+An interval endpoint strictly inside the shortened knot span keeps its
+physical height. For adjacent knot a, and old and
+new cap heights H and H', its new parameter is
+`a + (t - a) (H - Z(a)) / (H' - Z(a))`. The ratio must agree along
+the side and the result must be strictly inside the span. Endpoints on
+earlier knots stay fixed. Only side incidences reaching the end plane
+contribute depth breaks. These propagate along matched linear depth
+directions in the band, respecting trace orientation. This supports
+a projection tip next to ordinary sweep columns and the backing with
+internal height knots behind a blind floor. The existing cap constructor
+certifies its treatment before exact trace and orientation checks on the
+assembled body.
+
+For an edge command the host operand check and face picker consume a
+single presentation of the verified revision. The application still
+compares STEP DATA, resolves the two incident faces by lineage and writes
+the changed body from the native feature. Nothing carries over to another
+revision. The shell builder validates domains once per parent, skips
+repeated knot values during transport, and rejects vertices outside the
+exact coordinate bounds of a straight segment before testing collinearity.
 
 No extra fit or tolerance is introduced. Insufficient clearance, unsupported
 column layout or failed certification abort the edit. The seeded T3
@@ -231,6 +255,38 @@ desktop regression compares removed volume against integration of the inset
 rectangle and checks replay and oversized-radius refusal. This qualifies
 construction only. For oversized rim presentations, equal Cartesian
 coordinates share a display record, retaining separate topology and weights.
+
+Run `cargo test --profile iter --test perforated_section mixed_cap_oriented_columns`
+for the 30 mm crossing regression and
+`cargo test --profile iter --test perforated_section seeded_mixed_cap_columns -- --ignored`
+for 50 translated, rotated or scaled selections. Check sign and removed
+volume against the straight-edge cross-section (a triangle or a square
+minus a quarter disk), map classification, exact interface orientation,
+atomic clearance refusal and representative replay. This concerns the
+outer end edges. It does not extend the rolling-ball construction to
+an intersection curve inside the void.
+
+SolidCraft 0.63 CLI reception (0.6.22) used separate copies of the
+30 mm cut with a through spline and a rectangular lateral sketch. The
+previous package refused the upper front edge with
+`crossing_cap_requires_vertical_columns`. After correcting the geometry,
+the first WASM candidate exhausted its 30 s limit. A diagnostic run with
+extra headroom confirmed that the edit could finish. After sharing the
+presentation and reducing repeated exact work, the **standard package**
+completed all three commands under the original 30 s and 100 billion
+instruction limits. The following are individual host observations.
+
+| Selection | Operation | Guest time | Fuel (billions) | Final volume (mm³) |
+| --- | --- | ---: | ---: | ---: |
+| Upper front edge | Fillet 0.25 mm | 14.94 s | 40.79 | 70325.086853 |
+| Lower back edge | Chamfer 0.25 mm | 12.51 s | 33.84 | 70323.918504 |
+| Upper perimeter | Fillet 2 mm | 21.51 s | 52.76 | 70131.599540 |
+
+Each result has one closed shell and 73 native parents. The original
+volume is 70325.965379 mm³. For the entire perimeter the integral of the
+rectangular inset gives 70131.599540 mm³. To check a saved document use
+`python3 scripts/check_native_feature_document.py DOCUMENT.sc --companion DIR --kernel target/release/solidcraft-trivariate`.
+The matching companion revisions are required.
 
 SolidCraft 0.63 CLI reception (0.6.15): select the four upper outer
 edges after the 40 mm cut, Fillet 2 mm. The default 30 s and 100 billion

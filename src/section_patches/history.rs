@@ -607,10 +607,16 @@ impl SectionHistory {
     /// its split-edge faces, this history's contours and vertical steps.
     pub fn resolver_for(&self, body: &NurbsBody) -> Result<PickResolver> {
         let (_, planes, face_regions) = body.split_edge_presentation()?;
-        let plane_normals = planes
-            .into_iter()
-            .map(|(i, plane)| (i, plane.normal))
-            .collect();
+        self.resolver_from_faces(body, &planes, face_regions)
+    }
+
+    pub(super) fn resolver_from_faces(
+        &self,
+        body: &NurbsBody,
+        planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
+        face_regions: Vec<usize>,
+    ) -> Result<PickResolver> {
+        let plane_normals = planes.iter().map(|(&i, plane)| (i, plane.normal)).collect();
         let faces = face_regions
             .iter()
             .copied()

@@ -136,6 +136,10 @@ fill in the linear system.
 
 ## Larger systems
 
+The [operator replay](thb-action.md) implements the two-level,
+parallel stencil, matrix-free and separable integration options. The
+discussion below records the rationale and remaining open directions.
+
 [De Prenter et al.](https://arxiv.org/abs/1903.10977) address immersed
 discretizations with locally refined THB bases. Test a symmetric multigrid
 cycle with local Schwarz blocks covering small material intersections.

@@ -1,0 +1,941 @@
+From CAD volumes to an IGA field
+=================================
+
+**Why can a partition that is invisible on the part produce a line in a
+stress plot?** Take a homogeneous bar, introduce an artificial interface
+and pull on one end. The continuum solution does not know where the
+interface is. A finite-dimensional displacement space built separately
+on either side usually does. Even agreement of every displacement along
+the cut leaves a derivative undetermined.
+
+The central design decision is to give the volume maps two distinct
+jobs. They describe the material and provide coordinates for integration.
+We can also use their parameters to describe displacement, or choose a
+single spline field in physical space. This chapter derives the implications
+of that choice. It assumes familiarity with solid finite elements and
+NURBS curves. The examples use small-strain, static, homogeneous linear
+elasticity in mm, N and MPa.
+
+.. contents:: Reading path
+   :local:
+   :depth: 2
+
+Read sections 1–3 with a pencil. At the end you should be able to take
+a partial interface and say which regions touch, in which direction,
+and what a determinant certificate establishes. In 4–6 follow one basis
+function through a change of coordinates, a join and a singularity.
+Sections 7–9 change the location of that function and derive a different
+integration algorithm. Section 10 uses the same solid twice to separate
+the effects of integration, representation and approximation. Section 11
+provides checks to apply to an unfamiliar part.
+
+1. Begin with the weak form
+----------------------------
+
+Call the open material domain :math:`\Omega`. Let :math:`\Gamma_D`
+be clamped and let :math:`\Gamma_N` carry a prescribed traction
+:math:`\bar t`. The remaining exterior is free. For zero body force,
+seek :math:`u` in the vector space of square-integrable displacements
+with square-integrable first weak derivatives and zero trace on the clamp.
+For every test function :math:`v` in that space,
+
+.. math::
+
+   \varepsilon(u)=\tfrac12(\nabla u+\nabla u^T),\qquad
+   \sigma(u)=2\mu\varepsilon(u)+\lambda\,\mathrm{tr}(\varepsilon(u))I,
+
+.. math::
+
+   a(u,v)=\int_\Omega \varepsilon(v):\sigma(u)\,dV
+   =\int_{\Gamma_N} v\cdot\bar t\,dA=\ell(v).
+
+The Lamé constants are :math:`\mu=E/[2(1+\nu)]` and
+:math:`\lambda=E\nu/[(1+\nu)(1-2\nu)]`. The shear entries above are
+tensor strains. A matrix implementation using engineering shear stores
+twice those strains. Mixing conventions changes the energy even with
+perfect interface matching.
+
+There are three independent questions in this equation. **Where** is
+material integrated? **Which** functions may do virtual work? **How**
+are the two integrals evaluated? In a conventional isoparametric brick
+the same element answers all three. Keeping the questions separate is
+particularly useful when the element is a rational volume.
+
+.. figure:: ../_static/atlas/material-partition.svg
+   :class: atlas
+   :alt: Three native regions meet at a T. A temporary partition continues two lines to the left. A background grid crosses the same material independently.
+
+   Section of one solid. Orange marks artificial joins. The middle drawing
+   extends two cuts through A. In the last drawing a physical spline can
+   have support on A, B and C at once. The empty upper right remains void.
+
+.. list-table:: Four partitions to keep distinct
+   :header-rows: 1
+   :widths: 23 38 39
+
+   * - Object
+     - Owns
+     - What happens when it changes
+   * - Native parents
+     - Material maps, neighbours, boundary identities
+     - A new partition needs new coverage and trace checks.
+   * - Approximation space
+     - Coefficients, supports, degree, continuity, linear constraints
+     - Changing this space changes the admissible displacements.
+   * - Integration domains
+     - Restrictions, sectors, quadrature panels and weights
+     - Splitting a panel alone adds no unknown. An integrated support test can indirectly change their selection.
+   * - Output mesh
+     - Sample positions and interpolation for viewing
+     - More points can expose a peak between samples. They cannot improve equilibrium.
+
+2. A geometric contract is usable evidence
+-------------------------------------------
+
+A volume is more useful than a function that returns a point. Its
+**contract** specifies the domain on which a statement holds, the
+correspondence to neighbouring material, how the statement was established,
+the admissible error, and what the next operation may infer from it.
+Some evidence is retained as controls, regions and lineage. Other evidence,
+such as a bound on a determinant after restriction, is recomputed from
+those data. There is no single flag meaning “safe for all analysis”.
+
+What a parent promises
+~~~~~~~~~~~~~~~~~~~~~~
+
+For a tensor basis :math:`B_i` and positive weights :math:`w_i`,
+write the homogeneous map and its projection as
+
+.. math::
+
+   H(\xi)=\sum_i B_i(\xi)(w_iP_i,w_i)=(A(\xi),W(\xi)),\qquad
+   X(\xi)=A(\xi)/W(\xi).
+
+The parameter box, degrees, knot vectors and homogeneous controls fix
+the map, including its **speed** along the material. Multiplying all four
+components by the same nonzero constant leaves the projection unchanged.
+Changing one control weight generally changes the shape. Preserving a
+boundary set alone need not preserve its speed or the interior map.
+
+* **Material.** The constructor must justify coverage of the intended
+  material, injectivity in the interior, orientation, disjoint interiors
+  of different charts and closure of the exterior. Two locally regular
+  volumes can overlap. A test of their individual Jacobians misses this.
+* **Incidence.** Every face portion must have a role. An internal region
+  has a partner and an oriented correspondence. An external region carries
+  a design identity. At a T-junction the partners cover disjoint interiors
+  of subregions. Measure the union and check overlap, since equal total
+  area alone could hide a gap and a duplicated piece.
+* **Map quality.** A bound on the determinant may concern a closed span
+  or only its interior with a specified boundary zero. Record the zero set,
+  the order and which parameter directions collapse. A positive determinant
+  alone does not bound the condition number independently of the map.
+* **Use.** A load needs an exterior region and an area map. A fitted
+  gradient needs a derivative transformation. The two requests consume
+  different parts of the evidence. Neither follows from a plausible
+  tessellation.
+
+What “exact” means
+~~~~~~~~~~~~~~~~~~
+
+Coordinates entering through the quantized input path lie on a 1 nm grid.
+Exact arithmetic refers to those inputs. Rational restriction, insertion
+of knots and degree elevation in homogeneous coordinates preserve the
+function on the stated domain. An approximation to an ideal construction
+requires an explicit bound over its full domain, with a default envelope
+of 1 μm. This bound concerns geometry. It gives no corresponding bound
+on a derivative, a stress or a chain of successive approximations.
+A fitted numerical evaluator subsequently uses floating point.
+
+For instance, an approximate intersection curve can deviate from the ideal
+curve within its budget. The two sides of the reconstructed interface
+still need **one compatible trace**. Independent approximations on either
+side each meeting the budget could leave a gap. A certified approximation
+therefore differs from accepting a point cloud because it looks close.
+Read :doc:`exact-arithmetic` and :doc:`proof-contract` for the obligations
+at construction time.
+
+How the contract drives decisions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 31 37 32
+
+   * - Evidence on this revision
+     - Automatic consequence
+     - If evidence is missing
+   * - Paired subfaces and oriented affine parameter correspondence
+     - Transport cuts into a common temporary partition.
+     - Do not infer adjacency from nearest points.
+   * - Exterior lineage and complete selected regions
+     - Sum the mapped surface integrals once per region.
+     - Reject ambiguous selection. Re-resolve after an edit.
+   * - Positive numerator bound or classified boundary zeros
+     - Select ordinary or adapted integration for fitted gradients.
+     - Report a reversal or an incomplete proof separately.
+   * - Compatible transverse derivatives on an entire regular join
+     - Constrain a fitted first derivative where the trace space permits.
+     - Keep the value match in the selective fitted construction.
+   * - Complete supporting plane and connected homogeneous material
+     - Construct a frame and test the physical spline space.
+     - Use another qualified formulation or report the missing condition.
+   * - Numerically resolved support integrals
+     - Extend coefficients with small material support.
+     - Reject absent donors or failed equilibrium. This test is numerical.
+
+The first rows use geometric evidence. The last row uses the current grid
+and quadrature as well. A new load on the same body can reuse geometric
+facts. Moving the clamp can rotate the entire grid. Changing a radius
+invalidates affected restrictions, normals, determinant bounds and
+support fractions even if every feature name survives.
+
+3. Follow a T-junction through conformation
+-------------------------------------------
+
+Let a face of A have coordinates :math:`(s,t)\in[0,1]^2`. On the lower
+part, :math:`0\le t\le 2/5`, suppose B uses
+:math:`(p,q)=(1-5t/2,s)`. C covers the rest. A knot on B at
+:math:`p=1/4` arrives at :math:`t=3/10` on A. The endpoints go to
+:math:`2/5` and zero in reverse order. Copying the number 1/4 to A
+would pair different material points. The tangential scale also enters
+a change of variables for an area integral.
+
+.. figure:: ../_static/kernel-figures/exact-interface.svg
+   :figclass: kernel-figure
+   :alt: Differently partitioned parent faces and their oriented common comparison grid.
+
+   A common grid permits coefficient comparisons. Only the subregions
+   actually paired by the interface participate.
+
+Restrict both traces to each common rectangle and pull B back by the
+declared correspondence :math:`\phi`. Positive denominators allow a
+polynomial identity test for every Cartesian component :math:`k`,
+
+.. math::
+
+   A_{A,k}(W_B\circ\phi)-(A_{B,k}\circ\phi)W_A=0.
+
+Form the products in compatible Bernstein degrees. Zero coefficients on
+every rectangle prove agreement everywhere there. Equal positions do not
+establish equality of the rational *basis functions*. Directly identifying
+rational coefficients also needs compatible trace spaces and weights.
+
+The conforming view starts with knot positions, region endpoints and
+boundary cuts. Transport the cuts in both directions until every incident
+face agrees. Restrict each parent on the resulting intervals, preserve its
+source coordinates, and pair the derived faces with their orientation.
+A cut can reach a remote parent through this process. Apply a budget to the
+derived representation. Exhaustion means the requested representation was
+not obtained within budget. A later design edit starts again from the parents.
+
+For a polynomial Q2 trace on each derived face, match its nine tensor nodes
+under the correspondence. A biquadratic polynomial vanishing at all nine
+nodes is identically zero. This argument relies on the aligned affine
+parameters. For a physical spline there are no such face unknowns to merge.
+The same restrictions remain useful for integration, coverage and
+diagnostics. See :doc:`exact-interfaces` and :doc:`persistent-volumes`.
+
+
+4. Where a fitted displacement loses accuracy
+---------------------------------------------
+
+On a chart introduce scalar basis functions :math:`\widehat N_i`,
+vector coefficients :math:`d_i` and :math:`J=DX` with parameter
+derivatives in its columns. At a regular interior point,
+
+.. math::
+
+   u_h(X(\xi))=\sum_i \widehat N_i(\xi)d_i,\qquad
+   \nabla_x N_i=J^{-T}\nabla_\xi\widehat N_i.
+
+Consider a rigid infinitesimal rotation :math:`u(x)=\omega\times x`.
+Its strain is exactly zero. If the discrete space contains constants and
+all three coordinates of :math:`X`, it contains every affine displacement,
+including that rotation. In an isoparametric space use the same rational
+functions as the geometry and coefficients :math:`d_i=a+LP_i`.
+Partition of unity gives :math:`u_h=a+LX`. This is a useful patch test
+before any boundary constraints.
+
+A polynomial Q2 field in the parameters generally cannot reproduce
+:math:`A/W`. Even a field of the form :math:`v/W` with a quadratic
+numerator needs the geometry numerators and denominator to lie in the
+chosen numerator space for this particular proof. A quartic coordinate
+numerator need not do so. Exact geometry, finite stiffness and affine
+completeness are three different tests.
+
+The second issue is conditioning. Suppose a parameter derivative contains
+an error of magnitude :math:`\delta` along a right singular vector of
+:math:`J` with singular value :math:`s`. Its contribution to the
+physical gradient has magnitude :math:`\delta/s`. A small displacement
+error can therefore coexist with a large stress error near a compressed
+chart. A better quadrature can integrate the energy of that erroneous
+field more accurately while leaving the field space unchanged.
+
+5. Recovering a derivative across a join
+----------------------------------------
+
+A one-dimensional experiment
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Take adjacent intervals of lengths :math:`h` and :math:`2h`, each
+parameterized from zero to one in the same direction. Give both traces the
+same displacement. If the two parameter slopes are both :math:`h`, the
+physical slopes are 1 and 1/2. To obtain unit physical slope everywhere,
+the second parameter derivative must double.
+
+.. figure:: ../_static/atlas/gradient-loss.svg
+   :class: atlas
+   :alt: Adjacent intervals of unequal length. Matching local slopes creates a physical kink. Doubling the second parameter slope removes it.
+
+   Vertical lines mark equal parameter increments. The two graphs share
+   physical abscissae and an arbitrary displacement scale. Numbers in the
+   plots denote physical slopes. Orange marks the same joining coordinate.
+
+What generalizes to a face
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Value matching gives a conforming :math:`H^1` displacement on regular,
+bonded patches. It gives the same tangential derivatives on a smooth
+common trace wherever they exist. The derivative crossing the face can
+still jump. On a regular join let :math:`a,b` be common tangents after
+reorientation. Write the two **inward** coordinate vectors as
+
+.. math::
+
+   d_B=-r\,d_A+\alpha a+\beta b,\qquad r>0.
+
+A single physical gradient acting on these vectors must satisfy the
+same linear relation. With shared trace :math:`g(s,t)`, the two
+parameter derivatives of a scalar component must obey
+
+.. math::
+
+   \partial_B u + r\,\partial_A u
+        =\alpha\,\partial_s g+\beta\,\partial_t g.
+
+The signs change if one coordinate is outward. With a constant positive
+ratio and no tangential shear the right-hand side vanishes. For a nodal
+quadratic on a unit interval the inward derivative at zero is
+:math:`-3u_0+4u_{1/2}-u_1`. Enforce the resulting linear equation at
+the nine trace nodes. Here its left-hand side is biquadratic, so those
+nine conditions suffice on the entire face. Eliminate dependent
+coefficients globally. A common edge may already carry constraints
+from another face.
+
+A sufficient geometric test compares the oriented homogeneous trace nets
+in a common gauge. Normalize weights at a common corner. Subtract the
+corner weight derivative times the normalized trace from each inward
+homogeneous derivative. This removes a component parallel to the
+homogeneous position, which projects to zero. A negative constant ratio
+between the adjusted derivative nets proves the simple case above.
+:doc:`edge-continuity` derives this construction in two dimensions.
+
+If the transition has variable ratios or shear, multiplication by those
+functions can take the equations outside the trace polynomial space.
+Testing nine points then loses its proof. Forcing too many conditions can
+also remove useful modes and impair approximation. This is why a selective
+fitted construction can legitimately retain C⁰. For the relation to
+analysis-suitable parameterizations read the work of
+`Collin, Sangalli and Takacs <https://arxiv.org/abs/1509.07619>`_.
+Their analysis concerns multipatch surfaces. It motivates caution about
+approximation power in a volume, without proving a volume algorithm.
+
+A conforming C⁰ field remains a valid choice for first-order elasticity
+if it has finite energy. Its computed stress is generally discontinuous.
+On a physical interface between dissimilar materials, even the exact
+solution can have discontinuous strain. Equilibrium there requires
+matching tractions on opposite sides in the absence of an interface load.
+Requiring every stress component to agree would impose extra physics.
+
+6. When the Jacobian vanishes
+------------------------------
+
+Classify the geometry first
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With positive weights the denominator is bounded away from zero on a
+closed span. Differentiating the homogeneous projection gives
+
+.. math::
+
+   D=\det J=\frac{N}{W^4},\qquad N=\det(H_u,H_v,H_w,H).
+
+To see the power four, subtract the last column times the appropriate
+weight derivative divided by :math:`W` from each derivative column.
+Their last components become zero and their first three components are
+:math:`W X_i`. Expansion in the last row gives four powers of W.
+
+On a Bernstein box every value of N lies between its smallest and largest
+coefficients. All strictly positive suffices. A negative coefficient alone
+does not prove a fold. A verified negative *value* proves local reversal.
+Subdivision can tighten the range. If the proof stops with neither
+conclusion, the result is indeterminate. Inserting a small positive
+floor under the determinant would erase the distinction.
+
+For a declared contact rail let :math:`s,t` measure inward distances.
+Express N and :math:`s+t` in the same Bernstein degree. If they share
+the zero coefficients along the rail and all other coefficients are
+positive, the minimum and maximum ratios bound their ratio off the rail.
+Include the bounds on W and the restriction scaling. This gives
+:math:`c(s+t)\le D\le C(s+t)` with strictly positive constants.
+The bound supplies an integration decision, not just a colour on a map.
+
+.. figure:: ../_static/atlas/classes.svg
+   :class: atlas
+   :alt: Regular cells and boundary zero sets including edges, a vertex, collapsed edges and mixed configurations.
+
+   A rail is a line of singular parameter points. At a pole the whole
+   line represents one physical point. The location of a zero alone
+   cannot distinguish the two pole orders.
+
+Test all active functions
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For a fitted scalar function set
+:math:`g_i=\operatorname{cof}(J)\nabla_\xi\widehat N_i`.
+Its physical gradient is :math:`g_i/D`. The volume measure returns
+one factor D, so the absolute stiffness integrand is bounded by
+
+.. math::
+
+   C_{\rm mat}\frac{\|g_i\|\,\|g_j\|}{D}.
+
+Bounded cofactors and parameter gradients reduce this to an integrability
+test for :math:`1/D`. This is sufficient. When it fails, inspect the
+numerators of the actual constrained functions before drawing a conclusion.
+
+**Worked rail.** Take :math:`X(s,t,z)=(s,t(s+t),z)` on the unit cube.
+The map is increasing in t away from the single transverse corner,
+and :math:`D=s+2t`. The test function :math:`\widehat N=t` has
+:math:`\partial_y N=1/(s+2t)`. Its gradient is unbounded, yet the
+energy integral in a transverse square is finite. Split along the
+diagonal. On the first triangle :math:`(s,t)=(r,ra)` the Jacobian
+of this new change of variables is r. The transformed reciprocal is
+:math:`1/(1+2a)`. On the other triangle use :math:`(ra,r)` to
+obtain :math:`1/(a+2)`. Both are bounded.
+
+.. figure:: ../_static/atlas/duffy.svg
+   :class: atlas
+   :alt: Two triangular Duffy maps concentrate quadrature near one transverse corner of a volume.
+
+   Duffy rearranges quadrature and includes the radial measure. It adds
+   no displacement data and leaves the unbounded derivative in the example
+   unchanged.
+
+**Counterexample.** For :math:`X(s,t,z)=(s,st,z)` a whole face
+collapses to a line. Now :math:`D=s` and the same function has a
+derivative :math:`1/s`. Its energy contains
+:math:`\int_0^1 ds/s`, which diverges. Every finite interior Gauss
+rule returns finite numbers. Even prescribing a high order cannot
+make that function admissible.
+
+Integration choices for fitted fields
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 23 37 40
+
+   * - Certified class
+     - Local reasoning
+     - Action before or during integration
+   * - Regular closed span
+     - Positive lower bound for D
+     - Tensor Gauss. Rational factors can still require order checks.
+   * - Simple rails
+     - Reciprocal grows like the inverse transverse distance
+     - Split multiple corner neighbourhoods, orient the inward axes, use two Duffy triangles per affected corner.
+   * - Isolated simple vertex
+     - Three inward distances enter the bound
+     - Split into three pyramids. The map :math:`(r,ra,rb)` contributes :math:`r^2`.
+   * - Simple pole
+     - A whole edge is one point
+     - Tie its trace for single-valued displacement, then apply transverse Duffy.
+   * - Quadratic pole
+     - :math:`D` scales as :math:`(s+t)^2`
+     - Tie the trace first. The along-edge derivative and the geometric edge tangent vanish linearly. Each cofactor numerator gains one power.
+   * - Mixed boundary zeros
+     - One radial bound may miss another vanishing direction
+     - Divide into corner boxes and ordered sectors. Verify numerator lower bounds for every ordering before using its power transform.
+
+The numerator cancellation at a quadratic pole is a property of the
+**reduced space**. Checking individual unconstrained functions and tying
+them only after integration can encounter divergent entries. For mixed
+zeros, :doc:`singular-maps` gives the coefficient inequalities and exact
+sector weights. Surface loads need a separate check on the two tangents
+and the selected physical area. A volume argument does not provide it.
+
+Read `Takacs and Jüttler on existence of stiffness integrals
+<https://doi.org/10.1016/j.cma.2011.08.023>`_ before
+`Duffy on singular quadrature <https://doi.org/10.1137/0719090>`_.
+The first question is whether the integral exists. Only then is it
+useful to ask how rapidly a rule approaches it.
+
+
+7. Put the displacement basis in physical space
+------------------------------------------------
+
+A change of unknowns
+~~~~~~~~~~~~~~~~~~~~~
+
+Suppose a single smooth function is defined on a box containing the
+solid. Restrict its values to material. On either side of any artificial
+join the two chart expressions are compositions of the **same** function
+with different maps. With :math:`x=X(\xi)`,
+
+.. math::
+
+   \widehat u(\xi)=U(X(\xi)),\qquad
+   D_\xi\widehat u=(D_x U)(X(\xi))\,J(\xi).
+
+A fitted implementation would multiply by the inverse of J to recover
+the physical derivative. Here :math:`D_x U` is available directly,
+including at a point with several parameter preimages. We never perform
+the potentially unstable multiply-then-invert operation. At a collapsed
+edge there is one position, hence one displacement. For bounded material
+and bounded spline derivatives this restriction has finite elastic energy.
+
+The resulting method is an **immersed spline space with geometry-fitted
+integration**. Only the unknowns are immersed. The domain still comes
+from the rational volumes. This differs both from meshing the exterior
+with flat facets and from using each NURBS control point as an unknown.
+The motivation for separating geometry and approximation is shared with
+`geometry-independent field approximation <https://arxiv.org/abs/1706.06371>`_.
+Here we go further by defining the basis in ambient physical coordinates.
+
+Construct the basis
+~~~~~~~~~~~~~~~~~~~~
+
+Let R be an orthonormal, right-handed frame with its last vector pointing
+into material from the support plane. Choose an in-plane tangent for the
+first vector and form the second by cross product. Project the dehomogenized
+control points onto this frame. Positive weights give a containing box.
+Its origin is o and its grid pitches are :math:`h_j`. The grid coordinates
+are :math:`y=\mathrm{diag}(1/h_j)R^T(x-o)`. Separate an integer cell
+index from the local fraction :math:`t\in[0,1]` along each axis.
+
+The three active uniform quadratic factors are
+
+.. math::
+
+   b_0(t)=\tfrac12(1-t)^2,\quad
+   b_1(t)=\tfrac12+t-t^2,\quad b_2(t)=\tfrac12 t^2.
+
+Their sum is one. Their derivatives are :math:`t-1,1-2t,t`. At the
+right endpoint the values are :math:`(0,1/2,1/2)` and the slopes are
+:math:`(0,-1,1)`. Shift the coefficient indices by one on the next
+interval. Its left endpoint values and slopes give identical combinations
+of the same global coefficients. This proves C¹ across simple grid knots.
+Second derivatives may jump. Within each grid cell the functions are
+polynomials, even where an unrelated CAD interface crosses the cell.
+
+.. figure:: ../_static/atlas/grid-basis.svg
+   :class: atlas
+   :alt: A quadratic cardinal spline over three intervals with its continuous piecewise linear derivative. Three strong indices extend a fourth coefficient near a cut.
+
+   One global spline consists of three pieces. Orange dots in the first
+   two panels mark the same internal knots. The right-hand panel illustrates
+   extension of coefficients in index space.
+
+Tensor products give 27 active scalar functions per Cartesian cell. To
+differentiate a product, differentiate one factor, divide by the pitch
+in that direction and rotate into physical coordinates. With scalar
+functions :math:`B_i` and global vector coefficients :math:`c_i`,
+
+.. math::
+
+   U(x)=\sum_i B_i(y(x))c_i,\qquad
+   \nabla_x B_i=R\,\mathrm{diag}(1/h_j)\nabla_y B_i.
+
+The full space reproduces tensor quadratics, including translations,
+rotations and constant-strain fields. Simple knots and one homogeneous
+elasticity tensor give continuous stress throughout the represented
+material. No penalty, interface post-processing or choice of a more
+favourable side is involved. A homogeneous solution can still be wrong
+on both sides by the same amount.
+
+8. The price of immersion
+---------------------------
+
+Small supports and polynomial extension
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A basis function whose support barely touches the part has very little
+energy. Several such functions may also look nearly dependent on the
+remaining sliver. Diagonal rescaling addresses small norms but cannot
+separate near-parallel vectors. See the review by
+`de Prenter et al. <https://arxiv.org/abs/2208.08538>`_.
+
+Use the nonnegative basis to estimate the material share of each support,
+
+.. math::
+
+   \rho_i=\frac{\int_{\Omega} B_i\,dV}{\int_{\mathrm{box}} B_i\,dV}.
+
+The denominator accounts for truncation at the outer box. This is a
+weighted support fraction, distinct from the filled volume of one cell.
+In the worked implementation the cutoff is 1%. Strong coefficients
+remain independent before clamping. In the sampled material and a
+one-cell halo, express weak coefficients through nearby complete
+:math:`3\times3\times3` strong stencils. Reject an unresolved region
+without an admissible stencil. This reduces the space **before** solution.
+
+Why this can preserve useful modes is easiest to see on the unit line.
+The cardinal coefficients of :math:`x^2` in the indexing above are
+:math:`(i-1/2)^2-1/4`, as direct substitution in one cell verifies.
+They are quadratic in the index. The third difference vanishes, so
+:math:`c_3=c_0-3c_1+3c_2`. Apply the corresponding Lagrange weights
+in each direction. Every complete donor stencil reconstructs the same
+quadratic sequence. A weighted combination with weights summing to
+one keeps that property.
+
+For this realization use all nearest complete stencils within four
+grid steps. Weight a stencil by its centre support fraction squared
+divided by the squared norm of its extrapolation row, then normalize.
+This reduces sensitivity to how equidistant donors were enumerated.
+It is an engineering variant of the extension principle described by
+`Burman, Hansbo, Larson and Larsson <https://arxiv.org/abs/2205.06543>`_.
+Their stability results cannot be transferred automatically to this
+distance rule, threshold or quadrature estimate.
+
+Clamping and reduction
+~~~~~~~~~~~~~~~~~~~~~~~
+
+At the base of a uniform cardinal grid the first two factors equal
+one half. Setting their two coefficients to opposite values gives
+zero trace. Apply this relation for every in-plane index and vector
+component, including extended rows. Setting the first layer alone to
+zero leaves half of the second layer in the trace. Setting both to zero
+would also prescribe a derivative.
+
+Collect extension and constraints in P, so that the full coefficient
+vector is :math:`d=Pz`. For zero prescribed displacement the reduced
+system and check are
+
+.. math::
+
+   P^T K P z=P^T f,\qquad
+   \eta=\frac{\|P^T(KPz-f)\|_2}{\|P^Tf\|_2}.
+
+The full residual contains support reactions and constraint forces.
+Test equilibrium against admissible variations. Check the resultant
+separately. A small projected residual demonstrates an accurate solution
+of this algebraic problem, not an accurate continuum stress.
+
+Where the construction is appropriate
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The implemented automatic class assumes one connected, audited material,
+positive weights, degrees one through four, one homogeneous isotropic
+law, one complete planar base clamp and one constant traction on a
+different complete feature. The support must bound the control hull.
+A second unselected face on that plane would be clamped unintentionally.
+The orientation and box define the grid, so changing the chosen tangent
+can change the approximation. A refined fitted space and a physical
+grid of similar size need not be nested.
+
+A grid can bridge a narrow slot even when the material is connected
+elsewhere. Two distant paths in the material can be close in Euclidean
+space. One spline spanning the gap can constrain their relative motion.
+A crack, contact surface or material jump needs appropriate independent
+traces. Inspect thin features against the actual pitch. Connectivity
+and a small residual cannot rule out spurious coupling.
+
+9. Integrate with the geometry, assemble on the grid
+-----------------------------------------------------
+
+Follow one point into the stiffness matrix
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#. Take a certified restriction of a parent. Subdivide its parameter
+   intervals into integration panels. The physical rule estimates their
+   number from lengths of the restricted mapping's sampled lines in grid
+   units. Use the tensor product of positive Gauss rules.
+#. At a node :math:`\xi_q`, evaluate the rational position and tangents.
+   Multiply the panel weight by :math:`D(\xi_q)`, including the scale
+   from the parameter restriction exactly once. A nonpositive interior
+   measure fails the check. No inverse of J is needed for U.
+#. Locate the physical point in the grid. Determine the 27 active
+   functions, or first add the weighted monomials below to that cell.
+   A grid cell may receive points from many parents. No integration point
+   is generated in empty space merely because the grid extends there.
+#. For each exterior load region integrate the trace against traction.
+   The surface factor is :math:`\|X_s\times X_t\|`, with the appropriate
+   subface scaling. Check the resultant against traction times loaded area
+   for a constant load. Internal interfaces contribute no external load.
+
+.. figure:: ../_static/atlas/physical-moments.svg
+   :class: atlas
+   :alt: Five of sixteen quadrature nodes fall in a single Cartesian cell after mapping a square to a trapezoid.
+
+   A two-dimensional example with ``x = s`` and ``y = t (0.4 + 0.6 s)``.
+   Follow the orange points. One comes from the upper right parameter
+   panel but lands below the physical midline. The dashed panel boundary
+   and the solid knot line are different. The right view expands the
+   outlined cell into its local coordinates.
+
+For two-point Gauss in each half interval, the first upper abscissa is
+approximately 0.606. The point with both parameters equal to this value
+lands near (0.606, 0.463). Its physical weight is its parameter weight
+times 0.763, the local determinant to three decimals. The lower right
+physical cell receives five samples from two panels. This small rule
+illustrates the bookkeeping. It does not exactly integrate the curved
+preimage of the horizontal cut.
+
+Why 125 numbers per occupied cell suffice
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Inside a physical grid cell each gradient product has degree at most four
+**in each coordinate**. Differentiating a quadratic in one direction
+leaves both transverse degrees at two. With constant elastic moduli every
+entry of the stiffness integrand can therefore be written in the tensor
+monomials through degree four. For a grid cell G accumulate
+
+.. math::
+
+   M_{abc}(G)=\sum_{q:\,X_q\in G} w_q D_q\,
+        t_{q,1}^{a} t_{q,2}^{b} t_{q,3}^{c},
+        \qquad 0\le a,b,c\le4.
+
+Here t is the local fraction in G. The sum of the zeroth moments
+approximates total volume. Contracting the 125 moments with the polynomial
+coefficients of each stiffness entry produces the same operator as
+evaluating that entry at every sampled point, up to roundoff.
+The smaller degree-two subset also gives the support integrals.
+This is exact compression **of the chosen quadrature**.
+
+.. important::
+
+   A Gauss rule with q points integrates polynomials through degree
+   :math:`2q-1` on one interval. A rational map and a Cartesian knot plane
+   crossing a native parameter panel break that simple argument. The
+   quadrature does not cut each panel exactly at every grid plane.
+   Even a positive volume sum can miss a thin sheet. Compare quadrature
+   orders at fixed grid and check whether the active space changed.
+
+Which integration method answers which question?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* **Tensor Gauss on regular charts** approximates smooth, generally
+  rational pullbacks. Increase order without changing the field to
+  diagnose integration error.
+* **Duffy or ordered sectors** cancel known integrable powers in fitted
+  stiffness terms. A finer quadrature leaves the displacement space and
+  the inverse-map amplification intact.
+* **Composite Gauss with physical moments** evaluates a bounded physical
+  gradient and uses the chart only for position and measure. Even on
+  a certified rail the physical rule does not need the fitted inverse
+  or its singularity cancellation. The geometric admission checks remain.
+* **Surface quadrature** has its own area factor and order. To isolate
+  volume error, keep load quadrature fixed. To test the boundary, vary
+  its order while monitoring area, force and moment.
+
+Refining the field changes the best attainable solution. Refining only
+integration changes the discrete bilinear form. Refining the displayed
+mesh changes neither. Mixing these three experiments hides the cause of
+an apparent improvement.
+
+
+10. Worked example · two intersecting cuts
+--------------------------------------------
+
+What went wrong
+~~~~~~~~~~~~~~~~
+
+A solid with intersecting voids contains short, strongly compressed
+charts near their transitions. The material is homogeneous. Some
+partitions are entirely internal. There is no physical reason for an
+internal seam to carry a different stress law. The difficult points in
+this example were close to the ends of seams. An interior face sample
+missed them.
+
+An earlier fitted trial gave a displayed von Mises value near 1,197 MPa.
+Differentiating its stored rational field at higher arithmetic precision
+reproduced the value. At two further physical probes, one-sided evaluations
+reached about 4,591 and 6,345 MPa. Improving visual interpolation could
+not repair those derivatives. Several attempts to reduce jumps by
+constraining traces also worsened local traction agreement. This is the
+reason to test local equilibrium independently of smoothness.
+
+Consider the following controlled change. Preserve the material maps,
+support and load. Move the unknowns to the physical spline grid. Then
+integrate on the native restrictions, including the highly compressed
+ones. The equations for the grid do not refer to a particular cut, an
+edge identifier or the locations of the troublesome probes.
+
+Account for the numbers
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use :math:`E=70\,000` MPa, :math:`\nu=0.33`, a fully clamped base
+and uniform traction :math:`(0,0,-1)` MPa on the opposite end. The
+example has **86 parents**, **622 temporary domains** and **1,258
+paired faces**, including 530 between different parents. There are
+no independent displacement coefficients on those faces in this space.
+
+A :math:`13\times21\times13` grid has pitches approximately 3.69,
+3.83 and 3.85 mm. Its cardinal lattice has
+:math:`15\times23\times15=5175` scalar coefficients before constraints.
+With only the base pairing it would have :math:`15\times23\times14=4830`.
+Extension and the clamp together leave 4,772 independent scalar
+coefficients, or **14,316 vector components**. The quadrature at order
+16 visits 44,752,896 volume points. None of those counts is the number
+of nodes used to draw the result.
+
+The computed loaded area is 3,066.948 mm². Multiplying it by the traction
+gives −3,066.948 N in z. The support reaction is +3,066.948 N to the
+shown precision. The projected residual ratio is :math:`3.61\times10^{-14}`.
+On a four-by-four face rule the area-weighted interparent traction jump
+is :math:`1.82\times10^{-15}` MPa RMS. The automatic regularity of the
+basis explains the latter value. A low-order polynomial with the wrong
+amplitude could also pass that check.
+
+.. figure:: images/material-sections.png
+   :class: atlas
+   :alt: Orthogonal sections through the same sampled stress maximum. One shows a curved aperture, the other a slot ending inside the part.
+
+   Order 16. The two planes intersect at the circled sample near
+   (29.596, −19.470, 32.668) mm. Both use a linear scale from 0 to 7.5 MPa.
+   White regions contain no cut triangles. Section triangles interpolate
+   exported point values. Narrow bands or straight segments in this
+   representation must be checked against the coefficients.
+
+At the previous probes (−13.065756, −24.2, 49.6) and
+(20.749158, −24.2, 49.6) mm, direct evaluation now gives 1.525 and
+1.593 MPa. The largest exported point value is 7.140 MPa *elsewhere*.
+Von Mises stress is :math:`\sqrt{3s:s/2}` for deviatoric stress s.
+Interpolating this scalar and taking the invariant of an interpolated
+tensor can give different answers. Evaluate the field and its derivatives
+at the requested physical position for a quantitative probe.
+
+Change one thing at a time
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table:: Same grid and traction, surface order fixed at 16
+   :header-rows: 1
+   :widths: 32 18 23 27
+
+   * - Material representation
+     - Volume order
+     - Energy (N mm)
+     - Largest tensor difference (MPa)
+   * - Original
+     - 9
+     - 1.753640758
+     - 0.05290
+   * - Original
+     - 12
+     - 1.753710289
+     - Reference samples
+   * - Alternative transition
+     - 12
+     - 1.753710298
+     - 0.001547
+   * - Original
+     - 16
+     - 1.753713186
+     - 0.01297
+
+The differences compare stress tensors in Frobenius norm at 213,346 common
+physical points on the original order-12 output. The alternative
+transition repartitions the same material. If the box, space, constraints
+and integrals were identical, a change of integration charts would leave
+the Galerkin system invariant. Chart-dependent quadrature and numerically
+selected extensions are reasons to measure the difference. Comparing
+coefficient numbers from unrelated discretizations would not test this.
+
+A separate check at volume order 12 uses a local quadratic brick model
+driven by displacements transferred onto its artificial boundary. Along a
+line starting at (−13, −13, 50) mm the spline gives 1.936 and 1.916 MPa
+at depths zero and 0.1 mm. The brick calculation gives 1.956 and
+1.930 MPa. It checks local consistency conditional on those transferred
+data. It is not an independent whole-part solution.
+
+At that surface probe the traction error was 0.0731 MPa. Across the
+loaded end an eight-by-eight sampling check found 0.1035 MPa RMS and
+0.740 MPa at the worst sample. **Stress continuity and exact pointwise
+enforcement of natural boundary data are different properties.** The
+weak form imposes traction through virtual work. This example does
+not establish a converged peak or a uniform error bound.
+
+11. A checklist for the next solid
+-----------------------------------
+
+#. **Material.** Record the intended and represented boundaries,
+   approximation bounds, coverage evidence and region lineage. Compare
+   total volume, boundary areas and load resultants independently where
+   possible. Never let a display mesh decide which regions touch.
+#. **Admissibility.** Classify the actual restricted maps. Identify where
+   the determinant vanishes and what preimages coincide. For a fitted
+   space inspect the constrained basis before assembly. For a physical
+   space inspect the support plane, feature resolution and cut supports.
+#. **Kinematics.** Before clamping, test translation, rigid rotation and
+   constant strain. Under an affine test check the physical gradient,
+   not only displacement at nodes. Repeat on another partition of the
+   same material. Inspect how scaling and frame orientation are handled.
+#. **Quadrature.** Hold the field fixed. Compare stiffness or a collection
+   of energies on prescribed vectors, then solution energy, traction
+   residuals and stress tensors at common physical probes. Check for
+   changes to the set of extended coefficients.
+#. **Equilibrium.** Verify projected residual, applied and reaction
+   resultants, work and, when rigid rotations are represented, the
+   corresponding moment balance. For this linear, homogeneous clamp
+   problem :math:`2U=d^Tf`. A good linear solve can still use a poor
+   trial space.
+#. **Interfaces.** At paired points compare displacement, the tensor and
+   :math:`(\sigma_A-\sigma_B)n` using one common unit normal. Include
+   approaches to corners and edges. Keep one-sided limits separate where
+   the exact solution can jump. Avoid evaluating an unqualified inverse
+   on a singularity.
+#. **Accuracy.** Refine the approximation at sufficiently resolved
+   quadrature. Compare integrated quantities and local observables on
+   the same physical set. A sharp re-entrant material corner can have
+   a genuine singular stress. Track averages over a specified physical
+   radius or values at stated distances rather than declaring a maximum
+   from the last sample.
+
+For a conforming space with the same exact domain, load, bilinear form
+and homogeneous essential conditions, Galerkin orthogonality gives
+
+.. math::
+
+   U-U_h=\tfrac12 a(u-u_h,u-u_h),\qquad
+   \frac{\|u-u_h\|_a}{\|u\|_a}=\sqrt{1-U_h/U}.
+
+Here U denotes strain energy, not displacement. Expand the square and
+use :math:`a(u,u_h)=\ell(u_h)=a(u_h,u_h)`. This is useful if the
+exact energy is available. Faceting the domain, changing the load or
+appreciable quadrature error breaks the identity with the original
+problem. For a case with a known solution continue to the
+:doc:`analytical shaft <../tutorials/shaft>`. For a comparison of
+field spaces on fixed charts see :doc:`continuity-experiments`.
+
+12. Annotated reading sequence
+--------------------------------
+
+#. Start with `Hughes, Cottrell and Bazilevs
+   <https://doi.org/10.1016/j.cma.2004.10.008>`_ for the isoparametric
+   argument. Derive the rotation test in section 4 with the geometry
+   weights, then remove them. Which identity fails?
+#. Read `Borden et al. on Bézier extraction
+   <https://doi.org/10.1002/nme.2968>`_ alongside :doc:`spline-fields`.
+   Mark the difference between evaluating a spline in pieces and giving
+   each piece independent coefficients.
+#. Read `Johnen, Remacle and Geuzaine
+   <https://doi.org/10.1016/j.jcp.2012.08.051>`_ on Bernstein validity
+   checks. Return to section 6 and distinguish a local determinant
+   certificate from proof of global material coverage.
+#. Follow the stiffness-existence and Duffy references in section 6.
+   Then compare `generalized Duffy transforms
+   <https://doi.org/10.1007/s00466-009-0424-1>`_ and the ordered-sector
+   argument in :doc:`singular-maps`. Identify the power contributed by
+   each integration transformation.
+#. For fitted continuity follow :doc:`edge-continuity` and the
+   analysis-suitable interface reference in section 5. Try replacing
+   the constant transverse ratio by a linear one and count the degree
+   of the resulting constraint.
+#. For immersion read the support-conditioning review in section 8 and
+   then the extension paper. Reconstruct the one-dimensional third
+   difference by hand. Distinguish polynomial reproduction, a stability
+   estimate, and a numerical support threshold. Each needs its own
+   justification.

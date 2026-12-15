@@ -12,8 +12,12 @@ outside the plugin file grant. The receipt includes the native body digest,
 revision, study ID, engine, field, job SHA-256 and output directory.
 There is no change to document or history serialization.
 
-Rust defaults to the certified polynomial Q2/C0 field on native histories
-accepted by its geometry and singular-rail certificates. G+Smo and MFEM
+For eligible new h0 studies the Rust automatic profile defaults to
+[physical Q2 C¹](physical-grid.md) with Rust history and chart verification
+and a NumPy/SciPy solve. The receipt identifies the actual field, solver
+and grid. Automatic studies outside the supported clamp or loading class
+can use fitted continuity after a recorded preflight decision. Explicit
+C⁰ and existing fitted refinements remain available. G+Smo and MFEM
 accept the independent polynomial Q2/C0 field on their supported regular
 geometry. Their executables are optional. The solver enforces geometry,
 selection, material and quadrature contracts. This adapter adds no

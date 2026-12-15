@@ -19,3 +19,7 @@ num-traits = "0.2"
 inherits = "release"
 incremental = true
 codegen-units = 256
+
+[[example]]
+name = "physical-grid-cells"
+path = "scripts/experiments/physical_grid_cells.rs"

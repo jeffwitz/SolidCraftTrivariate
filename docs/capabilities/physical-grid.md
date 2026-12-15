@@ -1,10 +1,44 @@
 # Physical C¹ splines integrated on the native atlas
 
-**Capability. Offline experiment.** Use a single quadratic Cartesian B-spline
+**Capability. Automatic native profile.** Use a single quadratic Cartesian B-spline
 space restricted to the solid. Keep the native rational geometry, face
 selections and certification. This is an immersed displacement space with
-fitted quadrature. No alteration of the CAD, stress recovery or change to
-desktop defaults. See the [engineering checks](../reviews/physical-grid.md).
+fitted quadrature. The CAD stays unchanged. Stress comes directly from the displacement
+derivative. See the [mathematical reference](../rtd/reference/cad-to-iga.rst)
+and [engineering checks](../reviews/physical-grid.md).
+
+## Selection and reproduction of the default
+
+For a complete `native_feature_v1` input, the common driver selects
+`physical_q2_c1` on the implicit Rust path at h0. The desktop certified
+profile makes the same choice for automatic continuity. Certification
+and history replay run in Rust. Assembly and sparse solution require
+NumPy and SciPy. A new detached study proposes q12. Existing studies
+keep their order. The grid tries 21 intervals on the longest axis, then
+decreases the count until the base-paired full lattice has at most
+5,500 independent scalar coefficients. This is a cost limit, not a
+resolution guarantee. The job order controls volume and face integration.
+
+```sh
+cargo build --release --locked --offline --example physical-grid-cells --example solve_polynomial_native
+D=docs/results/tutorial-pocket
+python3 scripts/solve_native.py --engine rust --model "$D/feature.json" --job "$D/job.json" --output build/physical-pocket
+PYTHONPATH=scripts:scripts/experiments OPENBLAS_NUM_THREADS=1 python3 -m unittest discover -s tests -p 'test_physical*.py'
+```
+
+Use a fresh output directory. Inspect `commands.json` and `result.json`.
+Before assembly, unsupported load or support patterns, q below four or an
+incompatible clamp plane select the fitted route with an explicit reason.
+An invalid history, failed certificate, integration, factorization or
+equilibrium check stops the study. A changed input hash prevents export.
+No automatic retry after a numerical failure.
+
+Use `--no-auto-continuity` for fitted C⁰ or explicitly specify
+`--field certified-polynomial-q2-c0 --auto-continuity` without `--desktop`
+for the fitted selective study. Explicit h refinement, custom subdivisions,
+tensor-only integration and stiffness export retain fitted semantics.
+`SCT_PHYSICAL_GRID=off` disables the physical choice. Existing explicit
+CLI modes and external engines keep their separate contracts.
 
 ## Reason for the change
 
@@ -38,7 +72,7 @@ physical stress singularity or guarantee that a smooth field is accurate.
   feature. No partial selectors. The base normal and first base tangent
   define the right-handed grid frame. The longest side of the projected
   control box receives the requested count. Round the other counts in
-  proportion, at least three. Counts and volume order are explicit.
+  proportion, at least three. Fixed-grid comparison runs supply the count explicitly.
 * Reject missing planes, other full faces on that plane, missing boundary
   coverage, nonpositive interior measures, missing extension stencils,
   unsupported partitions, failing factorization, force imbalance or
@@ -78,7 +112,7 @@ sample weight sum is not an exact material fraction. Check quadrature
 sensitivity on the field as well as on energy. Load order is the larger
 of job order and volume order. Solve the reduced system by sparse LU.
 
-## Reproduction
+## Reproducing the separate fixed-grid comparisons
 
 Use a study directory D with feature.json and job.json. No prior displacement
 solution is required. Use NumPy and SciPy, scikit-fem for the optional local

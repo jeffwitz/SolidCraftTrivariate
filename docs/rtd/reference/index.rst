@@ -1,11 +1,24 @@
 Technical reference
 ===================
 
+Start with :doc:`cad-to-iga` for the mathematical path from a volume
+contract to displacement, stress and verification.
+
 Find a chapter by shape, or jump to the :doc:`current-capabilities`
 and the :doc:`catalog`. The :doc:`kernel-philosophy` guide connects
 design operations to persistent NURBS volumes.
 
 .. container:: atlas-index
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/material-partition.svg
+         :alt: Three partitions of one material domain
+         :target: cad-to-iga.html
+
+      :doc:`From CAD to IGA <cad-to-iga>`
+
+      Geometry contracts, singularities and physical spline fields.
 
    .. container:: atlas-card
 
@@ -130,6 +143,7 @@ design operations to persistent NURBS volumes.
 .. toctree::
    :maxdepth: 2
 
+   cad-to-iga
    singular-maps
    current-capabilities
    native-feature-history

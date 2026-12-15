@@ -9,7 +9,21 @@ fn main() -> Result<(), &'static str> {
     let value = parse(&std::fs::read_to_string(path).map_err(|_| "read feature")?)?;
     let body = NurbsBody::from_json(value.field("body")?)?;
     body.validate_structure()?;
-    let spans = body.certified_spans(200_000)?;
+    let budget = if let Some(limit) = std::env::args().nth(2) {
+        use solidcraft_trivariate::section_patches::NativeFeature;
+        let feature = NativeFeature::from_json(&value)?;
+        if feature.definition_body()?.to_json() != body.to_json() {
+            return Err("native mechanical definition does not reproduce the stored body");
+        }
+        limit.parse().map_err(|_| "invalid cell budget")?
+    } else {
+        // Standalone diagnostics also accept a derived atlas without history.
+        200_000
+    };
+    let spans = body.certified_spans(budget)?;
+    if spans.len() > budget {
+        return Err("certified cell budget exceeded");
+    }
     for s in spans {
         let domain = s
             .source

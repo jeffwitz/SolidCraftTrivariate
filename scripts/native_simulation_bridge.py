@@ -244,6 +244,10 @@ class Companion:
                     "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
             if key in summary:
                 meta[key] = summary[key]
+        if summary.get("field_basis") == "physical_q2_c1":
+            meta.update(engine=summary["engine"], field=summary["field_basis"], grid=summary["frame"]["n"])
+        if summary.get("physical_grid_unavailable"):
+            meta["physical_grid_unavailable"] = summary["physical_grid_unavailable"]
         if "target_relative_residual" in summary:
             meta.update(target_relative_residual=summary["target_relative_residual"],
                         relative_residual=summary["relative_residual"])
@@ -270,6 +274,10 @@ class Companion:
             message += f" Calcul : {data['simulation_seconds']:.2f} s."
         if state == "complete" and data.get("auto_continuity"):
             message += f" C¹ : {data['c1_faces']} · C⁰ : {data['c0_only_faces']} · {data['free_dofs']} DDL libres."
+        if state == "complete" and "grid" in data:
+            message += " Grille physique C¹ · " + " × ".join(map(str, data["grid"]))
+        if state == "complete" and "physical_grid_unavailable" in data:
+            message += " Q2 sur les cartes · " + data["physical_grid_unavailable"]
         receipt = self.status(state, message, **data)
         write_json(self.receipt, receipt)
         if "folder" in data:

@@ -16,6 +16,9 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, 
 
     run_dir = Path(run_dir)
     result = _read(run_dir / "result.json")
+    if result.get("field_basis") == "physical_q2_c1":
+        from physical_desktop import evaluator
+        extended_sampler = evaluator(result, feature_path, job_path)
     if (result.get("face_extensions") or result.get("field_basis") == "experimental_affine_rational") and extended_sampler is None:
         raise ValueError("use the extended field evaluator for this trial")
     if extended_sampler is not None:

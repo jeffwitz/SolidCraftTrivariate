@@ -1,4 +1,4 @@
-"""Offline fitted-domain integration of an unfitted physical spline space."""
+"""Fitted-domain integration of an unfitted physical spline space."""
 
 from itertools import product
 from pathlib import Path
@@ -12,6 +12,11 @@ from scipy.spatial import cKDTree
 from affine_space import prepare, basis, boundary, grid
 from native_analysis.traction_jump import face_pairs
 from trace_lift import stiffness
+
+
+class OutsideProfile(ValueError):
+    """Geometry outside the planar-clamp profile, before assembly."""
+
 
 OFF = np.array(list(product(range(3), repeat=3)))
 
@@ -60,13 +65,19 @@ def make_frame(parents, faces, count):
     coords = (points - ref) @ axes
     lo = coords.min(0)
     size = coords.max(0) - lo
+    if count is None:
+        # Keep the entire bounding grid below 16,500 free components.
+        for count in range(21, 2, -1):
+            nx, ny, nz = np.maximum(3, np.rint(count * size / size.max()).astype(int))
+            if (nx + 2) * (ny + 2) * (nz + 1) <= 5500:
+                break
     if np.any(size <= 0) or count < 3:
         raise ValueError("empty domain or insufficient resolution")
     for c, k, t in faces:
         shape = np.array(c["field_degrees"]) + 1
         face = np.take(np.array(c["field_xyz"]).reshape(*shape, 3), -t, axis=k)
         if np.max(abs((face - ref) @ normal - lo[2])) > 1e-10 * size.max():
-            raise ValueError("requires one exterior planar base clamp")
+            raise OutsideProfile("requires one exterior planar base clamp")
     n = np.maximum(3, np.rint(count * size / size.max()).astype(int))
     return dict(n=n, axes=axes, h=size / n, origin=ref + axes @ lo)
 
@@ -162,6 +173,17 @@ def native_rule(c, frame, q, face=None):
         else:
             length = np.linalg.norm(np.diff(pts, axis=k), axis=-1).sum(axis=k).max()
             rules.append(gauss(max(1, int(np.ceil(length - 1e-9))), q))
+
+    # Bound scratch memory independently of the size of one CAD span.
+    def blocks(rule):
+        x, w = rule
+        return [(x[i : i + 64], w[i : i + 64]) for i in range(0, len(x), 64)]
+
+    for block in product(*map(blocks, rules)):
+        yield evaluate_rule(c, deg, net, block, face)
+
+
+def evaluate_rule(c, deg, net, rules, face):
     # Sum factorisation on the homogeneous geometry control net.
     factors = []
     for (x, _), d in zip(rules, deg):
@@ -212,8 +234,7 @@ def moments(frame, cells, q):
     n = frame["n"]
     m = np.zeros((np.prod(n), 125))
     samples = 0
-    for c in cells:
-        x, w = native_rule(c, frame, q)
+    for x, w in (b for c in cells for b in native_rule(c, frame, q)):
         ijk, t = locate(frame, x)
         samples += len(t)
         ids = np.ravel_multi_index(ijk.T, n)
@@ -329,7 +350,7 @@ def check_plane(cells, faces, frame):
                 <= 1e-10 * max(frame["h"] * frame["n"])
                 and (id(c), k, t) not in clamped
             ):
-                raise ValueError("unselected face on clamp plane")
+                raise OutsideProfile("unselected face on clamp plane")
 
 
 def prepare_grid(body, cells, job, count, q, threshold):
@@ -406,8 +427,12 @@ def solve(body, cells, job, count, q, threshold):
     P = sparse.kron(clamp(ext, good, n), sparse.eye(3), format="csr")
     force = np.zeros((np.prod(n + 2), 3))
     area = 0.0
-    for c, k, t in boundary(body, cells, load["select"]["feature"]):
-        x, w = native_rule(c, frame, max(q, job["order"]), (k, t))
+    faces = boundary(body, cells, load["select"]["feature"])
+    for x, w in (
+        b
+        for c, k, t in faces
+        for b in native_rule(c, frame, max(q, job["order"]), (k, t))
+    ):
         ijk, xi = locate(frame, x)
         v, _ = shapes(xi, frame["h"])
         force += np.outer(

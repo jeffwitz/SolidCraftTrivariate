@@ -4,6 +4,9 @@ Singular maps and certified Rust elasticity
 Scope
 -----
 
+Read :doc:`cad-to-iga` to compare fitted and physical gradients. The
+following quadrature table applies to **fitted** displacements.
+
 ``certified-polynomial-q2-c0`` uses three displacement components and
 27 scalar nodal slots per temporary cell. The native NURBS degree and
 weights are independent of this polynomial field. The certificate is

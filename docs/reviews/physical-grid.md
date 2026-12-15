@@ -1,6 +1,6 @@
 # Crossed solid on an independent physical grid
 
-Engineering reception of the [offline physical spline](../capabilities/physical-grid.md).
+Engineering reception of the [physical spline](../capabilities/physical-grid.md).
 The source is the [original crossed cut study](../blockers/2026-12-15-crossed-load-residual.md)
 with feature digest 64a38bb01fa67c2da6517b81360361959d0a5316b2637506dc2607e2a2af6e81.
 The alternative is the [bounded transition](../capabilities/tip-transition.md)
@@ -68,3 +68,47 @@ The local archive under ~/solidcraft-artifacts/physical-grid-c1/ retains
 the input models, coefficients, checks, VTU, FieldCraft study and digests.
 The FieldCraft CLI reopened the embedded study and the desktop displayed
 the point von Mises range up to 7.140 MPa.
+
+## Automatic profile reception
+
+Starting from fd71b701 with the automatic profile change, the common
+driver on the original feature and job selected the 13 × 21 × 13 grid
+with 14,316 free components. At volume and load order 16 the result
+gave 1.7537131863 N mm, projected residual 3.61e−14 and reaction
++3066.947842 N in Z. There were 44,752,896 volume samples. The maximum
+Frobenius difference against the order-12 field on its original 213,346
+points was 0.0129665 MPa. A 4 × 4 check on the paired faces gave an
+interparent RMS traction jump of 1.82e−15 MPa. These checks do not
+establish peak convergence. The maximum point value in this export was
+7.14009 MPa. The two cuts in the [reference](../rtd/reference/cad-to-iga.rst)
+use the intersection triangles of the undeformed VTU, with linear
+interpolation of point von Mises and no cross-chart averaging.
+
+The automatic companion on the five-parent tutorial feature at q8
+produced a VTU with 14,544 free components and 24 paired faces.
+The detached installed study at q12 produced a FieldCraft archive on
+the same input with the same count and an RMS parent traction jump
+of 6.27e−16 MPa. These are command-path checks without GUI assertions.
+The helper history and cell budget failures, explicit opt-out, recorded
+preflight switch and stale job are exercised by test_physical_default.py.
+
+Reproduce the two sections with the original input directory D and
+a fresh output directory. NumPy, SciPy, VTK and Matplotlib are required
+along with the binaries described in the capability. The local archive
+under ~/solidcraft-artifacts/physical-default/crossed/ retains both input
+files, solver output, VTU, commands and checksums.
+
+```sh
+python3 scripts/solve_native.py --model "$D/feature.json" --job "$D/job.json" \
+  --engine rust --desktop --auto-continuity --field certified-polynomial-q2-c0 \
+  --output build/default-primary
+PYTHONPATH=scripts python3 - "$D" <<'PYTHON'
+import sys
+from pathlib import Path
+from native_result_view import export_result
+folder = Path(sys.argv[1])
+export_result("build/default-primary", folder/"feature.json", folder/"job.json", "rust")
+PYTHON
+MPLBACKEND=Agg python3 scripts/manual_atlas/material_sections.py \
+  build/default-primary/result.vtu docs/rtd/reference/images/material-sections.png
+```

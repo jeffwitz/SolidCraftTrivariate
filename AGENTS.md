@@ -1,8 +1,10 @@
 # Agent instructions (v2)
 
 Start every session by reading `docs/STATUS.md`. It states the current goal,
-the capability matrix, owner decisions and open blockers. Then read only the
-active contract files that STATUS names for the task. Documents under
+the capability matrix, owner decisions and open blockers. For CAD and IGA,
+follow [the priority reading path](#first-reference-for-geometry-and-mechanics)
+below before choosing an approach. Then read the active contract files
+that STATUS names for the task. Documents under
 `docs/archive/` and `docs/LUNA.md` are historical references, not active
 instructions. The T-spline research draft is deferred and is not an active
 contract.
@@ -31,6 +33,40 @@ Working rules added on 2026-12-05 (owner):
   the tiers. Use a Cargo target directory private to each worktree and do
   not edit sources while a test command of that worktree runs.
 - Tie every reported test result to the revision it ran on.
+
+## First reference for geometry and mechanics
+
+After `docs/STATUS.md`, **start with `docs/rtd/reference/cad-to-iga.rst`**
+for any work on volume construction, partitions, continuity, quadrature,
+stress or automatic solver selection. Follow the relevant sections below
+before proposing a new representation or inferring a rule from a test part.
+The reference explains the reasoning. The active capability and decision
+records set the admitted class. Desktop controls and old trials can change.
+
+* **Material and provenance (sections 1–3).** Read `proof-contract.rst`,
+  `exact-arithmetic.rst` and `exact-interfaces.rst` in the same directory.
+  Trace a region to its parent, orientation and design identity. Inspect
+  `src/nurbs_body/views.rs`. Keep temporary cuts out of the design history.
+* **Regularity and fields (4–6).** Read `singular-maps.rst`,
+  `edge-continuity.rst`, `docs/decisions/2026-11-30-cad-first-singular-geometry.md`
+  and `docs/capabilities/automatic-q2-continuity.md`. Check the actual map
+  class and basis against `src/nurbs_body/map_class.rs` and
+  `src/extracted_space/quadrature.rs`. A quadrature rule cannot repair a
+  nonintegrable function or make a compressed fitted gradient accurate.
+* **Physical space and verification (7–12).** Consult
+  `docs/capabilities/physical-grid.md` and `docs/reviews/physical-grid.md`
+  before changing defaults or reviving a fitted stress correction. Check
+  `scripts/solve_native.py`, `scripts/physical_desktop.py` and
+  `scripts/experiments/physical_grid.py`. Run `tests/test_physical_grid.py`
+  and `tests/test_physical_default.py` as specified in the capability.
+  Retain failed controls. Compare direct tensor values, equilibrium,
+  support selection and quadrature sensitivity separately from seam jumps.
+
+Derive automatic choices from verified domains, correspondences, map
+bounds and the requested physical problem. State which inputs are exact,
+bounded or sampled. Keep the mathematical chapter independent of the UI.
+Put commands, current controls and packaging in how-to and capability files.
+Update the chapter and its diagrams when the underlying reasoning changes.
 
 ## 1. Declare the kind of work
 

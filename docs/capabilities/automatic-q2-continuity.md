@@ -2,10 +2,10 @@
 
 **Capability.** Optional on the certified Rust path only. Start from the
 existing conforming temporary cells, unchanged native geometry, existing
-material, supports, loads and Gauss/Duffy plan. SolidCraft 0.6.20 plugin studies and new FieldCraft studies request
-selective C¹ by default with the certified Rust engine. Unchecked, the
-same control requests C⁰. The reference CLI keeps C⁰ unless requested.
-The `scripts/solve_native.py --desktop` profile defaults to selective C¹.
+material, supports, loads and Gauss/Duffy plan. For a new automatic native study the common driver first selects
+[physical C¹](physical-grid.md) when eligible at h0. This contract
+describes the fitted option. Disabling automatic continuity requests
+fitted C⁰. The direct Rust executable keeps its existing field options.
 The h level stays independent. A single uniform 3D split creates eight
 times as many cells, even where no gradient constraints are admissible.
 Neither visual smoothing nor an edit to the parent knots is involved.

@@ -1,7 +1,8 @@
 Automatic displacement continuity
 =================================
 
-For the certified Rust Q2 path, see :doc:`edge-continuity`. The examples
+For the overall choice between a fitted and an immersed space see
+:doc:`cad-to-iga`. For the fitted certified Rust Q2 path, see :doc:`edge-continuity`. The examples
 below describe the separate automatic field compiler used by ``solve-job``.
 
 For a homogeneous bonded elastic solid, give the native solver a geometry model,

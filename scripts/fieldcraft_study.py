@@ -159,7 +159,7 @@ def new_study(path):
         young=70000.0,
         nu=0.33,
         traction=[0.0, 0.0, -1.0],
-        order=8,
+        order=12,
         analysis_h_level=0,
         analysis_subdivisions=1,
         auto_continuity=True,
@@ -292,7 +292,11 @@ def execute(folder, data, mode):
     from native_analysis.traction_jump import measure
 
     try:
-        diagnostic = measure(f["body"], result, read_json(job)["material"])
+        kwargs = {}
+        if result.get("field_basis") == "physical_q2_c1":
+            from physical_desktop import evaluator
+            kwargs["evaluator"] = evaluator(result, feature, job)
+        diagnostic = measure(f["body"], result, read_json(job)["material"], **kwargs)
     except (ValueError, ArithmeticError) as error:
         diagnostic = {"unavailable": str(error)}
     write_json(out / "traction-jumps.json", diagnostic)
@@ -301,8 +305,8 @@ def execute(folder, data, mode):
     status = label("indisponible", "unavailable") if rms is None else f"{rms:.4g} MPa"
     vtu = export_result(solution, feature, job, "rust")
     receipt = dict(
-        engine="rust",
-        field=field,
+        engine=result.get("engine", "rust"),
+        field=result.get("field_basis", field),
         uuid=f["uuid"],
         revision="sha256:" + sha256(feature),
         body_digest=f["body_digest"],
@@ -328,6 +332,12 @@ def execute(folder, data, mode):
         for key in ("continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
             receipt[key] = result[key]
         detail = f"\nC¹ {result['c1_faces']} · " + label("interparents", "between parents") + f" {result['c1_interparent_faces']} · C⁰ {result['c0_only_faces']}"
+    if result.get("field_basis") == "physical_q2_c1":
+        receipt["grid"] = result["frame"]["n"]
+        detail += "\nC¹ · Rust + SciPy · " + " × ".join(map(str, result["frame"]["n"]))
+    if result.get("physical_grid_unavailable"):
+        receipt["physical_grid_unavailable"] = result["physical_grid_unavailable"]
+        detail += "\nQ2 fitted · " + result["physical_grid_unavailable"]
     write_json(out / "receipt.json", receipt)
     archive = out / (out.name + ".fieldcraft")
     export_archive(vtu, receipt, FC / "fieldcraft-cli", archive)

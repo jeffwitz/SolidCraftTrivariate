@@ -1,6 +1,8 @@
 # Project status
 
-**[Physical C¹ splines](capabilities/physical-grid.md)** — Offline native quadrature with an independent immersed displacement grid. [Engineering checks](reviews/physical-grid.md) record the failed fitted tip peaks, the new conditional FEM pass, sensitivity to partition and quadrature, and FieldCraft readback. The loaded-end residual remains nonuniform and the global peak is unqualified. No desktop default or owner decision change.
+**[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
+
+**[Physical C¹ splines](capabilities/physical-grid.md)** — Default for eligible unrefined automatic Rust native studies in the common driver and desktop companions. Rust replays and certifies the native domains. NumPy/SciPy assemble and solve the immersed space. Explicit fitted modes remain available. [Engineering checks](reviews/physical-grid.md) include a crossed-solid q16 solve, comparison at fixed points, and the five-parent study. Earlier entries below describe prior trials. The worst loaded-end traction error, sub-grid coupling and the continuum peak remain open. No new owner decision needed.
 
 **[Automatic sweep selection](capabilities/tip-transition.md#automatic-selection-on-a-native-atlas)** — Local physical frames, endpoint angle checks and isolated refusals on partial joins. Reproduces both bounded transitions on the crossed study. No change on the two pocket regressions. Offline only, the local mechanical failure remains. No owner decision pending.
 

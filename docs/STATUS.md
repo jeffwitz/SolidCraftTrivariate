@@ -1,5 +1,7 @@
 # Project status
 
+**[Local tip partition](capabilities/local-tip-partition.md)** — Four regular volumes preserve the two original extruded cubics in an isolated window. Exact exterior splice and stress comparison remain open. No owner decision pending.
+
 **[Moving T-junction diagnostic](capabilities/tee-speed.md)** — [One-sided alignment transfers poor conditioning](blockers/2026-12-15-tee-speed.md). Five edge candidates remain unqualified. Investigate joint strip repartition. No owner decision pending.
 
 **[Matched transverse trial](blockers/2026-12-15-matched-jets.md)** — Aligned cubic joins repair one internal jump. Both mixed variants fail the local mechanical check. Keep offline and inspect geometric freedom. No owner decision pending.

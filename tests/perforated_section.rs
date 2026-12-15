@@ -959,3 +959,217 @@ fn seeded_balanced_turns() {
         }
     });
 }
+
+fn mixed_cut(
+    scale: i64,
+    turn: bool,
+    offset: i64,
+    depth: i64,
+) -> (NativeFeature, TransverseProfileRequest) {
+    let recipe = parse(include_str!("regressions/perforated_mixed_spans.json")).unwrap();
+    let f = transformed(recipe, 25, 0, scale, turn, offset);
+    let face = f
+        .body()
+        .split_edge_face_regions()
+        .unwrap()
+        .iter()
+        .position(|&i| {
+            f.body().boundary_regions[i]
+                .lineage
+                .field("sketch_entity_id")
+                .and_then(|v| v.text())
+                == Ok("l1")
+        })
+        .unwrap();
+    let corners = [[-11.5, 8.5], [1.5, 8.5], [1.5, 16.5], [-11.5, 16.5]]
+        .map(|[a, b]| [a * scale as f64, b * scale as f64, 1.]);
+    let spans: Vec<_> = (0..4)
+        .map(|i| vec![corners[i], corners[(i + 1) % 4]])
+        .collect();
+    let v = |p: [i64; 3]| p.map(|i| Q::from_integer(i.into()));
+    let req = TransverseProfileRequest {
+        contour: "lateral".into(),
+        profile: closed_profile_from_spans(
+            &spans,
+            &["l5", "l6", "l7", "l8"].map(str::to_string),
+            "lateral",
+        )
+        .unwrap(),
+        sketch_feature: "side".into(),
+        host_entry_face: "front".into(),
+        entry_face_identity: f.lateral_entry_for_host_ordinal(face).unwrap(),
+        frame: PocketFrame {
+            origin: v(if turn {
+                [19 * scale, offset, 0]
+            } else {
+                [offset, -19 * scale, 0]
+            }),
+            x_axis: v(if turn { [0, 1, 0] } else { [1, 0, 0] }),
+            y_axis: v([0, 0, 1]),
+            normal: v(if turn { [1, 0, 0] } else { [0, -1, 0] }),
+        },
+        depth: Q::from_integer((depth * scale).into()),
+    };
+    (f, req)
+}
+
+#[test]
+fn mixed_nurbs_floor_crosses_wall() {
+    for depth in [24, 26] {
+        let (mut f, req) = mixed_cut(1, false, 0, depth);
+        f.set_local_transverse_profile(req).unwrap();
+        let volume = integrate_order(&f, 6);
+        // Original uncut B-spline, clipped to the tool rectangle. See
+        // tests/references/crossed_sweep_volume.py.
+        let expected = if depth == 24 {
+            47009.55336931668
+        } else {
+            46803.56736614137
+        };
+        assert!((volume - expected).abs() < 0.5, "{volume}");
+        for edge in ["l5", "l6", "l7", "l8"] {
+            assert!(
+                f.body().boundary_regions.iter().any(|r| r
+                    .lineage
+                    .field("sketch_entity_id")
+                    .and_then(|v| v.text())
+                    == Ok(edge)),
+                "{edge}"
+            );
+        }
+        f.body().certified_spans(4096).unwrap();
+        let step = f.body().export_step_split_edges().unwrap();
+        assert!(step.len() < 1024 * 1024);
+        assert_eq!(
+            NativeFeature::from_json(&f.to_json()).unwrap().body(),
+            f.body()
+        );
+    }
+}
+
+fn mixed_variation(i: usize, seed: u64) {
+    let scale = 1 + (i % 2) as i64;
+    let (mut f, mut req) = mixed_cut(
+        scale,
+        i % 4 >= 2,
+        (seed % 301) as i64 - 150,
+        24 + (i % 3) as i64,
+    );
+    let extent = scale as f64;
+    let l = -11.5 + (seed % 65) as f64 / 64.;
+    let r = 1.5 + ((seed >> 10) % 97) as f64 / 64.;
+    let z = 8.5 + ((seed >> 20) % 33) as f64 / 32.;
+    let h = 16.5 + ((seed >> 32) % 49) as f64 / 32.;
+    let p = |x: f64, y: f64, w: f64| [x * extent * w, y * extent * w, w];
+    let a = p(l, z, 1.);
+    let b = p(r, z, 1.);
+    let c = p(r, h, 1.);
+    let d = p(l, h, 1.);
+    let weight = if i % 3 == 0 { 0.75 } else { 1. };
+    let degree = 2 + i % 4;
+    let mut lower = vec![a];
+    for j in 1..degree {
+        let t = j as f64 / degree as f64;
+        lower.push(p(l + t * (r - l), z - 4. * t * (1. - t), weight));
+    }
+    lower.push(b);
+    let mut spans = vec![lower, vec![b, c], vec![c, d], vec![d, a]];
+    if i % 5 == 1 {
+        for curve in &mut spans {
+            curve.reverse()
+        }
+        spans.reverse();
+    }
+    req.profile = closed_profile_from_spans(
+        &spans,
+        &["a", "b", "c", "d"].map(str::to_string),
+        &req.contour,
+    )
+    .unwrap();
+    f.set_local_transverse_profile(req)
+        .unwrap_or_else(|e| panic!("case {i}: {e}"));
+    f.body().certified_spans(4096).unwrap();
+    assert_eq!(
+        NativeFeature::from_json(&f.to_json()).unwrap().body(),
+        f.body()
+    );
+}
+
+#[test]
+fn mixed_nurbs_weighted_and_transformed() {
+    for i in [0, 1, 2, 3] {
+        mixed_variation(i, 7);
+    }
+}
+
+#[test]
+#[ignore = "T3 generated mixed-degree profile cuts"]
+fn seeded_mixed_nurbs() {
+    let mut seed = 0x5ca7_61b1_u64;
+    for i in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        mixed_variation(i, seed);
+    }
+}
+
+#[test]
+fn mixed_nurbs_rollback_on_unsupported_wall() {
+    let (mut f, mut req) = mixed_cut(1, false, 0, 24);
+    let saved = f.to_json();
+    let points = [
+        [-10., 8., 1.],
+        [1., 8., 1.],
+        [1., 15., 1.],
+        [-5., 15., 1.],
+        [-5., 13., 1.],
+        [-10., 13., 1.],
+    ];
+    let lines: Vec<_> = (0..points.len())
+        .map(|i| vec![points[i], points[(i + 1) % points.len()]])
+        .collect();
+    req.profile = closed_profile_from_spans(
+        &lines,
+        &["a", "b", "c", "d", "e", "f"].map(str::to_string),
+        &req.contour,
+    )
+    .unwrap();
+    assert_eq!(
+        f.set_local_transverse_profile(req).err(),
+        Some("crossing_interior_jump")
+    );
+    assert_eq!(f.to_json(), saved);
+}
+
+#[test]
+fn mixed_nurbs_quadrants() {
+    let (mut f, mut req) = mixed_cut(1, false, 0, 26);
+    // Rational quarter arcs with stationary projection at each tip.
+    let controls = [
+        (1, 0, 1),
+        (1, 1, 1),
+        (0, 2, 2),
+        (-2, 2, 2),
+        (-4, 0, 4),
+        (-4, -4, 4),
+        (0, -8, 8),
+        (8, -8, 8),
+        (16, 0, 16),
+    ]
+    .map(|(x, y, w)| [(4 * x - 4 * w) as f64, (4 * y + 12 * w) as f64, w as f64]);
+    let arcs = (0..4)
+        .map(|i| controls[2 * i..=2 * i + 2].to_vec())
+        .collect::<Vec<_>>();
+    req.profile = closed_profile_from_spans(
+        &arcs,
+        &["p", "q", "r", "s"].map(str::to_string),
+        &req.contour,
+    )
+    .unwrap();
+    f.set_local_transverse_profile(req).unwrap();
+    f.body().certified_spans(4096).unwrap();
+    f.body().export_step_split_edges().unwrap();
+    assert_eq!(
+        NativeFeature::from_json(&f.to_json()).unwrap().body(),
+        f.body()
+    );
+}

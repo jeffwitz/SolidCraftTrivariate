@@ -117,6 +117,12 @@ fn accumulate(row: &mut Wide, other: &Wide, factor: &Q) {
     }
 }
 pub(super) fn kernel(n: usize, eq: &[Row]) -> Result<(Vec<Row>, Vec<usize>)> {
+    #[cfg(test)]
+    if std::env::var_os("SCT_TRACE_OPERATOR").is_some()
+        && std::env::var_os("SCT_TRACE_FLOAT").is_some()
+    {
+        return super::trace_float::trial(n, eq);
+    }
     let mut pivot: Vec<Option<Wide>> = vec![None; n];
     let mut order: Vec<usize> = Vec::new();
     let mut rank = vec![usize::MAX; n];

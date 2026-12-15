@@ -92,6 +92,10 @@ def measure(body, result, material, order=4):
         a = np.cross(j[:, :, (k + 1) % 3], j[:, :, (k + 2) % 3]) * (2 * t - 1)
         return xyz, u, s, a
 
+    def mises(stress):
+        dev = stress - np.trace(stress, axis1=1, axis2=2)[:, None, None] * np.eye(3) / 3
+        return np.sqrt(1.5 * (dev**2).sum(axis=(1, 2)))
+
     records = []
     for a, b, o, inter in face_pairs(body, cells):
         q = uv.copy()
@@ -119,6 +123,7 @@ def measure(body, result, material, order=4):
                 second=b,
                 between_parents=inter,
                 area_mm2=float(area),
+                vm_jump_mpa=float(np.abs(mises(s1) - mises(s2)).max()),
                 rms_mpa=float(np.sqrt(sq / area)),
                 max_u_jump_mm=float(np.linalg.norm(u1 - u2, axis=1).max()),
             )

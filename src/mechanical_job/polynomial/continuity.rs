@@ -1,5 +1,8 @@
 //! Sufficient exact C1 test on oriented, conforming Q2 faces.
 mod shear;
+#[cfg(test)]
+#[path = "../../../tests/references/trace_float.rs"]
+mod trace_float;
 use super::{index, Cell, Result, Space};
 use crate::{
     constraint_system::{Lift, LiftLine, Ratio},
@@ -113,6 +116,14 @@ pub(super) struct Plan {
 }
 
 pub(super) fn plan(body: &NurbsBody, s: &Space) -> Result<Plan> {
+    with_clamp(body, s, std::iter::empty())
+}
+
+pub(super) fn with_clamp(
+    body: &NurbsBody,
+    s: &Space,
+    fixed: impl Iterator<Item = usize>,
+) -> Result<Plan> {
     let mut faces = BTreeMap::<[usize; 9], Vec<Face>>::new();
     let mut nets = vec![];
     let sources = body
@@ -143,7 +154,9 @@ pub(super) fn plan(body: &NurbsBody, s: &Space) -> Result<Plan> {
             }
         }
     }
-    let mut rows = vec![];
+    let mut rows = fixed
+        .map(|i| Row::from([(i, Ratio::one())]))
+        .collect::<Vec<_>>();
     let mut pairs = Vec::new();
     let mut candidates = Vec::new();
     let mut inter = 0;

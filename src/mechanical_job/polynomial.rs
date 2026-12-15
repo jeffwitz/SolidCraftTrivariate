@@ -472,7 +472,21 @@ fn run_geometry(
         field,
     )?;
 
-    let continuity = auto.then(|| continuity::plan(body, &space)).transpose()?;
+    let continuity = auto
+        .then(|| {
+            #[cfg(test)]
+            if attach.is_some()
+                && std::env::var_os("SCT_TRACE_OPERATOR").is_some()
+                && std::env::var_os("SCT_TRACE_FLOAT").is_some()
+            {
+                if fixed[0] != fixed[1] || fixed[1] != fixed[2] {
+                    return Err("trace trial requires a full clamp");
+                }
+                return continuity::with_clamp(body, &space, fixed[0].iter().copied());
+            }
+            continuity::plan(body, &space)
+        })
+        .transpose()?;
     let hierarchy = local
         .map(|(focus, target)| thb::build(&space, steps, focus, target, &fixed))
         .transpose()?;
@@ -572,6 +586,67 @@ fn run_geometry(
         |i, p| space.cells[i].sample(p),
         |_| [0.; 3],
     )?;
+    #[cfg(test)]
+    if attach.is_some() && std::env::var_os("SCT_TRACE_OPERATOR").is_some() {
+        let k = &assembly.stiffness;
+        let zeros = vec![0.; space.ndof * 3];
+        let mut cells = Vec::new();
+        for c in &space.cells {
+            let mut cell = cell_output(c, body, &zeros, true, false, lambda, mu)?;
+            if let Json::Object(fields) = &mut cell {
+                fields.insert("scalar_dofs".into(), numbers(c.dofs));
+            }
+            cells.push(cell);
+        }
+        return Ok(object([
+            (
+                "fixed",
+                Json::Array(fixed.iter().map(|ids| numbers(ids.iter())).collect()),
+            ),
+            ("sampled_cells", Json::Array(cells)),
+            (
+                "base_pairs",
+                Json::Array(
+                    continuity
+                        .as_ref()
+                        .unwrap()
+                        .pairs
+                        .iter()
+                        .map(|p| numbers(p))
+                        .collect(),
+                ),
+            ),
+            (
+                "basis",
+                Json::Array(
+                    lifts[0]
+                        .lines
+                        .iter()
+                        .map(|l| {
+                            Json::Array(
+                                l.terms
+                                    .iter()
+                                    .map(|&(i, r)| Json::Array(vec![n(i), n(val(r))]))
+                                    .collect(),
+                            )
+                        })
+                        .collect(),
+                ),
+            ),
+            ("offsets", numbers(k.offsets.iter())),
+            ("columns", numbers(k.columns.iter())),
+            (
+                "blocks",
+                Json::Array(
+                    k.values
+                        .iter()
+                        .map(|m| numbers(m.iter().flatten()))
+                        .collect(),
+                ),
+            ),
+            ("nodal_load_n", numbers(force.iter())),
+        ]));
+    }
     let solution = solve_constrained(
         &assembly.stiffness,
         lifts.each_ref(),

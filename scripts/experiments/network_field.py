@@ -28,7 +28,7 @@ def residual(net, rail, data, x):
 
 
 def delta(cell, data, x):
-    net = np.asarray(cell["u_mm"]).reshape(3, 3, 3, 3)
+    net = np.asarray(cell["u_mm"]).reshape(3, 3, 3, -1)
     rails = cell["rails"]
     b, hb = rails[0][1]
     v = 1 - x[:, b] if hb else x[:, b]

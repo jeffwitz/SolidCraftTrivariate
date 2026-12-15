@@ -135,3 +135,99 @@ solution or to gradient jumps. Check the physical traces separately.
 
 A converged algebraic residual does not qualify local stress peaks. Check
 one-sided traces at remaining C⁰ interfaces, especially on thin spans.
+
+## Experimental numerical trace extension
+
+A separate test worker starts with a matching h0 rail-network study,
+its native feature and its mechanical job (homogeneous, fully clamped
+support and nonzero traction). It reuses the certified cell layout,
+material, existing rail corrections and Gauss/Duffy assembler. The
+desktop defaults and persistent CAD data stay unchanged.
+
+For each paired face of the temporary conforming partition, transport the
+face coordinates through the declared flips and permutation. The C⁰
+space shares the displacement trace. For a common physical normal n, form
+the difference of the two rows of directional derivatives
+`dN/dξ · J⁻¹ n`. Use the real rational geometry and include denominator
+and rail correction derivatives in the field. Merge shared columns and
+normalize each difference row. A zero normal derivative difference then
+completes the tangential derivatives already shared by a smooth trace.
+
+Keep the exact geometric transition tests. For other faces, use pivoted QR
+on 7 × 7 interior Gauss sites with a numerical rank threshold of 1e-9.
+A tensor Q2 face provides nine scalar transverse modes. The automatic
+trial takes faces of rank at most nine and also tests extreme changes
+of normal scale. Measure thickness as the reciprocal norm of the
+corresponding row of the inverse Jacobian at the face center. Use the
+larger of the two reciprocal thickness ratios. Split at the largest
+multiplicative gap only when it spans at least two decades and the
+upper group begins at or above the inverse square root of the rank
+threshold. This last rule is an experimental conditioning heuristic.
+Higher rank can constrain displacement traces as well as derivatives.
+Even small ranks on individual faces can lock a connected component.
+
+Project the extra rows through the existing lift. In the automatic trial
+look for a separated tail of singular values both on each face (after
+the first nine modes) and on the projected network (from the first mode).
+On the network divide by the largest singular value first, since the
+coefficient lift can amplify all rows. At the first drop by a factor
+of at least 100 from a value ≥1e-9 to a value ≤1e-7, retain the leading
+rank. Otherwise use the pivot cutoff above on the face or the relative
+singular value cutoff on the network. Restrict the dense network check
+to touched columns and at most 4096 rows and columns each. Choose
+actual independent rows by pivoted QR and eliminate in sparse batches.
+The separate face and network checks matter. Individually well-resolved
+rows can be nearly dependent after projection through earlier joins.
+
+With `--float`, include support equations before
+elimination and check the normalized residual of the geometric constraints
+before packing the coefficients with the existing bounded rational
+conversion. A further check on *all* selected faces applies the resulting
+basis to 23 separate seeded points per face. Reject nonfinite or excessive
+normalized defects (>1e-6), incompatible incidences, inconsistent clamps,
+excessive fill, failed factorization, nonpositive work or relative projected
+residual above 1e-8. These checks give numerical evidence only. They
+cannot certify an identity on the complete face or exclude locking.
+The experiment uses SciPy for the reduced linear solve.
+
+Directional h refinement links tangential axes across each oriented
+incidence. Exclude components touching lifted, weighted or singular cells.
+Increment the number of equal intervals on the eligible direction with the
+largest physical corner chord times the square root of its cell count
+divided by its present interval count. Limit each direction to 32 intervals.
+Subdivide the temporary cells using rational restrictions. The study copy
+raises its cell budget to accommodate the explicit split request.
+Recompute the trace classification after subdivision. A coarse face counts
+as matched only if every child face matches. Report new internal faces
+separately. Split counts are increments across directional components,
+not uniform h levels.
+
+Run from the repository root with an existing study directory containing
+`feature.json`, `job.json` and the matching `solution/result.json`.
+Use a fresh destination for each run. Keep large operators outside Git.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 PYTHONPATH=scripts
+mkdir -p build/trace
+python3 scripts/experiments/run_trace_trial.py "$study" build/trace/coarse
+python3 scripts/experiments/trace_solve.py build/trace/coarse base
+python3 scripts/experiments/trace_check.py build/trace/coarse base
+python3 scripts/experiments/run_trace_trial.py "$study" build/trace/six --splits 6
+python3 scripts/experiments/run_trace_trial.py "$study" build/trace/fine --splits 24 --float --vtu
+python3 -m unittest discover -s tests -p test_trace_jets.py
+cargo test --profile iter --lib automatic_continuity
+```
+
+The seeded suite checks 50 translated, axis-permuted and scaled shears,
+including oriented neighbours, affine modes, withheld points, mismatched
+geometry refusals, scale screening and split accounting. Inspect
+`auto.json` and `auto-audit.json`. The latter samples the two one-sided
+stresses on a separate 4 × 4 grid and probes open cells at increasing
+proximity to their boundaries. Neither a jump nor a sampled maximum is an
+error estimate. The optional `full` and `rail` trials use the
+initial QR-only method as negative controls for overconstraint. Never infer admissibility from solver convergence.
+
+The optional `--vtu` switch uses the native VTK exporter and requires
+the Python VTK bindings. It writes `auto.vtu` with independent samples
+on opposite sides of a cell interface. See the [locking
+diagnostic](../blockers/2026-12-15-full-jet-locking.md) for limits on use.

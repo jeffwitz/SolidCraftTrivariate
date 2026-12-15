@@ -204,3 +204,54 @@ fn install(s: &mut Space) -> Result<()> {
     }
     Ok(())
 }
+
+type Cuts = BTreeMap<usize, [usize; 3]>;
+pub(super) fn split_plan() -> Result<Cuts> {
+    let mut cuts = Cuts::new();
+    if let Some(path) = env::var_os("SCT_TRACE_CUTS") {
+        for line in fs::read_to_string(path)
+            .map_err(|_| "missing cut plan")?
+            .lines()
+        {
+            let v = line
+                .split_whitespace()
+                .map(|x| x.parse::<usize>().map_err(|_| "invalid cut count"))
+                .collect::<Result<Vec<_>>>()?;
+            let [id, a, b, c] = v[..] else {
+                return Err("invalid trace cut plan");
+            };
+            if cuts.insert(id, [a, b, c]).is_some() {
+                return Err("duplicate trace cut");
+            }
+        }
+    }
+    Ok(cuts)
+}
+pub(super) fn split_bounds(
+    cuts: &Cuts,
+    id: usize,
+    bounds: [[Ratio; 2]; 3],
+    rails: &[[(usize, bool); 2]],
+) -> Result<Vec<[[Ratio; 2]; 3]>> {
+    let Some(&steps) = cuts.get(&id) else {
+        return Ok(vec![bounds]);
+    };
+    if !rails.is_empty() || steps.iter().any(|&v| !(1..=32).contains(&v)) {
+        return Err("unsupported trace cuts");
+    }
+    let mut out = vec![];
+    for at in crate::exact::spline_tensor::coordinates(steps) {
+        let mut child = bounds;
+        for a in 0..3 {
+            let [lo, hi] = bounds[a];
+            for j in 0..2 {
+                child[a][j] = lo.checked_add(
+                    hi.checked_sub(lo)?
+                        .checked_mul(Ratio::new((at[a] + j) as i128, steps[a] as i128)?)?,
+                )?;
+            }
+        }
+        out.push(child);
+    }
+    Ok(out)
+}

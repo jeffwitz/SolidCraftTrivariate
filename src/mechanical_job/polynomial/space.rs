@@ -167,6 +167,8 @@ pub(super) fn build_certified_at_level(
 }
 
 pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize) -> Result<Space> {
+    #[cfg(test)]
+    let splits = super::local_weight_probe::split_plan()?;
     let certified = budget.is_some();
     let mut by_parent = BTreeMap::<String, Vec<_>>::new();
     if let Some(budget) = budget {
@@ -210,7 +212,19 @@ pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize)
                     .as_ref()
                     .map(|c| c.parts())
                     .unwrap_or((&[], None, None));
-            for restricted in super::refinement::subcells(&source, bounds, rails, steps)? {
+            #[cfg(test)]
+            let restrictions = {
+                let mut pieces = Vec::new();
+                for child in
+                    super::local_weight_probe::split_bounds(&splits, cells.len(), bounds, rails)?
+                {
+                    pieces.extend(super::refinement::subcells(&source, child, rails, steps)?);
+                }
+                pieces
+            };
+            #[cfg(not(test))]
+            let restrictions = super::refinement::subcells(&source, bounds, rails, steps)?;
+            for restricted in restrictions {
                 let coords = restricted.domain.map(|[a, b]| {
                     let lo = q(a);
                     let hi = q(b);

@@ -458,6 +458,7 @@ def solve(
     enrich=False,
     product=False,
     protect=False,
+    schur=False,
 ):
     import json
     from trace_solve import project_operator
@@ -465,6 +466,10 @@ def solve(
     def read(key):
         return json.loads((folder / (key + ".json")).read_bytes())
 
+    if schur and not (
+        protect and product and mixed and gamma > 0 and not screen and not center
+    ):
+        raise ValueError("Schur requires mixed protected products and positive balance")
     body = read("feature")["body"]
     job = read("job")
     cells = read("auto")["sampled_cells"]
@@ -485,6 +490,7 @@ def solve(
 
         keys, omitted = choose(cells, p, True) if protect else (choose(cells, p), None)
         diag["product_modes"] = len(keys) + (6 if protect else 0)
+        local_count = p.shape[1] + len(keys)
         p = attach(cells, p, keys, omitted)
         _, f = conditions_load(body, cells, job, p)
     print("free", p.shape[1] * 3, "nnz", p.nnz, flush=True)
@@ -494,11 +500,19 @@ def solve(
 
         factors = [] if mixed else None
         kp, fp = balance(body, cells, job, k, f, gamma, q, center, factors)
+        if schur and not factors:
+            raise ValueError("no mixed factors")
         if factors:
             from affine_mixed import project_mixed
 
             res, u = project_mixed(
-                kp, fp, p, factors, gamma * job["material"]["young_mpa"], base
+                kp,
+                fp,
+                p,
+                factors,
+                gamma * job["material"]["young_mpa"],
+                base,
+                3 * (p.shape[1] - local_count) if schur else 0,
             )
         else:
             res, u = project_operator(kp, fp, p, base)
@@ -530,6 +544,8 @@ def solve(
         name = "product-" + name
     if protect:
         name = "protected-" + name
+    if schur:
+        name = "schur-" + name
     res.update(
         load_order=job["order"],
         sampled_cells=cells,
@@ -558,10 +574,13 @@ if __name__ == "__main__":
         "enrich",
         "product",
         "protect",
+        "schur",
     ]:
         parser.add_argument("--" + flag, action="store_true")
     parser.add_argument("--balance", type=float, default=0.0)
     args = parser.parse_args()
+    if args.schur and not (args.protect and args.mixed):
+        parser.error("--schur requires --mixed and --protect")
     if (
         args.order < 1
         or args.balance < 0
@@ -585,4 +604,5 @@ if __name__ == "__main__":
         args.enrich,
         args.product or args.protect,
         args.protect,
+        args.schur,
     )

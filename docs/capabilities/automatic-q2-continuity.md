@@ -523,3 +523,38 @@ gradients. Test transverse Duffy there. Separate controls exercise an
 entire compressed face, mixed denominators, actual C¹ coupling, support
 preservation, coefficient reconstruction, 50 seeded transformations and
 negative cases. No exact displacement field is injected into the solve.
+
+### Offline protected-product Schur solve
+
+For the preceding mixed protected trial, pass `--schur` to separate
+the protected displacement columns from the sparse factorization.
+Use the same geometry, supports, product coefficients, quadrature and
+penalty weights. The partition comes from the actual number of extra
+product columns times the spatial dimension. Auxiliary variables stay
+in the core. In the reordered matrix with blocks A, B, C, D, compute
+Z = A⁻¹B with two refinement steps and S = D − CZ. The columns
+(−Z, I) cancel the core equations. After eliminating auxiliary variables
+they are energy-orthogonal to the unprotected displacement space for a
+symmetric operator. Scale by the diagonal of S and whiten in the
+eigenbasis of its symmetric part. Keep the actual reduced matrix for
+the solve. Refuse nonpositive energy or numerical dependence rather than
+dropping protected directions.
+
+Evaluate the projected force and auxiliary residuals on the reconstructed
+system in extended precision. Use pairwise sums for the long stiffness
+rows of the protected variables. Allow up to twelve iterates and require
+both existing relative defects below 1e-8 with positive load work.
+The check concerns the in-memory state before float64 field serialization.
+The direct comparison path retains its original refinement loop.
+
+```sh
+python scripts/experiments/affine_space.py "$D" 12 --smooth --rails --mixed --balance 1 --protect --schur
+S=schur-protected-product-mixed-balanced1.0-rail-smooth12
+```
+
+Use the same interface, traction and local submodel checks as above.
+The independent test_product_schur suite eliminates auxiliary variables
+first on 50 seeded systems of varying size, protected
+block width and column scales. It checks solutions, orthogonality and energy
+normalization. A separate projected system checks support reactions.
+Dependent and nonpositive borders must fail.

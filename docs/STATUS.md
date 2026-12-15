@@ -2,6 +2,14 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
+**[Native mechanics integration](reviews/thb-schedule.md)** — PRs #154–#189
+form one release through `ea0eefc8`. The [physical C¹ field](capabilities/physical-grid.md)
+is the default for eligible unrefined native studies. [THB refinement](rtd/how-to/refine-physical.rst)
+requires an explicit request. Terminal grids use the requested integration
+order directly. Swept-wall prediction remains optional. Earlier failed
+stress checks remain documented below. The 1 mm peak location and global
+maximum remain unresolved. No owner decision pending.
+
 **[THB solve schedules](reviews/thb-schedule.md)** — Adaptive THB now integrates terminal grids directly at the requested order. The crossed cut retained all 80,469 free DOFs and peak stations in four solves (139.95 s). The optional swept-wall predictor took two solves (68,424 free DOFs, 87.96 s). Both met the 0.5 mm checks against the 995,340-free-DOF FEM. Prediction changes the space and leaves higher local imbalance. Both reached the depth limit. The first 1 mm peak and the global maximum remain open. No owner decision pending.
 
 **[Physical THB integration](reviews/thb-moments.md)** — The common driver now uses fused Rust volume moments and symmetric block assembly for both THB modes. On the crossed cut the [two replayed fields](reviews/thb-moments.md#regression-checks) retain the original grids, DOFs and peak stations. Linear solves accounted for 101 s of the earlier five-solve, 191 s automatic calculation on this workstation. The general cost of factorization and peak convergence remain open. No owner decision pending.

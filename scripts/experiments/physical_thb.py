@@ -1,4 +1,4 @@
-"""Physical Q2 THB mechanics on an extruded hierarchy of transverse cells."""
+"""Physical Q2 THB mechanics on directional or fully spatial hierarchies."""
 
 from time import monotonic
 import os
@@ -7,12 +7,24 @@ from scipy import sparse
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 import physical_grid as pg
+import physical_hierarchy as hierarchy
 from sparse_spd import factor as solve_spd
-from physical_thb_space import sweep_markers, regions, leaves, transform
+from physical_thb_space import (
+    sweep_markers,
+    regions,
+    leaves,
+    transform as transverse_transform,
+)
 from physical_thb_integration import integrate, locate_leaf
 
 
-def support(frame, ms, f, transforms):
+def transform(frame, masks, lay):
+    if "scales" in lay:
+        return hierarchy.transform(frame, masks, lay)
+    return transverse_transform(frame, masks, lay)
+
+
+def support(frame, ms, f, transforms, scales=None):
     count = transforms[0][0].shape[1]
     loads = np.zeros(count)
     mass = np.zeros(count)
@@ -33,7 +45,7 @@ def support(frame, ms, f, transforms):
         total += (
             accumulate(np.broadcast_to(full, ids.shape))
             * np.prod(frame["h"])
-            / 4**depth
+            / (4**depth if scales is None else np.prod(scales[depth]))
         )
     if not np.all(total > 0):
         raise ValueError("empty THB support")
@@ -103,22 +115,41 @@ def factor(A, b):
     return lu.solve(b)
 
 
-def local_frame(frame, depth):
-    scale = np.array([1, 2**depth, 2**depth])
+def local_frame(frame, depth, scales=None):
+    scale = np.array([1, 2**depth, 2**depth]) if scales is None else scales[depth]
     return dict(frame, n=frame["n"] * scale, h=frame["h"] / scale)
 
 
+class DofBudget(ValueError):
+    pass
+
+
 def compute(
-    frame, masks, lay, job, M, F, samples, q, threshold, start, *, fixed_extension=None
+    frame,
+    masks,
+    lay,
+    job,
+    M,
+    F,
+    samples,
+    q,
+    threshold,
+    start,
+    *,
+    fixed_extension=None,
+    max_dofs=None,
 ):
     trans, sites = transform(frame, masks, lay)
-    ratio, loads = support(frame, M, F, trans)
+    scales = lay.get("scales")
+    ratio, loads = support(frame, M, F, trans, scales)
     # A quadrature study can reuse precisely the same reduced spline space.
     ext = (
         constraints(sites, ratio, loads, threshold)
         if fixed_extension is None
         else fixed_extension
     )
+    if max_dofs is not None and 3 * ext.shape[1] > max_dofs:
+        raise DofBudget(3 * ext.shape[1])
     P = sparse.kron(ext, sparse.eye(3), format="csr")
     force = np.outer(loads, np.array(job["loads"][0]["vector_mpa"]) @ frame["axes"])
     rhs = P.T @ force.ravel()
@@ -129,7 +160,7 @@ def compute(
     for depth, ((op, idx), m) in enumerate(zip(trans, M)):
         if not len(m) or not np.any(m[:, 0] > 0):
             continue
-        block = pg.assemble(local_frame(frame, depth), job["material"], m, idx)
+        block = pg.assemble(local_frame(frame, depth, scales), job["material"], m, idx)
         B = sparse.kron(op, sparse.eye(3), format="csr")
         K += B.T @ (block @ B)
         del block, B
@@ -156,10 +187,21 @@ def compute(
         monotonic() - start,
         flush=True,
     )
+    if scales is None:
+        marks = dict(thb=[np.flatnonzero(a[::2, ::2]).tolist() for a in masks[1:]])
+    else:
+        factors = hierarchy.pattern(masks)
+        marks = dict(
+            thb_splits=factors.tolist(),
+            thb=[
+                np.flatnonzero(hierarchy.parents(a, k)).tolist()
+                for a, k in zip(masks[1:], factors)
+            ],
+        )
     return dict(
         frame={k: v.tolist() for k, v in frame.items()},
         coefficients=U.reshape(-1, 3).tolist(),
-        thb=[np.flatnonzero(a[::2, ::2]).tolist() for a in masks[1:]],
+        **marks,
         free_dofs=len(u),
         field_basis="physical_q2_c1",
         order=q,
@@ -178,14 +220,18 @@ def compute(
 
 def evaluator(model):
     frame = {k: np.asarray(v) for k, v in model["frame"].items()}
-    masks = [np.ones(frame["n"][1:], dtype=bool)]
-    for ids in model["thb"]:
-        a = np.zeros_like(masks[-1])
-        a.flat[ids] = True
-        if np.any(a & ~masks[-1]):
-            raise ValueError("non-nested THB regions")
-        masks.append(a.repeat(2, 0).repeat(2, 1))
-    lay = leaves(frame, masks)
+    if "thb_splits" in model:
+        masks = hierarchy.unpack(frame["n"], model)
+        lay = hierarchy.leaves(masks)
+    else:
+        masks = [np.ones(frame["n"][1:], dtype=bool)]
+        for ids in model["thb"]:
+            a = np.zeros_like(masks[-1])
+            a.flat[ids] = True
+            if np.any(a & ~masks[-1]):
+                raise ValueError("non-nested THB regions")
+            masks.append(a.repeat(2, 0).repeat(2, 1))
+        lay = leaves(frame, masks)
     trans, sites = transform(frame, masks, lay)
     coef = np.asarray(model["coefficients"])
     if coef.shape != (len(sites), 3):
@@ -195,7 +241,10 @@ def evaluator(model):
     def evaluate(x, mat):
         level, row, t = locate_leaf(frame, lay, x)
         v, d = pg.shapes(t, frame["h"])
-        d[:, :, 1:] *= (2.0**level)[:, None, None]
+        if "scales" in lay:
+            d *= lay["scales"][level, None, :]
+        else:
+            d[:, :, 1:] *= (2.0**level)[:, None, None]
         U = np.empty((len(x), 27, 3))
         for depth, (val, idx) in enumerate(arrays):
             sel = level == depth

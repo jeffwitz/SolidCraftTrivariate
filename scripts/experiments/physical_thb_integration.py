@@ -9,6 +9,13 @@ def locate_leaf(frame, lay, x):
     ijk, t = locate(frame, x)
     v = ijk + t
     m = lay["lookup"]
+    if m.ndim == 3:
+        cell = np.minimum((v * lay["scales"][-1]).astype(int), np.array(m.shape) - 1)
+        flat = m[tuple(cell.T)]
+        lev = lay["levels"][flat]
+        grid = v * lay["scales"][lev]
+        indices = np.minimum(grid.astype(int), frame["n"] * lay["scales"][lev] - 1)
+        return lev, flat - lay["offsets"][lev], grid - indices
     scale = m.shape[0] // frame["n"][1]
     sub = np.minimum((v[:, 1:] * scale).astype(int), np.array(m.shape) - 1)
     column = m[tuple(sub.T)]
@@ -38,7 +45,10 @@ def axes(c, frame, lay, face=None):
     v, _, jac = basis(c, grid(*lines))
     lev = locate_leaf(frame, lay, v @ net)[0]
     speed = frame["axes"].T @ jac / frame["h"][None, :, None]
-    speed[:, 1:, :] *= (2.0**lev)[:, None, None]
+    if "scales" in lay:
+        speed *= lay["scales"][lev, :, None]
+    else:
+        speed[:, 1:, :] *= (2.0**lev)[:, None, None]
     metric = np.linalg.norm(speed, axis=1).reshape(*size, 3)
     out = []
     for i, line in enumerate(lines):
@@ -79,6 +89,11 @@ def integrate(body, cells, frame, lay, job, q):
     lengths = list(map(len, lay["rows"]))
     start = np.cumsum([0, *lengths])
     mom = np.zeros((start[-1], 125))
+    samples = add_moments(cells, frame, lay, q, start, mom)
+    return finish_integrals(body, cells, frame, lay, job, q, start, mom, samples)
+
+
+def add_moments(cells, frame, lay, q, start, mom):
     samples = 0
     for c in cells:
         for x, w in panels(c, frame, lay, q):
@@ -95,6 +110,10 @@ def integrate(body, cells, frame, lay, job, q):
             a *= w[order, None]
             for i, j in zip(s, np.r_[s[1:], len(t)]):
                 mom[ids[order[i]]] += (a[i:j].T @ yz[i:j]).ravel()
+    return samples
+
+
+def finish_integrals(body, cells, frame, lay, job, q, start, mom, samples):
     f = np.zeros((start[-1], 27))
     (load,) = job["loads"]
     for c, k, z in boundary(body, cells, load["select"]["feature"]):

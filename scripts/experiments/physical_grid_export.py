@@ -77,8 +77,9 @@ def archive(cli, vtu, sol):
         continuity="physical grid C1",
     )
     if "thb" in sol:
+        mode = "adaptive" if "thb_splits" in sol else "transverse"
         receipt.update(engine=sol["engine"] + " / " + sol["thb_solver"],
-                       continuity=f"physical C1 THB, {len(sol['thb'])} transverse levels")
+                       continuity=f"physical C1 THB, {len(sol['thb'])} {mode} levels")
     export_archive(vtu, receipt, cli, vtu.with_suffix(".fieldcraft"))
 
 

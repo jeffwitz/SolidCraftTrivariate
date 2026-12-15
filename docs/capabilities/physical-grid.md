@@ -213,3 +213,85 @@ reaction, clamp trace, normalized energy and unchanged inputs. A multilevel
 basis test checks affine reproduction and compares random fields and stresses
 across level changes. Check missing bends, invalid depths, non-nesting and
 preflight refusal. The separate crossed-solid study checks localization.
+
+## Automatic physical THB refinement
+
+**Capability. Opt in on the implicit native Rust profile.** Keep the
+original model, job, quadrature order, complete clamp, constant traction
+and single homogeneous material. The input and geometry refusal rules
+above still apply. The desktop default and the existing transverse-only
+command stay unchanged. No reference field, probe location or target
+stress enters marking.
+
+```bash
+python3 scripts/solve_native.py --model feature.json --job job.json \
+  --engine rust --adaptive-thb --thb-levels 5 --max-dofs 90000 --output run
+```
+
+The optional depth limit ranges from one to six, with five as default.
+The optional budget counts free displacement **components**, with 90,000
+as default. Explicit THB never falls back to another space. Uniform h,
+stiffness export, alternative engines and a forced fitted field conflict
+with this request.
+
+1. Prefer the swept-wall detector above. Start with up to two transverse
+   splits. When building the third, also retain the existing curvature
+   band. Later splits refine all three axes locally. Without an eligible
+   bend, start with a spatial pilot. In the support frame, thin the
+   surface samples to one per eighth of the shortest base pitch. Search
+   up to 64 neighbours within 0.8 pitches for normal dot products below
+   0.85 or a change of load status. Include the quarter-pitch strip
+   bordering the clamp. Add one layer of neighbours. This heuristically
+   detects folds, closely spaced sheets and boundary transitions. A
+   geometric hint establishes neither the presence of a stress
+   concentration nor a proof of resolution.
+2. Solve with volume order min(6, requested order) and the original face
+   load order. Rank leaves by the integrated squared divergence of stress
+   times the shortest leaf pitch squared plus squared natural traction
+   mismatch times that pitch. Reuse moments through Q4 for the volume.
+   For marking only, use fixed five-point Gauss rules per direction on
+   face panels sized by the initial physical grid. Exclude the clamp.
+   Zero prescribed traction applies on unloaded natural faces. Physical
+   C¹ continuity and the single material remove internal traction jumps.
+   See the [derivation](../rtd/reference/cad-to-iga.rst#place-the-next-functions-without-a-reference-solution).
+3. Take the smallest descending prefix carrying at least half the sum,
+   breaking ties by leaf order. Add one neighbour layer at that level,
+   restrict to its active domain, close clamp pairs and retain all
+   existing marks. Truncate coarse basis functions against fully supported
+   finer functions. Geometry, quadrature panels and spline supports remain
+   separate. The split factors and marked parent cells are stored beside
+   the coefficients for exact reconstruction of this discrete hierarchy.
+4. Record the square root of the total divided by twice Young's modulus
+   times strain energy, with the entire ratio under the root. Stop for
+   this normalized indicator below 1e-8 or, after a previous solve, at
+   indicator ≤ 0.10 with changes in surface displacement ≤ 0.5%, energy
+   ≤ 0.2%, surface stress ≤ 2% and sampled surface peak ≤ 5%. Surface
+   changes use area-weighted vector and tensor norms on common stations,
+   normalized by the current field. These are engineering stopping rules.
+   They cannot certify a continuum maximum.
+5. The other stops are a depth limit, five pilots, no new cells or a
+   resource limit. Cap each candidate at 80,000 leaves and 24 million
+   lookup entries. Check the actual independent dimension after support
+   extension and before elasticity assembly. Reject an oversized initial
+   space. If an added level exceeds a budget, retain the previous solved
+   space and report the reason. Reintegrate at the requested order if
+   necessary and recheck the dimension and equilibrium. Reject a final
+   solve outside budget. Report order sensitivity if this last check
+   invalidates a stability stop. Read `thb_adaptivity.history` and
+   `thb_adaptivity.stop` in the ordinary result.
+
+The accepted space can change with integration order near a weak support
+threshold. A fixed-space check must freeze the extension. The marking
+indicator omits the error of this continuation and cannot resolve features
+missed by the integration or sampling rules. Dense local refinement can
+still be costly for sparse direct factorization. The budget limits the
+dimension, not memory, elapsed time or error.
+
+`tests/test_physical_adapt.py` covers 50 generated straight and curved
+solids plus translated, axis-permuted and scaled copies. It checks volume,
+reaction, clamp trace, normalized energy and unchanged inputs. Manufactured
+polynomials test both terms of the Navier operator. Mixed split patterns
+test affine reproduction and C¹ matching. Separate tests change the
+traction direction, exceed budgets, corrupt nesting and request invalid
+depths. The [crossed-cut report](../results/adaptive-grid.md) evaluates
+one known case against a whole-body FEM with 995,340 free DOFs.

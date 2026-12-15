@@ -54,7 +54,7 @@ class PhysicalDefault(unittest.TestCase):
             return json.loads((self.out / "result.json").read_bytes())
         self.assertFalse((self.out / "result.json").exists())
         self.assertEqual(len(self.calls), 1)
-        if "--thb-levels" in options:
+        if "--thb-levels" in options or "--adaptive-thb" in options:
             self.assertEqual(self.calls[0]["exit_code"], 3)
         else:
             self.assertNotEqual(self.calls[0]["exit_code"], 3)
@@ -63,6 +63,12 @@ class PhysicalDefault(unittest.TestCase):
         self.job["order"] = 3
         self.solve("--thb-levels", "1", success=False)
         self.assertIn("order", self.calls[0]["stdout"])
+
+    def test_adaptive_request_is_explicit_and_never_switches_space(self):
+        self.job["order"] = 3
+        self.solve("--adaptive-thb", "--max-dofs", "1000", success=False)
+        self.assertIn("order", self.calls[0]["stdout"])
+        self.assertEqual(self.calls[0]["argv"][-2:], ["5", "1000"])
 
     def test_native_default_and_stale_result(self):
         solution = self.solve()

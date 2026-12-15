@@ -7,6 +7,10 @@ from scipy.spatial import cKDTree
 from physical_grid import boundary, basis, indices
 
 
+class NoSweep(ValueError):
+    pass
+
+
 def sweep_markers(body, cells, job, frame):
     """Sample curvature of translated free-wall sections normal to a grid axis."""
     fixed = {
@@ -72,7 +76,7 @@ def sweep_markers(body, cells, job, frame):
 
     axis = int(score(curves[1]) > score(curves[0]))
     if not curves[axis]:
-        raise ValueError("THB needs curved swept walls transverse to the clamp normal")
+        raise NoSweep("THB needs curved swept walls transverse to the clamp normal")
     m = np.vstack(curves[axis])
     if axis:
         # Keep a right-handed coordinate system after swapping in-plane axes.

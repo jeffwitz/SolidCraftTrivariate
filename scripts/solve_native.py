@@ -36,7 +36,18 @@ def main():
     parser.add_argument("--desktop", action="store_true", help="interactive certified Rust equilibrium target")
     parser.add_argument("--thb-levels", type=int, choices=range(1, 7),
                         help="geometry-driven local THB on transverse swept walls (physical C1 Rust profile)")
+    parser.add_argument("--adaptive-thb", action="store_true",
+                        help="place physical THB refinements from geometry and mechanical residuals")
+    parser.add_argument("--max-dofs", type=int, help="cap free displacement components in adaptive THB (default 90000)")
     args = parser.parse_args()
+    if args.adaptive_thb:
+        args.thb_levels = args.thb_levels or 5
+        if args.max_dofs is None:
+            args.max_dofs = 90000
+        if args.max_dofs <= 0:
+            parser.error("--max-dofs must be positive")
+    elif args.max_dofs is not None:
+        parser.error("--max-dofs requires --adaptive-thb")
     model, job = [json.loads(p.read_bytes()) for p in (args.model, args.job)]
     if args.rust_polynomial is None:
         fitted = Path(__file__).resolve().parents[1] / "target/release/examples/solve_polynomial_native"
@@ -51,7 +62,7 @@ def main():
             not native_default or not args.auto_continuity or args.stiffness or args.quadrature == "tensor"
             or args.h_level is not None or args.subdivisions is not None
             or os.environ.get("SCT_PHYSICAL_GRID") == "off"):
-        parser.error("--thb-levels requires an implicit native Rust physical field with auto continuity, without uniform refinement or matrix export")
+        parser.error("THB refinement requires an implicit native Rust physical field with auto continuity, without uniform refinement or matrix export")
     if args.subdivisions is not None and (not certified or args.h_level is not None or args.subdivisions < 1):
         parser.error("positive --subdivisions requires certified polynomial Rust and excludes --h-level")
     if args.desktop and (not certified or args.subdivisions is not None):
@@ -105,6 +116,8 @@ def main():
             command = [sys.executable, driver, args.model, args.job, out, certifier]
             if args.thb_levels is not None:
                 command.append(args.thb_levels)
+            if args.adaptive_thb:
+                command.append(args.max_dofs)
             if run(command, unavailable=3):
                 return
             reason = commands[-1]["stdout"].strip()

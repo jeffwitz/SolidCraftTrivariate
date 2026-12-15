@@ -11,11 +11,14 @@ BASIS = "physical_q2_c1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def backend(thb=False):
+def backend(thb=False, adaptive=False):
     path = sys.path.copy()
     sys.path.insert(0, str(ROOT / "scripts/experiments"))
     try:
         import physical_grid
+        if adaptive:
+            import physical_adapt
+            return physical_adapt
         if thb:
             import physical_thb
             return physical_thb
@@ -56,7 +59,7 @@ def evaluator(result, feature, job):
     return evaluate
 
 
-def run(feature, job, out, certifier, levels=None):
+def run(feature, job, out, certifier, levels=None, max_dofs=None):
     from native_analysis.traction_jump import face_pairs
 
     def read(path):
@@ -113,7 +116,9 @@ def run(feature, job, out, certifier, levels=None):
     cells = [json.loads(line) for line in plan.splitlines()]
     body = model["body"]
     try:
-        if levels is None:
+        if max_dofs is not None:
+            result = backend(adaptive=True).solve(body, cells, problem, None, order, levels, max_dofs)
+        elif levels is None:
             result = grid.solve(body, cells, problem, None, order, 0.01)
         else:
             result = backend(thb=True).solve(body, cells, problem, None, order, levels)
@@ -139,7 +144,7 @@ def run(feature, job, out, certifier, levels=None):
 
 
 if __name__ == "__main__":
-    reason = run(*map(Path, sys.argv[1:5]), levels=int(sys.argv[5]) if len(sys.argv)>5 else None)
+    reason = run(*map(Path, sys.argv[1:5]), *map(int, sys.argv[5:]))
     if reason:
         print(reason)
         sys.exit(3)

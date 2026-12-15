@@ -55,6 +55,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#run-a-bounded-study">Run a bounded study</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choose-the-linear-solver">Choose the linear solver</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choose-the-solve-schedule">Choose the solve schedule</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#try-a-matrix-free-correction">Try a matrix-free correction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#read-the-reason-for-stopping">Read the reason for stopping</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#read-the-timings">Read the timings</a></li>
 </ul>
@@ -208,6 +209,43 @@ new candidate exceeds the budget using only part of its rule.
 <code class="docutils literal notranslate"><span class="pre">rejected_dof_lower_bound</span></code> records this minimum. A fully counted
 rejection uses <code class="docutils literal notranslate"><span class="pre">rejected_dof_budget</span></code>. The final solution always uses
 the requested integration order. Inspect the stop reason and achieved depth.</p>
+</section>
+<section id="try-a-matrix-free-correction">
+<h2>Try a matrix-free correction<a class="headerlink" href="#try-a-matrix-free-correction" title="Link to this heading"></a></h2>
+<p>Use this on an adaptive study with two quadrature orders on the same
+grid. This example requests both orders deliberately. It serves as a
+numerical check, and can take longer than a single direct solve.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">case_dir</span><span class="o">=</span>docs/results/tutorial-pocket
+<span class="nv">SCT_THB_REUSE</span><span class="o">=</span>matrix-free<span class="w"> </span>python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--engine<span class="w"> </span>rust<span class="w"> </span>--adaptive-thb<span class="w"> </span>--thb-schedule<span class="w"> </span>check-order<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">/feature.json"</span><span class="w"> </span>--job<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">/job.json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--thb-levels<span class="w"> </span><span class="m">1</span><span class="w"> </span>--max-dofs<span class="w"> </span><span class="m">90000</span><span class="w"> </span>--output<span class="w"> </span>build/pocket-correction
+</pre></div>
+</div>
+<p>The first pass assembles the pilot. The next pass can use the new
+moments directly with the old factors as a preconditioner. Each entry
+in <code class="docutils literal notranslate"><span class="pre">thb_adaptivity.history</span></code> reports <code class="docutils literal notranslate"><span class="pre">matrix_free</span></code>. A false value
+means that pass assembled its operator. If only weak extrapolation rows
+become active or inactive, the current extension is used with the old
+preconditioner. A new grid, new independent coefficients or different
+values on common rows need fresh assembly. A terminal grid solved just once
+gains nothing from this option. Both SciPy and PARDISO are supported. A failed
+correction stops the calculation.</p>
+<p>Additional experiments use the same command with different environment
+variables. Keep a separate output directory for each comparison.</p>
+<ul class="simple">
+<li><p>Replace <code class="docutils literal notranslate"><span class="pre">SCT_THB_REUSE=matrix-free</span></code> with <code class="docutils literal notranslate"><span class="pre">SCT_THB_REUSE=two-level</span></code>
+to use an additive Schwarz smoother and a Galerkin base solve in
+place of the fine factor. This can reduce memory and cost more iterations.</p></li>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">SCT_THB_STENCIL=rust</span></code> for parallel row assembly within the stencil
+budget. The standard path uses NumPy. Rebuild the Rust helper first.</p></li>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">SCT_THB_INTEGRATION=product</span></code> to integrate proven axis-aligned
+box and extrusion factors analytically. Remaining directions retain
+Gauss panels. This <strong>changes quadrature</strong> and can change the selected
+space. Compare at several orders before interpreting a stress peak.</p></li>
+</ul>
+<p>All four options run on the CPU. No matrices are saved. See the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-action.md">operator derivation and checks</a>.</p>
 </section>
 <section id="read-the-reason-for-stopping">
 <h2>Read the reason for stopping<a class="headerlink" href="#read-the-reason-for-stopping" title="Link to this heading"></a></h2>

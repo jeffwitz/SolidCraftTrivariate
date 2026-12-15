@@ -370,3 +370,48 @@ fn verify_split_wall_traces(
         );
     }
 }
+
+#[test]
+fn section_stock_must_equal_the_requested_prism_in_the_face_frame() {
+    use solidcraft_trivariate::{
+        face_profile_extrusion::verify_section_enclosure, json::parse,
+        section_patches::NativeFeature,
+    };
+    let mut seed = 0x5e17_9ea1_u64;
+    for i in 0..54 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let x = (seed % 47) as i32 - 24;
+        let y = ((seed >> 8) % 35) as i32 - 17;
+        let scale = 1 + ((seed >> 16) % 7) as i32;
+        let (w, d, h) = (10 * scale, 8 * scale, 6 * scale);
+        let poly = [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
+        let make = |vertices: [[i32; 2]; 4]| {
+            let recipe = parse(&format!(
+                r#"{{"family":"sketch_layers_v2","base_operation_id":"stock",
+                "outer":{{"id":"outline","vertices":{vertices:?},"entity_ids":["a","b","c","d"]}},
+                "operations":[],"height_mm":{h}}}"#
+            ))
+            .unwrap();
+            NativeFeature::new("stock".into(), recipe).unwrap()
+        };
+        let feature = make(poly);
+        let initial = feature.revision();
+        let size = [w, d, h].map(f64::from);
+        let normal = i % 3;
+        let u = (normal + 1) % 3;
+        let v = (normal + 2) % 3;
+        let mut frame = [[0.; 3]; 4];
+        frame[0] = [x, y, 0].map(f64::from);
+        frame[0][normal] += size[normal];
+        frame[1][u] = 1.;
+        frame[2][v] = 1.;
+        frame[3][normal] = 1.;
+        let bounds = [[0., size[u]], [0., size[v]]];
+        verify_section_enclosure(&feature, frame, bounds, size[normal]).unwrap();
+        assert!(verify_section_enclosure(&feature, frame, bounds, size[normal] + 1.).is_err());
+        let mut trapezoid = poly;
+        trapezoid[2][0] -= scale;
+        assert!(verify_section_enclosure(&make(trapezoid), frame, bounds, size[normal]).is_err());
+        assert_eq!(feature.revision(), initial);
+    }
+}

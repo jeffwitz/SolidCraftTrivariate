@@ -2,6 +2,14 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
+**[Desktop construction and replay](reviews/native-workflow-reception.md)** — A
+[rectangular boss](capabilities/rectangular-face-profile-pocket.md#adding-a-boss-to-a-section-extrusion)
+can resolve referenced section stock. The audit now checks
+[embedded NURBS snapshots](capabilities/section-revolution.md#saved-document-replay).
+The crossed part was rebuilt and solved twice, with a separate T10 check.
+The [seven-span blind floor](blockers/2026-12-15-spline-floor.md) and
+the sharp-edge stress peak remain open. No owner decision pending.
+
 **[Native mechanics integration](reviews/thb-schedule.md)** — PRs #154–#189
 form one release through `ea0eefc8`. The [physical C¹ field](capabilities/physical-grid.md)
 is the default for eligible unrefined native studies. [THB refinement](rtd/how-to/refine-physical.rst)

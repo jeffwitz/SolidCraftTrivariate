@@ -75,3 +75,18 @@ material retains the prior component policy. STEP represents the connected
 case as one solid with oriented inner shells. The host regression uses a
 20 by 10 mm rectangle with a concentric 4 by 4 mm opening and a 20 mm
 centroid radius. The volume equals 184 times 20 times the angle in radians.
+
+## Saved document replay
+
+For a standalone snapshot, the host auditor selects `export-host-step`
+on the embedded `native_nurbs_body_v1`. The CLI reads the native parents
+and emits the same split-edge presentation as the plugin. Every final
+body must have one unsuppressed source import, a complete timeline and
+identical STEP DATA on replay. The same check applies to placed sections.
+Unknown or malformed controls and altered presentation data cannot pass by
+using the visible boundary alone. This is a persistence check. Geometric
+error bounds, regularity and simulation eligibility remain separate.
+
+The two 52-case sweeps in `tests/revolution.rs` check replay for translated
+axes, orientation changes, rescaling, solid cores and bores. Zero-weight
+controls must fail before publication.

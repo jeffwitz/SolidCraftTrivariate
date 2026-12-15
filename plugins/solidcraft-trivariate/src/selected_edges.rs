@@ -134,6 +134,12 @@ pub(crate) fn native_operand_step(model: &KernelJson) -> Result<String, PluginEr
     export_treated_operand(model)
 }
 
+pub(crate) fn authenticated_section_stock(
+    body: &str,
+) -> Result<Option<solidcraft_trivariate::section_patches::NativeFeature>, PluginError> {
+    Ok(section_edges::section_import(body)?.map(|import| import.feature))
+}
+
 pub(crate) fn authenticated_native_model(body: &str) -> Result<KernelJson, PluginError> {
     Ok(trivariate_operand(body)?.model)
 }

@@ -22,7 +22,7 @@ pub use treated_cut::cut_treated_rectangular_stock;
 
 #[path = "face_profile_cut_history.rs"]
 mod cut_history;
-pub use crate::face_profile_stock::verify_stock_enclosure;
+pub use crate::face_profile_stock::{verify_section_enclosure, verify_stock_enclosure};
 pub use cut_history::apply_treated_stock_cut;
 pub(crate) use cut_history::replay_cut;
 

@@ -38,6 +38,7 @@ fn sweep() {
         let s = rectangle(a, shift, sign, scale, 2);
         let degrees = 1 + ((seed >> 13) % 360) as u16;
         let (b, bound) = revolve(&s, a, Q::from_integer(shift.into()), degrees).unwrap();
+        check_snapshot_export(&b, false, i);
         assert!(bound <= Q::new(1.into(), 1000.into()));
         let v = b.parents.last().unwrap();
         let h = Ratio::new(1, 2).unwrap();
@@ -127,6 +128,7 @@ fn axis_sweep() {
             1 + ((seed >> 13) % 359) as u16
         };
         let (b, _) = revolve(&s, a, Q::from_integer(shift.into()), degrees).unwrap();
+        check_snapshot_export(&b, true, i);
         let h = Ratio::new(1, 2).unwrap();
         let z = Ratio::zero();
         let mut center = false;
@@ -178,4 +180,45 @@ fn axis_contact_requires_radial_ends() {
     assert!(revolve(&sloping, 1, Q::from_integer(3.into()), 360).is_err());
     let (b, _) = revolve(&section(), 0, Q::from_integer(0.into()), 360).unwrap();
     b.export_step_split_edges().unwrap();
+}
+
+fn check_snapshot_export(body: &NurbsBody, axis_contact: bool, case: usize) {
+    use std::{fs, path::Path, process::Command};
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
+        "sweep-{}-{axis_contact}-{case}",
+        std::process::id()
+    ));
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("body.json");
+    let output = dir.join("body.step");
+    let export = || {
+        Command::new(env!("CARGO_BIN_EXE_solidcraft-trivariate"))
+            .arg("export-host-step")
+            .arg(&input)
+            .arg(&output)
+            .output()
+            .unwrap()
+    };
+    fs::write(&input, body.to_json().to_string()).unwrap();
+    let run = export();
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let actual = fs::read_to_string(&output).unwrap();
+    let expected = body.export_step_split_edges().unwrap();
+    assert_eq!(
+        actual.split_once("\nDATA;\n").unwrap().1,
+        expected.split_once("\nDATA;\n").unwrap().1
+    );
+    if case == 0 {
+        fs::remove_file(&output).unwrap();
+        let mut broken = body.clone();
+        broken.parents[0].controls[0][3] = 0;
+        fs::write(&input, broken.to_json().to_string()).unwrap();
+        assert!(!export().status.success());
+        assert!(!output.exists());
+    }
+    fs::remove_dir_all(dir).unwrap();
 }

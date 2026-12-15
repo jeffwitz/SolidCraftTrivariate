@@ -218,3 +218,37 @@ fn circular_quarter_arcs_match_their_implicit_circle_under_fifty_poses() {
         assert!(sketch_quarter_arc(c, c, c).is_err());
     }
 }
+
+/// Keep this geometry reproducible until a new certified floor layout
+/// succeeds. A through opening alone cannot stand in for the blind cut.
+#[test]
+fn seven_span_floor_requires_a_certified_partition() {
+    use solidcraft_trivariate::section_patches::{native_body_conforming, native_body_rings};
+
+    let corpus = solidcraft_trivariate::json::parse(include_str!(
+        "regressions/section_patches/seven-span-pocket.json"
+    ))
+    .unwrap();
+    let recipe = corpus.items().unwrap()[0].field("recipe").unwrap();
+    for (attempt, refusal) in [
+        (
+            native_body_rings(recipe),
+            "curved_skeleton_coefficient_overflow",
+        ),
+        (
+            native_body_conforming(recipe),
+            "section_patches_uncertified_patch",
+        ),
+    ] {
+        match attempt {
+            Err(reason) => assert_eq!(reason, refusal),
+            Ok(body) => {
+                body.validate_structure().unwrap();
+                assert!(body
+                    .boundary_regions
+                    .iter()
+                    .any(|r| r.region.axis == 2 && r.feature != "start" && r.feature != "end"));
+            }
+        }
+    }
+}

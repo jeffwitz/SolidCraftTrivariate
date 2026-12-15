@@ -93,7 +93,7 @@ def verify_displayed_operand(body, commands, kernel):
     if not payload:
         raise AssertionError("current body has no embedded trivariate operand")
     model = json.loads(payload)
-    if model["schema"] == "embedded_nurbs_operand_v1":
+    if model["schema"] in ("embedded_nurbs_operand_v1", "native_nurbs_body_v1"):
         exporters = ["export-host-step"]
     elif model["schema"] == "fieldcraft_bore_rim_spans_v1":
         exporters = ["export-step"]

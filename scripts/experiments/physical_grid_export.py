@@ -62,7 +62,7 @@ def archive(cli, vtu, sol):
     from native_fieldcraft_archive import export_archive
 
     receipt = dict(
-        engine="SciPy",
+        engine=sol.get("engine", "SciPy"),
         field=sol["field_basis"],
         uuid=None,
         revision=None,

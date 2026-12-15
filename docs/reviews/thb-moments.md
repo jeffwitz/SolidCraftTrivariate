@@ -109,7 +109,7 @@ in `FEM` after completion.
 cargo build --release --locked --offline --example physical-grid-cells
 export PYTHONPATH="$PWD/scripts:$PWD/scripts/experiments"
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=3 MKL_THREADING_LAYER=GNU OMP_NUM_THREADS=3
-export SCT_THB_DIRECT=mkl SCT_THB_MOMENTS=rust
+export SCT_THB_DIRECT=mkl SCT_THB_THREADS=3 SCT_THB_MOMENTS=rust
 mkdir -p "$A"
 unzip docs/results/crossed-localization/inputs.zip -d "$A"
 for mode in transverse automatic; do

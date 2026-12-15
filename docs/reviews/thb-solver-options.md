@@ -1,12 +1,88 @@
 # Solver choices for physical C¹ THB
 
-This is an engineering proposal based on the [desktop manifold](native-workflow-reception.md)
+The engineering baseline is the [desktop manifold](native-workflow-reception.md)
 and [physical grid contract](../capabilities/physical-grid.md) at `7b0d0dab`.
-No change to the default backend, stopping rules or qualification.
+The replay below checks the changes against this baseline.
 The question is how to recover the same field sooner. The global stress
 maximum on the sharp slot remains unresolved.
 
-## What runs today
+## Implementation and engineering replay
+
+The [physical-grid contract](../capabilities/physical-grid.md#direct-solver-and-budget-screening)
+records the selection and refusal rules. The isolated LP64 check, direct
+solve, symbolic reuse, retained load and early budget screen are enabled
+by default in the common driver. Pilot-preconditioned CG remains opt-in.
+The uniform path now uses the Rust volume accumulator with its own panel
+rule. Pilot derivatives use the existing tensor geometry contractions.
+Pilot positions retain their prior evaluation order so stations on
+dyadic knots keep the same owner. Forming the symmetric stiffness in
+3 × 3 blocks keeps zero cross terms inside a coupled pair from changing
+the scalar pattern between two orders.
+
+### Desktop manifold
+
+Replayed the same [geometry, load, order and command](native-workflow-reception.md)
+on the Core Ultra 5 228V with NumPy 2.4.4, SciPy 1.17.1 and separately
+installed oneMKL 2026.2.2 LP64. The archived SuperLU run took 172.17 s.
+One complete automatic command took 26.19 s with a four-thread MKL limit.
+The solver reported 22.78 s and the process high-water mark was
+1,407,548 KiB. These are individual workstation observations. They include
+different factorization algorithms and integration implementations.
+They do not measure scaling with the number of threads.
+
+The initial q6 solve marked 117 cells. A subset of 4,639,552 of the
+125,267,904 proposed q12 points established at least 42,357 free
+components. This exceeded the 40,000 limit. Full integration in the
+previous run counted 43,893. Reintegrating the retained 12,019 leaves
+at q12 used 78,850,368 points and 35,571 free components. The numerical
+factorization was repeated. The projected residual was 2.06e-14 and the
+relative force imbalance was 6.67e-13.
+
+Compared to the archived discrete field, the relative coefficient
+difference was 2.29e-13 or less and the relative energy change was below
+2e-15. Over 42,557 material stations on the same section at y = 12.15 mm,
+the relative stress tensor difference was below 4.4e-14 and the largest
+absolute von Mises change was below 3.3e-13 MPa. This checks reproduction
+of the solution. The sharp-edge peak remains an open accuracy question.
+
+### Other paths
+
+A separate uniform collector run retained 10,884 free components at q12.
+The relative coefficient difference from the previous desktop study was
+below 3.3e-13. The filleted tutorial pocket exercises both the uniform
+14,544-component and the 30,276-component adaptive field at q8. Use the
+[manual commands](../rtd/how-to/refine-physical.rst) and change only the
+solver and output directory for paired direct solves.
+
+The [crossed cut](thb-schedule.md) completed the adaptive schedule
+through depth five at q16 with 80,469 free components. Screening counted
+at least 76,521 against a budget of 90,000, so it continued with the full
+652,963,840-point rule. The command took 145.40 s including 128.07 s
+in the solver, with a peak of 3,688,516 KiB. This larger run already
+used PARDISO in previous checks. Screening added 3.67 s here. The final
+volume integration took 31.38 s. Replacing fully covered leaf integrals
+or changing the solver hierarchy needs separate qualification.
+
+The ordered markings, sample count and stop matched the
+[automatic archive](../results/adaptive-grid/result.json.gz).
+The maximum coefficient change was 7.19e-13 mm or less. Re-evaluating
+both fields on the archived tracks gave the same two 0.5 mm peak
+stations and a maximum von Mises change below 1.4e-12 MPa. Both passed
+the previous comparison gates against the [archived FEM](../results/physical-thb/fem.sha256)
+with 995,340 free displacement components. Its energy differed by 0.404%.
+No new FEM solve was needed.
+
+### Reproduce without accumulating runs
+
+Use the [previously archived inputs](thb-schedule.md#reproduce) and the
+manual build command for `physical-grid-cells`. Run the common driver into
+a fresh temporary subdirectory. Save the command log and field checks
+before releasing the directory. Keep the primary models and reference
+results. No automatic deletion applies to user studies. Solver and helper
+RSS readings in the Linux command log are cumulative high-water marks,
+not simultaneous usage or allocations specific to each pass.
+
+## Baseline at 7b0d0dab
 
 Trace the driver from `scripts/solve_native.py` through `physical_desktop.py`
 to `experiments/physical_adapt.py`. The physical Q2 field lives on a
@@ -25,7 +101,7 @@ fill in the linear system.
   can use nested dissection and parallel Cholesky for SPD systems. The
   separate uniform physical field still calls SuperLU.
 
-## First implementation order
+## Design rationale
 
 1. Make the installed LP64 backend discoverable and visible. Retain the
    portable backend and a user override. Validate the runtime, thread

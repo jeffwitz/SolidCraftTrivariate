@@ -4,7 +4,7 @@ from itertools import product
 import subprocess
 from time import monotonic
 import numpy as np
-from physical_grid import GRID_MARGIN, tensor_factors
+from physical_grid import GRID_MARGIN, tensor_factors, tensor_map, uniform_rules
 from physical_grid import basis, grid, evaluate_rule, gauss, locate, boundary, shapes
 
 
@@ -43,8 +43,12 @@ def pilot_geometry(c, frame, face):
     lines = [np.linspace(0, 1, k + 1) for k in steps]
     if face is not None:
         lines[face[0]] = np.array([face[1]], float)
-    v, _, jac = basis(c, grid(*lines))
-    return lines, v @ net, frame["axes"].T @ jac / frame["h"][None, :, None]
+    # Keep the original position evaluation for ownership at dyadic knots.
+    # Tensor contractions give derivatives without a samples x basis x 3 array.
+    xyz = basis(c, grid(*lines), positions_only=True)
+    _, tangent = tensor_map(c, deg, net, [(line, None) for line in lines])
+    jac = np.stack([tangent(i) for i in range(3)], axis=2)
+    return lines, xyz, frame["axes"].T @ jac / frame["h"][None, :, None]
 
 
 def volume_pilots(cells, frame):
@@ -113,7 +117,19 @@ def panels(c, frame, lay, q, face=None):
         )
 
 
-def native_moments(cells, frame, lay, q, start, kernel, pilots=None):
+def uniform_moments(frame, cells, q, kernel):
+    n = frame["n"]
+    count = int(np.prod(n))
+    ids = np.arange(count)
+    lay = dict(
+        lookup=ids.reshape(n), levels=np.zeros_like(ids), scales=np.ones((1, 3), int)
+    )
+    return native_moments(cells, frame, lay, q, [0, count], kernel, uniform=True)
+
+
+def native_moments(
+    cells, frame, lay, q, start, kernel, pilots=None, *, uniform=False, subset=False
+):
     """Pass the existing rule and grid as private in-memory arrays to Rust."""
     buf = bytearray()
 
@@ -148,16 +164,26 @@ def native_moments(cells, frame, lay, q, start, kernel, pilots=None):
     gauss_rule = gauss(1, q)
     for i, c in enumerate(cells):
         pilot = None if pilots is None else pilots[i]
-        rules = panel_rules(c, frame, lay, gauss_rule, pilot=pilot)
+        rules = (
+            uniform_rules(c, frame, q)
+            if uniform
+            else panel_rules(c, frame, lay, gauss_rule, pilot=pilot)
+        )
         deg, net = np.asarray(c["field_degrees"]), np.asarray(c["field_xyz"])
         factors, ctrl = tensor_factors(c, deg, net, rules)
         real(net[0])
         indices(deg + 1)
         real(ctrl)
+        points = 1
         for (_, w), (v, d) in zip(rules, factors):
-            indices(len(w))
-            real(np.column_stack((w, v, d)))
-        samples += int(np.prod([len(w) for _, w in rules]))
+            block = np.column_stack((w, v, d))
+            # Slice after evaluation, retaining the actual factors and weights.
+            if subset:
+                block = block[1::3]
+            indices(len(block))
+            real(block)
+            points *= len(block)
+        samples += points
     result = subprocess.run([kernel, "--thb-moments"], input=buf, capture_output=True)
     if result.returncode:
         raise ValueError(
@@ -167,7 +193,7 @@ def native_moments(cells, frame, lay, q, start, kernel, pilots=None):
     return mom, samples
 
 
-def integrate(body, cells, frame, lay, job, q, *, kernel=None, pilots=None):
+def integrate(body, cells, frame, lay, job, q, *, kernel=None, pilots=None, loads=None):
     clock = monotonic()
     lengths = list(map(len, lay["rows"]))
     start = np.cumsum([0, *lengths])
@@ -177,7 +203,10 @@ def integrate(body, cells, frame, lay, job, q, *, kernel=None, pilots=None):
     else:
         mom, samples = native_moments(cells, frame, lay, q, start, kernel, pilots)
     volume = monotonic() - clock
-    result = finish_integrals(body, cells, frame, lay, job, q, start, mom, samples)
+    if loads is None:
+        result = finish_integrals(body, cells, frame, lay, job, q, start, mom, samples)
+    else:
+        result = np.split(mom, start[1:-1]), loads, samples
     print(
         "THB quadrature",
         "rust" if kernel else "numpy",

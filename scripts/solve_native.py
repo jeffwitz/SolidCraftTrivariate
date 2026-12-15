@@ -89,13 +89,19 @@ def main():
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     commands = []
-    def run(argv, optional=False, unavailable=None):
+    def run(argv, optional=False, unavailable=None, *, physical=False):
         command = list(map(str, argv))
         env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
-        if args.thb_levels and os.environ.get("SCT_THB_DIRECT") == "mkl":
-            env.update(MKL_NUM_THREADS="3", OMP_NUM_THREADS="3")
+        if physical:
+            from physical_desktop import physical_environment
+            try:
+                env, choice = physical_environment(env)
+            except ValueError as error:
+                raise SystemExit(str(error)) from error
         proc = subprocess.run(command, capture_output=True, text=True, env=env)
         commands.append({"argv":command,"exit_code":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr})
+        if physical:
+            commands[-1]["linear_backend"] = choice
         (out/"commands.json").write_text(json.dumps(commands, indent=2))
         if unavailable is not None and proc.returncode == unavailable:
             return False
@@ -124,7 +130,7 @@ def main():
                 command.append(args.max_dofs)
                 if args.thb_schedule:
                     command.append(args.thb_schedule)
-            if run(command, unavailable=3):
+            if run(command, unavailable=3, physical=True):
                 return
             reason = commands[-1]["stdout"].strip()
             if args.thb_levels is not None:

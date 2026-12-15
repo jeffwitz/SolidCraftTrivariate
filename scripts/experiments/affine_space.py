@@ -40,7 +40,7 @@ def prepare(p, c, minimum=2):
         c.pop(k, None)
 
 
-def basis(c, x):
+def basis(c, x, *, positions_only=False):
     from numpy.polynomial.polynomial import polyvander
 
     val = []
@@ -49,18 +49,21 @@ def basis(c, x):
         t = np.linspace(0, 1, d + 1)
         coeff = np.linalg.inv(polyvander(t, d))
         val.append(polyvander(r, d) @ coeff)
-        diff.append(polyvander(r, d - 1) @ (np.arange(1, d + 1)[:, None] * coeff[1:]))
+        if not positions_only:
+            diff.append(polyvander(r, d - 1) @ (np.arange(1, d + 1)[:, None] * coeff[1:]))
 
     def tensor(v):
         return np.einsum("ni,nj,nk->nijk", *v).reshape(len(x), -1)
 
     w = np.array(c["field_weights"])
     v = tensor(val) * w
-    dv = np.stack([tensor(val[:k] + [diff[k]] + val[k + 1 :]) * w for k in range(3)], 2)
     den = v.sum(1, keepdims=True)
     if np.any(den <= 0):
         raise ValueError("invalid denominator")
     v /= den
+    if positions_only:
+        return v @ np.asarray(c["field_xyz"])
+    dv = np.stack([tensor(val[:k] + [diff[k]] + val[k + 1 :]) * w for k in range(3)], 2)
     dv = (dv - v[:, :, None] * dv.sum(1, keepdims=True)) / den[:, :, None]
     net = np.asarray(c["field_xyz"])
     j = (net - net[0]).T @ dv

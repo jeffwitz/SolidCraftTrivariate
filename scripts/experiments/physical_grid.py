@@ -7,7 +7,7 @@ import hashlib
 import json
 import numpy as np
 from scipy import sparse
-from scipy.sparse.linalg import splu
+from sparse_spd import Session
 from scipy.spatial import cKDTree
 from affine_space import prepare, basis, boundary, grid
 from native_analysis.traction_jump import face_pairs
@@ -168,7 +168,7 @@ def gauss(n, q):
     )
 
 
-def native_rule(c, frame, q, face=None):
+def uniform_rules(c, frame, q, face=None):
     """Composite native Gauss. No inversion of the geometric derivative."""
     deg = np.array(c["field_degrees"])
     net = np.array(c["field_xyz"])
@@ -181,6 +181,13 @@ def native_rule(c, frame, q, face=None):
             length = np.linalg.norm(np.diff(pts, axis=k), axis=-1).sum(axis=k).max()
             rules.append(gauss(max(1, int(np.ceil(length - 1e-9))), q))
 
+    return rules
+
+
+def native_rule(c, frame, q, face=None):
+    rules = uniform_rules(c, frame, q, face)
+    deg = np.array(c["field_degrees"])
+    net = np.array(c["field_xyz"])
     # Bound scratch memory independently of the size of one CAD span.
     def blocks(rule):
         x, w = rule
@@ -210,7 +217,7 @@ def tensor_factors(c, deg, net, rules):
     return factors, H
 
 
-def evaluate_rule(c, deg, net, rules, face):
+def tensor_map(c, deg, net, rules):
     factors, H = tensor_factors(c, deg, net, rules)
 
     def value(axis):
@@ -230,6 +237,11 @@ def evaluate_rule(c, deg, net, rules, face):
         b = value(axis)
         return (b[:, :3] - x * b[:, 3:]) / y[:, 3:]
 
+    return x + net[0], tangent
+
+
+def evaluate_rule(c, deg, net, rules, face):
+    x, tangent = tensor_map(c, deg, net, rules)
     if face is None:
         det = np.einsum("ij,ij->i", tangent(0), np.cross(tangent(1), tangent(2)))
     else:
@@ -239,7 +251,7 @@ def evaluate_rule(c, deg, net, rules, face):
     if not np.all(np.isfinite(det) & (det > 0)):
         raise ValueError("nonpositive native measure")
     w = np.einsum("i,j,k->ijk", *[z[1] for z in rules]).ravel()
-    return x + net[0], w * det
+    return x, w * det
 
 
 def moments(frame, cells, q):
@@ -482,7 +494,7 @@ def prepare_grid(body, cells, job, count, q, threshold):
     return cells, frame
 
 
-def solve(body, cells, job, count, q, threshold):
+def solve(body, cells, job, count, q, threshold, *, volume_rule=moments):
     from time import monotonic
 
     start = monotonic()
@@ -490,7 +502,7 @@ def solve(body, cells, job, count, q, threshold):
     (load,) = job["loads"]
     n = frame["n"]
     print(n, frame["h"], flush=True)
-    m, samples = moments(frame, cells, q)
+    m, samples = volume_rule(frame, cells, q)
     print(
         "integration",
         samples,
@@ -525,15 +537,10 @@ def solve(body, cells, job, count, q, threshold):
     print("assembled", len(b), A.nnz, monotonic() - start, flush=True)
     if not np.linalg.norm(b) > 0:
         raise ValueError("no load in free space")
-    lu = splu(
-        A,
-        permc_spec="MMD_AT_PLUS_A",
-        diag_pivot_thresh=0,
-        options=dict(SymmetricMode=True),
-    )
-    if not np.array_equal(lu.perm_r, lu.perm_c) or not np.all(lu.U.diagonal() > 0):
-        raise ValueError("unresolved or indefinite displacement system")
-    u = lu.solve(b)
+    with Session() as solver:
+        if solver.mode == "mkl":
+            A = (A + A.T) * 0.5
+        u = solver.solve(A, b)
     U = P @ u
     res = K @ U - force.ravel()
     rel = np.linalg.norm(P.T @ res) / np.linalg.norm(b)

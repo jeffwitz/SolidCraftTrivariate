@@ -199,9 +199,8 @@ the refinement contract.
   chart Jacobian for field gradients. These panels do not integrate all
   background knot crossings exactly. Check order sensitivity at fixed
   extension. Check residual and force balance below 1e-8 separately.
-* SciPy SuperLU is the default direct solver. Explicit
-  `SCT_THB_DIRECT=mkl` requires a separately installed LP64
-  `libmkl_rt.so.3`. The library is not bundled. The result records
+* The common driver [selects the direct solver](#direct-solver-and-budget-screening)
+  before loading a model. The result records
   the selected solver, requested depth, actual marked regions, frame,
   coefficients, leaf count, free components and sample count. Use
   `physical_desktop.read_checked` for repeated evaluation. The uniform
@@ -296,6 +295,80 @@ traction direction, exceed budgets, corrupt nesting and request invalid
 depths. The [crossed-cut report](../results/adaptive-grid.md) evaluates
 one known case against a whole-body FEM with 995,340 free DOFs.
 
+### Direct solver and budget screening
+
+The common physical C¹ driver uses `SCT_THB_DIRECT=auto` for uniform,
+transverse and adaptive studies. On Linux an isolated process checks the
+LP64 runtime with a two-row SPD solve before loading the study. It tries
+`libmkl_rt.so.3` under MKLROOT, the active Python environment, the user's
+local `~/.local/share/solidcraft-trivariate/mkl` directory and the
+loader path. No MKL binary ships with the solver. Auto uses SciPy SuperLU
+if the probe is unavailable. Request `scipy` or `mkl` explicitly to pin
+the backend. An explicit MKL request must pass the probe. No fallback on
+a numerical failure. The default MKL thread ceiling is four, limited by
+CPU affinity. Override it with a positive `SCT_THB_THREADS`. OpenBLAS
+stays at one thread. The Rust volume workers have their own schedule.
+
+The reduced form is symmetric. PARDISO takes sorted zero-based LP64 upper
+CSR with positive diagonal. Refuse nonfinite data, perturbed pivots and
+factorization errors. Evaluate projected residual and force balance with
+the original stiffness. The portable solver retains its symmetric
+ordering, matching permutations and positive-pivot checks.
+
+One adaptive study owns one factorization. On a new grid release it
+before assembly. On the very same hierarchy and identical canonical
+extension (including clamp) and graph, reuse symbolic analysis. Only an
+identical operator can reuse numerical factors directly. Recompute the
+volume moments at the requested order. Retain one boundary load only on
+the same hierarchy at the same face order. Caches expire on return or
+error. There is no matrix or factor file.
+
+* `SCT_THB_REUSE=off` forces fresh factorizations. The default is
+  `symbolic`. The experimental MKL option `pcg` solves the actual new
+  matrix by preconditioned CG on a matching space, starting at the pilot
+  displacement with the pilot factors as a fixed preconditioner. Use
+  relative target 1e-12 and at most 20 iterations. Refuse breakdown,
+  nonpositive sampled curvature, insufficient true residual or force
+  imbalance. This checks only visited directions. Keep direct numerical
+  factorization as the default SPD check.
+* On a **new** candidate at order at least nine with native quadrature,
+  the automatic schedule can first count a lower bound. Omit this screen
+  for the initial and final accepted grids and for `check-order`.
+  Preserve every third node on each axis, starting at the second, with
+  the original factors and weights. The retained tensor product is a
+  subset of the full discrete rule. Cardinal Q2 values are nonnegative
+  on the local cell including the grid roundoff margin. Extraction and
+  truncation have nonnegative coefficients. Each retained contribution
+  therefore gives a lower sum for the unextended spline mass.
+* For the retained floating-point stations and measures, guard the
+  signed power-to-cardinal contraction before any sparse accumulation.
+  Let N cover the number of retained points, local indices, extraction
+  entries and 128 additional operations per path for powers, reduction
+  and normalization. With epsilon the binary64 machine epsilon, use
+  g = 128 N epsilon. For g below one the usual accumulation error
+  N epsilon / (1 − N epsilon) is below 2 N epsilon. Each monomial used
+  in this contraction has magnitude below two, and each column has
+  absolute sum at most 2.5³. Subtract g times the local zeroth moment
+  (with a tiny normal floor), then clamp the lower estimate to zero.
+  Reduce these nonnegative masses by the usual extraction, divide by the
+  same whole-box support and discount the ratio by a further factor
+  1 − g. Disable screening for negative extraction entries, unsafe
+  scales or nonfinite estimates. This bounds discrete support at those
+  floating samples. It does not certify CAD volume or the quadrature
+  error of the continuous problem.
+* Count three free components per strong site on the free side of the
+  clamp. Never count weak extensions. Only a strict excess over the cap
+  rejects a proposal early, recorded as `rejected_dof_lower_bound`.
+  Otherwise run full integration and the usual extension, which report
+  an actual overrun as `rejected_dof_budget`. No screened integrals enter
+  the stiffness, the load, the estimator or a returned result.
+
+Validation covers 50 generated curved shapes with transformed copies,
+paired full rules and threshold cases, an unavailable ABI and a forced
+factorization failure, graph and constraint changes, repeated loads and
+50 independent dense SPD controls when MKL is available. See the
+[engineering replay](../reviews/thb-solver-options.md).
+
 ### Native THB volume moments
 
 Keep the same certified domains, panel edges, Gauss factors, determinant
@@ -309,7 +382,8 @@ floating-point roundoff, especially at support or marking thresholds.
 
 Rebuild `physical-grid-cells` with the checkout before running the common
 driver. It shares the existing univariate basis tables and uses Rust to
-evaluate volume quadrature by default on explicit THB requests. Set
+evaluate volume quadrature on uniform and THB requests. Both retain
+their own panel rules. Set
 `SCT_THB_MOMENTS=numpy` for the previous volume implementation. Other
 values are refused. The library-level Python calls without a kernel use
 NumPy. Both paths retain the independent linear solver choice and the

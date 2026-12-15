@@ -331,3 +331,26 @@ further displaced near declared singularities. Do not read the display
 as a boundary trace. The seeded shear tests check affine reproduction,
 oriented neighbours and interior derivatives. The quadrature tests check
 volume, affine strain energy and rigid rotation.
+
+## Local stress acceptance diagnostic
+
+For a flat traction face away from other physical boundaries, take a
+rectangular subdomain of half-width R and depth R inward from the face.
+Assume the entire box belongs to the homogeneous solid. Transfer computed
+displacements to five artificial faces and prescribe the original constant
+traction on the sixth. Use scikit-fem elasticity independently in physical
+coordinates. Check every transferred point against the native chart. Refuse
+unlocated samples. Keep one-sided stress values, including the full stress
+tensor, at the center of the outer face and at fixed interior depths.
+This tests local equilibrium conditional on the artificial boundary values.
+It cannot certify global error or a continuum maximum.
+
+Engineering screen for the crossed study, before submodel runs. At the
+observed layer peak projected onto the loaded end near (-13,-13,50) mm,
+test R = 0.5, 1 and 2 mm with 3 and 5 quadratic bricks per axis, then
+7 if necessary. Compare at depths 0 and 0.1 mm. Require the last two local
+meshes and the two largest boxes to agree within 0.1 MPa in von Mises,
+and the candidate one-sided field to agree within 0.1 MPa with the local
+solution and prescribed surface traction. A miss or unresolved control
+leaves the peak unqualified. Test an exact affine load on 50 translated,
+permuted and scaled boxes, and refuse nonpositive sizes and invalid samples.

@@ -2,6 +2,11 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
+**[Physical THB solver review](reviews/thb-solver-options.md)** — The
+optional threaded SPD path was replayed on the manifold. Pilot factor
+reuse and early budget bounds remain experimental. The production defaults
+and qualification limits are unchanged. No owner decision pending.
+
 **[Desktop construction and replay](reviews/native-workflow-reception.md)** — A
 [rectangular boss](capabilities/rectangular-face-profile-pocket.md#adding-a-boss-to-a-section-extrusion)
 can resolve referenced section stock. The audit now checks

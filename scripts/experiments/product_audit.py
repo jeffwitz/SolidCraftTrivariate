@@ -102,12 +102,27 @@ def rebuild(folder, sol):
 
 
 if __name__ == "__main__":
-    import sys
+    import argparse
 
-    for path in sys.argv[1:]:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--protect-space", action="store_true")
+    parser.add_argument("paths", nargs="+", type=Path)
+    args = parser.parse_args()
+    for path in args.paths:
         sol = json.loads(Path(path).read_bytes())
-        data = check(sol, rebuild(Path(path).parent, sol))
+        spaces = rebuild(path.parent, sol)
+        suffix = ".audit.json"
+        if args.protect_space:
+            from physical_products import choose, attach
+
+            cells = sol["sampled_cells"]
+            for c, ids in zip(cells, spaces[0][1]):
+                c.pop("products", None)
+                c.pop("u_mm", None)
+                c["scalar_dofs"] = ids.copy()
+            cl = spaces[1][0]
+            attach(cells, cl, *choose(cells, cl, True))
+            suffix = ".protected-space.audit.json"
+        data = check(sol, spaces)
         print(path, len(data), np.percentile(np.array(data)[:, 1:], [50, 100], axis=0))
-        Path(path).with_suffix(".audit.json").write_text(
-            json.dumps(data, allow_nan=False)
-        )
+        path.with_suffix(suffix).write_text(json.dumps(data, allow_nan=False))

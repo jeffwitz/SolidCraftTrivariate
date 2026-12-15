@@ -1,5 +1,7 @@
 # Project status
 
+**[Physical products](blockers/2026-12-15-physical-products.md)** — Manufactured bending passes with full products including a singular rail at q12. Local reduction misses the crossed mechanical gate. Six protected combinations improve representation but the large solves fail the algebraic gate. Keep offline. No owner decision pending.
+
 **[Physical completeness literature review](reviews/map-trace-literature.md)** — Exact controls exclude quadratic physical reproduction on two compressed edges even after a one-degree increase. Test physical coordinate products and manufactured bending before further penalty changes. No solver change or owner decision pending.
 
 **[Map-driven transverse trial](blockers/2026-12-15-map-scaled-traces.md)** — Mixed stabilization and optional directional degree elevation resolve the auxiliary systems but fail the crossed local traction gate. Keep both offline. Next isolate joint boundary and interface traces with a manufactured load. No owner decision requested.

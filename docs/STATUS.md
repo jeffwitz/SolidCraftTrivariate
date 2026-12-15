@@ -772,17 +772,41 @@ nonuniform positive weights and independently varied tangent lengths passed
 their upper fillet or lower chamfer, analytical volume comparison and replay.
 The larger-first adjacent chamfer and the exterior fillet following a lower
 lip fillet have separate regressions. Signed world-axis placements are checked
-against the complete transformed parent nets. Sizes outside the certified
-collar and junctions involving intersecting fillets remain outside this
-qualification. See [the reproduction commands](validation.md#native-aperture-and-perimeter-checks).
+against the complete transformed parent nets. This sweep excludes sizes
+outside the certified collar and intersecting fillets. The separate
+[selective stock edge contract](capabilities/selective-stock-edges.md)
+covers supported junctions. See [the reproduction commands](validation.md#native-aperture-and-perimeter-checks).
 
-The compatibility constructor for a noncircular Pythagorean-hodograph bore
-still refuses an exact residual net with `ArithmeticOverflow` at 1/8 mm,
-reproduced on the unchanged integration base. Its dedicated positive test
-remains red. The independent volume check for the outer circular stock now
-balances severely unequal weights on linear rational axes by an exact
-reparameterization; both outer-rim operations pass at the original tolerance.
-See [the original residual diagnosis](cad/curved-edge-checkpoint/README.md#noncircular-ph-residual-representation).
+### Native edge follow-up on `343fa54d`
+
+The [four-wall cap](https://github.com/jeffwitz/SolidCraftTrivariate/issues/24),
+[edge dispatch](https://github.com/jeffwitz/SolidCraftTrivariate/issues/25)
+and [fillet junction](https://github.com/jeffwitz/SolidCraftTrivariate/issues/26)
+tickets record the passing kernel and ribbon checks. The native cap tests
+cover 50 generated stocks and a separate analytical volume check. The
+older [perimeter prototypes](plans/2026-12-04-edge-construction-map.md)
+in PRs #30–#32 were retired without merging them.
+
+Four items still need work. No owner decision is pending for this triage.
+
+- [#23](https://github.com/jeffwitz/SolidCraftTrivariate/issues/23) — Extend
+  the aperture and perimeter checks to combined polygonal, multi-opening
+  and near-wall cases. The vertical-edge sweep has a different scope.
+- [#27](https://github.com/jeffwitz/SolidCraftTrivariate/issues/27) — The
+  [treated side pocket](blockers/2026-12-03-spline-pocket-on-treated-side.md)
+  probe still returns `through_cut_requires_treated_native_stock` at both
+  1 and 12 mm despite a zero process exit code.
+- [#28](https://github.com/jeffwitz/SolidCraftTrivariate/issues/28) — The
+  noncircular Pythagorean-hodograph bore regression still fails at 1/8 mm
+  with `ArithmeticOverflow` in the compatibility constructor's exact
+  residual net. For the circular stock, the independent volume check
+  balances unequal weights on linear rational axes by exact
+  reparameterization. Both outer-rim operations pass at the original
+  tolerance.
+  See the [residual diagnosis](cad/curved-edge-checkpoint/README.md#noncircular-ph-residual-representation).
+- [#29](https://github.com/jeffwitz/SolidCraftTrivariate/issues/29) — The
+  `CartesianAxes::source_side` lookup still assumes a valid permutation.
+  No panic from public input was demonstrated.
 
 ## Fixed owner decisions
 

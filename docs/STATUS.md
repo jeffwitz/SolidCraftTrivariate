@@ -1,5 +1,7 @@
 # Project status
 
+**[Moving T-junction diagnostic](capabilities/tee-speed.md)** — [One-sided alignment transfers poor conditioning](blockers/2026-12-15-tee-speed.md). Five edge candidates remain unqualified. Investigate joint strip repartition. No owner decision pending.
+
 **[Matched transverse trial](blockers/2026-12-15-matched-jets.md)** — Aligned cubic joins repair one internal jump. Both mixed variants fail the local mechanical check. Keep offline and inspect geometric freedom. No owner decision pending.
 
 **[Protected Schur trial](blockers/2026-12-15-product-schur.md)** — Both linear residual checks pass. Local stress and traction checks fail. Investigate aligned cubic jets offline. No owner decision pending.

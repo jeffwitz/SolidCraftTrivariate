@@ -1,5 +1,6 @@
 """Plot the measured section meshes and compare against the locally refined FEM."""
 
+import json
 import sys
 from pathlib import Path
 import matplotlib.pyplot as plt
@@ -7,6 +8,10 @@ import numpy as np
 from skfem import MeshTet
 from tutorial_pocket_maps import plot
 from tutorial_pocket_section import grid, iga
+
+
+def fem_dofs(path):
+    return json.loads((path / "metrics.json").read_text())["quarter_free"]
 
 
 def meshes(root, levels, output):
@@ -28,7 +33,7 @@ def meshes(root, levels, output):
         ax.triplot(mesh.p[1], mesh.p[2], faces, color="#126554", lw=0.48)
         ax.set_aspect("equal")
         ax.set(xlim=(4, 6.1), ylim=(5.0, 7.23), xlabel="y (mm)", ylabel="z (mm)")
-        ax.set_title(f"Wall target  ·  {int(level)} µm", color="#143d37", weight="bold")
+        ax.set_title(f"Wall target  ·  {int(level)} µm\n{fem_dofs(root / level):,} free DOFs per quarter", color="#143d37", weight="bold")
     fig.savefig(output, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
@@ -41,8 +46,8 @@ def render(root, levels, out, a, b):
         b,
         c,
         out / "pocket-local-reference.png",
-        automatic="IGA n = 7  ·  automatic C¹",
-        reference="FEM  ·  local refinement",
+        automatic="IGA C¹ · 21,048 free DOFs",
+        reference=f"FEM · {fem_dofs(root / levels[-1]):,} free DOFs (¼)",
     )
     y, z, _ = grid()
     mask = (

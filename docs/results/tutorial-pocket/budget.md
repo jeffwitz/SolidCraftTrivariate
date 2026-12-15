@@ -12,7 +12,7 @@ before supports. The measured 21,048 free vector components are within
 the 5% band around 21,912.
 
 Energy is 0.00288202784 N·mm against 0.00288417071 for the retained
-fine FEM mesh. The relative difference is −0.0743%, compared with
+fine FEM mesh (56,706 free displacement DOFs on the full solid). The relative difference is −0.0743%, compared with
 −0.1566% for C⁰ at four subdivisions. This compares two choices of space,
 not a pure continuity effect. Neither the work per unknown nor the
 quadrature cost is held constant. See the [walkthrough](../../rtd/tutorials/pocket-study.rst)

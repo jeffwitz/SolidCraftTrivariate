@@ -243,7 +243,8 @@ arbitrary boundary loads or pointwise stresses on a singular locus.
    The grid shows visualization subdivisions, not displacement unknowns.
 
 The `paired FEM checks <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/geometry-plan/README.md>`_
-use alternative maps of the same prism. The
+use alternative maps of the same prism. The tetrahedral references
+have 600, 3,888 and 12,168 free displacement DOFs. The
 `cap sweep <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/cap-plan/README.md>`_
 tests mixed zeros on actual edits. A certified span count is not a count
 of completed solves. Consult the

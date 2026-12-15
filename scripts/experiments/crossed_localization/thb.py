@@ -25,6 +25,7 @@ def inspect(sol, job, source, path):
     data = dict(
         energy=sol["strain_energy_n_mm"],
         dofs=sol["free_dofs"],
+        fem_dofs=ref["free"],
         energy_error=abs(sol["strain_energy_n_mm"] / ref["energy"] - 1),
         profiles=[],
         cuts=[],
@@ -40,7 +41,7 @@ def inspect(sol, job, source, path):
         volume_error=abs(sol["volume_mm3"] / 166928.99022 - 1),
         area_error=abs(sol["area_mm2"] / 3066.94784 - 1),
     )
-    fields = dict(profiles=v)
+    fields = dict(profiles=v, dofs=data["dofs"], fem_dofs=data["fem_dofs"])
     for j, y in enumerate(Y):
         for i, d in enumerate([0.5, 1.0]):
             a, b = v[j, i], fem[j, i]

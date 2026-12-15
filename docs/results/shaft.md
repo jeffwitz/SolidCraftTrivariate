@@ -31,7 +31,8 @@ The original THB targets assumed too many boundary nodes. They remain
 The algebraic residual is relative to each reduced right-hand side.
 
 All comparisons use one fixed plane, including 7680 points in the last
-2 mm. The independent FEM has straight boundary facets, which change
+2 mm. The three initial FEM grids have 9,378, 20,880 and 56,874 free
+displacement DOFs. The independent FEM has straight boundary facets, which change
 the applied torque as well as stiffness. For this reason neither the
 energy bias nor its square root is used as a stress error estimator.
 See the tutorial for numerical results and maps. No extrapolation to
@@ -42,7 +43,8 @@ notch singularities or to other geometries is implied.
 [Additional protocol](shaft-matched-protocol.md) · [Paired records and all mesh size attempts](shaft-pairs.json) · [Signed maps](../rtd/tutorials/shaft-pairs.png)
 
 The six dimension gaps range from 0.32% to 0.84% after rounding.
-The six FEM systems have slightly more free components. The same
+The lower-budget FEM pairs have 10,509, 9,324 and 11,112 free DOFs
+for C⁰, selective C¹ and THB respectively. The same
 46,080 physical points are present in every solution. All relative
 residuals are below 1e-8. At the higher budgets the measured errors are
 

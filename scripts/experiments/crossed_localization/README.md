@@ -4,7 +4,8 @@ These scripts reproduce [one numerical comparison](../../../docs/results/crossed
 They encode the loading and mesh sizing of that experiment only. They are
 outside the application and its dependencies. Use Python 3.12 on x86-64
 Linux, a persistent work directory and enough memory for a sparse direct
-solve. L6 used about 15.3 GiB peak resident memory here. Run serially.
+solve. P5, the comparison field, has 995,340 free displacement DOFs.
+L6 (1,264,617 free DOFs) used about 15.3 GiB peak resident memory here. Run serially.
 
 ## Replay
 

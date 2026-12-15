@@ -32,12 +32,12 @@ volume is 455.13979 mm³. Straight tetrahedra approximate this geometry.
 scikit-fem assembles quadratic displacements with the same clamp and traction.
 Mean z displacement follows from external work divided by signed total force.
 
-| Mesh size mm | Tetrahedra | Volume mm³ | Top area mm² | Fz N | Energy N·mm | Mean z mm |
-|---|---:|---:|---:|---:|---:|---:|
-| 1 | 4274 | 455.17629 | 60.49381 | −60.49381 | 0.002882436 | −9.52969e-5 |
-| 0.65 | 12208 | 455.15211 | 60.47359 | −60.47359 | 0.002884171 | −9.53861e-5 |
+| Mesh size mm | Tetrahedra | Free displacement DOFs | Volume mm³ | Top area mm² | Fz N | Energy N·mm | Mean z mm |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 4274 | 20,661 | 455.17629 | 60.49381 | −60.49381 | 0.002882436 | −9.52969e-5 |
+| 0.65 | 12208 | 56,706 | 455.15211 | 60.47359 | −60.47359 | 0.002884171 | −9.53861e-5 |
 
-Fine FEM differs from the native loaded area (60.45344 mm²) by 0.033%.
+Fine FEM (56,706 free DOFs on the full solid) differs from the native loaded area (60.45344 mm²) by 0.033%.
 Its free residual is below 1e-8. The h2 energy differs by 0.157% relative
 to fine FEM. All three global checks pass. The h2 mean is −9.52685e-5 mm.
 

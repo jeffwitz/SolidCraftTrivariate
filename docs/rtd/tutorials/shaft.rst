@@ -279,7 +279,8 @@ spaces are the same choices as in the pocket experiment.
   between original charts. A focus point is a hypothesis about where
   resolution matters. It is not an error estimator.
 
-Gmsh creates three independent meshes. Scikit-fem assembles quadratic
+The three independent Gmsh meshes give P2 systems with 9,378,
+20,880 and 56,874 free displacement DOFs in order of refinement. Scikit-fem assembles quadratic
 tetrahedra with planar faces and evaluates the prescribed traction
 using SciPy. A polygonal end face changes the applied torque slightly.
 The 1 mm mesh receives 195.545 N·mm instead of 196.350 N·mm. We retain
@@ -354,7 +355,8 @@ This second experiment was specified after the first fixed-size runs.
    :alt: Three columns showing signed von Mises errors for each higher-budget IGA method above its own matched FEM.
 
    Read vertically. Each column has a separate P2 tetrahedral solve.
-   All panels subtract the same analytical solution. The maps show
+   From left to right, the FEM fields have 24,342, 22,425 and 25,527
+   free DOFs. All panels subtract the same analytical solution. The maps show
    the scalar invariant, while the table checks the tensor as well.
 
 .. csv-table:: Lower budget pairs. Errors in percent, signed energy bias.
@@ -521,7 +523,8 @@ representation limitation, even with exact nodal data.
    :width: 100%
    :alt: Signed von Mises errors from polynomial IGA, geometry-weighted IGA and matched FEM, compared with the analytical combined solution.
 
-   Keep the same colour limits as in step 5. The middle row now has
+   The FEM row uses 24,342, 22,425 and 25,527 free DOFs from left
+   to right. Keep the same colour limits as in step 5. The middle row now has
    visible error near the loaded end. The Bessel mode does not belong
    to the rational Q2 space. No smoothing is applied.
 
@@ -542,7 +545,7 @@ representation limitation, even with exact nodal data.
 **What changed?** The rational fields have smaller section tensor
 errors than the paired FEM in all six runs. For THB at 25,326 free
 DOFs the error near the loaded end falls from 3.45% to 1.11%.
-The matched FEM gives 7.52% there.
+The matched FEM with 25,527 free DOFs gives 7.52% there.
 
 What the energy deficit measures
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

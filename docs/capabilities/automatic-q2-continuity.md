@@ -348,7 +348,8 @@ It cannot certify global error or a continuum maximum.
 Engineering screen for the crossed study, before submodel runs. At the
 observed layer peak projected onto the loaded end near (-13,-13,50) mm,
 test R = 0.5, 1 and 2 mm with 3 and 5 quadratic bricks per axis, then
-7 if necessary. Compare at depths 0 and 0.1 mm. Require the last two local
+7 if necessary. The local FEM solves have 450, 2,430 and 7,098 free
+displacement DOFs respectively. Compare at depths 0 and 0.1 mm. Require the last two local
 meshes and the two largest boxes to agree within 0.1 MPa in von Mises,
 and the candidate one-sided field to agree within 0.1 MPa with the local
 solution and prescribed surface traction. A miss or unresolved control

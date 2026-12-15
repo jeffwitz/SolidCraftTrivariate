@@ -1,11 +1,13 @@
 """Compare the physical sections and the fixed probes on shared scales."""
 
+import json
+from pathlib import Path
 import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
 from curvature import extrema
-from profiles import Y
+from profiles import A, Y
 
 ink = "#193e39"
 paper = "#fffefa"
@@ -43,7 +45,14 @@ plt.rcParams.update(
 )
 
 
+def baseline_counts(folder=Path(".")):
+    iga = json.loads((A / "grid21q12.json").read_bytes())["free_dofs"]
+    fem = json.loads((folder / "P5.json").read_bytes())["free"]
+    return iga, fem
+
+
 def cut(j):
+    iga_n, fem_n = baseline_counts()
     a = np.load(f"P5-cut{j}.npz")
     x, z = a["x"], a["z"]
     q, f = a["q"], a["f"]
@@ -125,8 +134,8 @@ def cut(j):
 
     for i, (v, title) in enumerate(
         [
-            (q, "IGA   ·   Physical C¹ quadratic splines"),
-            (f, "FEM   ·   Quadratic tetrahedra with local P3"),
+            (q, f"IGA C¹   ·   {iga_n:,} free DOFs"),
+            (f, f"FEM with local P3   ·   {fem_n:,} free DOFs"),
         ]
     ):
         ax = fig.add_axes([0.055 + 0.48 * i, 0.541, 0.415, 0.268])
@@ -182,6 +191,7 @@ def cut(j):
 
 
 def traces():
+    iga_n, fem_n = baseline_counts()
     p = np.load("probes.npz")
     f = np.load("P5-probes.npy")
     q = p["iga"]
@@ -189,9 +199,7 @@ def traces():
     fig.subplots_adjust(
         left=0.076, right=0.962, bottom=0.145, top=0.788, hspace=0.235, wspace=0.10
     )
-    fig.text(
-        0.054, 0.933, "How close are the two stress profiles?", size=21, weight="bold"
-    )
+    fig.text(0.054, 0.933, "Stress along the cut", size=21, weight="bold")
     fig.text(
         0.054,
         0.875,
@@ -200,8 +208,8 @@ def traces():
         size=12,
     )
     artists = [
-        Line2D([], [], c=green, lw=2.5, label="IGA"),
-        Line2D([], [], c=orange, lw=2.5, label="FEM with local P3"),
+        Line2D([], [], c=green, lw=2.5, label=f"IGA · {iga_n:,} free DOFs"),
+        Line2D([], [], c=orange, lw=2.5, label=f"FEM · {fem_n:,} free DOFs"),
         Line2D([], [], c=ink, ls="--", label="Maximum curvature"),
     ]
     peaks = extrema()["sketch"]

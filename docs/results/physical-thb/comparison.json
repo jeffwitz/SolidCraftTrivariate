@@ -230,7 +230,8 @@
     "imbalance": 1.9075866907425864e-12,
     "volume_error": 1.1938841026903901e-09,
     "area_error": 6.284643916387722e-10,
-    "passed": false
+    "passed": false,
+    "fem_dofs": 995340
   },
   "h3q6": {
     "energy": 1.8826664050862956,
@@ -463,7 +464,8 @@
     "imbalance": 2.4063350086819326e-12,
     "volume_error": 1.1938841026903901e-09,
     "area_error": 6.284643916387722e-10,
-    "passed": true
+    "passed": true,
+    "fem_dofs": 995340
   },
   "h4q6": {
     "energy": 1.8827789455375536,
@@ -696,7 +698,8 @@
     "imbalance": 1.5569832590941508e-12,
     "volume_error": 1.1938841026903901e-09,
     "area_error": 6.284643916387722e-10,
-    "passed": true
+    "passed": true,
+    "fem_dofs": 995340
   },
   "h5q6": {
     "energy": 1.8827803107884398,
@@ -929,7 +932,8 @@
     "imbalance": 2.471212108444137e-12,
     "volume_error": 1.1938842137126926e-09,
     "area_error": 6.284643916387722e-10,
-    "passed": true
+    "passed": true,
+    "fem_dofs": 995340
   },
   "h5q8": {
     "energy": 1.8828362026596444,
@@ -1162,7 +1166,8 @@
     "imbalance": 2.431466954544832e-12,
     "volume_error": 1.3720025116015222e-11,
     "area_error": 6.284643916387722e-10,
-    "passed": true
+    "passed": true,
+    "fem_dofs": 995340
   },
   "h5q10": {
     "energy": 1.8828584722014847,
@@ -1395,7 +1400,8 @@
     "imbalance": 2.4429017716739563e-12,
     "volume_error": 1.0856870957809406e-11,
     "area_error": 6.284643916387722e-10,
-    "passed": true
+    "passed": true,
+    "fem_dofs": 995340
   },
   "h5q16": {
     "energy": 1.882850708986085,
@@ -1628,7 +1634,8 @@
     "imbalance": 2.415633500011762e-12,
     "volume_error": 1.0860867760698056e-11,
     "area_error": 6.284643916387722e-10,
-    "passed": true
+    "passed": true,
+    "fem_dofs": 995340
   },
   "fixed10": {
     "energy": 1.8828517635312183,
@@ -1861,7 +1868,8 @@
     "imbalance": 2.4478929868350398e-12,
     "volume_error": 1.0856870957809406e-11,
     "area_error": 6.284643916387722e-10,
-    "passed": true
+    "passed": true,
+    "fem_dofs": 995340
   },
   "fixed_integration": {
     "relative_energy": 5.600789951820673e-07,

@@ -124,7 +124,10 @@ def main(base, root, out, report):
         out / "shaft-weighted.png",
         [fields(base, ""), fields(root, "w-"), fields(base, "fem-")],
         ["Polynomial", "Rational", "Matched FEM"],
-        ["C⁰ pair", "Selective C¹ pair", "THB pair"],
+        [
+            f"{title}\nFEM · {read(base / f'fem-{key}-metrics.json')['free_dofs']:,} free DOFs"
+            for title, key in zip(titles, CASES[3:], strict=True)
+        ],
         exact(grid())[1],
     )
     result = {name: read(root / f"{name}-metrics.json") for name in CASES}

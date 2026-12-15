@@ -2,7 +2,8 @@
 
 **Both profiles at 0.5 mm pass.** At each section the refined physical C¹
 field selects the same peak station as the independently assembled whole-body
-FEM. The original C¹ grid missed the first peak by 2.81 mm and selected
+FEM (995,340 free displacement DOFs). THB has 65,970 free DOFs.
+The original C¹ grid (14,316 free DOFs) missed the first peak by 2.81 mm and selected
 the opposite tip on the other section. This is a result on one known
 part. Neither a global peak nor a general error bound follows.
 
@@ -10,6 +11,8 @@ part. Neither a global peak nor a general error bound follows.
 [Frozen protocol](physical-thb-protocol.md) ·
 [All measurements](physical-thb/comparison.json) ·
 [Compressed field](physical-thb/result.json.gz)
+
+See also [equilibrium-driven marking](adaptive-grid.md) on the same inputs.
 
 ## Compare at a controlled distance from the wall
 
@@ -27,7 +30,7 @@ of the von Mises differences divided by the norm of the FEM values.
 Peak amplitude discrepancies also use FEM as denominator. Distance is
 the straight-line separation of the two winning samples.
 
-| Y (mm) | Offset (mm) | THB (MPa) | FEM (MPa) | Peak difference | Profile L² | Separation (mm) |
+| Y (mm) | Offset (mm) | THB, 65,970 free (MPa) | FEM, 995,340 free (MPa) | Peak difference | Profile L² | Separation (mm) |
 |---:|---:|---:|---:|---:|---:|---:|
 | −19.4705 | 0.5 | 6.5622 | 6.5930 | 0.467% | 0.500% | 0 |
 | −14 | 0.5 | 6.4436 | 6.4718 | 0.436% | 0.586% | 0 |

@@ -42,7 +42,9 @@ Clamp x=0, apply 1 MPa on x=2, E=1000 MPa. Under axial traction with
 Poisson ratio zero the exact displacement is (x/1000,0,0) mm, energy
 A/1000 N mm. All maps lie in the polynomial Q2 space. Under z traction
 with Poisson ratio 0.3 use a separate P2 tetrahedral solve in scikit-fem
-at three mesh sizes, 12n³ elements for n=2,4,6. The mesh is built directly
+at three mesh sizes, 12n³ elements for n=2,4,6. The free displacement
+counts are 600, 3,888 and 12,168 respectively. The quadratic node lattice
+has 4n+1 layers of (2n+1)² points and one layer is clamped. The mesh is built directly
 from the physical dimensions. Compare energy and the loaded component at
 (2,1/2,1/2+b/4) mm, which is a shared node in both discretizations.
 Check reactions, integrated volume and residual. For transverse loading

@@ -2,7 +2,7 @@
 
 **Single-case finding.** The physical C¹ grid used in the original result
 places the high stress too far up the flank of the right tip. A whole-solid
-FEM calculation locates the concentration much closer to the tightest bend
+FEM calculation with **995,340 free displacement DOFs** locates the concentration much closer to the tightest bend
 of the sketch. On the primary line 0.5 mm inside the material, the maxima
 are **2.81 mm apart**. The cubic-enriched FEM passes the prespecified
 convergence tests there. The maximum over the entire 3D boundary remains
@@ -25,7 +25,7 @@ the following values come from direct evaluation on a shared 0.05 mm
 grid in XZ. Stress is in MPa. A and B label the largest sampled values
 of each field in the plotted window.
 
-| Sample | X (mm) | Z (mm) | Physical C¹ IGA | P2 FEM, finest | FEM with local P3, finest |
+| Sample | X (mm) | Z (mm) | Physical C¹ IGA (14,316 free) | P2 FEM (1,264,617 free) | FEM with local P3 (995,340 free) |
 |---|---:|---:|---:|---:|---:|
 | A · IGA peak | 29.65 | 32.65 | 7.139 | 3.126 | 3.086 |
 | B · enriched FEM peak | 31.80 | 31.00 | 5.325 | 15.320 | 15.220 |
@@ -89,7 +89,8 @@ their displacement gradients and the isotropic law. Take von Mises
 before any plotting. No smoothing, nodal recovery or fitting is applied.
 The gate uses the Euclidean movement of the maximum in physical space.
 The relative L² difference below is the discrete norm along the wall
-divided by the corresponding FEM norm.
+divided by the corresponding FEM norm. The IGA has 14,316 and the
+locally enriched FEM has 995,340 free displacement DOFs.
 
 | Y (mm) | Offset (mm) | IGA peak (MPa) | Local P3 peak (MPa) | Relative L² difference | Location difference (mm) | Local P3 gates |
 |---:|---:|---:|---:|---:|---:|---|
@@ -112,6 +113,9 @@ from the choice based on the display. Both planes receive equal local
 refinement in the cubic series.
 
 ## FEM convergence and failures
+
+DOFs count independent displacement components after essential constraints.
+The L5 and P5 solves share their tetrahedra but have different DOF counts.
 
 The [quadratic protocol](crossed-localization-protocol.md) was frozen in
 fb0346d8. The [supplementary degree check](crossed-localization-p-protocol.md)

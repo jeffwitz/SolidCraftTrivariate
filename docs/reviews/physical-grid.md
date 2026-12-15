@@ -6,7 +6,7 @@ with feature digest 64a38bb01fa67c2da6517b81360361959d0a5316b2637506dc2607e2a2af
 The alternative is the [bounded transition](../capabilities/tip-transition.md)
 of the same material. Neither model is changed during the solve.
 
-For peak location, see the [independent whole-solid FEM comparison](../results/crossed-localization.md). The saved grid misses the right-tip concentration.
+For peak location, see the [independent whole-solid FEM comparison](../results/crossed-localization.md) (995,340 free DOFs).The saved grid misses the right-tip concentration.
 
 ## Failure retained
 
@@ -54,7 +54,7 @@ post-processing correction was applied.
 Run physical_grid_check.py primary grid21q12 --center -13 -13 50 with
 scikit-fem 12.0.2. The [existing screen](../capabilities/automatic-q2-continuity.md#local-stress-acceptance-diagnostic)
 passes. At depths 0 and 0.1 mm the candidate gives 1.93643 and 1.91615 MPa.
-The 7-brick, 2 mm radius physical submodel gives 1.95602 and 1.92978 MPa.
+The 2 mm radius FEM submodel (7 bricks per axis, 7,098 free DOFs) gives 1.95602 and 1.92978 MPa.
 The candidate traction error there is 0.07308 MPa. The comparison is
 conditional on the transferred displacements. Over the whole loaded end
 the 8 × 8 screen gives 0.10345 MPa RMS and 0.740 MPa at its worst sample.

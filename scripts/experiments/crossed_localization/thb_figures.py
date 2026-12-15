@@ -1,11 +1,33 @@
 """Shared windows and scales for fixed-grid, THB and FEM data."""
 
+import json
 from pathlib import Path
 import sys
 import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
-from figures import palette, ink, green, orange, gray, paper, Y, extrema
+from figures import (
+    baseline_counts,
+    palette,
+    ink,
+    green,
+    orange,
+    gray,
+    paper,
+    Y,
+    extrema,
+)
+
+
+def labels(fem, refined):
+    orig_n, fem_n = baseline_counts(fem)
+    if int(refined["fem_dofs"]) != fem_n:
+        raise ValueError("The plotted FEM must match the comparison")
+    return [
+        f"Original C¹ · {orig_n:,}",
+        f"THB · {int(refined['dofs']):,}",
+        f"FEM · {fem_n:,}",
+    ]
 
 
 def maps(fem, refined, out):
@@ -27,7 +49,7 @@ def maps(fem, refined, out):
         fig.text(left, 0.844, f"Y = {y:g} mm", weight="bold", size=16, color=green)
         for i, (label, v) in enumerate(
             zip(
-                ["Original C¹", "Local THB", "FEM with local P3", "THB − FEM"],
+                [k + " free DOFs" for k in labels(fem, refined)] + ["THB − FEM"],
                 [original, thb, ref, thb - ref],
             )
         ):
@@ -84,11 +106,11 @@ def traces(fem, refined, out):
     fig.subplots_adjust(
         left=0.085, right=0.97, bottom=0.15, top=0.752, hspace=0.22, wspace=0.10
     )
-    fig.text(0.052, 0.93, "Stress at 0.5 mm inside the wall", size=22, weight="bold")
+    fig.text(0.052, 0.93, "Stress at 0.5 mm depth", size=22, weight="bold")
     fig.text(
         0.052,
         0.875,
-        "Each tip has its own origin at the station nearest the tightest bend in the sketch.",
+        "Counts are free displacement DOFs. Zero marks the station nearest each tip’s tightest bend.",
         size=12,
         color=gray,
     )
@@ -100,12 +122,11 @@ def traces(fem, refined, out):
     fig.legend(
         handles=[
             Line2D([], [], **style, label=legend)
-            for style, legend in zip(
-                styles, ["Original C¹", "Local THB", "FEM with local P3"]
-            )
+            for style, legend in zip(styles, labels(fem, refined))
         ],
         loc="upper right",
         bbox_to_anchor=(0.98, 0.986),
+        fontsize=10,
         ncol=3,
         frameon=False,
     )
@@ -154,5 +175,9 @@ if __name__ == "__main__":
     fem, solution, out = map(Path, sys.argv[1:])
     out.mkdir(exist_ok=True, parents=True)
     with np.load(solution) as refined:
+        if "dofs" not in refined:
+            # Older plot archives keep the THB count in their sibling report.
+            dofs = json.loads(solution.with_suffix(".json").read_bytes())["dofs"]
+            refined = dict(**refined, dofs=dofs, fem_dofs=baseline_counts(fem)[1])
         maps(fem, refined, out)
         traces(fem, refined, out)

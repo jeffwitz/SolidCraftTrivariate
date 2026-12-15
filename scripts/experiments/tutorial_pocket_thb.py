@@ -43,14 +43,15 @@ def render(folder, root, reference, out):
     a = iga(folder, p, "budget/result.json").reshape(y.shape)
     baseline = iga(folder, p).reshape(y.shape)
     mask = (abs(y - 4) <= 2) & (z >= 3.4) & np.isfinite(a + b + c + baseline)
+    dofs = json.loads((reference / "metrics.json").read_bytes())["quarter_free"]
     plot(
         a,
         b,
         c,
         out,
-        automatic="THB  ·  4 → 8",
-        reference="FEM  ·  local refinement",
-        first="Uniform  ·  selective C¹",
+        automatic="THB · 21,744 free DOFs",
+        reference=f"FEM · {dofs:,} free DOFs (¼)",
+        first="Uniform C¹ · 21,048 free DOFs",
         labels=("Uniform", "THB"),
     )
     data = {"points": int(mask.sum())}

@@ -43,7 +43,8 @@ vertices use pyramid Duffy. A single collapsed trace of either certified
 order uses transverse Duffy and one common displacement. For a simple
 pole the linear bound already ensures finite energy. The tie enforces a
 single physical value. Multiple rails including a collapsed trace are
-outside this profile. See [paired FEM checks](../reviews/geometry-plan/README.md).
+outside this profile. See [paired FEM checks](../reviews/geometry-plan/README.md)
+with 600, 3,888 and 12,168 free displacement DOFs.
 
 ## Volume certificate
 

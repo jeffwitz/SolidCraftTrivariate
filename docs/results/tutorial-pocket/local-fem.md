@@ -35,7 +35,7 @@ Neither peak convergence nor remote mesh accuracy is established.
 
 All levels pass residual, balance, volume and area checks. The finest
 reaction is 60.453609 N and volume is 455.141479 mm³ against 455.139793 mm³
-from CAD. The earlier full FEM energy exceeds the new value by 0.0338%.
+from CAD. The earlier full FEM (56,706 free DOFs) energy exceeds the new value by 0.0338%.
 The unchanged [IGA fields](budget.md) differ by −0.123% for C⁰ and −0.041%
 for selective C¹. See [maps](../../rtd/tutorials/pocket-local-reference.png)
 and [meshes](../../rtd/tutorials/pocket-local-mesh.png).

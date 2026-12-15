@@ -41,7 +41,7 @@ R=2 mm, at the center and 0.1 mm below. The previous 0.1 MPa screen
 still applies. Internal jump maxima are sampled at 5 × 5 points per
 open face. Count displacement DOFs separately from mixed variables.
 
-| Trial | DOFs | VM jump | Center traction defect | VM center/depth | FEM center/depth |
+| Trial | DOFs | VM jump | Center traction defect | VM center/depth | FEM center/depth (7,098 free DOFs) |
 |---|---:|---:|---:|---:|---:|
 | Previous mixed q12 | 29112 | 2.450 | 0.313 | 2.460 / 2.289 | 2.063 / 2.030 |
 | Local products q12 | 33924 | 0.680 | 0.131 | 1.944 / 1.836 | 2.060 / 2.028 |

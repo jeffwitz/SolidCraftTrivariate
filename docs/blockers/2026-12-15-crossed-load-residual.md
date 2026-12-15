@@ -25,7 +25,9 @@ scikit-fem 12.0.2 assembled quadratic 27-node bricks on a physical box
 beneath (−13,−13,50) mm. All five artificial faces take interpolated
 displacement values from the IGA study. The flat upper face takes the
 prescribed traction. The table shows center von Mises in MPa. Surface
-gradients are evaluated from the interior element.
+gradients are evaluated from the interior element. For n bricks per axis
+the five prescribed faces leave 3(2n−1)²(2n) displacement DOFs. The
+3, 5, 7 and 9 brick models have 450, 2,430, 7,098 and 15,606 free DOFs.
 
 | R mm | 5 per axis | 7 per axis | 9 per axis | 7 per axis at depth 0.1 mm |
 |---:|---:|---:|---:|---:|
@@ -122,7 +124,7 @@ Do not compare them directly with earlier maxima on other grids.
 
 At the projected point and 0.1 mm below, the enriched q12 field gives
 2.108 and 2.084 MPa von Mises. With seven bricks per axis and R=2 mm the
-conditional FEM gives 2.082 and 2.048 MPa, with R=1 mm it gives 2.102
+conditional FEM (7,098 free DOFs) gives 2.082 and 2.048 MPa, with R=1 mm it gives 2.102
 and 2.070 MPa. The five-brick controls agree within 0.001 MPa.
 This passes the local screen. Larger exploratory boxes are more sensitive
 to the transferred solution. The interface between cells 549 and 569

@@ -8,6 +8,8 @@ use crate::{
     nurbs_body::{assembly::incidence, geometry::pieces},
 };
 mod graph;
+mod projection;
+mod wedge;
 use graph::Branch;
 const NO: &str = "lateral_section_no_certified_separator";
 struct Sweep {
@@ -15,33 +17,55 @@ struct Sweep {
     arcs: Vec<Branch>,
     op: String,
     ends: [Q; 2],
+    walls: [Option<projection::Wall>; 2],
 }
-fn sweep(contour: Loop, op: String, frame: Option<&PocketFrame>) -> Result<Sweep> {
+fn sweep(
+    contour: Loop,
+    op: String,
+    frame: Option<&PocketFrame>,
+    floor: Option<&Q>,
+) -> Result<Sweep> {
     let name = contour.recipe_id.clone();
     let mut arcs = vec![];
+    let mut flats = vec![];
     for s in contour.spans {
+        let scale = &s.controls[0][2];
+        if s.controls.iter().any(|h| !h[2].is_positive()) {
+            return Err("crossing_invalid_weight");
+        }
         let mut p = vec![];
         for h in &s.controls {
-            if h[2] != s.controls[0][2] {
-                return Err(NO);
-            }
-            let a = &h[0] / &h[2];
-            let b = &h[1] / &h[2];
+            let [a, b, w] = h.each_ref().map(|v| v / scale);
             p.push(if let Some(f) = frame {
-                let v = [a - &f.origin[0], b - &f.origin[1], Q::zero()];
-                [dot3_q(&v, &f.x_axis), dot3_q(&v, &f.normal)]
+                let v = [a - &f.origin[0] * &w, b - &f.origin[1] * &w, Q::zero()];
+                [dot3_q(&v, &f.x_axis), dot3_q(&v, &f.normal), w]
             } else {
-                [a, b]
+                [a, b, w]
             });
         }
-        arcs.extend(graph::branches(p, s.entity_id)?);
+        if let Some(w) = projection::wall(&p, &s.entity_id)? {
+            flats.push(w)
+        } else {
+            arcs.extend(graph::branches(p, s.entity_id, floor)?);
+        }
     }
     let ends = limits(arcs.iter().flat_map(|b| b.range.clone()))?;
+    let mut walls = [None, None];
+    for w in flats {
+        let k = ends
+            .iter()
+            .position(|v| v == &w.x)
+            .ok_or("crossing_interior_jump")?;
+        if walls[k].replace(w).is_some() {
+            return Err("crossing_ambiguous_wall");
+        }
+    }
     Ok(Sweep {
         contour: name,
         arcs,
         op,
         ends,
+        walls,
     })
 }
 struct Strip<'a> {
@@ -76,7 +100,7 @@ fn strips<'a, const TANGENT: bool, const BALANCED: bool>(
                 return Err(NO);
             }
         }
-        let pole = [0, 1].map(|i| s.iter().any(|a| a.ends[i] == w[i]));
+        let pole = [0, 1].map(|i| s.iter().any(|a| a.ends[i] == w[i] && a.walls[i].is_none()));
         let d = (&w[1] - &w[0]) / Q::from_integer(3.into());
         let joints = [0, 1].map(|i| TANGENT && s.iter().any(|a| a.ends.contains(&w[i])));
         let mut r = fit_strip::<BALANCED>(&arcs, w, pole, joints, d)?;
@@ -85,7 +109,7 @@ fn strips<'a, const TANGENT: bool, const BALANCED: bool>(
                 continue;
             }
             let (lo, hi) = if i == 0 {
-                (floor, &bounds[2][1])
+                (&bounds[2][0], &bounds[2][1])
             } else {
                 (&bounds[1][0], &bounds[1][1])
             };
@@ -93,9 +117,21 @@ fn strips<'a, const TANGENT: bool, const BALANCED: bool>(
                 pair.swap(0, 1)
             }
             for (j, (a, b)) in pair[0].1.iter().zip(&pair[1].1).enumerate() {
-                let tip = (j == 0 && s[i].ends[0] == w[0])
-                    || (j + 1 == r.x.len() && s[i].ends[1] == w[1]);
-                if a <= lo || b >= hi || if tip { a != b } else { a >= b } {
+                let end = if j == 0 && s[i].ends[0] == w[0] {
+                    Some(0)
+                } else if j + 1 == r.x.len() && s[i].ends[1] == w[1] {
+                    Some(1)
+                } else {
+                    None
+                };
+                let ordered = match end {
+                    Some(k) => match &s[i].walls[k] {
+                        Some(w) => a == &w.range[0] && b == &w.range[1],
+                        None => a == b,
+                    },
+                    None => a < b,
+                };
+                if a <= lo || b >= hi || !ordered || (i == 0 && b <= floor) {
                     return Err(NO);
                 }
             }
@@ -201,7 +237,15 @@ fn refine(
 }
 
 fn parent(out: &mut Vec<NurbsVolume>, deg: [usize; 3], net: Vec<[Q; 4]>) -> Result<()> {
-    let shape = [net.len() / ((deg[1] + 1) * 2), deg[1] + 1, 2];
+    parent_rows(out, deg, net, deg[1] + 1)
+}
+fn parent_rows(
+    out: &mut Vec<NurbsVolume>,
+    deg: [usize; 3],
+    net: Vec<[Q; 4]>,
+    rows: usize,
+) -> Result<()> {
+    let shape = [net.len() / (rows * 2), rows, 2];
     let mut knots = [vec![], vec![], vec![]];
     for i in 0..3 {
         let n = (shape[i] - 1) / deg[i];
@@ -248,7 +292,32 @@ fn cap(out: &mut Vec<NurbsVolume>, s: &Strip, j: usize, right: bool, d: [&Q; 2])
     Ok(())
 }
 
-fn fill(out: &mut Vec<NurbsVolume>, s: &Strip, b: &Bounds, f: &Q, band: Option<&Q>) -> Result<()> {
+fn slab(
+    out: &mut Vec<NurbsVolume>,
+    s: &Strip,
+    i0: usize,
+    i1: usize,
+    z: [&Vec<Q>; 2],
+    d: [&Vec<Q>; 2],
+) -> Result<()> {
+    let mut net = vec![];
+    for i in i0..=i1 {
+        for h in z {
+            for t in d {
+                net.push([s.x[i].clone(), h[i].clone(), t[i].clone(), Q::one()])
+            }
+        }
+    }
+    parent(out, [3, 1, 1], net)
+}
+fn fill(
+    out: &mut Vec<NurbsVolume>,
+    s: &Strip,
+    b: &Bounds,
+    f: &Q,
+    band: Option<&Q>,
+    wedges: &mut wedge::Tips,
+) -> Result<()> {
     let last = s.x.len() - 1;
     let [depth, height] = &s.walls;
     let solid = |a: &Q| vec![a.clone(); last + 1];
@@ -270,33 +339,47 @@ fn fill(out: &mut Vec<NurbsVolume>, s: &Strip, b: &Bounds, f: &Q, band: Option<&
             vec![(l, &p[0].1), (&p[1].1, h)]
         }
     }
-    let mut slab = |i0: usize, i1: usize, z: [&Vec<Q>; 2], d: [&Vec<Q>; 2]| {
-        let mut net = vec![];
-        for i in i0..=i1 {
-            for h in z {
-                for t in d {
-                    net.push([s.x[i].clone(), h[i].clone(), t[i].clone(), Q::one()])
+    let inside = !depth.is_empty() && depth[0].1.iter().all(|v| v <= f);
+    if inside {
+        // Transport both varying side traces through the backing as knots
+        // of a single parent. Full-height affine strips would feed different
+        // endpoint heights around a closed cycle during conforming extraction.
+        if !height.is_empty() && [0, last].iter().all(|&i| height[0].1[i] < height[1].1[i]) {
+            let mut net = vec![];
+            for i in 0..=last {
+                for h in [&low, &height[0].1, &height[1].1, &high] {
+                    for d in [&back, &depth[0].1] {
+                        net.push([s.x[i].clone(), h[i].clone(), d[i].clone(), Q::one()]);
+                    }
                 }
             }
+            parent_rows(out, [3, 1, 1], net, 4)?;
+        } else {
+            slab(out, s, 0, last, [&low, &high], [&back, &depth[0].1])?;
         }
-        parent(out, [3, 1, 1], net)
-    };
+    }
     for (lo, hi) in intervals(&low, &high, height) {
-        slab(0, last, [lo, hi], [&back, &floor])?;
+        if !inside {
+            slab(out, s, 0, last, [lo, hi], [&back, &floor])?;
+        }
         for (a, c) in intervals(&floor, &near, depth) {
-            if let Some(depth) = band.filter(|_| c == &near) {
+            if c != &near {
+                if !inside {
+                    wedge::gap(out, s, [lo, hi], [a, c], wedges)?;
+                }
+            } else if let Some(depth) = band {
                 let mid = solid(&(&near[0] - depth));
                 if a.iter().zip(&mid).any(|(x, y)| x >= y) {
                     return Err("turn_clearance");
                 }
-                slab(0, last, [lo, hi], [a, &mid])?;
-                slab(0, last, [lo, hi], [&mid, c])?;
+                slab(out, s, 0, last, [lo, hi], [a, &mid])?;
+                slab(out, s, 0, last, [lo, hi], [&mid, c])?;
             } else {
-                slab(0, last, [lo, hi], [a, c])?
+                slab(out, s, 0, last, [lo, hi], [a, c])?
             }
         }
     }
-    if !height.is_empty() {
+    if !inside && !height.is_empty() {
         let z = [&height[0].1, &height[1].1];
         let l = z[0][0] == z[1][0];
         let r = z[0][last] == z[1][last];
@@ -306,7 +389,7 @@ fn fill(out: &mut Vec<NurbsVolume>, s: &Strip, b: &Bounds, f: &Q, band: Option<&
             return Err(NO);
         }
         if i < j {
-            slab(i, j, z, [&back, &floor])?
+            slab(out, s, i, j, z, [&back, &floor])?
         }
         if l {
             cap(out, s, 0, false, [&b[2][0], f])?
@@ -327,9 +410,10 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
     let mut parents = vec![];
     let mut owners = std::collections::BTreeMap::new();
     let rows = strips::<TANGENT, BALANCED>(s, b, floor)?;
+    let mut wedges = std::collections::BTreeMap::new();
     for r in &rows {
         let n = parents.len();
-        fill(&mut parents, r, b, floor, band)?;
+        fill(&mut parents, r, b, floor, band, &mut wedges)?;
         for p in &parents[n..] {
             owners.insert(p.id.clone(), r);
         }
@@ -349,15 +433,10 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
         embedded_edges: vec![],
     };
     for f in faces {
-        let region = f.region;
-        if body
-            .interfaces
-            .iter()
-            .flat_map(|i| [&i.first, &i.second])
-            .any(|v| crate::nurbs_body::geometry::contains(&region, v))
-        {
+        if projection::exposed(&mut body, &f, s, floor)? {
             continue;
         }
+        let region = f.region;
         let mut r = DesignBoundaryRegion {
             region,
             feature: String::new(),
@@ -387,14 +466,25 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
             let (owner, role, edge) = if plane(2, floor) {
                 (&s[1], "pocket_floor", None)
             } else {
-                let i = match r.region.axis {
-                    1 => 1,
-                    2 => 0,
-                    _ => return Err("crossing_unpaired_seam"),
+                let (i, upper) = if let Some(right) = wedges.get(&p.id) {
+                    match (r.region.axis, r.region.upper) {
+                        (0, false) => (0, true),
+                        (2, upper) => (1, upper == *right),
+                        _ => return Err("crossing_unpaired_tip"),
+                    }
+                } else {
+                    (
+                        match r.region.axis {
+                            1 => 1,
+                            2 => 0,
+                            _ => return Err("crossing_unpaired_seam"),
+                        },
+                        r.region.upper,
+                    )
                 };
                 let pair = &owners[&p.id].walls[i];
                 let edge = pair
-                    .get(usize::from(!r.region.upper))
+                    .get(usize::from(!upper))
                     .ok_or("crossing_missing_wall")?
                     .0;
                 (&s[i], "pocket_wall", Some(edge))
@@ -473,8 +563,8 @@ pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
     .operations
     .remove(0);
     let s = [
-        sweep(a.contour, a.operation_id, Some(frame))?,
-        sweep(side.contour, side.operation_id, None)?,
+        sweep(a.contour, a.operation_id, Some(frame), Some(&floor))?,
+        sweep(side.contour, side.operation_id, None, None)?,
     ];
     if s[0].ends[1] <= s[1].ends[0] || s[1].ends[1] <= s[0].ends[0] {
         return Err(NO);

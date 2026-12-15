@@ -2,6 +2,8 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
+**[Mixed NURBS sweeps](capabilities/transverse-profile-cut.md#crossing-mixed-nurbs-sweeps)** — Plugin 0.6.21 accepts different source degrees and positive weights on synchronized profile crossings. Constant-projection walls use partial interfaces. A blind floor can cross the far wall of the original through hole. The 24 mm regression retains its depth, replays natively and passes map classification. Interior projection jumps, ambiguous end walls and near-wall penetration remain outside this construction. No format, permission or owner decision change.
+
 **[Physical C¹ solver](reviews/thb-solver-options.md)** — The common
 driver probes optional threaded LP64 PARDISO on Linux and retains SciPy
 on portable systems. Uniform moments use the Rust helper. Adaptive THB

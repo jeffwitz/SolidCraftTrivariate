@@ -1,6 +1,6 @@
-//! Shared sweep coordinate for two independently parameterized polynomial loops.
+//! Shared sweep coordinate for two independently parameterized NURBS loops.
 //! Floating point proposes controls only. A surjective cubic reparameterization
-//! and a degree-nine Bernstein enclosure certify each original arc in full.
+//! and a homogeneous Bernstein enclosure certify each original arc in full.
 use super::*;
 use crate::exact::{
     bezier::{elevate, evaluate},
@@ -10,7 +10,8 @@ use crate::tolerance::{APPROX, QUANTUM};
 use num_traits::ToPrimitive;
 
 pub(super) struct Branch {
-    p: Vec<[Q; 2]>,
+    p: Vec<[Q; 3]>,
+    pins: [Option<Q>; 2],
     pub id: String,
     pub range: [Q; 2],
     t: [Q; 2],
@@ -26,40 +27,68 @@ fn mm(x: f64) -> Q {
 }
 const PARAM_SCALE: i128 = 1 << 40;
 
-pub(super) fn branches(p: Vec<[Q; 2]>, id: String) -> Result<Vec<Branch>> {
-    if p.len() != 4 {
-        return Err("crossing_cubic_required");
+// A sign change is counted in Bernstein form, including turns of the rational
+// coordinate. Isolate all simple crossings before snapping their shared ends.
+// Unresolved multiple roots refuse, even if a sample would miss one.
+fn roots(net: &[Q], start: i64, level: u32, out: &mut Vec<Q>) -> Result<()> {
+    let changes = net
+        .iter()
+        .filter(|v| !v.is_zero())
+        .map(|v| v.is_positive())
+        .collect::<Vec<_>>()
+        .windows(2)
+        .filter(|p| p[0] != p[1])
+        .count();
+    if changes == 0 {
+        return Ok(());
     }
-    let d: Vec<_> = p.windows(2).map(|w| &w[1][0] - &w[0][0]).collect();
-    let mut ts = vec![Q::zero()];
-    if d[0].is_zero() || d[2].is_zero() {
-        return Err("crossing_stationary_joint");
-    }
-    if d[0].is_positive() != d[2].is_positive() {
-        // Opposite signs imply exactly one root of the quadratic derivative.
-        let mut a = Q::zero();
-        let mut b = Q::one();
-        let net = d.iter().map(|x| [x.clone()]).collect::<Vec<_>>();
-        for _ in 0..40 {
-            let t = (&a + &b) / Q::from_integer(2.into());
-            if evaluate(&net, &t)[0].is_positive() == d[0].is_positive() {
-                a = t
-            } else {
-                b = t
-            }
+    if level == 40 {
+        if changes != 1 {
+            return Err("crossing_unresolved_roots");
         }
-        ts.push(a);
-    } else if d[1].is_positive() != d[0].is_positive()
-        && !d[1].is_zero()
-        && &d[1] * &d[1] >= &d[0] * &d[2]
-    {
-        return Err("crossing_multiple_turns");
+        out.push(Q::new(start.into(), PARAM_SCALE.into()));
+        return Ok(());
     }
-    ts.push(Q::one());
+    let (a, b) = crate::exact::polynomial::split_bernstein_half(net)?;
+    roots(&a, 2 * start, level + 1, out)?;
+    if b[0].is_zero() {
+        out.push(Q::new((2 * start + 1).into(), (1i64 << (level + 1)).into()));
+    }
+    roots(&b, 2 * start + 1, level + 1, out)
+}
+
+fn turns(p: &[[Q; 3]]) -> Result<Vec<Q>> {
+    use crate::exact::polynomial::*;
+    let coord = |k: usize| bernstein_to_power(&p.iter().map(|h| h[k].clone()).collect::<Vec<_>>());
+    let x = coord(0);
+    let w = coord(2);
+    let dx = sub(&mul(&derivative(&x), &w), &mul(&x, &derivative(&w)));
+    let mut ts = vec![];
+    roots(&power_to_bernstein(&dx, degree(&dx))?, 0, 0, &mut ts)?;
+    Ok(ts)
+}
+fn point(p: &[[Q; 3]], t: &Q) -> [Q; 2] {
+    let [x, y, w] = evaluate(p, t);
+    [x / &w, y / w]
+}
+
+pub(super) fn branches(p: Vec<[Q; 3]>, id: String, floor: Option<&Q>) -> Result<Vec<Branch>> {
+    let mut ts = turns(&p)?;
+    ts.extend([Q::zero(), Q::one()]);
+    let mut cuts = vec![];
+    if let Some(f) = floor {
+        let d = p.iter().map(|h| &h[1] - &h[2] * f).collect::<Vec<_>>();
+        if d.iter().all(Zero::is_zero) {
+            return Err("crossing_coincident_floor");
+        }
+        roots(&d, 0, 0, &mut cuts)?;
+        ts.extend_from_slice(&cuts);
+    }
+    ts.sort();
     ts.windows(2)
         .map(|w| {
             let mut t = [w[0].clone(), w[1].clone()];
-            let mut range = t.clone().map(|v| mm(real(&evaluate(&p, &v)[0])));
+            let mut range = t.clone().map(|v| mm(real(&point(&p, &v)[0])));
             if range[1] < range[0] {
                 range.reverse();
                 t.reverse()
@@ -68,6 +97,9 @@ pub(super) fn branches(p: Vec<[Q; 2]>, id: String) -> Result<Vec<Branch>> {
                 return Err("crossing_unresolved_span");
             }
             Ok(Branch {
+                pins: t
+                    .each_ref()
+                    .map(|v| floor.filter(|_| cuts.contains(v)).cloned()),
                 p: p.clone(),
                 range,
                 t,
@@ -85,17 +117,29 @@ fn cubic([a, b, c, d]: [f64; 4]) -> [f64; 4] {
         d,
     ]
 }
-fn weights(ts: &[Q; 4]) -> Result<Vec<B>> {
+// Bernstein basis of the source span after a cubic parameter change.
+// The source degree is independent of the graph degree.
+fn weights(ts: &[Q; 4], degree: usize) -> Result<Vec<B>> {
     let t = B::new([3, 0, 0], ts.to_vec())?;
     let s = B::new([3, 0, 0], ts.iter().map(|v| Q::one() - v).collect())?;
-    let ss = s.product(&s)?;
-    let tt = t.product(&t)?;
-    Ok(vec![
-        ss.product(&s)?,
-        ss.product(&t)?,
-        tt.product(&s)?,
-        tt.product(&t)?,
-    ])
+    let mut powers = vec![B::new([0; 3], vec![Q::one()])?];
+    for i in 0..degree {
+        powers.push(powers[i].product(&s)?);
+    }
+    let mut tj = powers[0].clone();
+    let mut basis = vec![];
+    for j in 0..=degree {
+        let mut term = tj.product(&powers[degree - j])?;
+        let factor = crate::exact::polynomial::binomial(degree, j);
+        for v in &mut term.values {
+            *v *= &factor;
+        }
+        basis.push(term);
+        if j < degree {
+            tj = tj.product(&t)?;
+        }
+    }
+    Ok(basis)
 }
 impl Branch {
     fn inverse(&self, x: &Q) -> Q {
@@ -105,13 +149,28 @@ impl Branch {
             }
         }
         let [mut a, mut b] = self.t.clone().map(|v| real(&v));
-        let p = self.p.iter().map(|v| real(&v[0])).collect::<Vec<_>>();
+        let n = self.p.len() - 1;
+        let p = self
+            .p
+            .iter()
+            .enumerate()
+            .map(|(i, v)| {
+                let c = crate::exact::polynomial::binomial(n, i).to_f64().unwrap();
+                [real(&v[0]) * c, real(&v[2]) * c]
+            })
+            .collect::<Vec<_>>();
+        let target = real(x);
         for _ in 0..48 {
             let t = (a + b) / 2.;
-            let s = 1. - t;
-            let v =
-                s * s * s * p[0] + 3. * s * s * t * p[1] + 3. * s * t * t * p[2] + t * t * t * p[3];
-            if v < real(x) {
+            let mut value = [0.; 2];
+            for (i, h) in p.iter().enumerate() {
+                let factor = t.powi(i as i32) * (1. - t).powi((n - i) as i32);
+                for k in 0..2 {
+                    value[k] += factor * h[k];
+                }
+            }
+            let v = value[0] / value[1];
+            if v < target {
                 a = t
             } else {
                 b = t
@@ -136,45 +195,87 @@ impl Branch {
         }) {
             return Err("crossing_refine");
         }
-        let mut y = cubic(at.clone().map(|v| real(&evaluate(&self.p, &v)[1]))).map(mm);
+        let mut y = cubic(at.clone().map(|v| real(&point(&self.p, &v)[1]))).map(mm);
         for (i, j) in [(0, 1), (3, 2)] {
+            if let Some(k) = self.range.iter().position(|v| v == &x[i]) {
+                if let Some(pin) = &self.pins[k] {
+                    y[i] = pin.clone();
+                }
+            }
             if !joints[i / 3] || self.range.contains(&x[i]) {
                 continue;
             }
             let d = self
                 .p
                 .windows(2)
-                .map(|p| [&p[1][0] - &p[0][0], &p[1][1] - &p[0][1]])
+                .map(|p| std::array::from_fn::<_, 3, _>(|k| &p[1][k] - &p[0][k]))
                 .collect::<Vec<_>>();
-            let [dx, dy] = evaluate(&d, &at[i]);
+            let [a, b, c] = evaluate(&d, &at[i]);
+            let [u, v, w] = evaluate(&self.p, &at[i]);
+            let (dx, dy) = (a * &w - u * &c, b * w - v * c);
             if dx.is_zero() {
                 return Err("crossing_refine");
             }
             // Dyadic proposal limits growth of homogeneous denominators.
-            // The degree-nine enclosure below remains authoritative.
+            // The homogeneous enclosure below remains authoritative.
             let slope = rounded(real(&(dy / dx)), 1 << 14);
             y[j] = &y[i] + (&x[j] - &x[i]) * slope;
         }
-        let target = elevate(
-            &(0..4)
-                .map(|i| [x[i].clone(), y[i].clone()])
-                .collect::<Vec<_>>(),
-            9,
-        )?;
-        let w = weights(&t)?;
+        self.certify(&t, x, &y)?;
+        Ok(y)
+    }
+
+    fn certify(&self, t: &[Q; 4], x: &[Q; 4], y: &[Q; 4]) -> Result<()> {
+        let n = self.p.len() - 1;
+        let degree = 3 * n;
+        let w = weights(t, n)?;
         let bound = Q::new(APPROX.numerator.into(), (2 * APPROX.denominator).into());
-        for (i, p) in target.iter().enumerate() {
-            for k in 0..2 {
-                let exact: Q = (0..4)
-                    .map(|j| {
-                        &self.p[j][k] * &w[j].values[i] * Q::from_integer([1, 3, 3, 1][j].into())
-                    })
-                    .sum();
-                if (exact - &p[k]).abs() > bound {
+        let compose = |k: usize| {
+            (0..=degree)
+                .map(|i| {
+                    self.p
+                        .iter()
+                        .zip(&w)
+                        .map(|(p, b)| &p[k] * &b.values[i])
+                        .sum()
+                })
+                .collect::<Vec<Q>>()
+        };
+        // A constant denominator needs no product with the graph.
+        if self.p.iter().all(|h| h[2] == Q::one()) {
+            for (k, row) in [x, y].into_iter().enumerate() {
+                let target = elevate(&row.clone().map(|v| [v]), degree)?;
+                if compose(k)
+                    .iter()
+                    .zip(target)
+                    .any(|(a, [b])| (a - b).abs() > bound)
+                {
+                    return Err("crossing_refine");
+                }
+            }
+        } else {
+            // |P(T)-candidate W(T)| <= budget W(T) coefficientwise.
+            let den = B::new([degree, 0, 0], compose(2))?;
+            let limit = elevate(
+                &den.values.iter().map(|v| [v * &bound]).collect::<Vec<_>>(),
+                degree + 3,
+            )?;
+            for (k, row) in [x, y].into_iter().enumerate() {
+                let target = den.product(&B::new([3, 0, 0], row.to_vec())?)?;
+                let num = elevate(
+                    &compose(k).into_iter().map(|v| [v]).collect::<Vec<_>>(),
+                    degree + 3,
+                )?;
+                if num
+                    .iter()
+                    .zip(target.values)
+                    .zip(&limit)
+                    .any(|(([a], b), [tol])| &(a - b).abs() > tol)
+                {
                     return Err("crossing_refine");
                 }
             }
         }
-        Ok(y)
+        Ok(())
     }
 }

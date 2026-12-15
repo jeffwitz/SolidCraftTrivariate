@@ -116,29 +116,64 @@ this extension. An unsupported or unproved edit leaves the previous
 revision intact. The generated test in `perforated_section` exercises
 50 translated, rotated, rescaled and resized fillet and chamfer cases.
 
-## Crossing two cubic sweeps
+## Crossing mixed NURBS sweeps
 
-This separate route admits a rectangular stock with one untreated through
-hole and a blind side cut. The attached vertical axis follows stock Z up to
-sign. The side cut must pass the entire first hole and leave a solid backing.
-Both loops must have polynomial cubic spans and two ordered graphs along the
-common axis. Stationary span joints, multiple turns in one span, unresolved
-events, failed error bounds, contact with the backing and unproved charts
-refuse transactionally. A crossing does not enable subsequent perimeter edits.
+The through hole in a rectangular extrusion and the lateral cut both use
+the same quantized, clamped NURBS span contract. The input parser extracts
+homogeneous Bézier spans of degrees 1 through 5. We retain the source degree,
+weight ratios and sketch entity for each span. There is no rectangle, line,
+circle or spline dispatch in the synchronized intersection. The fitted graphs
+are cubic regardless of the input degree. No edit to the source sketches,
+history format or host permissions is needed.
 
-Each interval between projected span ends and turns has one common increasing
-cubic abscissa. For each participating branch a monotone cubic parameter map
-covers its whole assigned source interval. Consecutive pieces share parameter
-endpoints, including the dyadic split near a turn. Inverse samples propose
-controls only. Compose the original cubic with that map by exact Bernstein
-products. Elevate the proposed graph to degree nine and bound each coordinate
-of the difference by APPROX/2 on the closed interval using the control hull.
-Bisect failures within the budget. This approximates the two entire profiles,
-including the old hole, relative to their quantized inputs. It does not bound
-motion of a tangential intersection point. Interfaces of the resulting model
-are exact. Original sketches remain the source of each replay.
+Each loop must bound two ordered graphs over the shared coordinate X.
+For projected homogeneous controls (P, Q, W), positive weights are required.
+Isolate turns from P'W − PW' in Bernstein form. A monotone span with
+constant P/W is an end wall, with extent given by Q/W. It may close either
+end in place of a point. Interior jumps, several competing end walls,
+unresolved events, folds and coincident floor spans refuse transactionally.
+At a wall, subtract exact oriented subface joins from each incident affine
+face in its parameter domain. Only the exposed tiles belong to the wall.
+Their labels retain the source entity. These rectangular partial joins
+terminate cuts without splitting neighboring persistent volumes.
 
-Across a section, the front material is the Cartesian product of the remaining
+Let t be the monotone cubic parameter proposal and G one fitted coordinate.
+For degree p and homogeneous numerator H, check both signs of
+
+    (APPROX / 2) W(t) ± (H(t) − G W(t)) ≥ 0
+
+coefficientwise in degree 3p+3, or degree 3p for constant unit weights.
+This certifies each complete assigned source interval. Parameter inversion
+only proposes controls. The bound concerns each quantized source profile,
+including the old hole. It does not bound motion of a near-tangent
+intersection point. Interfaces of the reconstructed material are exact.
+
+The lateral opening is blind. Its floor F can pass completely behind the
+first hole, or cross the far wall A(X) while remaining behind the near wall.
+The latter case adds roots of Q − FW to the common projected events and
+pins each corresponding fitted endpoint to F within the same certificate.
+The front and rear material are classified from the ordered Bernstein
+controls. Where the floor ends inside the void the back material extends
+to A. Varying side traces can travel as internal knots within one backing
+parent to avoid incompatible interval propagation through the conforming view.
+
+When a material gap A − F tapers to zero, orient the shared parameter s
+from the tip. Use s = u + v − uv and r = v(1 − u/2) on the unit square.
+The map covers 0 ≤ r ≤ s ≤ 1 and has determinant 1 − (u+v)/2. The depth
+F + r (A(s) − F)/s is polynomial because the constant term of the gap
+vanishes. Both height graphs use the same s. The opposite chord is split
+into two exact halves and no face is collapsed. Certify the resulting
+trivariate map independently. Geometric acceptance and analysis admission
+remain separate. No general near-wall crossing or arbitrary loop arrangement
+is claimed. Opening treatments retain their own narrower contract.
+
+Run `cargo test --profile iter --test perforated_section mixed_nurbs -- --include-ignored`
+and `python3 tests/references/crossed_sweep_volume.py`. The latter clips
+the original bore by the side opening and depth via Green's theorem. The
+volume check on the 24 and 26 mm examples is a regression diagnostic with a
+0.5 mm³ allowance. The profile certificate above is the acceptance test.
+
+For the earlier complete cubic crossing, the front material is the Cartesian product of the remaining
 height and depth intervals. The positive derivative of the abscissa and the
 ordered Bernstein coefficients give positive interior determinants. The rear
 wall includes the cut footprint. At its tips use Coons maps with a bisected

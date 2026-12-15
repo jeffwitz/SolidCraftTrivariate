@@ -53,6 +53,7 @@
 <li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Refine a physical spline field automatically</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#run-a-bounded-study">Run a bounded study</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#choose-the-linear-solver">Choose the linear solver</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choose-the-solve-schedule">Choose the solve schedule</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#read-the-reason-for-stopping">Read the reason for stopping</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#read-the-timings">Read the timings</a></li>
@@ -121,20 +122,47 @@ the volume quadrature in Rust. For a numerical control, set
 <code class="docutils literal notranslate"><span class="pre">SCT_THB_MOMENTS=numpy</span></code> and use a separate output directory. Both
 paths recompute the volume moments at the chosen order. The linear
 solver choice is independent of this switch.</p>
-<p>SciPy SuperLU remains the default. On Linux, if a separately installed
-LP64 <code class="docutils literal notranslate"><span class="pre">libmkl_rt.so.3</span></code> is already on the library search path, prefix
-the same command with the following environment settings to select
-the alternative direct solver. Use a fresh output directory.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">SCT_THB_DIRECT</span><span class="o">=</span>mkl<span class="w"> </span><span class="nv">MKL_NUM_THREADS</span><span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="nv">MKL_THREADING_LAYER</span><span class="o">=</span>GNU<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="nv">OPENBLAS_NUM_THREADS</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+</section>
+<section id="choose-the-linear-solver">
+<h2>Choose the linear solver<a class="headerlink" href="#choose-the-linear-solver" title="Link to this heading"></a></h2>
+<p>The common physical C¹ driver probes the optional LP64 PARDISO library
+on Linux. The probe solves a tiny system in a separate process. If the
+library is missing or incompatible, automatic selection uses SciPy SuperLU.
+A factorization or equilibrium failure during the study stops the run.
+The installer does not bundle MKL.</p>
+<ul class="simple">
+<li><p>Leave <code class="docutils literal notranslate"><span class="pre">SCT_THB_DIRECT</span></code> unset for automatic selection. Set it to
+<code class="docutils literal notranslate"><span class="pre">scipy</span></code> to use the portable solver or <code class="docutils literal notranslate"><span class="pre">mkl</span></code> to require PARDISO.</p></li>
+<li><p>Make <code class="docutils literal notranslate"><span class="pre">libmkl_rt.so.3</span></code> available through your Python environment,
+<code class="docutils literal notranslate"><span class="pre">MKLROOT</span></code>, the system loader or the directory
+<code class="docutils literal notranslate"><span class="pre">~/.local/share/solidcraft-trivariate/mkl</span></code>. A symbolic link to an
+existing installation suffices.</p></li>
+<li><p>The default PARDISO limit is four threads within the CPU affinity
+mask. Use <code class="docutils literal notranslate"><span class="pre">SCT_THB_THREADS</span></code> to choose another positive limit.
+The Rust integration workers run separately.</p></li>
+</ul>
+<p>To require PARDISO on an installed workstation, use a fresh output directory.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">SCT_THB_DIRECT</span><span class="o">=</span>mkl<span class="w"> </span><span class="nv">SCT_THB_THREADS</span><span class="o">=</span><span class="m">4</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--adaptive-thb<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">/feature.json"</span><span class="w"> </span>--job<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">/job.json"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--thb-levels<span class="w"> </span><span class="m">1</span><span class="w"> </span>--max-dofs<span class="w"> </span><span class="m">90000</span><span class="w"> </span>--output<span class="w"> </span>build/pocket-pilot-mkl
 </pre></div>
 </div>
-<p>Check <code class="docutils literal notranslate"><span class="pre">thb_solver</span></code> in the result. The
-<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-moments.md#a-second-geometry-and-the-solver-choice">two runs on the filleted pocket</a>
-used the same 30,276 free displacement DOFs.</p>
+<p>Read <code class="docutils literal notranslate"><span class="pre">linear_backend</span></code> in the physical command record and
+<code class="docutils literal notranslate"><span class="pre">linear_solver</span></code> and <code class="docutils literal notranslate"><span class="pre">linear_thread_limit</span></code> in the result.
+For adaptive runs, a repeated grid can reuse the load at identical
+face order. If the hierarchy, constraint map and sparse structure
+still match, PARDISO reuses symbolic analysis and refactors a changed
+operator. All cached data expire when the solve ends. Set
+<code class="docutils literal notranslate"><span class="pre">SCT_THB_REUSE=off</span></code> for a fresh factorization on every pass.
+The experimental <code class="docutils literal notranslate"><span class="pre">pcg</span></code> option uses the pilot factor only as a
+preconditioner. It checks curvature along the iterative path and
+does not check all pivots of the new matrix.</p>
+<p>See the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-solver-options.md">implementation and validation record</a>
+and the earlier
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-moments.md#a-second-geometry-and-the-solver-choice">filleted pocket comparison</a>
+at 30,276 free displacement DOFs.</p>
 <p>For the mechanical marking loop, use a fresh output directory and set
 <code class="docutils literal notranslate"><span class="pre">--thb-levels</span> <span class="pre">5</span></code> or omit that option. Five is the maximum requested
 depth by default. Swept-wall pilots may already use two levels.
@@ -175,7 +203,11 @@ python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--
 seeds, with missing curvature bands or if the predicted initial grid
 exceeds the resource limits, the standard adaptive loop takes over.
 A budget rejection of the <strong>next</strong> grid retains the last affordable
-grid. Always inspect the stop reason and the achieved depth.</p>
+grid. With native integration, the driver can sometimes prove that a
+new candidate exceeds the budget using only part of its rule.
+<code class="docutils literal notranslate"><span class="pre">rejected_dof_lower_bound</span></code> records this minimum. A fully counted
+rejection uses <code class="docutils literal notranslate"><span class="pre">rejected_dof_budget</span></code>. The final solution always uses
+the requested integration order. Inspect the stop reason and achieved depth.</p>
 </section>
 <section id="read-the-reason-for-stopping">
 <h2>Read the reason for stopping<a class="headerlink" href="#read-the-reason-for-stopping" title="Link to this heading"></a></h2>
@@ -215,7 +247,10 @@ can change location when two nearby values exchange rank.</p></li>
 <p>In <code class="docutils literal notranslate"><span class="pre">commands.json</span></code>, each THB pass reports the quadrature order, sample
 count, volume and boundary times, assembly time and linear solve time.
 The <code class="docutils literal notranslate"><span class="pre">assembled</span></code> message gives cumulative time since the start of the
-pass. Adding it to the stage times would count some work twice.</p>
+pass. Adding it to the stage times would count some work twice.
+For adaptive runs, <code class="docutils literal notranslate"><span class="pre">pass_s</span></code> includes the estimator. On Linux the
+solver and child process RSS values are high-water marks in KiB
+through that pass. They do not measure simultaneous memory use.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">seconds</span></code> field includes all pilots and the final solve. Record
 wall time around the full command separately to include certification
 and output. See <a class="reference internal" href="../reference/cad-to-iga.html#crossed-cut-elapsed"><span class="std std-ref">the four run times and free DOF counts</span></a>

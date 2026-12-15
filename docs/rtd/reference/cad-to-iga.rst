@@ -898,7 +898,8 @@ the Galerkin system invariant. Chart-dependent quadrature and numerically
 selected extensions are reasons to measure the difference. Comparing
 coefficient numbers from unrelated discretizations would not test this.
 
-A separate check at volume order 12 uses a local quadratic brick model
+A separate check at volume order 12 uses a local FEM model with
+seven quadratic bricks per axis and 7,098 free displacement DOFs,
 driven by displacements transferred onto its artificial boundary. Along a
 line starting at (−13, −13, 50) mm the spline gives 1.936 and 1.916 MPa
 at depths zero and 0.1 mm. The brick calculation gives 1.956 and
@@ -911,6 +912,104 @@ loaded end an eight-by-eight sampling check found 0.1035 MPa RMS and
 enforcement of natural boundary data are different properties.** The
 weak form imposes traction through virtual work. This example does
 not establish a converged peak or a uniform error bound.
+
+Place the next functions without a reference solution
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The continuous stress in the previous example still puts the peak too
+far up the flank. A small algebraic residual means that the discrete
+equations were solved. It says little about displacement modes absent
+from the space. Where should we add those modes?
+
+**Start with the solid.** On a concave swept wall, sample the bend
+normal to the sweep. Use two transverse levels as a pilot where the
+depth budget allows it. The next step can continue the band near tight
+bends. Without such a sweep, seed a spatial grid around rapid changes
+of surface normal, nearby opposing sheets and changes of boundary
+conditions. Loading can make two similar tips behave differently.
+
+**Measure imbalance in physical coordinates.** Take a leaf K of the
+background grid. Only its intersection with the material contributes
+to equilibrium. Use its shortest physical side as the local length.
+With no body force and prescribed traction on the natural boundary,
+compute
+
+.. math::
+
+   \eta_K^2 =
+     h_K^2\int_{K\cap\Omega}
+       \lVert\operatorname{div}\sigma_h\rVert^2\,dV
+     + h_K\int_{K\cap\Gamma_N}
+       \lVert\sigma_h n-\bar t\rVert^2\,dA.
+
+The first term tests force balance inside the material. The second
+tests loaded faces and traction-free walls, where the target traction
+is zero. Clamp tractions are reactions and must be excluded. For a
+homogeneous material and a single physical C¹ displacement field
+the internal stress traces agree. An internal traction-jump indicator
+alone would miss this error. A piecewise C⁰ field or a material jump
+would require a separate check of interface fluxes.
+
+Differentiate the local quadratic splines twice. The isotropic operator is
+
+.. math::
+
+   \operatorname{div}\sigma_h =
+     \mu\Delta u_h+(\lambda+\mu)\nabla(\nabla\!\cdot u_h).
+
+The square uses monomials through degree four per coordinate. Reuse
+the physical moments from stiffness assembly. On the boundary,
+evaluate one-sided stresses at fixed Gauss stations on native faces.
+Assign each station to the containing leaf. These surface samples
+can miss variations below their spacing.
+
+**Choose cells and rebuild the basis.** Sort the squared contributions
+by decreasing value. Take the smallest prefix carrying at least half
+their sum, add a neighbouring band and preserve the paired clamp
+coefficients. The first three swept splits halve only transverse
+pitches. Subsequent splits halve all three pitches in selected regions.
+In the spatial case all splits are three-dimensional. Activate fine
+splines whose supports fit inside the refinement region. Express the
+coarser functions in the next basis and truncate contributions covered
+by those fine splines. This preserves physical C¹ continuity across
+level changes. Every native volume stays intact.
+
+.. figure:: physical-thb-grid.png
+   :width: 100%
+   :alt: Actual THB leaves on the same section before and after equilibrium marking. The final grid concentrates near the tips.
+
+   The dashed boxes locate the enlarged tip below. Cell colour encodes
+   subdivision depth. The white opening contributes no stiffness.
+   Both counts are for the three-dimensional problem after constraints.
+
+**Audit the decision.** Compare successive displacements and stresses
+at the same surface stations, the strain energy and the sampled peak.
+A depth or cost limit stops work even if these quantities keep changing.
+This indicator ranks candidate cells. It gives no guaranteed bound on
+energy error or pointwise von Mises stress, especially near cut supports,
+sharp edges and anisotropic cells.
+
+**Only then compare with an independent calculation.** The whole-body
+tetrahedral FEM with local cubic enrichment uses **995,340 free
+displacement DOFs**. At 0.5 mm inside the wall, the original 14,316-DOF
+grid missed the primary maximum by 2.81 mm and chose the other tip on
+the second section. The 80,469-DOF automatic field picks the same tip
+as FEM on both sections, with separations of 0.207 and 0.052 mm.
+The earlier 65,970-DOF transverse field selected the same samples as
+FEM on both profiles. Refining a different set of functions need not
+improve every local observable. See the `paired measurements and limits
+<https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/adaptive-grid.md>`_.
+The first 1 mm profile has competing peaks and its FEM location did not
+stabilize. None of these comparisons determines a global maximum.
+
+For the basis see `Giannelli, Jüttler and Speleers
+<https://doi.org/10.1016/j.cagd.2012.03.025>`_. The selection rule uses
+`Dörfler marking <https://doi.org/10.1137/0733054>`_. Compare this
+elasticity indicator with `Divi et al. <https://arxiv.org/abs/2202.08763>`_
+on stabilized immersed Laplace and Stokes problems. The equations,
+boundary enforcement and treatment of weak supports differ here.
+Their analysis does not establish reliability for this elasticity space.
+
 
 11. A checklist for the next solid
 -----------------------------------

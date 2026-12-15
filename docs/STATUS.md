@@ -2,9 +2,11 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
-**[Local physical THB](capabilities/physical-grid.md#optional-transverse-thb-refinement)** — Opt-in transverse refinement on concave swept free walls. [Two-section comparison](results/physical-thb.md) passes the preregistered checks at depth five. Both 0.5 mm peak stations agree with enriched FEM. The first 1 mm location and global maximum remain open. No default change. No owner decision pending.
+**[Automatic physical THB](capabilities/physical-grid.md#automatic-physical-thb-refinement)** — Opt-in [geometry pilot and equilibrium marking](rtd/how-to/refine-physical.rst) in the native driver. The [crossed-cut study](results/adaptive-grid.md) uses 80,469 free displacement DOFs against 995,340 in the enriched whole-body FEM. Both 0.5 mm tip choices agree. The previous 65,970-DOF transverse run placed the peaks closer. The depth limit was reached. A bound on stress error, the global maximum and general peak accuracy remain open. No default change or owner decision pending.
 
-**[Crossed-cut stress localization](results/crossed-localization.md)** — Independent whole-body FEM with local cubic enrichment stabilizes the 0.5 mm profiles on two sections. The saved physical C¹ solution misplaces the primary peak by 2.81 mm on that trace. The 1 mm primary peak location and the global maximum remain unresolved. Check IGA resolution at both tips before using peak stress. No production change or owner decision pending.
+**[Local physical THB](capabilities/physical-grid.md#optional-transverse-thb-refinement)** — Opt-in transverse refinement on concave swept free walls. [Two-section comparison](results/physical-thb.md) passes the preregistered checks at depth five. Both 0.5 mm peak stations agree with enriched FEM (995,340 free DOFs). The first 1 mm location and global maximum remain open. No default change. No owner decision pending.
+
+**[Crossed-cut stress localization](results/crossed-localization.md)** — Independent whole-body FEM with local cubic enrichment (995,340 free DOFs) stabilizes the 0.5 mm profiles on two sections. The saved physical C¹ solution misplaces the primary peak by 2.81 mm on that trace. The 1 mm primary peak location and the global maximum remain unresolved. Check IGA resolution at both tips before using peak stress. No production change or owner decision pending.
 
 **[Physical C¹ splines](capabilities/physical-grid.md)** — Default for eligible unrefined automatic Rust native studies in the common driver and desktop companions. Rust replays and certifies the native domains. NumPy/SciPy assemble and solve the immersed space. Explicit fitted modes remain available. [Engineering checks](reviews/physical-grid.md) include a crossed-solid q16 solve, comparison at fixed points, and the five-parent study. Earlier entries below describe prior trials. The worst loaded-end traction error, sub-grid coupling and the continuum peak remain open. No new owner decision needed.
 
@@ -135,11 +137,11 @@
 
 **[Geometry-weighted shaft controls](results/shaft-weights.md).** All six rational classical controls pass. With the end mode, section tensor error is smaller than matched FEM in all six runs. Signed biases on different domains cannot rank energy accuracy. Test-only on this regular single-span atlas. Higher degrees, singular maps and desktop selection remain open. No owner decision pending.
 
-**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM and six dimension-matched FEM solves. FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields on this section. The spatial traction is test-only. The paired field experiment above isolates the classical twist error. No owner decision pending.
+**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM (9,378, 20,880 and 56,874 free DOFs) and six dimension-matched FEM solves (9,324 to 25,527 free DOFs). FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields on this section. The spatial traction is test-only. The paired field experiment above isolates the classical twist error. No owner decision pending.
 
-**[Experimental THB](capabilities/local-thb-q2.md).** The native Rust example offers two-level geometric marking under a free coefficient target. [Pocket measurements](results/tutorial-pocket/thb.md) use the same local FEM and five parents. Integration remains uniform across fine cells with local Gauss/Duffy. GUI selection, error-driven marking and interchart jet promotion in THB remain open. No owner decision pending.
+**[Experimental THB](capabilities/local-thb-q2.md).** The native Rust example offers two-level geometric marking under a free coefficient target. [Pocket measurements](results/tutorial-pocket/thb.md) use the same local FEM (135,389 free DOFs per quarter) and five parents. Integration remains uniform across fine cells with local Gauss/Duffy. GUI selection, error-driven marking and interchart jet promotion in THB remain open. No owner decision pending.
 
-**[Local pocket FEM](results/tutorial-pocket/local-fem.md).** Three graded meshes pass the local stabilization protocol. Tutorial steps 34–36 compare both IGA fields against the finest FEM. Peak stress and remote error remain unresolved. No owner decision pending.
+**[Local pocket FEM](results/tutorial-pocket/local-fem.md).** Three graded meshes pass the local stabilization protocol. Tutorial steps 34–36 compare both IGA fields against the finest FEM (135,389 free DOFs per quarter). Peak stress and remote error remain unresolved. No owner decision pending.
 
 **[Continuity tutorial](rtd/tutorials/pocket-study.rst).** The quadratic span diagram explains fixed-grid savings and near-equal-budget spatial resolution. The tutorial distinguishes exact representation of common motions, remaining C⁰ transitions and the analogy with T-splines. No owner decision pending.
 
@@ -147,7 +149,7 @@
 
 **[Automatic Q2 continuity](capabilities/automatic-q2-continuity.md).** Optional in the certified Rust solver and patched FieldCraft editor. Exact compatible jets can couple cells within or across parents. The [pocket reception](results/tutorial-pocket/continuity.md) promotes only within parents. Variable transitions and shear remain C⁰. No owner decision pending.
 
-**[Pocket section comparison](rtd/tutorials/pocket-study.rst).** Steps 27 and 28 compare the native h2 field with independent quadratic FEM on the same physical section. The signed difference retains one-sided stress jumps. No owner decision pending.
+**[Pocket section comparison](rtd/tutorials/pocket-study.rst).** Steps 27 and 28 compare the native h2 field with independent quadratic FEM (56,706 free DOFs) on the same physical section. The signed difference retains one-sided stress jumps. No owner decision pending.
 
 **[FieldCraft refinement](capabilities/fieldcraft-native-study-editor.md).** The optional patched editor exposes h0–h2 and sampled interparent traction jumps. The [tutorial pocket](results/tutorial-pocket) now includes two independent tetrahedral checks and an h2 desktop walkthrough. The field retains local stress jumps. Pointwise accuracy at singularities remains open. No owner decision pending.
 
@@ -209,7 +211,7 @@ through span preparation. Three histories were also solved at q6 and q10.
 [Residual CAD refusals](blockers/2026-12-12-cap-plan-residual.md) and
 O2–O5 junction choices remain open.
 
-**[Geometry-directed analysis](reviews/geometry-plan/README.md).** Native spans expose local map certificates before material or load selection. Certified polynomial Q2 consumes this plan automatically. The paired prism tests cover regular maps, simple edges, simple vertices and simple and quadratic poles with independent tetrahedral FEM controls. No geometry edits or schema change. Mixed collapsed and additional rails on one cell remain outside the profile. No owner decision pending.
+**[Geometry-directed analysis](reviews/geometry-plan/README.md).** Native spans expose local map certificates before material or load selection. Certified polynomial Q2 consumes this plan automatically. The paired prism tests cover regular maps, simple edges, simple vertices and simple and quadratic poles with independent tetrahedral FEM controls (600, 3,888 and 12,168 free DOFs). No geometry edits or schema change. Mixed collapsed and additional rails on one cell remain outside the profile. No owner decision pending.
 
 **Local [passage rounds](capabilities/passage-round.md).** The desktop
 plugin now resolves a single straight entry segment in the crossed

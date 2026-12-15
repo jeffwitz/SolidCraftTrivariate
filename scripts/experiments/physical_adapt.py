@@ -7,6 +7,7 @@ from scipy.ndimage import maximum_filter
 import physical_thb as mech
 import physical_hierarchy as hi
 from physical_thb_space import NoSweep
+from physical_thb_integration import volume_pilots
 from physical_indicator import bulk_mark, skin, estimate
 
 
@@ -138,13 +139,27 @@ def stop(data, iteration, depth, limit):
     return None
 
 
-def iteration(body, cells, frame, job, probes, masks, q, budget, previous):
+def iteration(
+    body,
+    cells,
+    frame,
+    job,
+    probes,
+    masks,
+    q,
+    budget,
+    previous,
+    kernel=None,
+    pilots=None,
+):
     start = monotonic()
     lay = hi.leaves(masks)
     leaves = len(lay["levels"])
     if leaves > 80000:
         raise LeafBudget(leaves)
-    M, F, n = mech.integrate(body, cells, frame, lay, job, q)
+    M, F, n = mech.integrate(
+        body, cells, frame, lay, job, q, kernel=kernel, pilots=pilots
+    )
     r = mech.compute(frame, masks, lay, job, M, F, n, q, 0.001, start, max_dofs=budget)
     eta, (u, s), log = estimate(frame, masks, lay, M, r, probes, job["material"])
     fields = (u, s, r["strain_energy_n_mm"])
@@ -164,7 +179,7 @@ class LeafBudget(ValueError):
     pass
 
 
-def solve(body, cells, job, count, q, levels, budget):
+def solve(body, cells, job, count, q, levels, budget, *, kernel=None):
     start = monotonic()
     if (
         type(levels) is not int
@@ -178,11 +193,22 @@ def solve(body, cells, job, count, q, levels, budget):
     history = []
     accepted = masks
     previous = None
+    pilots = volume_pilots(cells, frame) if kernel is not None else None
     pilot = min(q, 6)
     while True:
         try:
             lay, sol, eta, data, fields = iteration(
-                body, cells, frame, job, probes, masks, pilot, budget, previous
+                body,
+                cells,
+                frame,
+                job,
+                probes,
+                masks,
+                pilot,
+                budget,
+                previous,
+                kernel,
+                pilots,
             )
         except (mech.DofBudget, LeafBudget) as error:
             reason = (
@@ -213,7 +239,7 @@ def solve(body, cells, job, count, q, levels, budget):
         masks = proposal
     if pilot != q:
         _, sol, _, final, _ = iteration(
-            body, cells, frame, job, probes, masks, q, budget, previous
+            body, cells, frame, job, probes, masks, q, budget, previous, kernel, pilots
         )
         history.append(dict(final, check="requested_order"))
         if reason in ("stable", "equilibrium") and stop(

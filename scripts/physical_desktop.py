@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import math
 from pathlib import Path
 import subprocess
@@ -115,13 +116,21 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None):
     plan = subprocess.check_output([certifier, feature, str(budget)], text=True)
     cells = [json.loads(line) for line in plan.splitlines()]
     body = model["body"]
+    mode = os.environ.get("SCT_THB_MOMENTS", "rust")
+    if levels is not None and mode not in ("rust", "numpy"):
+        raise ValueError("SCT_THB_MOMENTS must be rust or numpy")
+    kernel = certifier if mode == "rust" else None
     try:
         if max_dofs is not None:
-            result = backend(adaptive=True).solve(body, cells, problem, None, order, levels, max_dofs)
+            result = backend(adaptive=True).solve(
+                body, cells, problem, None, order, levels, max_dofs, kernel=kernel
+            )
         elif levels is None:
             result = grid.solve(body, cells, problem, None, order, 0.01)
         else:
-            result = backend(thb=True).solve(body, cells, problem, None, order, levels)
+            result = backend(thb=True).solve(
+                body, cells, problem, None, order, levels, kernel=kernel
+            )
     except grid.OutsideProfile as error:
         return str(error)
     pairs = list(face_pairs(body, cells))

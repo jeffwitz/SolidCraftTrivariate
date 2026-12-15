@@ -39,10 +39,17 @@ def shapes(t, h):
     )
 
 
+GRID_MARGIN = 1e-9
+
+
 def locate(frame, xyz):
     n = np.asarray(frame["n"])
     z = ((xyz - frame["origin"]) @ frame["axes"]) / frame["h"]
-    if not np.all(np.isfinite(z)) or np.any(z < -1e-9) or np.any(z > n + 1e-9):
+    if (
+        not np.all(np.isfinite(z))
+        or np.any(z < -GRID_MARGIN)
+        or np.any(z > n + GRID_MARGIN)
+    ):
         raise ValueError("outside background grid")
     ijk = np.clip(np.floor(z).astype(int), 0, n - 1)
     return ijk, z - ijk
@@ -183,7 +190,7 @@ def native_rule(c, frame, q, face=None):
         yield evaluate_rule(c, deg, net, block, face)
 
 
-def evaluate_rule(c, deg, net, rules, face):
+def tensor_factors(c, deg, net, rules):
     # Sum factorisation on the homogeneous geometry control net.
     factors = []
     for (x, _), d in zip(rules, deg):
@@ -199,6 +206,12 @@ def evaluate_rule(c, deg, net, rules, face):
     H = (np.column_stack((net - net[0], np.ones(len(net)))) * weights[:, None]).reshape(
         *(deg + 1), 4
     )
+
+    return factors, H
+
+
+def evaluate_rule(c, deg, net, rules, face):
+    factors, H = tensor_factors(c, deg, net, rules)
 
     def value(axis):
         return np.einsum(
@@ -249,7 +262,44 @@ def moments(frame, cells, q):
     return m, samples
 
 
-def assemble(frame, mat, m, numbering=None):
+def stencil_blocks(m, vox, ids, coef, size):
+    """Scatter the symmetric element by its tensor offset, before THB projection.
+
+    One level uses distinct unit cells with cardinal nodes ordered by OFF.
+    For fixed local node k, row[:,k] is injective. For a fixed row node,
+    a relative lattice offset identifies exactly one column. Thus no pair
+    in one scatter aliases, even with holes in the active numbering.
+    """
+    pitch = 2 * OFF.max() + 1
+    d = OFF @ np.array([pitch**2, pitch, 1])
+    offset = d[None, :] - d[:, None]
+    shape = (size // 3, int(d.max()) + 1)
+    col = np.full(shape, -1, np.int32)
+    blocks = np.zeros((*shape, 3, 3))
+    # Only the upper half is needed. Half the diagonal before mirroring.
+    i, j = np.triu_indices(27)
+    c = coef.reshape(125, 27, 3, 27, 3).transpose(0, 1, 3, 2, 4)
+    c = (c + c.transpose(0, 2, 1, 4, 3)) * 0.5
+    c[:, np.arange(27), np.arange(27)] *= 0.5
+    c = np.ascontiguousarray(c[:, i, j]).reshape(125, -1)
+    for begin in range(0, len(ids), 2048):
+        r = slice(begin, begin + 2048)
+        row = ids[r]
+        data = (m[vox[r]] @ c).reshape(len(row), -1, 3, 3)
+        pos = 0
+        for k in range(27):
+            x = row[:, k, None]
+            off = offset[k, k:]
+            col[x, off] = row[:, k:]
+            blocks[x, off] += data[:, pos : pos + len(off)]
+            pos += len(off)
+    ok = col >= 0
+    ptr = np.r_[0, np.cumsum(ok.sum(1))].astype(np.int32)
+    block = sparse.bsr_matrix((blocks[ok], col[ok], ptr), shape=(size, size))
+    return block + block.T
+
+
+def assemble(frame, mat, m, numbering=None, *, stencil=False):
     n, h = frame["n"], frame["h"]
     vox = np.flatnonzero(m[:, 0] > 0)
     if numbering is None:
@@ -264,6 +314,9 @@ def assemble(frame, mat, m, numbering=None):
     values = np.array([stiffness(a[None, :, :], np.ones(1), mat).ravel() for a in g])
     v = np.vander(np.linspace(0, 1, 5), increasing=True)
     coef = np.linalg.solve(np.kron(np.kron(v, v), v), values)
+    # Limit the dense stencil workspace on fragmented grids.
+    if stencil and size // 3 <= 80000:
+        return stencil_blocks(m, vox, ids, coef, size)
     K = sparse.csr_matrix((size, size))
     batch = 256 if numbering is None else 1024
     for start in range(0, len(ids), batch):
@@ -283,6 +336,7 @@ def assemble(frame, mat, m, numbering=None):
 def field(model, x, mat):
     if "thb" in model:
         from physical_thb import evaluator
+
         return evaluator(model)(x, mat)
     frame = model["frame"]
     h = np.array(frame["h"])
@@ -319,8 +373,10 @@ def sampler(sol):
 
     if "thb" in model:
         from physical_thb import evaluator
+
         sample = evaluator(model)
     else:
+
         def sample(x, mat):
             return field(model, x, mat)
 

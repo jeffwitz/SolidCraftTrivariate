@@ -4,8 +4,13 @@ use solidcraft_trivariate::{
     nurbs_body::NurbsBody,
 };
 
+mod thb_moments;
+
 fn main() -> Result<(), &'static str> {
     let path = std::env::args().nth(1).ok_or("expected feature.json")?;
+    if path == "--thb-moments" {
+        return thb_moments::run();
+    }
     let value = parse(&std::fs::read_to_string(path).map_err(|_| "read feature")?)?;
     let body = NurbsBody::from_json(value.field("body")?)?;
     body.validate_structure()?;

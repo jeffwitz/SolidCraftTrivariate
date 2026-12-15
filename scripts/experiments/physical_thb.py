@@ -124,6 +124,14 @@ class DofBudget(ValueError):
     pass
 
 
+def vector_blocks(op):
+    """Lift scalar THB extraction or support constraints without scalar COO."""
+    return sparse.bsr_matrix(
+        (op.data[:, None, None] * np.eye(3), op.indices, op.indptr),
+        shape=tuple(3 * n for n in op.shape),
+    )
+
+
 def compute(
     frame,
     masks,
@@ -139,6 +147,7 @@ def compute(
     fixed_extension=None,
     max_dofs=None,
 ):
+    assembly = monotonic()
     trans, sites = transform(frame, masks, lay)
     scales = lay.get("scales")
     ratio, loads = support(frame, M, F, trans, scales)
@@ -150,24 +159,29 @@ def compute(
     )
     if max_dofs is not None and 3 * ext.shape[1] > max_dofs:
         raise DofBudget(3 * ext.shape[1])
-    P = sparse.kron(ext, sparse.eye(3), format="csr")
+    P = vector_blocks(ext.tocsr())
     force = np.outer(loads, np.array(job["loads"][0]["vector_mpa"]) @ frame["axes"])
     rhs = P.T @ force.ravel()
     if not np.linalg.norm(rhs) > 0:
         raise ValueError("no applied load on free THB coefficients")
     print("leaf counts", [len(x) for x in M], "dofs", len(rhs), flush=True)
-    K = sparse.csr_matrix((len(sites) * 3,) * 2)
+    K = sparse.bsr_matrix((len(sites) * 3,) * 2, blocksize=(3, 3))
     for depth, ((op, idx), m) in enumerate(zip(trans, M)):
         if not len(m) or not np.any(m[:, 0] > 0):
             continue
-        block = pg.assemble(local_frame(frame, depth, scales), job["material"], m, idx)
-        B = sparse.kron(op, sparse.eye(3), format="csr")
-        K += B.T @ (block @ B)
+        block = pg.assemble(
+            local_frame(frame, depth, scales), job["material"], m, idx, stencil=True
+        )
+        B = vector_blocks(op.tocsr())
+        K += B.T @ (block.tobsr(blocksize=(3, 3)) @ B)
         del block, B
     A = (P.T @ K @ P).tocsr()
     A = (A + A.T) * 0.5
     print("assembled", len(rhs), A.nnz, monotonic() - start, flush=True)
+    factor_start = monotonic()
     u = factor(A, rhs)
+    print("THB assembly_s", factor_start - assembly,
+          "linear_s", monotonic() - factor_start, flush=True)
     U = P @ u
     res = K @ U - force.ravel()
     rel = np.linalg.norm(P.T @ res) / np.linalg.norm(rhs)
@@ -254,7 +268,7 @@ def evaluator(model):
     return evaluate
 
 
-def solve(body, cells, job, count, q, levels):
+def solve(body, cells, job, count, q, levels, *, kernel=None):
     start = monotonic()
     if type(levels) is not int or not 1 <= levels <= 6:
         raise ValueError("THB needs one to six transverse refinement levels")
@@ -269,7 +283,7 @@ def solve(body, cells, job, count, q, levels):
     lay = leaves(frame, masks)
     if sum(map(len, lay["rows"])) > 80000:
         raise ValueError("THB leaf budget exceeded")
-    M, F, n = integrate(body, cells, frame, lay, job, q)
+    M, F, n = integrate(body, cells, frame, lay, job, q, kernel=kernel)
     result = compute(frame, masks, lay, job, M, F, n, q, threshold, start)
     result.update(
         sampled_cells=cells,

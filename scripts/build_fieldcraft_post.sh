@@ -17,7 +17,10 @@ git apply "$patch"
 study="$root/tools/fieldcraft/iga-study.patch"
 git apply --check "$study"
 git apply "$study"
-cargo build --release --locked --target-dir "$root/target" --manifest-path "$root/Cargo.toml" --bin solidcraft-trivariate --example solve_polynomial_native --example fieldcraft_variant
+display="$root/tools/fieldcraft/result-display.patch"
+git apply --check "$display"
+git apply "$display"
+cargo build --release --locked --target-dir "$root/target" --manifest-path "$root/Cargo.toml" --bin solidcraft-trivariate --example solve_polynomial_native --example physical-grid-cells --example fieldcraft_variant
 export CARGO_TARGET_DIR="$base/fieldcraft-build" CARGO_PROFILE_DEV_DEBUG=0
 cargo build --locked --bin fieldcraft --bin fieldcraft-cli
 cargo test --locked -p fieldcraft-engine --lib external_view
@@ -29,10 +32,12 @@ for bin in fieldcraft fieldcraft-cli; do
     mv "$dest/bin/$bin.new" "$dest/bin/$bin"
 done
 echo "$rev" > "$dest/revision"
-sha256sum "$patch" "$study" >> "$dest/revision"
+sha256sum "$patch" "$study" "$display" >> "$dest/revision"
 echo "Installed $dest/bin from $src"
 mkdir -p "$dest/scripts/native_analysis" "$dest/target/release/examples"
 install -m755 "$root/target/release/solidcraft-trivariate" "$dest/target/release/"
-install -m755 "$root"/target/release/examples/{fieldcraft_variant,solve_polynomial_native} "$dest/target/release/examples/"
-install -m644 "$root"/scripts/{native_fieldcraft_archive,fieldcraft_iga_bridge,native_simulation_bridge,native_result_view,solve_native,solidcraft_dimensions,fieldcraft_study}.py "$dest/scripts/"
+install -m755 "$root"/target/release/examples/{fieldcraft_variant,solve_polynomial_native,physical-grid-cells} "$dest/target/release/examples/"
+install -m644 "$root"/scripts/{physical_desktop,native_fieldcraft_archive,fieldcraft_iga_bridge,native_simulation_bridge,native_result_view,solve_native,solidcraft_dimensions,fieldcraft_study}.py "$dest/scripts/"
 install -m644 "$root"/scripts/native_analysis/*.py "$dest/scripts/native_analysis/"
+mkdir -p "$dest/scripts/experiments"
+install -m644 "$root"/scripts/experiments/{physical_grid,affine_space,trace_kernel,trace_lift,trace_jets,network_field}.py "$dest/scripts/experiments/"

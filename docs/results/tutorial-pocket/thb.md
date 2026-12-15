@@ -19,7 +19,8 @@ use shared trace coefficients. There is no physical C¹ promotion across
 the 13 original charts, even where the uniform selective run allows it.
 
 The Rust solve gives 0.002878976875 N·mm, −0.1463% relative to the
-[locally refined FEM](local-fem.md). Uniform C⁰ and selective C¹ gave
+[locally refined FEM](local-fem.md) with 135,389 free displacement DOFs
+on one symmetry quarter. Uniform C⁰ and selective C¹ gave
 −0.1229% and −0.0405%. THB does not win on energy here. The trial spaces
 are different and need not be nested. Domain marking, chart continuity
 and local resolution all change. The FEM itself retains discretization

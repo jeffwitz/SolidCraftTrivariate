@@ -79,7 +79,7 @@ def maps(folder, output):
     a = iga(folder, points).reshape(y.shape)
     b = iga(folder, points, "budget/result.json").reshape(y.shape)
     c = fem(folder, points).reshape(y.shape)
-    plot(a, b, c, output, automatic="IGA n = 7  ·  automatic C¹")
+    plot(a, b, c, output, automatic="IGA C¹ · 21,048 free DOFs")
 
 
 if __name__ == "__main__":

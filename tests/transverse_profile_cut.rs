@@ -923,6 +923,23 @@ fn analysis_on_native_history_preserves_subsequent_cuts_and_treatment_replay() {
             false,
         )
         .unwrap();
+        let desktop = solidcraft_trivariate::mechanical_job::solve_desktop_polynomial(
+            &current.to_json(),
+            &job,
+            SingularQuadrature::Auto,
+            0,
+            false,
+        )
+        .unwrap();
+        let value = |data: &solidcraft_trivariate::json::Json, key: &str| {
+            data.field(key).unwrap().number::<f64>().unwrap()
+        };
+        assert!(solution.field("target_relative_residual").is_err());
+        assert!(value(&solution, "relative_residual") <= 1e-12);
+        assert_eq!(value(&desktop, "target_relative_residual"), 1e-11);
+        assert!(value(&desktop, "relative_residual") <= 1e-11);
+        let reference = value(&solution, "strain_energy_n_mm");
+        assert!((value(&desktop, "strain_energy_n_mm") / reference - 1.).abs() < 1e-9);
         assert_eq!(saved, current.revision());
         assert_eq!(
             solution

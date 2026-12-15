@@ -13,9 +13,9 @@ def plot(
     b,
     c,
     output,
-    automatic="IGA h2  ·  automatic C¹",
-    reference="FEM  ·  P2 tetrahedra",
-    first="IGA h2  ·  C⁰",
+    automatic="IGA C¹ · 5,280 free DOFs",
+    reference="P2 FEM · 56,706 free DOFs",
+    first="IGA C⁰ · 21,912 free DOFs",
     labels=("C⁰", "Automatic C¹"),
 ):
     if not np.array_equal(np.isfinite(a), np.isfinite(b)):

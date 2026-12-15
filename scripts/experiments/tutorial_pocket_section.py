@@ -141,7 +141,7 @@ def plot(folder, output):
     )
     for i, (name, field) in enumerate(
         zip(
-            ["Rust IGA  ·  h2", "FEM  ·  P2 tetrahedra", "Difference  ·  IGA − FEM"],
+            ["IGA h2 · 21,912 free DOFs", "P2 FEM · 56,706 free DOFs", "Difference  ·  IGA − FEM"],
             [a, b, delta],
         )
     ):

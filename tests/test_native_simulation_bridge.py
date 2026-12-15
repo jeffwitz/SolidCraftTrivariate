@@ -57,6 +57,9 @@ class NativeCompanionTests(unittest.TestCase):
             self.solves += 1
             self.assertEqual(args[0], sys.executable)
             self.assertEqual(args[1], bridge.ROOT / "scripts/solve_native.py")
+            self.assertEqual("--desktop" in args, request["field"] == "certified-polynomial-q2-c0")
+            if "--desktop" in args:
+                self.assertIn("--auto-continuity" if request.get("auto_continuity") else "--no-auto-continuity", args)
             if request.get("analysis_h_level", 0):
                 level = args.index("--h-level")
                 self.assertEqual(args[level + 1], str(request["analysis_h_level"]))
@@ -71,6 +74,8 @@ class NativeCompanionTests(unittest.TestCase):
                     "strain_energy_n_mm": 1.0,
                     "reaction_force_n": [0, 0, -1.0],
                     "free_dofs": 15,
+                    **({"continuity": "auto", "c1_faces": 6, "c1_interparent_faces": 1,
+                        "c0_only_faces": 2} if request.get("auto_continuity") else {}),
                 },
             )
             return SimpleNamespace(returncode=0)
@@ -91,6 +96,28 @@ class NativeCompanionTests(unittest.TestCase):
         ):
             self.assertTrue(self.worker.consume())
         return self.status()
+
+    def test_selective_continuity_is_explicit_and_reported(self):
+        result = self.simulate(dict(self.request, auto_continuity=True))
+        self.assertEqual(result["state"], "complete")
+        self.assertEqual(result["c1_interparent_faces"], 1)
+        self.assertIn("C¹ : 6", result["message"])
+        self.assertEqual(self.simulate(dict(self.request, auto_continuity="false"))["state"], "failed")
+        self.assertEqual(self.simulate(dict(self.request, auto_continuity=True, engine="mfem",
+                                            field="polynomial-q2-c0"))["state"], "failed")
+        self.assertEqual(self.solves, 1)
+
+    def test_elapsed_time_ends_before_visualization_and_survives_restart(self):
+        with patch.object(bridge, "time") as clock:
+            clock.monotonic.side_effect = [105.75, 120.0]
+            result = self.simulate(self.request)
+        self.assertEqual(result["simulation_seconds"], 14.25)
+        self.assertIn("14.25 s", result["message"])
+        folder = Path(result["folder"])
+        for name in ("timing.json", "receipt.json"):
+            self.assertEqual(bridge.read_json(folder / name)["simulation_seconds"], 14.25)
+        self.worker.start()
+        self.assertEqual(self.status()["simulation_seconds"], 14.25)
 
     def test_h_level_is_passed_to_the_rust_solver_and_recorded(self):
         request = self.make_request(210000)

@@ -27,7 +27,7 @@ def seed(folder, guest_ceiling_ms=None, max_fuel=None, update_ribbon=False):
     if not target.exists():
         with target.open("x") as stream:
             json.dump({"solidcraft.prefs": json.dumps(profile)}, stream)
-    elif update_ribbon:
+    elif update_ribbon or guest_ceiling_ms is not None or max_fuel is not None:
         # Update only our layout in the dedicated profile. Preserve grants,
         # project paths, other eframe settings and the open document.
         original = target.read_text()
@@ -35,8 +35,14 @@ def seed(folder, guest_ceiling_ms=None, max_fuel=None, update_ribbon=False):
         if match is None:
             raise ValueError(f"{target}: missing SolidCraft preferences")
         current = json.loads(json.loads(match.group(2)))
-        current.setdefault("preferences", {}).update(profile["preferences"])
-        current.setdefault("toolbar", {}).setdefault("panels", {}).update(profile["toolbar"]["panels"])
+        prefs = current.setdefault("preferences", {})
+        if update_ribbon:
+            prefs.update(profile["preferences"])
+            current.setdefault("toolbar", {}).setdefault("panels", {}).update(profile["toolbar"]["panels"])
+        else:
+            for key in ("plugin_max_fuel", "plugin_max_deadline_ms"):
+                if key in profile["preferences"]:
+                    prefs[key] = profile["preferences"][key]
         value = json.dumps(json.dumps(current, separators=(",", ":"), ensure_ascii=False), ensure_ascii=False)
         updated = original[:match.start(2)] + value + original[match.end(2):]
         if updated != original:

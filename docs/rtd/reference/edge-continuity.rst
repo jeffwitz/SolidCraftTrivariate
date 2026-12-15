@@ -1,6 +1,9 @@
 When can two patches share a gradient?
 ======================================
 
+See :doc:`cad-to-iga` for the complementary construction with a single
+physical spline space crossing the joins.
+
 Follow one horizontal grid line across a vertical edge. Both patches
 give the same displacement on the edge. Does a material line crossing
 it also leave with the same slope? That second question matters because

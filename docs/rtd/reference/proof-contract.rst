@@ -1,6 +1,9 @@
 The construction and proof contract
 ===================================
 
+See :doc:`cad-to-iga` for a worked example of how this evidence selects
+integration domains, field constraints and quadrature.
+
 For the certified Rust displacement space, boundary zeros and integration
 rules, see :doc:`singular-maps`.
 

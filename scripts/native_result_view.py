@@ -8,7 +8,7 @@ def _read(path):
     return json.loads(Path(path).read_bytes())
 
 
-def export_result(run_dir, feature_path, job_path, engine, *, output_path=None):
+def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, extended_sampler=None):
     import numpy as np
     import vtk
     from vtk.util.numpy_support import numpy_to_vtk
@@ -16,6 +16,13 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None):
 
     run_dir = Path(run_dir)
     result = _read(run_dir / "result.json")
+    if result.get("field_basis") == "physical_q2_c1":
+        from physical_desktop import evaluator
+        extended_sampler = evaluator(result, feature_path, job_path)
+    if (result.get("face_extensions") or result.get("field_basis") == "experimental_affine_rational") and extended_sampler is None:
+        raise ValueError("use the extended field evaluator for this trial")
+    if extended_sampler is not None:
+        evaluate = extended_sampler
     body = _read(feature_path)["body"] if engine == "rust" else _read(run_dir / "analysis-body.json")
     parents = {p["id"]: p for p in body["parents"]}
     order = {} if engine == "rust" else {
@@ -47,6 +54,9 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None):
         for (axis, upper), (other, side) in cell.get("rails", []):
             rail = (samples[:, axis] == upper) & (samples[:, other] == side)
             samples[rail, axis] += (-1 if upper else 1) / (2 * subdivisions)
+        if extended_sampler is not None:
+            # One-sided visualization samples, strictly inside each chart.
+            samples = np.clip(samples, 1.e-5, 1 - 1.e-5)
         xyz, u = evaluate(parent, cell, samples, material, stresses=False, point_cloud=True)
         nodal_eps, nodal_sig, nodal_vm = evaluate(
             parent, cell, samples, material, stresses=True, point_cloud=True)

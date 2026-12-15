@@ -13,8 +13,11 @@ def tensor(factors, coefficients):
     return np.einsum("ui,vj,wk,ijkh->uvwh", *factors, coefficients, optimize=True)
 
 
-def evaluate(parent, cell, x, material, *, stresses, point_cloud=False, trace=False):
+def evaluate(parent, cell, x, material, *, stresses, point_cloud=False, trace=False,
+             field_weights=None):
     """Sample a tensor grid or the chart-local coordinates of distinct points."""
+    if field_weights is None:
+        field_weights = cell.get("field_weights")
     axes = x.T if point_cloud else [x] * 3
 
     def contract(factors, net):
@@ -39,9 +42,23 @@ def evaluate(parent, cell, x, material, *, stresses, point_cloud=False, trace=Fa
     xyz = h[..., :3] / h[..., 3:]
     lag = [np.stack((2*(t-.5)*(t-1), 4*t*(1-t), 2*t*(t-.5)), axis=1) for t in axes]
     nodes = np.asarray(cell["u_mm"]).reshape(3, 3, 3, 3)
-    displacement = contract(lag, nodes)
+    if field_weights is not None:
+        weights = np.asarray(field_weights, dtype=float).reshape(3, 3, 3, 1)
+        den = contract(lag, weights)
+        if not np.all(np.isfinite(den) & (den > 0)):
+            raise ValueError("invalid sampled Q2 denominator")
+        nodes = nodes * weights
+        displacement = contract(lag, nodes) / den
+    else:
+        displacement = contract(lag, nodes)
+    lift = cell.get("rail_coefficients")
+    if lift is not None:
+        from experiments.network_field import correction
+        points = x if point_cloud else np.array(list(product(x, repeat=3)))
+        delta, ddelta = correction(cell, lift, points)
+        delta = delta.reshape(displacement.shape)
     if not stresses:
-        return xyz, displacement
+        return xyz, displacement if lift is None else displacement + delta
     if not point_cloud and np.any((x <= 0) | (x >= 1)):
         raise ValueError("stress samples must lie strictly inside each cell")
     jac, du = [], []
@@ -51,11 +68,19 @@ def evaluate(parent, cell, x, material, *, stresses, point_cloud=False, trace=Fa
         factors[i] = bases[i](params[i], nu=1) * widths[i]
         dh = contract(factors, net)
         jac.append((dh[..., :3] - xyz*dh[..., 3:]) / h[..., 3:])
-        du.append(contract([deriv[j] if j == i else lag[j] for j in range(3)], nodes))
+        factors = [deriv[j] if j == i else lag[j] for j in range(3)]
+        derivative = contract(factors, nodes)
+        if field_weights is not None:
+            derivative = (derivative - displacement * contract(factors, weights)) / den
+        du.append(derivative)
     jac = np.stack(jac, axis=-1)
     if not np.all(np.linalg.det(jac) > 0):
         raise ValueError("invalid interior geometry in display sampling")
-    grad = np.stack(du, axis=-1) @ np.linalg.inv(jac)
+    derivatives = np.stack(du, axis=-1)
+    if lift is not None:
+        displacement += delta
+        derivatives += ddelta.reshape(derivatives.shape)
+    grad = derivatives @ np.linalg.inv(jac)
     strain = (grad + grad.swapaxes(-1, -2))/2
     shear2 = material["young_mpa"] / (1 + material["poisson"])
     lam = shear2 * material["poisson"] / (1 - 2*material["poisson"])

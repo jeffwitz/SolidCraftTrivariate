@@ -1,5 +1,92 @@
 # Project status
 
+**[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
+
+**[Native mechanics integration](reviews/thb-schedule.md)** — PRs #154–#189
+form one release through `ea0eefc8`. The [physical C¹ field](capabilities/physical-grid.md)
+is the default for eligible unrefined native studies. [THB refinement](rtd/how-to/refine-physical.rst)
+requires an explicit request. Terminal grids use the requested integration
+order directly. Swept-wall prediction remains optional. Earlier failed
+stress checks remain documented below. The 1 mm peak location and global
+maximum remain unresolved. No owner decision pending.
+
+**[THB solve schedules](reviews/thb-schedule.md)** — Adaptive THB now integrates terminal grids directly at the requested order. The crossed cut retained all 80,469 free DOFs and peak stations in four solves (139.95 s). The optional swept-wall predictor took two solves (68,424 free DOFs, 87.96 s). Both met the 0.5 mm checks against the 995,340-free-DOF FEM. Prediction changes the space and leaves higher local imbalance. Both reached the depth limit. The first 1 mm peak and the global maximum remain open. No owner decision pending.
+
+**[Physical THB integration](reviews/thb-moments.md)** — The common driver now uses fused Rust volume moments and symmetric block assembly for both THB modes. On the crossed cut the [two replayed fields](reviews/thb-moments.md#regression-checks) retain the original grids, DOFs and peak stations. Linear solves accounted for 101 s of the earlier five-solve, 191 s automatic calculation on this workstation. The general cost of factorization and peak convergence remain open. No owner decision pending.
+
+**[Automatic physical THB](capabilities/physical-grid.md#automatic-physical-thb-refinement)** — Opt-in [geometry pilot and equilibrium marking](rtd/how-to/refine-physical.rst) in the native driver. The [crossed-cut study](results/adaptive-grid.md) uses 80,469 free displacement DOFs against 995,340 in the enriched whole-body FEM. Both 0.5 mm tip choices agree. The previous 65,970-DOF transverse run placed the peaks closer. The [timing table](results/adaptive-grid.md#elapsed-time-on-the-whole-solid) separates calculation and command wall times for the four fields. The FEM measurements exclude meshing. The depth limit was reached. A bound on stress error, the global maximum and general peak accuracy remain open. No default change or owner decision pending.
+
+**[Local physical THB](capabilities/physical-grid.md#optional-transverse-thb-refinement)** — Opt-in transverse refinement on concave swept free walls. [Two-section comparison](results/physical-thb.md) passes the preregistered checks at depth five. Both 0.5 mm peak stations agree with enriched FEM (995,340 free DOFs). The first 1 mm location and global maximum remain open. No default change. No owner decision pending.
+
+**[Crossed-cut stress localization](results/crossed-localization.md)** — Independent whole-body FEM with local cubic enrichment (995,340 free DOFs) stabilizes the 0.5 mm profiles on two sections. The saved physical C¹ solution misplaces the primary peak by 2.81 mm on that trace. The 1 mm primary peak location and the global maximum remain unresolved. Check IGA resolution at both tips before using peak stress. No production change or owner decision pending.
+
+**[Physical C¹ splines](capabilities/physical-grid.md)** — Default for eligible unrefined automatic Rust native studies in the common driver and desktop companions. Rust replays and certifies the native domains. NumPy/SciPy assemble and solve the immersed space. Explicit fitted modes remain available. [Engineering checks](reviews/physical-grid.md) include a crossed-solid q16 solve, comparison at fixed points, and the five-parent study. Earlier entries below describe prior trials. The worst loaded-end traction error, sub-grid coupling and the continuum peak remain open. No new owner decision needed.
+
+**[Automatic sweep selection](capabilities/tip-transition.md#automatic-selection-on-a-native-atlas)** — Local physical frames, endpoint angle checks and isolated refusals on partial joins. Reproduces both bounded transitions on the crossed study. No change on the two pocket regressions. Offline only, the local mechanical failure remains. No owner decision pending.
+
+**[Swept tip transition](capabilities/tip-transition.md)** — Two mirrored partial joins reconnected on the full derived atlas. Rust certified the same 622 cell classes. [Offline solves fail the local traction check](blockers/2026-12-15-tip-transition.md). Dense sampling still exposes a near-edge peak. No production change or owner decision pending.
+
+**[Local tip partition](capabilities/local-tip-partition.md)** — Four regular volumes preserve the two original extruded cubics in an isolated window. Exact exterior splice and stress comparison remain open. No owner decision pending.
+
+**[Moving T-junction diagnostic](capabilities/tee-speed.md)** — [One-sided alignment transfers poor conditioning](blockers/2026-12-15-tee-speed.md). Five edge candidates remain unqualified. Investigate joint strip repartition. No owner decision pending.
+
+**[Matched transverse trial](blockers/2026-12-15-matched-jets.md)** — Aligned cubic joins repair one internal jump. Both mixed variants fail the local mechanical check. Keep offline and inspect geometric freedom. No owner decision pending.
+
+**[Protected Schur trial](blockers/2026-12-15-product-schur.md)** — Both linear residual checks pass. Local stress and traction checks fail. Investigate aligned cubic jets offline. No owner decision pending.
+
+**[Physical products](blockers/2026-12-15-physical-products.md)** — Manufactured bending passes with full products including a singular rail at q12. Local reduction misses the crossed mechanical gate. Six protected combinations improve representation but the large solves fail the algebraic gate. Keep offline. No owner decision pending.
+
+**[Physical completeness literature review](reviews/map-trace-literature.md)** — Exact controls exclude quadratic physical reproduction on two compressed edges even after a one-degree increase. Test physical coordinate products and manufactured bending before further penalty changes. No solver change or owner decision pending.
+
+**[Map-driven transverse trial](blockers/2026-12-15-map-scaled-traces.md)** — Mixed stabilization and optional directional degree elevation resolve the auxiliary systems but fail the crossed local traction gate. Keep both offline. Next isolate joint boundary and interface traces with a manufactured load. No owner decision requested.
+
+**[Rational trace diagnostic](blockers/2026-12-15-crossed-load-residual.md#assembled-rational-trial)** — All twelve physical affine modes survived numerical reduction before supports on the crossed study. The local traction and submodel checks pass for one trial with unacceptable interior jumps. Suppressing the jumps fails the local check. The compact trial fails too. Keep this offline. See the map-driven follow-up above. No owner decision requested.
+
+**[Local stress acceptance diagnostic](blockers/2026-12-15-crossed-load-residual.md)** — Failed on the crossed study. The numerical extension reduced internal jumps but the fine loaded-face RMS residual rose from 0.623 to 0.632 MPa. Physical affine interpolation fails near the peak. Local quadratic brick results depend on the transferred displacement boundary. Keep the extension experimental. Next address physical affine reproduction and obtain an independent global reference. No owner decision pending.
+
+**[Experimental open-face derivative extension](capabilities/automatic-q2-continuity.md#experimental-open-face-derivative-extension)** — Numerical trial on the crossed study. The metric lift changes the assembled field while preserving native geometry and the reduced unknown count. All 462 previously untreated original faces received extensions on both grids. At 15,702 free DOFs this covered 1,254 child faces. Over all 9,226 faces the 4 × 4 maximum sampled von Mises jump changed from 5.708 to 0.0531 MPa, the maximum Frobenius stress jump from 8.001 to 0.159 MPa and area-weighted traction RMS from 0.10935 to 0.000994 MPa. The projected residual was 2.08e−14. These are engineering checks on one load. At 8,217 DOFs the correction orders 7 and 11 gave energies 1.636336 and 1.636261 N·mm. Penalties reduced jumps less. A metric-free trial gave an extreme interior peak and was discarded. Four singular donors required a narrower taper because individual derivative rows grew as 1/r. The graded control without the final screen is historical.
+
+**Limits.** The trace formula alone cannot establish local accuracy. On opposite interior samples at normalized offsets 1e−3 and 1e−6 the largest von Mises differences on the extended fine faces were 1.675 and 0.00425 MPa respectively. The metric layer probe reached 14.86 MPa. Earlier approximate joins retain residual jumps. No global C¹ certificate, desktop activation or continuum peak claim. Next validate singular limits, normal quadrature and independent loads before promotion. No owner decision pending.
+
+**[Experimental numerical trace extension](capabilities/automatic-q2-continuity.md#experimental-numerical-trace-extension)** — Test-only Rust assembly and numerical trace reduction. The crossed study retained 761 original geometric joins and added 35 approximate joins out of 1,258 original faces. In the 15,702-free-DOF directional trial all 3,312 new internal joins matched, 462 original faces remained C⁰. The relative projected residual was 1.63e-14. Peak one-sided sampled von Mises was 14.00 MPa. Worst sampled jump was 0.059 MPa on additional numerical joins and 5.71 MPa on remaining C⁰ faces. Sampled checks do not certify C¹ or absolute stress accuracy. [Forcing all joins locked the field](blockers/2026-12-15-full-jet-locking.md). No desktop change. Next test independent loads and enrich the missing derivative modes before promotion. No owner decision pending.
+
+**[Affine tangential C1](capabilities/automatic-q2-continuity.md#affine-tangential-transport)** — Exact affine shear transport and bounded field packing. Desktop worker engineering replay on the unbalanced crossing added 403 joins and retained 358. Sampled jumps on admitted joins were small, but the worst remaining C0 von Mises jump increased on a rail pair. No installed worker replacement. Next investigate enriched transverse traces at rail joins and check for locking before rollout. Packing tolerance subject to owner review.
+**Desktop launcher** — Explicit plugin limits now refresh existing isolated profiles as well as new ones. Checked 50 updates and reopened the desktop with the configured limits. Interactive solve pending. No owner decision needed.
+
+**[Desktop rail enrichment](capabilities/local-field-probe.md#desktop-default-with-the-optional-worker)** — Installed the optional experimental worker locally. Default Rust desktop h0 auto studies now attempt enrichment. Verified the desktop driver, VTU export, traction jumps and 50 numerical derivative checks. No GUI reception or new accuracy claim. No owner decision pending.
+
+**[Automatic intersecting rail network](capabilities/local-field-probe.md#automatic-intersecting-rail-network)** — Experimental native solves discover compatible exposed rails without manual cell selection or a prior solution. Near-edge samples stabilized for two radii on the balanced partition. The earlier unbalanced partition still exhibits large peaks. Test-only. No desktop change or owner decision required.
+
+**[Experimental rail lifting](capabilities/local-field-probe.md#experimental-local-derivative-lifting)** — Reassembled the balanced crossing with a nodal derivative correction on 18 core cells plus two end transitions. Core samples stabilized. Transition and untreated rails still exhibit growing peaks. Test-only, no deployment or owner decision required.
+
+**[Rail compatibility screen](capabilities/local-field-probe.md#exact-transverse-compatibility-screen)** — Exact transverse ratio on the peak cell is cubic. Enforcing boundedness with the present Q2 traces would force both derivatives to vanish. No blanket constraint applied. Noncollinear cases and local trace enrichment remain open.
+
+**[Local rational field probe](capabilities/local-field-probe.md)** — Test-only solve on the balanced crossing retained 322 selected C1 interfaces and 13,092 free DOFs. A smaller sampled peak still grew toward a simple rail. No demonstrated speed advantage. Retain the desktop solver. Bounded physical gradients remain open. No owner decision required.
+
+**[Combined spacing diagnostic](capabilities/shared-native-prefixes.md#combined-spacing-diagnostic)** — Crossed local ruled-seam adjustment with transported field spacing on the same physical samples. The combined setting did not recover the baseline median. No production change or owner decision required.
+
+**[Sliding endpoints and spacing](capabilities/shared-native-prefixes.md#sliding-endpoints-and-field-partitions)** — Local ruled-skin motion and coordinated field breaks tested. Physical spacing improved on sampled paths but typical affine error worsened. Retain the original geometry and solver. No owner decision needed.
+
+**[Interior seam probe](capabilities/shared-native-prefixes.md#interior-seam-probe)** — Two internal breaks and one aligned parent interface tested at fixed physical locations. No useful improvement on the crossing. One incomplete inverse retained. Diagnostic only, no owner decision needed.
+
+**[Gauge direction diagnostic](capabilities/shared-native-prefixes.md#exploratory-signed-speed-kernel)** — Signed interface constraints recover compatible projective speeds. The balanced crossing probe did not justify enabling optimization. No solver or CAD change. General shape sensitivities remain open.
+
+**[Shared native history prefixes](capabilities/shared-native-prefixes.md)** — In-memory branches share immutable bodies. Successful edits and undo retain reconstructed predecessors. Reopening can still require a cold replay and pre-solve verification remains independent. Gauge sensitivity rows and local invalidation are a proposed next step. No owner decision required.
+
+**[Balanced projection turns](capabilities/transverse-profile-cut.md#balanced-projection-turns-and-exact-local-speed-gauges)** — Opt-in native sweep reconstruction with unchanged sketch error checks. Earlier contexts retain their original replay. A fixed handle exceeded the fitting budget on the generated corpus. Local retries passed 50 seeded cuts, four treated replay checks and the four active perforated section tests. The 40 mm crossing replayed byte-identically after reconstruction and solved with existing selective Q2. A separate exact projective speed probe preserves each single-span curve. Local stress accuracy remains open. No default or approval change.
+
+**[Interactive solver decision](blockers/2026-12-14-global-cubic-cost.md)** — Global rational cubic enrichment was discarded after the diagonal CG refusal and an interrupted Schwarz solve. Retain the certified Q2 baseline and affine probe. Local stress peaks remain unqualified. The owner requires no slower replacement on the same study.
+
+**[Experimental graded quadrature](capabilities/certified-native-rail-preparation.md#experimental-axial-grading-and-affine-diagnostic)** — The Rust CLI can grade the independent integration axis. The crossed study solved again with unchanged DOFs, but the stress peak remains unqualified. The native affine probe tests interpolation only. Global rational trace coupling and gradient constraints remain open. No default change.
+
+**Crossed cut stress diagnostic (exploratory).** The certified rail and the near-tangent face require separate treatment. Check axial graded integration alongside transverse Duffy and affine reproduction on the cubic map before interpreting peaks. No solver change or local stress qualification. See [Al Akhras](https://theses.fr/2016LYSEI047), [Xu et al.](https://www.sciencedirect.com/science/article/pii/S0010448511001175) and [Takacs](https://arxiv.org/abs/2309.16243). No owner decision needed.
+
+**[Selective C¹ desktop](capabilities/automatic-q2-continuity.md)** — Plugin 0.6.20 and new FieldCraft studies default to automatic continuity for certified Rust. The crossed cut at h0 q8 completed with 358 C¹ cell interfaces (83 between parents), 900 C⁰ and 14,844 free DOFs. A near-degenerate C⁰ junction still shows large one-sided stress jumps. Local peaks remain unqualified. Uniform h1 would require 4,976 cells against the current 1,024 budget. No new owner decision required.
+
+**[FieldCraft display and timing](capabilities/fieldcraft-native-study-archive.md#optional-interactive-desktop)** — The optional Results panel opens external studies in Shading and switches to Wireframe or Both without a solve. Tested all three on the crossed native study in FieldCraft 0.10.1. New desktop studies retain elapsed analysis seconds in timing.json, the receipt and archive provenance. Older results have no recorded duration. Restart the companion and optional desktop to pick up the changes. No owner decision required for display or timing.
+
+**[Desktop simulation recovery](capabilities/solidcraft-simulation-workspace.md#desktop-solver-installation-and-equilibrium)** — Kernel helpers now resolve next to the selected CLI. A stale helper refused crossed history replay. With matching binaries the strict CG run exhausted 20,000 iterations. The explicit interactive Rust C0 profile checks a recomputed 1e-11 relative residual and records both values. The crossed 40 mm cut with upper treatment completed at h0 q8 with start fixed and −1 MPa on end along Z, including VTU and FieldCraft import. Reference solves retain 1e-12. Higher refinement and other supports remain unverified on this part.
+
 **[Lateral opening](capabilities/transverse-profile-cut.md#whole-lateral-opening-on-a-synchronized-sweep)** — 0.6.19 adds complete front rim treatments on tangent-aware synchronized cubic crossings, with optional replay of a preceding complete exterior treatment. Isolated rim segments and general intersections remain open. No owner decision required.
 
 **[Tangent-aware crossed sweeps](capabilities/transverse-profile-cut.md#shared-graph-slopes-at-artificial-breaks)** — New local cuts share the slope at projection events inside a source branch. Older contexts retain their original fit. The original linear extension folded at the true turn. See the lateral opening transition above. No owner decision required.
@@ -62,11 +149,11 @@
 
 **[Geometry-weighted shaft controls](results/shaft-weights.md).** All six rational classical controls pass. With the end mode, section tensor error is smaller than matched FEM in all six runs. Signed biases on different domains cannot rank energy accuracy. Test-only on this regular single-span atlas. Higher degrees, singular maps and desktop selection remain open. No owner decision pending.
 
-**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM and six dimension-matched FEM solves. FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields on this section. The spatial traction is test-only. The paired field experiment above isolates the classical twist error. No owner decision pending.
+**[Analytical 3D shaft](rtd/tutorials/shaft.rst).** [Finite cylinder verification](results/shaft.md) compares six IGA fields, three fixed-size FEM (9,378, 20,880 and 56,874 free DOFs) and six dimension-matched FEM solves (9,324 to 25,527 free DOFs). FEM wins both C⁰ pairs on section stress. Selective C¹ and THB improve the measured fields on this section. The spatial traction is test-only. The paired field experiment above isolates the classical twist error. No owner decision pending.
 
-**[Experimental THB](capabilities/local-thb-q2.md).** The native Rust example offers two-level geometric marking under a free coefficient target. [Pocket measurements](results/tutorial-pocket/thb.md) use the same local FEM and five parents. Integration remains uniform across fine cells with local Gauss/Duffy. GUI selection, error-driven marking and interchart jet promotion in THB remain open. No owner decision pending.
+**[Experimental THB](capabilities/local-thb-q2.md).** The native Rust example offers two-level geometric marking under a free coefficient target. [Pocket measurements](results/tutorial-pocket/thb.md) use the same local FEM (135,389 free DOFs per quarter) and five parents. Integration remains uniform across fine cells with local Gauss/Duffy. GUI selection, error-driven marking and interchart jet promotion in THB remain open. No owner decision pending.
 
-**[Local pocket FEM](results/tutorial-pocket/local-fem.md).** Three graded meshes pass the local stabilization protocol. Tutorial steps 34–36 compare both IGA fields against the finest FEM. Peak stress and remote error remain unresolved. No owner decision pending.
+**[Local pocket FEM](results/tutorial-pocket/local-fem.md).** Three graded meshes pass the local stabilization protocol. Tutorial steps 34–36 compare both IGA fields against the finest FEM (135,389 free DOFs per quarter). Peak stress and remote error remain unresolved. No owner decision pending.
 
 **[Continuity tutorial](rtd/tutorials/pocket-study.rst).** The quadratic span diagram explains fixed-grid savings and near-equal-budget spatial resolution. The tutorial distinguishes exact representation of common motions, remaining C⁰ transitions and the analogy with T-splines. No owner decision pending.
 
@@ -74,7 +161,7 @@
 
 **[Automatic Q2 continuity](capabilities/automatic-q2-continuity.md).** Optional in the certified Rust solver and patched FieldCraft editor. Exact compatible jets can couple cells within or across parents. The [pocket reception](results/tutorial-pocket/continuity.md) promotes only within parents. Variable transitions and shear remain C⁰. No owner decision pending.
 
-**[Pocket section comparison](rtd/tutorials/pocket-study.rst).** Steps 27 and 28 compare the native h2 field with independent quadratic FEM on the same physical section. The signed difference retains one-sided stress jumps. No owner decision pending.
+**[Pocket section comparison](rtd/tutorials/pocket-study.rst).** Steps 27 and 28 compare the native h2 field with independent quadratic FEM (56,706 free DOFs) on the same physical section. The signed difference retains one-sided stress jumps. No owner decision pending.
 
 **[FieldCraft refinement](capabilities/fieldcraft-native-study-editor.md).** The optional patched editor exposes h0–h2 and sampled interparent traction jumps. The [tutorial pocket](results/tutorial-pocket) now includes two independent tetrahedral checks and an h2 desktop walkthrough. The field retains local stress jumps. Pointwise accuracy at singularities remains open. No owner decision pending.
 
@@ -136,7 +223,7 @@ through span preparation. Three histories were also solved at q6 and q10.
 [Residual CAD refusals](blockers/2026-12-12-cap-plan-residual.md) and
 O2–O5 junction choices remain open.
 
-**[Geometry-directed analysis](reviews/geometry-plan/README.md).** Native spans expose local map certificates before material or load selection. Certified polynomial Q2 consumes this plan automatically. The paired prism tests cover regular maps, simple edges, simple vertices and simple and quadratic poles with independent tetrahedral FEM controls. No geometry edits or schema change. Mixed collapsed and additional rails on one cell remain outside the profile. No owner decision pending.
+**[Geometry-directed analysis](reviews/geometry-plan/README.md).** Native spans expose local map certificates before material or load selection. Certified polynomial Q2 consumes this plan automatically. The paired prism tests cover regular maps, simple edges, simple vertices and simple and quadratic poles with independent tetrahedral FEM controls (600, 3,888 and 12,168 free DOFs). No geometry edits or schema change. Mixed collapsed and additional rails on one cell remain outside the profile. No owner decision pending.
 
 **Local [passage rounds](capabilities/passage-round.md).** The desktop
 plugin now resolves a single straight entry segment in the crossed

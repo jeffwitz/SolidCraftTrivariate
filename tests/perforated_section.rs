@@ -925,3 +925,37 @@ fn seeded_opening_handles() {
         }
     });
 }
+
+#[test]
+#[ignore = "T3 balanced projection turns"]
+fn seeded_balanced_turns() {
+    std::thread::scope(|scope| {
+        for batch in 0..4 {
+            scope.spawn(move || {
+                let mut seed = 0x9a6d9_u64 + batch as u64;
+                for i in (batch..50).step_by(4) {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    let scale = 1 + i % 2;
+                    let (mut f, mut req) = model(scale, i % 4 >= 2, (seed % 1000) as i64 - 500);
+                    req.depth =
+                        Q::new(((350 + (seed >> 32) % 80) * scale as u64).into(), 10.into());
+                    f.set_balanced_transverse_profile(req.clone())
+                        .unwrap_or_else(|e| panic!("{i}: {e}"));
+                    f.body().validate_structure().unwrap();
+                    f.body().validate_interface_orientation().unwrap();
+                    let before = f.to_json();
+                    req.depth = Q::from_integer((-1).into());
+                    assert!(f.set_balanced_transverse_profile(req).is_err());
+                    assert_eq!(before, f.to_json());
+                    if i < 4 {
+                        f.cap_edit("sketch1-outline", i % 2 == 0, round(scale as i128))
+                            .unwrap();
+                        let g = NativeFeature::from_json(&f.to_json()).unwrap();
+                        assert_eq!(g.definition_body().unwrap().to_json(), f.body().to_json());
+                        g.body().certified_spans(4096).unwrap();
+                    }
+                }
+            });
+        }
+    });
+}

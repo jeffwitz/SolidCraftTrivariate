@@ -254,6 +254,15 @@ fn request(params: &Value, import: &SectionImport, state: &Value) -> Result<Valu
         ));
     }
     let mut request = json!({"uuid":import.reference.uuid,"revision":import.reference.revision,"engine":engine,"field":field,"analysis_h_level":h_level,"job":job(params,state)?});
+    if engine == "rust" {
+        let auto = match params.get("auto_continuity") {
+            None => true,
+            Some(v) => v
+                .as_bool()
+                .ok_or_else(|| bad("Continuité", "Choisissez C¹ automatique ou C⁰."))?,
+        };
+        request["auto_continuity"] = json!(auto);
+    }
     request["study_id"] = json!(solidcraft_trivariate::digest::sha256_hex(
         request.to_string().as_bytes()
     ));
@@ -396,6 +405,10 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
                 ("energy_n_mm", "Énergie (N·mm)"),
                 ("reactions_n", "Réaction (N)"),
                 ("analysis_h_level", "Niveau h"),
+                ("free_dofs", "DDL libres"),
+                ("c1_faces", "Interfaces C¹"),
+                ("c0_only_faces", "Interfaces C⁰"),
+                ("simulation_seconds", "Durée (s)"),
             ] {
                 if let Some(value) = status.get(key) {
                     shown[label] = value.clone();

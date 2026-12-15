@@ -128,6 +128,27 @@ mod tests {
     use crate::elasticity::gauss;
 
     #[test]
+    fn graded_prisms_preserve_oriented_moments() {
+        let mut seed = 173u64;
+        for i in 0..60 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let axis = i % 3;
+            let rail = [
+                ((axis + 1) % 3, seed & 4 != 0),
+                ((axis + 2) % 3, seed & 8 != 0),
+            ];
+            let base = cell_points(&gauss(5).unwrap(), &[rail]).unwrap();
+            let pts = graded_axis(&base, axis, i % 2 == 0, 1 + (seed % 12) as usize).unwrap();
+            assert!(pts
+                .iter()
+                .all(|(p, w)| *w > 0. && p.iter().all(|&x| x > 0. && x < 1.)));
+            let moment: f64 = pts.iter().map(|(p, w)| w * p[0] * p[1] * p[2]).sum();
+            assert!((moment - 0.125).abs() < 1e-13);
+        }
+        assert!(graded_axis(&[([0.; 3], 1.)], 0, false, 1).is_err());
+    }
+
+    #[test]
     fn oriented_partial_and_full_corner_layouts_integrate_analytic_moments() {
         // Every nonempty subset of the four corners, along every tangent axis.
         // Mirroring and swapping transverse directions must preserve the rule.
@@ -285,4 +306,28 @@ fn powered_octants_preserve_cube_moments() {
         assert!((sum - 0.125).abs() < 1e-12);
         assert!(points.iter().all(|(_, w)| *w > 0.));
     }
+}
+
+/// Only split an independent tensor axis, never either Duffy coordinate.
+pub(crate) fn graded_axis(
+    points: &[WeightedPoint],
+    axis: usize,
+    upper: bool,
+    depth: usize,
+) -> Result<Vec<WeightedPoint>, &'static str> {
+    let mut out = Vec::with_capacity(points.len() * (depth + 1));
+    let mut hi = 1.;
+    for layer in 0..=depth {
+        let lo = if layer == depth { 0. } else { hi / 4. };
+        for &(mut p, w) in points {
+            let d = lo + (hi - lo) * p[axis];
+            p[axis] = if upper { 1. - d } else { d };
+            if !(p[axis] > 0. && p[axis] < 1.) {
+                return Err("graded point rounded to boundary");
+            }
+            out.push((p, w * (hi - lo)));
+        }
+        hi = lo;
+    }
+    Ok(out)
 }

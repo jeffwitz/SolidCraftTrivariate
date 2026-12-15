@@ -22,6 +22,10 @@ type Nodes = BTreeMap<[Q; 3], usize>;
 
 pub(super) struct Cell {
     #[cfg(test)]
+    pub network: Option<super::local_weight_probe::rail_network::Network>,
+    #[cfg(test)]
+    pub lifting: Option<super::local_weight_probe::Lifting>,
+    #[cfg(test)]
     pub shaft_weights: Option<Box<[Ratio; 27]>>,
     pub patch: usize,
     pub domain: [[Ratio; 2]; 3],
@@ -84,6 +88,12 @@ impl Cell {
         #[cfg(test)]
         if let Some(w) = &self.shaft_weights {
             super::shaft_weights::quotient(w, &mut values, &mut gradients)?;
+            if let Some(net) = &self.network {
+                net.apply(uvw, &mut values, &mut gradients);
+            }
+            if let Some(lift) = &self.lifting {
+                lift.apply(uvw, &mut values, &mut gradients);
+            }
         }
         for d in &mut gradients {
             *d = [0, 1, 2].map(|c| (0..3).map(|a| d[a] * cof[a][c]).sum::<f64>() / det);
@@ -157,6 +167,8 @@ pub(super) fn build_certified_at_level(
 }
 
 pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize) -> Result<Space> {
+    #[cfg(test)]
+    let splits = super::local_weight_probe::split_plan()?;
     let certified = budget.is_some();
     let mut by_parent = BTreeMap::<String, Vec<_>>::new();
     if let Some(budget) = budget {
@@ -200,7 +212,19 @@ pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize)
                     .as_ref()
                     .map(|c| c.parts())
                     .unwrap_or((&[], None, None));
-            for restricted in super::refinement::subcells(&source, bounds, rails, steps)? {
+            #[cfg(test)]
+            let restrictions = {
+                let mut pieces = Vec::new();
+                for child in
+                    super::local_weight_probe::split_bounds(&splits, cells.len(), bounds, rails)?
+                {
+                    pieces.extend(super::refinement::subcells(&source, child, rails, steps)?);
+                }
+                pieces
+            };
+            #[cfg(not(test))]
+            let restrictions = super::refinement::subcells(&source, bounds, rails, steps)?;
+            for restricted in restrictions {
                 let coords = restricted.domain.map(|[a, b]| {
                     let lo = q(a);
                     let hi = q(b);
@@ -253,6 +277,10 @@ pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize)
                     }
                 }
                 cells.push(Cell {
+                    #[cfg(test)]
+                    network: None,
+                    #[cfg(test)]
+                    lifting: None,
                     #[cfg(test)]
                     shaft_weights: None,
                     sectors,
@@ -323,3 +351,46 @@ pub(super) fn build_space(body: &NurbsBody, budget: Option<usize>, steps: usize)
 
 #[cfg(test)]
 mod partial_tests;
+
+impl Cell {
+    /// Estimate endpoint layer width from the determinant along each
+    /// midline. This only allocates quadrature, never certifies a map.
+    pub(super) fn grading(&self) -> Result<Option<(usize, bool, usize)>> {
+        if self.vertex.is_some() || !self.sectors.is_empty() || self.pole.is_some() {
+            return Ok(None);
+        }
+        let det = |p| -> Result<f64> {
+            let j = crate::volume_composition::evaluate(
+                &self.geometry,
+                self.layers.as_deref().unwrap_or_default(),
+                p,
+            )?
+            .jacobian_columns;
+            let d = dot(j[0], cross(j[1], j[2]));
+            if d.is_finite() && d > 0. {
+                Ok(d)
+            } else {
+                Err("invalid grading determinant")
+            }
+        };
+        let middle = det([0.5; 3])?;
+        let mut best = None;
+        let mut ratio = 4_f64.powi(3);
+        for axis in 0..3 {
+            if self.rails.iter().flatten().any(|&(a, _)| a == axis) {
+                continue;
+            }
+            for upper in [false, true] {
+                let mut p = [0.5; 3];
+                p[axis] = if upper { 1. } else { 0. };
+                let r = middle / det(p)?;
+                if r > ratio {
+                    ratio = r;
+                    let depth = (r.log(4.).ceil() as usize).min(12);
+                    best = Some((axis, upper, depth));
+                }
+            }
+        }
+        Ok(best)
+    }
+}

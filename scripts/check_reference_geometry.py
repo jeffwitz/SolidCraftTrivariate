@@ -135,6 +135,24 @@ def main() -> None:
                 compare_step(filename, saved.read_bytes(), regenerated.read_bytes())
                 covered.add(saved)
                 checks += 1
+        crossed = results / "crossed-localization/inputs.zip"
+        expected = {
+            "feature.json": "64a38bb01fa67c2da6517b81360361959d0a5316b2637506dc2607e2a2af6e81",
+            "job.json": "e9de39e88acfbf60987008463b3a9d47f82814e4629ec7d3d9c24bf985954f3f",
+            "grid21q12.json": "81e5bd8ab1cf16bbd779bc9ba254ab9bb28de9eefa65117703876e6283ad3577",
+        }
+        with zipfile.ZipFile(crossed) as archive:
+            if sorted(archive.namelist()) != sorted(expected) or any(
+                sha256(archive.read(k)) != v for k, v in expected.items()
+            ):
+                raise RuntimeError("Crossed stress inputs differ from the frozen protocol")
+            feature = work / "feature.json"
+            feature.write_bytes(archive.read("feature.json"))
+        replay = load_json(run([str(cli), "audit-native-feature", str(feature), str(work / "crossed.step")]))
+        if not replay["definition_reproduces_body"] or replay["revision"] != "sha256:" + expected["feature.json"]:
+            raise RuntimeError("Crossed stress input failed native replay")
+        covered.add(crossed)
+        checks += 1
         shipped = {p for p in results.rglob("*") if p.is_file()
                    and p.name.endswith((".model.json", ".step", ".zip"))}
         if covered != shipped:

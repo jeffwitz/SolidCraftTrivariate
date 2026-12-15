@@ -1,0 +1,62 @@
+diff --git a/crates/engine/src/view.rs b/crates/engine/src/view.rs
+index a31c847..847e6d1 100644
+--- a/crates/engine/src/view.rs
++++ b/crates/engine/src/view.rs
+@@ -627,7 +627,7 @@ fn picture(s: &Session, p: &Palette, section: Option<Section>, toward: Vec3) ->
+         let (scene, drawn, shown) = crate::external_view::scene_with_plane(
+             frame,
+             view,
+-            Style::ShadedEdges,
++            s.style,
+             Show::DEFAULT,
+             p,
+             s.external_bands(),
+diff --git a/crates/ui-egui/src/external_results.rs b/crates/ui-egui/src/external_results.rs
+index 51501a3..96781c1 100644
+--- a/crates/ui-egui/src/external_results.rs
++++ b/crates/ui-egui/src/external_results.rs
+@@ -38,7 +38,22 @@ pub(crate) fn controls(app: &mut ModelApp, ui: &mut egui::Ui) {
+     if let Some(note) = &app.external_display_error {
+         kit::status_line(ui, note, kit::StatusTone::Error);
+     }
++    let mut display = app.ui.style;
+     kit::scope(ui, |ui| {
++        kit::row(ui, "Display", |ui| {
++            use crate::Style;
++            let modes = [(Style::Shaded, "Shading"), (Style::Wireframe, "Wireframe"), (Style::ShadedEdges, "Both")];
++            let label = match display {
++                Style::Shaded => "Shading",
++                Style::Wireframe => "Wireframe",
++                Style::ShadedEdges => "Both",
++            };
++            kit::bounded_dropdown_menu(ui, "fc_external_style", label, ui.available_width(), |ui| {
++                for (style, name) in modes {
++                    ui.selectable_value(&mut display, style, name);
++                }
++            });
++        });
+         if frames > 1 {
+             kit::row(ui, "Frame", |ui| {
+                 let mut k = view.frame;
+@@ -191,6 +206,7 @@ pub(crate) fn controls(app: &mut ModelApp, ui: &mut egui::Ui) {
+             }
+         }
+     });
++    app.ui.style = display;
+     app.external_limits = limits;
+     if let Some(params) = section {
+         let _ = app.run("view.section", params);
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index 578d447..9e66fc6 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -2769,6 +2769,9 @@ impl ModelApp {
+             };
+             self.reframe = framing::Reframe::merge(self.reframe, fit);
+             if fit == framing::Reframe::Fit {
++                if self.external_fit.is_none() {
++                    self.ui.style = Style::Shaded;
++                }
+                 self.ui.select_tab(Tab::Results);
+             }
+         }

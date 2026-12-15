@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.19",
+  "version": "0.6.20",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
@@ -777,6 +777,11 @@
               "minimum": 1,
               "maximum": 32,
               "default": 16
+            },
+            "auto_continuity": {
+              "type": "boolean",
+              "title": "C¹ automatique aux interfaces compatibles (Rust)",
+              "default": true
             },
             "analysis_h_level": {
               "type": "integer",

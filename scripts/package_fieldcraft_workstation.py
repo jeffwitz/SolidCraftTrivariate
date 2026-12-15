@@ -24,12 +24,16 @@ def bundle(package, kernel, helper, notices, dependency_licenses, output):
     }
     for name in ("LICENSE", "RUST-NOTICES.txt", "THIRD-PARTY-NOTICES.md"):
         files[ROOT / name] = f"notices/trivariate/{name}"
-    for executable in ("solve_polynomial_native", "prepare_regular_parents"):
+    for executable in ("solve_polynomial_native", "physical-grid-cells", "prepare_regular_parents"):
         files[kernel.parent / "examples" / executable] = "target/release/examples/" + executable
     for name in ("common_job", "export_mesh", "native_geometry", "native_cells", "supports"):
         rel = f"tools/mfem/{name}.py"
         files[ROOT / rel] = rel
-    for rel in ("scripts/solidcraft_compact_desktop.py", "scripts/solidcraft_compact_profile.py",
+    for module in ("physical_grid", "physical_thb", "physical_hierarchy", "physical_adapt", "physical_indicator", "physical_thb_integration", "physical_thb_space", "sparse_spd", "affine_space", "trace_kernel", "trace_lift", "trace_jets", "network_field"):
+        rel = f"scripts/experiments/{module}.py"
+        files[ROOT / rel] = rel
+    for rel in ("scripts/physical_desktop.py", "scripts/native_analysis/traction_jump.py",
+                "scripts/solidcraft_compact_desktop.py", "scripts/solidcraft_compact_profile.py",
                 "scripts/open_matched_bracket.py", "scripts/native_simulation_bridge.py",
                 "scripts/solve_native.py", "scripts/native_analysis/resolve_job.py",
                 "scripts/native_fieldcraft_archive.py", "scripts/native_result_view.py", "scripts/native_analysis/sample_nodal_fields.py",

@@ -267,7 +267,7 @@ fn warp(p: &NurbsVolume, grid: &Bounds, arcs: &[Arc]) -> Result<NurbsVolume> {
     Ok(out)
 }
 
-pub(super) fn cut<const TANGENT: bool>(
+pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
     section: &SectionHistory,
     entry: &str,
     frame: &PocketFrame,
@@ -276,7 +276,9 @@ pub(super) fn cut<const TANGENT: bool>(
 ) -> Result<NurbsBody> {
     let (stock, rest, bounds, split) = match stock_split(section, entry, frame, depth) {
         Err("lateral_section_no_certified_separator") => {
-            return super::synchronized::cut::<TANGENT>(section, entry, frame, depth, profile, None)
+            return super::synchronized::cut::<TANGENT, BALANCED>(
+                section, entry, frame, depth, profile, None,
+            )
         }
         other => other?,
     };

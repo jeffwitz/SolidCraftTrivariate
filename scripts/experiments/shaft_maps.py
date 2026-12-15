@@ -102,6 +102,9 @@ def sections(root, out):
             ("fem-1.0", "P2 FEM  ·  1 mm"),
         ]
     ):
+        if i:
+            dofs = json.loads((root / f"{name}-metrics.json").read_text())["free_dofs"]
+            title += f"\n{dofs:,} free DOFs"
         v = ref if i == 0 else vm(np.load(root / f"{name}-cut.npz")["s"])
         for j in range(2):
             ax = axes[j, i]

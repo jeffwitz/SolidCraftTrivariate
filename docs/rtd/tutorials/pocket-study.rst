@@ -363,7 +363,7 @@ only the drawn shape.
 Compare the same section with independent FEM
 ---------------------------------------------
 
-Steps 27–33 retain the initial FEM comparison. For the locally refined
+Steps 27–33 use the full P2 FEM model with **56,706 free displacement DOFs**. For the locally refined
 reference and its limits, see `How reliable is the FEM reference?`_.
 
 **27. Check the pattern before comparing numbers**
@@ -379,6 +379,7 @@ on the flat top. The FEM mesh approximates the curved opening.
    :alt: Two von Mises sections at x = 4 mm and a signed difference map with a common probe below the left pocket wall.
    :width: 100%
 
+   IGA has 21,912 free DOFs and FEM has 56,706.
    Compare the first two panels using the shared 0–2 MPa scale. On the
    right, blue means lower IGA stress and red means higher IGA stress.
    The colour limits saturate at ±0.2 MPa on the difference map.
@@ -550,6 +551,7 @@ See the `three-level comparison <https://github.com/jeffwitz/SolidCraftTrivariat
    :width: 100%
 
    Top row — von Mises stress on the undeformed X = 4 mm section.
+   The P2 FEM reference uses 56,706 free DOFs.
    Bottom row — subtract the second field in each title from the first.
    Red means higher and blue means lower. Values beyond ±0.2 MPa share
    the end colours. The ring marks the probe from step 28.
@@ -643,7 +645,7 @@ changing the geometry, supports or compatible faces.
    :alt: Native C0 at four subdivisions, selective C1 at seven subdivisions and the same independent tetrahedral solution.
    :width: 100%
 
-   The same physical section and scales as step 31. The lower right
+   The section, scales and 56,706-DOF FEM reference are unchanged. The lower right
    panel now includes both the change of continuity and the change of grid.
 
 .. list-table:: Absolute differences from fine FEM on the same 134,992 samples (MPa)
@@ -776,6 +778,7 @@ limits of 2% and 0.020 MPa. The last energy change is only **0.0012%**.
    :alt: Same IGA solutions and signed differences as step 33, with the locally refined FEM replacing the earlier reference.
    :width: 100%
 
+   FEM now uses 135,389 free DOFs on a symmetry quarter.
    Keep the same colour scales. Compare the bottom left and middle
    panels with step 33. The lower right panel still compares the two
    IGA fields directly.
@@ -843,12 +846,15 @@ display the solution are not independent unknowns.
    :alt: Uniform selective continuity, local THB and the refined FEM on a common section, with three signed differences.
    :width: 100%
 
+   FEM has 135,389 free DOFs on one quarter. The IGA counts in the
+   table cover the full body. Symmetry constrains the cut planes, so
+   multiplying the quarter count by four would miscount unknowns.
    Compare the upper panels on the same 0–2 MPa scale. The lower
    right panel subtracts the uniform selective solution from THB.
    The signed colours saturate at ±0.2 MPa, so read the table for
    the largest discrepancies.
 
-.. list-table:: Absolute von Mises differences from FEM near the pocket
+.. list-table:: Absolute von Mises differences from FEM (135,389 free DOFs per quarter) near the pocket
    :header-rows: 1
 
    * - Space

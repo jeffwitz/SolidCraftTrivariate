@@ -206,6 +206,10 @@ fn cell_output(
         return Ok(result);
     }
     if let Json::Object(fields) = &mut result {
+        #[cfg(test)]
+        if let Some(w) = &cell.shaft_weights {
+            fields.insert("probe_weights".into(), numbers(w.map(val)));
+        }
         if !cell.sectors.is_empty() {
             fields.insert(
                 "singular_corners".into(),
@@ -368,8 +372,9 @@ fn run_loaded(
         auto,
         local,
         field,
+        crate::tolerance::POLYNOMIAL_RESIDUAL,
         #[cfg(test)]
-        rational,
+        rational.then_some(shaft_weights::attach),
     )
 }
 
@@ -388,8 +393,9 @@ pub fn solve_composed_body(
         false,
         None,
         |_, v| v,
+        crate::tolerance::POLYNOMIAL_RESIDUAL,
         #[cfg(test)]
-        false,
+        None,
     )?;
     if let Json::Object(fields) = &mut result {
         fields.insert("engine".into(), text("rust-composed"));
@@ -408,7 +414,8 @@ fn run_geometry(
     auto: bool,
     local: Option<(Vector, usize)>,
     field: fn(Vector, Vector) -> Vector,
-    #[cfg(test)] rational: bool,
+    target_residual: f64,
+    #[cfg(test)] attach: Option<fn(&NurbsBody, &mut Space) -> Result<Vec<Ratio>>>,
 ) -> Result<Json> {
     job.keys(&[
         "schema",
@@ -452,9 +459,7 @@ fn run_geometry(
     #[cfg(test)]
     let (space, weights) = {
         let mut space = space;
-        let weights = rational
-            .then(|| shaft_weights::attach(body, &mut space))
-            .transpose()?;
+        let weights = attach.map(|apply| apply(body, &mut space)).transpose()?;
         (space, weights)
     };
     let fixed = supports(body, &space, job.field("supports")?, rule.is_some())?;
@@ -466,7 +471,22 @@ fn run_geometry(
         rule.is_some(),
         field,
     )?;
-    let continuity = auto.then(|| continuity::plan(body, &space)).transpose()?;
+
+    let continuity = auto
+        .then(|| {
+            #[cfg(test)]
+            if attach.is_some()
+                && std::env::var_os("SCT_TRACE_OPERATOR").is_some()
+                && std::env::var_os("SCT_TRACE_FLOAT").is_some()
+            {
+                if fixed[0] != fixed[1] || fixed[1] != fixed[2] {
+                    return Err("trace trial requires a full clamp");
+                }
+                return continuity::with_clamp(body, &space, fixed[0].iter().copied());
+            }
+            continuity::plan(body, &space)
+        })
+        .transpose()?;
     let hierarchy = local
         .map(|(focus, target)| thb::build(&space, steps, focus, target, &fixed))
         .transpose()?;
@@ -494,7 +514,13 @@ fn run_geometry(
             for lift in &mut lifts {
                 for line in &mut lift.lines {
                     for (_, x) in &mut line.terms {
-                        *x = x.checked_div(w[line.dof])?;
+                        *x = x.checked_div(w[line.dof]).or_else(|_| {
+                            use crate::nurbs_volume::rational;
+                            if w[line.dof] == Ratio::zero() {
+                                return Err("zero field denominator");
+                            }
+                            continuity::packed_ratio(&(rational(*x) / rational(w[line.dof])))
+                        })?;
                     }
                     line.offset = line.offset.checked_div(w[line.dof])?;
                 }
@@ -507,6 +533,7 @@ fn run_geometry(
             return Err("THB support dimension mismatch");
         }
     }
+    let mut graded_cells = 0usize;
     let mut volume_quadrature_points = 0usize;
     let mut volume_integration_subcells = 0usize;
     let assembly = assemble_sampled_weighted(
@@ -516,23 +543,40 @@ fn run_geometry(
         mu,
         order,
         |i, gauss| {
-            let points = if rule == Some(SingularQuadrature::Auto)
-                && !space.cells[i].sectors.is_empty()
+            let points = if matches!(
+                rule,
+                Some(SingularQuadrature::Auto | SingularQuadrature::Graded)
+            ) && !space.cells[i].sectors.is_empty()
             {
                 crate::extracted_space::quadrature::sector_points(gauss, &space.cells[i].sectors)?
-            } else if let (Some(SingularQuadrature::Auto), Some(vertex)) =
-                (rule, space.cells[i].vertex)
+            } else if let (
+                Some(SingularQuadrature::Auto | SingularQuadrature::Graded),
+                Some(vertex),
+            ) = (rule, space.cells[i].vertex)
             {
                 crate::extracted_space::quadrature::vertex_points(gauss, vertex)?
             } else {
                 cell_points(
                     gauss,
-                    if rule == Some(SingularQuadrature::Auto) {
+                    if matches!(
+                        rule,
+                        Some(SingularQuadrature::Auto | SingularQuadrature::Graded)
+                    ) {
                         &space.cells[i].rails
                     } else {
                         &[]
                     },
                 )?
+            };
+            let points = if rule == Some(SingularQuadrature::Graded) {
+                if let Some((axis, upper, depth)) = space.cells[i].grading()? {
+                    graded_cells += 1;
+                    crate::extracted_space::quadrature::graded_axis(&points, axis, upper, depth)?
+                } else {
+                    points
+                }
+            } else {
+                points
             };
             // Every tensor box or Duffy prism contributes one q-by-q-by-q rule.
             volume_quadrature_points += points.len();
@@ -542,7 +586,74 @@ fn run_geometry(
         |i, p| space.cells[i].sample(p),
         |_| [0.; 3],
     )?;
-    let solution = solve_constrained(&assembly.stiffness, lifts.each_ref(), &force, 1e-12, 20000)?;
+    #[cfg(test)]
+    if attach.is_some() && std::env::var_os("SCT_TRACE_OPERATOR").is_some() {
+        let k = &assembly.stiffness;
+        let zeros = vec![0.; space.ndof * 3];
+        let mut cells = Vec::new();
+        for c in &space.cells {
+            let mut cell = cell_output(c, body, &zeros, true, false, lambda, mu)?;
+            if let Json::Object(fields) = &mut cell {
+                fields.insert("scalar_dofs".into(), numbers(c.dofs));
+            }
+            cells.push(cell);
+        }
+        return Ok(object([
+            (
+                "fixed",
+                Json::Array(fixed.iter().map(|ids| numbers(ids.iter())).collect()),
+            ),
+            ("sampled_cells", Json::Array(cells)),
+            (
+                "base_pairs",
+                Json::Array(
+                    continuity
+                        .as_ref()
+                        .unwrap()
+                        .pairs
+                        .iter()
+                        .map(|p| numbers(p))
+                        .collect(),
+                ),
+            ),
+            (
+                "basis",
+                Json::Array(
+                    lifts[0]
+                        .lines
+                        .iter()
+                        .map(|l| {
+                            Json::Array(
+                                l.terms
+                                    .iter()
+                                    .map(|&(i, r)| Json::Array(vec![n(i), n(val(r))]))
+                                    .collect(),
+                            )
+                        })
+                        .collect(),
+                ),
+            ),
+            ("offsets", numbers(k.offsets.iter())),
+            ("columns", numbers(k.columns.iter())),
+            (
+                "blocks",
+                Json::Array(
+                    k.values
+                        .iter()
+                        .map(|m| numbers(m.iter().flatten()))
+                        .collect(),
+                ),
+            ),
+            ("nodal_load_n", numbers(force.iter())),
+        ]));
+    }
+    let solution = solve_constrained(
+        &assembly.stiffness,
+        lifts.each_ref(),
+        &force,
+        target_residual,
+        20000,
+    )?;
     let u = &solution.displacement_mm;
     let residual = assembly.stiffness.equilibrium_residual(u, &force)?;
     let applied: Vector = [0, 1, 2].map(|c| force[c..].iter().step_by(3).sum());
@@ -609,9 +720,14 @@ fn run_geometry(
         return Ok(result);
     }
     if let Json::Object(fields) = &mut result {
+        if rule == Some(SingularQuadrature::Graded) {
+            fields.insert("graded_cells".into(), n(graded_cells));
+        }
         fields.insert(
             "quadrature".into(),
-            text(if rule == Some(SingularQuadrature::Auto) {
+            text(if rule == Some(SingularQuadrature::Graded) {
+                "certified-graded"
+            } else if rule == Some(SingularQuadrature::Auto) {
                 "certified-auto"
             } else {
                 "tensor"
@@ -639,7 +755,7 @@ fn run_geometry(
             }
         }
         #[cfg(test)]
-        if rational {
+        if attach.is_some() {
             fields.insert("field_basis".into(), text("experimental_rational_Q2"));
         }
         if diagnostic {
@@ -670,6 +786,7 @@ fn run_geometry(
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SingularQuadrature {
     Auto,
+    Graded,
     Tensor,
 }
 
@@ -750,5 +867,59 @@ pub fn solve_certified_subdivisions(
 mod shaft_exact;
 
 #[cfg(test)]
+#[path = "../../tests/references/local_weight_probe.rs"]
+mod local_weight_probe;
+#[cfg(test)]
 #[path = "../../tests/references/shaft_weights.rs"]
 mod shaft_weights;
+
+/// Interactive certified selective continuity.
+pub fn solve_desktop_auto(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    h_level: usize,
+    diagnostic: bool,
+) -> Result<Json> {
+    run_desktop(feature, job, rule, h_level, diagnostic, true)
+}
+
+/// Interactive uniform C0 profile. Keep the requested and measured residuals together.
+pub fn solve_desktop_polynomial(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    h_level: usize,
+    diagnostic: bool,
+) -> Result<Json> {
+    run_desktop(feature, job, rule, h_level, diagnostic, false)
+}
+fn run_desktop(
+    feature: &Json,
+    job: &Json,
+    rule: SingularQuadrature,
+    h_level: usize,
+    diagnostic: bool,
+    auto: bool,
+) -> Result<Json> {
+    let body = NativeFeature::from_json(feature)?.replayed_analysis_parents()?;
+    let target = crate::tolerance::DESKTOP_RESIDUAL;
+    let mut result = run_geometry(
+        None,
+        &body,
+        job,
+        Some(rule),
+        diagnostic,
+        refinement::factor(h_level)?,
+        auto,
+        None,
+        |_, v| v,
+        target,
+        #[cfg(test)]
+        None,
+    )?;
+    if let Json::Object(fields) = &mut result {
+        fields.insert("target_relative_residual".into(), n(target));
+    }
+    Ok(result)
+}

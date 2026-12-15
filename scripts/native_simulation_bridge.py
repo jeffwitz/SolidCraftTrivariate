@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUEST = "simulation-request.json"
@@ -39,9 +40,12 @@ def installed(cli, executable):
     if cli:
         targets.insert(0, Path(cli).parent)
 
-    def locate(name, override):
+    def locate(name, override, *, kernel_tool=False):
         if override in os.environ:
             return executable(os.environ[override])
+        # History replay must use the same installation as the selected kernel.
+        if kernel_tool and cli:
+            return executable(Path(cli).parent / "examples" / name)
         for path in [*[base / "examples" / name for base in targets], name]:
             found = executable(path)
             if found:
@@ -51,10 +55,10 @@ def installed(cli, executable):
     return {
         "cli": cli,
         "rust-polynomial": locate(
-            "solve_polynomial_native", "SOLIDCRAFT_RUST_POLYNOMIAL"
+            "solve_polynomial_native", "SOLIDCRAFT_RUST_POLYNOMIAL", kernel_tool=True
         ),
         "prepare-regular": locate(
-            "prepare_regular_parents", "SOLIDCRAFT_PREPARE_REGULAR"
+            "prepare_regular_parents", "SOLIDCRAFT_PREPARE_REGULAR", kernel_tool=True
         ),
         "gismo": locate("gismo_elasticity", "SOLIDCRAFT_GISMO"),
         "mfem": locate("solve_nurbs", "SOLIDCRAFT_MFEM"),
@@ -85,7 +89,7 @@ def identity(request):
     return {"uuid": uuid, "revision": revision, "study_id": study}
 
 
-def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, auto_continuity=False, subdivisions=None):
+def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, auto_continuity=False, subdivisions=None, *, desktop=False):
     output = run / "solution"
     args = [
         sys.executable,
@@ -101,10 +105,14 @@ def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, a
         "--output",
         output,
     ]
+    if desktop and field == "certified-polynomial-q2-c0" and engine == "rust":
+        args.append("--desktop")
     if subdivisions is not None:
         args.extend(["--subdivisions", str(subdivisions)])
     if auto_continuity:
         args.append("--auto-continuity")
+    elif "--desktop" in args:
+        args.append("--no-auto-continuity")
     if engine == "rust" and h_level:
         args.extend(["--h-level", str(h_level)])
     keys = (
@@ -113,7 +121,11 @@ def solve_native(run, feature_path, job_path, engine, field, tools, h_level=0, a
     for key in keys:
         args.extend(["--" + key, tools[key]])
     with (run / "solve.log").open("w") as log:
-        result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT)
+        started = time.monotonic()
+        try:
+            result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT)
+        finally:
+            write_json(run / "timing.json", {"simulation_seconds": time.monotonic() - started})
     if result.returncode:
         diagnostic = (run / "solve.log").read_text()[-1600:].strip()
         if "strict positive Jacobian certificate" in diagnostic:
@@ -183,7 +195,11 @@ class Companion:
             raise ValueError("Niveau de raffinement h invalide.")
         if h_level and engine != "rust":
             raise ValueError("Le raffinement h est actuellement disponible avec Rust uniquement.")
-        meta.update(engine=engine, field=field, analysis_h_level=h_level)
+        # Legacy requests have no choice in their study digest and remain C0.
+        auto = request.get("auto_continuity", False)
+        if type(auto) is not bool or (auto and (engine != "rust" or field != "certified-polynomial-q2-c0")):
+            raise ValueError("La continuité automatique exige le moteur Rust certifié.")
+        meta.update(engine=engine, field=field, analysis_h_level=h_level, auto_continuity=auto)
         self.record("running", "Calcul en cours.", meta)
         if engine not in engines(self.tools):
             raise ValueError("Ce moteur de calcul est indisponible sur ce poste.")
@@ -218,9 +234,23 @@ class Companion:
         )
         self.record("running", "Assemblage et résolution en cours.", meta)
         output = solve_native(
-            run, feature_path, job_path, engine, field, self.tools, h_level
+            run, feature_path, job_path, engine, field, self.tools, h_level, auto_continuity=auto, desktop=True
         )
+        meta.update(read_json(run / "timing.json"))
         summary = read_json(output / "result.json")
+        if (summary.get("continuity") == "auto") != auto:
+            raise ValueError("La continuité du résultat ne correspond pas à la demande.")
+        for key in ("continuity", "field_basis", "c1_faces",
+                    "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
+            if key in summary:
+                meta[key] = summary[key]
+        if summary.get("field_basis") == "physical_q2_c1":
+            meta.update(engine=summary["engine"], field=summary["field_basis"], grid=summary["frame"]["n"])
+        if summary.get("physical_grid_unavailable"):
+            meta["physical_grid_unavailable"] = summary["physical_grid_unavailable"]
+        if "target_relative_residual" in summary:
+            meta.update(target_relative_residual=summary["target_relative_residual"],
+                        relative_residual=summary["relative_residual"])
         meta.update(
             energy_n_mm=summary["strain_energy_n_mm"],
             reactions_n=summary["reaction_force_n"],
@@ -240,6 +270,14 @@ class Companion:
         self.record("complete", "Calcul terminé. Les champs sont disponibles.", meta)
 
     def record(self, state, message, data):
+        if state == "complete" and "simulation_seconds" in data:
+            message += f" Calcul : {data['simulation_seconds']:.2f} s."
+        if state == "complete" and data.get("auto_continuity"):
+            message += f" C¹ : {data['c1_faces']} · C⁰ : {data['c0_only_faces']} · {data['free_dofs']} DDL libres."
+        if state == "complete" and "grid" in data:
+            message += " Grille physique C¹ · " + " × ".join(map(str, data["grid"]))
+        if state == "complete" and "physical_grid_unavailable" in data:
+            message += " Q2 sur les cartes · " + data["physical_grid_unavailable"]
         receipt = self.status(state, message, **data)
         write_json(self.receipt, receipt)
         if "folder" in data:
@@ -333,6 +371,10 @@ class Companion:
                                 for k, v in old.items()
                                 if k not in ("state", "available", "engines", "message")
                             }
+                    if "folder" in meta:
+                        timing = Path(meta["folder"]) / "timing.json"
+                        if timing.is_file():
+                            meta.update(read_json(timing))
                     self.record("failed", str(error), meta)
                 elif self.receipt.exists():
                     last = read_json(self.receipt)

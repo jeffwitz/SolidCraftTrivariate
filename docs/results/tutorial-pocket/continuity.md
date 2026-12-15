@@ -18,7 +18,8 @@ The energy never exceeds the unconstrained value. Every free residual
 is below 1e-12 and every sampled displacement jump below 5e-20 mm.
 The maximum face RMS traction jump on promoted faces is below 2.5e-12 MPa.
 No interparent face passes this test on this part. The parent jump rises
-at all levels. The h2 energy is 0.235% below fine FEM versus 0.157% for
+at all levels. The P2 FEM comparison uses 56,706 free displacement DOFs
+on the full solid. The h2 energy is 0.235% below fine FEM versus 0.157% for
 C⁰. The fine FEM probe is 0.8224 MPa, outside the h1 automatic interval.
 The independent affine controls exercise genuine interparent coupling.
 These observations do not establish equal accuracy or a speedup.

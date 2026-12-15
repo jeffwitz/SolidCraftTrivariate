@@ -159,10 +159,10 @@ def new_study(path):
         young=70000.0,
         nu=0.33,
         traction=[0.0, 0.0, -1.0],
-        order=8,
+        order=12,
         analysis_h_level=0,
         analysis_subdivisions=1,
-        auto_continuity=False,
+        auto_continuity=True,
         fixed="start" if "start" in names else "",
         loaded="end" if "end" in names else "",
     )
@@ -279,7 +279,9 @@ def execute(folder, data, mode):
         "rust",
         field,
         {"rust-polynomial": BIN / "examples/solve_polynomial_native"},
-        subdivisions=steps,
+        subdivisions=None if steps == 1 << level else steps,
+        h_level=level if steps == 1 << level else 0,
+        desktop=steps == 1 << level,
         auto_continuity=auto,
     )
     result = read_json(solution / "result.json")
@@ -290,7 +292,11 @@ def execute(folder, data, mode):
     from native_analysis.traction_jump import measure
 
     try:
-        diagnostic = measure(f["body"], result, read_json(job)["material"])
+        kwargs = {}
+        if result.get("field_basis") == "physical_q2_c1":
+            from physical_desktop import evaluator
+            kwargs["evaluator"] = evaluator(result, feature, job)
+        diagnostic = measure(f["body"], result, read_json(job)["material"], **kwargs)
     except (ValueError, ArithmeticError) as error:
         diagnostic = {"unavailable": str(error)}
     write_json(out / "traction-jumps.json", diagnostic)
@@ -299,13 +305,14 @@ def execute(folder, data, mode):
     status = label("indisponible", "unavailable") if rms is None else f"{rms:.4g} MPa"
     vtu = export_result(solution, feature, job, "rust")
     receipt = dict(
-        engine="rust",
-        field=field,
+        engine=result.get("engine", "rust"),
+        field=result.get("field_basis", field),
         uuid=f["uuid"],
         revision="sha256:" + sha256(feature),
         body_digest=f["body_digest"],
         job_sha256=sha256(job),
         study_id=out.name,
+        simulation_seconds=read_json(out / "timing.json")["simulation_seconds"],
         energy_n_mm=result["strain_energy_n_mm"],
         reactions_n=result["reaction_force_n"],
         free_dofs=result["free_dofs"],
@@ -313,6 +320,9 @@ def execute(folder, data, mode):
         parent_jump_rms_mpa=rms,
         jump_sample_order=diagnostic.get("order"),
     )
+    for key in ("target_relative_residual", "relative_residual"):
+        if key in result:
+            receipt[key] = result[key]
     refinement = f"n={steps}"
     if "analysis_h_level" in result:
         receipt["analysis_h_level"] = result["analysis_h_level"]
@@ -322,6 +332,12 @@ def execute(folder, data, mode):
         for key in ("continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
             receipt[key] = result[key]
         detail = f"\nC¹ {result['c1_faces']} · " + label("interparents", "between parents") + f" {result['c1_interparent_faces']} · C⁰ {result['c0_only_faces']}"
+    if result.get("field_basis") == "physical_q2_c1":
+        receipt["grid"] = result["frame"]["n"]
+        detail += "\nC¹ · Rust + SciPy · " + " × ".join(map(str, result["frame"]["n"]))
+    if result.get("physical_grid_unavailable"):
+        receipt["physical_grid_unavailable"] = result["physical_grid_unavailable"]
+        detail += "\nQ2 fitted · " + result["physical_grid_unavailable"]
     write_json(out / "receipt.json", receipt)
     archive = out / (out.name + ".fieldcraft")
     export_archive(vtu, receipt, FC / "fieldcraft-cli", archive)
@@ -329,7 +345,7 @@ def execute(folder, data, mode):
         path=str(archive),
         summary=f"{out.name} · {refinement} · {receipt['free_dofs']} "
         + label("DDL libres\nÉnergie", "free DOFs\nEnergy")
-        + f" {receipt['energy_n_mm']:.8g} N·mm\n{jump} (RMS q4) · {status}" + detail,
+        + f" {receipt['energy_n_mm']:.8g} N·mm · {receipt['simulation_seconds']:.2f} s\n{jump} (RMS q4) · {status}" + detail,
     )
 
 

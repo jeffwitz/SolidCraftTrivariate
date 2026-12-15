@@ -86,6 +86,7 @@ def check():
         "tutorials/pocket-study.html",
         "reference/index.html", "explanation/index.html",
         "tutorials/compact-pocket.html", "how-to/diagnose-singular.html",
+        "reference/cad-to-iga.html",
         "reference/singular-maps.html", "explanation/singular-maps.html",
         "tutorials/solidcraft-plugin.html", "how-to/solidcraft-fieldcraft.html",
         "reference/fieldcraft-plugin.html", "explanation/plugin-boundaries.html",

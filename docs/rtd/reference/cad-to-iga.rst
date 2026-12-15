@@ -1004,7 +1004,7 @@ stabilize. None of these comparisons determines a global maximum.
 
 .. _crossed-cut-elapsed:
 
-.. csv-table:: Elapsed wall time for the whole crossed cut
+.. csv-table:: Original wall times for the whole crossed cut
    :header: "Field", "Free DOFs", "Calculation (s)", "Command (s)"
 
    "Physical C¹ grid", "14,316", "31.98", "Unrecorded"
@@ -1020,6 +1020,23 @@ the calculation, startup and output, plus chart certification for THB
 or volume sampling for FEM. Meshing and plotting are separate.
 These single observations describe the work behind each field.
 The runs differ in both accuracy and preparation.
+
+**Replaying the same discrete problem.** A tensor Q2 gradient product
+has degree at most four in each physical coordinate within one leaf.
+It therefore suffices to add the 125 weighted monomials directly as
+each point is mapped to its leaf. The local neighbour offsets are
+also known before assembly. Each coordinate offset belongs to
+the set {−2, −1, 0, 1, 2}. Symmetry leaves one central block and
+62 opposite pairs. These changes avoid sorting individual points and
+repeated scalar matrix entries. They preserve the integration rule.
+
+In a `replay of both fields <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-moments.md>`_,
+calculation times on the same workstation were **50.57 s** for
+transverse THB (65,970 free DOFs) and **191.30 s** for automatic THB
+(80,469 free DOFs), with full command times of 65.74 and 206.80 s.
+The selected cells and peak stations did not change. The automatic
+run spent 101 s solving its five linear systems. A comparison that
+times only its last solve omits the cost of choosing the space.
 
 For the basis see `Giannelli, Jüttler and Speleers
 <https://doi.org/10.1016/j.cagd.2012.03.025>`_. The selection rule uses

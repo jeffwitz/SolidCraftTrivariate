@@ -22,6 +22,29 @@ exercises the geometry pilot and the final integration check.
      --model "$case_dir/feature.json" --job "$case_dir/job.json" \
      --thb-levels 1 --max-dofs 90000 --output build/pocket-pilot
 
+Rebuild the helper when updating the checkout. Both THB modes now run
+the volume quadrature in Rust. For a numerical control, set
+``SCT_THB_MOMENTS=numpy`` and use a separate output directory. Both
+paths recompute the volume moments at the chosen order. The linear
+solver choice is independent of this switch.
+
+SciPy SuperLU remains the default. On Linux, if a separately installed
+LP64 ``libmkl_rt.so.3`` is already on the library search path, prefix
+the same command with the following environment settings to select
+the alternative direct solver. Use a fresh output directory.
+
+.. code-block:: bash
+
+   SCT_THB_DIRECT=mkl MKL_NUM_THREADS=3 MKL_THREADING_LAYER=GNU \
+     OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1 \
+     python3 scripts/solve_native.py --engine rust --adaptive-thb \
+       --model "$case_dir/feature.json" --job "$case_dir/job.json" \
+       --thb-levels 1 --max-dofs 90000 --output build/pocket-pilot-mkl
+
+Check ``thb_solver`` in the result. The
+`two runs on the filleted pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/thb-moments.md#a-second-geometry-and-the-solver-choice>`_
+used the same 30,276 free displacement DOFs.
+
 For the mechanical marking loop, use a fresh output directory and set
 ``--thb-levels 5`` or omit that option. Five is the maximum requested
 depth by default. Swept-wall pilots may already use two levels.
@@ -58,6 +81,14 @@ Read the reason for stopping
   this count for every FEM comparator, with any symmetry reduction.
   Compare profiles at fixed physical coordinates. An isolated maximum
   can change location when two nearby values exchange rank.
+
+Read the timings
+----------------
+
+In ``commands.json``, each THB pass reports the quadrature order, sample
+count, volume and boundary times, assembly time and linear solve time.
+The ``assembled`` message gives cumulative time since the start of the
+pass. Adding it to the stage times would count some work twice.
 
 The ``seconds`` field includes all pilots and the final solve. Record
 wall time around the full command separately to include certification

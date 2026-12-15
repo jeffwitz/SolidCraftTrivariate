@@ -307,6 +307,26 @@ nonpositive interior determinants and out-of-grid samples remain errors.
 The NumPy path is the numerical control. Reduction order can change
 floating-point roundoff, especially at support or marking thresholds.
 
+Rebuild `physical-grid-cells` with the checkout before running the common
+driver. It shares the existing univariate basis tables and uses Rust to
+evaluate volume quadrature by default on explicit THB requests. Set
+`SCT_THB_MOMENTS=numpy` for the previous volume implementation. Other
+values are refused. The library-level Python calls without a kernel use
+NumPy. Both paths retain the independent linear solver choice and the
+same boundary integration. No fallback on a failed native rule.
+
+The Rust helper accepts only transient numeric buffers for this step.
+It groups charts by sample count and reduces up to four groups in a
+fixed order. The adaptive driver can retain up to 128 MiB of pilot
+geometry within the solve. It reassigns those samples to the new leaves
+for every pass. It never caches stiffness moments across levels.
+The symmetric stencil uses the 63 nonnegative tensor displacement
+offsets in lexicographic order and mirrors the off-diagonal blocks.
+Levels above 80,000 indexed nodes use the original sparse scatter.
+
+See [implementation checks and stage timings](../reviews/thb-moments.md).
+Build the helper as above and run
+`PYTHONPATH=scripts:scripts/experiments python3 -m unittest discover -s tests -p 'test_physical*.py'`.
 Engineering acceptance uses 50 seeded instances with rigid motions and
 scaling, analytic moments and direct NumPy checks, and invalid inputs.
 For the archived crossed cut replay the uncached automatic driver at the

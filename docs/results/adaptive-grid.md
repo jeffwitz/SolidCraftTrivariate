@@ -14,6 +14,9 @@ not stabilized.
 
 ## Elapsed time on the whole solid
 
+These are the original observations. The [accelerated replay](../reviews/thb-moments.md)
+reports the later calculation and command times for the same two THB fields.
+
 | Field | Free displacement DOFs | Calculation (s) | Full command (s) |
 |---|---:|---:|---:|
 | Physical C¹ grid | 14,316 | 31.98 | Unrecorded |

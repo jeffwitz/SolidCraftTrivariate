@@ -153,7 +153,7 @@ def factor(matrix, b, x):
         solver.close()
 
 
-def portable(A, b):
+def portable_factor(A):
     from scipy.sparse.linalg import splu
 
     lu = splu(
@@ -164,10 +164,25 @@ def portable(A, b):
     )
     if not np.array_equal(lu.perm_r, lu.perm_c) or not np.all(lu.U.diagonal() > 0):
         raise ValueError("unresolved or indefinite displacement system")
-    return lu.solve(b)
+    return lu
 
 
-def corrected(A, b, pilot, first):
+def portable(A, b):
+    return portable_factor(A).solve(b)
+
+
+class PortablePilot:
+    def __init__(self, A):
+        self.lu = portable_factor(A)
+
+    def solve(self, rhs, *, refine=False):
+        return self.lu.solve(rhs)
+
+    def close(self):
+        self.lu = None
+
+
+def corrected(A, b, pilot, first, limit=20):
     """Experimental fixed preconditioner. Always use the actual operator."""
     from scipy.sparse.linalg import LinearOperator, cg
 
@@ -189,9 +204,10 @@ def corrected(A, b, pilot, first):
 
     M = LinearOperator(A.shape, matvec=precondition, dtype=float)
     op = LinearOperator(A.shape, matvec=apply, dtype=float)
-    x, status = cg(op, b, x0=first, M=M, rtol=1e-12, atol=0, maxiter=20)
-    if status or not np.linalg.norm(A @ x - b) < 1e-8 * np.linalg.norm(b):
-        raise ValueError("pilot PCG failed to resolve final operator")
+    x, status = cg(op, b, x0=first, M=M, rtol=1e-12, atol=0, maxiter=limit)
+    residual = np.linalg.norm(A @ x - b) / np.linalg.norm(b)
+    if status or not residual < 1e-8:
+        raise ValueError(f"pilot PCG failed to resolve final operator ({steps}, {residual})")
     print("pilot PCG applications", steps, flush=True)
     return x
 
@@ -204,8 +220,8 @@ class Session:
         self.reuse = os.environ.get("SCT_THB_REUSE", "symbolic")
         if self.mode not in ("scipy", "mkl"):
             raise ValueError("THB solver must be scipy or mkl")
-        if self.reuse not in ("off", "symbolic", "pcg"):
-            raise ValueError("SCT_THB_REUSE must be off, symbolic or pcg")
+        if self.reuse not in ("off", "symbolic", "pcg", "matrix-free", "two-level"):
+            raise ValueError("SCT_THB_REUSE must be off, symbolic, pcg, matrix-free or two-level")
         if self.reuse == "pcg" and self.mode != "mkl":
             raise ValueError("pilot PCG requires PARDISO")
         self.solver = self.space = self.ext = self.first = None
@@ -226,11 +242,25 @@ class Session:
         if self.space is not space:
             self.close()
 
+    def can_apply(self, space, extension):
+        if self.reuse not in ("matrix-free", "two-level") or self.first is None or self.space is not space:
+            return False
+        ext = extension.tocsr(copy=True)
+        ext.sum_duplicates()
+        return same_graph(ext, self.ext) and np.array_equal(ext.data, self.ext.data)
+
     def solve(self, A, b, space=None, extension=None):
         from scipy import sparse
 
         if self.mode == "scipy":
-            return portable(A, b)
+            if self.reuse != "matrix-free" or space is None or extension is None:
+                return portable(A, b)
+            self.close()
+            self.solver = PortablePilot(A)
+            self.space, self.ext = space, extension.tocsr(copy=True)
+            self.ext.sum_duplicates()
+            self.first = self.solver.solve(b)
+            return self.first.copy()
         upper = sparse.triu(A, format="csr")
         upper.sum_duplicates()
         # The adaptive loop retains the very same immutable hierarchy on
@@ -260,7 +290,7 @@ class Session:
             print("reusing symbolic analysis, refactoring", flush=True)
         self.solver.factorize(upper)
         x = self.solver.solve(b)
-        if remember and self.reuse == "pcg":
+        if remember and self.reuse in ("pcg", "matrix-free"):
             self.first = x.copy()
         if not remember:
             self.close()

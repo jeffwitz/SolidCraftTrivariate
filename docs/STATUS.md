@@ -9,7 +9,10 @@ screens unaffordable candidates and reuses an identical load and symbolic
 structure within one study. Pilot-preconditioned CG is experimental.
 [Controls](rtd/how-to/refine-physical.rst) and
 [limits](capabilities/physical-grid.md#direct-solver-and-budget-screening).
-Interior-box replacement and multigrid remain open. No owner decision pending.
+[Matrix-free THB corrections](capabilities/physical-grid.md#matrix-free-corrections-on-physical-thb-grids),
+parallel pilot assembly, product integration and two-level Schwarz are
+opt-in CPU paths. Keep direct checks and chart Gauss by default. A GPU
+backend and general cut-box classification remain open. No decision pending.
 
 **[Desktop construction and replay](reviews/native-workflow-reception.md)** — A
 [rectangular boss](capabilities/rectangular-face-profile-pocket.md#adding-a-boss-to-a-section-extrusion)

@@ -29,7 +29,7 @@ def bundle(package, kernel, helper, notices, dependency_licenses, output):
     for name in ("common_job", "export_mesh", "native_geometry", "native_cells", "supports"):
         rel = f"tools/mfem/{name}.py"
         files[ROOT / rel] = rel
-    for module in ("physical_grid", "physical_thb", "physical_hierarchy", "physical_adapt", "physical_indicator", "physical_thb_integration", "physical_thb_space", "sparse_spd", "affine_space", "trace_kernel", "trace_lift", "trace_jets", "network_field"):
+    for module in ("physical_grid", "physical_thb", "physical_hierarchy", "physical_adapt", "physical_indicator", "physical_thb_integration", "physical_thb_space", "physical_action", "physical_prisms", "physical_multigrid", "sparse_spd", "affine_space", "trace_kernel", "trace_lift", "trace_jets", "network_field"):
         rel = f"scripts/experiments/{module}.py"
         files[ROOT / rel] = rel
     for rel in ("scripts/physical_desktop.py", "scripts/native_analysis/traction_jump.py",

@@ -8,6 +8,12 @@ mod thb_moments;
 
 fn main() -> Result<(), &'static str> {
     let path = std::env::args().nth(1).ok_or("expected feature.json")?;
+    if path == "--thb-stencil" {
+        return thb_moments::stencil::run();
+    }
+    if path == "--thb-action" {
+        return thb_moments::action::run();
+    }
     if path == "--thb-moments" {
         return thb_moments::run();
     }

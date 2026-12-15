@@ -3,6 +3,11 @@
 //! The caller computes the Gauss rule and Lagrange factors for each axis.
 use std::io::{self, Read, Write};
 
+#[path = "thb_action.rs"]
+pub mod action;
+#[path = "thb_stencil.rs"]
+pub mod stencil;
+
 type Result<T> = std::result::Result<T, &'static str>;
 type Point = [f64; 4];
 type Moments = [f64; 125];

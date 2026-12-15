@@ -40,4 +40,4 @@ install -m755 "$root"/target/release/examples/{fieldcraft_variant,solve_polynomi
 install -m644 "$root"/scripts/{physical_desktop,native_fieldcraft_archive,fieldcraft_iga_bridge,native_simulation_bridge,native_result_view,solve_native,solidcraft_dimensions,fieldcraft_study}.py "$dest/scripts/"
 install -m644 "$root"/scripts/native_analysis/*.py "$dest/scripts/native_analysis/"
 mkdir -p "$dest/scripts/experiments"
-install -m644 "$root"/scripts/experiments/{physical_grid,physical_thb,physical_hierarchy,physical_adapt,physical_indicator,physical_thb_integration,physical_thb_space,sparse_spd,affine_space,trace_kernel,trace_lift,trace_jets,network_field}.py "$dest/scripts/experiments/"
+install -m644 "$root"/scripts/experiments/{physical_grid,physical_thb,physical_hierarchy,physical_adapt,physical_indicator,physical_thb_integration,physical_thb_space,physical_action,physical_prisms,physical_multigrid,sparse_spd,affine_space,trace_kernel,trace_lift,trace_jets,network_field}.py "$dest/scripts/experiments/"

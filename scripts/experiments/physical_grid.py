@@ -8,6 +8,7 @@ import json
 import numpy as np
 from scipy import sparse
 from sparse_spd import Session
+import physical_action
 from scipy.spatial import cKDTree
 from affine_space import prepare, basis, boundary, grid
 from native_analysis.traction_jump import face_pairs
@@ -274,7 +275,7 @@ def moments(frame, cells, q):
     return m, samples
 
 
-def stencil_blocks(m, vox, ids, coef, size):
+def stencil_blocks(m, vox, ids, coef, size, kernel=None):
     """Scatter the symmetric element by its tensor offset, before THB projection.
 
     One level uses distinct unit cells with cardinal nodes ordered by OFF.
@@ -286,14 +287,16 @@ def stencil_blocks(m, vox, ids, coef, size):
     d = OFF @ np.array([pitch**2, pitch, 1])
     offset = d[None, :] - d[:, None]
     shape = (size // 3, int(d.max()) + 1)
-    col = np.full(shape, -1, np.int32)
-    blocks = np.zeros((*shape, 3, 3))
     # Only the upper half is needed. Half the diagonal before mirroring.
     i, j = np.triu_indices(27)
     c = coef.reshape(125, 27, 3, 27, 3).transpose(0, 1, 3, 2, 4)
     c = (c + c.transpose(0, 2, 1, 4, 3)) * 0.5
     c[:, np.arange(27), np.arange(27)] *= 0.5
     c = np.ascontiguousarray(c[:, i, j]).reshape(125, -1)
+    if kernel is not None:
+        return physical_action.stencil(kernel, size, m[vox], ids, c)
+    col = np.full(shape, -1, np.int32)
+    blocks = np.zeros((*shape, 3, 3))
     for begin in range(0, len(ids), 2048):
         r = slice(begin, begin + 2048)
         row = ids[r]
@@ -311,7 +314,7 @@ def stencil_blocks(m, vox, ids, coef, size):
     return block + block.T
 
 
-def assemble(frame, mat, m, numbering=None, *, stencil=False):
+def assemble(frame, mat, m, numbering=None, *, stencil=False, kernel=None):
     n, h = frame["n"], frame["h"]
     vox = np.flatnonzero(m[:, 0] > 0)
     if numbering is None:
@@ -328,7 +331,7 @@ def assemble(frame, mat, m, numbering=None, *, stencil=False):
     coef = np.linalg.solve(np.kron(np.kron(v, v), v), values)
     # Limit the dense stencil workspace on fragmented grids.
     if stencil and size // 3 <= 80000:
-        return stencil_blocks(m, vox, ids, coef, size)
+        return stencil_blocks(m, vox, ids, coef, size, kernel)
     K = sparse.csr_matrix((size, size))
     batch = 256 if numbering is None else 1024
     for start in range(0, len(ids), batch):

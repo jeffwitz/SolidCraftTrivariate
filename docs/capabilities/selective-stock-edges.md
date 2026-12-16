@@ -1,6 +1,6 @@
 # Selective native stock edges
 
-Select straight design edges on one outer end contour or through-hole rim.
+Select straight or [curved design edges](#curved-sketch-rims) on one outer end contour or through-hole rim.
 In SolidCraft leave “Traiter le contour entier” off. Repeated picks of
 the same sketch entity select it once, including all fragments of that
 edge produced by the volumetric partition. The option explicitly selects
@@ -59,8 +59,8 @@ slides along the untouched side, since that side's normal component must
 vanish. A reentrant corner and a hole use the same equations with the
 material side read from the volume. At a split along a selected straight
 line use just its normal displacement. Refuse a transition to a collinear
-unselected entity, a missing or branching endpoint, or a curve incident
-to an active endpoint. Every affected straight span must keep positive
+unselected entity, a missing or branching endpoint, or a curved junction
+outside the classes below. Every affected straight span must keep positive
 projected length at maximum offset. Projected length varies affinely in
 the offset. All previous local Jacobian and interface checks still apply.
 
@@ -113,6 +113,123 @@ meridian gives an independent volume check for a chamfer or a circular
 round. The Rust suite also checks replay, map classification, transforms
 and atomic refusals.
 
+
+## Curved sketch rims
+
+On a native section extrusion pick one visible rim segment, at either end.
+The kernel reads free extrusion spans, material side, boundary lineage and
+the contour plane. The sketch adapter translates counterclockwise arcs
+of one to three quarter turns into exact rational quadrants on the input
+grid. A full circle has its own sketch entity. Other sweeps are refused.
+A four-sided curved section without holes may be tried as an uncut Coons
+patch in the last otherwise redundant ring variant. This avoids forcing
+a partition ray through a concave arc. Orientation, coverage, interface
+and Jacobian checks still decide whether the volume is admitted.
+
+### Where a pick ends
+
+* Each visible fragment resolves to its sketch entity. On the connected
+  contour, two pieces continue smoothly if their inward normal vectors
+  have zero cross product and strictly positive dot product. Test exact
+  endpoint derivatives before any rounding for an offset fit.
+* The default **Tangent chain** follows this relation transitively. With
+  the option off, expansion is limited to smooth pieces of the same
+  authored curve, including its numbered spans from the sketch adapter.
+  An arc tangent to an independent line cannot stop abruptly there.
+  Pick both, or enable the chain. Crossed stock and separately attached
+  cuts keep their own selection contracts.
+* Store the resolved set of IDs. A whole loop is authorized by the
+  whole-contour option or complete coverage. A failed partial edit has
+  no retry on the entire loop. A re-opened document uses the same native
+  history and existing cap operation.
+* At a free end the adjacent straight wall must contain the entire
+  motion. An arc therefore meets a radial wall. On a polynomial curve
+  meeting the wall orthogonally, project the rounded end direction
+  onto the exact normal line before the existing Bernstein offset fit.
+  This keeps the wall fixed. At a smooth join share one motion, using
+  the exact straight or concentric direction when available.
+
+At offset d a circle with centre c and radius R maps each point p to
+`c + (1 ± d/R)(p-c)`. The sign comes from the material side, so an
+external radius shrinks and a circular opening expands. The construction
+is exact on quantized inputs for rational centres and radii. Polynomial
+curves use `certified_normal_fit` over the entire span. A projected
+endpoint that cannot meet that certificate is refused.
+
+### Oblique stops on two parallel walls
+
+A second construction covers a quadratic graph between two such walls.
+Use a rational orthonormal frame with x normal to the walls and positive
+y pointing into the material. Require affine x and equal weights on every
+selected span. Check that the coefficients of `f(x)=c+b x+k x²/2` agree
+exactly across all of them. Preserve x, including at the stops. The
+target is the normal offset of the continued parabola clipped by the two
+original walls. Comparing at the same curve parameter would move the ends
+off their walls.
+
+For a fixed x write p = f′(u). The exact height g at offset d satisfies
+
+```text
+x = u - d p / sqrt(1+p²)
+g(x,d) = f(u) + d / sqrt(1+p²)
+```
+
+With a the maximum offset and M = |k|, require a M < 1. The first
+equation has derivative at least 1−a M with respect to u and therefore a
+unique inverse. Differentiating at fixed x gives
+`g_d = sqrt(1+p²)`. If S bounds the slope on the selected span union,
+then |u−x| ≤ d gives |p| ≤ T = S+a M. Hence
+
+```text
+|g_dd| ≤ M T² / ((1+T²)(1−a M)).
+```
+
+Use the shared polynomial displacement
+`d (1+z/2−z²/8+z³/16)` in y, with z = f′(x)². Taylor's theorem bounds
+the square-root remainder by 5 z⁴/128 for nonnegative z. The combined
+position error at every x and every d from zero to a is at most
+
+```text
+a (5 S⁸/128 + a M T² / (2 (1+T²)(1−a M))).
+```
+
+The exact rational test compares this bound to `APPROX`. Record
+`certified_graph_offset` on the treated regions. The bound concerns
+surface position at equal x and height. It makes no claim on curvature.
+Reject a failed bound, disagreement of graphs, insufficient clearance,
+coefficient overflow or an uncertified cell. The native contact-rail
+contract applies to fillets. A certified span plan is checked separately
+in tests. No mechanical solve is implied.
+
+### Reproduce the curved sweep
+
+Prepare the isolated workspace as above, then run
+
+```sh
+python3 scripts/headless_plugin/curved_edges.py "$work"
+cargo test --profile iter --locked --offline --test section_patches curve_cap:: -- --include-ignored
+```
+
+The API sweep constructs nine fixed sketches and tries both operations
+at 0.5 mm on each visible curved fragment on both caps. It checks the
+native digest, selected IDs, shell closure and volume. One result of each
+type per sketch is saved and re-opened. For a curve of length L and
+signed turn A, the parallel strip has area `L d − A d²/2`. The two
+integrals of d and d² over the axial profile are analytic. For the
+parabola invert the exact normal offset numerically and integrate between
+the fixed walls instead. The regression suite also includes 60 seeded
+cases, rotations, translations, scale changes, definition replay and
+byte-identical refusals. Uncertified stops on curved neighbours, abrupt
+terminations on tangent runs and arbitrary intersections remain outside
+this contract.
+
+On revision `e03a39b2`, plugin 0.6.24 and SolidCraft CLI 0.63.0,
+50 visible curved fragments gave 100 accepted edits with the expected
+lineage and volume. The nine sketches comprise a sector, an annular
+sector, two ways to draw a half disk, a tangent corner, an inflected
+spline, a parabolic arch and circular and spline openings. The driver
+saves 18 treated documents in addition to the nine extrusions. These
+are regression checks for the stated inputs.
 
 ## Two round sizes
 

@@ -24,8 +24,8 @@
       "Integrated",
       "Available",
       "Qualified, bounded scope",
-      "Generated vertical-edge and cap-contour classes",
-      "Vertical edges and complete cap contours; not all partial or interacting rims."
+      "Generated vertical edges and end rims, plus a nine-sketch SolidCraft CLI sweep",
+      "Individual straight or curved sketch edges, tangent chains and whole contours. Unsupported corner transitions and collisions are refused."
     ],
     [
       "Circular through cut / replay",

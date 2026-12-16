@@ -61,7 +61,13 @@ Select one edge for a local **Fillet** or **Chamfer**. For a closed
 horizontal rim enable **Treat the entire end face contour**. Only edges on
 the selected loop enter the preview. A second chamfer distance of zero
 means equal setbacks. **Flip distances** exchanges two unequal setbacks.
-The tangent-chain checkbox controls legacy bodies only.
+On native sketch extrusions **Tangent chain** follows smooth joins and
+stops at a sharp corner. Clear it to limit the edit to the picked sketch
+curves. A single circle or spline can have several visible segments.
+They still belong to the same design curve. At a tangent join, stopping
+a constant-radius treatment abruptly is refused. Enable the chain or
+select the adjoining edges too. This control does not extend the pick
+contracts of separate cuts or crossed sweeps.
 
 .. figure:: images/preview-chamfer.png
    :alt: SolidCraft 0.63 chamfer dialog with preview enabled
@@ -93,11 +99,24 @@ segments can resolve to the same design rim. The cap lineage distinguishes
 the two rims. Fillet takes a radius; Chamfer on this class takes equal
 setbacks. Select a current contact edge to replace an earlier treatment.
 
-A straight exterior cap edge has a separate geometric admission test: its
-end faces must be perpendicular planes and the material around the strip
-must have sufficient clearance. When two symmetric exterior chamfers meet,
-their setbacks may differ. The intersection edge between two existing blends
-has its own geometry and can still be refused.
+Try a quarter disk extruded from two radii and an arc. Pick the top arc
+and leave the whole-contour option off. The treatment stays concentric and
+ends on the two radial walls. A part with a rounded rectangular corner
+behaves differently. With **Tangent chain** on, the arc also selects
+the two smooth straight runs, up to their next sharp corners.
+
+Free ends of a selected polynomial spline can slide along straight walls
+when the curve meets them at right angles. A quadratic graph between
+parallel walls can also meet them obliquely when the native offset
+certificate succeeds. The tolerance on either fitted surface is one
+micrometre relative to the quantized input. Curved stops, colliding
+profiles and unsupported corners can still be refused.
+
+For straight sketch edges the native kernel solves for both endpoint
+motions against the adjacent wall planes, including oblique planes.
+There must be sufficient material around the strip. Two adjacent
+symmetric chamfers may have different setbacks. The intersection edge
+between two existing blends has its own admission test.
 
 The ribbon submits a semantic request to the trivariate kernel. A refusal
 preserves the prior operand and the host timeline. An accepted operation

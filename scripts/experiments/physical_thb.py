@@ -280,7 +280,7 @@ def hierarchy_marks(masks, scales):
     return marks
 
 
-def evaluator(model):
+def layout(model):
     frame = {k: np.asarray(v) for k, v in model["frame"].items()}
     if "thb_splits" in model:
         masks = hierarchy.unpack(frame["n"], model)
@@ -294,6 +294,11 @@ def evaluator(model):
                 raise ValueError("non-nested THB regions")
             masks.append(a.repeat(2, 0).repeat(2, 1))
         lay = leaves(frame, masks)
+    return frame, masks, lay
+
+
+def evaluator(model):
+    frame, masks, lay = layout(model)
     trans, sites = transform(frame, masks, lay)
     coef = np.asarray(model["coefficients"])
     if coef.shape != (len(sites), 3):
@@ -316,7 +321,7 @@ def evaluator(model):
     return evaluate
 
 
-def solve(body, cells, job, count, q, levels, *, kernel=None):
+def solve(body, cells, job, count, q, levels, *, kernel=None, diagnostics=None):
     start = monotonic()
     if type(levels) is not int or not 1 <= levels <= 6:
         raise ValueError("THB needs one to six transverse refinement levels")
@@ -333,6 +338,10 @@ def solve(body, cells, job, count, q, levels, *, kernel=None):
         raise ValueError("THB leaf budget exceeded")
     M, F, n = integrate(body, cells, frame, lay, job, q, kernel=kernel)
     result = compute(frame, masks, lay, job, M, F, n, q, threshold, start)
+    if diagnostics is not None:
+        probes = diagnostics.skin(body, cells, job, frame)
+        diagnostics.estimate(frame, masks, lay, M, result, probes, job["material"])
+        result["seconds"] = monotonic() - start
     result.update(
         sampled_cells=cells,
         thb_requested_levels=levels,

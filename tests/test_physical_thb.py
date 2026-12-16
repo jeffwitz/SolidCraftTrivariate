@@ -8,6 +8,7 @@ import json
 import numpy as np
 import unittest
 
+import physical_indicator as diagnostic
 from physical_thb import evaluator, solve
 from physical_thb_space import leaves, transform
 
@@ -74,7 +75,12 @@ class PhysicalTHB(unittest.TestCase):
                 with self.subTest(seed=seed, move=move), redirect_stdout(StringIO()):
                     body, cells, job, origin, axes, size, a = part(seed, move)
                     old = deepcopy((body, cells, job))
-                    sol = solve(body, cells, job, 3, 6, 1)
+                    sol = solve(body, cells, job, 3, 6, 1, diagnostics=diagnostic)
+                    eta = sol["equilibrium_indicator"]["indicator"]
+                    self.assertGreater(eta, 0)
+                    self.assertAlmostEqual(np.linalg.norm(sol["equilibrium_leaf"]), eta)
+                    self.assertEqual(len(sol["equilibrium_leaf"]), sol["thb_leaf_count"])
+                    diagnostic.sampler(sol)
                     self.assertEqual(old, (body, cells, job))
                     self.assertAlmostEqual(
                         sol["volume_mm3"] / np.prod(size), 1 - a / 3, places=10
@@ -97,6 +103,17 @@ class PhysicalTHB(unittest.TestCase):
                     )
                     np.testing.assert_allclose(u, 0, atol=1.0e-12)
             np.testing.assert_allclose(*energies, rtol=1.0e-8)
+
+    def test_transverse_traction_rows_include_axial_index(self):
+        frame = dict(n=np.array([3, 2, 2]), origin=np.zeros(3), axes=np.eye(3), h=np.ones(3))
+        fine = np.zeros((4, 4), dtype=bool)
+        fine[2:, :2] = True
+        lay = leaves(frame, [np.ones((2, 2), dtype=bool), fine])
+        xyz = np.vstack([(lay["rows"][0] + .5),
+                         (lay["rows"][1] + .5) / [1, 2, 2]])
+        rows, h = diagnostic.leaf_rows(frame, lay, xyz)
+        np.testing.assert_array_equal(rows, np.arange(21))
+        np.testing.assert_array_equal(h, [1.] * 9 + [.5] * 12)
 
     def test_multilevel_exact_affine_and_c1(self):
         rng = np.random.default_rng(88232)

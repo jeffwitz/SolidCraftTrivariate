@@ -7,6 +7,7 @@ from itertools import product
 import unittest
 
 import numpy as np
+import physical_indicator as diagnostic
 from physical_grid import extension, field, solve, shapes
 
 
@@ -69,7 +70,10 @@ class PhysicalGrid(unittest.TestCase):
             body, cells, job, R, origin, size, force = case(i, rng)
             with self.subTest(case=i), redirect_stdout(StringIO()):
                 original = deepcopy((body, cells, job))
-                sol = solve(body, cells, job, 3, 8, 0.01)
+                sol = solve(body, cells, job, 3, 8, 0.01, diagnostics=diagnostic)
+                # Constant uniaxial stress at nu=0 balances every natural face.
+                self.assertLess(sol["equilibrium_indicator"]["indicator"], 1e-8)
+                diagnostic.sampler(sol)
                 self.assertEqual(original, (body, cells, job))
                 local = np.vstack([rng.random((16, 3)), [0, 0, 0.4], [0, 0, 1]]) * size
                 mat = job["material"]

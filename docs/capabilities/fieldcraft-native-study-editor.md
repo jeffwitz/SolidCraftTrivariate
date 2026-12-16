@@ -40,8 +40,9 @@ selection or downstream host edits. STEP serves only as a visual preview.
    feature group and one distinct group under constant XYZ traction in MPa.
    Groups include all regions of the named feature. No individual picking.
 4. Choose **Calculer**. The worker replays from the source, checks the
-   group names and invokes the existing certified Rust polynomial Q2 C0
-   solver at h0 (default), h1, h2 or a custom subdivision count with automatic Gauss/Duffy integration. The native
+   group names and calls the common Rust driver. At h0 the default
+   automatic option tries a physical spline grid. Higher levels and
+   custom subdivisions use fitted Q2 with automatic Gauss/Duffy. The native
    certification and load restrictions apply unchanged. Invalid dimensions,
    unsupported edits, failed certificates and missing groups are errors.
 5. Choose **Afficher les résultats**. The archive opens in a separate
@@ -88,9 +89,16 @@ pairs and refusals. See the [pocket diagnostic](../results/tutorial-pocket).
 
 ## Automatic C¹ where compatible
 
-Leave the box unchecked for the published C⁰ reference. Checking it requests
-[selective gradient matching](automatic-q2-continuity.md) on the same
-geometry. Like a level change, this invalidates the displayed solution.
+Clear the checkbox for the published fitted C⁰ reference. With it checked,
+eligible h0 jobs use [physical C¹ splines](physical-grid.md). Their summary
+includes a dimensionless equilibrium indicator separate from the interface
+traction jump. Select `equilibrium_leaf` to locate residuals in the exported
+frame. The panel warns that stress peaks remain unverified.
+
+An unsupported physical profile gives a preflight reason. The fitted automatic
+path uses [selective gradient matching](automatic-q2-continuity.md). Without
+an equilibrium diagnostic, new results open on displacement. Changing the
+checkbox or refinement level invalidates the displayed solution.
 The summary counts promoted cell faces, the subset between different parents
 and the remaining C⁰ faces. Zero between parents is a valid outcome.
 The per-face addresses in solution/result.json use two consecutive triples

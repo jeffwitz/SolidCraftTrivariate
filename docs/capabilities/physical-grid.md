@@ -40,6 +40,41 @@ tensor-only integration and stiffness export retain fitted semantics.
 `SCT_PHYSICAL_GRID=off` disables the physical choice. Existing explicit
 CLI modes and external engines keep their separate contracts.
 
+## Equilibrium on the saved field
+
+The common physical driver evaluates the same diagnostic for uniform splines,
+transverse THB and adaptive THB with a homogeneous material, zero body force,
+a planar full clamp and one constant traction. Retain the native maps and
+the accepted solution, including any final requested-order pass. A rejected
+proposal never supplies the saved field.
+
+For each Cartesian leaf K use its minimum pitch h and compute
+`h² ∫ |div σ|² dV + h ∫ |σn − t|² dA`. Reuse the assembled physical
+moments in the material. Evaluate prescribed tractions on loaded and free
+surfaces, excluding the clamp, at fixed five-point Gauss stations per panel
+and direction. Panel counts follow the base grid. This sampling may miss
+a thin boundary layer. A single physical C¹ displacement field and homogeneous
+material give equal stresses across internal interfaces. General fitted C⁰
+or heterogeneous solutions would require additional flux terms.
+
+In `result.json`, `equilibrium_indicator.volume_squared` and
+`natural_squared` are the two sums in N²/mm. Divide the total by twice
+Young's modulus times strain energy and take the square root to obtain
+`indicator`. The dimensionless contributions in `equilibrium_leaf` use the
+same denominator and combine in quadrature. Rows use Cartesian order
+(last index fastest) within each level, coarsest level first. Transverse
+columns expand along the axial direction before indexing. Invalid energy
+or nonfinite diagnostics fail explicitly. Reject inconsistent counts or
+norms on display. The global indicator measures equilibrium defects. It is
+neither the linear system residual nor a bound on local stress error.
+No geometric tolerance, regularity mode or extra solve is introduced.
+
+Run `PYTHONPATH=scripts:scripts/experiments OPENBLAS_NUM_THREADS=1 python3 -m unittest discover -s tests -p 'test_physical*.py'`.
+The tests exercise 50 rational prism cases and 50 transformed cases per
+THB route. Independent checks use a constant uniaxial stress and a quadratic
+field with a prescribed traction mismatch. Include invalid contributions,
+a rejected refinement and a stale job in the regression checks.
+
 ## Reason for the change
 
 On a fitted chart the physical gradient contains the product of a displacement
@@ -248,7 +283,7 @@ with this request.
    load order. Rank leaves by the integrated squared divergence of stress
    times the shortest leaf pitch squared plus squared natural traction
    mismatch times that pitch. Reuse moments through Q4 for the volume.
-   For marking only, use fixed five-point Gauss rules per direction on
+   For the indicator, use fixed five-point Gauss rules per direction on
    face panels sized by the initial physical grid. Exclude the clamp.
    Zero prescribed traction applies on unloaded natural faces. Physical
    C¹ continuity and the single material remove internal traction jumps.

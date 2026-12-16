@@ -338,6 +338,13 @@ def execute(folder, data, mode):
     if result.get("physical_grid_unavailable"):
         receipt["physical_grid_unavailable"] = result["physical_grid_unavailable"]
         detail += "\nQ2 fitted · " + result["physical_grid_unavailable"]
+    diagnostic = result.get("equilibrium_indicator")
+    if diagnostic:
+        receipt["equilibrium_indicator"] = diagnostic
+        detail += "\n" + label("Indicateur d’équilibre", "Equilibrium indicator") + f" η = {diagnostic['indicator']:.3g}"
+    else:
+        detail += "\n" + label("Équilibre local non évalué", "Equilibrium not evaluated")
+    detail += " · " + label("Pics non vérifiés", "Stress peaks unverified")
     write_json(out / "receipt.json", receipt)
     archive = out / (out.name + ".fieldcraft")
     export_archive(vtu, receipt, FC / "fieldcraft-cli", archive)

@@ -49,11 +49,14 @@ def physical_environment(env):
     return portable, f"using scipy, PARDISO unavailable: {reason}"
 
 
-def backend(thb=False, adaptive=False, integration=False):
+def backend(thb=False, adaptive=False, integration=False, indicator=False):
     path = sys.path.copy()
     sys.path.insert(0, str(ROOT / "scripts/experiments"))
     try:
         import physical_grid
+        if indicator:
+            import physical_indicator
+            return physical_indicator
         if integration:
             import physical_thb_integration
             return physical_thb_integration
@@ -170,10 +173,10 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adap
             volume = grid.moments if kernel is None else partial(
                 backend(integration=True).uniform_moments, kernel=kernel
             )
-            result = grid.solve(body, cells, problem, None, order, 0.01, volume_rule=volume)
+            result = grid.solve(body, cells, problem, None, order, 0.01, volume_rule=volume, diagnostics=backend(indicator=True))
         else:
             result = backend(thb=True).solve(
-                body, cells, problem, None, order, levels, kernel=kernel
+                body, cells, problem, None, order, levels, kernel=kernel, diagnostics=backend(indicator=True)
             )
     except grid.OutsideProfile as error:
         return str(error)

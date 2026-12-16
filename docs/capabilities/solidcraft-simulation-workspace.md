@@ -9,18 +9,21 @@ The host owns the viewport, picking, browser, ribbon and parameter dialogs.
 3. Select the face(s) to load, press **Traction**, set the three components
    in MPa and apply. The coordinates refer to the native body axes.
 4. Choose **Calculer**, the engine, quadrature order (1–32 points per
-   direction), and h level. Rust defaults to certified polynomial Q2 with selective C¹ at
-   h0 and accepts exact uniform h levels within the job's cell budget.
+   direction), and h level. At h0 Rust first tries the [physical C¹ grid](physical-grid.md)
+   for automatic continuity. Unsupported boundary data or order trigger a
+   disclosed preflight choice of fitted Q2. A numerical failure stops the
+   study. Explicit h levels use the fitted space within the job's cell budget.
    Clear **Automatic C¹ at compatible interfaces (Rust)** for the C⁰ reference.
    The choice participates in the study digest. A legacy request without the
    flag retains its original C⁰ meaning. The external engines stay C⁰. The
    temporary analysis geometry preserves the native NURBS maps and history.
-   Gauss/Duffy remains independently selected per certified cell. G+Smo and
+   Fitted Gauss/Duffy selection follows each certified cell. G+Smo and
    MFEM currently use h0 and their regular polynomial Q2/C0 profile. Each
    engine runs only if installed and admitted.
 5. **État** displays the verified status, h level, energy and reactions in the
    **Étude élastique** panel. A host design change clears the panel. **Résultats** opens the
-   current solution in FieldCraft. The optional ParaView choice opens the same
+   current solution in FieldCraft. Physical studies include a dimensionless
+   equilibrium indicator. Always check refinement before interpreting peaks. The optional ParaView choice opens the same
    VTU. Select fields and set the deformation scale in the post-processor.
 
 The selected faces identify the native body. Other dialogs accept a body

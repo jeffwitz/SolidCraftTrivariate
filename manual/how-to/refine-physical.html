@@ -9,7 +9,7 @@
   <title>Refine a physical spline field automatically &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=2f037122" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -22,7 +22,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Run a native analysis and inspect it in FieldCraft" href="solidcraft-fieldcraft.html" />
-    <link rel="prev" title="Diagnose a refused or sensitive native solve" href="diagnose-singular.html" /> 
+    <link rel="prev" title="Identify the field and check a fitted seam" href="check-field-contract.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a fitted seam</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Refine a physical spline field automatically</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#choose-a-calculation">Choose a calculation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#read-the-stress-diagnostic">Read the stress diagnostic</a></li>
@@ -107,6 +108,8 @@ base clamp, one constant traction on a different complete feature
 and a homogeneous isotropic material. Use a displacement job with
 order at least four and no refinement steps. Keep the model and the
 job unchanged. You need Rust, NumPy and SciPy.</p>
+<p>See <a class="reference internal" href="check-field-contract.html"><span class="doc">Identify the field and check a fitted seam</span></a> to identify the displacement basis and
+<a class="reference internal" href="../reference/field-contract.html#crossed-field-maps"><span class="std std-ref">compare the two tips</span></a> before and after THB.</p>
 <section id="choose-a-calculation">
 <h2>Choose a calculation<a class="headerlink" href="#choose-a-calculation" title="Link to this heading"></a></h2>
 <ul class="simple">
@@ -349,7 +352,7 @@ for an independent whole-solid FEM check with 995,340 free DOFs.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="diagnose-singular.html" class="btn btn-neutral float-left" title="Diagnose a refused or sensitive native solve" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="check-field-contract.html" class="btn btn-neutral float-left" title="Identify the field and check a fitted seam" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="solidcraft-fieldcraft.html" class="btn btn-neutral float-right" title="Run a native analysis and inspect it in FieldCraft" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

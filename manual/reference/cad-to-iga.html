@@ -9,7 +9,7 @@
   <title>From CAD volumes to an IGA field &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=2f037122" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,7 +21,7 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Singular maps and certified Rust elasticity" href="singular-maps.html" />
+    <link rel="next" title="Why the displacement field moved off the CAD patches" href="field-contract.html" />
     <link rel="prev" title="Technical reference" href="index.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
@@ -101,6 +101,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#annotated-reading-sequence">12. Annotated reading sequence</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
@@ -167,6 +168,14 @@ single spline field in physical space. This chapter derives the implications
 of that choice. It assumes familiarity with solid finite elements and
 NURBS curves. The examples use small-strain, static, homogeneous linear
 elasticity in mm, N and MPa.</p>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p>The eligible automatic native profile uses <strong>immersed physical C¹
+splines</strong> on a fitted integration domain. For the decision, the
+unsuccessful fitted trials and a comparison with FEM before and
+after THB, read <a class="reference internal" href="field-contract.html"><span class="doc">Why the displacement field moved off the CAD patches</span></a>. For a saved solution,
+<a class="reference internal" href="../how-to/check-field-contract.html"><span class="doc">identify its actual field</span></a>.</p>
+</div>
 <nav class="contents local" id="reading-path">
 <p class="topic-title">Reading path</p>
 <ul class="simple">
@@ -931,6 +940,9 @@ an apparent improvement.</p>
 </section>
 <section id="worked-example-two-intersecting-cuts">
 <h2><a class="toc-backref" href="#id39" role="doc-backlink">10. Worked example · two intersecting cuts</a><a class="headerlink" href="#worked-example-two-intersecting-cuts" title="Link to this heading"></a></h2>
+<p>See the <a class="reference internal" href="field-contract.html#crossed-field-maps"><span class="std std-ref">side-by-side stress maps</span></a> and
+the <a class="reference internal" href="field-contract.html#crossed-field-seam"><span class="std std-ref">two traces on a compressed join</span></a>.
+The calculations below explain the checks behind those pictures.</p>
 <section id="what-went-wrong">
 <h3><a class="toc-backref" href="#id40" role="doc-backlink">What went wrong</a><a class="headerlink" href="#what-went-wrong" title="Link to this heading"></a></h3>
 <p>A solid with intersecting voids contains short, strongly compressed
@@ -1313,7 +1325,7 @@ justification.</p></li>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="index.html" class="btn btn-neutral float-left" title="Technical reference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="singular-maps.html" class="btn btn-neutral float-right" title="Singular maps and certified Rust elasticity" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="field-contract.html" class="btn btn-neutral float-right" title="Why the displacement field moved off the CAD patches" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

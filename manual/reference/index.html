@@ -9,7 +9,7 @@
   <title>Technical reference &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=2f037122" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -52,6 +52,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Technical reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
@@ -105,7 +106,8 @@
   <section id="technical-reference">
 <h1>Technical reference<a class="headerlink" href="#technical-reference" title="Link to this heading"></a></h1>
 <p>Start with <a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a> for the mathematical path from a volume
-contract to displacement, stress and verification.</p>
+contract to displacement, stress and verification. Read <a class="reference internal" href="field-contract.html"><span class="doc">Why the displacement field moved off the CAD patches</span></a>
+for the choice of approximation space, stress maps and limits of the default.</p>
 <p>Find a chapter by shape, or jump to the <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>
 and the <a class="reference internal" href="catalog.html"><span class="doc">Command and recipe catalogue</span></a>. The <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> guide connects
 design operations to persistent NURBS volumes.</p>
@@ -115,6 +117,12 @@ design operations to persistent NURBS volumes.</p>
 </a>
 <p><a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD to IGA</span></a></p>
 <p>Geometry contracts, singularities and physical spline fields.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="field-contract.html"><img alt="Fitted and required slopes on an artificial join" src="../_images/variable-speed-join.svg" />
+</a>
+<p><a class="reference internal" href="field-contract.html"><span class="doc">Fitted or immersed?</span></a></p>
+<p>Compare the same two cuts with FEM before and after THB.</p>
 </div>
 <div class="atlas-card docutils container">
 <a class="reference external image-reference" href="composed-volumes.html"><img alt="A material point follows a shared envelope" src="../_images/composition-map.svg" />
@@ -206,6 +214,16 @@ design operations to persistent NURBS volumes.</p>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#worked-example-two-intersecting-cuts">10. Worked example · two intersecting cuts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#a-checklist-for-the-next-solid">11. A checklist for the next solid</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#annotated-reading-sequence">12. Annotated reading sequence</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html#what-the-name-of-the-method-promises">1. What the name of the method promises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html#three-questions-about-the-jacobian">2. Three questions about the Jacobian</a></li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html#a-straight-line-that-defeats-a-rational-q2-field">3. A straight line that defeats a rational Q2 field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html#where-physical-c1-is-possible">4. Where physical C¹ is possible</a></li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html#what-failed-on-the-two-intersecting-cuts">5. What failed on the two intersecting cuts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html#what-immersion-fixes-and-what-it-leaves-open">6. What immersion fixes and what it leaves open</a></li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html#what-would-qualify-a-general-fitted-alternative">7. What would qualify a general fitted alternative?</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a><ul>

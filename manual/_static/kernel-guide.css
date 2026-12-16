@@ -62,6 +62,7 @@ body .sct-project-navigation {
 .rst-content figure img {display:block;margin:auto;max-width:100%;height:auto;max-height:640px;object-fit:contain}
 .rst-content figure img[src$=".svg"] {width:100%;max-height:none}
 .rst-content figure img.atlas[src$=".png"] {max-height:420px}
+.rst-content figure img.atlas.field-comparison {width:100%;max-height:none}
 .rst-content figure figcaption p,.rst-content .study-note p {max-width:none;text-align:left;font:normal 14px/1.6 var(--font);color:#395c51;margin:14px 0 0;padding:12px 4px 0;border-top:1px solid var(--line)}
 .rst-content figure figcaption p:before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-right:8px}
 .rst-content .study-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

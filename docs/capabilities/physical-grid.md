@@ -330,6 +330,13 @@ traction direction, exceed budgets, corrupt nesting and request invalid
 depths. The [crossed-cut report](../results/adaptive-grid.md) evaluates
 one known case against a whole-body FEM with 995,340 free DOFs.
 
+The [fixed-field quadrature check](../results/thb-marking-quadrature.md)
+measures how much squared residual alternative marking sets capture and
+how they expand. It distinguishes sensitivity of the marking decision
+from stress sensitivity at fixed extension. Its scope is five marking
+states on two bodies. The [failed knot-split trial](../results/knot-split-quadrature.md)
+is separate from the optional product integration described below.
+
 ### Direct solver and budget screening
 
 The common physical C¹ driver uses `SCT_THB_DIRECT=auto` for uniform,

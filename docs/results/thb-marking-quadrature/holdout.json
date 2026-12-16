@@ -1,0 +1,396 @@
+{
+  "case": "holdout",
+  "charts": 38,
+  "parents": 9,
+  "frame": [
+    11,
+    13,
+    3
+  ],
+  "archived": false,
+  "python": "3.12.3",
+  "numpy": "2.4.4",
+  "scipy": "1.17.1",
+  "engine": "mkl",
+  "stencil": "rust",
+  "states": [
+    {
+      "load_s": 0.5816488100099377,
+      "pilot_s": 1.1473069049534388,
+      "energy": 0.09865065136668012,
+      "leaves": 2844,
+      "stations": 12675,
+      "rules": {
+        "q6": {
+          "samples": 1227744,
+          "quadrature_s": 0.2900163200101815,
+          "active": 3066,
+          "strong": 3304,
+          "free": 8673,
+          "marked": 42,
+          "split": 354,
+          "volume_squared": 1109.0376925615476,
+          "natural_squared": 405.7165488903555
+        },
+        "q10": {
+          "samples": 5684000,
+          "quadrature_s": 0.33021906402427703,
+          "active": 3066,
+          "strong": 3304,
+          "free": 8673,
+          "marked": 41,
+          "split": 362,
+          "volume_squared": 1110.1009079171974,
+          "natural_squared": 405.7165488903555
+        },
+        "R": {
+          "samples": 9821952,
+          "quadrature_s": 0.502655591990333,
+          "active": 3066,
+          "strong": 3304,
+          "free": 8673,
+          "marked": 42,
+          "split": 362,
+          "volume_squared": 1110.2647574170117,
+          "natural_squared": 405.7165488903555
+        },
+        "S": {
+          "samples": 5684000,
+          "quadrature_s": 5.128922987962142,
+          "active": 3066,
+          "strong": 3304,
+          "free": 8673,
+          "marked": 42,
+          "split": 362,
+          "volume_squared": 1108.7649249155188,
+          "natural_squared": 405.7165488903555
+        }
+      },
+      "checks": {
+        "R-S": {
+          "trial_on_control": {
+            "capture": 0.5006567560710017,
+            "regret": 0.0,
+            "expanded_capture": 0.765883849775042
+          },
+          "control_on_trial": {
+            "capture": 0.5033029544174457,
+            "regret": 0.0,
+            "expanded_capture": 0.7662130985862541
+          },
+          "symmetric_difference": {
+            "marks": 0,
+            "split": 0,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.02057522033112291,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.0,
+          "passes": true,
+          "flagged": false
+        },
+        "q6-R": {
+          "trial_on_control": {
+            "capture": 0.5025344232603183,
+            "regret": 0.0007685311571273834,
+            "expanded_capture": 0.7601530799369217
+          },
+          "control_on_trial": {
+            "capture": 0.5049287533393698,
+            "regret": 0.00018099034123630897,
+            "expanded_capture": 0.7631626627276045
+          },
+          "symmetric_difference": {
+            "marks": 4,
+            "split": 28,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.04067595548038507,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.02209944751381221,
+          "passes": true,
+          "flagged": false
+        },
+        "q6-S": {
+          "trial_on_control": {
+            "capture": 0.49978115776846455,
+            "regret": 0.0008755983025370284,
+            "expanded_capture": 0.7600180687952677
+          },
+          "control_on_trial": {
+            "capture": 0.5049287533393698,
+            "regret": 0.00018099034123630897,
+            "expanded_capture": 0.7631626627276045
+          },
+          "symmetric_difference": {
+            "marks": 4,
+            "split": 28,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.0527032046801591,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.02209944751381221,
+          "passes": true,
+          "flagged": false
+        },
+        "q10-R": {
+          "trial_on_control": {
+            "capture": 0.49570908922196116,
+            "regret": 0.0003973134726552585,
+            "expanded_capture": 0.7662130985862541
+          },
+          "control_on_trial": {
+            "capture": 0.5086077177724891,
+            "regret": 0.0,
+            "expanded_capture": 0.7651618050707405
+          },
+          "symmetric_difference": {
+            "marks": 1,
+            "split": 0,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.031191563964382142,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.0,
+          "passes": true,
+          "flagged": false
+        },
+        "q10-S": {
+          "trial_on_control": {
+            "capture": 0.4930198932966782,
+            "regret": 0.00047457303364045744,
+            "expanded_capture": 0.765883849775042
+          },
+          "control_on_trial": {
+            "capture": 0.5086077177724891,
+            "regret": 0.0,
+            "expanded_capture": 0.7651618050707405
+          },
+          "symmetric_difference": {
+            "marks": 1,
+            "split": 0,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.042903218434785804,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.0,
+          "passes": true,
+          "flagged": false
+        }
+      }
+    },
+    {
+      "load_s": 0.6724715600139461,
+      "pilot_s": 1.7628473059739918,
+      "energy": 0.09887677253733565,
+      "leaves": 5322,
+      "stations": 12675,
+      "rules": {
+        "q6": {
+          "samples": 3738096,
+          "quadrature_s": 0.3080535500193946,
+          "active": 4336,
+          "strong": 4723,
+          "free": 12192,
+          "marked": 96,
+          "split": 757,
+          "volume_squared": 599.6264154716205,
+          "natural_squared": 219.6642665481956
+        },
+        "q10": {
+          "samples": 17306000,
+          "quadrature_s": 0.8299027369939722,
+          "active": 4336,
+          "strong": 4723,
+          "free": 12192,
+          "marked": 96,
+          "split": 752,
+          "volume_squared": 600.5227059277161,
+          "natural_squared": 219.6642665481956
+        },
+        "R": {
+          "samples": 29904768,
+          "quadrature_s": 1.3431404330185615,
+          "active": 4336,
+          "strong": 4723,
+          "free": 12192,
+          "marked": 96,
+          "split": 752,
+          "volume_squared": 599.3684529459065,
+          "natural_squared": 219.6642665481956
+        },
+        "S": {
+          "samples": 17306000,
+          "quadrature_s": 15.041477267979644,
+          "active": 4336,
+          "strong": 4723,
+          "free": 12192,
+          "marked": 96,
+          "split": 752,
+          "volume_squared": 601.1016824869357,
+          "natural_squared": 219.6642665481956
+        }
+      },
+      "checks": {
+        "R-S": {
+          "trial_on_control": {
+            "capture": 0.5004351306340422,
+            "regret": 1.1102230246251565e-16,
+            "expanded_capture": 0.7328872390750097
+          },
+          "control_on_trial": {
+            "capture": 0.5013434285446452,
+            "regret": 0.0,
+            "expanded_capture": 0.7331081745681826
+          },
+          "symmetric_difference": {
+            "marks": 0,
+            "split": 0,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.022119985164920777,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.0,
+          "passes": true,
+          "flagged": false
+        },
+        "q6-R": {
+          "trial_on_control": {
+            "capture": 0.5010524628784501,
+            "regret": 0.000290965666195131,
+            "expanded_capture": 0.7353648370640065
+          },
+          "control_on_trial": {
+            "capture": 0.5017690339113977,
+            "regret": 0.00010168646749930677,
+            "expanded_capture": 0.7343789193144037
+          },
+          "symmetric_difference": {
+            "marks": 4,
+            "split": 17,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.04020185841790076,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.0066489361702126715,
+          "passes": true,
+          "flagged": false
+        },
+        "q6-S": {
+          "trial_on_control": {
+            "capture": 0.5001789587063752,
+            "regret": 0.00025617192766713703,
+            "expanded_capture": 0.7350992616267844
+          },
+          "control_on_trial": {
+            "capture": 0.5017690339113977,
+            "regret": 0.00010168646749930677,
+            "expanded_capture": 0.7343789193144037
+          },
+          "symmetric_difference": {
+            "marks": 4,
+            "split": 17,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.046217648409329785,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.0066489361702126715,
+          "passes": true,
+          "flagged": false
+        },
+        "q10-R": {
+          "trial_on_control": {
+            "capture": 0.5013434285446452,
+            "regret": 0.0,
+            "expanded_capture": 0.7331081745681826
+          },
+          "control_on_trial": {
+            "capture": 0.502718331258015,
+            "regret": 0.0,
+            "expanded_capture": 0.7321263614790965
+          },
+          "symmetric_difference": {
+            "marks": 0,
+            "split": 0,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.024211433008797353,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.0,
+          "passes": true,
+          "flagged": false
+        },
+        "q10-S": {
+          "trial_on_control": {
+            "capture": 0.5004351306340423,
+            "regret": 0.0,
+            "expanded_capture": 0.7328872390750097
+          },
+          "control_on_trial": {
+            "capture": 0.5027183312580151,
+            "regret": 0.0,
+            "expanded_capture": 0.7321263614790965
+          },
+          "symmetric_difference": {
+            "marks": 0,
+            "split": 0,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.025688803460595645,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.0,
+          "passes": true,
+          "flagged": false
+        }
+      },
+      "matched": {
+        "6": {
+          "free": 12192,
+          "assembly_solve_s": 1.7628473059739918,
+          "volume_s": 0.3080535500193946,
+          "samples": 3738096,
+          "energy": 0.09887677253733565,
+          "residual": 1.0802235366876763e-14,
+          "surface_peak_mpa": 5.876067787529251,
+          "stress_change": 0.005595917674315796,
+          "displacement_change": 0.00029371664024269606,
+          "energy_change": 8.502470655979977e-06,
+          "peak_change": 0.0007651459412006844,
+          "passes": true
+        },
+        "10": {
+          "free": 12192,
+          "assembly_solve_s": 1.808473385986872,
+          "volume_s": 0.8299027369939722,
+          "samples": 17306000,
+          "energy": 0.09887630011620996,
+          "residual": 1.0903272494741327e-14,
+          "surface_peak_mpa": 5.876067787529251,
+          "stress_change": 0.0010921322322207097,
+          "displacement_change": 7.054850711826012e-05,
+          "energy_change": 3.724552340989007e-06,
+          "peak_change": 0.0001090967023873048,
+          "passes": true
+        },
+        "16": {
+          "free": 12192,
+          "assembly_solve_s": 1.796340690983925,
+          "volume_s": 3.2648137229843996,
+          "samples": 70885376,
+          "energy": 0.09887593184762652,
+          "residual": 1.0303507703386271e-14
+        }
+      }
+    }
+  ]
+}

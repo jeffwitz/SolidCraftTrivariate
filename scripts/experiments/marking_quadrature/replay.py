@@ -35,15 +35,19 @@ def read(path, digest):
 def checked_domain(root, kernel, crossed):
     index = 0 if crossed else 5
     folder = root / ("crossed" if crossed else "holdout")
+    return prepare(folder, kernel, HASHES[index : index + 2], None if crossed else 13)
+
+
+def prepare(folder, kernel, hashes, count):
     feature = folder / "feature.json"
-    body = read(feature, HASHES[index])["body"]
-    job = read(folder / "job.json", HASHES[index + 1])
+    body = read(feature, hashes[0])["body"]
+    job = read(folder / "job.json", hashes[1])
     raw = subprocess.check_output([kernel, feature])
     cells, frame = mech.pg.prepare_grid(
         body,
         [json.loads(row) for row in raw.splitlines()],
         job,
-        None if crossed else 13,
+        count,
         6,
         adapt.SUPPORT_THRESHOLD,
     )
@@ -235,7 +239,7 @@ class Patch:
         print("vol", q, n, round(elapsed, 2), flush=True)
         return m, n, elapsed
 
-    def audit(self, saved, last):
+    def pilot(self, saved):
         rules = {"q6": self.integrate(6)}
         m, n, _ = rules["q6"]
         start = monotonic()
@@ -279,6 +283,10 @@ class Patch:
             rules={},
             checks={},
         )
+        return data, rules, loads, sol, base
+
+    def audit(self, saved, last):
+        data, rules, loads, sol, base = self.pilot(saved)
         stats = {}
         for key, q in [("q6", 6), ("q10", 10), ("R", 12), ("S", "S")]:
             if key != "q6":

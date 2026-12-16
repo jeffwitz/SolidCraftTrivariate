@@ -19,6 +19,10 @@ replay. Neither that split nor its exploratory cubic substitution was used
 in the following comparison. The production integration and solver defaults
 are unchanged.
 
+The [fourfold panel supplement](thb-panel-check.md) subsequently
+replayed these fields with 64 times the volume points and examined
+whether a cheaper warning could identify individual switches.
+
 ## Why measure decisions separately?
 
 A C¹ quadratic displacement has a continuous first derivative. Its second

@@ -334,7 +334,9 @@ The [fixed-field quadrature check](../results/thb-marking-quadrature.md)
 measures how much squared residual alternative marking sets capture and
 how they expand. It distinguishes sensitivity of the marking decision
 from stress sensitivity at fixed extension. Its scope is five marking
-states on two bodies. The [failed knot-split trial](../results/knot-split-quadrature.md)
+states on two bodies. A [panel subdivision check](../results/thb-panel-check.md)
+adds a fresh U and records both set retention and a failed local screen.
+The [failed knot-split trial](../results/knot-split-quadrature.md)
 is separate from the optional product integration described below.
 
 ### Direct solver and budget screening

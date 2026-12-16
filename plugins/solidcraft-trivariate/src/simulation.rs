@@ -337,6 +337,9 @@ fn show_study(value: &Value) -> Result<(), PluginError> {
 }
 
 pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, PluginError> {
+    if entry == "design-tree" || entry.starts_with("tree-") {
+        return design_tree::command(entry, params);
+    }
     let capture_key = match entry {
         "simulation-support" => Some("supports"),
         "simulation-load" => Some("loads"),

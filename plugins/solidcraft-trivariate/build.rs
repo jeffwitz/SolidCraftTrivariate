@@ -20,6 +20,8 @@ fn main() {
     let manifest: Value = serde_json::from_str(include_str!("plugin.json")).unwrap();
     let ui = &manifest["runtime"]["ui"];
     let panel = &ui["panels"][0];
+    let history = &ui["panels"][1];
+    let nodes = &history["layout"]["nodes"];
     let ws = &ui["workspaces"][0];
     let fields = array(&panel["layout"]["nodes"][0]["widget"]["form"]["fields"])
         .iter()
@@ -47,6 +49,20 @@ fn main() {
         text(&ws["icon"]),
         fields,
         names(&ws["builtin_panels"])
+    );
+    let source = format!(
+        "{source}
+        const HISTORY:&str={:?}; const BUTTONS:&[(&str, &str)]=&{:?};
+        const COLUMNS:&[(&str, &str)]=&{:?};",
+        text(&history["title"]),
+        array(&nodes[1]["widget"]["toolbar"])
+            .iter()
+            .map(|b| (text(&b["entry"]), text(&b["label"])))
+            .collect::<Vec<_>>(),
+        array(&nodes[2]["widget"]["table"]["columns"])
+            .iter()
+            .map(|c| (text(&c["key"]), text(&c["label"])))
+            .collect::<Vec<_>>()
     );
     let path = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("workspace.rs");
     fs::write(path, source).unwrap();

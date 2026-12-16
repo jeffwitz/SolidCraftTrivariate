@@ -1,12 +1,13 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.24",
+  "version": "0.6.25",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
     "ui@0.1",
-    "design@0.1"
+    "design@0.1",
+    "forms@0.1"
   ],
   "runtime": {
     "module": "solidcraft-trivariate.wasm",
@@ -943,6 +944,180 @@
             "label": "Actualiser"
           }
         ]
+      },
+      {
+        "name": "design-tree",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Historique",
+          "properties": {},
+          "x-solidcraft-icon": "icons/history.svg",
+          "x-solidcraft-dialog": false
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Sketch",
+            "label": "Historique"
+          }
+        ]
+      },
+      {
+        "name": "tree-open",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Modifier une opération",
+          "properties": {},
+          "x-solidcraft-dialog": false
+        }
+      },
+      {
+        "name": "tree-height",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Modifier l’extrusion",
+          "properties": {
+            "height_mm": {
+              "type": "number",
+              "title": "Hauteur (mm)",
+              "minimum": 1e-06
+            }
+          },
+          "required": [
+            "height_mm"
+          ],
+          "description": "Les opérations suivantes seront rejouées sur le volume natif.",
+          "additionalProperties": true,
+          "x-solidcraft-field-order": "declared"
+        }
+      },
+      {
+        "name": "tree-cut",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Modifier la coupe",
+          "properties": {
+            "depth_mm": {
+              "type": "number",
+              "title": "Profondeur (mm)",
+              "minimum": 1e-06
+            }
+          },
+          "required": [
+            "depth_mm"
+          ],
+          "description": "Les opérations suivantes seront rejouées sur le volume natif.",
+          "additionalProperties": true,
+          "x-solidcraft-field-order": "declared"
+        }
+      },
+      {
+        "name": "tree-bore",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Modifier le perçage",
+          "properties": {
+            "radius_mm": {
+              "type": "number",
+              "title": "Rayon (mm)",
+              "minimum": 1e-06
+            }
+          },
+          "required": [
+            "radius_mm"
+          ],
+          "description": "Les opérations suivantes seront rejouées sur le volume natif.",
+          "additionalProperties": true,
+          "x-solidcraft-field-order": "declared"
+        }
+      },
+      {
+        "name": "tree-pocket",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Modifier la poche",
+          "properties": {
+            "depth_mm": {
+              "type": "number",
+              "title": "Profondeur (mm)",
+              "minimum": 1e-06
+            },
+            "radius_mm": {
+              "type": "number",
+              "title": "Rayon (mm)",
+              "minimum": 1e-06
+            }
+          },
+          "required": [
+            "depth_mm",
+            "radius_mm"
+          ],
+          "description": "Les opérations suivantes seront rejouées sur le volume natif.",
+          "additionalProperties": true,
+          "x-solidcraft-field-order": "declared"
+        }
+      },
+      {
+        "name": "tree-fillet",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Modifier le congé",
+          "properties": {
+            "radius_mm": {
+              "type": "number",
+              "title": "Rayon (mm)",
+              "minimum": 1e-06
+            }
+          },
+          "required": [
+            "radius_mm"
+          ],
+          "description": "Les opérations suivantes seront rejouées sur le volume natif.",
+          "additionalProperties": true,
+          "x-solidcraft-field-order": "declared"
+        }
+      },
+      {
+        "name": "tree-chamfer",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Modifier le chanfrein",
+          "properties": {
+            "distance_mm": {
+              "type": "number",
+              "title": "Distance 1 (mm)",
+              "minimum": 1e-06
+            },
+            "second_mm": {
+              "type": "number",
+              "title": "Distance 2 (mm)",
+              "minimum": 1e-06
+            }
+          },
+          "required": [
+            "distance_mm",
+            "second_mm"
+          ],
+          "description": "Les opérations suivantes seront rejouées sur le volume natif.",
+          "additionalProperties": true,
+          "x-solidcraft-field-order": "declared"
+        }
       }
     ],
     "permissions": {
@@ -1022,6 +1197,66 @@
                         "on_change": null
                       }
                     ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "historique",
+          "title": "Historique",
+          "zones": [
+            "left"
+          ],
+          "initially_visible": true,
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {
+                "widget": {
+                  "group": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "toolbar": [
+                    {
+                      "label": "Modifier",
+                      "icon": null,
+                      "entry": "tree-open"
+                    },
+                    {
+                      "label": "Relire l’historique",
+                      "icon": null,
+                      "entry": "design-tree"
+                    }
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "table": {
+                    "bind": "/operations",
+                    "row_id": "id",
+                    "columns": [
+                      {
+                        "key": "name",
+                        "label": "Opération",
+                        "unit": null
+                      },
+                      {
+                        "key": "mm",
+                        "label": "Cotes (mm)",
+                        "unit": null
+                      }
+                    ],
+                    "select": "single",
+                    "on_select": null,
+                    "on_edit": "tree-open"
                   }
                 }
               }

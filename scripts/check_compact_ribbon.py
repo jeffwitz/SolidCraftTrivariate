@@ -88,7 +88,7 @@ def main():
                                 str(fixture)], env=env, stdout=log, stderr=log)
         try:
             expected = {"solidcraft-trivariate." + name for name in
-                        ("extrude", "revolve", "fillet", "chamfer", "publish-dimensions", "refresh-dimensions")}
+                        ("extrude", "revolve", "fillet", "chamfer", "publish-dimensions", "refresh-dimensions", "design-tree")}
             names = set()
             for _ in range(90):
                 if app.poll() is not None:

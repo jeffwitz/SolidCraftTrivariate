@@ -1,5 +1,57 @@
 # User parameters for native extrusions
 
+## Edit a length in the operation tree
+
+**Capability.** SolidCraft 0.63 with `forms@0.1`, plugin 0.6.25. **Historique**
+lists dimensions from the verified native section history. A row is addressed
+by the host feature, its native revision digest and the position in that
+revision. Double-click or select **Modifier** to open a prefilled host form.
+An outdated click re-reads the tree. An outdated submission fails.
+
+| Recorded operation | Editable input in mm |
+|---|---|
+| Section extrusion | Height |
+| Blind sketch loop or transverse profile | Depth |
+| Circular cut added to the volume | Through radius, or blind depth and radius |
+| Recorded edge or corner treatment | Fillet radius or both ordered chamfer setbacks |
+
+The sketch, attachment, mode and edge identities stay fixed. A change of
+height extends through loops and preserves the depth and starting cap of
+blind loops. Values must be positive, representable on the host input
+quantum and admissible to the original operator. Internal layers,
+unsupported histories, stale or missing native references, changed host
+presentations and failed downstream replay cannot be edited this way.
+Keep the companion files with the document. For a body with published
+expressions use the workflow below.
+
+The candidate is rebuilt from the stored trivariate definition. All
+geometric and map certificates remain those of the native operators.
+Analysis admission requires its own check. The stored display is checked
+against a fresh export. No surface reconstruction enters the design.
+Only a successful replay and export can replace the display in one
+timeline edit. Old revisions remain available for undo. The host browser
+keeps its single feature per native body. The editable table is a docked
+plugin panel. Use **Relire l’historique** after undo, redo or a tab change.
+
+`tests/native_design_tree.rs` checks 52 seeded translated, rotated and
+rescaled designs against fresh construction, plus invalid edits. Pocket,
+profile, transverse and edge history tests cover attachment and replay.
+After preparing an isolated workspace as in
+[curved sketch rims](selective-stock-edges.md#curved-sketch-rims), run
+`python3 scripts/headless_plugin/design_tree.py WORKSPACE target/release/solidcraft-trivariate`.
+It creates a curved rim, changes height and radius, checks analytical
+volume and native replay after reopening, and rejects stale, infeasible and
+expression-linked edits.
+
+On the three-treatment desktop plate the first radius changed from 0.5
+to 0.4 mm and the later treatments replayed. A subsequent 0.4 × 0.3 mm
+chamfer certified natively but failed display export with
+`nonmanifold split boundary edge`. A 0.375 mm spline fillet after resizing
+also hit the native integer limit. Both requests leave the displayed
+revision unchanged. The editor never swaps setbacks or substitutes a radius.
+
+## Publish named dimensions
+
 **Capability.** SolidCraft 0.63, trivariate plugin 0.6.6, one native
 extrusion with numeric height, no layered cuts and an optional sequence
 of circular blind pockets and cap treatments. Supported dimensions are

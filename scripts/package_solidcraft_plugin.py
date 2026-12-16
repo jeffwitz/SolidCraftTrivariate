@@ -8,6 +8,14 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ENGLISH = {
+    "Historique": "History", "Relire l’historique": "Reload history", "Modifier": "Edit",
+    "Cotes (mm)": "Dimensions (mm)", "Opération": "Operation",
+    "Hauteur (mm)": "Height (mm)", "Distance 1 (mm)": "Distance 1 (mm)", "Distance 2 (mm)": "Distance 2 (mm)",
+    "Modifier le congé": "Edit fillet", "Modifier le chanfrein": "Edit chamfer",
+    "Modifier l’extrusion": "Edit extrusion", "Modifier la coupe": "Edit cut",
+    "Modifier la poche": "Edit pocket", "Modifier le perçage": "Edit bore",
+    "Modifier une opération": "Edit operation",
+    "Les opérations suivantes seront rejouées sur le volume natif.": "Later operations will replay on the native volume.",
     "Chaîne tangente": "Tangent chain",
     "Étendue": "Extent", "Sélection": "Selection",
     "Tout traverser (face d’extrémité)": "Through all (end face)",
@@ -115,7 +123,8 @@ def design_ribbon(manifest):
                 prop.pop("enum", None)
                 prop["oneOf"] = [{"const": v, "title": t} for v, t in choices.items()]
         entries.append(entry)
-    entries.extend(entry for entry in by_name.values() if entry["name"].startswith("simulation-"))
+    entries.extend(entry for entry in by_name.values()
+                   if entry["name"] == "design-tree" or entry["name"].startswith(("simulation-", "tree-")))
     manifest["runtime"]["entries"] = entries
 
 

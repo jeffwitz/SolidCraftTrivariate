@@ -252,3 +252,36 @@ fn seven_span_floor_requires_a_certified_partition() {
         }
     }
 }
+
+#[test]
+fn design_tree_retains_blind_attachment_and_through_status() {
+    for upper in [false, true] {
+        let ids = ["c1", "c2", "c3", "c4"].map(str::to_owned);
+        let mut f = stock();
+        f.set_profile_cut("pocket", &profile(), &ids, 3., upper)
+            .unwrap();
+        let saved = NativeFeature::from_json(&f.to_json()).unwrap();
+        let changed = saved.with_design_lengths(0, &[12_000_000]).unwrap();
+        assert_eq!(changed.design_rows().unwrap()[1].ticks, [3_000_000]);
+        let edited = changed.with_design_lengths(1, &[4_000_000]).unwrap();
+        let mut from_scratch = stock().with_design_lengths(0, &[12_000_000]).unwrap();
+        from_scratch
+            .set_profile_cut("pocket", &profile(), &ids, 4., upper)
+            .unwrap();
+        assert_eq!(edited.body(), from_scratch.body());
+        assert!(saved.with_design_lengths(0, &[2_000_000]).is_err());
+        assert!(saved.with_design_lengths(1, &[10_000_000]).is_err());
+    }
+    let ids = ["c1", "c2", "c3", "c4"].map(str::to_owned);
+    let mut through = stock();
+    through
+        .set_profile_cut("bore", &profile(), &ids, 10., true)
+        .unwrap();
+    let edited = through.with_design_lengths(0, &[14_000_000]).unwrap();
+    assert_eq!(edited.design_rows().unwrap().len(), 1);
+    let mut direct = stock().with_design_lengths(0, &[14_000_000]).unwrap();
+    direct
+        .set_profile_cut("bore", &profile(), &ids, 14., true)
+        .unwrap();
+    assert_eq!(edited.body(), direct.body());
+}

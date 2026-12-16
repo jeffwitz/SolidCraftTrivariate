@@ -61,10 +61,14 @@ fn transverse_cut_replays_and_replaces_the_attached_profile() {
     assert_eq!(edit.edit.partition_change, PartitionChange::Repartitioned);
     let mut restored = NativeFeature::from_json(&nominal.to_json()).unwrap();
     assert_eq!(&restored.definition_body().unwrap(), restored.body());
+    let by_tree = restored
+        .with_design_lengths(restored.design_rows().unwrap().len() - 1, &[750_000])
+        .unwrap();
     cut.depth = Q::new(3.into(), 4.into());
     restored.set_transverse_profile(cut.clone()).unwrap();
     let mut direct = filleted_stock();
     direct.set_transverse_profile(cut).unwrap();
+    assert_eq!(by_tree.to_json(), direct.to_json());
     assert_eq!(restored.to_json(), direct.to_json());
     assert!(restored
         .body()

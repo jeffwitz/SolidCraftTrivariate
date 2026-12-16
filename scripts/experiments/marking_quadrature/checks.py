@@ -5,6 +5,7 @@ import numpy as np
 
 import control
 import replay
+import panels
 
 
 def trial(values):
@@ -60,6 +61,41 @@ class MarkingChecks(unittest.TestCase):
         b["strong"] = a["strong"]
         a["split"] = np.array([0, 1])
         self.assertTrue(replay.comparison(a, b, controls=True)["flagged"])
+
+
+class PanelChecks(unittest.TestCase):
+    def test_composite_is_not_order_24(self):
+        x, w = panels.composite(1, 6)
+        self.assertEqual(len(x), 24)
+        for k in range(4):
+            t = 4 * x[6 * k : 6 * (k + 1)] - k
+            a = 4 * w[6 * k : 6 * (k + 1)]
+            self.assertTrue(np.all((t > 0) & (t < 1)))
+            for degree in range(12):
+                self.assertAlmostEqual(a @ t**degree, 1 / (degree + 1), places=13)
+        with self.assertRaises(ValueError):
+            panels.composite(1, 10)
+
+    def test_band_contains_switches_with_moving_cutoff_and_ties(self):
+        # The largest entry goes above half, so one fewer leaf is needed.
+        first, second = trial([4, 3, 3]), trial([7, 2, 1])
+        hit, data = panels.band(first, second)
+        self.assertEqual(data["leaves"], 3)
+        np.testing.assert_array_equal(hit, [True, True, True])
+        rng = np.random.default_rng(42)
+        for _ in range(50):
+            p, f = (trial(rng.integers(1, 12, size=47)) for _ in range(2))
+            band, _ = panels.band(p, f)
+            changes = set(p["marks"]) ^ set(f["marks"])
+            self.assertTrue(changes.issubset(set(np.flatnonzero(band))))
+            np.testing.assert_array_equal(band, panels.band(f, p)[0])
+
+    def test_retention_checks_both_sizes(self):
+        stats = panels.membership(np.arange(9), np.arange(10))
+        self.assertTrue(stats["passes"])
+        self.assertAlmostEqual(stats["jaccard_distance"], 0.1)
+        self.assertEqual(stats["entries"], 1)
+        self.assertFalse(panels.membership(np.arange(11), np.arange(9))["passes"])
 
 
 if __name__ == "__main__":

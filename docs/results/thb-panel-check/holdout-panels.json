@@ -1,0 +1,414 @@
+{
+  "case": "holdout",
+  "charts": 38,
+  "parents": 9,
+  "frame": [
+    11,
+    13,
+    3
+  ],
+  "states": [
+    {
+      "load_s": 0.5755710359662771,
+      "pilot_s": 1.0495946269948035,
+      "energy": 0.09865065136668012,
+      "leaves": 2844,
+      "stations": 12675,
+      "rules": {
+        "q6": {
+          "samples": 1227744,
+          "quadrature_s": 0.2806077240384184,
+          "active": 3066,
+          "strong": 3304,
+          "free": 8673,
+          "marked": 42,
+          "split": 354,
+          "volume_squared": 1109.0376925615476,
+          "natural_squared": 405.7165488903555
+        },
+        "F": {
+          "samples": 78575616,
+          "quadrature_s": 3.5426850939984433,
+          "active": 3066,
+          "strong": 3304,
+          "free": 8673,
+          "marked": 42,
+          "split": 352,
+          "volume_squared": 1110.564418367509,
+          "natural_squared": 405.7165488903555
+        },
+        "q4": {
+          "samples": 363776,
+          "quadrature_s": 0.15186478098621592,
+          "active": 3046,
+          "strong": 3304,
+          "free": 8673,
+          "marked": 44,
+          "split": 363,
+          "volume_squared": 1118.1304354095741,
+          "natural_squared": 405.7165488903555
+        },
+        "q10": {
+          "samples": 5684000,
+          "quadrature_s": 0.3427118739928119,
+          "active": 3066,
+          "strong": 3304,
+          "free": 8673,
+          "marked": 41,
+          "split": 362,
+          "volume_squared": 1110.1009079171974,
+          "natural_squared": 405.7165488903555
+        }
+      },
+      "checks": {
+        "P": {
+          "trial_on_control": {
+            "capture": 0.5020160269755538,
+            "regret": 0.0006217502615163406,
+            "expanded_capture": 0.7586324806483988
+          },
+          "control_on_trial": {
+            "capture": 0.5049463307474104,
+            "regret": 0.00016341293319577233,
+            "expanded_capture": 0.7570640212442379
+          },
+          "symmetric_difference": {
+            "marks": 2,
+            "split": 2,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.03126925946918107,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.005681818181818121,
+          "passes": true,
+          "flagged": false,
+          "marks": {
+            "trial": 42,
+            "refined": 42,
+            "intersection": 41,
+            "exits": 1,
+            "entries": 1,
+            "jaccard_distance": 0.046511627906976716,
+            "retained": 0.9761904761904762,
+            "passes": true
+          },
+          "split": {
+            "trial": 354,
+            "refined": 352,
+            "intersection": 352,
+            "exits": 2,
+            "entries": 0,
+            "jaccard_distance": 0.005649717514124242,
+            "retained": 0.9943502824858758,
+            "passes": true
+          }
+        },
+        "screen": {
+          "trial_on_control": {
+            "capture": 0.5020102606132383,
+            "regret": 0.0006275166238318697,
+            "expanded_capture": 0.7645112415675135
+          },
+          "control_on_trial": {
+            "capture": 0.5039137570475019,
+            "regret": 0.0001312142872142985,
+            "expanded_capture": 0.757020276517566
+          },
+          "symmetric_difference": {
+            "marks": 4,
+            "split": 28,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.031088728972887114,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.03409090909090917,
+          "passes": true,
+          "flagged": false,
+          "marks": {
+            "trial": 42,
+            "refined": 42,
+            "intersection": 40,
+            "exits": 2,
+            "entries": 2,
+            "jaccard_distance": 0.09090909090909094,
+            "retained": 0.9523809523809523,
+            "passes": true
+          },
+          "split": {
+            "trial": 364,
+            "refined": 352,
+            "intersection": 344,
+            "exits": 20,
+            "entries": 8,
+            "jaccard_distance": 0.07526881720430112,
+            "retained": 0.945054945054945,
+            "passes": true
+          }
+        },
+        "q10": {
+          "trial_on_control": {
+            "capture": 0.49514682638311863,
+            "regret": 0.000313287758987868,
+            "expanded_capture": 0.7645112415675135
+          },
+          "control_on_trial": {
+            "capture": 0.5086025206199448,
+            "regret": 5.197152544322847e-06,
+            "expanded_capture": 0.7592494121402189
+          },
+          "symmetric_difference": {
+            "marks": 3,
+            "split": 26,
+            "strong": 0,
+            "active": 0
+          },
+          "relative_l1": 0.03175852390017951,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.02840909090909083,
+          "passes": true,
+          "flagged": false,
+          "marks": {
+            "trial": 41,
+            "refined": 42,
+            "intersection": 40,
+            "exits": 1,
+            "entries": 2,
+            "jaccard_distance": 0.06976744186046513,
+            "retained": 0.9523809523809523,
+            "passes": true
+          },
+          "split": {
+            "trial": 362,
+            "refined": 352,
+            "intersection": 344,
+            "exits": 18,
+            "entries": 8,
+            "jaccard_distance": 0.07027027027027022,
+            "retained": 0.9502762430939227,
+            "passes": true
+          }
+        }
+      },
+      "paired_band": {
+        "leaves": 4,
+        "mass": 0.02903938635539132,
+        "cutoffs": [
+          0.007177663094963601,
+          0.007241421491399185
+        ]
+      },
+      "screen": {
+        "leaves": 10,
+        "mass": 0.07215006018955807,
+        "cutoffs": [
+          0.006872385902528586,
+          0.007241421491399185
+        ],
+        "switches_found": 1
+      }
+    },
+    {
+      "load_s": 0.6722785829915665,
+      "pilot_s": 1.7428054100018926,
+      "energy": 0.09887677253733565,
+      "leaves": 5322,
+      "stations": 12675,
+      "rules": {
+        "q6": {
+          "samples": 3738096,
+          "quadrature_s": 0.31095842202194035,
+          "active": 4336,
+          "strong": 4723,
+          "free": 12192,
+          "marked": 96,
+          "split": 757,
+          "volume_squared": 599.6264154716205,
+          "natural_squared": 219.6642665481956
+        },
+        "F": {
+          "samples": 239238144,
+          "quadrature_s": 10.416295387025457,
+          "active": 4338,
+          "strong": 4723,
+          "free": 12192,
+          "marked": 96,
+          "split": 761,
+          "volume_squared": 599.3177074217364,
+          "natural_squared": 219.6642665481956
+        },
+        "q4": {
+          "samples": 1107584,
+          "quadrature_s": 0.28326839196961373,
+          "active": 4320,
+          "strong": 4723,
+          "free": 12192,
+          "marked": 98,
+          "split": 748,
+          "volume_squared": 599.2467929434301,
+          "natural_squared": 219.6642665481956
+        },
+        "q10": {
+          "samples": 17306000,
+          "quadrature_s": 0.8479130570194684,
+          "active": 4336,
+          "strong": 4723,
+          "free": 12192,
+          "marked": 96,
+          "split": 752,
+          "volume_squared": 600.5227059277161,
+          "natural_squared": 219.6642665481956
+        }
+      },
+      "checks": {
+        "P": {
+          "trial_on_control": {
+            "capture": 0.5004510999443226,
+            "regret": 0.00024168177156236315,
+            "expanded_capture": 0.7352903103841733
+          },
+          "control_on_trial": {
+            "capture": 0.5017826989986353,
+            "regret": 8.802138026176021e-05,
+            "expanded_capture": 0.7388655254338142
+          },
+          "symmetric_difference": {
+            "marks": 4,
+            "split": 8,
+            "strong": 0,
+            "active": 2
+          },
+          "relative_l1": 0.03591811737040337,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.005256241787122251,
+          "passes": true,
+          "flagged": false,
+          "marks": {
+            "trial": 96,
+            "refined": 96,
+            "intersection": 94,
+            "exits": 2,
+            "entries": 2,
+            "jaccard_distance": 0.04081632653061229,
+            "retained": 0.9791666666666666,
+            "passes": true
+          },
+          "split": {
+            "trial": 757,
+            "refined": 761,
+            "intersection": 755,
+            "exits": 2,
+            "entries": 6,
+            "jaccard_distance": 0.010484927916120546,
+            "retained": 0.9921156373193167,
+            "passes": true
+          }
+        },
+        "screen": {
+          "trial_on_control": {
+            "capture": 0.5006694355268664,
+            "regret": 2.3346189018558228e-05,
+            "expanded_capture": 0.7330396426778507
+          },
+          "control_on_trial": {
+            "capture": 0.501931436031697,
+            "regret": 5.7263781310212813e-05,
+            "expanded_capture": 0.7389377127942756
+          },
+          "symmetric_difference": {
+            "marks": 2,
+            "split": 9,
+            "strong": 0,
+            "active": 2
+          },
+          "relative_l1": 0.035635624508032586,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.01182654402102501,
+          "passes": true,
+          "flagged": false,
+          "marks": {
+            "trial": 96,
+            "refined": 96,
+            "intersection": 95,
+            "exits": 1,
+            "entries": 1,
+            "jaccard_distance": 0.020618556701030966,
+            "retained": 0.9895833333333334,
+            "passes": true
+          },
+          "split": {
+            "trial": 752,
+            "refined": 761,
+            "intersection": 752,
+            "exits": 0,
+            "entries": 9,
+            "jaccard_distance": 0.01182654402102501,
+            "retained": 0.988173455978975,
+            "passes": true
+          }
+        },
+        "q10": {
+          "trial_on_control": {
+            "capture": 0.5006694355268664,
+            "regret": 2.3346189018558228e-05,
+            "expanded_capture": 0.7330396426778507
+          },
+          "control_on_trial": {
+            "capture": 0.5026823168324602,
+            "regret": 3.601442555478673e-05,
+            "expanded_capture": 0.7366102747850636
+          },
+          "symmetric_difference": {
+            "marks": 2,
+            "split": 9,
+            "strong": 0,
+            "active": 2
+          },
+          "relative_l1": 0.02374287089623624,
+          "strong_fraction": 0.0,
+          "split_count_change": 0.01182654402102501,
+          "passes": true,
+          "flagged": false,
+          "marks": {
+            "trial": 96,
+            "refined": 96,
+            "intersection": 95,
+            "exits": 1,
+            "entries": 1,
+            "jaccard_distance": 0.020618556701030966,
+            "retained": 0.9895833333333334,
+            "passes": true
+          },
+          "split": {
+            "trial": 752,
+            "refined": 761,
+            "intersection": 752,
+            "exits": 0,
+            "entries": 9,
+            "jaccard_distance": 0.01182654402102501,
+            "retained": 0.988173455978975,
+            "passes": true
+          }
+        }
+      },
+      "paired_band": {
+        "leaves": 6,
+        "mass": 0.01824318478144053,
+        "cutoffs": [
+          0.0030231975794572197,
+          0.003058578338894229
+        ]
+      },
+      "screen": {
+        "leaves": 10,
+        "mass": 0.03027784666510173,
+        "cutoffs": [
+          0.0029877504310930176,
+          0.0030231975794572197
+        ],
+        "switches_found": 3
+      }
+    }
+  ]
+}

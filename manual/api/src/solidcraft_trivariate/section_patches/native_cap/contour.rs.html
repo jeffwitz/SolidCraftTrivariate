@@ -621,121 +621,152 @@
 <a href=#618 id=618 data-nosnippet>618</a>    <span class="prelude-val">Ok</span>(out)
 <a href=#619 id=619 data-nosnippet>619</a>}
 <a href=#620 id=620 data-nosnippet>620</a>
-<a href=#621 id=621 data-nosnippet>621</a><span class="doccomment">/// Homogeneous side data `(W Dx, W Dy, W sigma)` at every control of one
-<a href=#622 id=622 data-nosnippet>622</a>/// side of a parent. On a treated piece: the exact offset direction of its
-<a href=#623 id=623 data-nosnippet>623</a>/// controls (straight: the node miters interpolated linearly, which keeps
-<a href=#624 id=624 data-nosnippet>624</a>/// their normal component equal to one; arc: `s (X - c W) / rho`, the
-<a href=#625 id=625 data-nosnippet>625</a>/// concentric offset; other curves: the certified fitted directions within
-<a href=#626 id=626 data-nosnippet>626</a>/// `eps` of the unit normal, with the node values at their ends).
-<a href=#627 id=627 data-nosnippet>627</a>/// Elsewhere: the node values interpolated linearly between the nodes (zero
-<a href=#628 id=628 data-nosnippet>628</a>/// at nodes off the contour).
-<a href=#629 id=629 data-nosnippet>629</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>side_row(
-<a href=#630 id=630 data-nosnippet>630</a>    e: <span class="kw-2">&amp;</span>Extrusion,
-<a href=#631 id=631 data-nosnippet>631</a>    nodes: <span class="kw-2">&amp;</span>BTreeMap&lt;P, P&gt;,
-<a href=#632 id=632 data-nosnippet>632</a>    pieces: <span class="kw-2">&amp;</span>[Piece],
-<a href=#633 id=633 data-nosnippet>633</a>    fixed: usize,
-<a href=#634 id=634 data-nosnippet>634</a>    upper: bool,
-<a href=#635 id=635 data-nosnippet>635</a>    fits: <span class="kw-2">&amp;</span>Fits,
-<a href=#636 id=636 data-nosnippet>636</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;H&gt;&gt; {
-<a href=#637 id=637 data-nosnippet>637</a>    <span class="kw">let </span>free = <span class="number">1 </span>- fixed;
-<a href=#638 id=638 data-nosnippet>638</a>    <span class="kw">let </span>degree = e.parent.degrees[free];
-<a href=#639 id=639 data-nosnippet>639</a>    <span class="kw">let </span>breaks = <span class="kw-2">&amp;</span>e.breaks[free];
-<a href=#640 id=640 data-nosnippet>640</a>    <span class="kw">let </span><span class="kw-2">mut </span>row: Vec&lt;H&gt; = Vec::new();
-<a href=#641 id=641 data-nosnippet>641</a>    <span class="kw">for </span>m <span class="kw">in </span><span class="number">0</span>..breaks.len() - <span class="number">1 </span>{
-<a href=#642 id=642 data-nosnippet>642</a>        <span class="kw">let </span>idx: Vec&lt;usize&gt; = (<span class="number">0</span>..=degree).map(|l| m * degree + l).collect();
-<a href=#643 id=643 data-nosnippet>643</a>        <span class="kw">let </span>controls = side_controls(e, fixed, upper, <span class="kw-2">&amp;</span>idx);
-<a href=#644 id=644 data-nosnippet>644</a>        <span class="kw">let </span>node = |h: <span class="kw-2">&amp;</span>H| <span class="kw">match </span>nodes.get(<span class="kw-2">&amp;</span>affine(h)) {
-<a href=#645 id=645 data-nosnippet>645</a>            <span class="prelude-val">Some</span>(d) =&gt; {
-<a href=#646 id=646 data-nosnippet>646</a>                <span class="comment">// A knot sliding on an untouched line needs only the
-<a href=#647 id=647 data-nosnippet>647</a>                // tangential displacement. Giving it the full contact
-<a href=#648 id=648 data-nosnippet>648</a>                // height creates another zero of dz/dw on that wall.
-<a href=#649 id=649 data-nosnippet>649</a>                </span><span class="kw">let </span>point = affine(h);
-<a href=#650 id=650 data-nosnippet>650</a>                <span class="kw">let </span>passive = pieces.iter().any(|p| p.translation.is_some())
-<a href=#651 id=651 data-nosnippet>651</a>                    &amp;&amp; !pieces.iter().any(|p| p.a == point || p.b == point);
-<a href=#652 id=652 data-nosnippet>652</a>                (d.clone(), <span class="kw">if </span>passive { Q::zero() } <span class="kw">else </span>{ Q::one() })
-<a href=#653 id=653 data-nosnippet>653</a>            }
-<a href=#654 id=654 data-nosnippet>654</a>            <span class="prelude-val">None </span>=&gt; ([Q::zero(), Q::zero()], Q::zero()),
-<a href=#655 id=655 data-nosnippet>655</a>        };
-<a href=#656 id=656 data-nosnippet>656</a>        <span class="kw">let </span>(start, end) = (node(<span class="kw-2">&amp;</span>controls[<span class="number">0</span>]), node(<span class="kw-2">&amp;</span>controls[degree]));
-<a href=#657 id=657 data-nosnippet>657</a>        <span class="kw">let </span>range = [breaks[m].clone(), breaks[m + <span class="number">1</span>].clone()];
-<a href=#658 id=658 data-nosnippet>658</a>        <span class="kw">let </span>piece = pieces.iter().find(|p| {
-<a href=#659 id=659 data-nosnippet>659</a>            p.parent == e.parent.id &amp;&amp; p.axis == fixed &amp;&amp; p.upper == upper &amp;&amp; p.range == range
-<a href=#660 id=660 data-nosnippet>660</a>        });
-<a href=#661 id=661 data-nosnippet>661</a>        <span class="kw">let </span>values: Vec&lt;H&gt; = <span class="kw">match </span>piece.map(|p| <span class="kw-2">&amp;</span>p.kind) {
-<a href=#662 id=662 data-nosnippet>662</a>            <span class="kw">_ if </span>piece.is_some_and(|p| p.translation.is_some()) =&gt; {
-<a href=#663 id=663 data-nosnippet>663</a>                <span class="kw">let </span>d = piece.and_then(|p| p.translation.as_ref()).unwrap();
-<a href=#664 id=664 data-nosnippet>664</a>                controls
-<a href=#665 id=665 data-nosnippet>665</a>                    .iter()
-<a href=#666 id=666 data-nosnippet>666</a>                    .map(|h| [<span class="kw-2">&amp;</span>d[<span class="number">0</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>], <span class="kw-2">&amp;</span>d[<span class="number">1</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>], h[<span class="number">2</span>].clone()])
-<a href=#667 id=667 data-nosnippet>667</a>                    .collect()
-<a href=#668 id=668 data-nosnippet>668</a>            }
-<a href=#669 id=669 data-nosnippet>669</a>            <span class="comment">// Node values at an arc's ends are its normals (node_field
-<a href=#670 id=670 data-nosnippet>670</a>            // refuses arc corners), so the concentric row meets them.
-<a href=#671 id=671 data-nosnippet>671</a>            </span><span class="prelude-val">Some</span>(Kind::Arc { c, rho, s }) =&gt; {
-<a href=#672 id=672 data-nosnippet>672</a>                <span class="kw">let </span>k = s / rho;
-<a href=#673 id=673 data-nosnippet>673</a>                controls
-<a href=#674 id=674 data-nosnippet>674</a>                    .iter()
-<a href=#675 id=675 data-nosnippet>675</a>                    .map(|h| {
-<a href=#676 id=676 data-nosnippet>676</a>                        [
-<a href=#677 id=677 data-nosnippet>677</a>                            <span class="kw-2">&amp;</span>k * (<span class="kw-2">&amp;</span>h[<span class="number">0</span>] - <span class="kw-2">&amp;</span>c[<span class="number">0</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>]),
-<a href=#678 id=678 data-nosnippet>678</a>                            <span class="kw-2">&amp;</span>k * (<span class="kw-2">&amp;</span>h[<span class="number">1</span>] - <span class="kw-2">&amp;</span>c[<span class="number">1</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>]),
-<a href=#679 id=679 data-nosnippet>679</a>                            h[<span class="number">2</span>].clone(),
-<a href=#680 id=680 data-nosnippet>680</a>                        ]
-<a href=#681 id=681 data-nosnippet>681</a>                    })
-<a href=#682 id=682 data-nosnippet>682</a>                    .collect()
-<a href=#683 id=683 data-nosnippet>683</a>            }
-<a href=#684 id=684 data-nosnippet>684</a>            <span class="prelude-val">Some</span>(Kind::Curve { .. }) =&gt; {
-<a href=#685 id=685 data-nosnippet>685</a>                <span class="kw">let </span>d = <span class="kw-2">&amp;</span>fits[<span class="kw-2">&amp;</span>(e.parent.id.clone(), fixed, upper, range.clone())];
-<a href=#686 id=686 data-nosnippet>686</a>                <span class="kw">if </span>d.len() &gt; controls.len() {
-<a href=#687 id=687 data-nosnippet>687</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_curve_offset_degree"</span>);
-<a href=#688 id=688 data-nosnippet>688</a>                }
-<a href=#689 id=689 data-nosnippet>689</a>                <span class="kw">crate</span>::exact::bezier::elevate(d, degree)<span class="question-mark">?
-<a href=#690 id=690 data-nosnippet>690</a>                    </span>.iter()
-<a href=#691 id=691 data-nosnippet>691</a>                    .zip(<span class="kw-2">&amp;</span>controls)
-<a href=#692 id=692 data-nosnippet>692</a>                    .map(|(d, h)| [<span class="kw-2">&amp;</span>d[<span class="number">0</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>], <span class="kw-2">&amp;</span>d[<span class="number">1</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>], h[<span class="number">2</span>].clone()])
-<a href=#693 id=693 data-nosnippet>693</a>                    .collect()
-<a href=#694 id=694 data-nosnippet>694</a>            }
-<a href=#695 id=695 data-nosnippet>695</a>            kind =&gt; intrinsic_row(<span class="kw-2">&amp;</span>controls, <span class="kw-2">&amp;</span>start, <span class="kw-2">&amp;</span>end, kind.is_some(), degree)<span class="question-mark">?</span>,
-<a href=#696 id=696 data-nosnippet>696</a>        };
-<a href=#697 id=697 data-nosnippet>697</a>        row.extend(values.into_iter().skip(usize::from(m &gt; <span class="number">0</span>)));
-<a href=#698 id=698 data-nosnippet>698</a>    }
-<a href=#699 id=699 data-nosnippet>699</a>    <span class="prelude-val">Ok</span>(row)
-<a href=#700 id=700 data-nosnippet>700</a>}
-<a href=#701 id=701 data-nosnippet>701</a>
-<a href=#702 id=702 data-nosnippet>702</a><span class="comment">// The separate three-edge corner net still requires perpendicular ends.
-<a href=#703 id=703 data-nosnippet>703</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>select_orthogonal_junction(pieces: <span class="kw-2">&amp;mut </span>Vec&lt;Piece&gt;, ids: <span class="kw-2">&amp;</span>[String]) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
-<a href=#704 id=704 data-nosnippet>704</a>    <span class="kw">if </span>ids.is_empty() {
-<a href=#705 id=705 data-nosnippet>705</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(());
-<a href=#706 id=706 data-nosnippet>706</a>    }
-<a href=#707 id=707 data-nosnippet>707</a>    <span class="kw">let </span><span class="kw-2">mut </span>found = BTreeSet::new();
-<a href=#708 id=708 data-nosnippet>708</a>    <span class="kw">let </span><span class="kw-2">mut </span>ends: BTreeMap&lt;P, Vec&lt;(bool, P)&gt;&gt; = BTreeMap::new();
-<a href=#709 id=709 data-nosnippet>709</a>    <span class="kw">for </span>piece <span class="kw">in </span>pieces.iter() {
-<a href=#710 id=710 data-nosnippet>710</a>        <span class="kw">let </span>id = piece.entity.as_ref().ok_or(<span class="string">"partial_cap_missing_lineage"</span>)<span class="question-mark">?</span>;
-<a href=#711 id=711 data-nosnippet>711</a>        <span class="kw">let </span>selected = ids.contains(id);
-<a href=#712 id=712 data-nosnippet>712</a>        <span class="kw">if </span>selected {
-<a href=#713 id=713 data-nosnippet>713</a>            found.insert(id);
-<a href=#714 id=714 data-nosnippet>714</a>        }
-<a href=#715 id=715 data-nosnippet>715</a>        <span class="kw">let </span>Kind::Line(n) = <span class="kw-2">&amp;</span>piece.kind <span class="kw">else </span>{
-<a href=#716 id=716 data-nosnippet>716</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"partial_cap_requires_linear_outline"</span>);
-<a href=#717 id=717 data-nosnippet>717</a>        };
-<a href=#718 id=718 data-nosnippet>718</a>        <span class="kw">for </span>p <span class="kw">in </span>[<span class="kw-2">&amp;</span>piece.a, <span class="kw-2">&amp;</span>piece.b] {
-<a href=#719 id=719 data-nosnippet>719</a>            ends.entry(p.clone())
-<a href=#720 id=720 data-nosnippet>720</a>                .or_default()
-<a href=#721 id=721 data-nosnippet>721</a>                .push((selected, n.clone()));
-<a href=#722 id=722 data-nosnippet>722</a>        }
-<a href=#723 id=723 data-nosnippet>723</a>    }
-<a href=#724 id=724 data-nosnippet>724</a>    <span class="kw">if </span>!found.into_iter().eq(ids.iter()) {
-<a href=#725 id=725 data-nosnippet>725</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"partial_cap_unknown_edge"</span>);
-<a href=#726 id=726 data-nosnippet>726</a>    }
-<a href=#727 id=727 data-nosnippet>727</a>    <span class="kw">for </span>adjacent <span class="kw">in </span>ends.values() {
-<a href=#728 id=728 data-nosnippet>728</a>        <span class="kw">let </span>[(a, n), (b, m)] = adjacent.as_slice() <span class="kw">else </span>{
-<a href=#729 id=729 data-nosnippet>729</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"partial_cap_not_closed"</span>);
-<a href=#730 id=730 data-nosnippet>730</a>        };
-<a href=#731 id=731 data-nosnippet>731</a>        <span class="kw">if </span>a != b &amp;&amp; !dot(n, m).is_zero() {
-<a href=#732 id=732 data-nosnippet>732</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"partial_cap_requires_orthogonal_ends"</span>);
-<a href=#733 id=733 data-nosnippet>733</a>        }
-<a href=#734 id=734 data-nosnippet>734</a>    }
-<a href=#735 id=735 data-nosnippet>735</a>    pieces.retain(|p| p.entity.as_ref().is_some_and(|id| ids.contains(id)));
-<a href=#736 id=736 data-nosnippet>736</a>    <span class="prelude-val">Ok</span>(())
-<a href=#737 id=737 data-nosnippet>737</a>}
+<a href=#621 id=621 data-nosnippet>621</a><span class="doccomment">/// Work in the final elevated gauge of this parent. Nothing may change
+<a href=#622 id=622 data-nosnippet>622</a>/// on an exact line, arc, shared endpoint or generated connector.
+<a href=#623 id=623 data-nosnippet>623</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>compact_fits(e: <span class="kw-2">&amp;</span>Extrusion, pieces: <span class="kw-2">&amp;</span>[Piece], fits: <span class="kw-2">&amp;</span>Fits, eps: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;Fits&gt; {
+<a href=#624 id=624 data-nosnippet>624</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = fits.clone();
+<a href=#625 id=625 data-nosnippet>625</a>    <span class="kw">let </span><span class="kw-2">mut </span>changed = <span class="bool-val">false</span>;
+<a href=#626 id=626 data-nosnippet>626</a>    <span class="kw">for </span>p <span class="kw">in </span>pieces.iter().filter(|p| p.parent == e.parent.id) {
+<a href=#627 id=627 data-nosnippet>627</a>        <span class="kw">let </span>Kind::Curve { left, .. } = p.kind <span class="kw">else </span>{
+<a href=#628 id=628 data-nosnippet>628</a>            <span class="kw">continue</span>;
+<a href=#629 id=629 data-nosnippet>629</a>        };
+<a href=#630 id=630 data-nosnippet>630</a>        <span class="kw">let </span>free = <span class="number">1 </span>- p.axis;
+<a href=#631 id=631 data-nosnippet>631</a>        <span class="kw">let </span>degree = e.parent.degrees[free];
+<a href=#632 id=632 data-nosnippet>632</a>        <span class="kw">let </span>span = e.breaks[free]
+<a href=#633 id=633 data-nosnippet>633</a>            .windows(<span class="number">2</span>)
+<a href=#634 id=634 data-nosnippet>634</a>            .position(|w| w == p.range)
+<a href=#635 id=635 data-nosnippet>635</a>            .ok_or(<span class="string">"native_cap_interval"</span>)<span class="question-mark">?</span>;
+<a href=#636 id=636 data-nosnippet>636</a>        <span class="kw">let </span>indices = (span * degree..=(span + <span class="number">1</span>) * degree).collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#637 id=637 data-nosnippet>637</a>        <span class="kw">let </span>row = side_controls(e, p.axis, p.upper, <span class="kw-2">&amp;</span>indices);
+<a href=#638 id=638 data-nosnippet>638</a>        <span class="kw">let </span>d = out
+<a href=#639 id=639 data-nosnippet>639</a>            .get_mut(<span class="kw-2">&amp;</span>(p.parent.clone(), p.axis, p.upper, p.range.clone()))
+<a href=#640 id=640 data-nosnippet>640</a>            .ok_or(<span class="string">"native_cap_curve_offset_degree"</span>)<span class="question-mark">?</span>;
+<a href=#641 id=641 data-nosnippet>641</a>        <span class="kw">let </span>elevated = <span class="kw">crate</span>::exact::bezier::elevate(d, degree)<span class="question-mark">?</span>;
+<a href=#642 id=642 data-nosnippet>642</a>        <span class="kw-2">*</span>d = elevated.clone();
+<a href=#643 id=643 data-nosnippet>643</a>        offset_fit::compact_directions(<span class="kw-2">&amp;</span>row, left, d, eps)<span class="question-mark">?</span>;
+<a href=#644 id=644 data-nosnippet>644</a>        changed |= <span class="kw-2">*</span>d != elevated;
+<a href=#645 id=645 data-nosnippet>645</a>    }
+<a href=#646 id=646 data-nosnippet>646</a>    <span class="kw">if </span>!changed {
+<a href=#647 id=647 data-nosnippet>647</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_exceeds_native_integers"</span>);
+<a href=#648 id=648 data-nosnippet>648</a>    }
+<a href=#649 id=649 data-nosnippet>649</a>    <span class="prelude-val">Ok</span>(out)
+<a href=#650 id=650 data-nosnippet>650</a>}
+<a href=#651 id=651 data-nosnippet>651</a>
+<a href=#652 id=652 data-nosnippet>652</a><span class="doccomment">/// Homogeneous side data `(W Dx, W Dy, W sigma)` at every control of one
+<a href=#653 id=653 data-nosnippet>653</a>/// side of a parent. On a treated piece: the exact offset direction of its
+<a href=#654 id=654 data-nosnippet>654</a>/// controls (straight: the node miters interpolated linearly, which keeps
+<a href=#655 id=655 data-nosnippet>655</a>/// their normal component equal to one; arc: `s (X - c W) / rho`, the
+<a href=#656 id=656 data-nosnippet>656</a>/// concentric offset; other curves: the certified fitted directions within
+<a href=#657 id=657 data-nosnippet>657</a>/// `eps` of the unit normal, with the node values at their ends).
+<a href=#658 id=658 data-nosnippet>658</a>/// Elsewhere: the node values interpolated linearly between the nodes (zero
+<a href=#659 id=659 data-nosnippet>659</a>/// at nodes off the contour).
+<a href=#660 id=660 data-nosnippet>660</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>side_row(
+<a href=#661 id=661 data-nosnippet>661</a>    e: <span class="kw-2">&amp;</span>Extrusion,
+<a href=#662 id=662 data-nosnippet>662</a>    nodes: <span class="kw-2">&amp;</span>BTreeMap&lt;P, P&gt;,
+<a href=#663 id=663 data-nosnippet>663</a>    pieces: <span class="kw-2">&amp;</span>[Piece],
+<a href=#664 id=664 data-nosnippet>664</a>    fixed: usize,
+<a href=#665 id=665 data-nosnippet>665</a>    upper: bool,
+<a href=#666 id=666 data-nosnippet>666</a>    fits: <span class="kw-2">&amp;</span>Fits,
+<a href=#667 id=667 data-nosnippet>667</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;H&gt;&gt; {
+<a href=#668 id=668 data-nosnippet>668</a>    <span class="kw">let </span>free = <span class="number">1 </span>- fixed;
+<a href=#669 id=669 data-nosnippet>669</a>    <span class="kw">let </span>degree = e.parent.degrees[free];
+<a href=#670 id=670 data-nosnippet>670</a>    <span class="kw">let </span>breaks = <span class="kw-2">&amp;</span>e.breaks[free];
+<a href=#671 id=671 data-nosnippet>671</a>    <span class="kw">let </span><span class="kw-2">mut </span>row: Vec&lt;H&gt; = Vec::new();
+<a href=#672 id=672 data-nosnippet>672</a>    <span class="kw">for </span>m <span class="kw">in </span><span class="number">0</span>..breaks.len() - <span class="number">1 </span>{
+<a href=#673 id=673 data-nosnippet>673</a>        <span class="kw">let </span>idx: Vec&lt;usize&gt; = (<span class="number">0</span>..=degree).map(|l| m * degree + l).collect();
+<a href=#674 id=674 data-nosnippet>674</a>        <span class="kw">let </span>controls = side_controls(e, fixed, upper, <span class="kw-2">&amp;</span>idx);
+<a href=#675 id=675 data-nosnippet>675</a>        <span class="kw">let </span>node = |h: <span class="kw-2">&amp;</span>H| <span class="kw">match </span>nodes.get(<span class="kw-2">&amp;</span>affine(h)) {
+<a href=#676 id=676 data-nosnippet>676</a>            <span class="prelude-val">Some</span>(d) =&gt; {
+<a href=#677 id=677 data-nosnippet>677</a>                <span class="comment">// A knot sliding on an untouched line needs only the
+<a href=#678 id=678 data-nosnippet>678</a>                // tangential displacement. Giving it the full contact
+<a href=#679 id=679 data-nosnippet>679</a>                // height creates another zero of dz/dw on that wall.
+<a href=#680 id=680 data-nosnippet>680</a>                </span><span class="kw">let </span>point = affine(h);
+<a href=#681 id=681 data-nosnippet>681</a>                <span class="kw">let </span>passive = pieces.iter().any(|p| p.translation.is_some())
+<a href=#682 id=682 data-nosnippet>682</a>                    &amp;&amp; !pieces.iter().any(|p| p.a == point || p.b == point);
+<a href=#683 id=683 data-nosnippet>683</a>                (d.clone(), <span class="kw">if </span>passive { Q::zero() } <span class="kw">else </span>{ Q::one() })
+<a href=#684 id=684 data-nosnippet>684</a>            }
+<a href=#685 id=685 data-nosnippet>685</a>            <span class="prelude-val">None </span>=&gt; ([Q::zero(), Q::zero()], Q::zero()),
+<a href=#686 id=686 data-nosnippet>686</a>        };
+<a href=#687 id=687 data-nosnippet>687</a>        <span class="kw">let </span>(start, end) = (node(<span class="kw-2">&amp;</span>controls[<span class="number">0</span>]), node(<span class="kw-2">&amp;</span>controls[degree]));
+<a href=#688 id=688 data-nosnippet>688</a>        <span class="kw">let </span>range = [breaks[m].clone(), breaks[m + <span class="number">1</span>].clone()];
+<a href=#689 id=689 data-nosnippet>689</a>        <span class="kw">let </span>piece = pieces.iter().find(|p| {
+<a href=#690 id=690 data-nosnippet>690</a>            p.parent == e.parent.id &amp;&amp; p.axis == fixed &amp;&amp; p.upper == upper &amp;&amp; p.range == range
+<a href=#691 id=691 data-nosnippet>691</a>        });
+<a href=#692 id=692 data-nosnippet>692</a>        <span class="kw">let </span>values: Vec&lt;H&gt; = <span class="kw">match </span>piece.map(|p| <span class="kw-2">&amp;</span>p.kind) {
+<a href=#693 id=693 data-nosnippet>693</a>            <span class="kw">_ if </span>piece.is_some_and(|p| p.translation.is_some()) =&gt; {
+<a href=#694 id=694 data-nosnippet>694</a>                <span class="kw">let </span>d = piece.and_then(|p| p.translation.as_ref()).unwrap();
+<a href=#695 id=695 data-nosnippet>695</a>                controls
+<a href=#696 id=696 data-nosnippet>696</a>                    .iter()
+<a href=#697 id=697 data-nosnippet>697</a>                    .map(|h| [<span class="kw-2">&amp;</span>d[<span class="number">0</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>], <span class="kw-2">&amp;</span>d[<span class="number">1</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>], h[<span class="number">2</span>].clone()])
+<a href=#698 id=698 data-nosnippet>698</a>                    .collect()
+<a href=#699 id=699 data-nosnippet>699</a>            }
+<a href=#700 id=700 data-nosnippet>700</a>            <span class="comment">// Node values at an arc's ends are its normals (node_field
+<a href=#701 id=701 data-nosnippet>701</a>            // refuses arc corners), so the concentric row meets them.
+<a href=#702 id=702 data-nosnippet>702</a>            </span><span class="prelude-val">Some</span>(Kind::Arc { c, rho, s }) =&gt; {
+<a href=#703 id=703 data-nosnippet>703</a>                <span class="kw">let </span>k = s / rho;
+<a href=#704 id=704 data-nosnippet>704</a>                controls
+<a href=#705 id=705 data-nosnippet>705</a>                    .iter()
+<a href=#706 id=706 data-nosnippet>706</a>                    .map(|h| {
+<a href=#707 id=707 data-nosnippet>707</a>                        [
+<a href=#708 id=708 data-nosnippet>708</a>                            <span class="kw-2">&amp;</span>k * (<span class="kw-2">&amp;</span>h[<span class="number">0</span>] - <span class="kw-2">&amp;</span>c[<span class="number">0</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>]),
+<a href=#709 id=709 data-nosnippet>709</a>                            <span class="kw-2">&amp;</span>k * (<span class="kw-2">&amp;</span>h[<span class="number">1</span>] - <span class="kw-2">&amp;</span>c[<span class="number">1</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>]),
+<a href=#710 id=710 data-nosnippet>710</a>                            h[<span class="number">2</span>].clone(),
+<a href=#711 id=711 data-nosnippet>711</a>                        ]
+<a href=#712 id=712 data-nosnippet>712</a>                    })
+<a href=#713 id=713 data-nosnippet>713</a>                    .collect()
+<a href=#714 id=714 data-nosnippet>714</a>            }
+<a href=#715 id=715 data-nosnippet>715</a>            <span class="prelude-val">Some</span>(Kind::Curve { .. }) =&gt; {
+<a href=#716 id=716 data-nosnippet>716</a>                <span class="kw">let </span>d = <span class="kw-2">&amp;</span>fits[<span class="kw-2">&amp;</span>(e.parent.id.clone(), fixed, upper, range.clone())];
+<a href=#717 id=717 data-nosnippet>717</a>                <span class="kw">if </span>d.len() &gt; controls.len() {
+<a href=#718 id=718 data-nosnippet>718</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_cap_curve_offset_degree"</span>);
+<a href=#719 id=719 data-nosnippet>719</a>                }
+<a href=#720 id=720 data-nosnippet>720</a>                <span class="kw">crate</span>::exact::bezier::elevate(d, degree)<span class="question-mark">?
+<a href=#721 id=721 data-nosnippet>721</a>                    </span>.iter()
+<a href=#722 id=722 data-nosnippet>722</a>                    .zip(<span class="kw-2">&amp;</span>controls)
+<a href=#723 id=723 data-nosnippet>723</a>                    .map(|(d, h)| [<span class="kw-2">&amp;</span>d[<span class="number">0</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>], <span class="kw-2">&amp;</span>d[<span class="number">1</span>] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>], h[<span class="number">2</span>].clone()])
+<a href=#724 id=724 data-nosnippet>724</a>                    .collect()
+<a href=#725 id=725 data-nosnippet>725</a>            }
+<a href=#726 id=726 data-nosnippet>726</a>            kind =&gt; intrinsic_row(<span class="kw-2">&amp;</span>controls, <span class="kw-2">&amp;</span>start, <span class="kw-2">&amp;</span>end, kind.is_some(), degree)<span class="question-mark">?</span>,
+<a href=#727 id=727 data-nosnippet>727</a>        };
+<a href=#728 id=728 data-nosnippet>728</a>        row.extend(values.into_iter().skip(usize::from(m &gt; <span class="number">0</span>)));
+<a href=#729 id=729 data-nosnippet>729</a>    }
+<a href=#730 id=730 data-nosnippet>730</a>    <span class="prelude-val">Ok</span>(row)
+<a href=#731 id=731 data-nosnippet>731</a>}
+<a href=#732 id=732 data-nosnippet>732</a>
+<a href=#733 id=733 data-nosnippet>733</a><span class="comment">// The separate three-edge corner net still requires perpendicular ends.
+<a href=#734 id=734 data-nosnippet>734</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>select_orthogonal_junction(pieces: <span class="kw-2">&amp;mut </span>Vec&lt;Piece&gt;, ids: <span class="kw-2">&amp;</span>[String]) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#735 id=735 data-nosnippet>735</a>    <span class="kw">if </span>ids.is_empty() {
+<a href=#736 id=736 data-nosnippet>736</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(());
+<a href=#737 id=737 data-nosnippet>737</a>    }
+<a href=#738 id=738 data-nosnippet>738</a>    <span class="kw">let </span><span class="kw-2">mut </span>found = BTreeSet::new();
+<a href=#739 id=739 data-nosnippet>739</a>    <span class="kw">let </span><span class="kw-2">mut </span>ends: BTreeMap&lt;P, Vec&lt;(bool, P)&gt;&gt; = BTreeMap::new();
+<a href=#740 id=740 data-nosnippet>740</a>    <span class="kw">for </span>piece <span class="kw">in </span>pieces.iter() {
+<a href=#741 id=741 data-nosnippet>741</a>        <span class="kw">let </span>id = piece.entity.as_ref().ok_or(<span class="string">"partial_cap_missing_lineage"</span>)<span class="question-mark">?</span>;
+<a href=#742 id=742 data-nosnippet>742</a>        <span class="kw">let </span>selected = ids.contains(id);
+<a href=#743 id=743 data-nosnippet>743</a>        <span class="kw">if </span>selected {
+<a href=#744 id=744 data-nosnippet>744</a>            found.insert(id);
+<a href=#745 id=745 data-nosnippet>745</a>        }
+<a href=#746 id=746 data-nosnippet>746</a>        <span class="kw">let </span>Kind::Line(n) = <span class="kw-2">&amp;</span>piece.kind <span class="kw">else </span>{
+<a href=#747 id=747 data-nosnippet>747</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"partial_cap_requires_linear_outline"</span>);
+<a href=#748 id=748 data-nosnippet>748</a>        };
+<a href=#749 id=749 data-nosnippet>749</a>        <span class="kw">for </span>p <span class="kw">in </span>[<span class="kw-2">&amp;</span>piece.a, <span class="kw-2">&amp;</span>piece.b] {
+<a href=#750 id=750 data-nosnippet>750</a>            ends.entry(p.clone())
+<a href=#751 id=751 data-nosnippet>751</a>                .or_default()
+<a href=#752 id=752 data-nosnippet>752</a>                .push((selected, n.clone()));
+<a href=#753 id=753 data-nosnippet>753</a>        }
+<a href=#754 id=754 data-nosnippet>754</a>    }
+<a href=#755 id=755 data-nosnippet>755</a>    <span class="kw">if </span>!found.into_iter().eq(ids.iter()) {
+<a href=#756 id=756 data-nosnippet>756</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"partial_cap_unknown_edge"</span>);
+<a href=#757 id=757 data-nosnippet>757</a>    }
+<a href=#758 id=758 data-nosnippet>758</a>    <span class="kw">for </span>adjacent <span class="kw">in </span>ends.values() {
+<a href=#759 id=759 data-nosnippet>759</a>        <span class="kw">let </span>[(a, n), (b, m)] = adjacent.as_slice() <span class="kw">else </span>{
+<a href=#760 id=760 data-nosnippet>760</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"partial_cap_not_closed"</span>);
+<a href=#761 id=761 data-nosnippet>761</a>        };
+<a href=#762 id=762 data-nosnippet>762</a>        <span class="kw">if </span>a != b &amp;&amp; !dot(n, m).is_zero() {
+<a href=#763 id=763 data-nosnippet>763</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"partial_cap_requires_orthogonal_ends"</span>);
+<a href=#764 id=764 data-nosnippet>764</a>        }
+<a href=#765 id=765 data-nosnippet>765</a>    }
+<a href=#766 id=766 data-nosnippet>766</a>    pieces.retain(|p| p.entity.as_ref().is_some_and(|id| ids.contains(id)));
+<a href=#767 id=767 data-nosnippet>767</a>    <span class="prelude-val">Ok</span>(())
+<a href=#768 id=768 data-nosnippet>768</a>}
 </code></pre></div></section></main></body></html>

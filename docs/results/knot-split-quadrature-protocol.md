@@ -80,3 +80,46 @@ not changed. The split rule uses binary64 Bernstein coefficients in the
 grid frame, which itself comes from binary64 geometry. Its single-voxel
 classification uses a relative margin of 1e-12 of the pitch. It is
 therefore a bounded floating-point test, not an exact certificate.
+
+## Amendment 1 (before any metric measurement)
+
+A smoke run of the frozen split rule on the pocket recorded only totals and
+classification counts, no comparison with any reference. It sent 451.6 of
+455.1 mm³ to fallback binning. Two reasons:
+
+* A sub-box crossed by knot planes of two grid axes has no common
+  monotone parameter direction when the chart is axis-aligned, as for
+  extrusions.
+* Depth limits {4, 6} stay above the voxel scale on these cells.
+
+A classification run, without metrics, found that charts separable along
+one grid axis carry 99.16% of the pocket volume (9 of 13 cells) and 76.67%
+of the crossed-cut volume (483 of 622 cells). Separable means that one
+parameter direction alone drives one grid coordinate, while the other
+two coordinates do not depend on it. It is tested on 5³ samples with a
+tolerance of 1e-9 grid units.
+
+The split rule is amended as follows:
+
+1. **Separable cells** are integrated as a product in physical grid
+   coordinates.
+   * Axial: the image interval is split at knot planes, with Gauss of
+     order q on each piece.
+   * Transverse: the certified section is a curved quadrilateral with four
+     rational boundary curves. It is sliced along one transverse grid axis.
+     The critical abscissas are the corners, the boundary-curve extrema,
+     the knot planes and the crossings of boundary curves with the other
+     axis's knot planes. Between them, Gauss of order q runs on the outer
+     coordinate and on every inner segment delimited by boundary crossings
+     and knot planes. The polynomial integrand needs no Jacobian there.
+2. **Other cells** use the frozen parameter-space rule, with depth limits
+   {8, 12} instead of {4, 6}.
+3. **Point count.** For separable cells, the count is the equivalent tensor
+   count (2D points × 1D points). Actual evaluations and root solves are
+   reported separately.
+4. **R1** uses q = 10 and depth 12.
+5. **R2 on the held-out crossed cut** multiplies panels by 2 at q = 12. The
+   ×8 refinement at q = 10 would need about 10¹¹ points. On the pocket,
+   R2 stays ×8 at q = 10, with ×4 at q = 10 added to show its convergence.
+
+Cases, metrics and the rejection criterion are unchanged.

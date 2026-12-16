@@ -1,8 +1,11 @@
 Analysis on audited trivariate models
 =====================================
 
-For the certified Rust displacement space, boundary zeros and integration
-rules, see :doc:`singular-maps`.
+The automatic native route uses immersed C¹ splines on eligible
+problems. See :doc:`field-contract` for the choice and its limits.
+For fitted Rust displacements, boundary zeros and integration rules,
+see :doc:`singular-maps`. The fixed-family examples below have
+their own field definitions.
 
 The analysis layer consumes a geometric model only after its family audit has
 accepted it. This is a deliberate boundary: a valid volume representation,

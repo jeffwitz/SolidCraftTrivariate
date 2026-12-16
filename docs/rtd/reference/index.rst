@@ -2,7 +2,8 @@ Technical reference
 ===================
 
 Start with :doc:`cad-to-iga` for the mathematical path from a volume
-contract to displacement, stress and verification.
+contract to displacement, stress and verification. Read :doc:`field-contract`
+for the choice of approximation space, stress maps and limits of the default.
 
 Find a chapter by shape, or jump to the :doc:`current-capabilities`
 and the :doc:`catalog`. The :doc:`kernel-philosophy` guide connects
@@ -19,6 +20,16 @@ design operations to persistent NURBS volumes.
       :doc:`From CAD to IGA <cad-to-iga>`
 
       Geometry contracts, singularities and physical spline fields.
+
+   .. container:: atlas-card
+
+      .. image:: ../_static/atlas/variable-speed-join.svg
+         :alt: Fitted and required slopes on an artificial join
+         :target: field-contract.html
+
+      :doc:`Fitted or immersed? <field-contract>`
+
+      Compare the same two cuts with FEM before and after THB.
 
    .. container:: atlas-card
 
@@ -144,6 +155,7 @@ design operations to persistent NURBS volumes.
    :maxdepth: 2
 
    cad-to-iga
+   field-contract
    singular-maps
    current-capabilities
    native-feature-history

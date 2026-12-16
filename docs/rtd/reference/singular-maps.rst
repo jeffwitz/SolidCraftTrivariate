@@ -6,6 +6,8 @@ Scope
 
 Read :doc:`cad-to-iga` to compare fitted and physical gradients. The
 following quadrature table applies to **fitted** displacements.
+See :doc:`field-contract` for how to distinguish an invertible interior
+Jacobian, finite energy and accurate stress on the same solid.
 
 ``certified-polynomial-q2-c0`` uses three displacement components and
 27 scalar nodal slots per temporary cell. The native NURBS degree and

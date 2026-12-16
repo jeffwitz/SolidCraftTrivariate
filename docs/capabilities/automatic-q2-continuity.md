@@ -4,7 +4,7 @@
 existing conforming temporary cells, unchanged native geometry, existing
 material, supports, loads and Gauss/Duffy plan. For a new automatic native study the common driver first selects
 [physical C¹](physical-grid.md) when eligible at h0. This contract
-describes the fitted option. Disabling automatic continuity requests
+describes the fitted option. See [field selection and stress maps](../rtd/reference/field-contract.rst) for the limits of both routes. Disabling automatic continuity requests
 fitted C⁰. The direct Rust executable keeps its existing field options.
 The h level stays independent. A single uniform 3D split creates eight
 times as many cells, even where no gradient constraints are admissible.

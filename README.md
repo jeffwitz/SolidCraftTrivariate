@@ -14,6 +14,13 @@ A Rust research kernel for constructing and editing material directly as persist
 
 *S4.4 is integrated in main. The tree illustrates the validated replay sequence using a deliberately larger, unqualified 0.75 mm fillet to make its geometry visible; the original headless witness uses 0.0625 mm.*
 
+## Which displacement field runs?
+
+Eligible automatic native studies use **immersed C¹ splines** integrated on
+the certified NURBS volumes. Fitted fields remain separate options.
+[Why the method changed and what the stress maps show](https://jeffwitz.github.io/SolidCraftTrivariate/manual/reference/field-contract.html)
+· [Identify a saved solution](docs/rtd/how-to/check-field-contract.rst)
+
 ## Architecture
 
 - **Persistent NURBS parents:** knot insertion, degree elevation and Bézier extraction do not create new logical volumes.

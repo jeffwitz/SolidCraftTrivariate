@@ -29,10 +29,17 @@ fn request(profile: Json, y: i64, depth: i64) -> TransverseProfileRequest {
     }
 }
 
+fn interpolate(controls: &[[Q; 3]], row: &[(usize, Q)]) -> [Q; 3] {
+    assert!(row.iter().all(|(_, v)| v >= &q(0)));
+    assert_eq!(row.iter().map(|(_, v)| v).sum::<Q>(), Q::one());
+    std::array::from_fn(|k| row.iter().map(|(i, w)| w * &controls[*i][k]).sum())
+}
+
 fn verify(a: &Atlas) {
     let mut tips = [false; 2];
     let mut used = std::collections::BTreeSet::new();
-    for cell in &a.cells {
+    let mut support = vec![vec![]; a.controls.len()];
+    for (i, cell) in a.cells.iter().enumerate() {
         let n = match cell.kind {
             Kind::Hex if cell.weights.iter().any(|w| !w.is_one()) => 48,
             Kind::Hex => 16,
@@ -41,10 +48,50 @@ fn verify(a: &Atlas) {
                 20
             }
         };
-        assert_eq!(cell.extraction.len(), n);
-        for row in &cell.extraction {
-            assert_eq!(row.values().sum::<Q>(), Q::one());
-            used.extend(row.keys().copied());
+        assert_eq!(cell.weights.len(), n);
+        let mut ids = std::collections::BTreeSet::new();
+        for group in a.basis.groups[i] {
+            for j in 4 * group..4 * group + 4 {
+                assert!(ids.insert(j));
+                support[j].push(i);
+                used.insert(j);
+            }
+        }
+        // A vertex checks the local reference map, including the two
+        // triangular tips. Interior prism samples exercise both rails.
+        let shape = a.shape(i, &[q(0), q(0), q(0)]).unwrap();
+        assert_eq!(shape.len(), 16);
+        let p = a.net(cell);
+        assert_eq!(interpolate(&a.controls, &shape), p[0]);
+        if cell.kind != Kind::Hex {
+            assert!(a.shape(i, &[q(1), q(1), q(0)]).is_err());
+            // (1/3,1/3,1/2) has simplex multinomial weights /27.
+            let weights = [1, 3, 3, 3, 6, 3, 1, 3, 3, 1];
+            let centroid = std::array::from_fn(|k| {
+                p.iter()
+                    .enumerate()
+                    .map(|(j, v)| &v[k] * q(weights[j / 2]) / q(54))
+                    .sum()
+            });
+            let shape = a
+                .shape(i, &[q(1) / q(3), q(1) / q(3), q(1) / q(2)])
+                .unwrap();
+            assert!(shape.iter().all(|(_, v)| v > &q(0)));
+            assert_eq!(interpolate(&a.controls, &shape), centroid);
+        }
+    }
+    for cells in &support {
+        let span = |i: &usize| a.basis.strip[*i];
+        let first = cells.iter().map(span).min().unwrap();
+        assert!(cells.iter().all(|i| span(i) < first + 4));
+    }
+    for j in &a.joins {
+        let [l, r] = j.cells;
+        let g = &a.basis.groups;
+        if j.axis == 0 {
+            assert_eq!(g[l][1..], g[r][..3]);
+        } else {
+            assert_eq!(g[l], g[r]);
         }
     }
     assert_eq!(used.len(), a.controls.len());
@@ -266,6 +313,7 @@ fn rounded_original() {
     let r = request(doc.field("side").unwrap().clone(), -25, 40);
     let a = round(base, &r, 2).unwrap();
     verify(&a);
+    check_control_move(&a);
     let volume = a.volume.to_f64().unwrap() + a.volume_pi.to_f64().unwrap() * std::f64::consts::PI;
     assert!((volume - 166928.94103987925).abs() < 1.0);
     assert!(round(base, &r, 5).is_err());
@@ -299,4 +347,69 @@ fn rounded_original() {
         }
     }
     assert!(count > 0);
+}
+
+// Apply an actual one-control perturbation to the most extensive mode.
+// Its value must be positive in every supported cell interior and exactly
+// zero everywhere else, including the opposite side of a void.
+fn check_control_move(a: &Atlas) {
+    let mut support = vec![0; a.controls.len() / 4];
+    for gs in &a.basis.groups {
+        for g in gs {
+            support[*g] += 1;
+        }
+    }
+    let g = (0..support.len()).max_by_key(|&i| support[i]).unwrap();
+    // The test part has at most thirteen cells in any single interval.
+    // The four-interval bound above also applies to the generated corpus.
+    assert_eq!(support[g], 49);
+    // Find components separated by a void at the same projection.
+    let mut slices = std::collections::BTreeMap::<usize, std::collections::BTreeSet<usize>>::new();
+    for (i, gs) in a.basis.groups.iter().enumerate() {
+        for (k, &id) in gs.iter().enumerate() {
+            slices.entry(a.basis.strip[i] + k).or_default().insert(id);
+        }
+    }
+    assert!(slices.values().any(|ids| ids.len() > 1));
+    for id in 0..support.len() {
+        let mut todo = vec![a.basis.groups.iter().position(|v| v.contains(&id)).unwrap()];
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(c) = todo.pop() {
+            if !seen.insert(c) {
+                continue;
+            }
+            for j in a.joins.iter().filter(|j| j.cells.contains(&c)) {
+                todo.extend(
+                    j.cells
+                        .into_iter()
+                        .filter(|&other| a.basis.groups[other].contains(&id)),
+                );
+            }
+        }
+        assert_eq!(seen.len(), support[id]);
+    }
+    let mut trial = a.controls.clone();
+    trial[4 * g][1] += q(1) / q(10);
+    let mut changed = 0;
+    for (i, c) in a.cells.iter().enumerate() {
+        let t = if c.kind == Kind::Hex {
+            q(1) / q(2)
+        } else {
+            q(1) / q(3)
+        };
+        let row = a.shape(i, &[t.clone(), t, q(1) / q(2)]).unwrap();
+        let old = interpolate(&a.controls, &row);
+        let new = interpolate(&trial, &row);
+        assert_eq!(
+            (old[0].clone(), old[2].clone()),
+            (new[0].clone(), new[2].clone())
+        );
+        if a.basis.groups[i].contains(&g) {
+            assert!(new[1] > old[1]);
+            changed += 1;
+        } else {
+            assert_eq!(old, new);
+        }
+    }
+    assert_eq!(changed, support[g]);
 }

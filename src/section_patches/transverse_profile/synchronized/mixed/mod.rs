@@ -2,11 +2,13 @@
 //! field, B-rep, or tensor filling of the intersection is an input.
 use super::*;
 use crate::{
+    exact::bezier,
     exact::polynomial::{bernstein_to_power, derivative, mul, sub},
     section_patches::{native_edit_json, TransverseProfileRequest},
-    spline_constraints::{accumulate, wide_kernel, Wide},
 };
 mod joins;
+mod local;
+pub use local::{LocalBasis, Span};
 mod round;
 use round::Round;
 
@@ -30,7 +32,8 @@ pub enum Kind {
 #[derive(Debug)]
 pub struct Cell {
     pub kind: Kind,
-    pub extraction: Vec<Wide>,
+    /// Exact compact reference net in the sweep frame.
+    net: Vec<Point>,
     /// A rational cap uses degree (3,3,2) and depth-fastest ordering.
     pub weights: Vec<Q>,
     /// Sketch entities bounding the two graph pairs (through, lateral).
@@ -51,7 +54,9 @@ pub struct Join {
 pub struct Atlas {
     pub cells: Vec<Cell>,
     pub joins: Vec<Join>,
-    /// Design coordinates in mm, including three linked radius controls for a round.
+    frame: PocketFrame,
+    pub basis: LocalBasis,
+    /// Reference coordinates of the local basis controls, in world mm.
     pub controls: Vec<Point>,
     /// Integral over the bounded profile fits, in mm³.
     pub volume: Q,
@@ -59,17 +64,24 @@ pub struct Atlas {
     pub volume_pi: Q,
 }
 
-impl Atlas {
-    pub fn net(&self, cell: &Cell) -> Vec<Point> {
-        cell.extraction
-            .iter()
-            .map(|r| apply(r, &self.controls))
-            .collect()
-    }
+fn world_point(frame: &PocketFrame, v: &Point) -> Point {
+    std::array::from_fn(|k| {
+        &frame.origin[k]
+            + &frame.x_axis[k] * &v[0]
+            + &frame.y_axis[k] * &v[1]
+            + &frame.normal[k] * &v[2]
+    })
 }
 
-fn apply(r: &Wide, controls: &[Point]) -> Point {
-    std::array::from_fn(|k| r.iter().map(|(&i, v)| v * &controls[i][k]).sum())
+impl Atlas {
+    /// Compact reference geometry. A trial change of spline control is
+    /// evaluated separately and never overwrites these certified nets.
+    pub fn net(&self, cell: &Cell) -> Vec<Point> {
+        cell.net
+            .iter()
+            .map(|p| world_point(&self.frame, p))
+            .collect()
+    }
 }
 
 /// A transverse-affine subspace. At a tip the coincident endpoint is one
@@ -82,10 +94,6 @@ struct Piece {
 }
 
 impl Piece {
-    fn width(&self, a: usize, i: usize) -> Q {
-        &self.bands[a][1][i] - &self.bands[a][0][i]
-    }
-
     fn volume(&self) -> Q {
         let mut p = derivative(&bernstein_to_power(&self.x));
         for [lo, hi] in &self.bands {
@@ -110,8 +118,9 @@ impl Piece {
             .collect()
     }
 
-    fn extract(&self, rows: &[Wide]) -> Cell {
-        let mut extraction = vec![];
+    fn extract(&self) -> Cell {
+        let rows = self.sites();
+        let mut net = vec![];
         if let Kind::Prism { right } = self.kind {
             // B_i^3(s) * [(1-r/s)L_i + (r/s)H_i] expands on the
             // simplex with weights (i-k)/i, k/i. The apex is shared.
@@ -120,25 +129,19 @@ impl Piece {
                 for k in 0..=i {
                     let t = Q::new(k.into(), i.max(1).into());
                     for z in 0..2 {
-                        let mut row = Wide::new();
-                        for (side, w) in [Q::one() - &t, t.clone()].iter().enumerate() {
-                            accumulate(
-                                &mut row,
-                                &rows[start + 2 * (side ^ usize::from(right)) + z],
-                                w,
-                            );
-                        }
-                        extraction.push(row);
+                        let lo = start + z + 2 * usize::from(right);
+                        let hi = start + z + 2 * usize::from(!right);
+                        net.push(bezier::evaluate(&[rows[lo].clone(), rows[hi].clone()], &t));
                     }
                 }
             }
         } else {
-            extraction = rows.to_vec();
+            net = rows;
         }
         Cell {
             kind: self.kind,
-            weights: vec![Q::one(); extraction.len()],
-            extraction,
+            weights: vec![Q::one(); net.len()],
+            net,
             sources: self.sources.clone(),
         }
     }
@@ -274,6 +277,8 @@ fn build(base: &Json, request: &TransverseProfileRequest, radius: Option<Q>) -> 
     let mut pieces = vec![];
     let mut joins = vec![];
     let mut prev = 0..0;
+    let mut stations = vec![];
+    let mut strips_by_cell = vec![];
     let rows = strips::<true, true>(&s, &b, &floor)?;
     let round = radius
         .map(|r| {
@@ -288,32 +293,13 @@ fn build(base: &Json, request: &TransverseProfileRequest, radius: Option<Q>) -> 
             let first = pieces.len();
             pieces.extend(partition(&row, j, &b, &floor, round.as_ref())?);
             let here = first..pieces.len();
+            strips_by_cell.resize(here.end, stations.len());
+            stations.push(pieces[first].x[0].clone());
             joins::connect(&pieces, prev, here.clone(), &mut joins)?;
             prev = here;
         }
     }
-    let (lift, free) = joins::basis(&pieces, &joins)?;
-    let sites: Vec<_> = pieces.iter().flat_map(Piece::sites).collect();
-    let mut local: Vec<_> = free.iter().map(|&i| sites[i].clone()).collect();
-    for (r, site) in lift.iter().zip(&sites) {
-        if r.values().sum::<Q>() != Q::one() || apply(r, &local) != *site {
-            return Err("mixed_basis_geometry_mismatch");
-        }
-    }
-    if let Some(cap) = &round {
-        cap.extend(&mut local);
-    }
-    let controls = local
-        .iter()
-        .map(|v| {
-            std::array::from_fn(|k| {
-                &frame.origin[k]
-                    + &frame.x_axis[k] * &v[0]
-                    + &frame.y_axis[k] * &v[1]
-                    + &frame.normal[k] * &v[2]
-            })
-        })
-        .collect();
+    stations.push(pieces.last().ok_or("mixed_empty")?.x[3].clone());
     let v: Q = pieces.iter().map(Piece::volume).sum();
     let (volume, volume_pi) = match &round {
         Some(r) => r.volume(v),
@@ -321,25 +307,18 @@ fn build(base: &Json, request: &TransverseProfileRequest, radius: Option<Q>) -> 
     };
     let cells: Vec<_> = pieces
         .into_iter()
-        .zip(lift.chunks_exact(16))
-        .map(|(p, r)| {
-            let mut cell = p.extract(r);
+        .map(|p| {
+            let mut cell = p.extract();
             if let Some(cap) = &round {
-                cap.warp(&p, &mut cell, free.len());
+                cap.warp(&p, &mut cell);
             }
             cell
         })
         .collect();
-    if cells.iter().any(|c| {
-        c.weights.len() != c.extraction.len()
-            || c.weights.iter().any(|w| !w.is_positive())
-            || c.extraction
-                .iter()
-                .any(|r| r.values().sum::<Q>() != Q::one())
-    }) {
-        return Err("mixed_invalid_extraction");
-    }
+    let (basis, controls) = local::build(&cells, &joins, &stations, strips_by_cell, frame)?;
     Ok(Atlas {
+        frame: frame.clone(),
+        basis,
         controls,
         cells,
         joins,

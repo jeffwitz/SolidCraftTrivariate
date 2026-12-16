@@ -34,13 +34,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Kind::Prism { right: true } => "right",
             Kind::Prism { right: false } => "left",
         };
-        for j in c
-            .extraction
-            .iter()
-            .flat_map(|r| r.keys())
-            .collect::<std::collections::BTreeSet<_>>()
-        {
-            support[*j] += 1;
+        for g in atlas.basis.groups[i] {
+            for j in 4 * g..4 * g + 4 {
+                support[j] += 1;
+            }
         }
         for (r, [x, y, z]) in atlas.net(c).iter().enumerate() {
             writeln!(out, "{i},{kind},{r},{x},{y},{z},{}", c.weights[r])?;
@@ -68,12 +65,18 @@ fn write_jets(
         a.cells.len(),
         a.joins.len()
     )?;
-    for (i, cell) in a.cells.iter().enumerate() {
-        for (r, row) in cell.extraction.iter().enumerate() {
-            for (j, v) in row {
-                writeln!(out, "E {i} {r} {j} {v}")?;
-            }
+    for s in &a.basis.spans {
+        write!(out, "S {} {}", s.range[0], s.range[1])?;
+        for v in s.rows.iter().flatten() {
+            write!(out, " {v}")?;
         }
+        writeln!(out)?;
+    }
+    for [[h, k], [d, e]] in &a.basis.bounds {
+        writeln!(out, "B {h} {k} {d} {e}")?;
+    }
+    for (i, [p, q, r, s]) in a.basis.groups.iter().enumerate() {
+        writeln!(out, "C {} {p} {q} {r} {s}", a.basis.strip[i])?;
     }
     for j in &a.joins {
         write!(out, "J {} {} {}", j.cells[0], j.cells[1], j.axis)?;

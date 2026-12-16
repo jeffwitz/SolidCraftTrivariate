@@ -20,7 +20,7 @@ fits. All subsequent identities are exact on the **fitted** charts.
 The lateral floor must lie beyond the entire bore, strictly inside the
 stock. Refuse flat end walls, unproved graph order or speed, bad attachments,
 missing overlap, unresolved turns, unmatched station coverage, unsupported
-edits, a failed exact lift, and insufficient clearance. A round requires the
+edits, an unproved projection enclosure or basis identity, and insufficient clearance. A round requires the
 local height to point up. Do not ignore a later operation. No B-rep fallback.
 
 ## How material is constructed
@@ -46,26 +46,77 @@ ten triangular coefficients per depth end. The apex has one control per
 end. The profile fits have nonzero projection speed even near physical
 turns, so this statement does not extend to an ideal vertical tangent.
 
-## Shared basis and limits
+## Local cubic basis
 
-The scalar space is cubic in the sweep coordinate and affine in each
-transverse interval, restricted to affine rows on the triangular lattice.
-At the apex the two rail values coincide. On a station the value and the
-physical projection derivative at fixed height and depth are bilinear.
-Equate their four coefficients via corner values on each overlap. Subtract
-the motion of both transverse intervals before dividing by sweep speed.
-On a rail match cubic traces, then cross-multiply the two width-scaled
-derivatives and equate every degree-six coefficient at both ends of the
-other transverse direction. This enforces C¹ in the physical reference
-volume, including the prism joins, wherever these charts are regular.
-Sharp exterior edges remain sharp.
+The 2D cross section can consist of several disconnected areas of material.
+A coefficient must not jump the gap just because the two areas have the
+same coordinate along the sweep. The first prototype assigned independent
+transverse-affine functions to each cell, then imposed physical first
+derivatives by global elimination. Along a chain of straight intervals,
+two adjacent affine functions with equal values and slopes are the same
+line. Varying interval widths impose still more identities on their cubic
+coefficients. The resulting signed basis could extend through most of the
+model. Pivot ordering alone cannot add missing local degrees of freedom.
 
-Exact sparse elimination gives the extraction from independent controls.
-Check the complete residual, partition of unity and coordinate reproduction.
-The lift can be signed and have long supports. This is a constrained mixed
-spline construction inspired by [Thomas et al.](https://doi.org/10.1016/j.cma.2022.115515).
-Nonnegative local U-spline bases and arbitrary topology remain open.
-Do not infer design freedom or mechanical accuracy from the rank.
+Use the actual sweep stations as simple interior knots, with four copies of
+each extreme. Let B_i be a cubic B-spline along the physical projection x
+in the orthonormal cutting frame. The construction verifies that the final
+rational Bernstein controls of every cell, including the round, stay inside
+its assigned x interval. Positive weights then give the same enclosure for
+the entire cell. No background grid, inverse map or redivision is needed.
+
+1. For each B_i collect the cells in its open support, at most **four**
+   consecutive intervals. Traverse only positive-area material joins inside
+   that set, including partial joins. Start one group per connected component
+   G. A connection outside this support cannot merge two groups.
+2. Enclose each G by the transverse height and depth bounds of its control
+   nets. Write a and b for the two affine coordinates normalized to those
+   bounds, and L(t) = (1-t,t).
+3. On G the four functions are B_i(x) L_j(a) L_k(b). Extend each by zero
+   outside its component. There are four active groups and **16 candidate
+   functions per cell**. The four control vectors of a group are the
+   corners of its transverse rectangle at the Greville coordinate
+   (t_{i+1}+t_{i+2}+t_{i+3})/3, transformed into the world frame.
+
+Each factor is nonnegative. The transverse products sum to one and recover
+physical height and depth separately in *each* component. The cubic basis
+sums to one and reproduces x by linear precision. The constructor checks
+these last two identities exactly in Bernstein coefficients. Thus the
+initial combination reproduces the fitted solid everywhere. In the interior
+of a cell the four cubic pieces are locally independent and the transverse
+products span the bilinear polynomials for each piece. Every group meets an
+open cell, so no additional dependency arises from the split.
+
+### Continuity and representation
+
+Two incident cells in the same interval use the very same groups. At an
+interior station three groups are shared, since both sides are joined on
+positive area. For those three functions the univariate values and first
+two physical derivatives agree. The departing and arriving functions have
+a triple zero. The constructor checks all these identities over rationals.
+Multiplication by the same transverse factors preserves all mixed partials
+through second order. This also covers overlaps smaller than a full side
+and the joins of the triangular prisms. The spatial spline functions are
+C² across regular internal faces. No external sharp edge has been rounded
+by the choice of basis. A point or edge contact alone is not a face join.
+
+The exact reference chart, including its rational round, is part of the
+representation. The basis is a factored pullback of local functions in
+physical coordinates onto these charts. A cubic in x need not be cubic in
+a chart parameter. The reference CSV and VTU keep the compact original
+Bézier degrees. They do not encode the control functions or an edited net.
+This is a geometry deformation space inspired by
+[Thomas et al.](https://doi.org/10.1016/j.cma.2022.115515). It is not a
+general U-spline construction or a complete triquadratic analysis space.
+
+Use `Atlas::shape` with tensor coordinates or genuine simplex coordinates
+times depth. It returns sparse exact multipliers for a trial control change.
+An edit must be validated separately before becoming design geometry.
+The locality bound counts **intervals**, not millimeters. One interval can
+be wide. The transverse dependence stays bilinear on each component, and
+two branches still connected inside a support can share controls. The
+contact rails of the upper round still need a separate analysis contract.
+
 
 ## Optional circular perimeter
 
@@ -82,8 +133,8 @@ For normalized top height t set
     height above layer base = R t + (l + m - l m) (1-t) D.
 
 This gives a quarter circle on each wall and the same radial inset at a
-miter. Add three scalar functions for these displacements to the extraction
-and store their linked radius vectors. The active nets have degree (3,3,2)
+miter. Apply the offsets in the reference nets before computing the
+transverse bounds. The active nets have degree (3,3,2)
 and positive rational weights. Value and first derivatives agree with the
 identity at the bottom, and the squared ramps have zero first derivative
 on their inner edges. For fixed t the horizontal mappings increase strictly
@@ -115,18 +166,28 @@ python3 tests/references/crossed_sweep_volume.py
 The CSV contains exact local Euclidean coefficients and weights. The VTU
 keeps Bézier hexahedra and wedges with binary64 coordinates. CellFamily
 values 0, 1 and 2 identify ordinary boxes, prisms and rounded boxes.
-The viewer receives independent nets. The optional diagnostic stream exports the sparse
-extraction and incidence windows for a second implementation. It evaluates
-the final weighted basis, differentiates by complex step, and inverts the
-two physical Jacobians at four interior points per join. It reports maximum
-position differences relative to the bounding box length, absolute basis
-value differences, and gradient differences divided by the greater of the
-largest gradient component on either side and the inverse box length.
-A binary64 discrepancy of 1e-8 or greater fails this diagnostic. The
-symbolic identities provide the proof over the regular open interfaces.
+The viewer receives independent nets. The optional diagnostic stream exports
+the factored extraction and incidence windows for a second implementation.
+It evaluates the rational geometry on both sides, checks orientation by
+complex differentiation and differentiates the spline factors in physical
+coordinates through second order at four interior points per join.
+It normalizes positions by the largest bounding box length L. For derivative
+order k, it divides the componentwise maximum difference by the greater of
+L^(-k) and the largest absolute component on either side. A binary64
+discrepancy of 1e-8 or greater fails this diagnostic. Symbolic identities
+provide the proof over the regular open interfaces.
 
 The tests cover the original pair of splines, changed depth, oversized
 round, invalid frame, mismatched entry, equal-radius cylinders with an
 analytic overlap, and 50 seeded diamond pairs with varying sizes, placement,
 rotation and scale, each with and without a round. Independent cubature
 of the exported nets is diagnostic. No stress or efficiency claim.
+
+The rounded replay also checks the material connectivity of each group
+and moves one control of a largest support by 0.1 mm. Its 49 incident cell
+interiors respond. The other 400 cells have no entry for this control.
+These counts are specific to this partition. The exact support bound
+depends on the number of cells in four consecutive strips. The comparison
+against the previous signed space at `85ee1fcf` uses identical reference
+nets. The wider median support and extra controls are a cost of replacing
+that space. This is not a change of basis inside the original span.

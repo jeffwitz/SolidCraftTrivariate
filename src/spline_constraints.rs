@@ -1,7 +1,5 @@
 //! Sparse exact elimination of homogeneous jet equations on scalar field coefficients.
 use crate::constraint_system::Ratio;
-use crate::exact::bezier::Q;
-use num_traits::Zero;
 use std::collections::BTreeMap;
 
 pub(crate) type Row = BTreeMap<usize, Ratio>;
@@ -521,72 +519,4 @@ pub(crate) fn evaluation_kernel(
         worst = worst.max(defect);
     }
     Ok((result, worst))
-}
-
-// Pivot in exact arithmetic on the largest remaining coefficient. Keep
-// fractions wide through back substitution and the residual check.
-pub(crate) type Wide = BTreeMap<usize, Q>;
-pub(crate) fn accumulate(row: &mut Wide, other: &Wide, factor: &Q) {
-    for (&i, v) in other {
-        let term = row.entry(i).or_default();
-        *term += factor * v;
-        if term.is_zero() {
-            row.remove(&i);
-        }
-    }
-}
-
-pub(crate) fn wide_kernel(n: usize, eq: &[Wide]) -> Result<(Vec<Wide>, Vec<usize>)> {
-    use num_traits::Signed;
-    let mut pivot: Vec<Option<Wide>> = vec![None; n];
-    let mut order: Vec<usize> = Vec::new();
-    let mut rank = vec![usize::MAX; n];
-    for equation in eq {
-        let mut row = equation.clone();
-        if row.keys().any(|&i| i >= n) {
-            return Err("wide jet index out of bounds");
-        }
-        row.retain(|_, v| !v.is_zero());
-        // A pivot can introduce only later pivots. Visit just those
-        // present in this sparse equation, in insertion order.
-        while let Some(&j) = row
-            .keys()
-            .filter(|&&id| pivot[id].is_some())
-            .min_by_key(|&&id| rank[id])
-        {
-            let v = row.remove(&j).unwrap();
-            accumulate(&mut row, pivot[j].as_ref().unwrap(), &v);
-        }
-        if let Some((&j, _)) = row.iter().max_by_key(|(_, x)| x.abs()) {
-            let d = -row.remove(&j).unwrap();
-            for x in row.values_mut() {
-                *x /= &d;
-            }
-            rank[j] = order.len();
-            order.push(j);
-            pivot[j] = Some(row);
-        }
-    }
-    let free = (0..n).filter(|&j| pivot[j].is_none()).collect::<Vec<_>>();
-    let mut map = vec![Wide::new(); n];
-    for (i, &j) in free.iter().enumerate() {
-        map[j].insert(i, Q::from_integer(1.into()));
-    }
-    for &j in order.iter().rev() {
-        let mut row = Wide::new();
-        for (&k, x) in pivot[j].as_ref().unwrap() {
-            accumulate(&mut row, &map[k], x);
-        }
-        map[j] = row;
-    }
-    for equation in eq {
-        let mut residual = Wide::new();
-        for (&j, x) in equation {
-            accumulate(&mut residual, &map[j], x);
-        }
-        if !residual.is_empty() {
-            return Err("nonzero wide jet residual");
-        }
-    }
-    Ok((map, free))
 }

@@ -83,18 +83,7 @@ impl Round {
         )
     }
 
-    // Three additional scalar functions g. Subtract each from one
-    // existing column so constants reproduce. The three vector controls
-    // relative to that column are the oriented radius vectors.
-    pub fn extend(&self, c: &mut Vec<Point>) {
-        for axis in 0..3 {
-            let mut end = c[0].clone();
-            end[axis] += &self.r;
-            c.push(end);
-        }
-    }
-
-    pub fn warp(&self, p: &Piece, cell: &mut Cell, first: usize) {
+    pub fn warp(&self, p: &Piece, cell: &mut Cell) {
         if p.bands[0][1][0] != self.bounds[1][1] {
             return;
         }
@@ -115,7 +104,7 @@ impl Round {
         if x == 0 && z == 0 {
             return;
         }
-        let base = std::mem::take(&mut cell.extraction);
+        let base = std::mem::take(&mut cell.net);
         cell.weights.clear();
         // Circle parameter u=t/(2-t). Common denominator w=1-t+t²/2.
         // Entries below are degree-three Bernstein coefficients times six
@@ -133,32 +122,27 @@ impl Round {
                     } else {
                         0
                     };
-                    let mut row = Wide::new();
+                    let mut point: Point = std::array::from_fn(|_| Q::zero());
                     for (dy, v) in [a, b].into_iter().enumerate() {
                         for (dz, u) in [2 - k, k].into_iter().enumerate() {
                             if v * u != 0 {
-                                accumulate(
-                                    &mut row,
-                                    &base[i * 4 + dy * 2 + dz],
-                                    &Q::new((v * u).into(), (2 * (a + b)).into()),
-                                );
+                                let w = Q::new((v * u).into(), (2 * (a + b)).into());
+                                for (p, c) in point.iter_mut().zip(&base[i * 4 + dy * 2 + dz]) {
+                                    *p += &w * c;
+                                }
                             }
                         }
                     }
                     // Raised ramps l/3, m/3. At a miter the height
                     // ramp is their union, so both faces use one circle.
-                    for (axis, w) in [3 * x * l * r, (3 * l + 3 * m - l * m) * h, 3 * z * m * r]
-                        .into_iter()
-                        .enumerate()
-                    {
-                        if w != 0 {
-                            let coeff = Q::new(w.into(), (9 * (a + b)).into());
-                            *row.entry(0).or_default() -= &coeff;
-                            row.insert(first + axis, coeff);
-                        }
+                    for (p, w) in point.iter_mut().zip([
+                        3 * x * l * r,
+                        (3 * l + 3 * m - l * m) * h,
+                        3 * z * m * r,
+                    ]) {
+                        *p += &self.r * Q::new(w.into(), (9 * (a + b)).into());
                     }
-                    row.retain(|_, q| !q.is_zero());
-                    cell.extraction.push(row);
+                    cell.net.push(point);
                     cell.weights.push(Q::new((a + b).into(), 6.into()));
                 }
             }

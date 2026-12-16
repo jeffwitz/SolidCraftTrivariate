@@ -52,6 +52,8 @@
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Refine a physical spline field automatically</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#choose-a-calculation">Choose a calculation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#read-the-stress-diagnostic">Read the stress diagnostic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#run-a-bounded-study">Run a bounded study</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choose-the-linear-solver">Choose the linear solver</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choose-the-solve-schedule">Choose the solve schedule</a></li>
@@ -105,6 +107,51 @@ base clamp, one constant traction on a different complete feature
 and a homogeneous isotropic material. Use a displacement job with
 order at least four and no refinement steps. Keep the model and the
 job unchanged. You need Rust, NumPy and SciPy.</p>
+<section id="choose-a-calculation">
+<h2>Choose a calculation<a class="headerlink" href="#choose-a-calculation" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Preview.</strong> Leave refinement flags unset. On an eligible native job the
+Rust route uses a uniform physical grid. Check that <code class="docutils literal notranslate"><span class="pre">field_basis</span></code> is
+<code class="docutils literal notranslate"><span class="pre">physical_q2_c1</span></code>. If <code class="docutils literal notranslate"><span class="pre">physical_grid_unavailable</span></code> records a preflight
+refusal, the fitted result uses a different approximation space.</p></li>
+<li><p><strong>Refine.</strong> Use <code class="docutils literal notranslate"><span class="pre">--adaptive-thb</span> <span class="pre">--max-dofs</span> <span class="pre">N</span></code> with a free displacement
+component budget. Start here to investigate a concentration. The driver
+can stop at the budget before the location or magnitude stabilizes.</p></li>
+<li><p><strong>Check integration.</strong> Add <code class="docutils literal notranslate"><span class="pre">--thb-schedule</span> <span class="pre">check-order</span></code> to the adaptive
+run to separate a change of quadrature from a change of space. Compare
+the same physical profiles. Record the solver, DOFs and elapsed time.</p></li>
+</ul>
+<p>Do not switch the field while comparing grids. For a known swept wall,
+<code class="docutils literal notranslate"><span class="pre">--thb-levels</span></code> alone selects a prescribed transverse hierarchy. It requires
+the sweep direction to be compatible with the clamp. It does not choose
+locations from the computed residual.</p>
+</section>
+<section id="read-the-stress-diagnostic">
+<h2>Read the stress diagnostic<a class="headerlink" href="#read-the-stress-diagnostic" title="Link to this heading"></a></h2>
+<p>The physical displacement lives on an immersed Cartesian spline grid. The
+native rational maps describe the integration domain. Geometry certification
+alone cannot certify a stress map. In <code class="docutils literal notranslate"><span class="pre">result.json</span></code>, compare three quantities.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">relative_residual</span></code> checks the algebraic solve on the selected space.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">equilibrium_indicator.indicator</span></code> measures a dimensionless residual
+inside the material and on free and loaded surfaces. Its two raw squared
+terms are <code class="docutils literal notranslate"><span class="pre">volume_squared</span></code> and <code class="docutils literal notranslate"><span class="pre">natural_squared</span></code>. A near-zero jump
+between smooth patches can coexist with poor local equilibrium.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">equilibrium_leaf</span></code> lists normalized contributions on the actual
+mechanical leaves. The square root of the sum of their squares gives
+the global indicator. See <a class="reference internal" href="../reference/cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a> for the
+derivation and the limitations of surface sampling.</p></li>
+</ul>
+<p>In the exported VTU, color by <strong>equilibrium_leaf</strong> to locate regions to
+inspect, then compare the same stress profile on a finer grid. Each display
+cell samples one mechanical leaf. Several cells may sample the same leaf
+and narrow leaves can be missed. Never sum the visualization values.</p>
+<p><strong>Interpretation.</strong> An indicator of 0.1 does not mean 10% stress error.
+No indicator here establishes convergence at a sharp edge. The optional
+post-processor shows the global value beside the contour and warns about
+unverified peaks. A new archive without a diagnostic starts on displacement.
+Older archives may reopen directly on stress with equilibrium unavailable.</p>
+</section>
 <section id="run-a-bounded-study">
 <h2>Run a bounded study<a class="headerlink" href="#run-a-bounded-study" title="Link to this heading"></a></h2>
 <p>From the project root, choose a fresh output directory. This example

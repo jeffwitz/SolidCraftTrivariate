@@ -11,7 +11,17 @@ use std::{
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let source = fs::read_to_string(env::args().nth(1).ok_or("supply the operation history")?)?;
-    let atlas = from_operations(&parse(&source)?)?;
+    let input = parse(&source)?;
+    let atlas = from_operations(&input)?;
+    if let Some(flag) = env::args().nth(2) {
+        if flag != "--jets" {
+            return Err("expected --jets".into());
+        }
+        let edit = &input.field("edits")?.items()?[0];
+        let frame = edit.field("request")?.field("frame")?;
+        write_jets(&atlas, frame)?;
+        return Ok(());
+    }
     let prisms = atlas.cells.iter().filter(|c| c.kind != Kind::Hex).count();
     let partial = atlas.joins.iter().filter(|j| j.partial).count();
     let mut support = vec![0; atlas.controls.len()];
@@ -41,4 +51,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     eprintln!("{} hex, {prisms} prism, {} interfaces including {partial} partial, {} basis controls, median/max support {}/{} cells, {:.9} mm^3",
         atlas.cells.len()-prisms,atlas.joins.len(),support.len(),support[support.len()/2],support.last().unwrap(),(atlas.volume.to_f64().ok_or("volume range")?+atlas.volume_pi.to_f64().ok_or("volume range")?*std::f64::consts::PI));
     Ok(())
+}
+
+// Optional diagnostic stream for the independent two-sided trace check.
+// No solver, geometry serialization or downstream API relies on this dump.
+fn write_jets(
+    a: &solidcraft_trivariate::section_patches::mixed_sweep::Atlas,
+    frame: &solidcraft_trivariate::json::Json,
+) -> io::Result<()> {
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    writeln!(out, "{frame}")?;
+    writeln!(
+        out,
+        "{} {} {}",
+        a.controls.len(),
+        a.cells.len(),
+        a.joins.len()
+    )?;
+    for (i, cell) in a.cells.iter().enumerate() {
+        for (r, row) in cell.extraction.iter().enumerate() {
+            for (j, v) in row {
+                writeln!(out, "E {i} {r} {j} {v}")?;
+            }
+        }
+    }
+    for j in &a.joins {
+        write!(out, "J {} {} {}", j.cells[0], j.cells[1], j.axis)?;
+        if let Some(window) = &j.window {
+            for v in window.iter().flatten() {
+                write!(out, " {v}")?;
+            }
+        }
+        writeln!(out)?;
+    }
+    out.flush()
 }

@@ -106,6 +106,8 @@ mkdir -p "$out"
 unzip -p docs/results/crossed-localization/inputs.zip feature.json > "$out/feature.json"
 cargo run --locked --release --example mixed_sweep -- "$out/feature.json" > "$out/cells.csv"
 python3 scripts/experiments/mixed_sweep_vtu.py "$out/cells.csv" "$out/Croisement.vtu" --integrate
+cargo run --locked --release --example mixed_sweep -- "$out/feature.json" --jets |
+    OPENBLAS_NUM_THREADS=1 python3 scripts/experiments/mixed_sweep_jets.py "$out/cells.csv"
 cargo test --locked --release --test mixed_sweep -- --include-ignored
 python3 tests/references/crossed_sweep_volume.py
 ```
@@ -113,7 +115,15 @@ python3 tests/references/crossed_sweep_volume.py
 The CSV contains exact local Euclidean coefficients and weights. The VTU
 keeps Bézier hexahedra and wedges with binary64 coordinates. CellFamily
 values 0, 1 and 2 identify ordinary boxes, prisms and rounded boxes.
-The viewer receives independent nets. Shared basis relations stay in Rust.
+The viewer receives independent nets. The optional diagnostic stream exports the sparse
+extraction and incidence windows for a second implementation. It evaluates
+the final weighted basis, differentiates by complex step, and inverts the
+two physical Jacobians at four interior points per join. It reports maximum
+position differences relative to the bounding box length, absolute basis
+value differences, and gradient differences divided by the greater of the
+largest gradient component on either side and the inverse box length.
+A binary64 discrepancy of 1e-8 or greater fails this diagnostic. The
+symbolic identities provide the proof over the regular open interfaces.
 
 The tests cover the original pair of splines, changed depth, oversized
 round, invalid frame, mismatched entry, equal-radius cylinders with an

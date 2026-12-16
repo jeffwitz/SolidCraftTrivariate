@@ -911,180 +911,181 @@
 <a href=#908 id=908 data-nosnippet>908</a>                            }
 <a href=#909 id=909 data-nosnippet>909</a>                        }
 <a href=#910 id=910 data-nosnippet>910</a>                    }
-<a href=#911 id=911 data-nosnippet>911</a>                    selection.wall_feature.starts_with(<span class="string">"outer/"</span>) &amp;&amp; actual == expected
-<a href=#912 id=912 data-nosnippet>912</a>                }
-<a href=#913 id=913 data-nosnippet>913</a>            }
-<a href=#914 id=914 data-nosnippet>914</a>            NativeOperation::TransverseProfile { request } =&gt; {
-<a href=#915 id=915 data-nosnippet>915</a>                <span class="kw">let </span>wall = <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, request.contour);
-<a href=#916 id=916 data-nosnippet>916</a>                body.boundary_regions.iter().any(|r| r.feature == wall)
-<a href=#917 id=917 data-nosnippet>917</a>            }
-<a href=#918 id=918 data-nosnippet>918</a>            NativeOperation::ThroughCut { request } =&gt; {
-<a href=#919 id=919 data-nosnippet>919</a>                <span class="kw">let </span>feature = <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, request.cut.contour);
-<a href=#920 id=920 data-nosnippet>920</a>                body.boundary_regions.iter().any(|r| r.feature == feature)
-<a href=#921 id=921 data-nosnippet>921</a>            }
-<a href=#922 id=922 data-nosnippet>922</a>            NativeOperation::BlindPocket { request } =&gt; {
-<a href=#923 id=923 data-nosnippet>923</a>                <span class="kw">let </span>wall = <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, request.pocket.contour);
-<a href=#924 id=924 data-nosnippet>924</a>                <span class="kw">let </span>floor = <span class="macro">format!</span>(<span class="string">"feature/{}/floor"</span>, request.pocket.contour);
-<a href=#925 id=925 data-nosnippet>925</a>                <span class="kw">let </span>same_source = |region: &amp;&amp;<span class="kw">crate</span>::nurbs_body::DesignBoundaryRegion| {
-<a href=#926 id=926 data-nosnippet>926</a>                    region.lineage.field(<span class="string">"operation_id"</span>).and_then(Json::text)
-<a href=#927 id=927 data-nosnippet>927</a>                        == <span class="prelude-val">Ok</span>(request.pocket.operation_id.as_str())
-<a href=#928 id=928 data-nosnippet>928</a>                        &amp;&amp; region
-<a href=#929 id=929 data-nosnippet>929</a>                            .lineage
-<a href=#930 id=930 data-nosnippet>930</a>                            .field(<span class="string">"sketch_entity_id"</span>)
-<a href=#931 id=931 data-nosnippet>931</a>                            .and_then(Json::text)
-<a href=#932 id=932 data-nosnippet>932</a>                            == <span class="prelude-val">Ok</span>(request.pocket.entity.as_str())
-<a href=#933 id=933 data-nosnippet>933</a>                };
-<a href=#934 id=934 data-nosnippet>934</a>                <span class="kw">let </span>wall_present = body.boundary_regions.iter().filter(same_source).any(|r| {
-<a href=#935 id=935 data-nosnippet>935</a>                    r.feature == wall
-<a href=#936 id=936 data-nosnippet>936</a>                        &amp;&amp; <span class="macro">matches!</span>(
-<a href=#937 id=937 data-nosnippet>937</a>                            r.lineage.field(<span class="string">"role"</span>).and_then(Json::text),
-<a href=#938 id=938 data-nosnippet>938</a>                            <span class="prelude-val">Ok</span>(<span class="string">"blind_wall" </span>| <span class="string">"cap_fillet" </span>| <span class="string">"cap_chamfer"</span>)
-<a href=#939 id=939 data-nosnippet>939</a>                        )
-<a href=#940 id=940 data-nosnippet>940</a>                });
-<a href=#941 id=941 data-nosnippet>941</a>                <span class="kw">let </span>floor_present = body.boundary_regions.iter().filter(same_source).any(|r| {
-<a href=#942 id=942 data-nosnippet>942</a>                    r.feature == floor
-<a href=#943 id=943 data-nosnippet>943</a>                        &amp;&amp; r.lineage.field(<span class="string">"role"</span>).and_then(Json::text) == <span class="prelude-val">Ok</span>(<span class="string">"blind_floor"</span>)
-<a href=#944 id=944 data-nosnippet>944</a>                });
-<a href=#945 id=945 data-nosnippet>945</a>                <span class="kw">let </span>entry_present = request.entry_region.as_ref().is_some_and(|feature| {
-<a href=#946 id=946 data-nosnippet>946</a>                    body.boundary_regions.iter().any(|region| {
-<a href=#947 id=947 data-nosnippet>947</a>                        <span class="kw-2">&amp;</span>region.feature == feature
-<a href=#948 id=948 data-nosnippet>948</a>                            &amp;&amp; <span class="kw">super</span>::native_history::design_face_identity(region).as_deref()
-<a href=#949 id=949 data-nosnippet>949</a>                                == <span class="prelude-val">Ok</span>(request.entry_face_identity.as_str())
-<a href=#950 id=950 data-nosnippet>950</a>                    })
-<a href=#951 id=951 data-nosnippet>951</a>                });
-<a href=#952 id=952 data-nosnippet>952</a>                wall_present &amp;&amp; floor_present &amp;&amp; entry_present
-<a href=#953 id=953 data-nosnippet>953</a>            }
-<a href=#954 id=954 data-nosnippet>954</a>        };
-<a href=#955 id=955 data-nosnippet>955</a>        <span class="kw">if </span>!present {
-<a href=#956 id=956 data-nosnippet>956</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_state_misses_an_edit"</span>);
-<a href=#957 id=957 data-nosnippet>957</a>        }
-<a href=#958 id=958 data-nosnippet>958</a>    }
-<a href=#959 id=959 data-nosnippet>959</a>    <span class="prelude-val">Ok</span>(())
-<a href=#960 id=960 data-nosnippet>960</a>}
-<a href=#961 id=961 data-nosnippet>961</a>
-<a href=#962 id=962 data-nosnippet>962</a><span class="doccomment">/// The reference embedded in the host document.
-<a href=#963 id=963 data-nosnippet>963</a></span><span class="kw">pub fn </span>reference_json(uuid: <span class="kw-2">&amp;</span>str, revision: <span class="kw-2">&amp;</span>str, host_feature: <span class="prelude-ty">Option</span>&lt;u64&gt;) -&gt; Json {
-<a href=#964 id=964 data-nosnippet>964</a>    object([
-<a href=#965 id=965 data-nosnippet>965</a>        (<span class="string">"schema"</span>, Json::String(REFERENCE_SCHEMA.into())),
-<a href=#966 id=966 data-nosnippet>966</a>        (<span class="string">"uuid"</span>, Json::String(uuid.into())),
-<a href=#967 id=967 data-nosnippet>967</a>        (<span class="string">"revision"</span>, Json::String(revision.into())),
-<a href=#968 id=968 data-nosnippet>968</a>        (
-<a href=#969 id=969 data-nosnippet>969</a>            <span class="string">"host_feature"</span>,
-<a href=#970 id=970 data-nosnippet>970</a>            host_feature.map_or(Json::Null, |id| Json::Number(id.to_string())),
-<a href=#971 id=971 data-nosnippet>971</a>        ),
-<a href=#972 id=972 data-nosnippet>972</a>    ])
-<a href=#973 id=973 data-nosnippet>973</a>}
-<a href=#974 id=974 data-nosnippet>974</a>
-<a href=#975 id=975 data-nosnippet>975</a><span class="doccomment">/// A parsed reference: UUID, revision digest, bound host feature.
-<a href=#976 id=976 data-nosnippet>976</a></span><span class="attr">#[derive(Clone, Debug, PartialEq, Eq)]
-<a href=#977 id=977 data-nosnippet>977</a></span><span class="kw">pub struct </span>FeatureReference {
-<a href=#978 id=978 data-nosnippet>978</a>    <span class="kw">pub </span>uuid: String,
-<a href=#979 id=979 data-nosnippet>979</a>    <span class="kw">pub </span>revision: String,
-<a href=#980 id=980 data-nosnippet>980</a>    <span class="kw">pub </span>host_feature: <span class="prelude-ty">Option</span>&lt;u64&gt;,
-<a href=#981 id=981 data-nosnippet>981</a>}
-<a href=#982 id=982 data-nosnippet>982</a>
-<a href=#983 id=983 data-nosnippet>983</a><span class="kw">pub fn </span>is_reference(value: <span class="kw-2">&amp;</span>Json) -&gt; bool {
-<a href=#984 id=984 data-nosnippet>984</a>    value.field(<span class="string">"schema"</span>).and_then(Json::text) == <span class="prelude-val">Ok</span>(REFERENCE_SCHEMA)
-<a href=#985 id=985 data-nosnippet>985</a>}
-<a href=#986 id=986 data-nosnippet>986</a>
-<a href=#987 id=987 data-nosnippet>987</a><span class="kw">pub fn </span>reference_from_json(value: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;FeatureReference&gt; {
-<a href=#988 id=988 data-nosnippet>988</a>    value.keys(<span class="kw-2">&amp;</span>[<span class="string">"schema"</span>, <span class="string">"uuid"</span>, <span class="string">"revision"</span>, <span class="string">"host_feature"</span>])<span class="question-mark">?</span>;
-<a href=#989 id=989 data-nosnippet>989</a>    <span class="kw">if </span>!is_reference(value) {
-<a href=#990 id=990 data-nosnippet>990</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_unknown_reference"</span>);
-<a href=#991 id=991 data-nosnippet>991</a>    }
-<a href=#992 id=992 data-nosnippet>992</a>    <span class="kw">let </span>revision = value.field(<span class="string">"revision"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>.to_owned();
-<a href=#993 id=993 data-nosnippet>993</a>    <span class="kw">let </span>uuid = value.field(<span class="string">"uuid"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>.to_owned();
-<a href=#994 id=994 data-nosnippet>994</a>    <span class="kw">let </span>safe = |s: <span class="kw-2">&amp;</span>str| {
-<a href=#995 id=995 data-nosnippet>995</a>        !s.is_empty()
-<a href=#996 id=996 data-nosnippet>996</a>            &amp;&amp; s.chars()
-<a href=#997 id=997 data-nosnippet>997</a>                .all(|c| c.is_ascii_alphanumeric() || c == <span class="string">'-' </span>|| c == <span class="string">':'</span>)
-<a href=#998 id=998 data-nosnippet>998</a>    };
-<a href=#999 id=999 data-nosnippet>999</a>    <span class="kw">if </span>!safe(<span class="kw-2">&amp;</span>uuid) || !revision.starts_with(<span class="string">"sha256:"</span>) || !safe(<span class="kw-2">&amp;</span>revision) {
-<a href=#1000 id=1000 data-nosnippet>1000</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_invalid_reference"</span>);
-<a href=#1001 id=1001 data-nosnippet>1001</a>    }
-<a href=#1002 id=1002 data-nosnippet>1002</a>    <span class="prelude-val">Ok</span>(FeatureReference {
-<a href=#1003 id=1003 data-nosnippet>1003</a>        uuid,
-<a href=#1004 id=1004 data-nosnippet>1004</a>        revision,
-<a href=#1005 id=1005 data-nosnippet>1005</a>        host_feature: <span class="kw">match </span>value.field(<span class="string">"host_feature"</span>)<span class="question-mark">? </span>{
-<a href=#1006 id=1006 data-nosnippet>1006</a>            Json::Null =&gt; <span class="prelude-val">None</span>,
-<a href=#1007 id=1007 data-nosnippet>1007</a>            v =&gt; <span class="prelude-val">Some</span>(v.number()<span class="question-mark">?</span>),
-<a href=#1008 id=1008 data-nosnippet>1008</a>        },
-<a href=#1009 id=1009 data-nosnippet>1009</a>    })
-<a href=#1010 id=1010 data-nosnippet>1010</a>}
-<a href=#1011 id=1011 data-nosnippet>1011</a>
-<a href=#1012 id=1012 data-nosnippet>1012</a><span class="doccomment">/// Sidecar path of a revision (immutable, content addressed). Flat at the
-<a href=#1013 id=1013 data-nosnippet>1013</a>/// companion root: the host writes files only into existing folders and the
-<a href=#1014 id=1014 data-nosnippet>1014</a>/// plugin cannot create one.
-<a href=#1015 id=1015 data-nosnippet>1015</a></span><span class="kw">pub fn </span>revision_path(uuid: <span class="kw-2">&amp;</span>str, revision: <span class="kw-2">&amp;</span>str) -&gt; String {
-<a href=#1016 id=1016 data-nosnippet>1016</a>    <span class="macro">format!</span>(
-<a href=#1017 id=1017 data-nosnippet>1017</a>        <span class="string">"native-{uuid}-{}.json"</span>,
-<a href=#1018 id=1018 data-nosnippet>1018</a>        revision.trim_start_matches(<span class="string">"sha256:"</span>)
-<a href=#1019 id=1019 data-nosnippet>1019</a>    )
-<a href=#1020 id=1020 data-nosnippet>1020</a>}
-<a href=#1021 id=1021 data-nosnippet>1021</a>
-<a href=#1022 id=1022 data-nosnippet>1022</a><span class="doccomment">/// Read a revision text after checking its digest against the reference.
-<a href=#1023 id=1023 data-nosnippet>1023</a></span><span class="kw">pub fn </span>verified_revision(text: <span class="kw-2">&amp;</span>str, reference: <span class="kw-2">&amp;</span>FeatureReference) -&gt; <span class="prelude-ty">Result</span>&lt;NativeFeature&gt; {
-<a href=#1024 id=1024 data-nosnippet>1024</a>    <span class="kw">if </span><span class="kw">crate</span>::digest::sha256_hex(text.as_bytes()) != reference.revision {
-<a href=#1025 id=1025 data-nosnippet>1025</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_revision_digest_mismatch"</span>);
-<a href=#1026 id=1026 data-nosnippet>1026</a>    }
-<a href=#1027 id=1027 data-nosnippet>1027</a>    <span class="kw">let </span>json = <span class="kw">crate</span>::json::parse(text).map_err(|<span class="kw">_</span>| <span class="string">"native_feature_revision_unreadable"</span>)<span class="question-mark">?</span>;
-<a href=#1028 id=1028 data-nosnippet>1028</a>    <span class="kw">let </span>feature = NativeFeature::from_json(<span class="kw-2">&amp;</span>json)<span class="question-mark">?</span>;
-<a href=#1029 id=1029 data-nosnippet>1029</a>    <span class="kw">if </span>feature.uuid != reference.uuid {
-<a href=#1030 id=1030 data-nosnippet>1030</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_uuid_mismatch"</span>);
-<a href=#1031 id=1031 data-nosnippet>1031</a>    }
-<a href=#1032 id=1032 data-nosnippet>1032</a>    <span class="prelude-val">Ok</span>(feature)
-<a href=#1033 id=1033 data-nosnippet>1033</a>}
-<a href=#1034 id=1034 data-nosnippet>1034</a>
-<a href=#1035 id=1035 data-nosnippet>1035</a><span class="doccomment">/// Sidecar path of the identity claim of a UUID (written once, when the
-<a href=#1036 id=1036 data-nosnippet>1036</a>/// UUID is allocated; flat, as `revision_path`).
-<a href=#1037 id=1037 data-nosnippet>1037</a></span><span class="kw">pub fn </span>identity_path(uuid: <span class="kw-2">&amp;</span>str) -&gt; String {
-<a href=#1038 id=1038 data-nosnippet>1038</a>    <span class="macro">format!</span>(<span class="string">"native-{uuid}-identity.json"</span>)
-<a href=#1039 id=1039 data-nosnippet>1039</a>}
-<a href=#1040 id=1040 data-nosnippet>1040</a>
-<a href=#1041 id=1041 data-nosnippet>1041</a><span class="doccomment">/// The identity claim written at `identity_path(uuid)`.
-<a href=#1042 id=1042 data-nosnippet>1042</a></span><span class="kw">pub fn </span>identity_json(uuid: <span class="kw-2">&amp;</span>str) -&gt; String {
-<a href=#1043 id=1043 data-nosnippet>1043</a>    object([
-<a href=#1044 id=1044 data-nosnippet>1044</a>        (<span class="string">"schema"</span>, Json::String(IDENTITY_SCHEMA.into())),
-<a href=#1045 id=1045 data-nosnippet>1045</a>        (<span class="string">"uuid"</span>, Json::String(uuid.into())),
-<a href=#1046 id=1046 data-nosnippet>1046</a>    ])
-<a href=#1047 id=1047 data-nosnippet>1047</a>    .to_string()
-<a href=#1048 id=1048 data-nosnippet>1048</a>}
-<a href=#1049 id=1049 data-nosnippet>1049</a>
-<a href=#1050 id=1050 data-nosnippet>1050</a><span class="doccomment">/// The first UUID of the sequence derived from `seed` (`seed`, then
-<a href=#1051 id=1051 data-nosnippet>1051</a>/// `seed|1`, `seed|2`, ...) whose identity claim is not already present
-<a href=#1052 id=1052 data-nosnippet>1052</a>/// (`claimed(path)`). The host gives the plugin no entropy source, so
-<a href=#1053 id=1053 data-nosnippet>1053</a>/// uniqueness holds among the features allocated in one companion
-<a href=#1054 id=1054 data-nosnippet>1054</a>/// directory: two independent features with the same definition and the
-<a href=#1055 id=1055 data-nosnippet>1055</a>/// same host timeline get different UUIDs. A copied document carries the
-<a href=#1056 id=1056 data-nosnippet>1056</a>/// same reference (same lineage); its revisions stay content addressed.
-<a href=#1057 id=1057 data-nosnippet>1057</a></span><span class="kw">pub fn </span>allocate_uuid(seed: <span class="kw-2">&amp;</span>[u8], <span class="kw-2">mut </span>claimed: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>str) -&gt; bool) -&gt; String {
-<a href=#1058 id=1058 data-nosnippet>1058</a>    (<span class="number">0u64</span>..)
-<a href=#1059 id=1059 data-nosnippet>1059</a>        .map(|k| {
-<a href=#1060 id=1060 data-nosnippet>1060</a>            <span class="kw">let </span><span class="kw-2">mut </span>s = seed.to_vec();
-<a href=#1061 id=1061 data-nosnippet>1061</a>            <span class="kw">if </span>k &gt; <span class="number">0 </span>{
-<a href=#1062 id=1062 data-nosnippet>1062</a>                s.extend_from_slice(<span class="macro">format!</span>(<span class="string">"|{k}"</span>).as_bytes());
-<a href=#1063 id=1063 data-nosnippet>1063</a>            }
-<a href=#1064 id=1064 data-nosnippet>1064</a>            derived_uuid(<span class="kw-2">&amp;</span>s)
-<a href=#1065 id=1065 data-nosnippet>1065</a>        })
-<a href=#1066 id=1066 data-nosnippet>1066</a>        .find(|uuid| !claimed(<span class="kw-2">&amp;</span>identity_path(uuid)))
-<a href=#1067 id=1067 data-nosnippet>1067</a>        .expect(<span class="string">"an unbounded sequence has an unclaimed UUID"</span>)
-<a href=#1068 id=1068 data-nosnippet>1068</a>}
-<a href=#1069 id=1069 data-nosnippet>1069</a>
-<a href=#1070 id=1070 data-nosnippet>1070</a><span class="doccomment">/// A UUID (RFC 9562 version 8 layout) derived from a digest of `seed`.
-<a href=#1071 id=1071 data-nosnippet>1071</a></span><span class="kw">pub fn </span>derived_uuid(seed: <span class="kw-2">&amp;</span>[u8]) -&gt; String {
-<a href=#1072 id=1072 data-nosnippet>1072</a>    <span class="kw">let </span>d = <span class="kw">crate</span>::digest::sha256(seed);
-<a href=#1073 id=1073 data-nosnippet>1073</a>    <span class="kw">let </span><span class="kw-2">mut </span>b = [<span class="number">0u8</span>; <span class="number">16</span>];
-<a href=#1074 id=1074 data-nosnippet>1074</a>    b.copy_from_slice(<span class="kw-2">&amp;</span>d[..<span class="number">16</span>]);
-<a href=#1075 id=1075 data-nosnippet>1075</a>    b[<span class="number">6</span>] = (b[<span class="number">6</span>] &amp; <span class="number">0x0f</span>) | <span class="number">0x80</span>;
-<a href=#1076 id=1076 data-nosnippet>1076</a>    b[<span class="number">8</span>] = (b[<span class="number">8</span>] &amp; <span class="number">0x3f</span>) | <span class="number">0x80</span>;
-<a href=#1077 id=1077 data-nosnippet>1077</a>    <span class="kw">let </span>h: String = b.iter().map(|x| <span class="macro">format!</span>(<span class="string">"{x:02x}"</span>)).collect();
-<a href=#1078 id=1078 data-nosnippet>1078</a>    <span class="macro">format!</span>(
-<a href=#1079 id=1079 data-nosnippet>1079</a>        <span class="string">"{}-{}-{}-{}-{}"</span>,
-<a href=#1080 id=1080 data-nosnippet>1080</a>        <span class="kw-2">&amp;</span>h[<span class="number">0</span>..<span class="number">8</span>],
-<a href=#1081 id=1081 data-nosnippet>1081</a>        <span class="kw-2">&amp;</span>h[<span class="number">8</span>..<span class="number">12</span>],
-<a href=#1082 id=1082 data-nosnippet>1082</a>        <span class="kw-2">&amp;</span>h[<span class="number">12</span>..<span class="number">16</span>],
-<a href=#1083 id=1083 data-nosnippet>1083</a>        <span class="kw-2">&amp;</span>h[<span class="number">16</span>..<span class="number">20</span>],
-<a href=#1084 id=1084 data-nosnippet>1084</a>        <span class="kw-2">&amp;</span>h[<span class="number">20</span>..<span class="number">32</span>]
-<a href=#1085 id=1085 data-nosnippet>1085</a>    )
-<a href=#1086 id=1086 data-nosnippet>1086</a>}
+<a href=#911 id=911 data-nosnippet>911</a>                    <span class="kw">super</span>::native_history::selective_wall(body, <span class="kw-2">&amp;</span>selection.wall_feature)
+<a href=#912 id=912 data-nosnippet>912</a>                        &amp;&amp; actual == expected
+<a href=#913 id=913 data-nosnippet>913</a>                }
+<a href=#914 id=914 data-nosnippet>914</a>            }
+<a href=#915 id=915 data-nosnippet>915</a>            NativeOperation::TransverseProfile { request } =&gt; {
+<a href=#916 id=916 data-nosnippet>916</a>                <span class="kw">let </span>wall = <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, request.contour);
+<a href=#917 id=917 data-nosnippet>917</a>                body.boundary_regions.iter().any(|r| r.feature == wall)
+<a href=#918 id=918 data-nosnippet>918</a>            }
+<a href=#919 id=919 data-nosnippet>919</a>            NativeOperation::ThroughCut { request } =&gt; {
+<a href=#920 id=920 data-nosnippet>920</a>                <span class="kw">let </span>feature = <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, request.cut.contour);
+<a href=#921 id=921 data-nosnippet>921</a>                body.boundary_regions.iter().any(|r| r.feature == feature)
+<a href=#922 id=922 data-nosnippet>922</a>            }
+<a href=#923 id=923 data-nosnippet>923</a>            NativeOperation::BlindPocket { request } =&gt; {
+<a href=#924 id=924 data-nosnippet>924</a>                <span class="kw">let </span>wall = <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, request.pocket.contour);
+<a href=#925 id=925 data-nosnippet>925</a>                <span class="kw">let </span>floor = <span class="macro">format!</span>(<span class="string">"feature/{}/floor"</span>, request.pocket.contour);
+<a href=#926 id=926 data-nosnippet>926</a>                <span class="kw">let </span>same_source = |region: &amp;&amp;<span class="kw">crate</span>::nurbs_body::DesignBoundaryRegion| {
+<a href=#927 id=927 data-nosnippet>927</a>                    region.lineage.field(<span class="string">"operation_id"</span>).and_then(Json::text)
+<a href=#928 id=928 data-nosnippet>928</a>                        == <span class="prelude-val">Ok</span>(request.pocket.operation_id.as_str())
+<a href=#929 id=929 data-nosnippet>929</a>                        &amp;&amp; region
+<a href=#930 id=930 data-nosnippet>930</a>                            .lineage
+<a href=#931 id=931 data-nosnippet>931</a>                            .field(<span class="string">"sketch_entity_id"</span>)
+<a href=#932 id=932 data-nosnippet>932</a>                            .and_then(Json::text)
+<a href=#933 id=933 data-nosnippet>933</a>                            == <span class="prelude-val">Ok</span>(request.pocket.entity.as_str())
+<a href=#934 id=934 data-nosnippet>934</a>                };
+<a href=#935 id=935 data-nosnippet>935</a>                <span class="kw">let </span>wall_present = body.boundary_regions.iter().filter(same_source).any(|r| {
+<a href=#936 id=936 data-nosnippet>936</a>                    r.feature == wall
+<a href=#937 id=937 data-nosnippet>937</a>                        &amp;&amp; <span class="macro">matches!</span>(
+<a href=#938 id=938 data-nosnippet>938</a>                            r.lineage.field(<span class="string">"role"</span>).and_then(Json::text),
+<a href=#939 id=939 data-nosnippet>939</a>                            <span class="prelude-val">Ok</span>(<span class="string">"blind_wall" </span>| <span class="string">"cap_fillet" </span>| <span class="string">"cap_chamfer"</span>)
+<a href=#940 id=940 data-nosnippet>940</a>                        )
+<a href=#941 id=941 data-nosnippet>941</a>                });
+<a href=#942 id=942 data-nosnippet>942</a>                <span class="kw">let </span>floor_present = body.boundary_regions.iter().filter(same_source).any(|r| {
+<a href=#943 id=943 data-nosnippet>943</a>                    r.feature == floor
+<a href=#944 id=944 data-nosnippet>944</a>                        &amp;&amp; r.lineage.field(<span class="string">"role"</span>).and_then(Json::text) == <span class="prelude-val">Ok</span>(<span class="string">"blind_floor"</span>)
+<a href=#945 id=945 data-nosnippet>945</a>                });
+<a href=#946 id=946 data-nosnippet>946</a>                <span class="kw">let </span>entry_present = request.entry_region.as_ref().is_some_and(|feature| {
+<a href=#947 id=947 data-nosnippet>947</a>                    body.boundary_regions.iter().any(|region| {
+<a href=#948 id=948 data-nosnippet>948</a>                        <span class="kw-2">&amp;</span>region.feature == feature
+<a href=#949 id=949 data-nosnippet>949</a>                            &amp;&amp; <span class="kw">super</span>::native_history::design_face_identity(region).as_deref()
+<a href=#950 id=950 data-nosnippet>950</a>                                == <span class="prelude-val">Ok</span>(request.entry_face_identity.as_str())
+<a href=#951 id=951 data-nosnippet>951</a>                    })
+<a href=#952 id=952 data-nosnippet>952</a>                });
+<a href=#953 id=953 data-nosnippet>953</a>                wall_present &amp;&amp; floor_present &amp;&amp; entry_present
+<a href=#954 id=954 data-nosnippet>954</a>            }
+<a href=#955 id=955 data-nosnippet>955</a>        };
+<a href=#956 id=956 data-nosnippet>956</a>        <span class="kw">if </span>!present {
+<a href=#957 id=957 data-nosnippet>957</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_state_misses_an_edit"</span>);
+<a href=#958 id=958 data-nosnippet>958</a>        }
+<a href=#959 id=959 data-nosnippet>959</a>    }
+<a href=#960 id=960 data-nosnippet>960</a>    <span class="prelude-val">Ok</span>(())
+<a href=#961 id=961 data-nosnippet>961</a>}
+<a href=#962 id=962 data-nosnippet>962</a>
+<a href=#963 id=963 data-nosnippet>963</a><span class="doccomment">/// The reference embedded in the host document.
+<a href=#964 id=964 data-nosnippet>964</a></span><span class="kw">pub fn </span>reference_json(uuid: <span class="kw-2">&amp;</span>str, revision: <span class="kw-2">&amp;</span>str, host_feature: <span class="prelude-ty">Option</span>&lt;u64&gt;) -&gt; Json {
+<a href=#965 id=965 data-nosnippet>965</a>    object([
+<a href=#966 id=966 data-nosnippet>966</a>        (<span class="string">"schema"</span>, Json::String(REFERENCE_SCHEMA.into())),
+<a href=#967 id=967 data-nosnippet>967</a>        (<span class="string">"uuid"</span>, Json::String(uuid.into())),
+<a href=#968 id=968 data-nosnippet>968</a>        (<span class="string">"revision"</span>, Json::String(revision.into())),
+<a href=#969 id=969 data-nosnippet>969</a>        (
+<a href=#970 id=970 data-nosnippet>970</a>            <span class="string">"host_feature"</span>,
+<a href=#971 id=971 data-nosnippet>971</a>            host_feature.map_or(Json::Null, |id| Json::Number(id.to_string())),
+<a href=#972 id=972 data-nosnippet>972</a>        ),
+<a href=#973 id=973 data-nosnippet>973</a>    ])
+<a href=#974 id=974 data-nosnippet>974</a>}
+<a href=#975 id=975 data-nosnippet>975</a>
+<a href=#976 id=976 data-nosnippet>976</a><span class="doccomment">/// A parsed reference: UUID, revision digest, bound host feature.
+<a href=#977 id=977 data-nosnippet>977</a></span><span class="attr">#[derive(Clone, Debug, PartialEq, Eq)]
+<a href=#978 id=978 data-nosnippet>978</a></span><span class="kw">pub struct </span>FeatureReference {
+<a href=#979 id=979 data-nosnippet>979</a>    <span class="kw">pub </span>uuid: String,
+<a href=#980 id=980 data-nosnippet>980</a>    <span class="kw">pub </span>revision: String,
+<a href=#981 id=981 data-nosnippet>981</a>    <span class="kw">pub </span>host_feature: <span class="prelude-ty">Option</span>&lt;u64&gt;,
+<a href=#982 id=982 data-nosnippet>982</a>}
+<a href=#983 id=983 data-nosnippet>983</a>
+<a href=#984 id=984 data-nosnippet>984</a><span class="kw">pub fn </span>is_reference(value: <span class="kw-2">&amp;</span>Json) -&gt; bool {
+<a href=#985 id=985 data-nosnippet>985</a>    value.field(<span class="string">"schema"</span>).and_then(Json::text) == <span class="prelude-val">Ok</span>(REFERENCE_SCHEMA)
+<a href=#986 id=986 data-nosnippet>986</a>}
+<a href=#987 id=987 data-nosnippet>987</a>
+<a href=#988 id=988 data-nosnippet>988</a><span class="kw">pub fn </span>reference_from_json(value: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;FeatureReference&gt; {
+<a href=#989 id=989 data-nosnippet>989</a>    value.keys(<span class="kw-2">&amp;</span>[<span class="string">"schema"</span>, <span class="string">"uuid"</span>, <span class="string">"revision"</span>, <span class="string">"host_feature"</span>])<span class="question-mark">?</span>;
+<a href=#990 id=990 data-nosnippet>990</a>    <span class="kw">if </span>!is_reference(value) {
+<a href=#991 id=991 data-nosnippet>991</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_unknown_reference"</span>);
+<a href=#992 id=992 data-nosnippet>992</a>    }
+<a href=#993 id=993 data-nosnippet>993</a>    <span class="kw">let </span>revision = value.field(<span class="string">"revision"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>.to_owned();
+<a href=#994 id=994 data-nosnippet>994</a>    <span class="kw">let </span>uuid = value.field(<span class="string">"uuid"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>.to_owned();
+<a href=#995 id=995 data-nosnippet>995</a>    <span class="kw">let </span>safe = |s: <span class="kw-2">&amp;</span>str| {
+<a href=#996 id=996 data-nosnippet>996</a>        !s.is_empty()
+<a href=#997 id=997 data-nosnippet>997</a>            &amp;&amp; s.chars()
+<a href=#998 id=998 data-nosnippet>998</a>                .all(|c| c.is_ascii_alphanumeric() || c == <span class="string">'-' </span>|| c == <span class="string">':'</span>)
+<a href=#999 id=999 data-nosnippet>999</a>    };
+<a href=#1000 id=1000 data-nosnippet>1000</a>    <span class="kw">if </span>!safe(<span class="kw-2">&amp;</span>uuid) || !revision.starts_with(<span class="string">"sha256:"</span>) || !safe(<span class="kw-2">&amp;</span>revision) {
+<a href=#1001 id=1001 data-nosnippet>1001</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_invalid_reference"</span>);
+<a href=#1002 id=1002 data-nosnippet>1002</a>    }
+<a href=#1003 id=1003 data-nosnippet>1003</a>    <span class="prelude-val">Ok</span>(FeatureReference {
+<a href=#1004 id=1004 data-nosnippet>1004</a>        uuid,
+<a href=#1005 id=1005 data-nosnippet>1005</a>        revision,
+<a href=#1006 id=1006 data-nosnippet>1006</a>        host_feature: <span class="kw">match </span>value.field(<span class="string">"host_feature"</span>)<span class="question-mark">? </span>{
+<a href=#1007 id=1007 data-nosnippet>1007</a>            Json::Null =&gt; <span class="prelude-val">None</span>,
+<a href=#1008 id=1008 data-nosnippet>1008</a>            v =&gt; <span class="prelude-val">Some</span>(v.number()<span class="question-mark">?</span>),
+<a href=#1009 id=1009 data-nosnippet>1009</a>        },
+<a href=#1010 id=1010 data-nosnippet>1010</a>    })
+<a href=#1011 id=1011 data-nosnippet>1011</a>}
+<a href=#1012 id=1012 data-nosnippet>1012</a>
+<a href=#1013 id=1013 data-nosnippet>1013</a><span class="doccomment">/// Sidecar path of a revision (immutable, content addressed). Flat at the
+<a href=#1014 id=1014 data-nosnippet>1014</a>/// companion root: the host writes files only into existing folders and the
+<a href=#1015 id=1015 data-nosnippet>1015</a>/// plugin cannot create one.
+<a href=#1016 id=1016 data-nosnippet>1016</a></span><span class="kw">pub fn </span>revision_path(uuid: <span class="kw-2">&amp;</span>str, revision: <span class="kw-2">&amp;</span>str) -&gt; String {
+<a href=#1017 id=1017 data-nosnippet>1017</a>    <span class="macro">format!</span>(
+<a href=#1018 id=1018 data-nosnippet>1018</a>        <span class="string">"native-{uuid}-{}.json"</span>,
+<a href=#1019 id=1019 data-nosnippet>1019</a>        revision.trim_start_matches(<span class="string">"sha256:"</span>)
+<a href=#1020 id=1020 data-nosnippet>1020</a>    )
+<a href=#1021 id=1021 data-nosnippet>1021</a>}
+<a href=#1022 id=1022 data-nosnippet>1022</a>
+<a href=#1023 id=1023 data-nosnippet>1023</a><span class="doccomment">/// Read a revision text after checking its digest against the reference.
+<a href=#1024 id=1024 data-nosnippet>1024</a></span><span class="kw">pub fn </span>verified_revision(text: <span class="kw-2">&amp;</span>str, reference: <span class="kw-2">&amp;</span>FeatureReference) -&gt; <span class="prelude-ty">Result</span>&lt;NativeFeature&gt; {
+<a href=#1025 id=1025 data-nosnippet>1025</a>    <span class="kw">if </span><span class="kw">crate</span>::digest::sha256_hex(text.as_bytes()) != reference.revision {
+<a href=#1026 id=1026 data-nosnippet>1026</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_revision_digest_mismatch"</span>);
+<a href=#1027 id=1027 data-nosnippet>1027</a>    }
+<a href=#1028 id=1028 data-nosnippet>1028</a>    <span class="kw">let </span>json = <span class="kw">crate</span>::json::parse(text).map_err(|<span class="kw">_</span>| <span class="string">"native_feature_revision_unreadable"</span>)<span class="question-mark">?</span>;
+<a href=#1029 id=1029 data-nosnippet>1029</a>    <span class="kw">let </span>feature = NativeFeature::from_json(<span class="kw-2">&amp;</span>json)<span class="question-mark">?</span>;
+<a href=#1030 id=1030 data-nosnippet>1030</a>    <span class="kw">if </span>feature.uuid != reference.uuid {
+<a href=#1031 id=1031 data-nosnippet>1031</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"native_feature_uuid_mismatch"</span>);
+<a href=#1032 id=1032 data-nosnippet>1032</a>    }
+<a href=#1033 id=1033 data-nosnippet>1033</a>    <span class="prelude-val">Ok</span>(feature)
+<a href=#1034 id=1034 data-nosnippet>1034</a>}
+<a href=#1035 id=1035 data-nosnippet>1035</a>
+<a href=#1036 id=1036 data-nosnippet>1036</a><span class="doccomment">/// Sidecar path of the identity claim of a UUID (written once, when the
+<a href=#1037 id=1037 data-nosnippet>1037</a>/// UUID is allocated; flat, as `revision_path`).
+<a href=#1038 id=1038 data-nosnippet>1038</a></span><span class="kw">pub fn </span>identity_path(uuid: <span class="kw-2">&amp;</span>str) -&gt; String {
+<a href=#1039 id=1039 data-nosnippet>1039</a>    <span class="macro">format!</span>(<span class="string">"native-{uuid}-identity.json"</span>)
+<a href=#1040 id=1040 data-nosnippet>1040</a>}
+<a href=#1041 id=1041 data-nosnippet>1041</a>
+<a href=#1042 id=1042 data-nosnippet>1042</a><span class="doccomment">/// The identity claim written at `identity_path(uuid)`.
+<a href=#1043 id=1043 data-nosnippet>1043</a></span><span class="kw">pub fn </span>identity_json(uuid: <span class="kw-2">&amp;</span>str) -&gt; String {
+<a href=#1044 id=1044 data-nosnippet>1044</a>    object([
+<a href=#1045 id=1045 data-nosnippet>1045</a>        (<span class="string">"schema"</span>, Json::String(IDENTITY_SCHEMA.into())),
+<a href=#1046 id=1046 data-nosnippet>1046</a>        (<span class="string">"uuid"</span>, Json::String(uuid.into())),
+<a href=#1047 id=1047 data-nosnippet>1047</a>    ])
+<a href=#1048 id=1048 data-nosnippet>1048</a>    .to_string()
+<a href=#1049 id=1049 data-nosnippet>1049</a>}
+<a href=#1050 id=1050 data-nosnippet>1050</a>
+<a href=#1051 id=1051 data-nosnippet>1051</a><span class="doccomment">/// The first UUID of the sequence derived from `seed` (`seed`, then
+<a href=#1052 id=1052 data-nosnippet>1052</a>/// `seed|1`, `seed|2`, ...) whose identity claim is not already present
+<a href=#1053 id=1053 data-nosnippet>1053</a>/// (`claimed(path)`). The host gives the plugin no entropy source, so
+<a href=#1054 id=1054 data-nosnippet>1054</a>/// uniqueness holds among the features allocated in one companion
+<a href=#1055 id=1055 data-nosnippet>1055</a>/// directory: two independent features with the same definition and the
+<a href=#1056 id=1056 data-nosnippet>1056</a>/// same host timeline get different UUIDs. A copied document carries the
+<a href=#1057 id=1057 data-nosnippet>1057</a>/// same reference (same lineage); its revisions stay content addressed.
+<a href=#1058 id=1058 data-nosnippet>1058</a></span><span class="kw">pub fn </span>allocate_uuid(seed: <span class="kw-2">&amp;</span>[u8], <span class="kw-2">mut </span>claimed: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>str) -&gt; bool) -&gt; String {
+<a href=#1059 id=1059 data-nosnippet>1059</a>    (<span class="number">0u64</span>..)
+<a href=#1060 id=1060 data-nosnippet>1060</a>        .map(|k| {
+<a href=#1061 id=1061 data-nosnippet>1061</a>            <span class="kw">let </span><span class="kw-2">mut </span>s = seed.to_vec();
+<a href=#1062 id=1062 data-nosnippet>1062</a>            <span class="kw">if </span>k &gt; <span class="number">0 </span>{
+<a href=#1063 id=1063 data-nosnippet>1063</a>                s.extend_from_slice(<span class="macro">format!</span>(<span class="string">"|{k}"</span>).as_bytes());
+<a href=#1064 id=1064 data-nosnippet>1064</a>            }
+<a href=#1065 id=1065 data-nosnippet>1065</a>            derived_uuid(<span class="kw-2">&amp;</span>s)
+<a href=#1066 id=1066 data-nosnippet>1066</a>        })
+<a href=#1067 id=1067 data-nosnippet>1067</a>        .find(|uuid| !claimed(<span class="kw-2">&amp;</span>identity_path(uuid)))
+<a href=#1068 id=1068 data-nosnippet>1068</a>        .expect(<span class="string">"an unbounded sequence has an unclaimed UUID"</span>)
+<a href=#1069 id=1069 data-nosnippet>1069</a>}
+<a href=#1070 id=1070 data-nosnippet>1070</a>
+<a href=#1071 id=1071 data-nosnippet>1071</a><span class="doccomment">/// A UUID (RFC 9562 version 8 layout) derived from a digest of `seed`.
+<a href=#1072 id=1072 data-nosnippet>1072</a></span><span class="kw">pub fn </span>derived_uuid(seed: <span class="kw-2">&amp;</span>[u8]) -&gt; String {
+<a href=#1073 id=1073 data-nosnippet>1073</a>    <span class="kw">let </span>d = <span class="kw">crate</span>::digest::sha256(seed);
+<a href=#1074 id=1074 data-nosnippet>1074</a>    <span class="kw">let </span><span class="kw-2">mut </span>b = [<span class="number">0u8</span>; <span class="number">16</span>];
+<a href=#1075 id=1075 data-nosnippet>1075</a>    b.copy_from_slice(<span class="kw-2">&amp;</span>d[..<span class="number">16</span>]);
+<a href=#1076 id=1076 data-nosnippet>1076</a>    b[<span class="number">6</span>] = (b[<span class="number">6</span>] &amp; <span class="number">0x0f</span>) | <span class="number">0x80</span>;
+<a href=#1077 id=1077 data-nosnippet>1077</a>    b[<span class="number">8</span>] = (b[<span class="number">8</span>] &amp; <span class="number">0x3f</span>) | <span class="number">0x80</span>;
+<a href=#1078 id=1078 data-nosnippet>1078</a>    <span class="kw">let </span>h: String = b.iter().map(|x| <span class="macro">format!</span>(<span class="string">"{x:02x}"</span>)).collect();
+<a href=#1079 id=1079 data-nosnippet>1079</a>    <span class="macro">format!</span>(
+<a href=#1080 id=1080 data-nosnippet>1080</a>        <span class="string">"{}-{}-{}-{}-{}"</span>,
+<a href=#1081 id=1081 data-nosnippet>1081</a>        <span class="kw-2">&amp;</span>h[<span class="number">0</span>..<span class="number">8</span>],
+<a href=#1082 id=1082 data-nosnippet>1082</a>        <span class="kw-2">&amp;</span>h[<span class="number">8</span>..<span class="number">12</span>],
+<a href=#1083 id=1083 data-nosnippet>1083</a>        <span class="kw-2">&amp;</span>h[<span class="number">12</span>..<span class="number">16</span>],
+<a href=#1084 id=1084 data-nosnippet>1084</a>        <span class="kw-2">&amp;</span>h[<span class="number">16</span>..<span class="number">20</span>],
+<a href=#1085 id=1085 data-nosnippet>1085</a>        <span class="kw-2">&amp;</span>h[<span class="number">20</span>..<span class="number">32</span>]
+<a href=#1086 id=1086 data-nosnippet>1086</a>    )
+<a href=#1087 id=1087 data-nosnippet>1087</a>}
 </code></pre></div></section></main></body></html>

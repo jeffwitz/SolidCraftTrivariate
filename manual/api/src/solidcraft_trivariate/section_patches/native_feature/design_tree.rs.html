@@ -319,17 +319,33 @@
 <a href=#316 id=316 data-nosnippet>316</a>                    NativeOperation::TransverseProfile { request: r } =&gt; {
 <a href=#317 id=317 data-nosnippet>317</a>                        r.depth = rational(lengths[<span class="number">0</span>])
 <a href=#318 id=318 data-nosnippet>318</a>                    }
-<a href=#319 id=319 data-nosnippet>319</a>                    NativeOperation::StockJunction { operation, .. }
-<a href=#320 id=320 data-nosnippet>320</a>                    | NativeOperation::CapTreatment { operation, .. }
-<a href=#321 id=321 data-nosnippet>321</a>                    | NativeOperation::PassageRound { operation, .. } =&gt; {
-<a href=#322 id=322 data-nosnippet>322</a>                        <span class="kw-2">*</span>operation = replace_edge(<span class="kw-2">*</span>operation, lengths)<span class="question-mark">?
-<a href=#323 id=323 data-nosnippet>323</a>                    </span>}
-<a href=#324 id=324 data-nosnippet>324</a>                }
-<a href=#325 id=325 data-nosnippet>325</a>                next.history
-<a href=#326 id=326 data-nosnippet>326</a>                    .replace_operation(i, op, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>SectionSource(<span class="kw-2">&amp;</span>next.section)))<span class="question-mark">?</span>;
-<a href=#327 id=327 data-nosnippet>327</a>            }
-<a href=#328 id=328 data-nosnippet>328</a>        }
-<a href=#329 id=329 data-nosnippet>329</a>        <span class="prelude-val">Ok</span>(next)
-<a href=#330 id=330 data-nosnippet>330</a>    }
-<a href=#331 id=331 data-nosnippet>331</a>}
+<a href=#319 id=319 data-nosnippet>319</a>                    NativeOperation::CapTreatment {
+<a href=#320 id=320 data-nosnippet>320</a>                        selection,
+<a href=#321 id=321 data-nosnippet>321</a>                        entities,
+<a href=#322 id=322 data-nosnippet>322</a>                        operation,
+<a href=#323 id=323 data-nosnippet>323</a>                    } <span class="kw">if </span>!entities.is_empty() =&gt; {
+<a href=#324 id=324 data-nosnippet>324</a>                        <span class="comment">// A size edit can reverse the order of two round
+<a href=#325 id=325 data-nosnippet>325</a>                        // profiles. Recompose the original selection just
+<a href=#326 id=326 data-nosnippet>326</a>                        // as for a pick, then replay any later openings.
+<a href=#327 id=327 data-nosnippet>327</a>                        </span>next.continue_cap(
+<a href=#328 id=328 data-nosnippet>328</a>                            <span class="kw">super</span>::contour_of(<span class="kw-2">&amp;</span>selection.wall_feature)<span class="question-mark">?</span>,
+<a href=#329 id=329 data-nosnippet>329</a>                            selection.upper,
+<a href=#330 id=330 data-nosnippet>330</a>                            replace_edge(<span class="kw-2">*</span>operation, lengths)<span class="question-mark">?</span>,
+<a href=#331 id=331 data-nosnippet>331</a>                            entities.clone(),
+<a href=#332 id=332 data-nosnippet>332</a>                        )<span class="question-mark">?</span>;
+<a href=#333 id=333 data-nosnippet>333</a>                        <span class="kw">return </span><span class="prelude-val">Ok</span>(next);
+<a href=#334 id=334 data-nosnippet>334</a>                    }
+<a href=#335 id=335 data-nosnippet>335</a>                    NativeOperation::StockJunction { operation, .. }
+<a href=#336 id=336 data-nosnippet>336</a>                    | NativeOperation::CapTreatment { operation, .. }
+<a href=#337 id=337 data-nosnippet>337</a>                    | NativeOperation::PassageRound { operation, .. } =&gt; {
+<a href=#338 id=338 data-nosnippet>338</a>                        <span class="kw-2">*</span>operation = replace_edge(<span class="kw-2">*</span>operation, lengths)<span class="question-mark">?
+<a href=#339 id=339 data-nosnippet>339</a>                    </span>}
+<a href=#340 id=340 data-nosnippet>340</a>                }
+<a href=#341 id=341 data-nosnippet>341</a>                next.history
+<a href=#342 id=342 data-nosnippet>342</a>                    .replace_operation(i, op, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>SectionSource(<span class="kw-2">&amp;</span>next.section)))<span class="question-mark">?</span>;
+<a href=#343 id=343 data-nosnippet>343</a>            }
+<a href=#344 id=344 data-nosnippet>344</a>        }
+<a href=#345 id=345 data-nosnippet>345</a>        <span class="prelude-val">Ok</span>(next)
+<a href=#346 id=346 data-nosnippet>346</a>    }
+<a href=#347 id=347 data-nosnippet>347</a>}
 </code></pre></div></section></main></body></html>

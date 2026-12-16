@@ -86,7 +86,7 @@ pub(super) fn compose(
     operation: EdgeOperation,
     w_split: &Q,
     physical_chamfer: bool,
-    small: Option<&Q>,
+    meridian: Option<&super::unequal::Meridian>,
 ) -> Result<Composed> {
     let [a, b] = super::sizes(operation)?;
     let z_cap = e.z[usize::from(upper)].clone();
@@ -124,14 +124,9 @@ pub(super) fn compose(
             continue;
         }
         let (z0, z1) = (e.z_of(w0), e.z_of(w1));
-        if let Some(r) = small {
+        if let Some(profile) = meridian {
             use num_traits::Signed;
-            shared[s] = Some(super::unequal::segment(
-                &(&z0 - &z_cap).abs(),
-                &(&z1 - &z_cap).abs(),
-                r,
-                &b,
-            )?);
+            shared[s] = Some(profile.segment(&(&z0 - &z_cap).abs(), &(&z1 - &z_cap).abs())?);
             factors.push(None);
             continue;
         }
@@ -175,10 +170,10 @@ pub(super) fn compose(
                         &poly::scale(&seg.depth, &q(if upper { -1 } else { 1 })),
                     );
                     let diff = poly::sub(&height, &poly::scale(&z, &w.recip()));
-                    let offset = poly::mul(&seg.offset, &seg.weight);
+                    let offset = &seg.weighted_offset;
                     [
-                        poly::add(&poly::mul(&factor, &x1), &poly::scale(&offset, hx)),
-                        poly::add(&poly::mul(&factor, &y1), &poly::scale(&offset, hy)),
+                        poly::add(&poly::mul(&factor, &x1), &poly::scale(offset, hx)),
+                        poly::add(&poly::mul(&factor, &y1), &poly::scale(offset, hy)),
                         poly::add(&z, &poly::scale(&diff, s)),
                         target,
                     ]

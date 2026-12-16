@@ -8,6 +8,13 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+- For overflow on adjacent unequal end rounds, see
+  [shared profiles](../capabilities/selective-stock-edges.md#integer-budget-during-cap-replay)
+  and `native_cap/unequal.rs`. Always check the later operations on the
+  same parent. The exact determinant lives in `exact/tensor_jacobian.rs`.
+  Run the three-incident-edge tests and verify the WASM instruction budget
+  on the complete history.
+
 - For [curved rims](../capabilities/selective-stock-edges.md#curved-sketch-rims)
   use `scripts/headless_plugin/curved_edges.py` and the `curve_cap::`
   regressions. Read `native_cap/selective.rs` for tangent expansion and

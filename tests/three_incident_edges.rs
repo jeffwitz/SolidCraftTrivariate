@@ -277,8 +277,7 @@ fn three_at_once_then_resize_one_rail() {
 
 // From a SolidCraft sketch with a tangent exterior arc, circular hole
 // and cubic through contour. Only the original section is needed.
-#[test]
-fn longitudinal_edit_replays_prior_fitted_hole_overflow() {
+fn treated_plate() -> NativeFeature {
     let source = solidcraft_trivariate::json::parse(include_str!(
         "regressions/three_edge_replay/plate.json"
     ))
@@ -297,6 +296,13 @@ fn longitudinal_edit_replays_prior_fitted_hole_overflow() {
         .cap_edit("sketch1-hole1", true, op(2, false))
         .unwrap();
     before.cap_edit("sketch1-hole2", true, op(2, true)).unwrap();
+    before
+}
+
+#[test]
+fn longitudinal_edit_replays_prior_fitted_hole_overflow() {
+    let contour = "sketch1-outline";
+    let mut before = treated_plate();
     // Both quarter-size operations also need the common node retry.
     // A dyadic denominator alone can overflow the protected trace.
     for operation in [op(2, true), op(1, true), op(1, false)] {
@@ -333,5 +339,79 @@ fn longitudinal_edit_replays_prior_fitted_hole_overflow() {
         Ok(_) => check(&before),
         Err("native_cap_cell_inconclusive") => assert_eq!(before.revision(), revision),
         Err(e) => panic!("unexpected failure on the fitted contour: {e}"),
+    }
+}
+
+// Preserve the assignments on both holes when adding an adjoining end
+// round with a different radius. The selection identifies one original
+// sketch edge even when SolidCraft presents several smaller fragments.
+#[test]
+fn unequal_end_rounds_keep_both_treated_openings() {
+    let before = treated_plate();
+    let contour = "sketch1-outline";
+    let original = before.to_json();
+    for size in [1, 4] {
+        let mut f = before.clone();
+        let picks = f.cap_chain(contour, true, &["l1".into()], true).unwrap();
+        assert_eq!(picks, ["l1"]);
+        f.continue_cap(contour, true, op(size, true), picks)
+            .unwrap();
+        assert_eq!(f.edits().len(), before.edits().len() + 1);
+        for old in before.edits() {
+            assert!(f.edits().iter().any(|e| e.operation == old.operation));
+        }
+        check(&f);
+        let saved = f.to_json();
+        // Editing in the tree can move a profile across its neighbour.
+        // Locate it by lineage again after the order changes.
+        let front = |g: &NativeFeature| {
+            g.design_rows()
+                .unwrap()
+                .iter()
+                .position(|row| row.target.ends_with("+ l1"))
+                .unwrap()
+        };
+        let other = if size == 1 { 4 } else { 1 };
+        let resized = f
+            .with_design_lengths(front(&f), &[other * 250_000])
+            .unwrap();
+        let mut direct = before.clone();
+        direct
+            .continue_cap(contour, true, op(other, true), vec!["l1".into()])
+            .unwrap();
+        assert_eq!(resized.body(), direct.body());
+        assert_eq!(resized.edits().len(), f.edits().len());
+        assert!(f.with_design_lengths(front(&f), &[25_000_000]).is_err());
+        assert_eq!(f.to_json(), saved);
+        assert!(f
+            .continue_cap(contour, true, op(100, true), vec!["l1".into()])
+            .is_err());
+        assert_eq!(f.to_json(), saved);
+    }
+    assert_eq!(before.to_json(), original);
+}
+
+// A shared axial profile alone is insufficient here. The fitted opening
+// and the outer strip must also admit one gauge for the stored net.
+#[test]
+fn adjacent_rounds_replay_spline_directions_in_the_same_gauge() {
+    let before = treated_plate();
+    for numerator in [30, 40, 60, 125] {
+        let mut f = before.clone();
+        let operation = EdgeOperation::Fillet {
+            radius_mm: RationalMeasure {
+                numerator,
+                denominator: 100,
+            },
+        };
+        f.continue_cap("sketch1-outline", true, operation, vec!["l1".into()])
+            .unwrap();
+        assert_eq!(f.edits().len(), before.edits().len() + 1);
+        assert!(f
+            .design_rows()
+            .unwrap()
+            .iter()
+            .any(|r| r.target.ends_with("+ l1") && r.ticks == [numerator * 10_000]));
+        check(&f);
     }
 }

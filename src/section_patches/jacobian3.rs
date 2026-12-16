@@ -101,158 +101,6 @@ impl Poly {
     }
 }
 
-fn int_binomial(n: usize, k: usize) -> u64 {
-    (0..k).fold(1u64, |r, i| r * (n - i) as u64 / (i + 1) as u64)
-}
-
-/// Integer tensor polynomial in the scaled Bernstein basis (coefficients
-/// times `C(d0,i) C(d1,j) C(d2,k)`, same signs): products are plain
-/// convolutions, so the determinant is computed without rationals.
-#[derive(Clone)]
-struct Scaled {
-    d: [usize; 3],
-    c: Vec<BigInt>,
-}
-
-impl Scaled {
-    fn index(d: [usize; 3], i: usize, j: usize, k: usize) -> usize {
-        (i * (d[1] + 1) + j) * (d[2] + 1) + k
-    }
-
-    fn weight(d: [usize; 3], i: usize, j: usize, k: usize) -> BigInt {
-        BigInt::from(int_binomial(d[0], i))
-            * BigInt::from(int_binomial(d[1], j))
-            * BigInt::from(int_binomial(d[2], k))
-    }
-
-    /// From Bernstein coefficients (integers) of degrees `d`.
-    fn from_bernstein(d: [usize; 3], b: &[BigInt]) -> Scaled {
-        let mut c = Vec::with_capacity(b.len());
-        for i in 0..=d[0] {
-            for j in 0..=d[1] {
-                for k in 0..=d[2] {
-                    c.push(&b[Self::index(d, i, j, k)] * Self::weight(d, i, j, k));
-                }
-            }
-        }
-        Scaled { d, c }
-    }
-
-    /// Partial derivative of a Bernstein polynomial with integer
-    /// coefficients `b` of degrees `d`, in the scaled basis.
-    fn derivative(d: [usize; 3], b: &[BigInt], axis: usize) -> Scaled {
-        let mut nd = d;
-        nd[axis] -= 1;
-        let n = BigInt::from(d[axis]);
-        let mut out = Vec::with_capacity((nd[0] + 1) * (nd[1] + 1) * (nd[2] + 1));
-        for i in 0..=nd[0] {
-            for j in 0..=nd[1] {
-                for k in 0..=nd[2] {
-                    let mut hi = [i, j, k];
-                    hi[axis] += 1;
-                    out.push(
-                        (&b[Self::index(d, hi[0], hi[1], hi[2])] - &b[Self::index(d, i, j, k)])
-                            * &n,
-                    );
-                }
-            }
-        }
-        Self::from_bernstein(nd, &out)
-    }
-
-    fn product(&self, other: &Scaled) -> Scaled {
-        let d = [0, 1, 2].map(|a| self.d[a] + other.d[a]);
-        let mut c = vec![BigInt::zero(); (d[0] + 1) * (d[1] + 1) * (d[2] + 1)];
-        for i in 0..=self.d[0] {
-            for j in 0..=self.d[1] {
-                for k in 0..=self.d[2] {
-                    let a = &self.c[Self::index(self.d, i, j, k)];
-                    if a.is_zero() {
-                        continue;
-                    }
-                    for l in 0..=other.d[0] {
-                        for m in 0..=other.d[1] {
-                            for n in 0..=other.d[2] {
-                                let b = &other.c[Self::index(other.d, l, m, n)];
-                                if !b.is_zero() {
-                                    c[Self::index(d, i + l, j + m, k + n)] += a * b;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Scaled { d, c }
-    }
-
-    fn add(&self, other: &Scaled, sign: i32) -> Scaled {
-        assert_eq!(self.d, other.d, "terms of equal degrees");
-        Scaled {
-            d: self.d,
-            c: self
-                .c
-                .iter()
-                .zip(&other.c)
-                .map(|(a, b)| if sign > 0 { a + b } else { a - b })
-                .collect(),
-        }
-    }
-
-    /// The Bernstein form times the least common multiple of the binomial
-    /// weights (a positive integer), for the sign checks and subdivision.
-    fn to_poly(&self) -> Poly {
-        use num_integer::Integer;
-        let d = self.d;
-        let mut weights = Vec::with_capacity(self.c.len());
-        let mut lcm = BigInt::from(1);
-        for i in 0..=d[0] {
-            for j in 0..=d[1] {
-                for k in 0..=d[2] {
-                    let w = Self::weight(d, i, j, k);
-                    lcm = lcm.lcm(&w);
-                    weights.push(w);
-                }
-            }
-        }
-        let c = self
-            .c
-            .iter()
-            .zip(&weights)
-            .map(|(v, w)| v * (&lcm / w))
-            .collect();
-        Poly { d, c }
-    }
-}
-
-fn det3(a: [&Scaled; 3], b: [&Scaled; 3], c: [&Scaled; 3]) -> Scaled {
-    let m = |x: &Scaled, y: &Scaled| x.product(y);
-    let t1 = m(a[0], &m(b[1], c[2]).add(&m(b[2], c[1]), -1));
-    let t2 = m(a[1], &m(b[0], c[2]).add(&m(b[2], c[0]), -1));
-    let t3 = m(a[2], &m(b[0], c[1]).add(&m(b[1], c[0]), -1));
-    t1.add(&t2, -1).add(&t3, 1)
-}
-
-/// `det` of four homogeneous 4-vectors (rows), by expansion along the
-/// first row.
-fn det4(rows: [&[Scaled; 4]; 4]) -> Scaled {
-    let mut total: Option<Scaled> = None;
-    for col in 0..4 {
-        let keep: Vec<usize> = (0..4).filter(|&c| c != col).collect();
-        let minor = det3(
-            [&rows[1][keep[0]], &rows[1][keep[1]], &rows[1][keep[2]]],
-            [&rows[2][keep[0]], &rows[2][keep[1]], &rows[2][keep[2]]],
-            [&rows[3][keep[0]], &rows[3][keep[1]], &rows[3][keep[2]]],
-        );
-        let term = rows[0][col].product(&minor);
-        total = Some(match total {
-            None => term,
-            Some(t) => t.add(&term, if col % 2 == 0 { 1 } else { -1 }),
-        });
-    }
-    total.expect("four columns")
-}
-
 /// Every closed sub-face of the cell (per axis: low end, high end or free)
 /// not contained in a rail carries a positive coefficient; all
 /// coefficients are nonnegative.
@@ -562,15 +410,17 @@ pub(crate) fn verdict(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]
     if controls.iter().any(|c| c[3] <= 0) {
         return Verdict::Inconclusive;
     }
-    let comp: [Vec<BigInt>; 4] =
-        std::array::from_fn(|m| controls.iter().map(|c| BigInt::from(c[m])).collect());
-    let h: [Scaled; 4] = std::array::from_fn(|m| Scaled::from_bernstein(degrees, &comp[m]));
-    let du: [Scaled; 4] = std::array::from_fn(|m| Scaled::derivative(degrees, &comp[m], 0));
-    let dv: [Scaled; 4] = std::array::from_fn(|m| Scaled::derivative(degrees, &comp[m], 1));
-    let dw: [Scaled; 4] = std::array::from_fn(|m| Scaled::derivative(degrees, &comp[m], 2));
-    // det(H_u, H_v, H_w, H) = W^4 J for W > 0 (with H first the sign
-    // would be reversed: three row transpositions).
-    let n = det4([&du, &dv, &dw, &h]).to_poly();
+    use crate::exact::tensor_jacobian::{scaled_jacobian, unscale_bernstein};
+    let Ok((d, c)) = scaled_jacobian(degrees, controls) else {
+        return Verdict::Inconclusive;
+    };
+    let mut n = Poly { d, c };
+    // The full-domain support test only uses coefficient signs. Each
+    // binomial factor is positive. All other tests need the actual net.
+    if admissible(&n, rails) {
+        return Verdict::Certified;
+    }
+    unscale_bernstein(d, &mut n.c);
     if let Some(t) = corner_fold(&n) {
         return Verdict::Negative(t);
     }

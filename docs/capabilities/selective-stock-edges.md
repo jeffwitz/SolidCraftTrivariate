@@ -323,10 +323,26 @@ independently of the control nets.
 
 ## Integer budget during cap replay
 
+The `compact_meridians_follow_both_arcs_and_restrict_exactly` unit
+test generates 52 oriented profiles with varying radii and checks both
+traversal directions, circular offsets, restrictions and rejection
+of a missing break. The `unequal_end_rounds_keep_both_treated_openings`
+regression starts from a section with a tangent exterior arc, a circular
+hole and a cubic spline hole. Add a front fillet of 0.25 or 1 mm next
+to the existing 0.5 mm round. Replay the two opening treatments,
+validate the interfaces and check that an oversized edit is atomic.
+Resize through the neighbouring radius in both directions. Compare the
+resulting native body with a direct construction and look up the rail
+again by its original sketch identity. The separate regression
+`adjacent_rounds_replay_spline_directions_in_the_same_gauge` covers
+0.3, 0.4, 0.6 and 1.25 mm. All four still overflowed after fitting
+only the meridian. Run `cargo test --profile iter --test three_incident_edges`
+and `cargo test --profile iter --test transverse_profile_cut unequal_stock_rounds`.
+
 The unit of storage is a whole tensor product net. Multiplying one
 control by a scalar would change its relative weight. Instead, first
 clear all denominators and divide by the common integer factor. Keep
-that exact result whenever it fits. On overflow, distinguish three
+that exact result whenever it fits. On overflow, distinguish four
 kinds of coefficients.
 
 1. **Free interior.** Take the primitive gauge of the protected
@@ -355,6 +371,31 @@ kinds of coefficients.
    The same node is used on every incident piece. Fit and certify the whole
    contour again. Exact lines, conics, partial selections and turn
    corrections are excluded from this node restart.
+   If that contour still overflows, try the next dyadic grid meeting
+   the same spacing bound for its shared nodes. For a fitted span
+   whose stored net still overflows, use that same grid for its
+   elevated interior normal controls and recheck the complete normal
+   polynomial. Each attempt starts from the original contour.
+4. **Shared profile of unequal end rounds.** When two orthogonal straight
+   selections need different radii, retry the whole shared strip on integer
+   overflow. Keep the smaller circle's weight Q and height numerator D=QH.
+   Instead of multiplying a cubic by Q, interpolate a cubic numerator
+   X directly for Q sqrt(H(2R-H)). Use one dyadic lattice for X and its
+   derivative scaled by R. At the inner break the two depth speeds are 2
+   and 1, so round the common physical slope before restoring those speeds.
+   Preserve the endpoint contacts. Prove monotonicity of X/Q from the
+   oriented derivative numerator and check both Bernstein inequalities
+   |X² − D(2RQ − D)| ≤ APPROX XQ over every segment. A neighbouring
+   parent with an extra axial knot takes an exact restriction of that same
+   rational profile. This leaves more integer headroom when a later
+   treatment of a different opening uses the same parent.
+
+The full cell proof uses the shared exact tensor Jacobian. Expand the
+homogeneous map into powers by integer Pascal differences, differentiate
+and multiply sparse minors, then undo the change of basis at the full
+determinant degree. Positive binomial factors preserve signs for the
+first support test. Clear them before any subdivision or witness check.
+The rational permutation determinant provides a coefficient-level oracle.
 
 All paths rerun the span certificates on the actual stored net.
 Unrepresentable protected controls, unproved offsets and unproved

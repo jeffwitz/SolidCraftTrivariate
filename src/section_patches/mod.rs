@@ -38,6 +38,7 @@ mod sketch_input;
 mod through_cut;
 pub use circle_contact::{left_circle_contacts, CircleContact};
 mod transverse_profile;
+pub use transverse_profile::mixed as mixed_sweep;
 pub use transverse_profile::{transverse_profile_cut, transverse_profile_cut_compact};
 mod treatments;
 

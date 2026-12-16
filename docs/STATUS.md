@@ -784,6 +784,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Experimental mixed sweep | Direct sketch construction, exact prism and box jet constraints, optional upper perimeter round. Long supports remain. No host or solver change. | [Mixed sweep](capabilities/mixed-sweep.md) |
 | Prepared extrusion-parallel edges | Generated convex and reentrant prism workflows cover fillets, equal and unequal chamfers, replacement and replay. Parent identities and protected traces persist. Knots may adapt on replacement. | [Embedded edges](capabilities/embedded-edge-treatments.md) |
 | Vertical edge ending on a pocket floor | A straight orthogonal reentrant edge can reach the planar floor of a rectangular blind pocket. Coupled support edits must preserve the material below the floor. Results on other pockets are exploratory. | [Floor termination](cad/embedded-edge-operations/termination-l6a.md) |
 | Upper and lower rims of a spline through-opening | Public transactions cover both rims, opposite-rim history and exact replay. A scalloped eight-span opening exercises internal contact knots at 0.25 and 0.5 mm. Admission requires a closed rim and a certified, separated offset strip in its collar. | [Opening treatments](capabilities/embedded-edge-treatments.md) |

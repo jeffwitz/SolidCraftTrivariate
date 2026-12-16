@@ -8,6 +8,7 @@ use crate::{
     nurbs_body::{assembly::incidence, geometry::pieces},
 };
 mod graph;
+pub mod mixed;
 mod projection;
 mod wedge;
 use graph::Branch;
@@ -536,7 +537,21 @@ pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
     profile: &Json,
     band: Option<&Q>,
 ) -> Result<NurbsBody> {
-    let mut recipe = section.recipe()?;
+    let (stock, bounds, s, floor) = prepare(section.recipe()?, entry, frame, depth, profile)?;
+    let mut body = assemble::<TANGENT, BALANCED>(&stock, &bounds, &s, &floor, band)?;
+    world(&mut body, frame)?;
+    Ok(body)
+}
+
+// Share only the uncut stock audit and projected sketch events. Neither
+// constructor consumes the other's partition or material volumes.
+fn prepare(
+    mut recipe: Json,
+    entry: &str,
+    frame: &PocketFrame,
+    depth: &Q,
+    profile: &Json,
+) -> Result<(NurbsBody, Bounds, [Sweep; 2], Q)> {
     let mut design = parse_section(&recipe)?;
     if design.operations.len() != 1 || frame.y_axis[2].abs() != Q::one() {
         return Err(NO);
@@ -569,7 +584,5 @@ pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
     if s[0].ends[1] <= s[1].ends[0] || s[1].ends[1] <= s[0].ends[0] {
         return Err(NO);
     }
-    let mut body = assemble::<TANGENT, BALANCED>(&stock, &bounds, &s, &floor, band)?;
-    world(&mut body, frame)?;
-    Ok(body)
+    Ok((stock, bounds, s, floor))
 }

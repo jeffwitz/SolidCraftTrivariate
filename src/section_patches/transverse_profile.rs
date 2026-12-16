@@ -21,6 +21,7 @@ use crate::{
     nurbs_volume::NurbsVolume,
 };
 use num_traits::{One, Signed, Zero};
+pub use synchronized::mixed;
 type Result<T> = std::result::Result<T, &'static str>;
 type Bounds = [[Q; 2]; 3];
 

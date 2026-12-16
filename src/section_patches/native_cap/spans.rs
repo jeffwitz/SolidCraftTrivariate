@@ -87,6 +87,7 @@ pub(super) fn compose(
     w_split: &Q,
     physical_chamfer: bool,
     small: Option<&Q>,
+    flexible_interior: bool,
 ) -> Result<Composed> {
     let [a, b] = super::sizes(operation)?;
     let z_cap = e.z[usize::from(upper)].clone();
@@ -258,6 +259,18 @@ pub(super) fn compose(
         ],
         shape: [nu, nv, degree * spans + 1],
         controls: crate::curved_skeleton::integral_controls(&controls)
+            .or_else(|err| {
+                if !flexible_interior {
+                    return Err(err);
+                }
+                interior_gauge(
+                    &controls,
+                    [nu, nv, degree * spans + 1],
+                    &range,
+                    &e.w_breaks,
+                    degree,
+                )
+            })
             .map_err(|_| "native_cap_exceeds_native_integers")?,
     };
     volume.validate().map_err(|_| "native_cap_invalid_parent")?;
@@ -266,4 +279,50 @@ pub(super) fn compose(
         w_split: w_split.clone(),
         range,
     })
+}
+
+/// Interior Coons coefficients are construction choices. When their
+/// denominators overflow the common integer gauge, keep the exact weights,
+/// all six traces and every untouched span. Only the strict interior of
+/// the treatment may move. The caller must certify this actual net.
+fn interior_gauge(
+    controls: &[[Q; 4]],
+    [nu, nv, nw]: [usize; 3],
+    range: &[Q; 2],
+    breaks: &[Q],
+    degree: usize,
+) -> Result<Vec<[i64; 4]>> {
+    use num_traits::ToPrimitive;
+    let index = |t: &Q| {
+        breaks
+            .iter()
+            .position(|v| v == t)
+            .map(|k| k * degree)
+            .ok_or("native_cap_interval")
+    };
+    let (a, b) = (index(&range[0])?, index(&range[1])?);
+    let free = |k: usize| {
+        let (u, v, w) = (k / (nv * nw), k / nw % nv, k % nw);
+        0 < u && u + 1 < nu && 0 < v && v + 1 < nv && a < w && w < b
+    };
+    let mut skeleton = controls.to_vec();
+    for (k, h) in skeleton.iter_mut().enumerate() {
+        if free(k) {
+            h[..3].fill(q(0));
+        }
+    }
+    let mut net = crate::exact::vector::encode_homogeneous_q(&skeleton)?;
+    for (k, c) in net.iter_mut().enumerate() {
+        if free(k) {
+            let factor = q(c[3]) / &controls[k][3];
+            for (dst, src) in c[..3].iter_mut().zip(&controls[k]) {
+                *dst = (src * &factor)
+                    .round()
+                    .to_integer()
+                    .to_i64()
+                    .ok_or("native_cap_exceeds_native_integers")?;
+            }
+        }
+    }
+    Ok(net)
 }

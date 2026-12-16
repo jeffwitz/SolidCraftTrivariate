@@ -692,11 +692,18 @@ fn apply_cap_treatment(
             None,
         ));
     }
+    let links = match source.and_then(Source::section_definition) {
+        Some(section) if !entities.is_empty() => section.profile_links(
+            super::native_feature::contour_of(&selection.wall_feature)?,
+            entities,
+        )?,
+        _ => vec![],
+    };
     let apply = |body: &NurbsBody| {
         if entities.is_empty() {
             edit_cap(body, selection, edge_operation)
         } else {
-            super::native_cap::edit_selected(body, selection, edge_operation, entities)
+            super::native_cap::edit_incident(body, selection, edge_operation, entities, &links)
         }
     };
     // An opposite perimeter treatment leaves the other terminal columns
@@ -734,6 +741,46 @@ fn apply_cap_treatment(
         }
     }
     match apply(state) {
+        Err(reason @ "partial_cap_chamfer_inside_fillet") if !links.is_empty() => {
+            let [prefix @ .., NativeOperation::CapTreatment {
+                selection: old,
+                operation: round @ EdgeOperation::Fillet { .. },
+                entities: prior,
+            }, _] = requests
+            else {
+                return Err(reason);
+            };
+            if old != selection
+                || links.len() != 1
+                || prior.len() != 1
+                || entities.len() != 1
+                || !links[0].1.contains(&prior[0])
+                || prior == entities
+            {
+                return Err(reason);
+            }
+            let source = source.ok_or(reason)?;
+            let mut original = NativeHistory::new(source.base()?)?;
+            original.crossing_policy = crossing_policy;
+            original.replay(0, prefix.to_vec(), Some(source))?;
+            let body = super::native_cap::short_bevel(
+                original.body(),
+                selection,
+                (*round, prior),
+                (edge_operation, entities),
+                &links,
+            )?;
+            let changes = changed(state, &body);
+            Ok(record_edit(
+                state,
+                cut_in_definition,
+                operation,
+                body,
+                EditEngine::NativeParentEdit,
+                changes,
+                None,
+            ))
+        }
         Err("native_cap_no_plain_span")
             if matches!(
                 requests.iter().rev().nth(1),

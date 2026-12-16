@@ -450,7 +450,7 @@ pub(super) fn apply(
         _ => None,
     };
     let local = if !whole_cap_contour && passage.is_none() {
-        stock_corner_pick(&feature, &resolver, &picked)?
+        stock_corner_pick(&feature, &resolver, &picked, operation)?
     } else {
         None
     };
@@ -462,7 +462,13 @@ pub(super) fn apply(
             )
         })?;
         json!({"treatment":r.treatment,"edit_engine":"native_topology_edit","partition_change":r.edit.partition_change.name(),"fallback_reason":null})
-    } else if let Some((contour, entities, cap)) = local {
+    } else if let Some(CornerAction::Section { step, upper, rails }) = local {
+        let contour = step.contour.clone();
+        let r = feature.incident_edges(step, upper, rails).map_err(|e| refused(e))?;
+        json!({"treatment":r.treatment,"edit_engine":"section_rebuild",
+               "partition_change":"section_changed","fallback_reason":null,
+               "contour":contour,"corner":true})
+    } else if let Some(CornerAction::Stock(contour, entities, cap)) = local {
         let r = feature.stock_junction(&contour, entities, cap, operation).map_err(|e| {
             bad("selection", format!("Le raccord de cet angle nécessite deux bandes latérales droites et assez de matière. La pièce est inchangée ({e})."))
         })?;
@@ -1080,19 +1086,25 @@ fn engine_report(engine: &EditEngine) -> (&'static str, Option<String>) {
     }
 }
 
-/// A vertical rail and two cap rails must resolve to the *same* sketch
+enum CornerAction {
+    Stock(String, Vec<String>, Option<bool>),
+    Section { step: TreatmentStep, upper: bool, rails: Vec<String> },
+}
+
+/// A vertical rail and cap rails must resolve to the *same* sketch
 /// corner. Several host fragments of a rail still name one design edge.
 fn stock_corner_pick(
     feature: &NativeFeature,
     resolver: &solidcraft_trivariate::section_patches::PickResolver,
     picked: &[(&EdgeRow, [usize; 2], Option<[f64; 3]>)],
-) -> Result<Option<(String, Vec<String>, Option<bool>)>, PluginError> {
+    operation: EdgeOperation,
+) -> Result<Option<CornerAction>, PluginError> {
     use solidcraft_trivariate::section_patches::NativeOperation;
-    if !feature
+    let crossed = feature
         .edits()
         .iter()
-        .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }))
-    {
+        .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }));
+    if !crossed && picked.len() == 1 {
         return Ok(None);
     }
     let mut corner = None;
@@ -1111,8 +1123,7 @@ fn stock_corner_pick(
             return Ok(None);
         };
         verify_corner(edge, pick.point_mm)?;
-        let mut ids = vec![first, second];
-        ids.sort();
+        let ids = vec![first, second];
         let key = (contour, ids);
         if corner.as_ref().is_some_and(|prior| prior != &key) {
             return Err(bad(
@@ -1122,9 +1133,21 @@ fn stock_corner_pick(
         }
         corner = Some(key);
     }
-    let Some((contour, ids)) = corner else {
+    let Some((contour, mut ids)) = corner else {
         return Ok(None);
     };
+    if !crossed {
+        let cap = cap_target(feature, resolver, &rails, false, false)?;
+        if cap.floor || cap.contour != contour || cap.entities.is_empty()
+            || cap.entities.iter().any(|e| !ids.contains(e)) {
+            return Err(bad("selection","Choisissez les arêtes d’un même sommet."));
+        }
+        let step = TreatmentStep {
+            contour, first: ids[0].clone(), second: ids[1].clone(), operation,
+        };
+        return Ok(Some(CornerAction::Section { step, upper: cap.upper, rails: cap.entities }));
+    }
+    ids.sort();
     let cap = if rails.is_empty() {
         None
     } else {
@@ -1134,7 +1157,7 @@ fn stock_corner_pick(
         }
         Some(cap.upper)
     };
-    Ok(Some((contour, ids, cap)))
+    Ok(Some(CornerAction::Stock(contour, ids, cap)))
 }
 
 #[derive(PartialEq, Eq)]

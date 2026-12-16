@@ -14,7 +14,8 @@ On a contiguous set of treatments on one cap, replay fillets first.
 Equal-radius fillets share a miter. Two distinct radii use the common-depth construction below. Chamfers may differ in size.
 For mixed profiles use the actual rational height on the fillet to
 intersect the chamfer plane. Its axial extent must cover the fillet
-radius. These guards apply across the cap, even for disjoint selections.
+radius except for the synchronized three-edge pair below. These guards
+apply across the cap, even for disjoint selections.
 Refuse more than two radii, insufficient support, failed Jacobian checks,
 partial edits after a full contour and interleaved groups. A refusal
 preserves the prior definition and body. Run the same integration test
@@ -249,6 +250,75 @@ bounds after six bisections, integer overflow and inconclusive Jacobians.
 Contact rails follow the existing singular-set contract. Mechanical
 admissibility is separate. Test `unequal_stock_rounds` exercises 50
 seeded pairs with both pick orders, scales, translations and replay.
+
+## Three original edges at a vertex
+
+SolidCraft 0.63 with plugin 0.6.26. On a section extrusion select a
+longitudinal edge and one or both incident end edges, or apply the three
+operations successively. Leave whole-contour off. The two end edges must
+share a cap. A generated profile no longer extends a tangent pick onto
+the next design rail. In **Historique**, the longitudinal dimension is
+labelled **Z**. The others show the cap sign and sketch identity. Editing
+one member of an equal-size group splits the assignment and replays its
+neighbours. Rejoining identical assignments is allowed. Only the original
+section step and cap operations are stored.
+
+The admissible corner has two straight section rails with independent
+rational unit normals. The section planner must construct and certify
+the longitudinal round or bevel and the resulting cap supports. To find the
+generated profile, read its recorded `between` pair from that history. It
+can span several parents or knots. For each end treatment solve
+
+```text
+n1 · D = selected(rail 1)
+n2 · D = selected(rail 2).
+```
+
+Every horizontal cross-section carries the original longitudinal profile
+translated by the sum of these vectors times their respective physical
+insets. For each homogeneous control this adds W times the displacement.
+The two contact points thus lie on the two prescribed offset lines.
+The tangent of a round in the section is preserved. Its tangent plane
+along either regular seam agrees with the adjoining surface because
+the contact curve is shared. A bevel retains its intentional crease.
+This is a constant section swept along a moving corner. Even for three
+equal radii it is distinct from a spherical corner. The separate
+crossed-stock octant and the experimental pyramid tip retain their own
+constructions.
+
+A free knot on an untouched line may slide tangentially past a short
+fragment of the **same** original rail. It does not impose another
+fillet contact height. Reject a design endpoint collision, a nonincident
+pick, a missing or ambiguous connector, inadequate clearance, a failed
+integer representation or an inconclusive map certificate. Recheck the
+actual span Jacobians, including earlier contact rails, with the same
+boundary singularity rules. If the common integer representation overflows, keep the weights,
+all six traces and the untouched spans. Only constrained joint builds
+can retry with the free interior controls on the available integer grid.
+They undergo the same certification. Material admission to a mechanical solve is a separate check.
+No surface model participates in construction.
+
+
+When the axial setback of a bevel is less than the other rail's
+radius, their meeting height can require an irrational round parameter.
+With an existing longitudinal connector and one end rail per treatment,
+use the smaller depth as the common strip in the two-radius construction
+above. The meridian fit has the same Bernstein error check. The bevel
+meets that strip at its exact height and remains planar. Without the
+connector, the original guard on this intermediate edit still applies.
+
+Run `cargo test --profile iter --test three_incident_edges` for 52 seeded
+placements, sizes, operations and pick orders on both ends plus the
+short bevel, revision replay, grouped dimension change and refusals.
+After the workspace preparation above, run
+`python3 scripts/headless_plugin/three_edges.py WORKSPACE`. It creates a
+sketch, picks actual SolidCraft edges in all six orders for a mixed
+joint and checks the closed volume against the section integral.
+The grouped selections exercise both tools and an independent resize
+after reopening. With rectangular dimensions L, W, H and insets x(z),
+y(z), the section area is (L − x)(W − y) less the constant area removed
+by the translated vertical profile. This checks the overlap term
+independently of the control nets.
 
 ## Orthogonal exterior junction
 

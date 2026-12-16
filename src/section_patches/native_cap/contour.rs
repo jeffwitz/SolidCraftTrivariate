@@ -237,6 +237,8 @@ pub(super) enum Kind {
 #[derive(Clone)]
 pub(super) struct Piece {
     pub(super) entity: Option<String>,
+    /// Uniform section motion of an earlier longitudinal profile.
+    pub(super) translation: Option<P>,
     pub(super) parent: String,
     pub(super) axis: usize,
     pub(super) upper: bool,
@@ -400,6 +402,7 @@ fn classify_region_pieces(
         let kind = classify_piece_kind(parent, e, region, &idx, &points, &controls)?;
         out.push(Piece {
             entity: None,
+            translation: None,
             parent: parent.id.clone(),
             axis: region.axis,
             upper: region.upper,
@@ -639,7 +642,15 @@ pub(super) fn side_row(
         let idx: Vec<usize> = (0..=degree).map(|l| m * degree + l).collect();
         let controls = side_controls(e, fixed, upper, &idx);
         let node = |h: &H| match nodes.get(&affine(h)) {
-            Some(d) => (d.clone(), Q::one()),
+            Some(d) => {
+                // A knot sliding on an untouched line needs only the
+                // tangential displacement. Giving it the full contact
+                // height creates another zero of dz/dw on that wall.
+                let point = affine(h);
+                let passive = pieces.iter().any(|p| p.translation.is_some())
+                    && !pieces.iter().any(|p| p.a == point || p.b == point);
+                (d.clone(), if passive { Q::zero() } else { Q::one() })
+            }
             None => ([Q::zero(), Q::zero()], Q::zero()),
         };
         let (start, end) = (node(&controls[0]), node(&controls[degree]));
@@ -648,6 +659,13 @@ pub(super) fn side_row(
             p.parent == e.parent.id && p.axis == fixed && p.upper == upper && p.range == range
         });
         let values: Vec<H> = match piece.map(|p| &p.kind) {
+            _ if piece.is_some_and(|p| p.translation.is_some()) => {
+                let d = piece.and_then(|p| p.translation.as_ref()).unwrap();
+                controls
+                    .iter()
+                    .map(|h| [&d[0] * &h[2], &d[1] * &h[2], h[2].clone()])
+                    .collect()
+            }
             // Node values at an arc's ends are its normals (node_field
             // refuses arc corners), so the concentric row meets them.
             Some(Kind::Arc { c, rho, s }) => {

@@ -147,6 +147,41 @@ impl SectionHistory {
         &self.steps
     }
 
+    /// Generated profiles incident on these original rails. Only use
+    /// recorded vertical steps, never a spelling convention on entity IDs.
+    pub(super) fn profile_links(
+        &self,
+        contour: &str,
+        picks: &[String],
+    ) -> Result<Vec<(String, [String; 2])>> {
+        let incident = |s: &&TreatmentStep| {
+            s.contour == contour && (picks.contains(&s.first) || picks.contains(&s.second))
+        };
+        let steps = self.steps.iter().filter(incident).collect::<Vec<_>>();
+        if steps.is_empty() {
+            return Ok(vec![]);
+        }
+        let (_, entities) = contours(&self.recipe()?)?
+            .into_iter()
+            .find(|(id, _)| id == contour)
+            .ok_or("section_history_unknown_contour")?;
+        let mut links = vec![];
+        for step in steps {
+            let pair = [step.first.clone(), step.second.clone()];
+            let mut matching = entities
+                .iter()
+                .filter(|e| e.between.as_ref() == Some(&pair));
+            let e = matching.next().ok_or("section_pick_unknown_treatment")?;
+            if matching.next().is_some() {
+                return Err("section_ambiguous_corner");
+            }
+            if !picks.contains(&e.id) {
+                links.push((e.id.clone(), pair));
+            }
+        }
+        Ok(links)
+    }
+
     pub fn caps(&self) -> &[CapTreatment] {
         &self.caps
     }

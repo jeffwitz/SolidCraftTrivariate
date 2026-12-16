@@ -22,7 +22,7 @@ are historical, separately qualified interfaces.
 Edit an operation in the history panel
 --------------------------------------
 
-With plugin 0.6.25 on SolidCraft 0.63, open **Sketch → Historique**.
+With plugin 0.6.25 or later on SolidCraft 0.63, open **Sketch → Historique**.
 The history panel docks on the left below the browser. The browser
 groups the entire native body under one feature. The panel lists the
 operations and their current dimensions in millimetres.
@@ -36,6 +36,17 @@ operations and their current dimensions in millimetres.
    A failed replay or export leaves the previous body in place.
 4. After **Undo**, **Redo** or switching documents, click
    **Relire l’historique** to display the active revision.
+
+With plugin 0.6.26, select a longitudinal edge and both adjoining edges
+of one end of a straight-sided extrusion. Leave whole-contour selection
+off. One fillet or chamfer command gives the three edges a common
+initial size. In **Historique**, **Z** marks the longitudinal operation.
+The other two rows show their sketch identities with **+** for the upper
+end or **−** for the lower end. Edit one row to change only that edge.
+To mix chamfers and fillets, pick the original edges in separate commands.
+The longitudinal profile follows the offsets of the two end treatments.
+This construction requires independent straight wall directions and
+clearance for the entire moving profile.
 
 Keep the native companion files when moving a document. Only dimensions
 recorded in a native section history can be edited. The original sketch

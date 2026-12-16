@@ -57,6 +57,9 @@ fn rows(feature: &NativeFeature, id: u64, revision: &str) -> Result<Vec<Value>, 
         .enumerate()
         .map(|(i, row)| {
             let (entry, name, fields) = form(row.kind);
+            let name = row
+                .edge_label()
+                .map_or_else(|| name.to_string(), |edge| format!("{name} {edge}"));
             let key = format!("{id}:{i}:{revision}");
             let args = row_params(row, &key);
             let values = fields

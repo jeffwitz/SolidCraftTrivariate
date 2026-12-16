@@ -127,6 +127,15 @@ fn motion(ends: &BTreeMap<P, Vec<End<'_>>>, eps: &Q) -> Result<Motion> {
             let &[first, second] = incident.as_slice() else {
                 return Err("partial_cap_not_closed");
             };
+            if let Some(d) = first
+                .1
+                .translation
+                .as_ref()
+                .or(second.1.translation.as_ref())
+            {
+                result.nodes.insert(p.clone(), d.clone());
+                continue;
+            }
             if !first.0 && !second.0 {
                 continue;
             }
@@ -147,12 +156,59 @@ fn motion(ends: &BTreeMap<P, Vec<End<'_>>>, eps: &Q) -> Result<Motion> {
     Err("partial_cap_direction_unproven")
 }
 
+// A vertical treatment separates two originally adjacent sketch entities.
+// In each horizontal section intersect their two offset lines. Translate
+// the whole stored profile by that intersection's displacement, including
+// all fragments and weights. The two normal equations are linear, so
+// successive cap laws add even when their meridians differ.
+fn connect(pieces: &mut [Piece], ids: &[String], links: &[(String, [String; 2])]) -> Result<()> {
+    for (profile, pair) in links {
+        let mut ends = BTreeMap::<P, usize>::new();
+        for p in pieces.iter().filter(|p| p.entity.as_ref() == Some(profile)) {
+            for x in [&p.a, &p.b] {
+                *ends.entry(x.clone()).or_default() += 1;
+            }
+        }
+        if ends.values().filter(|&&n| n == 1).count() != 2 || ends.values().any(|&n| n > 2) {
+            return Err("partial_cap_corner_chain");
+        }
+        let side = |id: &String| {
+            let mut sides = pieces.iter().filter(|p| {
+                p.entity.as_ref() == Some(id)
+                    && [&p.a, &p.b].iter().any(|x| ends.get(*x) == Some(&1))
+            });
+            let p = sides.next().ok_or("partial_cap_corner_link")?;
+            if sides.next().is_some() || !matches!(p.kind, Kind::Line(_)) {
+                return Err("partial_cap_corner_directions");
+            }
+            Ok((ids.contains(id), p))
+        };
+        let (a, b) = (side(&pair[0])?, side(&pair[1])?);
+        if cross(equation(a, 0)?.0, equation(b, 0)?.0).is_zero() {
+            return Err("partial_cap_corner_directions");
+        }
+        let (d, error) = endpoint(a, b, 0)?;
+        if !error.is_zero() {
+            return Err("partial_cap_corner_directions");
+        }
+        for p in pieces
+            .iter_mut()
+            .filter(|p| p.entity.as_ref() == Some(profile))
+        {
+            p.translation = Some(d.clone());
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn select(
     pieces: &mut Vec<Piece>,
     ids: &[String],
     width: &Q,
     eps: &Q,
+    links: &[(String, [String; 2])],
 ) -> Result<Motion> {
+    connect(pieces, ids, links)?;
     let mut found = BTreeSet::new();
     let mut ends: BTreeMap<P, Vec<End<'_>>> = BTreeMap::new();
     for piece in pieces.iter() {
@@ -168,10 +224,13 @@ pub(super) fn select(
     if !found.into_iter().eq(ids.iter()) {
         return Err("partial_cap_unknown_edge");
     }
-    let result = match motion(&ends, eps) {
+    let mut result = match motion(&ends, eps) {
         Err("partial_cap_curve_requires_radial_end") => graph::fit(pieces, &ends, ids, width, eps)?,
         other => other?,
     };
+    if !links.is_empty() {
+        slide_splits(&mut result, &ends, width)?;
+    }
     let zero = [Q::zero(), Q::zero()];
     // Edge length in its original direction is affine in the profile
     // offset, which ranges from zero to width for both admitted laws.
@@ -185,8 +244,46 @@ pub(super) fn select(
             }
         }
     }
-    pieces.retain(|p| p.entity.as_ref().is_some_and(|id| ids.contains(id)));
+    pieces.retain(|p| {
+        p.translation.is_some() || p.entity.as_ref().is_some_and(|id| ids.contains(id))
+    });
     Ok(result)
+}
+
+// A partition point is free to slide on an untouched straight design
+// edge. Extend the tangential motion past short spans only, stopping at
+// the first span which can absorb it. Never move a design corner.
+fn slide_splits(motion: &mut Motion, ends: &BTreeMap<P, Vec<End<'_>>>, width: &Q) -> Result<()> {
+    let mut pending = motion.nodes.keys().cloned().collect::<Vec<_>>();
+    while let Some(p) = pending.pop() {
+        for &(selected, piece) in &ends[&p] {
+            if selected || piece.translation.is_some() || !straight(piece) {
+                continue;
+            }
+            let other = if p == piece.a { &piece.b } else { &piece.a };
+            if motion.nodes.contains_key(other) {
+                continue;
+            }
+            let d = sub(other, &p);
+            let shift = &motion.nodes[&p];
+            if !cross(&d, shift).is_zero() || dot(&d, &d) > width * dot(&d, shift) {
+                continue;
+            }
+            let [(_, a), (_, b)] = ends[other].as_slice() else {
+                return Err("partial_cap_not_closed");
+            };
+            if a.entity != b.entity
+                || !straight(a)
+                || !straight(b)
+                || !smooth(&direction(a, other)?, &direction(b, other)?)
+            {
+                return Err("partial_cap_endpoint_collision");
+            }
+            motion.nodes.insert(other.clone(), shift.clone());
+            pending.push(other.clone());
+        }
+    }
+    Ok(())
 }
 
 pub(in crate::section_patches) fn expand_chain(
@@ -194,15 +291,21 @@ pub(in crate::section_patches) fn expand_chain(
     selection: &super::NativeCapSelection,
     picks: &[String],
     tangent: bool,
+    links: &[(String, [String; 2])],
 ) -> Result<Vec<String>> {
     let pieces = super::treated_pieces(body, &selection.wall_feature, selection.upper)?;
-    chain(&pieces, picks, tangent)
+    chain(&pieces, picks, tangent, links)
 }
 
 /// Follow a picked edge across smooth span joints. An explicit tangent
 /// chain can cross authored curve boundaries. Even a strict pick follows
 /// adjacent spans emitted by sketch_input::contour for a single curve.
-fn chain(pieces: &[Piece], picks: &[String], tangent: bool) -> Result<Vec<String>> {
+fn chain(
+    pieces: &[Piece],
+    picks: &[String],
+    tangent: bool,
+    generated: &[(String, [String; 2])],
+) -> Result<Vec<String>> {
     let mut ends: BTreeMap<&P, Vec<&Piece>> = BTreeMap::new();
     for piece in pieces {
         for p in [&piece.a, &piece.b] {
@@ -217,7 +320,10 @@ fn chain(pieces: &[Piece], picks: &[String], tangent: bool) -> Result<Vec<String
         let (Some(i), Some(j)) = (a.entity.as_deref(), b.entity.as_deref()) else {
             continue;
         };
-        if i == j || (!tangent && !same_curve(i, j)) {
+        if i == j
+            || generated.iter().any(|(id, _)| id == i || id == j)
+            || (!tangent && !same_curve(i, j))
+        {
             continue;
         }
         if smooth(&direction(a, p)?, &direction(b, p)?) {

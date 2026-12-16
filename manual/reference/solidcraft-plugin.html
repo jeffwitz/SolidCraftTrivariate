@@ -138,7 +138,7 @@ are historical, separately qualified interfaces.</p>
 </section>
 <section id="edit-an-operation-in-the-history-panel">
 <h2>Edit an operation in the history panel<a class="headerlink" href="#edit-an-operation-in-the-history-panel" title="Link to this heading"></a></h2>
-<p>With plugin 0.6.25 on SolidCraft 0.63, open <strong>Sketch → Historique</strong>.
+<p>With plugin 0.6.25 or later on SolidCraft 0.63, open <strong>Sketch → Historique</strong>.
 The history panel docks on the left below the browser. The browser
 groups the entire native body under one feature. The panel lists the
 operations and their current dimensions in millimetres.</p>
@@ -153,6 +153,16 @@ A failed replay or export leaves the previous body in place.</p></li>
 <li><p>After <strong>Undo</strong>, <strong>Redo</strong> or switching documents, click
 <strong>Relire l’historique</strong> to display the active revision.</p></li>
 </ol>
+<p>With plugin 0.6.26, select a longitudinal edge and both adjoining edges
+of one end of a straight-sided extrusion. Leave whole-contour selection
+off. One fillet or chamfer command gives the three edges a common
+initial size. In <strong>Historique</strong>, <strong>Z</strong> marks the longitudinal operation.
+The other two rows show their sketch identities with <strong>+</strong> for the upper
+end or <strong>−</strong> for the lower end. Edit one row to change only that edge.
+To mix chamfers and fillets, pick the original edges in separate commands.
+The longitudinal profile follows the offsets of the two end treatments.
+This construction requires independent straight wall directions and
+clearance for the entire moving profile.</p>
 <p>Keep the native companion files when moving a document. Only dimensions
 recorded in a native section history can be edited. The original sketch
 and selected edges stay fixed. For dimensions already linked with

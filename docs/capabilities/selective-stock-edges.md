@@ -308,8 +308,11 @@ meets that strip at its exact height and remains planar. Without the
 connector, the original guard on this intermediate edit still applies.
 
 Run `cargo test --profile iter --test three_incident_edges` for 52 seeded
-placements, sizes, operations and pick orders on both ends plus the
-short bevel, revision replay, grouped dimension change and refusals.
+placements, sizes, operations and pick orders on both ends, 24 acute
+and obtuse joints on trapezoids, the short bevel, revision replay, grouped
+dimension change and refusals. The oblique check projects the measured
+displacement of the connector onto both original wall normals and
+compares each result to its own specified setback in exact arithmetic.
 After the workspace preparation above, run
 `python3 scripts/headless_plugin/three_edges.py WORKSPACE`. It creates a
 sketch, picks actual SolidCraft edges in all six orders for a mixed

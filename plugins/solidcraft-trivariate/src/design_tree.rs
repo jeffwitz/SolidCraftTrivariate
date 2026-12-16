@@ -57,9 +57,20 @@ fn rows(feature: &NativeFeature, id: u64, revision: &str) -> Result<Vec<Value>, 
         .enumerate()
         .map(|(i, row)| {
             let (entry, name, fields) = form(row.kind);
-            let name = row
-                .edge_label()
-                .map_or_else(|| name.to_string(), |edge| format!("{name} {edge}"));
+            // The dock can clip the end of the first column. Keep the
+            // distinguishing sketch ID visible even for two chamfers.
+            let name = match (row.edge_label(), row.kind) {
+                (Some(edge), DesignKind::Chamfer) => {
+                    let short = if crate::simulation_workspace::english() {
+                        "Cham."
+                    } else {
+                        "Chanf."
+                    };
+                    format!("{edge} {short}")
+                }
+                (Some(edge), _) => format!("{edge} {name}"),
+                (None, _) => name.to_string(),
+            };
             let key = format!("{id}:{i}:{revision}");
             let args = row_params(row, &key);
             let values = fields

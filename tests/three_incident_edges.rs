@@ -28,7 +28,10 @@ fn upright(operation: EdgeOperation) -> TreatmentStep {
     }
 }
 fn base(x: i64, y: i64, turn: usize, s: i64) -> NativeFeature {
-    let v = [[0, 0], [32, 0], [32, 20], [0, 20]].map(|[a, b]| {
+    trapezoid(x, y, turn, s, 0, 20)
+}
+fn trapezoid(x: i64, y: i64, turn: usize, s: i64, dx: i64, height: i64) -> NativeFeature {
+    let v = [[0, 0], [32, 0], [32 + dx, height], [0, height]].map(|[a, b]| {
         let [a, b] = [[a, b], [-b, a], [-a, -b], [b, -a]][turn % 4];
         [(x + s * a) as f64, (y + s * b) as f64, 1.]
     });
@@ -163,6 +166,60 @@ fn check_profile(
         }
     }
     assert!(samples >= 6);
+}
+
+#[test]
+fn acute_and_obtuse_corners_follow_the_two_physical_setbacks() {
+    use solidcraft_trivariate::constraint_system::Ratio;
+    use solidcraft_trivariate::exact::bezier::Q;
+    let q = |x: i64| Q::from_integer(x.into());
+    for (offset, hyp) in [(5, 13), (9, 15), (16, 20)] {
+        for dx in [-offset, offset] {
+            for (z, a, b) in [
+                (true, true, true),
+                (false, true, false),
+                (true, false, true),
+                (false, false, false),
+            ] {
+                let mut f = trapezoid(0, 0, 0, 1, dx, 12);
+                for i in [0, 1, 2] {
+                    add(&mut f, i, [op(4, z), op(2, a), op(3, b)], true);
+                }
+                check(&f);
+                let mut samples = 0;
+                for face in &f.body().boundary_regions {
+                    let Ok(id) = face
+                        .lineage
+                        .field("sketch_entity_id")
+                        .and_then(|v| v.text())
+                    else {
+                        continue;
+                    };
+                    if ["a", "b", "c", "d"].contains(&id) {
+                        continue;
+                    }
+                    let r = &face.region;
+                    let parent = f.body().parent(&r.parent_id).unwrap();
+                    for t in r.domain[0].clone() {
+                        let at = |v| if v { Ratio::one() } else { Ratio::zero() };
+                        let point = |top| {
+                            let mut uvw = [t.clone(), t.clone(), at(top)];
+                            uvw[r.axis] = at(r.upper);
+                            parent.evaluate(uvw).unwrap().point
+                        };
+                        let [x, y, _] = point(false);
+                        let [u, v, _] = point(true);
+                        // Project the net translation onto both inward normals.
+                        let dy = v - y;
+                        assert_eq!(q(2) * &dy, q(1));
+                        assert_eq!(q(4) * (q(dx) * dy - q(12) * (u - x)), q(3 * hyp));
+                        samples += 1;
+                    }
+                }
+                assert!(samples >= 2);
+            }
+        }
+    }
 }
 
 #[test]

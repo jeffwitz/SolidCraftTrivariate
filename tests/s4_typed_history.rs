@@ -112,6 +112,10 @@ fn typed_histories_persist_and_replay_a_cut_after_a_fillet() {
     assert_eq!(reopened.body(), feature.body());
     assert_eq!(reopened.edits(), feature.edits());
     assert_eq!(&reopened.definition_body().unwrap(), feature.body());
+    let resized = reopened.with_design_lengths(2, &[750_000]).unwrap();
+    assert_eq!(resized.design_rows().unwrap()[2].ticks, [750_000]);
+    assert_eq!(resized.edits().len(), 3);
+    assert_eq!(&resized.definition_body().unwrap(), resized.body());
     // Replace the first operation on the reopened feature.
     let mut edited = reopened.clone();
     let replaced = edited.cap_edit("sk-hole1", true, fillet(2, 1)).unwrap();

@@ -52,7 +52,13 @@ interface entry {
     execute: func(entry: string, params: json) -> result<json, plugin-error>;
 }
 
+interface forms {
+    use types.{json, plugin-error};
+    open: func(entry: string, params: json) -> result<_, plugin-error>;
+}
+
 world command-plugin {
+    import forms;
     import commands;
     import files;
     export entry;

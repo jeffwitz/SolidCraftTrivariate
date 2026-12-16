@@ -55,7 +55,8 @@ impl Guest for Plugin {
             "extrude-active-sketch" => extrude_active_sketch(&params),
             "extrude-active-timeline" => extrude_active_timeline(),
             "build-recipe" => build_recipe(&params),
-            "publish-dimensions" | "refresh-dimensions" => ribbon::simulation_command(&entry, &params),
+            "publish-dimensions" | "refresh-dimensions" | "design-tree" => ribbon::simulation_command(&entry, &params),
+            entry if entry.starts_with("tree-") => ribbon::simulation_command(entry, &params),
             entry if entry.starts_with("simulation-") => ribbon::simulation_command(entry, &params),
             "fieldcraft-iga-solve-display" => fieldcraft_bridge::queue(&params),
             "fieldcraft-iga-status" => fieldcraft_bridge::status(),
@@ -307,26 +308,24 @@ fn insert_result() -> Result<String, PluginError> {
     insert_step_content_with_model(step, &model)
 }
 
+fn next_feature_id(export: &Value) -> Result<u64, PluginError> {
+    export.pointer("/script/commands")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid("timeline", "host export did not return script commands"))?
+        .iter()
+        .filter_map(|command| command.pointer("/params/feature/id").and_then(Value::as_u64))
+        .max()
+        .unwrap_or(0)
+        .checked_add(1)
+        .ok_or_else(|| invalid("timeline", "feature id space is exhausted"))
+}
+
 fn insert_step_content_with_model(
     step: &str,
     model: &solidcraft_trivariate::json::Json,
 ) -> Result<String, PluginError> {
     let export = export_timeline()?;
-    let command_list = export
-        .pointer("/script/commands")
-        .and_then(Value::as_array)
-        .ok_or_else(|| invalid("timeline", "host export did not return script commands"))?;
-    let next_id = command_list
-        .iter()
-        .filter_map(|command| {
-            command
-                .pointer("/params/feature/id")
-                .and_then(Value::as_u64)
-        })
-        .max()
-        .unwrap_or(0)
-        .checked_add(1)
-        .ok_or_else(|| invalid("timeline", "feature id space is exhausted"))?;
+    let next_id = next_feature_id(&export)?;
     let step = if ribbon::step_embedded_model(step)?.is_some() {
         step.to_owned()
     } else {

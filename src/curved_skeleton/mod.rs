@@ -21,7 +21,7 @@ use crate::json::Json;
 pub(crate) use cells::coons;
 pub(crate) use cells::integral as integral_controls;
 pub(crate) use input::admits;
-pub(crate) use input::{parse_section, Loop, Sketch};
+pub(crate) use input::{decimal, parse_section, Loop, Sketch};
 use std::collections::BTreeSet;
 
 /// Check the exact span weights, identities and projective closure of a persisted cutter.

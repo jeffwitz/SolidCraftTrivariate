@@ -156,6 +156,7 @@ pub(super) fn apply(
         .map_err(|e| bad("contour", format!("native spline cut refused: {e}")))?;
     let parents = feature.body().parents.len();
     let (step, revision, _) = publish(&feature, None)?;
+    design_tree::refresh(&feature, feature_id, &revision);
     Ok((
         step,
         json!({"treatment":if existing.is_some() {"replaced"} else {"added"},"operation":if depth<h {"blind_pocket"} else {"through_cut"},
@@ -229,6 +230,7 @@ fn transverse(
         .set_local_transverse_profile(request)
         .map_err(|e| bad("contour", transverse_message(e, depth)))?;
     let (step, revision, _) = publish(&feature, None)?;
+    design_tree::refresh(&feature, feature_id, &revision);
     Ok((
         step,
         json!({"treatment":if replacing {"replaced"} else {"added"}, "operation":"transverse_profile_cut","edit_engine":"native_topology_edit","partition_change":cut.edit.partition_change.name(),

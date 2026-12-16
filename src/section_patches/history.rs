@@ -139,6 +139,10 @@ impl SectionHistory {
         Ok(())
     }
 
+    pub(super) fn base_recipe(&self) -> &Json {
+        &self.base
+    }
+
     pub fn steps(&self) -> &[TreatmentStep] {
         &self.steps
     }

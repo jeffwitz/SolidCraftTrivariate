@@ -34,7 +34,9 @@ use crate::json::{object, Json};
 use crate::nurbs_body::NurbsBody;
 
 mod continuation;
+mod design_tree;
 use super::native_history::CrossingPolicy;
+pub use design_tree::{DesignKind, DesignRow};
 type Result<T> = std::result::Result<T, &'static str>;
 
 /// Schema of a sidecar revision.

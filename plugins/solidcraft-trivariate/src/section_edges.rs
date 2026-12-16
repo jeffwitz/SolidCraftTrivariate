@@ -14,6 +14,8 @@ use super::*;
 mod simulation;
 #[path = "parameters.rs"]
 mod parameters;
+#[path = "design_tree.rs"]
+mod design_tree;
 pub(crate) use simulation::simulation_command;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
@@ -37,6 +39,12 @@ fn publish(
     host_feature: Option<u64>,
 ) -> Result<(String, String, solidcraft_trivariate::json::Json), PluginError> {
     let (text, revision) = feature.revision();
+    let reference = reference_json(feature.uuid(), &revision, host_feature);
+    let step = feature
+        .body()
+        .export_step_split_edges()
+        .map_err(|e| bad("model", e))?;
+    let presentation = embed_model_in_step(&step, &reference)?;
     let path = revision_path(feature.uuid(), &revision);
     crate::files::write_file(crate::GRANT, &path, text.as_bytes())?;
     let back = crate::files::read_file(crate::GRANT, &path)?;
@@ -46,12 +54,10 @@ fn publish(
             "the native sidecar revision did not read back identically",
         ));
     }
-    let reference = reference_json(feature.uuid(), &revision, host_feature);
-    let step = feature
-        .body()
-        .export_step_split_edges()
-        .map_err(|e| bad("model", e))?;
-    Ok((embed_model_in_step(&step, &reference)?, revision, reference))
+    if let Some(id) = host_feature {
+        design_tree::refresh(feature, id, &revision);
+    }
+    Ok((presentation, revision, reference))
 }
 
 /// A UUID derived from `seed` that no feature of the companion directory
@@ -85,7 +91,8 @@ pub(crate) fn new_feature_step(
         Ok(feature) => feature,
         Err(refusal) => return Ok(Err(refusal)),
     };
-    let (step, _, reference) = publish(&feature, None)?;
+    let (step, revision, reference) = publish(&feature, None)?;
+    design_tree::refresh(&feature, crate::next_feature_id(&timeline)?, &revision);
     Ok(Ok((step, reference)))
 }
 
@@ -147,6 +154,14 @@ fn checked_import<T>(
     let Ok((id, feature)) = sole_import(features, &timeline) else {
         return Ok(None);
     };
+    verified_import(id, feature, present)
+}
+
+fn verified_import<T>(
+    id: u64,
+    feature: &Value,
+    present: impl FnOnce(&NativeFeature) -> Result<(String, T), String>,
+) -> Result<Option<(SectionImport, T)>, PluginError> {
     let Some(step) = feature["step"].as_str() else {
         return Ok(None);
     };
@@ -978,6 +993,7 @@ fn apply_blind_pocket(
         )
     })?;
     let (step, revision, _) = publish(feature, None)?;
+    design_tree::refresh(feature, feature_id, &revision);
     let (engine, reason) = engine_report(&result.edit.engine);
     let report = json!({
         "treatment": if replacing { "replaced" } else { "added" },
@@ -1022,6 +1038,7 @@ fn apply_through_cut(
         )
     })?;
     let (step, revision, _) = publish(feature, None)?;
+    design_tree::refresh(feature, feature_id, &revision);
     let (engine, reason) = engine_report(&result.edit.engine);
     let report = json!({
         "treatment": "added",

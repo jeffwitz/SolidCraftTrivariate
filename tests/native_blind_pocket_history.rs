@@ -154,6 +154,9 @@ fn pocket_definition_persists_and_rim_replays_after_depth_replacement() {
         "blind_pocket_depth_outside_parent"
     );
     assert_eq!(reopened.revision(), before_invalid_replace);
+    let by_tree = reopened
+        .with_design_lengths(1, &[3_000_000, 2_000_000])
+        .unwrap();
     changed_request.pocket.depth = q(3, 1);
     reopened
         .replace_blind_pocket("pocket-a", changed_request.clone())
@@ -173,6 +176,7 @@ fn pocket_definition_persists_and_rim_replays_after_depth_replacement() {
             },
         )
         .unwrap();
+    assert_eq!(by_tree.body(), direct.body());
     assert_eq!(reopened.body(), direct.body());
     assert_eq!(reopened.definition_body().unwrap(), *reopened.body());
 
